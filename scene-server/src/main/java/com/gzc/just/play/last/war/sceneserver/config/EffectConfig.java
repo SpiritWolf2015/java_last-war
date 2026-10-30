@@ -1,23 +1,23 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.List;
-import java.util.ArrayList;
 
 
 /**
  * 效果配置类
- * 
+ *
  * 对应C++中的SEffectInfo
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class EffectConfig {
-    
+
     // 基础信息
     private int effectId;                   // 效果ID
     private String effectName;              // 效果名称
@@ -30,12 +30,12 @@ public class EffectConfig {
      * 主要用于 Purify(byEffect) 等“按 effect cate 驱散”的逻辑。
      */
     private int effectCateCode;
-    
+
     // 数值配置
     private float baseValue;                // 基础数值
     private float coefficient;              // 系数
     private boolean isPercentage;           // 是否为百分比
-    
+
     // 属性加成配置（加法）
     private List<AttributeModifier> additiveModifiers;
 
@@ -190,13 +190,13 @@ public class EffectConfig {
     /** 最大净化数量（0 表示不限制）。 */
     private int purificationMaxNum;
 
-    
+
     // 时间配置
 
     private int duration;                   // 持续时间
     private int intervalTime;               // 间隔时间
     private int triggerDelay;               // 触发延迟
-    
+
     // 伤害配置
     private DamageType damageType;          // 伤害类型
     private boolean canCrit;                // 是否可暴击
@@ -213,16 +213,16 @@ public class EffectConfig {
     /**
      * 暴击伤害加成（千分比）：对齐 C++ `SSSkillEffect_Caculate` 的 `n32BlastAttRate`。
      * <p>
-     * C++ 中最终倍率为 
+     * C++ 中最终倍率为
      * \( (2000 + blastDamageRatePermille + (normalAtk ? criHarm : 0)) / 1000 \)。
      */
     private int blastDamageRatePermille;
 
-    
+
     // Buff/Debuff配置
     private BuffType buffType;              // Buff类型
     private DebuffType debuffType;          // Debuff类型
-    
+
     // 特殊属性
     private boolean stackable;              // 是否可叠加
     private int maxStacks;                  // 最大叠加层数
@@ -243,7 +243,7 @@ public class EffectConfig {
 
     /** 堆叠/并存次数上限（对齐 C++ `n32ReplaceTimes`）。 */
     private int replaceTimes;
-    
+
     // 触发条件
 
     private TriggerCondition triggerCondition; // 触发条件
@@ -383,7 +383,7 @@ public class EffectConfig {
     private List<NextEffectCfg> linkFinishNextEffects;
 
 
-    
+
     public EffectConfig() {
         this.additiveModifiers = new ArrayList<>();
         this.multiplicativeModifiers = new ArrayList<>();
@@ -501,21 +501,21 @@ public class EffectConfig {
         this.linkFinishNextEffects = new ArrayList<>();
 
     }
-    
+
     public EffectConfig(int effectId, String effectName, EffectType effectType) {
         this();
         this.effectId = effectId;
         this.effectName = effectName;
         this.effectType = effectType;
     }
-    
+
     /**
      * 添加属性修改器（加法）
      */
     public void addAdditiveModifier(AttributeType attributeType, float coefficient) {
         this.additiveModifiers.add(new AttributeModifier(attributeType, coefficient, false));
     }
-    
+
     /**
      * 添加属性修改器对象（加法）
      */
@@ -524,14 +524,14 @@ public class EffectConfig {
             this.additiveModifiers.add(modifier);
         }
     }
-    
+
     /**
      * 添加属性修改器（乘法）
      */
     public void addMultiplicativeModifier(AttributeType attributeType, float coefficient) {
         this.multiplicativeModifiers.add(new AttributeModifier(attributeType, coefficient, true));
     }
-    
+
     /**
      * 添加属性修改器对象（乘法）
      */
@@ -561,7 +561,7 @@ public class EffectConfig {
         return (additiveCaculateModifiers != null && !additiveCaculateModifiers.isEmpty())
                 || (multiplicativeCaculateModifiers != null && !multiplicativeCaculateModifiers.isEmpty());
     }
-    
+
     /**
      * 是否为伤害效果
      */
@@ -569,21 +569,21 @@ public class EffectConfig {
     public boolean isDamageEffect() {
         return effectType == EffectType.DAMAGE;
     }
-    
+
     /**
      * 是否为治疗效果
      */
     public boolean isHealEffect() {
         return effectType == EffectType.HEAL;
     }
-    
+
     /**
      * 是否为Buff效果
      */
     public boolean isBuffEffect() {
         return effectType == EffectType.BUFF;
     }
-    
+
     /**
      * 是否为Debuff效果。
      * <p>
@@ -593,14 +593,14 @@ public class EffectConfig {
         return effectType == EffectType.DEBUFF || effectType == EffectType.CONTROL;
     }
 
-    
+
     /**
      * 是否为持续效果
      */
     public boolean isOverTimeEffect() {
         return effectCategory == EffectCategory.OVER_TIME;
     }
-    
+
     /**
      * 验证配置有效性
      */
@@ -608,26 +608,26 @@ public class EffectConfig {
         if (effectId <= 0 || effectName == null || effectName.trim().isEmpty()) {
             return false;
         }
-        
+
         if (effectType == null || effectCategory == null || targetType == null) {
             return false;
         }
-        
+
         if (duration < 0 || intervalTime < 0 || triggerDelay < 0) {
             return false;
         }
-        
+
         if (range < 0 || maxTargets < 0) {
             return false;
         }
-        
+
         if (triggerChance < 0 || triggerChance > 1) {
             return false;
         }
 
         return true;
     }
-    
+
     @Override
     public String toString() {
         return String.format("EffectConfig{id=%d, name='%s', type=%s, category=%s, " +
@@ -635,9 +635,9 @@ public class EffectConfig {
                 effectId, effectName, effectType, effectCategory,
                 baseValue, duration, range);
     }
-    
+
     // ==================== 内部枚举类 ====================
-    
+
     /**
      * 效果类型
      */
@@ -658,7 +658,7 @@ public class EffectConfig {
         TELEPORT,       // 传送
         SHIELD          // 护盾
     }
-    
+
     /**
      * 效果分类
      */
@@ -668,7 +668,7 @@ public class EffectConfig {
         TRIGGERED,      // 触发效果
         PASSIVE         // 被动效果
     }
-    
+
     /**
      * 目标类型
      */
@@ -713,7 +713,7 @@ public class EffectConfig {
         AREA,              // 范围飞行（按 interval 命中范围内目标）
         AUTO_FIND          // 自动寻敌（发射时自动选择目标）
     }
-    
+
     /**
      * 伤害类型
      */
@@ -723,7 +723,7 @@ public class EffectConfig {
         TRUE,           // 真实伤害
         MIXED           // 混合伤害
     }
-    
+
     /**
      * 触发条件
      */
@@ -765,7 +765,7 @@ public class EffectConfig {
             return NONE;
         }
     }
-    
+
     /**
      * Buff类型
      */
@@ -782,7 +782,7 @@ public class EffectConfig {
         INVINCIBLE,         // 无敌
         STEALTH             // 隐身
     }
-    
+
     /**
      * Debuff类型
      */
@@ -814,23 +814,23 @@ public class EffectConfig {
         SINGLE_CALCULATE
     }
 
-    
+
     /**
      * 属性类型
      */
     public enum AttributeType {
         // 基础属性
         MAX_HP, CURRENT_HP, MAX_MP, CURRENT_MP,
-        
+
         // 攻击属性
         PHYSICAL_ATTACK, MAGIC_ATTACK, CRIT_RATE, CRIT_DAMAGE,
-        
+
         // 防御属性
         PHYSICAL_DEFENSE, MAGIC_DEFENSE, DODGE_RATE, BLOCK_RATE,
-        
+
         // 移动属性
         MOVE_SPEED, ATTACK_SPEED,
-        
+
         // 特殊属性
         LIFE_STEAL, SPELL_VAMP, PENETRATION_PHYSICAL, PENETRATION_MAGIC
     }
@@ -838,12 +838,12 @@ public class EffectConfig {
     /**
      * 技能结算“加成数组”类型（对齐 C++ `EEffectCaculateCate`）。
      * <p>
-     * value 的单位为“千分比”（permille），即 
+     * value 的单位为“千分比”（permille），即
      * - 加法：
-     *   
+     *
      *   \[ value += attr \times permille/1000 \]
      * - 乘法：
-     *   
+     *
      *   \[ multAdd += attr \times permille/1000 \]
      *   \[ value = value \times (1 + multAdd) \]
      */
@@ -931,7 +931,7 @@ public class EffectConfig {
             this.permille = permille;
         }
     }
-    
+
     /**
      * 属性修改器
      */
@@ -940,54 +940,54 @@ public class EffectConfig {
         private AttributeType attributeType;
         private float coefficient;
         private boolean isMultiplicative;
-        
+
         public AttributeModifier(AttributeType attributeType, float coefficient, boolean isMultiplicative) {
             this.attributeType = attributeType;
             this.coefficient = coefficient;
             this.isMultiplicative = isMultiplicative;
         }
-        
+
         // Getter 方法
         public AttributeType getAttributeType() { return attributeType; }
         public float getCoefficient() { return coefficient; }
         public boolean isMultiplicative() { return isMultiplicative; }
-        
+
         // Setter 方法
         public void setAttributeType(AttributeType attributeType) { this.attributeType = attributeType; }
         public void setCoefficient(float coefficient) { this.coefficient = coefficient; }
         public void setMultiplicative(boolean multiplicative) { isMultiplicative = multiplicative; }
     }
-    
+
     // ==================== Getter和Setter方法 ====================
-    
+
     public int getEffectId() {
         return effectId;
     }
-    
+
     public void setEffectId(int effectId) {
         this.effectId = effectId;
     }
-    
+
     public String getEffectName() {
         return effectName;
     }
-    
+
     public void setEffectName(String effectName) {
         this.effectName = effectName;
     }
-    
+
     public EffectType getEffectType() {
         return effectType;
     }
-    
+
     public void setEffectType(EffectType effectType) {
         this.effectType = effectType;
     }
-    
+
     public EffectCategory getEffectCategory() {
         return effectCategory;
     }
-    
+
     public void setEffectCategory(EffectCategory effectCategory) {
         this.effectCategory = effectCategory;
     }
@@ -999,43 +999,43 @@ public class EffectConfig {
     public void setEffectCateCode(int effectCateCode) {
         this.effectCateCode = Math.max(0, effectCateCode);
     }
-    
+
     public float getBaseValue() {
         return baseValue;
     }
-    
+
     public void setBaseValue(float baseValue) {
         this.baseValue = baseValue;
     }
-    
+
     public float getCoefficient() {
         return coefficient;
     }
-    
+
     public void setCoefficient(float coefficient) {
         this.coefficient = coefficient;
     }
-    
+
     public boolean isPercentage() {
         return isPercentage;
     }
-    
+
     public void setPercentage(boolean percentage) {
         isPercentage = percentage;
     }
-    
+
     public List<AttributeModifier> getAdditiveModifiers() {
         return additiveModifiers;
     }
-    
+
     public void setAdditiveModifiers(List<AttributeModifier> additiveModifiers) {
         this.additiveModifiers = additiveModifiers != null ? additiveModifiers : new ArrayList<>();
     }
-    
+
     public List<AttributeModifier> getMultiplicativeModifiers() {
         return multiplicativeModifiers;
     }
-    
+
     public void setMultiplicativeModifiers(List<AttributeModifier> multiplicativeModifiers) {
         this.multiplicativeModifiers = multiplicativeModifiers != null ? multiplicativeModifiers : new ArrayList<>();
     }
@@ -1055,7 +1055,7 @@ public class EffectConfig {
     public void setMultiplicativeCaculateModifiers(List<EffectCaculateModifier> multiplicativeCaculateModifiers) {
         this.multiplicativeCaculateModifiers = multiplicativeCaculateModifiers != null ? multiplicativeCaculateModifiers : new ArrayList<>();
     }
-    
+
     public TargetType getTargetType() {
         return targetType;
     }
@@ -1144,7 +1144,7 @@ public class EffectConfig {
         return range;
     }
 
-    
+
     public void setRange(float range) {
         this.range = range;
     }
@@ -1445,43 +1445,43 @@ public class EffectConfig {
     public void setMaxTargets(int maxTargets) {
         this.maxTargets = maxTargets;
     }
-    
+
     public int getDuration() {
         return duration;
     }
-    
+
     public void setDuration(int duration) {
         this.duration = duration;
     }
-    
+
     public int getIntervalTime() {
         return intervalTime;
     }
-    
+
     public void setIntervalTime(int intervalTime) {
         this.intervalTime = intervalTime;
     }
-    
+
     public int getTriggerDelay() {
         return triggerDelay;
     }
-    
+
     public void setTriggerDelay(int triggerDelay) {
         this.triggerDelay = triggerDelay;
     }
-    
+
     public DamageType getDamageType() {
         return damageType;
     }
-    
+
     public void setDamageType(DamageType damageType) {
         this.damageType = damageType;
     }
-    
+
     public boolean isCanCrit() {
         return canCrit;
     }
-    
+
     public void setCanCrit(boolean canCrit) {
         this.canCrit = canCrit;
     }
@@ -1502,52 +1502,52 @@ public class EffectConfig {
         // 允许为负（配置可能想做“减暴伤”）；但为避免极端值，做一个合理裁剪。
         this.blastDamageRatePermille = Math.max(-5000, Math.min(5000, blastDamageRatePermille));
     }
-    
+
     public boolean isCanDodge() {
 
         return canDodge;
     }
-    
+
     public void setCanDodge(boolean canDodge) {
         this.canDodge = canDodge;
     }
-    
+
     public boolean isCanBlock() {
         return canBlock;
     }
-    
+
     public void setCanBlock(boolean canBlock) {
         this.canBlock = canBlock;
     }
-    
+
     public boolean isStackable() {
         return stackable;
     }
-    
+
     public void setStackable(boolean stackable) {
         this.stackable = stackable;
     }
-    
+
     public int getMaxStacks() {
         return maxStacks;
     }
-    
+
     public void setMaxStacks(int maxStacks) {
         this.maxStacks = maxStacks;
     }
-    
+
     public boolean isUnique() {
         return unique;
     }
-    
+
     public void setUnique(boolean unique) {
         this.unique = unique;
     }
-    
+
     public boolean isDispellable() {
         return dispellable;
     }
-    
+
     public void setDispellable(boolean dispellable) {
         this.dispellable = dispellable;
     }
@@ -1591,20 +1591,20 @@ public class EffectConfig {
     public void setReplaceTimes(int replaceTimes) {
         this.replaceTimes = Math.max(0, replaceTimes);
     }
-    
+
     public TriggerCondition getTriggerCondition() {
 
         return triggerCondition;
     }
-    
+
     public void setTriggerCondition(TriggerCondition triggerCondition) {
         this.triggerCondition = triggerCondition;
     }
-    
+
     public float getTriggerChance() {
         return triggerChance;
     }
-    
+
     public void setTriggerChance(float triggerChance) {
         this.triggerChance = triggerChance;
     }
@@ -1616,16 +1616,16 @@ public class EffectConfig {
     public void setCooldownEnabled(boolean cooldownEnabled) {
         this.cooldownEnabled = cooldownEnabled;
     }
-    
+
     public BuffType getBuffType() {
 
         return buffType;
     }
-    
+
     public void setBuffType(BuffType buffType) {
         this.buffType = buffType;
     }
-    
+
     public DebuffType getDebuffType() {
         return debuffType;
     }

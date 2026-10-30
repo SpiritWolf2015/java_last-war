@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
-import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** 配置 payload 解码失败时的容错：单条损坏不应中断整表加载。 */
 @DisplayName("配置 payload 解码失败容错")

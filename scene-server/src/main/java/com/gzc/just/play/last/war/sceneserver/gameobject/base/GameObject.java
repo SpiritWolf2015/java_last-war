@@ -5,9 +5,9 @@ import java.util.UUID;
 
 /**
  * 游戏对象基类 - 所有游戏对象的基础类
- * 
+ *
  * 对应C++ SSGameObject
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
@@ -21,23 +21,23 @@ public abstract class GameObject implements Serializable {
     private GameObjectType objectType;  // 对象类型
     private GameObjectCamp camp;        // 所属阵营
     private long masterGuid;            // 主人GUID（如宠物的主人）
-    
+
     // 位置信息
     private double posX;                // X坐标
     private double posY;                // Y坐标
     private double posZ;                // Z坐标
-    
+
     // 方向
     private float directionX;           // 方向向量X
     private float directionY;           // 方向向量Y
     private float directionZ;           // 方向向量Z
-    
+
     // 生命周期
     private boolean active;             // 是否激活
     private boolean destroyed;          // 是否销毁
     private long createTime;            // 创建时间
     private long lastUpdateTime;        // 最后更新时间
-    
+
     // 可见性
     private boolean visible;            // 是否可见
     private long visibilityRange;       // 可见范围
@@ -64,135 +64,135 @@ public abstract class GameObject implements Serializable {
     public long getObjectId() {
         return objectId;
     }
-    
+
     public void setObjectId(long objectId) {
         this.objectId = objectId;
     }
-    
+
     public String getObjectUUID() {
         return objectUUID;
     }
-    
+
     public void setObjectUUID(String objectUUID) {
         this.objectUUID = objectUUID;
     }
-    
+
     public GameObjectType getObjectType() {
         return objectType;
     }
-    
+
     public void setObjectType(GameObjectType objectType) {
         this.objectType = objectType;
     }
-    
+
     public GameObjectCamp getCamp() {
         return camp;
     }
-    
+
     public void setCamp(GameObjectCamp camp) {
         this.camp = camp;
     }
-    
+
     public long getMasterGuid() {
         return masterGuid;
     }
-    
+
     public void setMasterGuid(long masterGuid) {
         this.masterGuid = masterGuid;
     }
-    
+
     public double getPosX() {
         return posX;
     }
-    
+
     public void setPosX(double posX) {
         this.posX = posX;
     }
-    
+
     public double getPosY() {
         return posY;
     }
-    
+
     public void setPosY(double posY) {
         this.posY = posY;
     }
-    
+
     public double getPosZ() {
         return posZ;
     }
-    
+
     public void setPosZ(double posZ) {
         this.posZ = posZ;
     }
-    
+
     public float getDirectionX() {
         return directionX;
     }
-    
+
     public void setDirectionX(float directionX) {
         this.directionX = directionX;
     }
-    
+
     public float getDirectionY() {
         return directionY;
     }
-    
+
     public void setDirectionY(float directionY) {
         this.directionY = directionY;
     }
-    
+
     public float getDirectionZ() {
         return directionZ;
     }
-    
+
     public void setDirectionZ(float directionZ) {
         this.directionZ = directionZ;
     }
-    
+
     public boolean isActive() {
         return active;
     }
-    
+
     public void setActive(boolean active) {
         this.active = active;
     }
-    
+
     public boolean isDestroyed() {
         return destroyed;
     }
-    
+
     public void setDestroyed(boolean destroyed) {
         this.destroyed = destroyed;
     }
-    
+
     public long getCreateTime() {
         return createTime;
     }
-    
+
     public void setCreateTime(long createTime) {
         this.createTime = createTime;
     }
-    
+
     public long getLastUpdateTime() {
         return lastUpdateTime;
     }
-    
+
     public void setLastUpdateTime(long lastUpdateTime) {
         this.lastUpdateTime = lastUpdateTime;
     }
-    
+
     public boolean isVisible() {
         return visible;
     }
-    
+
     public void setVisible(boolean visible) {
         this.visible = visible;
     }
-    
+
     public long getVisibilityRange() {
         return visibilityRange;
     }
-    
+
     public void setVisibilityRange(long visibilityRange) {
         this.visibilityRange = visibilityRange;
     }
@@ -209,7 +209,7 @@ public abstract class GameObject implements Serializable {
 
     /**
      * 处理心跳（对齐 C++ CSSGameUnit::OnHeartBeat()）
-     * 
+     *
      * @param currentTime 当前时间（毫秒）
      * @param deltaTime   时间差（毫秒）
      */
@@ -262,7 +262,7 @@ public abstract class GameObject implements Serializable {
      * 获取调试字符串
      */
     public String getDebugString() {
-        return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}", 
+        return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
                 objectId, objectType, camp, posX, posY, posZ, active, destroyed);
     }
 

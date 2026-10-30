@@ -1,22 +1,23 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.google.protobuf.ByteString;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-
-
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -24,14 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-
-
-import com.google.protobuf.ByteString;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("RobotAi：高频节点语义对齐")
 class RobotHighFreqNodesSemanticTest {
@@ -1243,12 +1236,3 @@ class RobotHighFreqNodesSemanticTest {
         return ByteString.copyFrom(CODEC.encode(cfg));
     }
 }
-
-
-
-
-
-
-
-
-

@@ -1,30 +1,31 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
  * 治疗效果
- * 
+ *
  * 对应C++中的治疗相关效果
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class HealEffect extends SkillEffect {
-    
+
     private static final Logger log = LoggerFactory.getLogger(HealEffect.class);
-    
+
     private long lastTriggerTime;
     private int triggerCount;
-    
+
     public HealEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
         this.lastTriggerTime = startTime;
@@ -38,7 +39,7 @@ public class HealEffect extends SkillEffect {
             this.lastTriggerTime = newStartTime;
         }
     }
-    
+
     @Override
     protected void onBegin() {
         // 如果是直接治疗效果，立即执行
@@ -46,7 +47,7 @@ public class HealEffect extends SkillEffect {
             applyHeal(startTime);
         }
     }
-    
+
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
         // 直接治疗：begin 时已经完成，下一帧即可移除，避免 activeEffects 常驻。
@@ -62,7 +63,7 @@ public class HealEffect extends SkillEffect {
             }
 
             // 检查间隔触发
-            if (config.getIntervalTime() > 0 && 
+            if (config.getIntervalTime() > 0 &&
                 currentTime - lastTriggerTime >= config.getIntervalTime()) {
 
                 applyHeal(currentTime);
@@ -72,12 +73,12 @@ public class HealEffect extends SkillEffect {
 
         return false; // 继续运行
     }
-    
+
     @Override
     protected void onEnd() {
         log.debug("Heal effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
     }
-    
+
     /**
      * 应用治疗
      */
@@ -128,7 +129,7 @@ public class HealEffect extends SkillEffect {
             }
         }
     }
-    
+
     /**
      * 计算治疗量
      */
@@ -158,17 +159,17 @@ public class HealEffect extends SkillEffect {
             healAmount *= multiplier;
         }
 
-        
+
         // 如果是百分比治疗
         if (config.isPercentage()) {
             int maxHp = target.getMaxHealth();
             healAmount = maxHp * (healAmount / 100.0f);
         }
-        
+
         // 对齐 C++ float->int：向 0 截断（避免 Math.round 带来的 0.5 上跳）。
         return Math.max(0, com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(healAmount));
     }
-    
+
     /**
      * 获取属性值
      */
@@ -189,7 +190,7 @@ public class HealEffect extends SkillEffect {
                 return 0;
         }
     }
-    
+
     /**
      * 检查是否可以对目标进行治疗
      */
@@ -197,7 +198,7 @@ public class HealEffect extends SkillEffect {
         return config != null && config.isTargetAllowed(caster, target);
     }
 
-    
+
     /**
      * 治疗完成后的回调
      */
@@ -324,7 +325,7 @@ public class HealEffect extends SkillEffect {
         }
         return Math.min(100.0f, p);
     }
-    
+
     public int getTriggerCount() {
         return triggerCount;
     }

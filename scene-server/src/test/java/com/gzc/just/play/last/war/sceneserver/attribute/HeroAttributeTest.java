@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * HeroAttribute 单元测试 - 测试 15 个测试用例
@@ -104,7 +104,7 @@ class HeroAttributeTest {
     void testApplyFixedValueModifier() {
         AttributeModifier modifier = new AttributeModifier("test_mod", "测试修改", AttributeType.ATTACK, 50, -1);
         heroAttribute.applyModifier(modifier);
-        
+
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);
         assertEquals(150, finalValue);
     }
@@ -114,7 +114,7 @@ class HeroAttributeTest {
     void testApplyPercentModifier() {
         AttributeModifier modifier = new AttributeModifier("test_mod", "百分比修改", AttributeType.ATTACK, 0.5, -1, true);
         heroAttribute.applyModifier(modifier);
-        
+
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);
         assertTrue(finalValue > 100);
     }
@@ -124,10 +124,10 @@ class HeroAttributeTest {
     void testRemoveModifier() {
         AttributeModifier modifier = new AttributeModifier("test_mod", "测试修改", AttributeType.ATTACK, 50, -1);
         heroAttribute.applyModifier(modifier);
-        
+
         double withModifier = heroAttribute.getAttribute(AttributeType.ATTACK);
         assertEquals(150, withModifier);
-        
+
         heroAttribute.removeModifier(modifier);
         double withoutModifier = heroAttribute.getAttribute(AttributeType.ATTACK);
         assertEquals(100, withoutModifier);
@@ -138,10 +138,10 @@ class HeroAttributeTest {
     void testGetActiveModifiers() {
         AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成", AttributeType.ATTACK, 50, -1);
         AttributeModifier modifier2 = new AttributeModifier("mod2", "防御加成", AttributeType.DEFENSE, 20, -1);
-        
+
         heroAttribute.applyModifier(modifier1);
         heroAttribute.applyModifier(modifier2);
-        
+
         List<AttributeModifier> active = heroAttribute.getActiveModifiers();
         assertEquals(2, active.size());
     }
@@ -151,10 +151,10 @@ class HeroAttributeTest {
     void testGetModifiersForAttribute() {
         AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成1", AttributeType.ATTACK, 50, -1);
         AttributeModifier modifier2 = new AttributeModifier("mod2", "攻击加成2", AttributeType.ATTACK, 30, -1);
-        
+
         heroAttribute.applyModifier(modifier1);
         heroAttribute.applyModifier(modifier2);
-        
+
         List<AttributeModifier> attackMods = heroAttribute.getModifiersForAttribute(AttributeType.ATTACK);
         assertEquals(2, attackMods.size());
     }
@@ -164,12 +164,12 @@ class HeroAttributeTest {
     void testClearAllModifiers() {
         AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成", AttributeType.ATTACK, 50, -1);
         AttributeModifier modifier2 = new AttributeModifier("mod2", "防御加成", AttributeType.DEFENSE, 20, -1);
-        
+
         heroAttribute.applyModifier(modifier1);
         heroAttribute.applyModifier(modifier2);
-        
+
         heroAttribute.clearAllModifiers();
-        
+
         List<AttributeModifier> active = heroAttribute.getActiveModifiers();
         assertEquals(0, active.size());
     }
@@ -234,7 +234,7 @@ class HeroAttributeTest {
     void testApplyMixedModifier() {
         AttributeModifier modifier = new AttributeModifier("mixed_mod", "混合修改", AttributeType.ATTACK, 20, 0.2, -1);
         heroAttribute.applyModifier(modifier);
-        
+
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);
         assertTrue(finalValue > 100);
     }
@@ -261,7 +261,7 @@ class HeroAttributeTest {
             public void onAttributeLimitReached(AttributeType type, boolean isMax) {
             }
         };
-        
+
         heroAttribute.addListener(listener);
         heroAttribute.modifyAttribute(AttributeType.ATTACK, 50);
     }
@@ -287,7 +287,7 @@ class HeroAttributeTest {
     void testRemoveModifierById() {
         AttributeModifier modifier = new AttributeModifier("unique_mod_id", "测试", AttributeType.ATTACK, 50, -1);
         heroAttribute.applyModifier(modifier);
-        
+
         heroAttribute.removeModifier("unique_mod_id");
         List<AttributeModifier> active = heroAttribute.getActiveModifiers();
         assertEquals(0, active.size());

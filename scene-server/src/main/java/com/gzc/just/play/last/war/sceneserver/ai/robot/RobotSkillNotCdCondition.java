@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 对齐 C++ `SkillNotCD`：仅过滤掉冷却中的技能。
@@ -69,4 +69,3 @@ public class RobotSkillNotCdCondition extends ConditionNode {
         return ok.isEmpty() ? Result.FAILURE : Result.SUCCESS;
     }
 }
-

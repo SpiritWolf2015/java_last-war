@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-11-22
  */
 public interface GoodsUseListener {
-    
+
     /**
      * 物品被购买时调用
      *
@@ -19,7 +19,7 @@ public interface GoodsUseListener {
      * @param totalPrice 总价格
      */
     void onGoodsPurchased(int goodsId, int quantity, int totalPrice);
-    
+
     /**
      * 物品被使用时调用
      *
@@ -27,7 +27,7 @@ public interface GoodsUseListener {
      * @param target 使用目标
      */
     void onGoodsUsed(int goodsId, GameUnit target);
-    
+
     /**
      * 物品被售卖时调用
      *
@@ -36,21 +36,21 @@ public interface GoodsUseListener {
      * @param totalGold 获得金币
      */
     void onGoodsSold(int goodsId, int quantity, int totalGold);
-    
+
     /**
      * 物品被装备时调用
      *
      * @param goodsId 物品ID
      */
     void onGoodsEquipped(int goodsId);
-    
+
     /**
      * 物品被卸下时调用
      *
      * @param goodsId 物品ID
      */
     void onGoodsUnequipped(int goodsId);
-    
+
     /**
      * 购买失败时调用
      *

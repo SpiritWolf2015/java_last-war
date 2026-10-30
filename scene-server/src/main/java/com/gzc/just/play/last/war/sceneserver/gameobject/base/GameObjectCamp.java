@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
 /**
  * 游戏对象阵营枚举 - 完全对齐 C++ 的 EGameObjectCamp 枚举
- * 
+ *
  * C++ 定义：
  * enum EGameObjectCamp {
  *     eGOCamp_AllEnemy = -1,
@@ -24,17 +24,17 @@ public enum GameObjectCamp {
     CAMP_4(4),       // 对应 C++ 的 eGOCamp_4
     CAMP_5(5),       // 对应 C++ 的 eGOCamp_5
     CAMP_6(6);       // 对应 C++ 的 eGOCamp_6
-    
+
     private final int code;
-    
+
     GameObjectCamp(int code) {
         this.code = code;
     }
-    
+
     public int getCode() {
         return code;
     }
-    
+
     public static GameObjectCamp fromCode(int code) {
         for (GameObjectCamp camp : values()) {
             if (camp.code == code) {
@@ -43,7 +43,7 @@ public enum GameObjectCamp {
         }
         return ALL_PEACE; // 默认返回 ALL_PEACE，对齐 C++ 的 eGOCamp_AllPeace = 0
     }
-    
+
     /**
      * 判断两个阵营是否为敌对关系
      * 注意：C++ 中可能没有这样的静态方法，这里保留原逻辑但使用新枚举值

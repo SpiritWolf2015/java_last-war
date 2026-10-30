@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Method;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
 
 @DisplayName("SkillConfigManager Buff 配置解析测试")
 class SkillConfigManagerBuffCfgParseTest {

@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * 测试 BattleInfo 的 BattleType 字段（对齐 C++ EBattleType）

@@ -1,25 +1,24 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 @DisplayName("SwitchEffect/被动技能最小闭环测试")
 class SwitchEffectTest {

@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 
 /**
  * battle/session/user 三张核心索引表。

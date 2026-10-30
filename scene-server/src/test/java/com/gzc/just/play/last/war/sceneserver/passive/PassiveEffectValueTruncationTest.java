@@ -1,5 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -7,10 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodS
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @DisplayName("被动效果数值：对齐 C++ float->int 截断")
 class PassiveEffectValueTruncationTest {

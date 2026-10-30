@@ -1,20 +1,18 @@
 package com.gzc.just.play.last.war.sceneserver.sight;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 /**
  * 测试 addChildSightObject / removeChildSightObject 调用链。

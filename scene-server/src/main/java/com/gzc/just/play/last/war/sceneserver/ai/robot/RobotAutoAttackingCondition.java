@@ -50,4 +50,3 @@ public class RobotAutoAttackingCondition extends ConditionNode {
         return Result.SUCCESS;
     }
 }
-

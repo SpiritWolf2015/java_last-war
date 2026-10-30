@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
 /**
  * 游戏对象类型枚举
- * 
+ *
  * 对应C++ EGameObjectType
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22

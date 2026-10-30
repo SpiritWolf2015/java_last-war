@@ -1,5 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
@@ -10,17 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 机器人 AI 配置管理器。

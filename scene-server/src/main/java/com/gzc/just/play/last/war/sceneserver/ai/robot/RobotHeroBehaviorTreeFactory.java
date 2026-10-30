@@ -59,7 +59,7 @@ public final class RobotHeroBehaviorTreeFactory {
         root.addChild(createLockedNormalAttackChaseBranch());
         root.addChild(createAcquireTargetBranch());
         root.addChild(new RobotIdleAction("Idle"));
-        
+
         BehaviorTree tree = new BehaviorTree("HeroRobotBT", heroUnit, root);
         tree.initialize();
         return tree;
@@ -67,7 +67,7 @@ public final class RobotHeroBehaviorTreeFactory {
 
     /**
      * 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
-     * 
+     *
      * C++ 逻辑：
      * - Free/Room 模式 → eRobotAIType_PvE (1)
      * - Match 模式 → eRobotAIType_Match (2)
@@ -77,17 +77,17 @@ public final class RobotHeroBehaviorTreeFactory {
         if (session == null) {
             return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
         }
-        
+
         BattleInfo battleInfo = session.getBattleInfo();
         if (battleInfo == null) {
             return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
         }
-        
+
         BattleInfo.BattleType battleType = battleInfo.getBattleType();
         if (battleType == null) {
             return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
         }
-        
+
         return battleType.toRobotAiType();
     }
 
@@ -195,4 +195,3 @@ public final class RobotHeroBehaviorTreeFactory {
         return acquireTarget;
     }
 }
-

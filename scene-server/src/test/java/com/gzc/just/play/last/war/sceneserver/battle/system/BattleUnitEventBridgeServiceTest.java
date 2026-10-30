@@ -1,25 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +11,26 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 
 @ExtendWith(MockitoExtension.class)

@@ -1,5 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -7,21 +14,14 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import org.slf4j.Logger;
-
-import org.slf4j.LoggerFactory;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 
 /**
  * NPC类 - 非玩家控制的单位
- * 
+ *
  * 对应C++ CSSNPC
  * 包括野怪、防御塔、建筑等NPC
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
@@ -246,12 +246,12 @@ public abstract class NPC extends GameUnit {
         WorldPoint target = waypoints.get(waypoints.size() - 1);
         moveToPositionWithPath(waypoints, target.x(), target.z(), Math.max(0.1, getMoveSpeed()));
     }
-    
+
     // AI相关
 
     private boolean hasAI;              // 是否拥有AI
     private int aiState;                // AI状态
-    
+
     // 掉落相关
     private int dropGoldMin;            // 掉落金币最小值
     private int dropGoldMax;            // 掉落金币最大值
@@ -271,12 +271,12 @@ public abstract class NPC extends GameUnit {
                BattleSession battleSession) {
         super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed,
                 battleSession);
-        
+
         this.npcTypeId = npcTypeId;
         this.npcName = npcName;
         this.hasAI = false;
         this.aiState = 0;
-        
+
         this.dropGoldMin = 0;
         this.dropGoldMax = 0;
         this.dropExpMin = 0;
@@ -300,77 +300,77 @@ public abstract class NPC extends GameUnit {
         log.info("Destroyed NPC: npcId={}, npcName={}", npcTypeId, npcName);
         super.destroy();
     }
-    
+
     /**
      * 获取是否拥有AI
      */
     public boolean isHasAI() {
         return hasAI;
     }
-    
+
     /**
      * 获取AI状态
      */
     public int getAiState() {
         return aiState;
     }
-    
+
     /**
      * 设置AI状态
      */
     public void setAiState(int aiState) {
         this.aiState = aiState;
     }
-    
+
     /**
      * 获取掉落金币最小值
      */
     public int getDropGoldMin() {
         return dropGoldMin;
     }
-    
+
     /**
      * 设置掉落金币最小值
      */
     public void setDropGoldMin(int dropGoldMin) {
         this.dropGoldMin = dropGoldMin;
     }
-    
+
     /**
      * 获取掉落金币最大值
      */
     public int getDropGoldMax() {
         return dropGoldMax;
     }
-    
+
     /**
      * 设置掉落金币最大值
      */
     public void setDropGoldMax(int dropGoldMax) {
         this.dropGoldMax = dropGoldMax;
     }
-    
+
     /**
      * 获取掉落经验最小值
      */
     public int getDropExpMin() {
         return dropExpMin;
     }
-    
+
     /**
      * 设置掉落经验最小值
      */
     public void setDropExpMin(int dropExpMin) {
         this.dropExpMin = dropExpMin;
     }
-    
+
     /**
      * 获取掉落经验最大值
      */
     public int getDropExpMax() {
         return dropExpMax;
     }
-    
+
     /**
      * 设置掉落经验最大值
      */
@@ -391,7 +391,7 @@ public abstract class NPC extends GameUnit {
 
         // 1. 调用父类逻辑（恢复、移动、死亡检查）
         super.onHeartBeat(currentTime, deltaTime);
-        
+
         // 2. 对齐 C++：调用 AI 心跳（m_pAI->HeartBeat()）
         // 对应 C++ CSSNPC::OnHeartBeat() 中的 m_pAI->HeartBeat(t, span)
         AIController ai = getAiController();
@@ -541,7 +541,7 @@ public abstract class NPC extends GameUnit {
     @Override
     public String toString() {
         return String.format("NPC{id=%d, npcId=%d, npcName=%s, camp=%s, hp=%d/%d, hasAI=%b, alive=%b}",
-                getObjectId(), npcTypeId, npcName, getCamp(), 
+                getObjectId(), npcTypeId, npcName, getCamp(),
                 getCurrentHealth(), getMaxHealth(), hasAI, !isDead());
     }
 }

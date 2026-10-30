@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
-
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * DamageResult 单元测试 - 测试伤害结果类的核心功能
@@ -208,14 +208,14 @@ class DamageResultTest {
     @DisplayName("测试10: 伤害结果时间戳")
     void testDamageResultTimestamp() {
         long beforeTimestamp = System.currentTimeMillis();
-        
+
         DamageResult resultWithTimestamp = new DamageResult(attackerId, defenderId, finalDamage, damageType);
-        
+
         long afterTimestamp = System.currentTimeMillis();
-        
+
         assertTrue(resultWithTimestamp.getTimestamp() >= beforeTimestamp);
         assertTrue(resultWithTimestamp.getTimestamp() <= afterTimestamp);
-        
+
         // 手动设置时间戳
         long customTimestamp = 1234567890L;
         damageResult.setTimestamp(customTimestamp);
@@ -228,15 +228,15 @@ class DamageResultTest {
     @DisplayName("测试11: 伤害原因")
     void testDamageReason() {
         String skillName = "火球术";
-        
+
         DamageResult skillDamageResult = new DamageResult(
                 attackerId, defenderId, 80, 80, 80, 80,
                 DamageType.MAGICAL, false, 1.0f, false, false, false,
                 System.currentTimeMillis(), skillName
         );
-        
+
         assertEquals(skillName, skillDamageResult.getDamageReason());
-        
+
         // 更新伤害原因
         String newReason = "火焰爆裂";
         skillDamageResult.setDamageReason(newReason);
@@ -249,7 +249,7 @@ class DamageResultTest {
     @DisplayName("测试12: 零伤害结果")
     void testZeroDamageResult() {
         DamageResult zeroDamageResult = new DamageResult(attackerId, defenderId, 0, damageType);
-        
+
         assertEquals(0, zeroDamageResult.getFinalDamage());
         assertEquals(0, zeroDamageResult.getBaseDamage());
         assertEquals(0, zeroDamageResult.getDamageAfterBonus());
@@ -261,7 +261,7 @@ class DamageResultTest {
     void testNegativeDamageResult() {
         int healAmount = -50;
         DamageResult healResult = new DamageResult(attackerId, defenderId, healAmount, DamageType.HEAL);
-        
+
         assertEquals(healAmount, healResult.getFinalDamage());
         assertEquals(DamageType.HEAL, healResult.getDamageType());
     }
@@ -271,7 +271,7 @@ class DamageResultTest {
     void testHighDamageResult() {
         int extremeDamage = 999999;
         DamageResult extremeResult = new DamageResult(attackerId, defenderId, extremeDamage, damageType);
-        
+
         assertEquals(extremeDamage, extremeResult.getFinalDamage());
         assertEquals(extremeDamage, extremeResult.getBaseDamage());
     }
@@ -292,7 +292,7 @@ class DamageResultTest {
         String resultString = fullResult.toString();
         assertNotNull(resultString);
         assertFalse(resultString.isEmpty());
-        
+
         // 验证字符串包含关键信息
         assertTrue(resultString.contains(String.valueOf(attackerId)));
         assertTrue(resultString.contains(String.valueOf(defenderId)));

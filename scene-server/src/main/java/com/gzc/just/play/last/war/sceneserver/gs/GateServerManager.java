@@ -1,20 +1,20 @@
 package com.gzc.just.play.last.war.sceneserver.gs;
 
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import io.netty.channel.Channel;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
+import io.netty.channel.Channel;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 
@@ -33,7 +33,7 @@ public class GateServerManager {
     private final Map<Channel, GateServerInfo> channelToServerMap = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("scene-gate-server-manager");
 
-    
+
     protected ScheduledExecutorService createScheduler() {
         return scheduler;
     }
@@ -114,19 +114,19 @@ public class GateServerManager {
             sendToGateServer(serverInfo.getChannel(), messageId, payload);
         }
     }
-    
+
     public GateServerInfo getGateServer(int serverId) {
         return gateServers.get(serverId);
     }
-    
+
     public Map<Integer, GateServerInfo> getGateServersMap() {
         return new HashMap<>(gateServers);
     }
-    
+
     public Map<Channel, GateServerInfo> getChannelToServerMap() {
         return new HashMap<>(channelToServerMap);
     }
-    
+
     public Map<Integer, GateServerInfo> getActiveGateServers() {
         Map<Integer, GateServerInfo> activeServers = new HashMap<>();
         for (Map.Entry<Integer, GateServerInfo> entry : gateServers.entrySet()) {
@@ -138,18 +138,18 @@ public class GateServerManager {
                     break;
                 }
             }
-            
+
             if (channel != null && channel.isActive()) {
                 activeServers.put(entry.getKey(), entry.getValue());
             }
         }
         return activeServers;
     }
-    
+
     public int getGateServerCount() {
         return gateServers.size();
     }
-    
+
     public void removeGateServer(Channel channel) {
         GateServerInfo serverInfo = channelToServerMap.get(channel);
         if (serverInfo != null) {

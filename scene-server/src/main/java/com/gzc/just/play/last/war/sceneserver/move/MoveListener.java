@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @since 2025-11-22
  */
 public interface MoveListener {
-    
+
     /**
      * 单位开始移动时调用
      *
@@ -20,14 +20,14 @@ public interface MoveListener {
      * @param direction 移动方向
      */
     void onMoveStarted(GameUnit unit, Vector3 direction);
-    
+
     /**
      * 单位停止移动时调用
      *
      * @param unit 停止移动的单位
      */
     void onMoveStopped(GameUnit unit);
-    
+
     /**
      * 单位位置改变时调用
      *

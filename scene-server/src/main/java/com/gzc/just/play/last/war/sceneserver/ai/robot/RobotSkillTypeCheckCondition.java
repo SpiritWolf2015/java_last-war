@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 对齐 C++ `SSBTreeCon_SkillTypeCheck(80041)`：

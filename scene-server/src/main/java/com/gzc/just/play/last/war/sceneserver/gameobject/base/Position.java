@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * 位置坐标类 - 表示游戏世界中的一个位置
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
@@ -16,7 +16,7 @@ public class Position {
     private double x;  // X坐标
     private double y;  // Y坐标
     private double z;  // Z坐标
-    
+
     /**
      * 构造函数
      */
@@ -25,42 +25,42 @@ public class Position {
         this.y = y;
         this.z = z;
     }
-    
+
     /**
      * 获取X坐标
      */
     public double getX() {
         return x;
     }
-    
+
     /**
      * 获取Y坐标
      */
     public double getY() {
         return y;
     }
-    
+
     /**
      * 获取Z坐标
      */
     public double getZ() {
         return z;
     }
-    
+
     /**
      * 设置X坐标
      */
     public void setX(double x) {
         this.x = x;
     }
-    
+
     /**
      * 设置Y坐标
      */
     public void setY(double y) {
         this.y = y;
     }
-    
+
     /**
      * 设置Z坐标
      */

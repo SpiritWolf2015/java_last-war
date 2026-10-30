@@ -1,5 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import java.util.*;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -10,22 +15,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.*;
 
 
 
 /**
  * AI控制器
- * 
+ *
  * 负责控制NPC的AI行为，包括：
  * - 目标选择和威胁管理
  * - 状态机管理
  * - 行为执行（攻击、移动、技能释放等）
  * - 巡逻逻辑
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
@@ -131,7 +132,7 @@ public class AIController {
         };
     }
 
-    
+
     /**
      * AI心跳更新
      */
@@ -139,23 +140,23 @@ public class AIController {
         if (owner.isDead()) {
             return;
         }
-        
+
         // 更新敌人列表
         updateEnemiesInRange();
-        
+
         // 更新威胁表
         updateThreatTable();
-        
+
         // 选择目标
         selectTarget();
-        
+
         // 状态机处理
         processStateMachine(currentTime);
-        
+
         // 执行行为
         executeAction(currentTime);
     }
-    
+
     /**
      * 更新范围内的敌人
      */
@@ -206,7 +207,7 @@ public class AIController {
         }
     }
 
-    
+
     /**
      * 更新威胁表
      */
@@ -247,26 +248,26 @@ public class AIController {
             }
         }
     }
-    
+
     /**
      * 计算初始威胁值
      */
     private float calculateInitialThreat(GameUnit enemy) {
         float threat = 1.0f;
-        
+
         // 根据距离调整威胁值
         float distance = getDistance(owner, enemy);
         if (distance > 0) {
             threat *= (config.getDetectionRange() / distance);
         }
-        
+
         // 根据敌人属性调整威胁值
         threat *= (enemy.getCurrentHealth() / (float) enemy.getMaxHealth());
         threat *= (enemy.getPhysicalAttack() / 100.0f);
-        
+
         return threat;
     }
-    
+
     /**
      * 选择目标
      */
@@ -343,7 +344,7 @@ public class AIController {
 
 
 
-    
+
     /**
      * 状态机处理
      */
@@ -663,7 +664,7 @@ public class AIController {
         }
     }
 
-    
+
     /**
      * 退出状态时的处理
      */
@@ -679,7 +680,7 @@ public class AIController {
                 break;
         }
     }
-    
+
     /**
      * 执行行为
      */
@@ -688,19 +689,19 @@ public class AIController {
             case IDLE:
                 // 空闲状态，可能执行一些随机行为
                 break;
-                
+
             case PATROL:
                 executePatrol(currentTime);
                 break;
-                
+
             case COMBAT:
                 executeCombat(currentTime);
                 break;
-                
+
             case RETURN:
                 executeReturn(currentTime);
                 break;
-                
+
             case CASTING:
                 // 技能释放中，不执行其他行为
                 break;
@@ -709,21 +710,21 @@ public class AIController {
                 // 被控状态由外部控制，这里不执行行为
                 break;
 
-                
+
             case CHASE:
                 executeChase(currentTime);
                 break;
-                
+
             case FLEEING:
                 executeFleeing(currentTime);
                 break;
-                
+
             case DEAD:
                 // 死亡状态不执行任何行为
                 break;
         }
     }
-    
+
     /**
      * 执行巡逻行为
      */
@@ -753,7 +754,7 @@ public class AIController {
     }
 
 
-    
+
     /**
      * 执行战斗行为
      */
@@ -803,7 +804,7 @@ public class AIController {
         }
     }
 
-    
+
     /**
      * 执行返回行为
      */
@@ -822,7 +823,7 @@ public class AIController {
         lastMoveTime = currentTime;
     }
 
-    
+
     /**
      * 执行追击行为
      */
@@ -830,13 +831,13 @@ public class AIController {
         if (currentTarget == null || currentTarget.isDead()) {
             return;
         }
-        
+
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
             moveToTarget(currentTarget);
             lastMoveTime = currentTime;
         }
     }
-    
+
     /**
      * 执行逃跑行为
      */
@@ -844,7 +845,7 @@ public class AIController {
         if (currentTarget == null) {
             return;
         }
-        
+
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
             // 计算逃跑方向（远离目标，战斗平面：X/Z）
             float dx = owner.getX() - currentTarget.getX();
@@ -862,7 +863,7 @@ public class AIController {
 
         }
     }
-    
+
     /**
      * 尝试使用技能
      */
@@ -941,7 +942,7 @@ public class AIController {
     }
 
 
-    
+
     private boolean isNpcSkillCandidate(Skill skill) {
         if (skill == null || skill.getSkillId() <= 0) {
             return false;
@@ -1079,7 +1080,7 @@ public class AIController {
     }
 
 
-    
+
     /**
      * 移动到指定位置
      */
@@ -1109,7 +1110,7 @@ public class AIController {
     }
 
 
-    
+
     /**
      * 移动接近目标
      */
@@ -1117,7 +1118,7 @@ public class AIController {
         if (target == null) {
             return;
         }
-        
+
         // 计算接近目标的位置（保持一定距离，战斗平面：X/Z）
         float dx = target.getX() - owner.getX();
         float dz = target.getZ() - owner.getZ();
@@ -1134,7 +1135,7 @@ public class AIController {
         }
 
     }
-    
+
     /**
      * 计算两个单位之间的距离
      */
@@ -1142,13 +1143,13 @@ public class AIController {
         if (unit1 == null || unit2 == null) {
             return Float.MAX_VALUE;
         }
-        
+
         double dx = unit1.getX() - unit2.getX();
         double dz = unit1.getZ() - unit2.getZ();
         return (float) Math.sqrt(dx * dx + dz * dz);
 
     }
-    
+
     /**
      * 检查是否在巡逻中心点
      */
@@ -1160,7 +1161,7 @@ public class AIController {
         return distance <= 10.0f; // 10像素内认为到达
     }
 
-    
+
     /**
      * 添加威胁值
      */
@@ -1170,7 +1171,7 @@ public class AIController {
             threatTable.put(enemy, currentThreat + threat);
         }
     }
-    
+
     /**
      * 强制设置目标
      */
@@ -1180,7 +1181,7 @@ public class AIController {
             addThreat(target, config.getForcedTargetThreat());
         }
     }
-    
+
     /**
      * 设置巡逻中心点
      */
@@ -1218,7 +1219,7 @@ public class AIController {
 
     // ==================== Getter方法 ====================
 
-    
+
     public GameUnit getOwner() {
         return owner;
     }
@@ -1231,23 +1232,23 @@ public class AIController {
         return config;
     }
 
-    
+
     public void setConfig(AIConfig config) {
         this.config = config;
     }
-    
+
     public AIState getCurrentState() {
         return currentState;
     }
-    
+
     public GameUnit getCurrentTarget() {
         return currentTarget;
     }
-    
+
     public Set<GameUnit> getEnemiesInRange() {
         return new HashSet<>(enemiesInRange);
     }
-    
+
     public Map<GameUnit, Float> getThreatTable() {
         return new HashMap<>(threatTable);
     }

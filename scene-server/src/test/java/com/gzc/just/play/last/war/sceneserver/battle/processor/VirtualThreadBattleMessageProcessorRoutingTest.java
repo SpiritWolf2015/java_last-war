@@ -1,20 +1,21 @@
 package com.gzc.just.play.last.war.sceneserver.battle.processor;
 
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleProcessor 核心消息路由")
@@ -303,6 +304,3 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
         verify(battleMessageHandler).handleGasExplosion(1011L);
     }
 }
-
-
-

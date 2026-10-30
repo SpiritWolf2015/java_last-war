@@ -86,4 +86,3 @@ public class HeroAutoAttackRuntime {
         this.attackState = AttackState.USE_SKILL;
     }
 }
-

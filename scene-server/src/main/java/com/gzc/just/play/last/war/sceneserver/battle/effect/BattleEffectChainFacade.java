@@ -1,5 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -7,10 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-
-import java.util.List;
-import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
 
 /**
  * 效果链 facade：收敛 battle 线程门禁、递归深度控制与 4 参覆写兼容。

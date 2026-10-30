@@ -1,29 +1,30 @@
 package com.gzc.just.play.last.war.sceneserver.buff;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 
 /**
  * Buff实例
- * 
+ *
  * 表示应用在单位身上的具体Buff/Debuff效果
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class BuffInstance {
-    
+
     private static final Logger log = LoggerFactory.getLogger(BuffInstance.class);
     private static final int EFFECT_CATE_PASSIVE_SKILL = 26;
 
-    
+
     /**
      * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
      */
@@ -59,10 +60,10 @@ public class BuffInstance {
     private long passiveSkillUniqueId;           // 被动技能实例ID（仅 eEffectCAte_PassitiveSkill 使用）
 
 
-    
+
     // 属性修改记录（用于恢复）
     private AttributeModificationRecord modificationRecord;
-    
+
     /**
      * 构造函数
      */
@@ -96,7 +97,7 @@ public class BuffInstance {
         this.modificationRecord = new AttributeModificationRecord();
     }
 
-    
+
     /**
      * 应用Buff效果
      */
@@ -114,7 +115,7 @@ public class BuffInstance {
         applied = true;
         log.debug("Applied Buff effect {} to unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
-    
+
     /**
      * 移除Buff效果
      */
@@ -146,7 +147,7 @@ public class BuffInstance {
         log.debug("Removed Buff effect {} from unit {}", effectConfig.getEffectName(), target.getObjectId());
     }
 
-    
+
     /**
      * 心跳更新
      */
@@ -207,7 +208,7 @@ public class BuffInstance {
     }
 
 
-    
+
     /**
      * 应用Buff效果
      */
@@ -301,7 +302,7 @@ public class BuffInstance {
                 break;
         }
     }
-    
+
     /**
      * 移除Buff效果
      */
@@ -310,7 +311,7 @@ public class BuffInstance {
         // 被动类 Buff 需要卸载被动技能
         tryUnmountPassiveSkillFromBuff();
     }
-    
+
     /**
      * 移除Debuff效果
      */
@@ -321,7 +322,7 @@ public class BuffInstance {
 
         // 特殊效果需要单独处理
         EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
-        
+
         switch (debuffType) {
             case STUN:
                 target.setStunned(false, 0);
@@ -336,7 +337,7 @@ public class BuffInstance {
                 break;
         }
     }
-    
+
     private boolean tryMountPassiveSkillFromBuff(boolean repeatApply) {
         if (effectConfig == null || effectConfig.getEffectCateCode() != EFFECT_CATE_PASSIVE_SKILL) {
             return false;
@@ -497,7 +498,7 @@ public class BuffInstance {
         return true;
     }
 
-    
+
     /**
      * 应用叠加效果
      */
@@ -510,7 +511,7 @@ public class BuffInstance {
             applyDebuffEffect(true);
         }
     }
-    
+
     /**
      * 刷新持续时间
      */
@@ -554,45 +555,45 @@ public class BuffInstance {
     }
 
 
-    
+
     // ==================== Getter方法 ====================
-    
+
     public int getBuffId() {
         return buffId;
     }
-    
+
     public EffectConfig getEffectConfig() {
         return effectConfig;
     }
-    
+
     public GameUnit getCaster() {
         return caster;
     }
-    
+
     public GameUnit getTarget() {
         return target;
     }
-    
+
     public long getStartTime() {
         return startTime;
     }
-    
+
     public long getLastTickTime() {
         return lastTickTime;
     }
-    
+
     public int getCurrentStacks() {
         return currentStacks;
     }
-    
+
     public boolean isApplied() {
         return applied;
     }
-    
+
     public boolean isExpired() {
         return expired;
     }
-    
+
     public long getRemainingTime(long currentTime) {
         if (effectConfig == null || effectConfig.getDuration() <= 0) {
             return -1; // 永久效果
@@ -619,7 +620,7 @@ public class BuffInstance {
         return (int) rem;
     }
 
-    
+
     @Override
     public String toString() {
         return String.format("BuffInstance{id=%d, effect='%s', stacks=%d, applied=%b, expired=%b}",

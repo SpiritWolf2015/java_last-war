@@ -1,15 +1,16 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 
 /**
  * 集成测试：SendMsgToOB 调用链

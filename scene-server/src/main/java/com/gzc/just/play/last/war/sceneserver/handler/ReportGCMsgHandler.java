@@ -1,22 +1,21 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import io.netty.channel.ChannelHandlerContext;
+import java.nio.charset.StandardCharsets;
 
+import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-
-import java.nio.charset.StandardCharsets;
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
+import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
 /**
  * 处理 Gate 转发来的客户端战斗消息
@@ -768,16 +767,16 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
-            
+
             String msgStr = new String(stateChange.toByteArray(), StandardCharsets.ISO_8859_1);
-            
+
             SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
                 .addUsernetinfo(userNetInfo)
                 .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE)
                 .setOthermsg(msgStr)
                 .build();
-            
+
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
             logger.debug("Sent BattleStateChange {} to nsid {}", stateChange.getState(), nsid);
         } catch (Exception e) {
@@ -825,20 +824,20 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .setPos(0)
                 .setHeroid(heroId)
                 .build();
-            
+
             SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
-            
+
             String msgStr = new String(response.toByteArray(), StandardCharsets.ISO_8859_1);
-            
+
             SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
                 .addUsernetinfo(userNetInfo)
                 .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE)
                 .setOthermsg(msgStr)
                 .build();
-            
+
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
             logger.debug("Sent TryChooseHero response to nsid {}", nsid);
         } catch (Exception e) {
@@ -855,25 +854,25 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 .setPos(0)
                 .setHeroid(heroId)
                 .build();
-            
+
             GSToGC.HeroInfo heroInfo = GSToGC.HeroInfo.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo)
                 .setHeroposinfo(heroPosInfo)
                 .build();
-            
+
             SSToGS.OrderPostToGC.UserNetInfo userNetInfo = SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
-            
+
             String msgStr = new String(heroInfo.toByteArray(), StandardCharsets.ISO_8859_1);
-            
+
             SSToGS.OrderPostToGC order = SSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC)
                 .addUsernetinfo(userNetInfo)
                 .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE)
                 .setOthermsg(msgStr)
                 .build();
-            
+
             NetUtils.sendMsg(ctx.channel(), SSToGS.MsgID.eMsgToGSFromSS_OrderPostToGC_VALUE, order);
             logger.debug("Sent HeroInfo to nsid {}", nsid);
         } catch (Exception e) {

@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 @DisplayName("UserNetRegistry：用户网络索引")
 class UserNetRegistryTest {

@@ -51,9 +51,9 @@ public class BattleInfo {
 
     /**
      * 战斗类型枚举
-     * 
+     *
      * 对齐 C++ `EBattleType` 枚举（SSBattle.h 第119-126行）
-     * 
+     *
      * C++ 枚举值映射：
      * - eBattleType_Free = 0：自由战斗
      * - eBattleType_Room = 1：房间战斗
@@ -110,12 +110,12 @@ public class BattleInfo {
         /**
          * 对齐 C++ ERobotAIType 枚举
          * 根据战斗类型返回对应的 AI 类型
-         * 
+         *
          * C++ 逻辑（SSHero.cpp ResetAI()）：
          * - Free/Room → eRobotAIType_PvE（1）
          * - Match → eRobotAIType_Match（2）
          * - Guide → eRobotAIType_Guide（0）
-         * 
+         *
          * @return AI 类型值（0=Guide, 1=PvE, 2=Match）
          */
         public int toRobotAiType() {

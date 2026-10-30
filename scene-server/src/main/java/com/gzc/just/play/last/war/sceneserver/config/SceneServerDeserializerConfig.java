@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 
 
 /**
@@ -234,7 +235,3 @@ import org.springframework.stereotype.Component;
 )
 public class SceneServerDeserializerConfig {
 }
-
-
-
-

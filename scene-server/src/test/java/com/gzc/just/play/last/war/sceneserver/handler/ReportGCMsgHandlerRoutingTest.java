@@ -1,10 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,14 +19,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
-
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.same;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ReportGCMsgHandler Gate 转发路由")

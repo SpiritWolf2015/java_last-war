@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 
 @DisplayName("BattleSessionRegistry：索引壳层")
 class BattleSessionRegistryTest {

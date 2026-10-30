@@ -1,5 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -8,11 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("被动技能系统测试")
 class PassiveSkillSystemTest {
@@ -391,5 +392,3 @@ class PassiveSkillSystemTest {
         assertEquals(1, session.releasedPassiveSkillIds.size());
     }
 }
-
-

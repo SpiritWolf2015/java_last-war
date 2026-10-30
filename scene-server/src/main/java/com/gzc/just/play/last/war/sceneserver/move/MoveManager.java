@@ -1,13 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.move;
 
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * 移动管理器 - 管理单位的移动
@@ -26,23 +28,23 @@ import org.slf4j.LoggerFactory;
  * @since 2025-11-22
  */
 public class MoveManager {
-    
+
     private static final Logger log = LoggerFactory.getLogger(MoveManager.class);
-    
+
     // 地图边界：与导航地图兜底范围保持一致（C++ 地图是 cell=100、300x200 格）。
     // 早先写死成 [0,2000] 会把 SS_HeroBirthConfig 的泉水出生点判成界外并 clamp 回边界。
     private static final float MAP_MIN_X = (float) GridNavMap.FALLBACK_ORIGIN_X;
     private static final float MAP_MAX_X = (float) GridNavMap.FALLBACK_WORLD_MAX_X;
     private static final float MAP_MIN_Z = (float) GridNavMap.FALLBACK_ORIGIN_Z;
     private static final float MAP_MAX_Z = (float) GridNavMap.FALLBACK_WORLD_MAX_Z;
-    
+
     private final GameUnit owner;
     private Vector3 moveDirection = Vector3.ZERO;
     private GameUnit targetUnit = null;
     private Position targetPosition = null;
     private boolean isMoving = false;
     private final List<MoveListener> listeners = new CopyOnWriteArrayList<>();
-    
+
     /**
      * 创建移动管理器
      *
@@ -51,7 +53,7 @@ public class MoveManager {
     public MoveManager(GameUnit owner) {
         this.owner = owner;
     }
-    
+
     /**
      * 开始朝指定方向移动
      *
@@ -63,24 +65,24 @@ public class MoveManager {
             stopMove();
             return;
         }
-        
+
         // 检查是否被控制
         if (isControlled()) {
             log.debug("Unit is controlled, cannot move");
             return;
         }
-        
+
         // 规范化方向
         Vector3 normalizedDir = direction.normalized();
         this.moveDirection = normalizedDir.multiply(speed);
         this.targetUnit = null;
         this.targetPosition = null;
         this.isMoving = true;
-        
+
         log.debug("Started moving: direction={}, speed={}", direction, speed);
         notifyMoveStarted();
     }
-    
+
     /**
      * 移向目标位置
      *
@@ -92,39 +94,39 @@ public class MoveManager {
             stopMove();
             return;
         }
-        
+
         if (isControlled()) {
             log.debug("Unit is controlled, cannot move");
             return;
         }
-        
+
         Position currentPos = owner.getPosition();
         if (currentPos == null) {
             return;
         }
-        
+
         // 计算方向
         double dx = target.getX() - currentPos.getX();
         double dz = target.getZ() - currentPos.getZ();
         double distance = Math.sqrt(dx * dx + dz * dz);
-        
+
         if (distance < 0.1) {
             // 已到达目标
             stopMove();
             return;
         }
-        
+
         // 创建移动方向
         Vector3 direction = new Vector3((float)(dx / distance), 0, (float)(dz / distance));
         this.moveDirection = direction.multiply((float)speed);
         this.targetPosition = target;
         this.targetUnit = null;
         this.isMoving = true;
-        
+
         log.debug("Started moving to position: target={}, speed={}", target, speed);
         notifyMoveStarted();
     }
-    
+
     /**
      * 移向目标单位
      *
@@ -137,22 +139,22 @@ public class MoveManager {
             stopMove();
             return;
         }
-        
+
         if (isControlled()) {
             log.debug("Unit is controlled, cannot move");
             return;
         }
-        
+
         this.targetUnit = target;
         this.targetPosition = null;
         this.isMoving = true;
-        
+
         // 立即移动
         updateMovement(0);
-        
+
         log.debug("Started moving to unit: target={}, distance={}, speed={}", target.getObjectId(), distance, speed);
     }
-    
+
     /**
      * 停止移动
      */
@@ -160,16 +162,16 @@ public class MoveManager {
         if (!isMoving) {
             return;
         }
-        
+
         this.isMoving = false;
         this.moveDirection = Vector3.ZERO;
         this.targetUnit = null;
         this.targetPosition = null;
-        
+
         log.debug("Stopped moving");
         notifyMoveStopped();
     }
-    
+
     /**
      * 更新单位移动
      *
@@ -179,18 +181,18 @@ public class MoveManager {
         if (!isMoving) {
             return;
         }
-        
+
         // 检查是否被控制
         if (isControlled()) {
             stopMove();
             return;
         }
-        
+
         Position currentPos = owner.getPosition();
         if (currentPos == null) {
             return;
         }
-        
+
         // 如果有目标单位，更新移动方向
         if (targetUnit != null) {
             Position targetPos = targetUnit.getPosition();
@@ -198,7 +200,7 @@ public class MoveManager {
                 moveToPosition(targetPos, (float) moveDirection.length());
             }
         }
-        
+
         // 如果有目标位置，检查是否到达
         if (targetPosition != null) {
             double dist = currentPos.distance(targetPosition);
@@ -207,26 +209,26 @@ public class MoveManager {
                 return;
             }
         }
-        
+
         // 计算移动距离
         double deltaSeconds = deltaTime / 1000.0;
         Vector3 movement = moveDirection.multiply((float)deltaSeconds);
-        
+
         // 计算新位置
         double newX = currentPos.getX() + movement.getX();
         double newZ = currentPos.getZ() + movement.getZ();
-        
+
         // 边界检查
         newX = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, newX));
         newZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, newZ));
-        
+
         // 更新位置
         Position newPos = new Position((float) newX, currentPos.getY(), (float) newZ);
         owner.setPosition(newPos);
-        
+
         notifyMoveUpdated(newPos);
     }
-    
+
     /**
      * 检查单位是否被控制（不能移动）
      */
@@ -235,21 +237,21 @@ public class MoveManager {
         // 如眩晕、冻结、禁锢等
         return false;
     }
-    
+
     /**
      * 检查是否在移动
      */
     public boolean isMoving() {
         return isMoving;
     }
-    
+
     /**
      * 获取当前移动速度
      */
     public double getSpeed() {
         return moveDirection.length();
     }
-    
+
     /**
      * 获取当前移动方向
      */
@@ -259,21 +261,21 @@ public class MoveManager {
         }
         return moveDirection.normalized();
     }
-    
+
     /**
      * 获取目标位置
      */
     public Position getTargetPosition() {
         return targetPosition;
     }
-    
+
     /**
      * 获取目标单位
      */
     public GameUnit getTargetUnit() {
         return targetUnit;
     }
-    
+
     /**
      * 添加移动事件监听器
      */
@@ -282,14 +284,14 @@ public class MoveManager {
             listeners.add(listener);
         }
     }
-    
+
     /**
      * 移除移动事件监听器
      */
     public void removeListener(MoveListener listener) {
         listeners.remove(listener);
     }
-    
+
     /**
      * 通知移动开始
      */
@@ -302,7 +304,7 @@ public class MoveManager {
             }
         }
     }
-    
+
     /**
      * 通知移动停止
      */
@@ -315,7 +317,7 @@ public class MoveManager {
             }
         }
     }
-    
+
     /**
      * 通知移动更新
      */
@@ -328,7 +330,7 @@ public class MoveManager {
             }
         }
     }
-    
+
     /**
      * 获取移动摘要
      */
@@ -336,7 +338,7 @@ public class MoveManager {
         if (!isMoving) {
             return "未移动";
         }
-        
+
         return String.format("移动中 - 速度: %.1f, 方向: %s",
             getSpeed(), getDirection());
     }

@@ -1,13 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -15,6 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 @DisplayName("BattleSession guide specialization")
 class BattleSessionGuideSpecializationTest {

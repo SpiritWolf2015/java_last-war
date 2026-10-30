@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * 对齐 C++ `SSBTreeCon_EnemyHeroAttackFriendHero(80021)`：
@@ -72,4 +72,3 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
         return Result.FAILURE;
     }
 }
-

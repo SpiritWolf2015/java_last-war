@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-
-import java.util.List;
 
 /**
  * 引导效果（对齐 C++ `CSSSkillEffect_Leading` 的最小闭环）。
@@ -217,5 +217,3 @@ public class LeadingEffect extends SkillEffect {
         return null;
     }
 }
-
-

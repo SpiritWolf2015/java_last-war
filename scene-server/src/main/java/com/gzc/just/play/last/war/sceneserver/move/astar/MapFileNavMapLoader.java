@@ -1,8 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -11,6 +8,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 读取 C++ 侧导出的二进制地图阻挡文件（.map），并构建 {@link GridNavMap}。

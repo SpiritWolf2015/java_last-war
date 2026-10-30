@@ -1,12 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 动作状态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}。

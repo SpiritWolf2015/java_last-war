@@ -10,12 +10,12 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * @since 2025-11-22
  */
 public class AttributeValue {
-    
+
     private final AttributeType type;
     private double baseValue;
     private double modificationValue;  // 加成值
     private double percentModification; // 百分比加成
-    
+
     /**
      * 创建属性值
      *
@@ -28,56 +28,56 @@ public class AttributeValue {
         this.modificationValue = 0;
         this.percentModification = 0;
     }
-    
+
     /**
      * 获取属性类型
      */
     public AttributeType getType() {
         return type;
     }
-    
+
     /**
      * 获取基础值
      */
     public double getBaseValue() {
         return baseValue;
     }
-    
+
     /**
      * 设置基础值
      */
     public void setBaseValue(double value) {
         this.baseValue = value;
     }
-    
+
     /**
      * 获取修改值（固定值加成）
      */
     public double getModificationValue() {
         return modificationValue;
     }
-    
+
     /**
      * 设置修改值
      */
     public void setModificationValue(double value) {
         this.modificationValue = value;
     }
-    
+
     /**
      * 增加修改值
      */
     public void addModificationValue(double value) {
         this.modificationValue += value;
     }
-    
+
     /**
      * 获取百分比加成
      */
     public double getPercentModification() {
         return percentModification;
     }
-    
+
     /**
      * 设置百分比加成
      */
@@ -85,14 +85,14 @@ public class AttributeValue {
         // 限制百分比在-100%到100%之间
         this.percentModification = Math.max(-1.0, Math.min(1.0, value));
     }
-    
+
     /**
      * 增加百分比加成
      */
     public void addPercentModification(double value) {
         setPercentModification(percentModification + value);
     }
-    
+
     /**
      * 获取最终属性值 = (基础值 + 固定加成) * (1 + 百分比加成)
      *
@@ -102,7 +102,7 @@ public class AttributeValue {
         double temp = baseValue + modificationValue;
         return temp * (1.0 + percentModification);
     }
-    
+
     /**
      * 获取最终属性值（整数形式，向下取整）
      *
@@ -111,7 +111,7 @@ public class AttributeValue {
     public int getFinalValueAsInt() {
         return (int) getFinalValue();
     }
-    
+
     /**
      * 重置所有修改值到0
      */
@@ -119,7 +119,7 @@ public class AttributeValue {
         this.modificationValue = 0;
         this.percentModification = 0;
     }
-    
+
     /**
      * 克隆当前属性值
      */
@@ -129,7 +129,7 @@ public class AttributeValue {
         cloned.percentModification = this.percentModification;
         return cloned;
     }
-    
+
     @Override
     public String toString() {
         return String.format("%s: %.1f (基础: %.1f, 加成: %.1f, 百分比: %.1f%%)",

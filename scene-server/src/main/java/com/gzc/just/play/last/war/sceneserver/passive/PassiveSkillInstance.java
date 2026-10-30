@@ -1,19 +1,18 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
-
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
 
 
 /**
@@ -328,4 +327,3 @@ public class PassiveSkillInstance {
         return true;
     }
 }
-

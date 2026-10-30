@@ -1,18 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.sight;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import org.junit.jupiter.api.*;
+import org.mockito.*;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
-import org.junit.jupiter.api.*;
-import org.mockito.*;
-
-import java.util.HashSet;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 /**
  * 测试 SightSystem 延迟发送和按类型发送功能。
@@ -78,12 +79,12 @@ class SightSystemDelaySendTest {
 
         // 验证消息被加入延迟队列，而不是立即发送
         verify(mockUnicastOutbound, never()).sendToUser(anyLong(), anyInt(), any());
-        
+
         // 验证延迟队列不为空
         // 注意：delayedSendMsgQueue 是私有字段，需要通过 tick 来验证
         // 这里我们通过调用 tick 并传入当前时间来验证消息还未到期
-        sightSystem.tick(System.currentTimeMillis(), 
-                        new java.util.concurrent.ConcurrentHashMap<>(), 
+        sightSystem.tick(System.currentTimeMillis(),
+                        new java.util.concurrent.ConcurrentHashMap<>(),
                         new java.util.concurrent.ConcurrentHashMap<>());
         verify(mockUnicastOutbound, never()).sendToUser(anyLong(), anyInt(), any());
     }
@@ -114,7 +115,7 @@ class SightSystemDelaySendTest {
         // 直接调用 processDelayedMessages，传入当前时间
         // 注意：不使用tick方法，因为它会执行很多其他操作
         sightSystem.processDelayedMessages(System.currentTimeMillis());
-        
+
         // 验证消息被发送
         verify(mockUnicastOutbound, times(1)).sendToUser(1001L, msgId, payload);
     }
@@ -147,7 +148,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchersByType_ALL_callsSendMsgToWatchers() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        
+
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(1001L);
 
@@ -162,7 +163,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchersByType_SELF_AND_OB_callsSendMsgToWatchers() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        
+
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(1001L);
 
@@ -177,7 +178,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchersByType_OB_ONLY_doesNothing() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        
+
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(1001L);
 
@@ -192,7 +193,7 @@ class SightSystemDelaySendTest {
     void testSendMsgToWatchersByType_DEFAULT_callsSendMsgToWatchers() {
         int msgId = 777;
         com.google.protobuf.Message mockMsg = mock(com.google.protobuf.Message.class);
-        
+
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(1001L);
 

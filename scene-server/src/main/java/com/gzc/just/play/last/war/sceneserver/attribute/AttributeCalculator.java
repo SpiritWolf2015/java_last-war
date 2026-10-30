@@ -1,29 +1,30 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import java.util.*;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 属性计算器
- * 
+ *
  * 负责计算单位的最终属性值，包括基础属性、装备加成、Buff加成等
  * 对应C++中的SSAttributeCalculator
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class AttributeCalculator {
-    
+
     private static final Logger log = LoggerFactory.getLogger(AttributeCalculator.class);
-    
+
     /**
      * 计算最终属性值
-     * 
+     *
      * @param baseValue 基础属性值
      * @param additiveModifiers 加法修改器列表
      * @param multiplicativeModifiers 乘法修改器列表
@@ -34,10 +35,10 @@ public class AttributeCalculator {
                                               List<AttributeModifier> additiveModifiers,
                                               List<AttributeModifier> multiplicativeModifiers,
                                               GameUnit unit) {
-        
+
         // 1. 基础值
         float result = baseValue;
-        
+
         // 2. 应用加法修改器
         if (additiveModifiers != null) {
             for (AttributeModifier modifier : additiveModifiers) {
@@ -45,7 +46,7 @@ public class AttributeCalculator {
                 result += modifierValue;
             }
         }
-        
+
         // 3. 应用乘法修改器
         if (multiplicativeModifiers != null) {
             for (AttributeModifier modifier : multiplicativeModifiers) {
@@ -53,10 +54,10 @@ public class AttributeCalculator {
                 result *= (1.0f + modifierValue);
             }
         }
-        
+
         return Math.max(0, result); // 确保不为负数
     }
-    
+
     /**
      * 计算修改器的实际数值
      */
@@ -68,7 +69,7 @@ public class AttributeCalculator {
             return modifier.getFlatValue();
         }
     }
-    
+
     /**
      * 获取单位的属性值
      */
@@ -108,7 +109,7 @@ public class AttributeCalculator {
                 return 0;
         }
     }
-    
+
     /**
      * 计算防御减伤（含穿透）。
      *
@@ -179,10 +180,10 @@ public class AttributeCalculator {
         return (100.0f - def) / (100.0f - 2.0f * def);
     }
 
-    
+
     /**
      * 计算暴击
-     * 
+     *
      * @param baseDamage 基础伤害
      * @param critRate 暴击率（万分比）
      * @param critDamage 暴击伤害（万分比）
@@ -212,10 +213,10 @@ public class AttributeCalculator {
         return new CriticalResult(isCritical, finalDamage);
     }
 
-    
+
     /**
      * 计算闪避
-     * 
+     *
      * @param dodgeRate 闪避率（万分比）
      * @return 是否闪避
      */
@@ -232,7 +233,7 @@ public class AttributeCalculator {
         return r.nextInt(10000) < rate;
     }
 
-    
+
     /**
      * 计算生命偷取。
      * <p>
@@ -267,28 +268,28 @@ public class AttributeCalculator {
         return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(damage * spellVampPermille / 1000.0f);
     }
 
-    
+
     /**
      * 暴击结果
      */
     public static class CriticalResult {
         private final boolean critical;
         private final float damage;
-        
+
         public CriticalResult(boolean critical, float damage) {
             this.critical = critical;
             this.damage = damage;
         }
-        
+
         public boolean isCritical() {
             return critical;
         }
-        
+
         public float getDamage() {
             return damage;
         }
     }
-    
+
     /**
      * 属性修改器
      */
@@ -297,33 +298,33 @@ public class AttributeCalculator {
         private final float coefficient;
         private final float flatValue;
         private final boolean percentage;
-        
-        public AttributeModifier(EffectConfig.AttributeType sourceAttribute, 
+
+        public AttributeModifier(EffectConfig.AttributeType sourceAttribute,
                                float coefficient, float flatValue, boolean percentage) {
             this.sourceAttribute = sourceAttribute;
             this.coefficient = coefficient;
             this.flatValue = flatValue;
             this.percentage = percentage;
         }
-        
+
         public AttributeModifier(EffectConfig.AttributeType sourceAttribute, float coefficient) {
             this(sourceAttribute, coefficient, 0, false);
         }
-        
+
         public AttributeModifier(float flatValue) {
             this(null, 0, flatValue, false);
         }
-        
+
         public AttributeModifier(float coefficient, boolean percentage) {
             this(null, coefficient, 0, percentage);
         }
-        
+
         // Getter 方法
         public EffectConfig.AttributeType getSourceAttribute() { return sourceAttribute; }
         public float getCoefficient() { return coefficient; }
         public float getFlatValue() { return flatValue; }
         public boolean isPercentage() { return percentage; }
-        
+
         // 兼容方法
         public EffectConfig.AttributeType getAttributeType() { return sourceAttribute; }
     }

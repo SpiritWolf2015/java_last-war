@@ -1,15 +1,16 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
 /**
  * {@link MapObjConfigManager} 单元测试。

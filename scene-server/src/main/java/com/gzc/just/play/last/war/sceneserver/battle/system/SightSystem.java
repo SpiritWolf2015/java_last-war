@@ -1,39 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
-
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
-import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
-import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
-import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
-
-import com.google.protobuf.Message;
-
-
-
-
-
-
-
-
-
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -44,9 +10,32 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+
+import com.google.protobuf.Message;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
+import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
+import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 
 
 
@@ -449,10 +438,10 @@ public class SightSystem {
             return;
         }
         GameUnitSightAdapter sightObject = new GameUnitSightAdapter(objGuid);
-        
+
         // 对齐 C++ CSSightMgr::AddSightObject：注册为视野对象并立即向可见观察者发送 Appear 消息
         addSightObject(sightObject);
-        
+
         sightRegistryCenter.registerLight(sightObject);
 
         // 对齐 C++ CSSBattle::AddSightLight(pcGO, pcGO, pcGO->GetCampID())：
@@ -480,13 +469,13 @@ public class SightSystem {
         if (light == null || camp == null) {
             return;
         }
-        
+
         // 对齐 C++ CSSBattle::AddSightLight：GetSightByCamp(eCamp, true)
         CssSight sight = getSightByCamp(camp, true, false);
         if (sight == null) {
             return;
         }
-        
+
         // 对齐 C++ CSSight::AddSightLight：pAsSightObj->SetOwner(this) + m_sightLishtMap.insert(pISightLight)
         cssSightMgr.addSightLight(sight, light);
     }
@@ -504,13 +493,13 @@ public class SightSystem {
         if (light == null || camp == null) {
             return;
         }
-        
+
         // 对齐 C++ CSSBattle::RemoveSightLight：GetSightByCamp(eCamp, false, false)
         CssSight sight = getSightByCamp(camp, false, false);
         if (sight == null) {
             return;
         }
-        
+
         // 对齐 C++ CSSight::RemoveSightLight：pAsSightObj->SetOwner(NULL) + m_sightLishtMap.remove(pISightLight)
         cssSightMgr.removeSightLight(sight, light);
     }
@@ -1873,7 +1862,7 @@ public class SightSystem {
         if (prev == null) {
             // 对齐 C++ CSSkillEffect_Range::Begin：注册为可见对象并发送 Appear 消息
             addSightObject(sightObject);
-            
+
             if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
                 GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
@@ -2261,11 +2250,11 @@ public class SightSystem {
         }
 
         // 获取当前的 playerToHeroObjGuid 和 units
-        var playerToHeroObjGuid = session.getPlayerRegistry() != null 
-                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() 
+        var playerToHeroObjGuid = session.getPlayerRegistry() != null
+                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
                 : null;
-        var units = session.getUnitRegistry() != null 
-                ? session.getUnitRegistry().getUnitsMap() 
+        var units = session.getUnitRegistry() != null
+                ? session.getUnitRegistry().getUnitsMap()
                 : null;
 
         if (playerToHeroObjGuid == null || units == null) {
@@ -2877,4 +2866,3 @@ public class SightSystem {
     }
 
 }
-

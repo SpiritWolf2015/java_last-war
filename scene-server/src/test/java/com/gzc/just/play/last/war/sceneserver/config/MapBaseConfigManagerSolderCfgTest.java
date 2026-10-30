@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 @DisplayName("兵线出兵配置解析（对齐 C++ SMapSolderInfoCfg / SSolderGoWayPointCfg）")
 class MapBaseConfigManagerSolderCfgTest {

@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 
 @DisplayName("通用野怪配置接入 battle 初始化")
 class CommonWildMonsterConfigApplyTest {

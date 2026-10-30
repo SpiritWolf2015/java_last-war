@@ -43,4 +43,3 @@ public class RobotBeHurtedCondition extends ConditionNode {
         return percent >= hpPercentThreshold ? Result.SUCCESS : Result.FAILURE;
     }
 }
-

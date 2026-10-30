@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
-import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.stereotype.Service;
+
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
  * MoveTar 路径缓存：仅在“无动态阻挡”的情况下复用路径。

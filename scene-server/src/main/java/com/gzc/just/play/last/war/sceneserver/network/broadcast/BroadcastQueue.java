@@ -7,24 +7,24 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * 广播队列 - 用于存储待发送的广播消息
- * 
+ *
  * 映射自C++ 消息队列系统
  * 采用优先级队列，支持并发访问
- * 
+ *
  * @author AI编程助手
  * @version 1.0
  */
 public class BroadcastQueue {
-    
+
     private static class PrioritizedMessage implements Comparable<PrioritizedMessage> {
         BroadcastMessage message;
         long sequenceNumber;
-        
+
         PrioritizedMessage(BroadcastMessage message, long sequenceNumber) {
             this.message = message;
             this.sequenceNumber = sequenceNumber;
         }
-        
+
         @Override
         public int compareTo(PrioritizedMessage other) {
             // 优先级高的优先处理
@@ -36,27 +36,27 @@ public class BroadcastQueue {
             return Long.compare(this.sequenceNumber, other.sequenceNumber);
         }
     }
-    
+
     private final PriorityBlockingQueue<PrioritizedMessage> queue;
     private final AtomicLong sequenceNumber = new AtomicLong(0);
     private final AtomicLong totalEnqueued = new AtomicLong(0);
     private final AtomicLong totalDequeued = new AtomicLong(0);
     private final int maxQueueSize;
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
-    
+
     /**
      * 构造函数
-     * 
+     *
      * @param maxQueueSize 队列最大容量
      */
     public BroadcastQueue(int maxQueueSize) {
         this.maxQueueSize = maxQueueSize;
         this.queue = new PriorityBlockingQueue<>(maxQueueSize);
     }
-    
+
     /**
      * 添加消息到队列
-     * 
+     *
      * @param message 广播消息
      * @return 是否添加成功
      */
@@ -64,18 +64,18 @@ public class BroadcastQueue {
         if (message == null) {
             return false;
         }
-        
+
         lock.readLock().lock();
         try {
             if (queue.size() >= maxQueueSize) {
                 return false; // 队列满
             }
-            
+
             PrioritizedMessage prioritized = new PrioritizedMessage(
                     message,
                     sequenceNumber.incrementAndGet()
             );
-            
+
             boolean success = queue.offer(prioritized);
             if (success) {
                 totalEnqueued.incrementAndGet();
@@ -85,10 +85,10 @@ public class BroadcastQueue {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 从队列获取消息（非阻塞）
-     * 
+     *
      * @return 广播消息，如果队列为空则返回null
      */
     public BroadcastMessage dequeue() {
@@ -104,10 +104,10 @@ public class BroadcastQueue {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 从队列获取消息（阻塞）
-     * 
+     *
      * @return 广播消息
      * @throws InterruptedException 如果线程被中断
      */
@@ -124,10 +124,10 @@ public class BroadcastQueue {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 查看队列中的下一条消息（不移除）
-     * 
+     *
      * @return 下一条消息，如果队列为空则返回null
      */
     public BroadcastMessage peek() {
@@ -139,10 +139,10 @@ public class BroadcastQueue {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 获取队列大小
-     * 
+     *
      * @return 当前队列中的消息数
      */
     public int size() {
@@ -153,16 +153,16 @@ public class BroadcastQueue {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 队列是否为空
-     * 
+     *
      * @return 是否为空
      */
     public boolean isEmpty() {
         return size() == 0;
     }
-    
+
     /**
      * 清空队列
      */
@@ -174,37 +174,37 @@ public class BroadcastQueue {
             lock.writeLock().unlock();
         }
     }
-    
+
     /**
      * 获取最大队列容量
-     * 
+     *
      * @return 最大容量
      */
     public int getMaxQueueSize() {
         return maxQueueSize;
     }
-    
+
     /**
      * 获取总入队消息数
-     * 
+     *
      * @return 入队总数
      */
     public long getTotalEnqueued() {
         return totalEnqueued.get();
     }
-    
+
     /**
      * 获取总出队消息数
-     * 
+     *
      * @return 出队总数
      */
     public long getTotalDequeued() {
         return totalDequeued.get();
     }
-    
+
     /**
      * 获取队列统计信息
-     * 
+     *
      * @return 统计字符串
      */
     public String getStatistics() {

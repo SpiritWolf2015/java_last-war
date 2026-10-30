@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,15 +22,15 @@ import org.slf4j.LoggerFactory;
  * @since 2025-11-22
  */
 public class HeroAttribute {
-    
+
     private static final Logger log = LoggerFactory.getLogger(HeroAttribute.class);
-    
+
     private final long objectId;
     private final Map<AttributeType, AttributeValue> attributes = new HashMap<>();
     private final List<AttributeModifier> modifiers = new CopyOnWriteArrayList<>();
     private final List<AttributeListener> listeners = new CopyOnWriteArrayList<>();
     private long lastUpdateTime;
-    
+
     /**
      * 创建英雄属性管理器
      *
@@ -40,7 +41,7 @@ public class HeroAttribute {
         this.lastUpdateTime = System.currentTimeMillis();
         initializeDefaultAttributes();
     }
-    
+
     /**
      * 初始化默认属性
      */
@@ -48,46 +49,46 @@ public class HeroAttribute {
         // 等级
         setAttribute(AttributeType.LEVEL, 1);
         setAttribute(AttributeType.EXPERIENCE, 0);
-        
+
         // 生命值
         setAttribute(AttributeType.MAX_HEALTH, 1000);
         setAttribute(AttributeType.CURRENT_HEALTH, 1000);
         setAttribute(AttributeType.HEALTH_RECOVER_RATE, 10); // 每秒恢复10血
         setAttribute(AttributeType.HEALTH_RECOVER_DELAY, 5000); // 5秒无伤后恢复
-        
+
         // 魔力
         setAttribute(AttributeType.MAX_MANA, 500);
         setAttribute(AttributeType.CURRENT_MANA, 500);
         setAttribute(AttributeType.MANA_RECOVER_RATE, 5); // 每秒恢复5魔
         setAttribute(AttributeType.MANA_RECOVER_DELAY, 3000); // 3秒无消耗后恢复
-        
+
         // 攻防速
         setAttribute(AttributeType.ATTACK, 100);
         setAttribute(AttributeType.DEFENSE, 50);
         setAttribute(AttributeType.SPEED, 100);
-        
+
         // 战斗属性
         setAttribute(AttributeType.CRITICAL_RATE, 0.1); // 10%
         setAttribute(AttributeType.CRITICAL_DAMAGE, 1.5); // 150%
         setAttribute(AttributeType.DODGE_RATE, 0.05); // 5%
         setAttribute(AttributeType.DAMAGE_REDUCE_RATE, 0.0); // 0%
-        
+
         // 资源
         setAttribute(AttributeType.GOLD, 0);
         setAttribute(AttributeType.GEMS, 0);
-        
+
         // 统计
         setAttribute(AttributeType.TOTAL_KILLS, 0);
         setAttribute(AttributeType.TOTAL_DEATHS, 0);
         setAttribute(AttributeType.TOTAL_ASSISTS, 0);
         setAttribute(AttributeType.CURRENT_KILL_STREAK, 0);
-        
+
         // 其他
         setAttribute(AttributeType.ARMOR_PENETRATION, 0.0);
         setAttribute(AttributeType.LIFE_STEAL_RATE, 0.0);
         setAttribute(AttributeType.TENACITY, 0.0); // 抗性
     }
-    
+
     /**
      * 设置属性值
      *
@@ -106,7 +107,7 @@ public class HeroAttribute {
             attributes.put(type, attrValue);
         }
     }
-    
+
     /**
      * 获取属性值（最终值，包含修改器）
      *
@@ -121,14 +122,14 @@ public class HeroAttribute {
         }
         return value.getFinalValue();
     }
-    
+
     /**
      * 获取属性值（整数形式）
      */
     public int getAttributeAsInt(AttributeType type) {
         return (int) getAttribute(type);
     }
-    
+
     /**
      * 获取基础属性值（不含修改器）
      */
@@ -139,7 +140,7 @@ public class HeroAttribute {
         }
         return value.getBaseValue();
     }
-    
+
     /**
      * 修改属性（相对值）
      *
@@ -152,12 +153,12 @@ public class HeroAttribute {
             log.warn("Attribute not found: name={}", type.getDisplayName());
             return;
         }
-        
+
         double oldValue = value.getFinalValue();
         value.setBaseValue(value.getBaseValue() + delta);
         notifyAttributeChanged(type, oldValue, value.getFinalValue());
     }
-    
+
     /**
      * 应用属性修改器
      *
@@ -168,19 +169,19 @@ public class HeroAttribute {
             log.warn("Attempted to apply a null modifier");
             return;
         }
-        
+
         AttributeType type = modifier.getAttributeType();
         AttributeValue value = attributes.get(type);
         if (value == null) {
             log.warn("Attribute not found: name={}", type.getDisplayName());
             return;
         }
-        
+
         double oldValue = value.getFinalValue();
-        
+
         // 应用修改器
         modifiers.add(modifier);
-        
+
         // 根据修改器类型应用修改
         switch (modifier.getModifierType()) {
             case FIXED_VALUE:
@@ -194,12 +195,12 @@ public class HeroAttribute {
                 value.addPercentModification(modifier.getPercentValue());
                 break;
         }
-        
+
         log.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
         notifyModifierApplied(modifier, true);
         notifyAttributeChanged(type, oldValue, value.getFinalValue());
     }
-    
+
     /**
      * 移除属性修改器
      *
@@ -213,7 +214,7 @@ public class HeroAttribute {
             }
         }
     }
-    
+
     /**
      * 移除属性修改器
      */
@@ -223,7 +224,7 @@ public class HeroAttribute {
             AttributeValue value = attributes.get(type);
             if (value != null) {
                 double oldValue = value.getFinalValue();
-                
+
                 // 反向应用修改
                 switch (modifier.getModifierType()) {
                     case FIXED_VALUE:
@@ -237,14 +238,14 @@ public class HeroAttribute {
                         value.addPercentModification(-modifier.getPercentValue());
                         break;
                 }
-                
+
                 log.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
                 notifyModifierApplied(modifier, false);
                 notifyAttributeChanged(type, oldValue, value.getFinalValue());
             }
         }
     }
-    
+
     /**
      * 更新属性修改器（移除过期的）
      *
@@ -252,18 +253,18 @@ public class HeroAttribute {
      */
     public void updateModifiers(long currentTime) {
         List<AttributeModifier> toRemove = new ArrayList<>();
-        
+
         for (AttributeModifier modifier : modifiers) {
             if (!modifier.update(currentTime)) {
                 toRemove.add(modifier);
             }
         }
-        
+
         for (AttributeModifier modifier : toRemove) {
             removeModifier(modifier);
         }
     }
-    
+
     /**
      * 获取所有活跃的修改器
      */
@@ -276,7 +277,7 @@ public class HeroAttribute {
         }
         return active;
     }
-    
+
     /**
      * 获取特定属性类型的修改器
      */
@@ -289,7 +290,7 @@ public class HeroAttribute {
         }
         return result;
     }
-    
+
     /**
      * 清除所有修改器
      */
@@ -299,7 +300,7 @@ public class HeroAttribute {
             removeModifier(modifier);
         }
     }
-    
+
     /**
      * 添加属性变化监听器
      */
@@ -308,56 +309,56 @@ public class HeroAttribute {
             listeners.add(listener);
         }
     }
-    
+
     /**
      * 移除属性变化监听器
      */
     public void removeListener(AttributeListener listener) {
         listeners.remove(listener);
     }
-    
+
     /**
      * 获取所有属性的字符串描述
      */
     public String getAttributesSummary() {
         StringBuilder sb = new StringBuilder();
         sb.append("属性总览:\n");
-        
+
         // 基础属性
-        sb.append(String.format("  等级: %d, 经验: %d\n", 
-            getAttributeAsInt(AttributeType.LEVEL), 
+        sb.append(String.format("  等级: %d, 经验: %d\n",
+            getAttributeAsInt(AttributeType.LEVEL),
             getAttributeAsInt(AttributeType.EXPERIENCE)));
-        
+
         // 生命和魔力
-        sb.append(String.format("  HP: %d/%d (恢复: %.1f/s)\n", 
+        sb.append(String.format("  HP: %d/%d (恢复: %.1f/s)\n",
             getAttributeAsInt(AttributeType.CURRENT_HEALTH),
             getAttributeAsInt(AttributeType.MAX_HEALTH),
             getAttribute(AttributeType.HEALTH_RECOVER_RATE)));
-        
-        sb.append(String.format("  魔力: %d/%d (恢复: %.1f/s)\n", 
+
+        sb.append(String.format("  魔力: %d/%d (恢复: %.1f/s)\n",
             getAttributeAsInt(AttributeType.CURRENT_MANA),
             getAttributeAsInt(AttributeType.MAX_MANA),
             getAttribute(AttributeType.MANA_RECOVER_RATE)));
-        
+
         // 攻防速
-        sb.append(String.format("  攻击: %.1f, 防御: %.1f, 速度: %.1f\n", 
+        sb.append(String.format("  攻击: %.1f, 防御: %.1f, 速度: %.1f\n",
             getAttribute(AttributeType.ATTACK),
             getAttribute(AttributeType.DEFENSE),
             getAttribute(AttributeType.SPEED)));
-        
+
         // 战斗属性
-        sb.append(String.format("  暴击: %.1f%%, 伤害: %.1f%%\n", 
+        sb.append(String.format("  暴击: %.1f%%, 伤害: %.1f%%\n",
             getAttribute(AttributeType.CRITICAL_RATE) * 100,
             getAttribute(AttributeType.CRITICAL_DAMAGE) * 100));
-        
+
         // 资源
-        sb.append(String.format("  金币: %d, 宝石: %d\n", 
+        sb.append(String.format("  金币: %d, 宝石: %d\n",
             getAttributeAsInt(AttributeType.GOLD),
             getAttributeAsInt(AttributeType.GEMS)));
-        
+
         return sb.toString();
     }
-    
+
     /**
      * 通知属性变化
      */
@@ -370,7 +371,7 @@ public class HeroAttribute {
             }
         }
     }
-    
+
     /**
      * 通知修改器应用
      */
@@ -383,14 +384,14 @@ public class HeroAttribute {
             }
         }
     }
-    
+
     /**
      * 获取对象ID
      */
     public long getObjectId() {
         return objectId;
     }
-    
+
     /**
      * 获取所有属性
      */

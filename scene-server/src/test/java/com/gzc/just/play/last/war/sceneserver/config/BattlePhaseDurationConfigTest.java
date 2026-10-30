@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * 战前阶段时长配置的回归测试：默认值对齐 C++，配置覆盖与非法值回退。

@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 移动同步系统：决定何时下发 RunState/FreeState，并把消息仅发送给“可见 watcher”。

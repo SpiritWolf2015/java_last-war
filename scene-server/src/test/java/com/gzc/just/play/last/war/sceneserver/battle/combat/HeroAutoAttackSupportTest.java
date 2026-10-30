@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
  * 普攻技能解析回归测试。

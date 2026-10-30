@@ -1,19 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-
-
-import java.util.*;
-
-import java.util.concurrent.CopyOnWriteArrayList;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * 技能管理器 - 管理单位的所有技能
@@ -32,9 +30,9 @@ import org.slf4j.LoggerFactory;
  * @since 2025-11-22
  */
 public class SkillManager {
-    
+
     private static final Logger log = LoggerFactory.getLogger(SkillManager.class);
-    
+
     private final GameUnit owner;
 
     /**
@@ -77,7 +75,7 @@ public class SkillManager {
         this.worldUnitsSupplier = worldUnitsSupplier;
         this.skillConfig = skillConfig != null ? skillConfig : new SkillConfigManager();
     }
-    
+
     /**
      * 学习技能
      *
@@ -88,18 +86,18 @@ public class SkillManager {
             log.warn("Attempted to learn a null skill");
             return;
         }
-        
+
         int skillId = skill.getSkillId();
         if (skills.containsKey(skillId)) {
             log.warn("Skill already learned: skillId={}", skillId);
             return;
         }
-        
+
         skills.put(skillId, skill);
         log.debug("Learned skill: skillId={}, name={}", skillId, skill.getName());
         notifySkillLearned(skill);
     }
-    
+
     /**
      * 遗忘技能
      *
@@ -112,7 +110,7 @@ public class SkillManager {
             notifySkillForgotten(skill);
         }
     }
-    
+
     /**
      * 获取技能
      *
@@ -122,7 +120,7 @@ public class SkillManager {
     public Skill getSkill(int skillId) {
         return skills.get(skillId);
     }
-    
+
     /**
      * 升级技能
      *
@@ -135,13 +133,13 @@ public class SkillManager {
             log.warn("Skill not found: skillId={}", skillId);
             return;
         }
-        
+
         int oldLevel = skill.getSkillLevel();
         skill.upgradeSkill(levelUp);
         log.debug("Upgraded skill skillId={} from level {} to {}", skillId, oldLevel, skill.getSkillLevel());
         notifySkillUpgraded(skill, oldLevel);
     }
-    
+
     /**
      * 检查是否可以释放技能
      *
@@ -153,12 +151,12 @@ public class SkillManager {
         if (skill == null) {
             return false;
         }
-        
+
         long currentTime = resolveNowMillis();
         return skill.canCast(currentTime, owner.getCurrentMana());
 
     }
-    
+
     /**
      * 释放技能
      *
@@ -171,7 +169,7 @@ public class SkillManager {
             log.warn("Skill not found: skillId={}", skillId);
             return false;
         }
-        
+
         long currentTime = resolveNowMillis();
 
         if (!skill.canCast(currentTime, owner.getCurrentMana())) {
@@ -179,18 +177,18 @@ public class SkillManager {
             log.debug("Cannot cast skill skillId={} - conditions not met", skillId);
             return false;
         }
-        
+
         // 释放技能
         skill.cast(currentTime);
-        
+
         this.lastSkillCastTime = currentTime;
 
         log.debug("Cast skill: skillId={}, name={}", skillId, skill.getName());
         notifySkillCasted(skill);
-        
+
         return true;
     }
-    
+
     /**
      * 重置所有技能冷却
      */
@@ -200,7 +198,7 @@ public class SkillManager {
         }
         log.debug("Reset all skill cooldowns");
     }
-    
+
     /**
      * 重置指定技能的冷却
      *
@@ -213,7 +211,7 @@ public class SkillManager {
             log.debug("Reset skill cooldown: skillId={}", skillId);
         }
     }
-    
+
     /**
      * 获取技能的剩余冷却时间
      *
@@ -228,14 +226,14 @@ public class SkillManager {
         return skill.getRemainingCooldown(resolveNowMillis());
 
     }
-    
+
     /**
      * 获取所有已学习的技能
      */
     public Collection<Skill> getAllSkills() {
         return new ArrayList<>(skills.values());
     }
-    
+
     /**
      * 获取特定类型的技能列表
      *
@@ -250,14 +248,14 @@ public class SkillManager {
         }
         return result;
     }
-    
+
     /**
      * 获取技能数量
      */
     public int getSkillCount() {
         return skills.size();
     }
-    
+
     /**
      * 清除所有技能
      */
@@ -265,7 +263,7 @@ public class SkillManager {
         skills.clear();
         log.debug("Cleared all skills");
     }
-    
+
     /**
      * 添加技能事件监听器
      */
@@ -274,7 +272,7 @@ public class SkillManager {
             listeners.add(listener);
         }
     }
-    
+
     /**
      * 移除技能事件监听器
      */
@@ -631,14 +629,14 @@ public class SkillManager {
         }
         return result;
     }
-    
+
     /**
      * 获取最后一次释放技能的时间
      */
     public long getLastSkillCastTime() {
         return lastSkillCastTime;
     }
-    
+
     /**
      * 获取上一个释放的技能
      */
@@ -646,24 +644,24 @@ public class SkillManager {
         Skill lastSkill = null;
         long lastTime = 0;
 
-        
+
         for (Skill skill : skills.values()) {
             if (skill.getLastCastTime() > lastTime) {
                 lastTime = skill.getLastCastTime();
                 lastSkill = skill;
             }
         }
-        
+
         return lastSkill;
     }
-    
+
     /**
      * 获取技能摘要信息
      */
     public String getSkillsSummary() {
         StringBuilder sb = new StringBuilder();
         sb.append("技能列表:\n");
-        
+
         long nowMillis = resolveNowMillis();
         for (Skill skill : getAllSkills()) {
             long cooldown = skill.getRemainingCooldown(nowMillis);
@@ -674,14 +672,14 @@ public class SkillManager {
                 cooldown,
                 skill.getManaCost()));
         }
-        
+
         if (skills.isEmpty()) {
             sb.append("  (无技能)");
         }
-        
+
         return sb.toString();
     }
-    
+
     /**
      * 技能事件通知
      */
@@ -694,7 +692,7 @@ public class SkillManager {
             }
         }
     }
-    
+
     private void notifySkillForgotten(Skill skill) {
         for (SkillListener listener : listeners) {
             try {
@@ -704,7 +702,7 @@ public class SkillManager {
             }
         }
     }
-    
+
     private void notifySkillUpgraded(Skill skill, int oldLevel) {
         for (SkillListener listener : listeners) {
             try {
@@ -714,7 +712,7 @@ public class SkillManager {
             }
         }
     }
-    
+
     private void notifySkillCasted(Skill skill) {
         for (SkillListener listener : listeners) {
 
@@ -726,4 +724,3 @@ public class SkillManager {
         }
     }
 }
-

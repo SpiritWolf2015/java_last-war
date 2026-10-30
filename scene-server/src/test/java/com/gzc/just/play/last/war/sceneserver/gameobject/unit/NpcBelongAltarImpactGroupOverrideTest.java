@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
-import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
-import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
 @DisplayName("NPC 祭坛归属：碰撞组覆盖回归")
 class NpcBelongAltarImpactGroupOverrideTest {

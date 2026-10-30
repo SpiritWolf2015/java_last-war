@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.util;
 
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
-
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
 /**
  * 战斗消息解析工具类
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class BattleMessageParser {
     private static final Logger logger = LoggerFactory.getLogger(BattleMessageParser.class);
-    
+
     @Autowired
     private com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager;
 
@@ -35,7 +35,7 @@ public class BattleMessageParser {
                 return playerId;
             }
         }
-        
+
         // 从消息数据中解析用户ID
         switch (messageId) {
             case com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE:
@@ -50,7 +50,7 @@ public class BattleMessageParser {
         }
 
     }
-    
+
     /**
      * 从消息中提取战斗ID
      * @param messageId 消息ID
@@ -116,7 +116,7 @@ public class BattleMessageParser {
         }
         return null;
     }
-    
+
     /**
      * 从加入战斗消息中提取战斗ID
      */
@@ -143,7 +143,7 @@ public class BattleMessageParser {
                 return battleInfo.getBattleId();
             }
         }
-        
+
         // 否则尝试从消息中解析
         try {
             // 实际实现中应该根据具体的消息结构解析战斗ID

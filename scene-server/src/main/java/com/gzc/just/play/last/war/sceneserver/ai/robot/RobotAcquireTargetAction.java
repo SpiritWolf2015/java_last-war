@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.Objects;
+
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -7,8 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.Objects;
 
 /**
  * 选择/维持锁定目标：优先复用已锁目标，否则按共享 TargetSelectionService 选敌并发送 LockTar。
@@ -71,4 +71,3 @@ public class RobotAcquireTargetAction extends ActionNode {
 
     }
 }
-

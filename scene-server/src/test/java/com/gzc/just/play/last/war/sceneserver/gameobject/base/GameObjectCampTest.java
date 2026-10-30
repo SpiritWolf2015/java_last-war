@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 /**
  * 测试 GameObjectCamp 枚举的 fromCode 方法。

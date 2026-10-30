@@ -1,10 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 
 @DisplayName("BattleState：战斗状态转换集成测试")
 class BattleStateIntegrationTest {

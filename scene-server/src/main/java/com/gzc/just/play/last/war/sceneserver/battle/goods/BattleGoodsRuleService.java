@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行、槽位变化与 runtime 副作用。

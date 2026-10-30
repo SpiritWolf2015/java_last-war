@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -8,21 +11,18 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
-import java.util.ArrayList;
-import java.util.List;
-
 
 /**
  * 技能效果基类
- * 
+ *
  * 对应C++中的CSSSkillEffect
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public abstract class SkillEffect implements GameUnit.MoveHolder {
-    
+
     protected EffectConfig config;          // 效果配置
     protected GameUnit caster;              // 施法者
     protected List<GameUnit> targets;       // 目标列表
@@ -75,7 +75,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
     /** 对齐 C++ m_lDependEffect：本效果“被依赖者”要停止的依赖者列表。 */
     protected final List<SkillEffect> dependentEffects = new ArrayList<>();
 
-    
+
     public SkillEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         this.config = config;
         this.caster = caster;
@@ -85,7 +85,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         this.uniqueId = 0;
         this.forceStop = false;
     }
-    
+
     /**
      * 上一次 update 的时间戳（battle tick 时间源）。
      * <p>
@@ -313,12 +313,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
 
     }
 
-    
+
     /**
      * 子类实现：开始时的逻辑
      */
     protected abstract void onBegin();
-    
+
     /**
      * 子类实现：更新时的逻辑
      * @param currentTime 当前时间
@@ -326,12 +326,12 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
      * @return true表示效果应该被移除
      */
     protected abstract boolean onUpdate(long currentTime, int tickSpan);
-    
+
     /**
      * 子类实现：结束时的逻辑
      */
     protected abstract void onEnd();
-    
+
     /**
      * 将本效果标记为强制停止（由被依赖者结束触发）。
      */
@@ -479,6 +479,3 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         // default no-op
     }
 }
-
-
-

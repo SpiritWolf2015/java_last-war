@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.target;
 
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import org.springframework.stereotype.Component;
 
 /**
  * 默认仇恨策略：对齐 C++ `CSSGameUnit::GetHateLevel` 的主干类型优先级。

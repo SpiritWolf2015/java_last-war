@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 状态效果管理器 - 管理单位身上的所有状态效果
@@ -22,14 +24,14 @@ import org.slf4j.LoggerFactory;
  * @since 2025-11-22
  */
 public class StatusEffectManager {
-    
+
     private static final Logger log = LoggerFactory.getLogger(StatusEffectManager.class);
-    
+
     private final GameUnit owner;
     private final List<StatusEffect> effects = new CopyOnWriteArrayList<>();
     private final Map<StatusType, StatusEffect> lastEffectMap = new HashMap<>();
     private int effectIdCounter = 0;
-    
+
     /**
      * 创建状态效果管理器
      *
@@ -38,7 +40,7 @@ public class StatusEffectManager {
     public StatusEffectManager(GameUnit owner) {
         this.owner = owner;
     }
-    
+
     /**
      * 应用一个状态效果
      *
@@ -49,10 +51,10 @@ public class StatusEffectManager {
             log.warn("Cannot apply effect: effect is null");
             return;
         }
-        
+
         // 检查是否已有相同类型的效果
         StatusEffect existing = lastEffectMap.get(effect.getStatusType());
-        
+
         if (existing != null && existing.isActive()) {
             // 根据效果类型决定是覆盖还是堆叠
             if (shouldStackEffect(effect.getStatusType())) {
@@ -67,7 +69,7 @@ public class StatusEffectManager {
             applyNewEffect(effect);
         }
     }
-    
+
     /**
      * 应用新效果
      */
@@ -77,7 +79,7 @@ public class StatusEffectManager {
         effect.onApply();
         log.debug("Applied new effect: {} (ID={})", effect.getStatusType().getDisplayName(), effect.getId());
     }
-    
+
     /**
      * 移除指定ID的效果
      *
@@ -91,7 +93,7 @@ public class StatusEffectManager {
             }
         }
     }
-    
+
     /**
      * 移除效果
      */
@@ -104,7 +106,7 @@ public class StatusEffectManager {
             log.debug("Removed effect: {}", effect.getStatusType().getDisplayName());
         }
     }
-    
+
     /**
      * 移除指定类型的所有效果
      *
@@ -117,12 +119,12 @@ public class StatusEffectManager {
                 toRemove.add(effect);
             }
         }
-        
+
         for (StatusEffect effect : toRemove) {
             removeEffect(effect);
         }
     }
-    
+
     /**
      * 刷新效果（重新应用同类型效果）
      *
@@ -135,7 +137,7 @@ public class StatusEffectManager {
             log.debug("Refreshed effect: {}", statusType.getDisplayName());
         }
     }
-    
+
     /**
      * 更新所有效果
      *
@@ -144,7 +146,7 @@ public class StatusEffectManager {
      */
     public void updateEffects(long currentTime, long deltaTime) {
         List<StatusEffect> toRemove = new ArrayList<>();
-        
+
         for (StatusEffect effect : effects) {
             if (effect.shouldRemove()) {
                 toRemove.add(effect);
@@ -152,12 +154,12 @@ public class StatusEffectManager {
                 effect.onUpdate(currentTime, deltaTime);
             }
         }
-        
+
         for (StatusEffect effect : toRemove) {
             removeEffect(effect);
         }
     }
-    
+
     /**
      * 清除所有效果
      */
@@ -167,7 +169,7 @@ public class StatusEffectManager {
             removeEffect(effect);
         }
     }
-    
+
     /**
      * 获取特定类型的效果
      *
@@ -177,7 +179,7 @@ public class StatusEffectManager {
     public StatusEffect getEffect(StatusType statusType) {
         return lastEffectMap.get(statusType);
     }
-    
+
     /**
      * 检查是否拥有指定的效果
      *
@@ -188,7 +190,7 @@ public class StatusEffectManager {
         StatusEffect effect = lastEffectMap.get(statusType);
         return effect != null && effect.isActive();
     }
-    
+
     /**
      * 获取所有活跃的效果
      */
@@ -201,7 +203,7 @@ public class StatusEffectManager {
         }
         return active;
     }
-    
+
     /**
      * 获取指定类型的所有效果
      */
@@ -214,7 +216,7 @@ public class StatusEffectManager {
         }
         return result;
     }
-    
+
     /**
      * 判断是否受到控制类状态影响
      *
@@ -228,35 +230,35 @@ public class StatusEffectManager {
         }
         return false;
     }
-    
+
     /**
      * 判断是否被沉默
      */
     public boolean isSilenced() {
         return hasEffect(StatusType.SILENCE);
     }
-    
+
     /**
      * 判断是否被冻结
      */
     public boolean isFrozen() {
         return hasEffect(StatusType.FREEZE);
     }
-    
+
     /**
      * 判断是否被眩晕
      */
     public boolean isStunned() {
         return hasEffect(StatusType.STUN);
     }
-    
+
     /**
      * 判断是否无敌
      */
     public boolean isInvulnerable() {
         return hasEffect(StatusType.INVULNERABLE);
     }
-    
+
     /**
      * 获取移动速度修正（基于减速效果）
      *
@@ -264,22 +266,22 @@ public class StatusEffectManager {
      */
     public double getSpeedModifier() {
         double modifier = 1.0;
-        
+
         if (hasEffect(StatusType.FREEZE)) {
             return 0; // 冻结：无法移动
         }
-        
+
         if (hasEffect(StatusType.SLOW)) {
             modifier *= 0.5; // 减速：50%
         }
-        
+
         if (hasEffect(StatusType.HASTE)) {
             modifier *= 1.5; // 加速：150%
         }
-        
+
         return Math.max(0, modifier);
     }
-    
+
     /**
      * 获取伤害修正（基于增强/减弱效果）
      *
@@ -287,22 +289,22 @@ public class StatusEffectManager {
      */
     public double getDamageModifier() {
         double modifier = 1.0;
-        
+
         if (hasEffect(StatusType.POWER)) {
             modifier *= 1.5; // 力量：150%
         }
-        
+
         if (hasEffect(StatusType.WEAKNESS)) {
             modifier *= 0.5; // 虚弱：50%
         }
-        
+
         if (hasEffect(StatusType.CURSE)) {
             modifier *= 1.2; // 诅咒：受伤加重20%
         }
-        
+
         return Math.max(0, modifier);
     }
-    
+
     /**
      * 获取防御修正
      *
@@ -310,22 +312,22 @@ public class StatusEffectManager {
      */
     public double getDefenseModifier() {
         double modifier = 1.0;
-        
+
         if (hasEffect(StatusType.SHIELD)) {
             modifier *= 1.5; // 护盾：150%
         }
-        
+
         if (hasEffect(StatusType.FRAGILE)) {
             modifier *= 0.7; // 脆弱：70%
         }
-        
+
         if (hasEffect(StatusType.VULNERABLE)) {
             modifier *= 0.6; // 易伤：60%
         }
-        
+
         return Math.max(0, modifier);
     }
-    
+
     /**
      * 判断是否应该堆叠效果
      */
@@ -341,39 +343,39 @@ public class StatusEffectManager {
                 return true;
         }
     }
-    
+
     /**
      * 生成效果ID
      */
     protected String generateEffectId() {
         return String.format("effect_%d_%d", owner.getObjectId(), effectIdCounter++);
     }
-    
+
     /**
      * 获取效果数量
      */
     public int getEffectCount() {
         return effects.size();
     }
-    
+
     /**
      * 获取效果统计信息
      */
     public String getEffectsSummary() {
         StringBuilder sb = new StringBuilder();
         sb.append("状态效果摘要:\n");
-        
+
         for (StatusEffect effect : getActiveEffects()) {
             sb.append(String.format("  - %s (剩余: %dms, 堆叠: %d)\n",
                 effect.getStatusType().getDisplayName(),
                 effect.getRemainingDuration(),
                 effect.getStackCount()));
         }
-        
+
         if (effects.isEmpty()) {
             sb.append("  (无状态效果)");
         }
-        
+
         return sb.toString();
     }
 }

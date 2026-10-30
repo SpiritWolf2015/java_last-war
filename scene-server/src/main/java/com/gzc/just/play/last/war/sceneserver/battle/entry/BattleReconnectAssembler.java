@@ -1,10 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import org.springframework.stereotype.Component;
 
 /**
  * EnterBattle / 重连协议组装器：统一收口 HeroList、BattleStateChange、NotifyReconnectInfo 的构建，

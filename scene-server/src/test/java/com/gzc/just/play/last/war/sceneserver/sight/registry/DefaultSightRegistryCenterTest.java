@@ -1,14 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.sight.registry;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 
 @DisplayName("DefaultSightRegistryCenter：第一阶段 registry 骨架")
 class DefaultSightRegistryCenterTest {

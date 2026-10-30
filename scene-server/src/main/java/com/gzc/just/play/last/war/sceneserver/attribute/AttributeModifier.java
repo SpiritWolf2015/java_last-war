@@ -16,7 +16,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * @since 2025-11-22
  */
 public class AttributeModifier {
-    
+
     public enum ModifierType {
         /** 固定值加成 */
         FIXED_VALUE,
@@ -25,7 +25,7 @@ public class AttributeModifier {
         /** 两者都有 */
         MIXED;
     }
-    
+
     private final String id;
     private final String name;
     private final AttributeType attributeType;
@@ -36,7 +36,7 @@ public class AttributeModifier {
     private long startTime;
     private long endTime;
     private boolean active;
-    
+
     /**
      * 创建属性修改器（固定值）
      *
@@ -46,7 +46,7 @@ public class AttributeModifier {
      * @param value 固定值修改量
      * @param duration 持续时间（毫秒），-1表示永久
      */
-    public AttributeModifier(String id, String name, AttributeType attributeType, 
+    public AttributeModifier(String id, String name, AttributeType attributeType,
                             double value, long duration) {
         this.id = id;
         this.name = name;
@@ -59,7 +59,7 @@ public class AttributeModifier {
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }
-    
+
     /**
      * 创建属性修改器（百分比）
      *
@@ -82,7 +82,7 @@ public class AttributeModifier {
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }
-    
+
     /**
      * 创建属性修改器（混合）
      *
@@ -106,47 +106,47 @@ public class AttributeModifier {
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }
-    
+
     public String getId() {
         return id;
     }
-    
+
     public String getName() {
         return name;
     }
-    
+
     public AttributeType getAttributeType() {
         return attributeType;
     }
-    
+
     public ModifierType getModifierType() {
         return modifierType;
     }
-    
+
     public double getValue() {
         return value;
     }
-    
+
     public double getPercentValue() {
         return percentValue;
     }
-    
+
     public long getDuration() {
         return duration;
     }
-    
+
     public long getStartTime() {
         return startTime;
     }
-    
+
     public long getEndTime() {
         return endTime;
     }
-    
+
     public boolean isActive() {
         return active;
     }
-    
+
     /**
      * 更新修改器状态
      *
@@ -157,15 +157,15 @@ public class AttributeModifier {
         if (!active) {
             return false;
         }
-        
+
         if (currentTime >= endTime) {
             active = false;
             return false;
         }
-        
+
         return true;
     }
-    
+
     /**
      * 检查修改器是否已过期
      *
@@ -174,7 +174,7 @@ public class AttributeModifier {
     public boolean isExpired() {
         return !active || System.currentTimeMillis() >= endTime;
     }
-    
+
     /**
      * 获取剩余持续时间（毫秒）
      *
@@ -184,22 +184,22 @@ public class AttributeModifier {
         if (duration < 0) {
             return -1; // 永久修改
         }
-        
+
         long remaining = endTime - System.currentTimeMillis();
         return Math.max(0, remaining);
     }
-    
+
     /**
      * 手动停用修改器
      */
     public void deactivate() {
         this.active = false;
     }
-    
+
     @Override
     public String toString() {
         return String.format("AttributeModifier{name='%s', type=%s, value=%.1f, percent=%.1f%%, duration=%dms, active=%b}",
-            name, attributeType.getDisplayName(), value, percentValue * 100, 
+            name, attributeType.getDisplayName(), value, percentValue * 100,
             getRemainingDuration(), active);
     }
 }

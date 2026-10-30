@@ -1,17 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.connection;
 
-import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import java.util.HashMap;
+import java.util.Map;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-import java.util.HashMap;
-import java.util.Map;
+import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 /**
  * SceneServer 的连接器，负责建立并维护 SceneServer 到其它服务器的连接

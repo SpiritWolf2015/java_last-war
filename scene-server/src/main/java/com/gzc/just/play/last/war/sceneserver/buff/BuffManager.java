@@ -1,48 +1,48 @@
 package com.gzc.just.play.last.war.sceneserver.buff;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+
 /**
  * Buff/Debuff管理器
- * 
+ *
  * 负责管理单位身上的所有Buff和Debuff效果
  * 对应C++中的SSBuffMgr
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class BuffManager {
-    
+
     private static final Logger log = LoggerFactory.getLogger(BuffManager.class);
-    
+
     // 所属单位
     private final GameUnit owner;
-    
+
     // Buff列表（按类型分组）
     private final Map<EffectConfig.BuffType, List<BuffInstance>> buffs = new ConcurrentHashMap<>();
-    
+
     // Debuff列表（按类型分组）
     private final Map<EffectConfig.DebuffType, List<BuffInstance>> debuffs = new ConcurrentHashMap<>();
-    
+
     // 所有Buff实例（用于快速遍历）
     private final Map<Integer, BuffInstance> allBuffs = new ConcurrentHashMap<>();
-    
+
     // Buff ID生成器
     private int nextBuffId = 1;
-    
+
     public BuffManager(GameUnit owner) {
         this.owner = owner;
     }
-    
+
     /**
      * 心跳更新
      */
@@ -62,7 +62,7 @@ public class BuffManager {
         }
 
     }
-    
+
     /**
      * 添加 Buff（对齐客户端 `NotifySkillModelBufEffect`）。
      * <p>
@@ -316,7 +316,7 @@ public class BuffManager {
     }
 
 
-    
+
     /**
      * 移除指定类型的所有Buff
      */
@@ -329,7 +329,7 @@ public class BuffManager {
             }
         }
     }
-    
+
     /**
      * 移除指定类型的所有Debuff
      */
@@ -342,7 +342,7 @@ public class BuffManager {
             }
         }
     }
-    
+
     /**
      * 移除相同效果的Buff
      */
@@ -404,19 +404,19 @@ public class BuffManager {
     private void handleStackableBuff(BuffInstance newBuff) {
         EffectConfig config = newBuff.getEffectConfig();
         int currentStacks = 0;
-        
+
         // 计算当前叠加层数
         for (BuffInstance buff : allBuffs.values()) {
             if (buff.getEffectConfig().getEffectId() == config.getEffectId()) {
                 currentStacks++;
             }
         }
-        
+
         // 如果超过最大叠加数，移除最早的
         if (currentStacks >= config.getMaxStacks()) {
             BuffInstance oldestBuff = null;
             long oldestTime = Long.MAX_VALUE;
-            
+
             for (BuffInstance buff : allBuffs.values()) {
                 if (buff.getEffectConfig().getEffectId() == config.getEffectId() &&
                     buff.getStartTime() < oldestTime) {
@@ -424,13 +424,13 @@ public class BuffManager {
                     oldestBuff = buff;
                 }
             }
-            
+
             if (oldestBuff != null) {
                 removeBuff(oldestBuff.getBuffId());
             }
         }
     }
-    
+
     /**
      * 检查是否可以添加Buff
      */
@@ -439,11 +439,11 @@ public class BuffManager {
         if (hasBuffType(EffectConfig.BuffType.IMMUNITY)) {
             return false;
         }
-        
+
         // 唯一性由 addBuff 内部的 removeBuffsByEffect 处理（允许“刷新/替换”语义），这里不再拦截。
         return true;
     }
-    
+
     /**
      * 驱散Buff
      */
@@ -576,7 +576,7 @@ public class BuffManager {
         return toRemove.size();
     }
 
-    
+
     /**
      * 清除所有Buff
      */
@@ -586,7 +586,7 @@ public class BuffManager {
             removeBuff(buff.getBuffId());
         }
     }
-    
+
     /**
      * 检查是否有指定类型的Buff
      */
@@ -594,7 +594,7 @@ public class BuffManager {
         List<BuffInstance> list = buffs.get(buffType);
         return list != null && !list.isEmpty();
     }
-    
+
     /**
      * 检查是否有指定类型的Debuff
      */
@@ -602,7 +602,7 @@ public class BuffManager {
         List<BuffInstance> list = debuffs.get(debuffType);
         return list != null && !list.isEmpty();
     }
-    
+
     /**
      * 获取指定类型的Buff数量
      */
@@ -610,7 +610,7 @@ public class BuffManager {
         List<BuffInstance> list = buffs.get(buffType);
         return list != null ? list.size() : 0;
     }
-    
+
     /**
      * 获取指定类型的Debuff数量
      */
@@ -618,21 +618,21 @@ public class BuffManager {
         List<BuffInstance> list = debuffs.get(debuffType);
         return list != null ? list.size() : 0;
     }
-    
+
     /**
      * 获取所有Buff实例
      */
     public Collection<BuffInstance> getAllBuffs() {
         return new ArrayList<>(allBuffs.values());
     }
-    
+
     /**
      * 获取Buff总数
      */
     public int getTotalBuffCount() {
         return allBuffs.size();
     }
-    
+
     /**
      * 获取所有者
      */

@@ -1,17 +1,18 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.common.annotation.MessageDeserializers;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.annotation.MessageDeserializers;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
 /**
  * SceneServer 反序列化登记表回归。

@@ -1,37 +1,32 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
-
-
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
-
-import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 
 /**
@@ -460,7 +455,7 @@ class GameUnitTest {
     void testModifyAttribute() {
         gameUnit.modifyAttribute(AttributeType.ATTACK, 50);
         assertEquals(150, gameUnit.getAttack());
-        
+
         gameUnit.modifyAttribute(AttributeType.DEFENSE, 20);
         assertEquals(70, gameUnit.getDefense());
     }
@@ -470,7 +465,7 @@ class GameUnitTest {
     void testAttributeBoundary() {
         gameUnit.modifyAttribute(AttributeType.MAX_HEALTH, -1500);
         assertTrue(gameUnit.getMaxHealth() >= 1);
-        
+
         gameUnit.modifyAttribute(AttributeType.CRITICAL_RATE, 0.5);
         assertTrue(gameUnit.getCriticalRate() <= 1.0);
     }
@@ -750,7 +745,3 @@ class GameUnitTest {
         return new Skill(cfg, caster);
     }
 }
-
-
-
-

@@ -1,10 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -14,6 +9,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 
 
 /**
@@ -858,8 +858,8 @@ public final class CssSightMgr {
             if (!sighted.contains(sight)) {
                 if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
                     // 诊断日志
-                    System.err.println("[CssSightMgr] REJECTED: objGuid=" + objGuid + 
-                            ", sight.hash=" + System.identityHashCode(sight) + 
+                    System.err.println("[CssSightMgr] REJECTED: objGuid=" + objGuid +
+                            ", sight.hash=" + System.identityHashCode(sight) +
                             ", sighted.size()=" + sighted.size() + " (max=" + MAX_SIGHTS_PER_OBJECT + ")");
                     return false; // 达到上限，拒绝加入
                 }

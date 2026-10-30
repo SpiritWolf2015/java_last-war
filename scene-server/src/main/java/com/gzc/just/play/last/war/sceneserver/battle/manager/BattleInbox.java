@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import io.netty.channel.ChannelHandlerContext;
-
 import java.util.concurrent.ConcurrentLinkedQueue;
+
+import io.netty.channel.ChannelHandlerContext;
 
 /**
  * Battle 输入箱：承接外部线程投递的消息与命令。

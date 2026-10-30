@@ -43,4 +43,3 @@ public enum PassiveSkillTriggerType {
         return NONE;
     }
 }
-

@@ -1,8 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,8 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 
 @DisplayName("CssSightMgr：CAMP sight 额外 Light 语义")
 class CssSightMgrExtraLightTest {
@@ -294,4 +294,3 @@ class CssSightMgrExtraLightTest {
                 "第 4 个 sight 的 watcher 不应进入对象反向索引，当前 watchers=" + mgr.getWatchersForObject(objectGuid));
     }
 }
-

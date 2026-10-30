@@ -1,20 +1,21 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
-import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Battle 玩家成员收口回归")

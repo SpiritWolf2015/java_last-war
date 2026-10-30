@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
+import java.util.Collections;
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-
-import java.util.Collections;
-import java.util.List;
 
 /**
  * 连线效果（对齐 C++ `CSSSkillEffect_Link` 的最小闭环）。
@@ -195,4 +195,3 @@ public class LinkEffect extends SkillEffect {
         return null;
     }
 }
-

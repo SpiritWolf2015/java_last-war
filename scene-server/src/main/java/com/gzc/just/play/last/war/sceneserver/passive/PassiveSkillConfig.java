@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
 /**
  * 被动技能配置（最小闭环版本）。
@@ -280,4 +280,3 @@ public class PassiveSkillConfig {
         this.hasStartEffect = hasStartEffect;
     }
 }
-

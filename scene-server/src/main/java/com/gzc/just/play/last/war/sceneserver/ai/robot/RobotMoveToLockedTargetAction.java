@@ -47,4 +47,3 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
 
     }
 }
-

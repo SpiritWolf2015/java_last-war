@@ -8,7 +8,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * @since 2025-11-22
  */
 public interface AttributeListener {
-    
+
     /**
      * 属性值发生变化时调用
      *
@@ -17,7 +17,7 @@ public interface AttributeListener {
      * @param newValue 新值
      */
     void onAttributeChanged(AttributeType type, double oldValue, double newValue);
-    
+
     /**
      * 属性修改器应用时调用
      *
@@ -25,7 +25,7 @@ public interface AttributeListener {
      * @param applied 是否应用（true）或移除（false）
      */
     void onModifierApplied(AttributeModifier modifier, boolean applied);
-    
+
     /**
      * 属性到达最大值或最小值时调用
      *

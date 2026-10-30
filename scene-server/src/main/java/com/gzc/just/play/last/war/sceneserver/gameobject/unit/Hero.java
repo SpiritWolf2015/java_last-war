@@ -1,18 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+
 /**
  * 英雄类 - 玩家操控的单位
- * 
+ *
  * 对应C++ SSHero
  * 继承自GameUnit，具有英雄特有的属性和方法
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
@@ -20,7 +21,7 @@ import org.slf4j.LoggerFactory;
 @Data
 @lombok.EqualsAndHashCode(callSuper=false)
 public class Hero extends GameUnit {
-    
+
     private static final Logger log = LoggerFactory.getLogger(Hero.class);
     private static final long serialVersionUID = 1L;
 
@@ -36,12 +37,12 @@ public class Hero extends GameUnit {
     private int heroTypeId;             // 英雄类型ID
     private String heroName;            // 英雄名称
     private String nickname;            // 玩家昵称
-    
+
     // 等级和经验
     private int level;                  // 等级
     private long experience;            // 当前经验
     private long nextLevelExp;          // 下一级所需经验
-    
+
     // 资源
     private int gold;                   // 金币
     private int gems;                   // 宝石/钻石余额
@@ -51,22 +52,22 @@ public class Hero extends GameUnit {
     private int heroRebornTimes;        // 剩余可购买复活次数
     private int buyRebornTimes;         // 已处于第几档购买（对齐 C++ m_un8BuyRebornTimes，默认 1）
 
-    
+
     // 英雄状态
     private int killStreak;             // 连杀数
     private int maxKillStreak;          // 最多连杀数
     private int assistCount;            // 助攻数
     private long killNPC;               // 击杀NPC计数（对齐 C++ m_n64KillNPC）
-    
+
     // 选择状态
     private boolean heroChoosed;        // 是否已选择英雄
     private boolean loadComplete;       // 是否加载完成
     private boolean offline;            // 是否离线
-    
+
     // 队伍和位置
     private int teamId;                 // 队伍ID (1 or 2)
     private int battlePosition;         // 战斗位置（1-5）
-    
+
     // 战斗能力值
     private double battlePower;         // 战斗力
 
@@ -130,16 +131,16 @@ public class Hero extends GameUnit {
         // speed 对齐 C++ HeroCfg.xml 的 n32BaseMoveSpeed=720（世界单位/秒）；
         // 早先是占位值 5，会让 moveSpeed=min(speed, 5) 恒为 5，英雄等于走不动。
         super(objectId, GameObjectType.HERO, camp, maxHealth, maxMana, 50, 10, 720, battleSession);
-        
+
         this.userId = userId;
         this.heroTypeId = heroTypeId;
         this.heroName = heroName;
         this.nickname = nickname;
-        
+
         this.level = 1;
         this.experience = 0;
         this.nextLevelExp = 1000;
-        
+
         this.gold = 0;
         this.gems = 0;
         this.goldSpent = 0;
@@ -148,18 +149,18 @@ public class Hero extends GameUnit {
         this.heroRebornTimes = BASE_REBORN_TIMES;
         this.buyRebornTimes = 1;
 
-        
+
         this.killStreak = 0;
         this.maxKillStreak = 0;
         this.assistCount = 0;
-        
+
         this.heroChoosed = false;
         this.loadComplete = false;
         this.offline = false;
-        
+
         this.teamId = 0;
         this.battlePosition = 0;
-        
+
         this.battlePower = 100;
     }
 
@@ -169,7 +170,7 @@ public class Hero extends GameUnit {
     @Override
     public void initialize() {
         super.initialize();
-        log.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}", 
+        log.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
                 userId, heroTypeId, heroName, nickname);
     }
 
@@ -218,7 +219,7 @@ public class Hero extends GameUnit {
         }
 
         experience += amount;
-        log.debug("Hero {} gained {} exp, current exp {}/{}", 
+        log.debug("Hero {} gained {} exp, current exp {}/{}",
                 userId, amount, experience, nextLevelExp);
 
         // 检查升级
@@ -799,20 +800,20 @@ public class Hero extends GameUnit {
      */
     public double calculateBattlePower() {
         double power = 0;
-        
+
         // 基础属性贡献
         power += getMaxHealth() * 0.1;
         power += getMaxMana() * 0.05;
         power += getAttack() * 2.0;
         power += getDefense() * 1.5;
         power += getSpeed() * 1.0;
-        
+
         // 等级贡献
         power += level * 10;
-        
+
         // 金币贡献（代表装备）
         power += goldSpent * 0.5;
-        
+
         this.battlePower = power;
         return power;
     }

@@ -1,8 +1,20 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelAccountCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelBaseCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelBufCfg;
@@ -14,27 +26,16 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelPurificationCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
-import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
-import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
-import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.List;
-import java.util.ArrayList;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 
 /**
  * 技能配置管理器
- * 
+ *
  * 负责加载、管理和提供技能配置数据
  * 对应C++中的SSSkillCfgMgr
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
@@ -45,9 +46,9 @@ public class SkillConfigManager {
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     @Autowired
     private ConfigPayloadCodec codec;
-    
+
     private static final Logger log = LoggerFactory.getLogger(SkillConfigManager.class);
-    
+
     // 技能配置缓存
     private final Map<Integer, SkillConfig> skillConfigs = new ConcurrentHashMap<>();
 
@@ -55,14 +56,14 @@ public class SkillConfigManager {
      * effectId -> EffectConfig 索引（对齐 C++ 侧“通过 effectId 创建效果/展开链”的使用方式）。
      */
     private final Map<Integer, EffectConfig> effectConfigs = new ConcurrentHashMap<>();
-    
+
     // 按类型分组的技能配置
     private final Map<SkillType, List<SkillConfig>> skillsByType = new ConcurrentHashMap<>();
-    
+
     public SkillConfigManager() {
         initializeDefaultConfigs();
     }
-    
+
     /**
      * 初始化默认配置
      */
@@ -71,7 +72,7 @@ public class SkillConfigManager {
         createDefaultSkillConfigs();
         log.info("Initialized SkillConfigManager: loaded {} skill configs", skillConfigs.size());
     }
-    
+
     /**
      * 创建默认技能配置
      */
@@ -86,7 +87,7 @@ public class SkillConfigManager {
         normalAttack.setManaCost(0);
         normalAttack.setCanTargetEnemy(true);
         normalAttack.setRequiresTarget(true);
-        
+
         // 添加伤害效果
         EffectConfig damageEffect = new EffectConfig();
         damageEffect.setEffectId(10011);
@@ -99,15 +100,15 @@ public class SkillConfigManager {
         damageEffect.setBlastDamageRatePermille(0);
         damageEffect.setCanDodge(true);
 
-        
+
         // 添加物理攻击力加成
         EffectConfig.AttributeModifier attackModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false);
         damageEffect.addAdditiveModifier(attackModifier);
-        
+
         normalAttack.addEffect(damageEffect);
         addSkillConfig(normalAttack);
-        
+
         // 2. 火球术
         SkillConfig fireball = new SkillConfig(2001, "火球术");
         fireball.setSkillType(SkillType.SINGLE_TARGET);
@@ -118,7 +119,7 @@ public class SkillConfigManager {
         fireball.setManaCost(50);
         fireball.setCanTargetEnemy(true);
         fireball.setRequiresTarget(true);
-        
+
         // 添加魔法伤害效果
         EffectConfig magicDamage = new EffectConfig();
         magicDamage.setEffectId(20011);
@@ -131,12 +132,12 @@ public class SkillConfigManager {
         magicDamage.setBlastRatePermille(200);          // 20%（示例值）
         magicDamage.setBlastDamageRatePermille(0);      // 基准 2.0 倍
 
-        
+
         // 添加魔法攻击力加成
         EffectConfig.AttributeModifier magicModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 1.5f, false);
         magicDamage.addAdditiveModifier(magicModifier);
-        
+
         // 命中后追加 DOT（演示 AddEffectsFromCfg 链式展开的最小闭环）
         EffectConfig burnDot = new EffectConfig();
         burnDot.setEffectId(20012);
@@ -156,7 +157,7 @@ public class SkillConfigManager {
         fireball.addEffect(magicDamage);
         addSkillConfig(fireball);
 
-        
+
         // 3. 治疗术
         SkillConfig heal = new SkillConfig(3001, "治疗术");
         heal.setSkillType(SkillType.HEAL);
@@ -168,22 +169,22 @@ public class SkillConfigManager {
         heal.setCanTargetAlly(true);
         heal.setCanTargetSelf(true);
         heal.setRequiresTarget(true);
-        
+
         // 添加治疗效果
         EffectConfig healEffect = new EffectConfig();
         healEffect.setEffectId(30011);
         healEffect.setEffectType(EffectConfig.EffectType.HEAL);
         healEffect.setEffectName("治疗");
         healEffect.setBaseValue(150);
-        
+
         // 添加魔法攻击力加成
         EffectConfig.AttributeModifier healModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 0.8f, false);
         healEffect.addAdditiveModifier(healModifier);
-        
+
         heal.addEffect(healEffect);
         addSkillConfig(heal);
-        
+
         // 4. 火焰风暴（AOE技能）
         SkillConfig flameStorm = new SkillConfig(4001, "火焰风暴");
         flameStorm.setSkillType(SkillType.AOE);
@@ -198,7 +199,7 @@ public class SkillConfigManager {
         flameStorm.setCanTargetEnemy(true);
         flameStorm.setRequiresTarget(false);
         flameStorm.setIntervalTime(1000);
-        
+
         // 初始爆炸伤害
         EffectConfig initialDamage = new EffectConfig();
         initialDamage.setEffectId(40011);
@@ -209,13 +210,13 @@ public class SkillConfigManager {
         initialDamage.setBaseValue(300);
         initialDamage.setCanCrit(false);
 
-        
+
         EffectConfig.AttributeModifier initialModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 2.0f, false);
         initialDamage.addAdditiveModifier(initialModifier);
-        
+
         flameStorm.addEffect(initialDamage);
-        
+
         // 持续伤害（间隔效果）
         EffectConfig dotDamage = new EffectConfig();
         dotDamage.setEffectId(40012);
@@ -226,14 +227,14 @@ public class SkillConfigManager {
         dotDamage.setBaseValue(100);
         dotDamage.setCanCrit(false);
 
-        
+
         EffectConfig.AttributeModifier dotModifier = new EffectConfig.AttributeModifier(
             EffectConfig.AttributeType.MAGIC_ATTACK, 0.5f, false);
         dotDamage.addAdditiveModifier(dotModifier);
-        
+
         flameStorm.addIntervalEffect(dotDamage);
         addSkillConfig(flameStorm);
-        
+
         // 5. 力量祝福（Buff技能）
         SkillConfig strengthBless = new SkillConfig(5001, "力量祝福");
         strengthBless.setSkillType(SkillType.BUFF);
@@ -245,7 +246,7 @@ public class SkillConfigManager {
         strengthBless.setCanTargetAlly(true);
         strengthBless.setCanTargetSelf(true);
         strengthBless.setRequiresTarget(true);
-        
+
         // 添加Buff效果
         EffectConfig buffEffect = new EffectConfig();
         buffEffect.setEffectId(50011);
@@ -254,11 +255,11 @@ public class SkillConfigManager {
         buffEffect.setDuration(30000); // 30秒
         buffEffect.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
         buffEffect.setBaseValue(50); // 增加50点攻击力
-        
+
         strengthBless.addEffect(buffEffect);
         addSkillConfig(strengthBless);
     }
-    
+
     /**
      * 添加技能配置
      */
@@ -282,7 +283,7 @@ public class SkillConfigManager {
         log.debug("Added skill config: name={}, skillId={}", config.getSkillName(), config.getSkillId());
     }
 
-    
+
     /**
      * 获取技能配置
      */
@@ -291,7 +292,7 @@ public class SkillConfigManager {
         hydrateSkillConfigEffects(cfg);
         return cfg;
     }
-    
+
     /**
      * 获取指定类型的所有技能配置
      */
@@ -302,7 +303,7 @@ public class SkillConfigManager {
         }
         return configs;
     }
-    
+
     /**
      * 获取所有技能配置
      */
@@ -1454,21 +1455,21 @@ public class SkillConfigManager {
             effectConfigs.put(id, ec);
         }
     }
-    
+
     /**
      * 检查技能是否存在
      */
     public boolean hasSkill(int skillId) {
         return skillConfigs.containsKey(skillId);
     }
-    
+
     /**
      * 获取技能数量
      */
     public int getSkillCount() {
         return skillConfigs.size();
     }
-    
+
     /**
      * 重新加载配置
      */
@@ -1479,7 +1480,7 @@ public class SkillConfigManager {
         initializeDefaultConfigs();
         log.info("Reloaded skill configs");
     }
-    
+
     /**
      * 从文件加载配置（预留接口）
      */
@@ -1487,7 +1488,7 @@ public class SkillConfigManager {
         // TODO: 实现从配置文件加载技能配置
         log.info("Loading skill configs from file: path={}", configPath);
     }
-    
+
     /**
      * 保存配置到文件（预留接口）
      */

@@ -1,10 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -16,15 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 
 
 /**
@@ -71,7 +71,7 @@ public class BattleService {
     @Autowired
     private BattleFinishRulesService finishRules;
 
-    
+
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
@@ -206,7 +206,7 @@ public class BattleService {
     public BattleInfo getBattleInfo(Long battleId) {
         return enhancedBattleSessionManager.getBattleInfo(battleId);
     }
-    
+
     /**
      * 获取玩家所在的战斗信息
      */
@@ -308,35 +308,35 @@ public class BattleService {
             log.warn("selectHero failed: userInfo is null for userId={}", userId);
             return false;
         }
-        
+
         BattleInfo battle = getUserBattle(userId);
         if (battle == null) {
             log.warn("selectHero failed: battle is null for userId={}", userId);
             return false;
         }
-        
+
         if (!canSelectHero(battle, userInfo, heroId, false)) {
             if (log.isDebugEnabled()) {
                 log.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId, battle.getStatus());
             }
             return false;
         }
-        
+
         userInfo.setCharacterTypeId(heroId);
         userInfo.setHeroChoosed(true);
-        
+
         // 广播 HeroInfo (NotifyBattleHeroInfo) 消息
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.Builder builder = 
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.Builder builder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroInfo.newBuilder();
         builder.setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo);
-        
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.Builder posBuilder = 
+
+        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.Builder posBuilder =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HeroPosInfo.newBuilder();
         posBuilder.setPos(userInfo.getPosition());
         posBuilder.setHeroid(heroId);
-        
+
         builder.setHeroposinfo(posBuilder);
-        
+
         broadcastToBattle(battle, builder.build(), com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
 
         // 如果所有玩家均已锁定英雄，进入“选符文”阶段（对齐 C++ 状态机：SelectHero -> SelectRune -> Loading）。
@@ -384,7 +384,7 @@ public class BattleService {
         // 即使请求相同的英雄，也应允许通过（幂等性），以便触发广播回包
         if (checkChange && userInfo.getCharacterTypeId() != null && userInfo.getCharacterTypeId() == heroId) {
             log.info("Player {} try select same hero {}, proceed to broadcast", userInfo.getUserId(), heroId);
-            return true; 
+            return true;
         }
 
         return true;
@@ -465,7 +465,7 @@ public class BattleService {
         return true;
     }
 
-    
+
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
         Long deadline = battle.getSelectHeroDeadline();
         boolean allChosen = battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
@@ -1211,14 +1211,14 @@ public class BattleService {
         long left = deadline - now;
         return (int) Math.max(0, left / 1000);
     }
-    
+
     /**
      * 获取活跃战斗数量
      */
     public int getActiveBattleCount() {
         return enhancedBattleSessionManager.getActiveBattleCount();
     }
-    
+
     /**
      * 获取玩家战斗统计信息
      */
@@ -1227,7 +1227,7 @@ public class BattleService {
         if (battle == null) {
             return null;
         }
-        
+
         // 直接按 userId 取
         return userId != null ? battle.getBattleUsers().get(userId) : null;
     }

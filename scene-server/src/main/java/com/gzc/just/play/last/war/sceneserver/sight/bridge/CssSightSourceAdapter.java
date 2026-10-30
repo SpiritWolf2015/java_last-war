@@ -1,13 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.sight.bridge;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.sight.registry.SightLightRegistry;
-import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -15,6 +7,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.registry.SightLightRegistry;
+import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 
 /**
  * 第一阶段兼容桥：把新 `ISSightLight` / `ISSightObject` registry 适配回旧 `CssSightMgr` 的

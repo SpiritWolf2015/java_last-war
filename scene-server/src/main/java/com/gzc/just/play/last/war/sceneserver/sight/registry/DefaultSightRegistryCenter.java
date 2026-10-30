@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.sight.registry;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.concurrent.ConcurrentHashMap;
+
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 
 /**
  * 第一阶段最小 registry 实现：统一管理 object/light 注册表。

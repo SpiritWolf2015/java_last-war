@@ -34,4 +34,3 @@ public class RobotNotBeHurtCondition extends ConditionNode {
         return sum <= 0 ? Result.SUCCESS : Result.FAILURE;
     }
 }
-

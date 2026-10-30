@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @DisplayName("tri-block：寻路近似 vs 移动精确判定（验收回归）")
 class TriBlockAStarApproximationTest {

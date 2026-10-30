@@ -1,30 +1,29 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
-import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import java.util.ArrayList;
+import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
-import java.util.ArrayList;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
  * 技能基础类
- * 
+ *
  * 对应C++ SSSkill，实现完整的技能状态机
- * 
+ *
  * @author AI Assistant
  * @version 2.0.0
  * @since 2025-01-07
  */
 public class Skill {
-    
+
     private static final Logger log = LoggerFactory.getLogger(Skill.class);
     private static final float RELEASE_RANGE_HEARTBEAT_BUFFER = 1000.0f;
 
@@ -33,12 +32,12 @@ public class Skill {
     private GameUnit caster;            // 施法者
     private GameUnit target;            // 目标单位
     private List<GameUnit> targets;     // 目标列表（AOE技能）
-    
+
     // 状态机
     private SkillState state;           // 当前状态
     private long stateStartTime;        // 状态开始时间
     private boolean running;            // 是否正在运行
-    
+
     // 运行时数据
     private long lastCastTime;              // 最后一次起手时间（对齐 C++ tBeginMilsec）
     private long currentCastBeginTimeMillis; // 当前这次释放的起手时间（对齐 C++ tBeginMilsec）
@@ -51,7 +50,7 @@ public class Skill {
 
 
 
-    
+
 
     // 效果管理（对齐 C++：效果生命周期由 battle 级 EffectMgr 统一驱动）
     private long lastIntervalTrigger;   // 最后间隔触发时间
@@ -65,7 +64,7 @@ public class Skill {
 
     /**
      * 目标解析器：用于 AOE/范围技能在 battle 内做单位扫描。
-     * 
+     *
      * 说明：由 SkillManager 注入（同 battle 隔离）。
      */
     @FunctionalInterface
@@ -101,7 +100,7 @@ public class Skill {
         if (caster == null) {
             throw new IllegalArgumentException("Caster cannot be null");
         }
-        
+
         this.config = config;
         this.caster = caster;
         this.state = SkillState.FREE;
@@ -118,11 +117,11 @@ public class Skill {
         this.lastIntervalTrigger = 0;
 
 
-        
+
         this.targets = new ArrayList<>();
 
     }
-    
+
     /**
      * 技能心跳处理 - 核心状态机逻辑
      */
@@ -177,7 +176,7 @@ public class Skill {
 
     }
 
-    
+
     /**
      * 开始释放技能
      */
@@ -284,7 +283,7 @@ public class Skill {
         this.targetX = targetX;
         this.targetY = targetY;
         this.targetZ = targetZ;
-        
+
         // 清理之前的状态
         this.targets.clear();
         this.usingEffects.clear();
@@ -294,7 +293,7 @@ public class Skill {
 
 
 
-        
+
         // 开始状态机
 
         this.running = true;
@@ -318,11 +317,11 @@ public class Skill {
         advanceImmediateStateTransitions(currentTime);
 
 
-        
-        log.debug("Skill {} started casting: target={}, pos=({}, {}, {})", 
-                config.getSkillName(), target != null ? target.getObjectId() : "none", 
+
+        log.debug("Skill {} started casting: target={}, pos=({}, {}, {})",
+                config.getSkillName(), target != null ? target.getObjectId() : "none",
                 targetX, targetY, targetZ);
-        
+
         return true;
     }
 
@@ -360,7 +359,7 @@ public class Skill {
         return (heroSkills[2] > 0 && heroSkills[2] == skillId)
                 || (heroSkills[3] > 0 && heroSkills[3] == skillId);
     }
-    
+
     /**
      * 中断技能
      */
@@ -509,7 +508,7 @@ public class Skill {
         return dist2 > allowed * allowed;
     }
 
-    
+
     /**
      * 强制结束技能
      */
@@ -651,7 +650,7 @@ public class Skill {
 
     // ==================== 状态机处理方法 ====================
 
-    
+
     /**
      * 进入准备阶段
      */
@@ -669,18 +668,18 @@ public class Skill {
         onEnterPreparing();
     }
 
-    
+
     /**
      * 处理准备阶段
      */
     private void handlePreparingState(long currentTime) {
         long elapsed = currentTime - stateStartTime;
-        
+
         if (elapsed >= config.getPrepareDuration()) {
             enterReleasing(currentTime);
         }
     }
-    
+
     /**
      * 进入释放阶段
      */
@@ -700,7 +699,7 @@ public class Skill {
     }
 
 
-    
+
     /**
      * 处理释放阶段
      */
@@ -713,7 +712,7 @@ public class Skill {
     }
 
 
-    
+
     /**
      * 进入使用阶段
      */
@@ -760,7 +759,7 @@ public class Skill {
         finishUsingState(currentTime);
     }
 
-    
+
     /**
      * 进入持续阶段
      */
@@ -774,32 +773,32 @@ public class Skill {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
             caster.setSkillSyncState(SkillState.LASTING, getSkillId(), tarGuid);
         }
-        
+
         // 触发持续阶段事件
         onEnterLasting();
     }
 
-    
+
     /**
      * 处理持续阶段
      */
     private void handleLastingState(long currentTime) {
         long elapsed = currentTime - stateStartTime;
-        
+
         // 检查间隔效果触发
-        if (config.getIntervalTime() > 0 && 
+        if (config.getIntervalTime() > 0 &&
             currentTime - lastIntervalTrigger >= config.getIntervalTime()) {
-            
+
             triggerIntervalEffects(currentTime);
             lastIntervalTrigger = currentTime;
         }
-        
+
         // 检查持续时间
         if (elapsed >= config.getLastingDuration()) {
             end();
         }
     }
-    
+
     /**
      * 结束技能
      */
@@ -816,16 +815,16 @@ public class Skill {
             caster.clearSkillSyncState();
         }
 
-        
+
         // 触发结束事件
         onEnd();
-        
+
         log.debug("Skill {} ended normally", config.getSkillName());
     }
 
 
     // ==================== 效果处理方法 ====================
-    
+
     /**
      * 创建技能效果
      */
@@ -925,7 +924,7 @@ public class Skill {
             }
         }
     }
-    
+
     /**
      * 触发间隔效果
      */
@@ -956,9 +955,9 @@ public class Skill {
             }
         }
     }
-    
 
-    
+
+
     /**
      * 解析目标列表
      */
@@ -1032,46 +1031,46 @@ public class Skill {
             }
         }
     }
-    
+
     // ==================== 事件回调方法 ====================
-    
+
     /**
      * 进入准备阶段时触发
      */
     protected void onEnterPreparing() {
         // 子类可以重写此方法
     }
-    
+
     /**
      * 进入释放阶段时触发
      */
     protected void onEnterReleasing() {
         // 子类可以重写此方法
     }
-    
+
     /**
      * 进入使用阶段时触发
      */
     protected void onEnterUsing() {
         // 子类可以重写此方法
     }
-    
+
     /**
      * 进入持续阶段时触发
      */
     protected void onEnterLasting() {
         // 子类可以重写此方法
     }
-    
+
     /**
      * 技能结束时触发
      */
     protected void onEnd() {
         // 子类可以重写此方法
     }
-    
+
     // ==================== 公共方法 ====================
-    
+
     /**
      * 检查技能是否可以释放
      */
@@ -1355,14 +1354,14 @@ public class Skill {
         return Math.max(0, remain);
     }
 
-    
+
     /**
      * 是否在冷却中
      */
     public boolean isInCooldown(long currentTime) {
         return getRemainingCooldown(currentTime) > 0;
     }
-    
+
     /**
      * 重置冷却
      */
@@ -1379,7 +1378,7 @@ public class Skill {
     }
 
 
-    
+
     /**
      * 升级技能
      */
@@ -1387,7 +1386,7 @@ public class Skill {
         currentLevel++;
         log.info("Skill {} upgraded to level {}", config.getSkillName(), currentLevel);
     }
-    
+
     /**
      * 升级技能（带升级数量）
      */
@@ -1396,7 +1395,7 @@ public class Skill {
             upgrade();
         }
     }
-    
+
     /**
      * 更新技能冷却
      */
@@ -1408,110 +1407,110 @@ public class Skill {
     }
 
 
-    
+
     /**
      * 获取技能信息字符串
      */
     public String getInfoString() {
         return String.format("技能{id=%d, 名称=%s, 等级=%d, 状态=%s, 冷却=%dms, 法力消耗=%d}",
-                config.getSkillId(), config.getSkillName(), currentLevel, state.getName(), 
+                config.getSkillId(), config.getSkillName(), currentLevel, state.getName(),
                 config.getCooldownTime(), config.getManaCost());
     }
-    
+
     @Override
     public String toString() {
         return getInfoString();
     }
-    
+
     // ==================== Getter和Setter方法 ====================
-    
+
     public SkillConfig getConfig() {
         return config;
     }
-    
+
     public GameUnit getCaster() {
         return caster;
     }
-    
+
     public GameUnit getTarget() {
         return target;
     }
-    
+
     public List<GameUnit> getTargets() {
         return new ArrayList<>(targets);
     }
-    
+
     public SkillState getState() {
         return state;
     }
-    
+
     public boolean isRunning() {
         return running;
     }
-    
+
     public boolean isInterrupted() {
         return interrupted;
     }
-    
+
     public int getCurrentLevel() {
         return currentLevel;
     }
-    
+
     public void setCurrentLevel(int currentLevel) {
         this.currentLevel = currentLevel;
     }
-    
+
     public long getLastCastTime() {
         return lastCastTime;
     }
-    
+
     public long getStateStartTime() {
         return stateStartTime;
     }
-    
 
-    
+
+
     // 兼容性方法（保持与旧版本的兼容）
     public int getSkillId() {
         return config != null ? config.getSkillId() : 0;
     }
-    
+
     public String getSkillName() {
         return config != null ? config.getSkillName() : "";
     }
-    
+
     public String getName() {
         return getSkillName();
     }
-    
+
     public int getSkillLevel() {
         return currentLevel;
     }
-    
+
     public SkillType getSkillType() {
         return config != null ? config.getSkillType() : SkillType.UNKNOWN;
     }
-    
+
     public int getManaCost() {
         return config != null ? config.getManaCost() : 0;
     }
-    
+
     public long getCooldownTime() {
         return config != null ? config.getCooldownTime() : 0;
     }
-    
+
     public float getCastRange() {
         return config != null ? config.getCastRange() : 0;
     }
-    
+
     public boolean isAvailable() {
         return config != null && !running;
     }
-    
+
     public boolean canCast(long currentTime, int currentMana) {
         return canCast(currentTime) && currentMana >= getManaCost();
     }
-    
+
     public void cast(long currentTime) {
         startCast(currentTime, null, 0, 0, 0);
     }

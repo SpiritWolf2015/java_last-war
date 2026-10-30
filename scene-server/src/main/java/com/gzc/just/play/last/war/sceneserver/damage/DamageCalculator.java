@@ -1,39 +1,39 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 
 /**
  * 伤害计算器 - 处理所有伤害计算逻辑
- * 
+ *
  * 对应C++ ActuelDamageCalculate相关逻辑
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
  */
 public class DamageCalculator {
-    
+
     private static final Logger log = LoggerFactory.getLogger(DamageCalculator.class);
 
     /** 静态工具类：不持有实例状态，禁止实例化。 */
     private DamageCalculator() {
     }
-    
+
     /** 历史遗留入口仅告警一次，避免日志刷屏。 */
     private static final AtomicBoolean LEGACY_DAMAGE_API_WARNED = new AtomicBoolean(false);
 
-    
+
     /**
      * 计算最终伤害。
      *
@@ -92,12 +92,12 @@ public class DamageCalculator {
         r.setDamageReason("legacy-calculateDamage");
         return r;
     }
-    
 
-    
+
+
     /**
      * 计算技能伤害
-     * 
+     *
      * @param attacker 攻击者
      * @param defender 防守者
      * @param skillId 技能ID
@@ -143,17 +143,17 @@ public class DamageCalculator {
         return result;
     }
 
-    
+
     /**
      * 计算普通攻击伤害
-     * 
+     *
      * @param attacker 攻击者
      * @param defender 防守者
      * @return 伤害结果
      */
     public static DamageResult calculateNormalAttackDamage(GameUnit attacker, GameUnit defender) {
         // 兼容入口：统一收敛到 calculateEffectDamage（对齐 C++ ApplyHurt/暴击基准 2.0 倍等口径）。
-        
+
 
         if (attacker == null || defender == null) {
             long attackerId = attacker != null ? attacker.getObjectId() : 0;
@@ -189,23 +189,23 @@ public class DamageCalculator {
 
 
 
-    
 
-    
+
+
     /**
      * 计算真实伤害（不能被防御）
      */
     public static DamageResult calculateTrueDamage(GameUnit attacker, GameUnit defender, int damage) {
-        DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(), 
+        DamageResult result = new DamageResult(attacker.getObjectId(), defender.getObjectId(),
                                           damage, damage, damage, damage,
-                                          DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false, 
+                                          DamageType.TRUE_DAMAGE, false, 1.0f, false, false, false,
                                           System.currentTimeMillis(), "真实伤害");
         return result;
     }
-    
+
     /**
      * 计算效果伤害（新增方法，支持EffectConfig）
-     * 
+     *
      * @param attacker 攻击者
      * @param defender 防守者
      * @param effectConfig 效果配置
@@ -261,7 +261,7 @@ public class DamageCalculator {
                     System.currentTimeMillis(), "无效目标");
         }
 
-        
+
 
         java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
 
@@ -581,16 +581,16 @@ public class DamageCalculator {
         }
         return Math.min(100.0f, p);
     }
-    
+
     /**
      * 转换属性修改器格式
      */
 
     private static java.util.List<AttributeCalculator.AttributeModifier> convertToAttributeModifiers(
             java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
-        
+
         java.util.List<AttributeCalculator.AttributeModifier> result = new java.util.ArrayList<>();
-        
+
         if (sourceModifiers != null) {
             for (EffectConfig.AttributeModifier source : sourceModifiers) {
                 AttributeCalculator.AttributeModifier target = new AttributeCalculator.AttributeModifier(
@@ -598,13 +598,13 @@ public class DamageCalculator {
                 result.add(target);
             }
         }
-        
+
         return result;
     }
-    
+
     /**
      * 计算完整的战斗伤害（包含生命偷取等）
-     * 
+     *
      * @param attacker 攻击者
      * @param defender 防守者
      * @param effectConfig 效果配置
@@ -612,17 +612,17 @@ public class DamageCalculator {
      */
     public static CombatResult calculateCombatDamage(GameUnit attacker, GameUnit defender,
                                                    EffectConfig effectConfig) {
-        
+
         // 1. 计算基础伤害
         DamageResult damageResult = calculateEffectDamage(attacker, defender, effectConfig);
-        
+
         // 2. 应用伤害到目标
         int actualDamage = damageResult.getFinalDamage();
         if (actualDamage > 0 && !damageResult.isDodged()) {
             // calculateEffectDamage 已经做过防御/穿透/减伤，这里直接走最终扣血，避免二次扣防。
             defender.takeFinalDamage(actualDamage, attacker);
         }
-        
+
         // 3. 计算生命偷取（对齐 C++：千分比 + 向 0 截断；reason 走 SkillConsume）
         int lifeSteal = 0;
         if (actualDamage > 0 && !damageResult.isDodged() && attacker != null && !attacker.isDead()) {
@@ -638,10 +638,10 @@ public class DamageCalculator {
             }
         }
 
-        
+
         return new CombatResult(damageResult, lifeSteal, defender.isDead());
     }
-    
+
 
     /**
      * 转换伤害类型

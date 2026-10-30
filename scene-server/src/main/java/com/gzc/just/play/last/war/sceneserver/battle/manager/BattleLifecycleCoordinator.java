@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import java.util.Objects;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Objects;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 /**
  * battle 生命周期总编排器：统一承接状态机、主 tick 顺序与停机清理语义。

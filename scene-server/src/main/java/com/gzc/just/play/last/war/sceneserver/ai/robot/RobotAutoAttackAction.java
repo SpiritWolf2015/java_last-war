@@ -39,5 +39,3 @@ public class RobotAutoAttackAction extends ActionNode {
 
     }
 }
-
-

@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import java.util.concurrent.ConcurrentHashMap;
+
+import com.google.protobuf.Message;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.google.protobuf.Message;
-
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 技能态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}

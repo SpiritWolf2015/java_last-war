@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.sight.registry;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
-
 import java.util.Collection;
+
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 
 /**
  * 视野光源注册表：提供 guid -> `ISSightLight` 查询与快照。

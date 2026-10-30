@@ -1,19 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 @DisplayName("BattleLifecycleCoordinator：生命周期总编排")
 class BattleLifecycleCoordinatorTest {

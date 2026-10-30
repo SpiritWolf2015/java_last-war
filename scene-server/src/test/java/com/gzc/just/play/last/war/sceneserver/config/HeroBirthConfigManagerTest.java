@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 英雄出生点配置回归（对齐 C++ {@code SSCfgMgrExt.cpp:15-80} 的 SS_HeroBirthConfig.xml 解析）。

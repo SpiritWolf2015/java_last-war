@@ -1,7 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.sight.notify;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
@@ -13,13 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 
 /**
  * 视野通知服务：承接 Unit / Range / Link 进入/离开视野时的协议拼装与发送，
@@ -708,4 +707,3 @@ public final class SightNotifyService {
                 .build();
     }
 }
-

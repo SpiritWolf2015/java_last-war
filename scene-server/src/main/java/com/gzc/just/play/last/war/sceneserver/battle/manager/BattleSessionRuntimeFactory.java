@@ -1,11 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -13,15 +19,10 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 /**
  * 负责 battle runtime 的装配：BattleInfo + BattleSession + runtime 依赖注入。
@@ -29,13 +30,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class BattleSessionRuntimeFactory {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
-    /**
-     * 动态单位 objguid 的起点（对齐 C++ SSKernelCfg.xml 的 MiniBattleObjNum）。
-     * 必须大于所有地图配置里的静态 objIdx 最大值（当前三张图最大为 111）。
-     */
-    @Value("${lastwar.battle.mini-battle-obj-num:112}")
-    private long miniBattleObjNum;
+    private static final Logger logger = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);
+    /**
+     * 动态单位 objguid 的起点（对齐 C++ SSKernelCfg.xml 的 MiniBattleObjNum）。
+     * 必须大于所有地图配置里的静态 objIdx 最大值（当前三张图最大为 111）。
+     */
+    @Value("${lastwar.battle.mini-battle-obj-num:112}")
+    private long miniBattleObjNum;
 
 
     private final NavMapManager navMapManager;

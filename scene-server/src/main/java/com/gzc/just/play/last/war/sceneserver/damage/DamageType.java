@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.damage;
 
 /**
  * 伤害类型枚举
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22

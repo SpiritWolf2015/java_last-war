@@ -1,31 +1,32 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
  * Buff效果（增益效果）
- * 
+ *
  * 对应C++中的SSSkillEffect_Buf（增益部分）
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class BuffEffect extends SkillEffect {
-    
+
     private static final Logger log = LoggerFactory.getLogger(BuffEffect.class);
-    
+
     private Map<GameUnit, AttributeModifierSet> appliedModifiers;
     private long lastIntervalTrigger;
-    
+
     public BuffEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
         this.appliedModifiers = new HashMap<>();
@@ -38,7 +39,7 @@ public class BuffEffect extends SkillEffect {
             this.lastIntervalTrigger = newStartTime;
         }
     }
-    
+
     @Override
     protected void onBegin() {
         // 应用Buff到所有目标
@@ -48,67 +49,67 @@ public class BuffEffect extends SkillEffect {
             }
         }
     }
-    
+
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
         // 检查是否到达持续时间
         if (config.getDuration() > 0 && currentTime - startTime >= config.getDuration()) {
             return true; // 效果结束
         }
-        
+
         // 检查间隔效果触发
-        if (config.getIntervalTime() > 0 && 
+        if (config.getIntervalTime() > 0 &&
             currentTime - lastIntervalTrigger >= config.getIntervalTime()) {
-            
+
             triggerIntervalEffect(currentTime);
             lastIntervalTrigger = currentTime;
         }
-        
+
         return false; // 继续运行
     }
-    
+
     @Override
     protected void onEnd() {
         // 移除所有应用的属性修改
         for (Map.Entry<GameUnit, AttributeModifierSet> entry : appliedModifiers.entrySet()) {
             GameUnit target = entry.getKey();
             AttributeModifierSet modifiers = entry.getValue();
-            
+
             if (target != null && !target.isDead()) {
                 removeBuffFromTarget(target, modifiers);
             }
         }
-        
+
         appliedModifiers.clear();
         log.debug("Buff effect ended: {}", config.getEffectName());
     }
-    
+
     /**
      * 应用Buff到目标
      */
     private void applyBuffToTarget(GameUnit target) {
         AttributeModifierSet modifiers = new AttributeModifierSet();
-        
+
         // 应用加法属性修改
         for (EffectConfig.AttributeModifier modifier : config.getAdditiveModifiers()) {
             float value = calculateModifierValue(modifier, false);
             applyAttributeModifier(target, modifier.getAttributeType(), value, false);
             modifiers.addModifier(modifier.getAttributeType(), value, false);
         }
-        
+
         // 应用乘法属性修改
         for (EffectConfig.AttributeModifier modifier : config.getMultiplicativeModifiers()) {
             float value = calculateModifierValue(modifier, true);
             applyAttributeModifier(target, modifier.getAttributeType(), value, true);
             modifiers.addModifier(modifier.getAttributeType(), value, true);
         }
-        
+
         appliedModifiers.put(target, modifiers);
-        
-        log.debug("Buff applied to target: {} -> {} ({})", 
+
+        log.debug("Buff applied to target: {} -> {} ({})",
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
-    
+
     /**
      * 从目标移除Buff
      */
@@ -116,31 +117,31 @@ public class BuffEffect extends SkillEffect {
         for (AttributeModifier modifier : modifiers.getModifiers()) {
             removeAttributeModifier(target, modifier.attributeType, modifier.value, modifier.isMultiplicative);
         }
-        
-        log.debug("Buff removed from target: {} -> {} ({})", 
+
+        log.debug("Buff removed from target: {} -> {} ({})",
                 caster.getObjectId(), target.getObjectId(), config.getEffectName());
     }
-    
+
     /**
      * 计算修改器数值
      */
     private float calculateModifierValue(EffectConfig.AttributeModifier modifier, boolean isMultiplicative) {
         float baseValue = modifier.getCoefficient();
-        
+
         // 如果修改器基于施法者的属性
         float casterAttributeValue = getAttributeValue(caster, modifier.getAttributeType());
-        
+
         if (isMultiplicative) {
             return baseValue; // 乘法修改器直接使用系数
         } else {
             return baseValue + casterAttributeValue * 0.1f; // 加法修改器可以基于施法者属性
         }
     }
-    
+
     /**
      * 应用属性修改
      */
-    private void applyAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType, 
+    private void applyAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
                                       float value, boolean isMultiplicative) {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
@@ -242,11 +243,11 @@ public class BuffEffect extends SkillEffect {
 
         }
     }
-    
+
     /**
      * 移除属性修改
      */
-    private void removeAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType, 
+    private void removeAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
                                        float value, boolean isMultiplicative) {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
@@ -346,7 +347,7 @@ public class BuffEffect extends SkillEffect {
 
         }
     }
-    
+
     /**
      * 触发间隔效果
      */
@@ -355,7 +356,7 @@ public class BuffEffect extends SkillEffect {
         // 这里可以根据配置触发相应的效果
         log.debug("Buff interval effect triggered: {}", config.getEffectName());
     }
-    
+
     /**
      * 获取属性值
      */
@@ -378,7 +379,7 @@ public class BuffEffect extends SkillEffect {
                 return 0;
         }
     }
-    
+
     /**
      * 检查是否可以对目标应用Buff
      */
@@ -386,28 +387,28 @@ public class BuffEffect extends SkillEffect {
         return config != null && config.isTargetAllowed(caster, target);
     }
 
-    
+
     // 内部类：属性修改器
     private static class AttributeModifier {
         EffectConfig.AttributeType attributeType;
         float value;
         boolean isMultiplicative;
-        
+
         AttributeModifier(EffectConfig.AttributeType attributeType, float value, boolean isMultiplicative) {
             this.attributeType = attributeType;
             this.value = value;
             this.isMultiplicative = isMultiplicative;
         }
     }
-    
+
     // 内部类：属性修改器集合
     private static class AttributeModifierSet {
         private List<AttributeModifier> modifiers = new java.util.ArrayList<>();
-        
+
         void addModifier(EffectConfig.AttributeType attributeType, float value, boolean isMultiplicative) {
             modifiers.add(new AttributeModifier(attributeType, value, isMultiplicative));
         }
-        
+
         List<AttributeModifier> getModifiers() {
             return modifiers;
         }

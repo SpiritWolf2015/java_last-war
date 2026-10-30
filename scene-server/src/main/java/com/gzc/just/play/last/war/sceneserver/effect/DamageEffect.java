@@ -1,7 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -10,27 +15,22 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.List;
-
 /**
  * 伤害效果
- * 
+ *
  * 对应C++中的SSSkillEffect_Caculate（伤害部分）
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-01-07
  */
 public class DamageEffect extends SkillEffect {
-    
+
     private static final Logger log = LoggerFactory.getLogger(DamageEffect.class);
-    
+
     private long lastTriggerTime;
     private int triggerCount;
-    
+
     public DamageEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long startTime) {
         super(config, caster, targets, startTime);
         this.lastTriggerTime = startTime;
@@ -44,7 +44,7 @@ public class DamageEffect extends SkillEffect {
             this.lastTriggerTime = newStartTime;
         }
     }
-    
+
     @Override
     protected void onBegin() {
         // 如果是直接伤害效果，立即执行
@@ -52,7 +52,7 @@ public class DamageEffect extends SkillEffect {
             applyDamage(startTime);
         }
     }
-    
+
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
         // 直接伤害：begin 时已经完成，下一帧即可移除，避免 activeEffects 常驻。
@@ -68,7 +68,7 @@ public class DamageEffect extends SkillEffect {
             }
 
             // 检查间隔触发
-            if (config.getIntervalTime() > 0 && 
+            if (config.getIntervalTime() > 0 &&
                 currentTime - lastTriggerTime >= config.getIntervalTime()) {
 
                 applyDamage(currentTime);
@@ -78,12 +78,12 @@ public class DamageEffect extends SkillEffect {
 
         return false; // 继续运行
     }
-    
+
     @Override
     protected void onEnd() {
         log.debug("Damage effect ended: {} (triggerCount={})", config.getEffectName(), triggerCount);
     }
-    
+
     /**
      * 应用伤害
      */
@@ -183,7 +183,7 @@ public class DamageEffect extends SkillEffect {
 
         }
     }
-    
+
     /**
      * 检查是否可以对目标造成伤害
      */
@@ -191,7 +191,7 @@ public class DamageEffect extends SkillEffect {
         return config != null && config.isTargetAllowed(caster, target);
     }
 
-    
+
     /**
      * 伤害造成后的回调
      */
@@ -223,7 +223,7 @@ public class DamageEffect extends SkillEffect {
 
     }
 
-    
+
     public int getTriggerCount() {
         return triggerCount;
     }

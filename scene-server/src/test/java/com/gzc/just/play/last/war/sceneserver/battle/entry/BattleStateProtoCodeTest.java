@@ -1,10 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 
 /**
  * 战斗阶段 -> 协议值（GSToGC.BattleStateChange.state）映射回归。

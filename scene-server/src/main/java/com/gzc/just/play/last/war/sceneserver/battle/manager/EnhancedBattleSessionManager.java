@@ -1,23 +1,24 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
+
+import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.google.protobuf.Message;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 
 /**
@@ -27,7 +28,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 @Component
 public class EnhancedBattleSessionManager {
-    
+
     private static final Logger log = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
     @Autowired(required = false)
@@ -43,7 +44,7 @@ public class EnhancedBattleSessionManager {
     /** 战斗消息处理器（运行在战斗虚拟线程） */
     private BattleMessageProcessor battleMessageProcessor;
 
-    
+
     // ==================== 心跳相关 ====================
 
 
@@ -123,7 +124,7 @@ public class EnhancedBattleSessionManager {
         return battle;
     }
 
-    
+
     /**
      * 获取战斗会话
      */
@@ -174,38 +175,38 @@ public class EnhancedBattleSessionManager {
         return sessionRegistry.getBattleInfo(battleId);
     }
 
-    
+
     /**
      * 添加玩家到战斗
      */
     public boolean addPlayerToBattle(Long battleId, BattleUserInfo userInfo) {
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
-        
+
         if (battle == null || session == null) {
             log.warn("Battle or session does not exist: battleId={}", battleId);
             return false;
         }
-        
+
         if (battle.isFull()) {
             log.warn("Battle is full: battleId={}", battleId);
             return false;
         }
-        
+
         // 添加到BattleInfo
         battle.addBattleUser(userInfo);
         sessionRegistry.bindUserToBattle(userInfo.getUserId(), battleId);
-        
+
         // 添加到BattleSession
         session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
         session.setPlayerIsAi(userInfo.getUserId(), Boolean.TRUE.equals(userInfo.getIsAI()));
-        
-        log.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}", 
+
+        log.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
                 userInfo.getUserId(), battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
-        
+
         return true;
     }
-    
+
     /**
      * 从战斗中移除玩家
      */
@@ -216,34 +217,34 @@ public class EnhancedBattleSessionManager {
             return;
         }
 
-        
+
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
-        
+
         if (battle != null) {
             battle.getBattleUsers().remove(userId);
         }
-        
+
         if (session != null) {
             session.removePlayer(userId);
         }
-        
+
         // 检查是否需要结束战斗
         if (battle != null && battle.getBattleUsers().isEmpty()) {
             endBattle(battleId);
         }
-        
-        log.info("Player left battle session: userId={}, battleId={}, playerCount={}", 
+
+        log.info("Player left battle session: userId={}, battleId={}, playerCount={}",
                 userId, battleId, battle != null ? battle.getPlayerCount() : 0);
     }
-    
+
     /**
      * 获取用户的战斗会话
      */
     public BattleSession getUserBattleSession(Long userId) {
         return sessionRegistry.getUserBattleSession(userId);
     }
-    
+
     /**
      * 获取用户的战斗信息
      */
@@ -414,60 +415,60 @@ public class EnhancedBattleSessionManager {
         }
     }
 
-    
+
     /**
      * 开始战斗
      */
     public boolean startBattle(Long battleId) {
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
-        
+
         if (battle == null || session == null) {
             return false;
         }
-        
+
         // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
         if (battle.getStatus() != BattleState.SELECTING_HERO) {
-            log.warn("Incorrect battle status: battleId={}, status={}", 
+            log.warn("Incorrect battle status: battleId={}, status={}",
                     battleId, battle.getStatus());
             return false;
         }
-        
+
         // 更新BattleInfo状态
         battle.setStatus(BattleState.IN_PROGRESS);
         battle.setStartTime(System.currentTimeMillis());
-        
+
         // 更新BattleSession状态（对齐 C++ CSSBattle::SetBattleState）
         if (session != null) {
             session.setBattleState(BattleState.IN_PROGRESS);
         }
-        
+
         // 启动BattleSession战斗循环
         session.startBattle();
-        
-        log.info("Battle started: battleId={}, playerCount={}, thread={}", 
+
+        log.info("Battle started: battleId={}, playerCount={}, thread={}",
                 battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
-        
+
         return true;
     }
-    
+
     /**
      * 结束战斗
      */
     public void endBattle(Long battleId) {
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
-        
+
         if (battle == null && session == null) {
             return;
         }
-        
+
         // 更新BattleInfo状态
         if (battle != null) {
             battle.setStatus(BattleState.FINISHED);
             battle.setEndTime(System.currentTimeMillis());
             battle.setDuration(battle.getEndTime() - battle.getStartTime());
-            
+
             // 移除所有玩家
             List<Long> playerIds = new ArrayList<>();
             for (BattleUserInfo user : battle.getBattleUsers().values()) {
@@ -475,24 +476,24 @@ public class EnhancedBattleSessionManager {
             }
             playerIds.forEach(this::removePlayerFromBattle);
         }
-        
+
         // 更新BattleSession状态（对齐 C++ CSSBattle::SetBattleState）
         if (session != null) {
             session.setBattleState(BattleState.FINISHED);
         }
-        
+
         // 停止BattleSession
         if (session != null) {
             session.stop();
         }
-        
+
         // 移除映射
         sessionRegistry.unregisterBattle(battleId);
-        
-        log.info("Battle ended: battleId={}, duration={}ms", 
+
+        log.info("Battle ended: battleId={}, duration={}ms",
                 battleId, battle != null ? battle.getDuration() : 0);
     }
-    
+
     /**
      * 提交战斗消息到对应的战斗会话（可携带 Netty ctx）
      */
@@ -565,7 +566,7 @@ public class EnhancedBattleSessionManager {
     }
 
 
-    
+
     /**
      * 获取活跃战斗数量
      */
@@ -583,7 +584,7 @@ public class EnhancedBattleSessionManager {
         sessionRegistry.getBattleSessions().forEach(session -> session.setBattleMessageProcessor(processor));
     }
 
-    
+
     /**
      * 获取总战斗数量
      */
@@ -591,14 +592,14 @@ public class EnhancedBattleSessionManager {
         return sessionRegistry.getTotalBattleCount();
     }
 
-    
+
     /**
      * 处理心跳
      */
     public void onHeartbeat() {
         long currentTime = System.currentTimeMillis();
 
-        
+
         // 更新每个战斗的心跳时间
         for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
             battle.setHeartBeatTime(currentTime);
@@ -607,14 +608,14 @@ public class EnhancedBattleSessionManager {
         // 检查超时战斗
         checkTimeoutBattles();
     }
-    
+
     /**
      * 检查超时战斗
      */
     private void checkTimeoutBattles() {
         long currentTime = System.currentTimeMillis();
         long timeoutThreshold = 5 * 60 * 1000; // 5 minutes
-        
+
         List<Long> timeoutBattles = new ArrayList<>();
 
         for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
@@ -625,20 +626,20 @@ public class EnhancedBattleSessionManager {
                 }
             }
         }
-        
+
         for (Long battleId : timeoutBattles) {
             log.warn("Battle timeout, auto-end: battleId={}", battleId);
             endBattle(battleId);
         }
     }
-    
+
     /**
      * 获取所有活跃战斗列表
      */
     public List<BattleInfo> getActiveBattles() {
         return sessionRegistry.getAllBattleInfos();
     }
-    
+
     /**
      * 获取玩家的战斗信息
      */
@@ -647,10 +648,10 @@ public class EnhancedBattleSessionManager {
         if (battle == null) {
             return null;
         }
-        
+
         return battle.getBattleUsers().get(userId);
     }
-    
+
     /**
      * 更新玩家战斗信息
      */
@@ -660,7 +661,7 @@ public class EnhancedBattleSessionManager {
             battle.getBattleUsers().put(userId, userInfo);
         }
     }
-    
+
     /**
      * 清除所有战斗数据（仅用于测试或关闭）
      */
@@ -682,7 +683,7 @@ public class EnhancedBattleSessionManager {
         log.info("Cleared all battle data and sessions");
 
     }
-    
+
     /**
      * 获取性能统计
      */
@@ -699,7 +700,7 @@ public class EnhancedBattleSessionManager {
         }
 
         stats.put("totalQueueSize", totalQueueSize);
-        
+
         return stats;
     }
 }

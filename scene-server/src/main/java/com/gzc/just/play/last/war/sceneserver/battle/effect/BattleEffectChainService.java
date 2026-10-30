@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
+import java.util.Collections;
+import java.util.List;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -10,9 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
-
-import java.util.Collections;
-import java.util.List;
 
 /**
  * 战斗效果链展开服务。

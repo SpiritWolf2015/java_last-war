@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.sight.registry;
 
-import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
-
 import java.util.Collection;
+
+import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 
 /**
  * 视野对象注册表：提供 guid -> `ISSightObject` 查询与快照。

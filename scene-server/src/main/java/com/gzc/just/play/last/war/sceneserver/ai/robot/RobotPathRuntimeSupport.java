@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.List;
+import java.util.Random;
+
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.List;
-import java.util.Random;
 
 /**
  * `MoveByPath(90005)` 的共享路径辅助逻辑。

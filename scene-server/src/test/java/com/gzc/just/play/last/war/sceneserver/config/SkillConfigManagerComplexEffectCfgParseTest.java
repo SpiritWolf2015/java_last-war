@@ -1,22 +1,22 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.common.config.cs.SSkillModelEmitCfg;
-import com.gzc.just.play.last.war.common.config.cs.SSkillModelLeadingCfg;
-import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
-import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
-import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Method;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelEmitCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLeadingCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelLinkCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 @DisplayName("SkillConfigManager 复杂效果配置解析测试")
 class SkillConfigManagerComplexEffectCfgParseTest {

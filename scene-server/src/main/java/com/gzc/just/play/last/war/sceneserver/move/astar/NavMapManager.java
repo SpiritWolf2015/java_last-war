@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 导航网格管理器：按 mapId 缓存加载 C++ .map 静态阻挡，并构造 {@link GridNavMap}。

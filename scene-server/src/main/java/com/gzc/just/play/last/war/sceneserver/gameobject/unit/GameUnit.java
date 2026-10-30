@@ -1,17 +1,20 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-
-
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
-
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
-
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -20,24 +23,17 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 
 
 /**
  * 游戏单位基类 - 具有战斗属性的游戏对象
- * 
+ *
  * 对应C++ SSGameUnit
  * 继承自GameObject，表示可以在战斗中参与的单位（英雄、NPC、士兵等）
- * 
+ *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
@@ -55,7 +51,7 @@ public abstract class GameUnit extends GameObject {
     public BattleSession getSession() {
         return battleSession;
     }
-    
+
     private static final Logger log = LoggerFactory.getLogger(GameUnit.class);
     private static final long serialVersionUID = 1L;
 
@@ -73,7 +69,7 @@ public abstract class GameUnit extends GameObject {
     private double defense;             // 防御力
     private double speed;               // 速度
     private double criticalRate;        // 暴击率（0-1）
-    
+
     // 状态
     private boolean alive;              // 是否活着
     private boolean dead;               // 是否已死亡
@@ -97,7 +93,7 @@ public abstract class GameUnit extends GameObject {
 
     /** 召唤物到期时间戳（ms；0 表示未设置/不限制）。 */
     private volatile long summonExpireAtMillis = 0;
-    
+
     // 移动
 
 
@@ -426,7 +422,7 @@ public abstract class GameUnit extends GameObject {
         return opt;
     }
 
-    
+
     // 战斗相关
 
     private GameUnit currentTarget;     // 当前目标
@@ -491,10 +487,10 @@ public abstract class GameUnit extends GameObject {
     private int totalDamageReceived;    // 总伤害承受
     private int killCount;              // 击杀数
     private int deathCount;             // 死亡次数
-    
+
     // 监听器
     private transient List<GameUnitListener> listeners;
-    
+
     // 恢复管理
     private long lastHealthRecoverTime; // 最后恢复生命值的时间
     private long lastManaRecoverTime;   // 最后恢复魔力的时间
@@ -533,31 +529,31 @@ public abstract class GameUnit extends GameObject {
     public int getMaxHealth() {
         return maxHealth;
     }
-    
+
     public void setMaxHealth(int maxHealth) {
         this.maxHealth = maxHealth;
     }
-    
+
     public int getCurrentHealth() {
         return currentHealth;
     }
-    
+
     public void setCurrentHealth(int currentHealth) {
         this.currentHealth = currentHealth;
     }
-    
+
     public int getMaxMana() {
         return maxMana;
     }
-    
+
     public void setMaxMana(int maxMana) {
         this.maxMana = maxMana;
     }
-    
+
     public int getCurrentMana() {
         return currentMana;
     }
-    
+
     public void setCurrentMana(int currentMana) {
         this.currentMana = currentMana;
     }
@@ -600,54 +596,54 @@ public abstract class GameUnit extends GameObject {
 
         return attack;
     }
-    
+
     public void setAttack(double attack) {
         this.attack = attack;
     }
-    
+
     public double getDefense() {
         return defense;
     }
-    
+
     public void setDefense(double defense) {
         this.defense = defense;
     }
-    
+
     public double getSpeed() {
         return speed;
     }
-    
+
     public void setSpeed(double speed) {
         this.speed = speed;
     }
-    
+
     public double getCriticalRate() {
         return criticalRate;
     }
-    
+
     public void setCriticalRate(double criticalRate) {
         // 兼容旧字段（0-1）与新字段（万分比）。
         double v = Math.max(0.0, Math.min(1.0, criticalRate));
         this.criticalRate = v;
         this.critRate = (int) Math.round(v * 10000.0);
     }
-    
+
     public boolean isAlive() {
         return alive;
     }
-    
+
     public void setAlive(boolean alive) {
         this.alive = alive;
     }
-    
+
     public boolean isDead() {
         return dead;
     }
-    
+
     public void setDead(boolean dead) {
         this.dead = dead;
     }
-    
+
     public boolean isUnderControl() {
         return underControl;
     }
@@ -675,11 +671,11 @@ public abstract class GameUnit extends GameObject {
 
 
 
-    
+
     public long getDeathTime() {
         return deathTime;
     }
-    
+
     public void setDeathTime(long deathTime) {
         this.deathTime = deathTime;
     }
@@ -719,100 +715,100 @@ public abstract class GameUnit extends GameObject {
         }
         return rest > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) rest;
     }
-    
+
     public boolean isMoving() {
         return moving;
     }
 
-    
+
     public void setMoving(boolean moving) {
         this.moving = moving;
     }
-    
+
     public double getMoveSpeed() {
         return moveSpeed;
     }
-    
+
     public void setMoveSpeed(double moveSpeed) {
         this.moveSpeed = moveSpeed;
     }
-    
+
     public GameUnit getCurrentTarget() {
         return currentTarget;
     }
-    
+
     public void setCurrentTarget(GameUnit currentTarget) {
         this.currentTarget = currentTarget;
     }
-    
+
     public int getTotalDamageDealt() {
         return totalDamageDealt;
     }
-    
+
     public void setTotalDamageDealt(int totalDamageDealt) {
         this.totalDamageDealt = totalDamageDealt;
     }
-    
+
     public int getTotalDamageReceived() {
         return totalDamageReceived;
     }
-    
+
     public void setTotalDamageReceived(int totalDamageReceived) {
         this.totalDamageReceived = totalDamageReceived;
     }
-    
+
     public int getKillCount() {
         return killCount;
     }
-    
+
     public void setKillCount(int killCount) {
         this.killCount = killCount;
     }
-    
+
     public int getDeathCount() {
         return deathCount;
     }
-    
+
     public void setDeathCount(int deathCount) {
         this.deathCount = deathCount;
     }
-    
+
     public List<GameUnitListener> getListeners() {
         return listeners;
     }
-    
+
     public void setListeners(List<GameUnitListener> listeners) {
         this.listeners = listeners;
     }
-    
+
     public long getLastHealthRecoverTime() {
         return lastHealthRecoverTime;
     }
-    
+
     public void setLastHealthRecoverTime(long lastHealthRecoverTime) {
         this.lastHealthRecoverTime = lastHealthRecoverTime;
     }
-    
+
     public long getLastManaRecoverTime() {
         return lastManaRecoverTime;
     }
-    
+
     public void setLastManaRecoverTime(long lastManaRecoverTime) {
         this.lastManaRecoverTime = lastManaRecoverTime;
     }
-    
+
     public double getHealthRecoverRate() {
         return healthRecoverRate;
     }
-    
+
     public void setHealthRecoverRate(double healthRecoverRate) {
         this.healthRecoverRate = healthRecoverRate;
     }
-    
+
     public double getManaRecoverRate() {
         return manaRecoverRate;
     }
-    
+
     public void setManaRecoverRate(double manaRecoverRate) {
         this.manaRecoverRate = manaRecoverRate;
     }
@@ -854,7 +850,7 @@ public abstract class GameUnit extends GameObject {
         this.defense = defense;
         this.speed = speed;
         this.criticalRate = 0.0;
-        
+
         this.alive = true;
         this.dead = false;
         this.underControl = false;
@@ -862,22 +858,22 @@ public abstract class GameUnit extends GameObject {
 
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
-        
+
         this.moving = false;
 
         this.moveSpeed = speed;
-        
+
         this.currentTarget = null;
         this.totalDamageDealt = 0;
         this.totalDamageReceived = 0;
         this.killCount = 0;
         this.deathCount = 0;
-        
+
         this.listeners = new CopyOnWriteArrayList<>();
-        
+
         // 初始化Buff管理器
         this.buffManager = new com.gzc.just.play.last.war.sceneserver.buff.BuffManager(this);
-        
+
         long now = System.currentTimeMillis();
         this.lastHealthRecoverTime = now;
         this.lastManaRecoverTime = now;
@@ -942,7 +938,7 @@ public abstract class GameUnit extends GameObject {
     public void takeDamage(int damage) {
         takeDamage(damage, null);
     }
-    
+
     /**
      * 受到伤害（带攻击者信息）
      */
@@ -2941,7 +2937,7 @@ public abstract class GameUnit extends GameObject {
         if (type == null) {
             return 0;
         }
-        
+
         switch (type) {
             case ATTACK:
                 return attack;
@@ -2992,7 +2988,7 @@ public abstract class GameUnit extends GameObject {
         if (type == null) {
             return;
         }
-        
+
         switch (type) {
             case ATTACK:
                 this.attack += delta;
@@ -3056,7 +3052,7 @@ public abstract class GameUnit extends GameObject {
     }
 
     // ==================== 技能系统支持方法 ====================
-    
+
     // Buff管理器
     private com.gzc.just.play.last.war.sceneserver.buff.BuffManager buffManager;
 
@@ -3065,7 +3061,7 @@ public abstract class GameUnit extends GameObject {
 
     /** 最小反隐落点：当 watcher 自身具备该计数时，可继续对隐身目标走正常距离/Light 判定。 */
     private volatile int sightRevealCounter = 0;
-    
+
     // 扩展属性（用于技能系统）
 
     private int physicalAttack = 100;       // 物理攻击力
@@ -3114,7 +3110,7 @@ public abstract class GameUnit extends GameObject {
     private int magicDamageReduceRate = 0;    // 万分比
     private int trueDamageReduceNum = 0;
     private int trueDamageReduceRate = 0;     // 万分比
-    
+
     // 控制状态
 
     private boolean stunned = false;        // 眩晕
@@ -3128,7 +3124,7 @@ public abstract class GameUnit extends GameObject {
     private long blindEndTime = 0;
     private long disarmEndTime = 0;
 
-    
+
     /**
      * 检查是否为敌人
      */
@@ -3136,7 +3132,7 @@ public abstract class GameUnit extends GameObject {
         if (other == null) return false;
         return GameObjectCamp.isEnemy(this.getCamp(), other.getCamp());
     }
-    
+
     /**
      * 检查是否为友军
      */
@@ -3144,38 +3140,38 @@ public abstract class GameUnit extends GameObject {
         if (other == null) return false;
         return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
     }
-    
+
     /**
      * 治疗
      */
     public void heal(int amount) {
         if (amount <= 0 || isDead()) return;
-        
+
         int oldHealth = currentHealth;
         currentHealth = Math.min(maxHealth, currentHealth + amount);
         int actualHeal = currentHealth - oldHealth;
-        
+
         if (actualHeal > 0) {
             lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
             notifyHealthRestored(actualHeal);
         }
 
     }
-    
+
     /**
      * 获取物理攻击力
      */
     public int getPhysicalAttack() {
         return physicalAttack;
     }
-    
+
     /**
      * 获取魔法攻击力
      */
     public int getMagicAttack() {
         return magicAttack;
     }
-    
+
     /**
      * 获取生命偷取（千分比 permille；兼容旧接口）。
      */
@@ -3186,7 +3182,7 @@ public abstract class GameUnit extends GameObject {
     public int getLifeStealPermilleInt() {
         return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(lifeSteal);
     }
-    
+
     /**
      * 获取法术吸血（千分比 permille；兼容旧接口）。
      */
@@ -3197,52 +3193,52 @@ public abstract class GameUnit extends GameObject {
     public int getSpellVampPermilleInt() {
         return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(spellVamp);
     }
-    
+
     // 属性修改方法（用于Buff/Debuff）
     public void addPhysicalAttack(int value) {
         this.physicalAttack += value;
     }
-    
+
     public void multiplyPhysicalAttack(float multiplier) {
         this.physicalAttack = Math.round(this.physicalAttack * multiplier);
     }
-    
+
     public void addMagicAttack(int value) {
         this.magicAttack += value;
     }
-    
+
     public void multiplyMagicAttack(float multiplier) {
         this.magicAttack = Math.round(this.magicAttack * multiplier);
     }
-    
+
     public void addPhysicalDefense(int value) {
         this.physicalDefense += value;
     }
-    
+
     public void multiplyPhysicalDefense(float multiplier) {
         this.physicalDefense = Math.round(this.physicalDefense * multiplier);
     }
-    
+
     public void addMagicDefense(int value) {
         this.magicDefense += value;
     }
-    
+
     public void multiplyMagicDefense(float multiplier) {
         this.magicDefense = Math.round(this.magicDefense * multiplier);
     }
-    
+
     public void addMoveSpeed(int value) {
         this.moveSpeed += value;
     }
-    
+
     public void multiplyMoveSpeed(float multiplier) {
         this.moveSpeed *= multiplier;
     }
-    
+
     public void addAttackSpeed(int value) {
         setAttackSpeed(this.attackSpeed + value);
     }
-    
+
     public void multiplyAttackSpeed(float multiplier) {
         setAttackSpeed(Math.round(this.attackSpeed * multiplier));
     }
@@ -3278,29 +3274,29 @@ public abstract class GameUnit extends GameObject {
     public void addCooldownReducePermille(int deltaPermille) {
         setCooldownReducePermille(this.cooldownReducePermille + deltaPermille);
     }
-    
+
     // 控制效果应用方法
     public void applyStun(int duration) {
         this.stunned = true;
         this.stunEndTime = System.currentTimeMillis() + duration;
     }
-    
+
     public void applySilence(int duration) {
         this.silenced = true;
         this.silenceEndTime = System.currentTimeMillis() + duration;
     }
-    
+
     public void applySlow(int duration, float slowPercent) {
         // 减速效果通过修改移动速度实现
         multiplyMoveSpeed(1.0f - slowPercent);
         // 这里应该记录减速效果，以便在持续时间结束后恢复
     }
-    
+
     public void applyRoot(int duration) {
         this.rooted = true;
         this.rootEndTime = System.currentTimeMillis() + duration;
     }
-    
+
     public void applyBlind(int duration) {
         this.blinded = true;
         this.blindEndTime = System.currentTimeMillis() + duration;
@@ -3311,7 +3307,7 @@ public abstract class GameUnit extends GameObject {
         this.disarmEndTime = System.currentTimeMillis() + duration;
     }
 
-    
+
     // 控制状态检查方法
     public boolean isStunned() {
         if (stunned && System.currentTimeMillis() >= stunEndTime) {
@@ -3319,21 +3315,21 @@ public abstract class GameUnit extends GameObject {
         }
         return stunned;
     }
-    
+
     public boolean isSilenced() {
         if (silenced && System.currentTimeMillis() >= silenceEndTime) {
             silenced = false;
         }
         return silenced;
     }
-    
+
     public boolean isRooted() {
         if (rooted && System.currentTimeMillis() >= rootEndTime) {
             rooted = false;
         }
         return rooted;
     }
-    
+
     public boolean isBlinded() {
         if (blinded && System.currentTimeMillis() >= blindEndTime) {
             blinded = false;
@@ -3348,23 +3344,23 @@ public abstract class GameUnit extends GameObject {
         return disarmed;
     }
 
-    
+
     // 设置控制状态的方法
     public void setStunned(boolean stunned, long endTime) {
         this.stunned = stunned;
         this.stunEndTime = endTime;
     }
-    
+
     public void setSilenced(boolean silenced, long endTime) {
         this.silenced = silenced;
         this.silenceEndTime = endTime;
     }
-    
+
     public void setRooted(boolean rooted, long endTime) {
         this.rooted = rooted;
         this.rootEndTime = endTime;
     }
-    
+
     public void setBlinded(boolean blinded, long endTime) {
         this.blinded = blinded;
         this.blindEndTime = endTime;
@@ -3375,7 +3371,7 @@ public abstract class GameUnit extends GameObject {
         this.disarmEndTime = endTime;
     }
 
-    
+
     // Getter方法
     public int getPhysicalDefense() { return physicalDefense; }
     public int getMagicDefense() { return magicDefense; }
@@ -3469,7 +3465,7 @@ public abstract class GameUnit extends GameObject {
     public void setMagicDamageReduceRate(int magicDamageReduceRate) { this.magicDamageReduceRate = Math.max(0, Math.min(10000, magicDamageReduceRate)); }
     public void setTrueDamageReduceNum(int trueDamageReduceNum) { this.trueDamageReduceNum = Math.max(0, trueDamageReduceNum); }
     public void setTrueDamageReduceRate(int trueDamageReduceRate) { this.trueDamageReduceRate = Math.max(0, Math.min(10000, trueDamageReduceRate)); }
-    
+
     /**
      * 对齐 C++ `IfInvisible()` 的统一入口：
      * - `BuffType.STEALTH` 仍作为当前最小闭环来源；
@@ -3520,7 +3516,7 @@ public abstract class GameUnit extends GameObject {
         return buffManager;
     }
 
-    
+
     /**
      * 心跳更新（包含Buff更新）
      */
@@ -3537,7 +3533,7 @@ public abstract class GameUnit extends GameObject {
         updateControlStates(currentTime);
     }
 
-    
+
     /**
      * 更新控制状态
      */
@@ -3569,7 +3565,7 @@ public abstract class GameUnit extends GameObject {
         return String.format("GameUnit{id=%d, type=%s, camp=%s, hp=%d/%d, alive=%b, dead=%b, kill=%d, death=%d}",
                 getObjectId(), getObjectType(), getCamp(), currentHealth, maxHealth, alive, dead, killCount, deathCount);
     }
-    
+
     // ===== 位置相关方法 =====
 
     /**

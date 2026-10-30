@@ -20,4 +20,3 @@ public class RobotTransHomeCondition extends ConditionNode {
         return unit.getSkillSyncSkillId() == RobotAiConstants.TRANS_HOME_SKILL_ID ? Result.SUCCESS : Result.FAILURE;
     }
 }
-

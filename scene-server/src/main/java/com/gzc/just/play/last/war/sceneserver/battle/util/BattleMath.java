@@ -144,5 +144,3 @@ public final class BattleMath {
         return (int) v;
     }
 }
-
-

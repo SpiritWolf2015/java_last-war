@@ -1,47 +1,47 @@
 package com.gzc.just.play.last.war.sceneserver.network.broadcast;
 
-import com.google.protobuf.Message;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.List;
 
+import com.google.protobuf.Message;
 import org.springframework.stereotype.Component;
 
 /**
  * TCP消息广播器 - 用于TCP网络消息广播
- * 
+ *
  * 映射自C++ SSBattle::BroadMsgToGC 等广播方法
  * 通过TCP连接向GateServer转发消息
- * 
+ *
  * @author AI编程助手
  * @version 1.0
  */
 @Component
 public class MessageBroadcaster {
-    
+
     private final String broadcasterId;
     private final BroadcastQueue broadcastQueue;
     private final Map<Long, BattlePlayerConnection> playerConnections = new ConcurrentHashMap<>();
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile Thread broadcastThread;
 
-    
+
     // 广播统计
     private volatile long totalBroadcasted = 0;
     private volatile long failedCount = 0;
-    
+
     // 监听器
     private final List<BroadcasterListener> listeners = new CopyOnWriteArrayList<>();
-    
+
     public MessageBroadcaster() {
         this("scene-server-broadcaster", 10000);
     }
 
     /**
      * 构造函数
-     * 
+     *
      * @param broadcasterId 广播器ID
      * @param maxQueueSize 最大队列容量
      */
@@ -49,7 +49,7 @@ public class MessageBroadcaster {
         this.broadcasterId = broadcasterId;
         this.broadcastQueue = new BroadcastQueue(maxQueueSize);
     }
-    
+
     /**
      * 启动广播器
      */
@@ -58,7 +58,7 @@ public class MessageBroadcaster {
             startBroadcastThread();
         }
     }
-    
+
     /**
      * 停止广播器
      */
@@ -70,7 +70,7 @@ public class MessageBroadcaster {
         }
     }
 
-    
+
     /**
      * 启动广播线程
      */
@@ -98,10 +98,10 @@ public class MessageBroadcaster {
                 });
     }
 
-    
+
     /**
      * 广播消息到战斗中的所有玩家
-     * 
+     *
      * @param battleId 战斗ID
      * @param message Protobuf消息
      * @param messageTypeId 消息类型ID
@@ -116,10 +116,10 @@ public class MessageBroadcaster {
         );
         return broadcastQueue.enqueue(broadcastMsg);
     }
-    
+
     /**
      * 广播消息到特定队伍
-     * 
+     *
      * @param battleId 战斗ID
      * @param teamId 队伍ID
      * @param message Protobuf消息
@@ -136,10 +136,10 @@ public class MessageBroadcaster {
         broadcastMsg.setTeamId(teamId);
         return broadcastQueue.enqueue(broadcastMsg);
     }
-    
+
     /**
      * 发送消息给特定玩家
-     * 
+     *
      * @param battleId 战斗ID
      * @param playerId 玩家ID
      * @param message Protobuf消息
@@ -156,10 +156,10 @@ public class MessageBroadcaster {
         broadcastMsg.setTargetPlayerId(playerId);
         return broadcastQueue.enqueue(broadcastMsg);
     }
-    
+
     /**
      * 将消息广播到目标
-     * 
+     *
      * @param message 广播消息
      */
     private void broadcastToTargets(BroadcastMessage message) {
@@ -185,15 +185,15 @@ public class MessageBroadcaster {
             notifyBroadcastFailed(message, e);
         }
     }
-    
+
     /**
      * 广播到所有战斗参与者
-     * 
+     *
      * @param message 广播消息
      */
     public void broadcastToBattle(BroadcastMessage message) {
         long battleId = message.getBattleId();
-        
+
         // 向所有连接的玩家发送消息
         for (BattlePlayerConnection conn : playerConnections.values()) {
             if (conn.getBattleId() == battleId && conn.isConnected()) {
@@ -201,40 +201,40 @@ public class MessageBroadcaster {
             }
         }
     }
-    
+
     /**
      * 广播到特定队伍
-     * 
+     *
      * @param message 广播消息
      */
     private void broadcastToTeam(BroadcastMessage message) {
         long battleId = message.getBattleId();
         int teamId = message.getTeamId();
-        
+
         for (BattlePlayerConnection conn : playerConnections.values()) {
             if (conn.getBattleId() == battleId && conn.getTeamId() == teamId && conn.isConnected()) {
                 sendMessageToConnection(conn, message);
             }
         }
     }
-    
+
     /**
      * 发送消息给特定玩家
-     * 
+     *
      * @param message 广播消息
      */
     private void sendToPlayer(BroadcastMessage message) {
         long playerId = message.getTargetPlayerId();
         BattlePlayerConnection conn = playerConnections.get(playerId);
-        
+
         if (conn != null && conn.isConnected()) {
             sendMessageToConnection(conn, message);
         }
     }
-    
+
     /**
      * 广播到所有连接
-     * 
+     *
      * @param message 广播消息
      */
     private void broadcastToAll(BroadcastMessage message) {
@@ -244,10 +244,10 @@ public class MessageBroadcaster {
             }
         }
     }
-    
+
     /**
      * 向连接发送消息
-     * 
+     *
      * @param connection 玩家连接
      * @param message 广播消息
      */
@@ -261,10 +261,10 @@ public class MessageBroadcaster {
             }
         }
     }
-    
+
     /**
      * 添加玩家连接
-     * 
+     *
      * @param playerId 玩家ID
      * @param connection 玩家连接
      */
@@ -274,10 +274,10 @@ public class MessageBroadcaster {
             notifyConnectionAdded(playerId, connection);
         }
     }
-    
+
     /**
      * 移除玩家连接
-     * 
+     *
      * @param playerId 玩家ID
      */
     public void removePlayerConnection(long playerId) {
@@ -286,29 +286,29 @@ public class MessageBroadcaster {
             notifyConnectionRemoved(playerId, removed);
         }
     }
-    
+
     /**
      * 获取队列统计信息
-     * 
+     *
      * @return 统计字符串
      */
     public String getQueueStatistics() {
         return broadcastQueue.getStatistics();
     }
-    
+
     /**
      * 获取广播统计信息
-     * 
+     *
      * @return 统计字符串
      */
     public String getBroadcasterStatistics() {
         return String.format("MessageBroadcaster{id=%s, totalBroadcasted=%d, failed=%d, connections=%d}",
                            broadcasterId, totalBroadcasted, failedCount, playerConnections.size());
     }
-    
+
     /**
      * 添加监听器
-     * 
+     *
      * @param listener 监听器
      */
     public void addListener(BroadcasterListener listener) {
@@ -316,46 +316,46 @@ public class MessageBroadcaster {
             listeners.add(listener);
         }
     }
-    
+
     /**
      * 移除监听器
-     * 
+     *
      * @param listener 监听器
      */
     public void removeListener(BroadcasterListener listener) {
         listeners.remove(listener);
     }
-    
+
     private void notifyBroadcasted(BroadcastMessage message) {
         for (BroadcasterListener listener : listeners) {
             listener.onMessageBroadcasted(message);
         }
     }
-    
+
     private void notifyBroadcastFailed(BroadcastMessage message, Exception e) {
         for (BroadcasterListener listener : listeners) {
             listener.onBroadcastFailed(message, e);
         }
     }
-    
+
     private void notifyConnectionAdded(long playerId, BattlePlayerConnection connection) {
         for (BroadcasterListener listener : listeners) {
             listener.onConnectionAdded(playerId, connection);
         }
     }
-    
+
     private void notifyConnectionRemoved(long playerId, BattlePlayerConnection connection) {
         for (BroadcasterListener listener : listeners) {
             listener.onConnectionRemoved(playerId, connection);
         }
     }
-    
+
     private void notifyError(Exception e) {
         for (BroadcasterListener listener : listeners) {
             listener.onError(e);
         }
     }
-    
+
     /**
      * 广播器监听器接口
      */

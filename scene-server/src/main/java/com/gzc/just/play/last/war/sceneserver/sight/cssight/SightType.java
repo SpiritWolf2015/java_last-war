@@ -18,4 +18,3 @@ public enum SightType {
     DEFAULT,
     OB
 }
-

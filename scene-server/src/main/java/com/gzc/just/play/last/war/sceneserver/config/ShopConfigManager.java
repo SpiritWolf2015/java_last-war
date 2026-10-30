@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
-import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
-import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
 /**
  * 商店配置（移植 C++ SSCfgMgr::AddShopCfg → m_cShopMap）。

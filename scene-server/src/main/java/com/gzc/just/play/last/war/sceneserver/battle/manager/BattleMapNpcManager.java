@@ -1,27 +1,27 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem.CommonWildMonsterSpawnPoint;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem.CommonWildMonsterSpawnPoint;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 地图与 NPC 管理器：覆盖 C++ `CSSBattle` 5.9 节中未实现的 5 个函数。
@@ -125,7 +125,7 @@ public class BattleMapNpcManager {
         // 2.4 地图配置 `SMapCfg` 元信息（mapSize 等）已通过 GridNavMap.getWidth()/getHeight() 间接覆盖
         // 2.5 静态 NPC 配置 `SMapObjCfg` 由 `MapObjConfigManager` 独立管理，通过 `loadMapConfigNpc()` 消费
 
-        logger.info("loadMapData success: mapId={}, navMap={}", mapId, 
+        logger.info("loadMapData success: mapId={}, navMap={}", mapId,
                 navMap != null ? navMap.getWidth() + "x" + navMap.getHeight() : "null");
         return true;
     }
@@ -350,10 +350,10 @@ public class BattleMapNpcManager {
             int effectiveMapId = getEffectiveMapId();
             AltarBornNpcConfigManager altarMgr = session.getAltarBornNpcConfig();
             AltarBornNpcConfigManager.AltarBornNpcCfg altarCfg = altarMgr.getConfig(effectiveMapId, altarId);
-            
+
             if (altarCfg != null && altarCfg.pathId() > 0) {
                 int pathId = altarCfg.pathId();
-                
+
                 // 收集同路径下的所有祭坛索引（对齐 C++ tAltarIdx）
                 List<Integer> altarIdx = new ArrayList<>();
                 List<AltarBornNpcConfigManager.AltarBornNpcCfg> allCfgs = altarMgr.getConfigs(effectiveMapId);

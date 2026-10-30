@@ -40,4 +40,3 @@ public class RobotGameInStartTimeCondition extends ConditionNode {
         return elapsed < startWaitMs ? Result.SUCCESS : Result.FAILURE;
     }
 }
-

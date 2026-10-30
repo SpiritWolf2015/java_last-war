@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import java.util.Set;
+
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-
-import java.util.Set;
 
 /**
  * 对齐 C++ `SSBTreeCon_FriendHeroHurted(80020)`：
@@ -70,4 +70,3 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
         return Result.FAILURE;
     }
 }
-

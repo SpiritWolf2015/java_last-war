@@ -37,4 +37,3 @@ public class RobotTransHomeAction extends ActionNode {
                 : Result.FAILURE;
     }
 }
-

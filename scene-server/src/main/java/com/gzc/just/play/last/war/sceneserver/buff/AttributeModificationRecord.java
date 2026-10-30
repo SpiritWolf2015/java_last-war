@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.buff;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 属性修改记录
@@ -10,31 +11,31 @@ import org.slf4j.LoggerFactory;
  */
 public class AttributeModificationRecord {
     private static final Logger log = LoggerFactory.getLogger(AttributeModificationRecord.class);
-    
+
     // 记录的属性修改值
     private int physicalAttackModification = 0;
     private int physicalDefenseModification = 0;
     private double moveSpeedModification = 0.0;
     private int attackSpeedModification = 0;
     private int critRateModification = 0;
-    
+
     // 记录目标单位
     private GameUnit targetUnit;
-    
+
     /**
      * 默认构造函数
      */
     public AttributeModificationRecord() {
         // 空构造函数
     }
-    
+
     /**
      * 构造函数
      */
     public AttributeModificationRecord(GameUnit targetUnit) {
         this.targetUnit = targetUnit;
     }
-    
+
     /**
      * 恢复所有属性修改
      */
@@ -43,38 +44,38 @@ public class AttributeModificationRecord {
             log.warn("Failed to restore attributes: target unit is null");
             return;
         }
-        
+
         // 恢复物理攻击力
         if (physicalAttackModification != 0) {
             unit.setPhysicalAttack(unit.getPhysicalAttack() - physicalAttackModification);
             log.debug("Restored physical attack of unit {}: -{}", unit.getObjectId(), physicalAttackModification);
         }
-        
+
         // 恢复物理防御力
         if (physicalDefenseModification != 0) {
             unit.setPhysicalDefense(unit.getPhysicalDefense() - physicalDefenseModification);
             log.debug("Restored physical defense of unit {}: -{}", unit.getObjectId(), physicalDefenseModification);
         }
-        
+
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
             unit.setMoveSpeed(unit.getMoveSpeed() - moveSpeedModification);
             log.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
-        
+
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
             unit.setAttackSpeed(unit.getAttackSpeed() - attackSpeedModification);
             log.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
-        
+
         // 恢复暴击率
         if (critRateModification != 0) {
             unit.setCritRate(unit.getCritRate() - critRateModification);
             log.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }
-    
+
     /**
      * 记录物理攻击力修改
      */
@@ -82,7 +83,7 @@ public class AttributeModificationRecord {
         this.physicalAttackModification += modification;
         log.debug("Recorded physical attack modification: +{}, total: {}", modification, physicalAttackModification);
     }
-    
+
     /**
      * 记录物理防御力修改
      */
@@ -90,7 +91,7 @@ public class AttributeModificationRecord {
         this.physicalDefenseModification += modification;
         log.debug("Recorded physical defense modification: +{}, total: {}", modification, physicalDefenseModification);
     }
-    
+
     /**
      * 记录移动速度修改
      */
@@ -98,7 +99,7 @@ public class AttributeModificationRecord {
         this.moveSpeedModification += modification;
         log.debug("Recorded move speed modification: +{}, total: {}", modification, moveSpeedModification);
     }
-    
+
     /**
      * 记录攻击速度修改
      */
@@ -106,7 +107,7 @@ public class AttributeModificationRecord {
         this.attackSpeedModification += modification;
         log.debug("Recorded attack speed modification: +{}, total: {}", modification, attackSpeedModification);
     }
-    
+
     /**
      * 记录暴击率修改
      */
@@ -114,32 +115,32 @@ public class AttributeModificationRecord {
         this.critRateModification += modification;
         log.debug("Recorded crit rate modification: +{}, total: {}", modification, critRateModification);
     }
-    
+
     // Getter 方法
     public int getPhysicalAttackModification() {
         return physicalAttackModification;
     }
-    
+
     public int getPhysicalDefenseModification() {
         return physicalDefenseModification;
     }
-    
+
     public double getMoveSpeedModification() {
         return moveSpeedModification;
     }
-    
+
     public int getAttackSpeedModification() {
         return attackSpeedModification;
     }
-    
+
     public int getCritRateModification() {
         return critRateModification;
     }
-    
+
     public GameUnit getTargetUnit() {
         return targetUnit;
     }
-    
+
     public void setTargetUnit(GameUnit targetUnit) {
         this.targetUnit = targetUnit;
     }

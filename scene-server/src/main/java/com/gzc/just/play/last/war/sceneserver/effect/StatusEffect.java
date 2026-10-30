@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 状态效果基类 - 代表一个持续的游戏状态效果
@@ -20,9 +21,9 @@ import org.slf4j.LoggerFactory;
  * @since 2025-11-22
  */
 public abstract class StatusEffect {
-    
+
     private static final Logger log = LoggerFactory.getLogger(StatusEffect.class);
-    
+
     protected final String id;
     protected final StatusType statusType;
     protected final GameUnit target;
@@ -32,11 +33,11 @@ public abstract class StatusEffect {
     protected long endTime;
     protected int stackCount; // 堆叠次数
     protected boolean active;
-    
+
     // 效果参数
     protected int level; // 效果等级
     protected double power; // 效果强度
-    
+
     /**
      * 创建状态效果
      *
@@ -48,7 +49,7 @@ public abstract class StatusEffect {
      * @param level 效果等级
      * @param power 效果强度
      */
-    public StatusEffect(String id, StatusType statusType, GameUnit target, 
+    public StatusEffect(String id, StatusType statusType, GameUnit target,
                        long duration, GameUnit source, int level, double power) {
         this.id = id;
         this.statusType = statusType;
@@ -62,51 +63,51 @@ public abstract class StatusEffect {
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }
-    
+
     public String getId() {
         return id;
     }
-    
+
     public StatusType getStatusType() {
         return statusType;
     }
-    
+
     public GameUnit getTarget() {
         return target;
     }
-    
+
     public GameUnit getSource() {
         return source;
     }
-    
+
     public long getDuration() {
         return duration;
     }
-    
+
     public long getStartTime() {
         return startTime;
     }
-    
+
     public long getEndTime() {
         return endTime;
     }
-    
+
     public int getStackCount() {
         return stackCount;
     }
-    
+
     public boolean isActive() {
         return active;
     }
-    
+
     public int getLevel() {
         return level;
     }
-    
+
     public double getPower() {
         return power;
     }
-    
+
     /**
      * 获取剩余持续时间（毫秒）
      */
@@ -114,11 +115,11 @@ public abstract class StatusEffect {
         if (duration < 0) {
             return -1; // 永久效果
         }
-        
+
         long remaining = endTime - System.currentTimeMillis();
         return Math.max(0, remaining);
     }
-    
+
     /**
      * 检查效果是否已过期
      */
@@ -128,7 +129,7 @@ public abstract class StatusEffect {
         }
         return System.currentTimeMillis() >= endTime;
     }
-    
+
     /**
      * 堆叠效果（多个相同效果时调用）
      */
@@ -136,14 +137,14 @@ public abstract class StatusEffect {
         stackCount++;
         log.debug("Effect {} stacked, current stackCount={}", statusType.getDisplayName(), stackCount);
     }
-    
+
     /**
      * 效果初始化时调用
      */
     public void onApply() {
         log.info("Applied effect {} to target {}", statusType.getDisplayName(), target.getObjectId());
     }
-    
+
     /**
      * 效果更新时调用（每帧调用）
      *
@@ -153,14 +154,14 @@ public abstract class StatusEffect {
     public void onUpdate(long currentTime, long deltaTime) {
         // 子类可覆盖此方法
     }
-    
+
     /**
      * 效果移除时调用
      */
     public void onRemove() {
         log.info("Removed effect {} from target {}", statusType.getDisplayName(), target.getObjectId());
     }
-    
+
     /**
      * 效果被刷新时调用（重新应用相同效果）
      */
@@ -169,7 +170,7 @@ public abstract class StatusEffect {
         this.startTime = System.currentTimeMillis();
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
     }
-    
+
     /**
      * 检查效果是否满足移除条件
      *
@@ -178,7 +179,7 @@ public abstract class StatusEffect {
     public boolean shouldRemove() {
         return isExpired() || !active || target == null || !target.isAlive();
     }
-    
+
     /**
      * 手动移除效果
      */
@@ -186,7 +187,7 @@ public abstract class StatusEffect {
         this.active = false;
         onRemove();
     }
-    
+
     /**
      * 获取效果的字符串描述
      */

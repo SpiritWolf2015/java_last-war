@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.util;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
-
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 
 /**
  * battle 线程门禁统一模板：收口 "线程判定 + 命令投递 + 同步/异步分支" 三步重复样板。

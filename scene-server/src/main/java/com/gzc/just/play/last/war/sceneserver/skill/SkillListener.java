@@ -8,21 +8,21 @@ package com.gzc.just.play.last.war.sceneserver.skill;
  * @since 2025-11-22
  */
 public interface SkillListener {
-    
+
     /**
      * 技能被学习时调用
      *
      * @param skill 被学习的技能
      */
     void onSkillLearned(Skill skill);
-    
+
     /**
      * 技能被遗忘时调用
      *
      * @param skill 被遗忘的技能
      */
     void onSkillForgotten(Skill skill);
-    
+
     /**
      * 技能被升级时调用
      *
@@ -30,7 +30,7 @@ public interface SkillListener {
      * @param oldLevel 升级前的等级
      */
     void onSkillUpgraded(Skill skill, int oldLevel);
-    
+
     /**
      * 技能被释放时调用
      *

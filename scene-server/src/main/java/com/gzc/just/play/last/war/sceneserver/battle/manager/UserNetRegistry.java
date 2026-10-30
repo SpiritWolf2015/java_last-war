@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
-import org.springframework.stereotype.Component;
-
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 用户网络索引表：

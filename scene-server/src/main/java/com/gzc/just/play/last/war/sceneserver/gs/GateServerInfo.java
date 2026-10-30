@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.gs;
 
-import io.netty.channel.Channel;
 import java.net.InetSocketAddress;
+
+import io.netty.channel.Channel;
 
 /**
  * GateServer信息类
@@ -112,7 +113,7 @@ public class GateServerInfo {
         GateServerInfo other = (GateServerInfo) obj;
         return serverId == other.serverId;
     }
-    
+
     @Override
     public int hashCode() {
         return Integer.hashCode(serverId);
