@@ -568,6 +568,10 @@ Java 侧没有这一步：
 
 > 说明：这三条（含 §13.3）都属于**越界发现**——本轮只登记到文档，不修改 Java 代码、不建 change。
 
+> **（2026-10-31 追加指针，原文不动）** 上表两行的取舍评估已单独成节，见 **§13.8**：
+> `FinishBattleResponse` → 暂不补；`ReCreateMatch()`（离线退队 + 在线回 Wait 重排队）→ 建议补（同一 change，P2）；
+> `ReCreateRoom()` → 暂不补（Java 房间战上游链路缺失，登记为【待确认】）。
+
 ### 13.5 仍保留的【待确认】（不可外推）
 
 1. **现网非空负载样本**：日志实证仍只有 2026-10-31 16:11:57 的 `playing=0 / maxBattleId=0`（`logs/scene-server.log:55` →
@@ -658,5 +662,132 @@ Java 侧没有这一步：
   原文 `:287`/`:302-312`/`:314-323` 为当时实测）——**文档滞后，非代码缺陷**，按只增不改保留原文。
 - §13.4 的两处 `OnFinish(NULL)` 副作用（`FinishBattleResponse` `CSBattle.cpp:237-240`、
   `ReCreateRoom()/ReCreateMatch()` `:252`/`:253`）本 change **未涉及**，仍为 ⚠️ 未对齐。
+
+---
+
+### 13.8 孤儿清除路径上「玩家状态回收」补不补的评估（2026-10-31，纯文档评估 · 只增不改）
+
+> **本节性质**：回答 §13.4 / §13.7.4 留下的两处 ⚠️ 未对齐副作用（`FinishBattleResponse`、`ReCreateRoom()/ReCreateMatch()`）
+> 到底要不要补进 Java。本节**只做评估与登记**，不改 Java 代码、不建 change、不 commit、不动 openspec。
+> C++ 行号 `grep -n` 实测（目录真名 `cpp_lastwar`，检索排除 `CommonCPlus/` 与 `ThirdFunc/`）；
+> Java 行号同样 `grep -n` 实测。**行号与既有章节（§13.4 写 451-471）不一致时以本节实测为准**——
+> 实测 `ReCreateMatch()` 函数体为 `:451-469`（`:470` 空行、`:471` 为文件末命名空间收括号，文件共 471 行）。
+
+### 13.8.1 C++ 事实（孤儿清除 = `OnFinish(NULL)`，行号实测）
+
+调用点唯一：`C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:37`
+`it->second->OnFinish(NULL);`（同函数内 erase `:38` / delete `:39`），即 §13.3 那条「归属该 SS 又不在 `playbattle` 里」的差集。
+
+| # | `CCSBattle::OnFinish` 内的动作 | 行号（实测） | 是否受 `pFinishMsg==NULL` 影响 |
+|---|---|---|---|
+| ① | 构造 `CSToSS::FinishBattleResponse`，`set_battleid(m_BattleID)` + `set_rst(true)`，`PostMsgToSS(GetCSKernelInstance()->GetSSInfoBySSID(m_n32SSID), ...)` 回该 SS | `:237-240`（声明 `:237`、`set_battleid` `:238`、`set_rst` `:239`、`PostMsgToSS` `:240`） | **否**，在 `CaculateResult` **之前**无条件执行 |
+| ② | `CaculateResult(pFinishMsg)` | `:241`；函数 `:261`，首行 `:263` `if (pFinishMsg==NULL) return;` | **是**，传 NULL 时**完全不结算** |
+| ③ | 遍历 `m_UserMap`：`gAllUserInSS.erase`、`Clear(2)`、`SynUser_IsOnSS()` | `:243-250` | 否 |
+| ④ | `ReCreateRoom()` | `:252`（函数 `:436-449`） | 否 |
+| ⑤ | `ReCreateMatch()` | `:253`（函数 `:451-469`） | 否 |
+| ⑥ | `CheckIfCanRemoveUser` | `:255-257` | 否 |
+
+两个重建函数的内部口径（实测）：
+
+| 函数 | 门禁 | 分支 | 行号 |
+|---|---|---|---|
+| `ReCreateRoom()` | `if (m_Type==eBattleType_Room)` `:438` | 玩家 `eUserPlayingStatus_OffLine` → `continue` 跳过 `:443`；`roomid==0` 且 `AskCreateRoom(pUser,m_MapID,m_Password,true,it->first)` `:444`；成功后取 `pUser->GetRoomPlayer()->m_RoomID` `:445`；其余玩家 `AskAddRoom(pUser,roomid,...)` `:446` | `:436-449` |
+| `ReCreateMatch()` | `if (m_Type==eBattleType_Match)` `:453` | **离线**：`TeamStopMatch` `:458` + `UserRemoveTeam` `:459`（退出匹配队列），随后两条 `Assert`（`BattleType==Free` `:460`、`BattleState==Free` `:461`）；**在线**：`UserStopTeam` `:464` + `ChangeTypeWithState(eBattleType_Match, eBattleState_Wait)` `:465`（回到等待态、重新排队） | `:451-469` |
+
+### 13.8.2 语义定性（决定「要不要补」的关键）
+
+**这三件（①④⑤）都不是结算，而是「玩家状态回收」**：把孤儿战斗里的玩家放回可再玩状态——
+房间战玩家重新有房、匹配战玩家重新进匹配队列、在线玩家重新排队。
+结算只由 `CaculateResult` 承担，且 `:263` 保证孤儿路径**一个字节都不结算**（与 §13.1-④ / §13.7.2 一致）。
+
+推论：① 的对象是 **SS（进程间确认）**，④⑤ 的对象是 **玩家状态（CS 自身数据）**。
+前者补不补取决于 SS 侧还需要不要这条确认，后者补不补取决于 Java 里玩家会不会卡死——两者不应一刀切。
+
+### 13.8.3 Java 现状（实测行号）
+
+- **孤儿清除体**：`central-server/.../battle/BattleManager.java:309` `removeOrphanBattle(long)`
+  —— `battleMap.remove` `:310` → 逐个玩家解 `userToBattleId` `:315-317` → `releaseBattleSlot` `:318`（回收实例承载计数）→ warn 日志 `:319`。
+  类注释 `:300` 明确「**SHALL NOT 触发结算、SHALL NOT 通知 SceneServer**」，`:295-298` 注释显式对齐
+  C++ `CSBattleMgr_SSMsg.cpp:35-40`。⇒ **不碰玩家状态、不通知 SS**（与 `destroyBattle` `:321-` 的
+  `notifySceneServerDestroyBattle` 形成对照）。
+- **匹配态**：`MatchmakingService` 的 `waitingPlayers` 队列（`:57`、入队 `:326-331`、出队 `:340-341`）+ `matchPlayers` `:87`；
+  玩家战斗态由 `UserBattleInfo`（`central-server/.../user/UserBattleInfo.java`，`type` `:19` / `state` `:20`、`changeTypeWithState` `:58`）持有，
+  枚举 `BattleType` / `BattleState` 已移植（对齐 C++ `CSUser.h:16-21`）。
+- **房间**：`BattleRoom` 由 `BattleManager.createRoom` `:346` / `createBattleRoom` `:362` 维护 `battleRoomMap` + `userToRoomId`。
+
+### 13.8.4 评估结论表
+
+| 项 | 是否补 | 理由 |
+|---|---|---|
+| ① `FinishBattleResponse` 回 SS（`CSBattle.cpp:237-240`） | **暂不补** | 孤儿是 SS 自己上报的差集，**SS 侧已无该战斗**；多发一条可能触发 SS 侧二次处理。收益低、风险非零 |
+| ⑤ `ReCreateMatch()` 离线分支：`TeamStopMatch` + `UserRemoveTeam`（`CSBattle.cpp:458-459`） | **建议补** | 成本低（Java `MatchMgr` 已有同名原语，见 §13.8.6）、收益明确：避免玩家卡在「已在对局中」而无法再匹配 |
+| ⑤ `ReCreateMatch()` 在线分支：`UserStopTeam` + `ChangeTypeWithState(Match, Wait)`（`CSBattle.cpp:464-465`） | **建议补（与上一行同一 change）** | 与离线分支同属一个函数、同一门禁 `:453`；拆开做会留下半套状态机（只退一部分人） |
+| ④ `ReCreateRoom()`（`CSBattle.cpp:436-449`） | **暂不补** | Java 侧房间战「GC → CS → SS」链路本身未实现（`AskCreateRoom` / `AskAddRoom` 上游能力缺失，证据见 §13.8.6），补它需要先有房间战链路；登记为【待确认】 |
+| ⑥ `CheckIfCanRemoveUser`（`CSBattle.cpp:255-257`） | 本次不评 | 属 CS 玩家对象回收，与 Java 的会话/连接生命周期不是同一套模型，需另立主题考古 |
+
+### 13.8.5 触发面评估（决定优先级：P2）
+
+- 孤儿差集的触发面是「**SS 建连/重连上报 `SyncAllBattleInfo`，CS 侧存在归属该 SS 又不在 `playbattle` 里的战斗**」。
+- **当前几乎恒为空**：单 SS 部署且 SS 如实上报 `playbattle` 时差集为空；§12.2 的日志实证样本也只有
+  `playing=0 / maxBattleId=0`（`logs/scene-server.log:55` → `logs/central-server.log:47` / `:48`，2026-10-31 16:11:57），
+  CS 侧通常没有「归属该 SS 又不在 `playbattle` 里」的战斗。
+- ⇒ 上述缺口**当前不会真实发生**，属「**多 SS + SS 重连**」场景才暴露的隐患，**优先级 P2**，
+  且依赖 §13.7.3 的残余前置依赖（多 SS 建连与按实例下发建战）真正落地后才可观测。
+
+### 13.8.6 实施前置与越界发现（本轮新查证，仅报告、未动手改）
+
+1. **⑤ 成本低的实测依据**：Java `MatchMgr` 已具备 C++ 三个原语的同名实现——
+   `userRemoveTeam(MatchPlayer)` `central-server/.../match/mgr/MatchMgr.java:153`、
+   `teamStopMatch(MatchPlayer)` `:204`、`userStopTeam(MatchPlayer)` `:217`；
+   「回 Wait 重新排队」的 `changeTypeWithState(BattleType.Match, BattleState.Wait)` 也已有现成调用点
+   （`central-server/.../match/team/MatchTeam.java:158`），玩家句柄经 `CsMatchPlayer.getBattleInfo()`
+   （`central-server/.../match/player/CsMatchPlayer.java:101`）可取。⇒ 补 ⑤ 基本是「接线」，不是新机制。
+2. **④ 上游缺失的实证**（越界发现）：`central-server` **没有任何 GC→CS 的建房/加房 handler**——
+   `grep -rnE 'AskCreateRoom|AskAddRoom'` 在 `central-server/src` **零命中**，只有 proto 定义了
+   `eMsgToGSToCSFromGC_AskCreateRoom = 8260` / `AskAddRoom = 8261`（`common/src/main/proto/GCToCS.proto:49` / `:50`，
+   message `:209` / `:216`）。且 `BattleManager.createRoom` `:346` 与 `createBattleRoom` `:362` 在
+   `central-server/src` **零调用点**（连单测都没有）⇒ 房间创建 API 目前是**没有上游的死代码**。
+   这是「`ReCreateRoom()` 暂不补」的硬证据：补了也没有可复用的建房链路，且会先引入一套未有需求的实现。
+3. **`Battle` 模型无战斗类型字段**（越界发现）：`central-server/.../battle/model/Battle.java` 字段实测只有
+   `battleId` `:9`、`creatorId` `:11`、`mapId` `:15`、`status` `:19`、`players` `:21`、`ssId` `:38` 等，
+   **没有 `eBattleType_Match` / `eBattleType_Room` 的等价字段**。C++ ④⑤ 都靠 `m_Type` 门禁，
+   Java 若补 ⑤ 需先确定类型来源：要么给 `Battle` 增类型字段（建战入口写入，对齐 C++ `m_Type`），
+   要么退回读玩家的 `UserBattleInfo.getBattleType()`。**这是补 ⑤ 的真正前置，成本高于「接线」本身**。
+4. **① 的一个反直觉点**（越界发现）：Java **正常**结束路径其实**已经**在发 `FinishBattleResponse`——
+   `central-server/.../handler/FinishBattleHandler.java:53` → `:56` `sendFinishBattleResponse`，
+   `setBattleid` `:65`、`setRst(ok)` `:66`、`NetUtils.sendServerMessage` `:68-72`。
+   两处差异值得另立主题：C++ `:239` **恒 `set_rst(true)`**，Java 用 `ok = completeBattleFromSceneResult(...)`（`FinishBattleHandler.java:50`，失败时回 `false`）；
+   C++ 按 `m_n32SSID` 查 SS 后定向发（`GetSSInfoBySSID` `:240`），Java 用**入站 `ctx.channel()`** 回包 `:68`
+   ——多 SS 下若 `FinishBattle` 与建战不在同一连接，回包对象可能与 C++ 语义不一致（本轮未验证，登记）。
+   ⇒ ① 在**孤儿路径**上确实缺，但缺口面比 §13.4 原表写的更窄：只缺「孤儿清除时那一条」。
+
+### 13.8.7 【待确认】（不可外推）
+
+1. **房间战是否在移植范围内**：`GCToCS.proto` 已定义 8260/8261 但 `central-server` 无 handler、`createRoom` / `createBattleRoom`
+   零调用点。若后续不做房间战，`ReCreateRoom()` 应永久不补；若要做，`ReCreateRoom()` 应与房间战主链同一 change 一并补，不要单独补。
+   **本轮未查是否有房间战移植计划。**
+2. **补 ⑤ 时类型从哪来**：`Battle` 无类型字段（§13.8.6 第 3 条）。是给 `Battle` 增字段，还是按玩家
+   `UserBattleInfo` 判定，需要主 agent 定；**本轮不定**。
+3. **「孤儿差集恒为空」只有日志旁证**：§12.2 样本为 `playing=0 / maxBattleId=0`，并非「非 0 `maxBattleId` + 非空 `playbattle` 且差集为空」的
+   正面样本；§13.5 第 1 条（端到端现网观测）**仍未解除**，P2 的定级依赖该观测。
+4. **`FinishBattleResponse` 在 SS 侧到底有没有消费方**：本轮未查 `SceneServer` 对该消息的处理（是否只记日志、是否触发二次清理）。
+   若 SS 侧零消费，① 的「暂不补」可升级为「永不补」；若有消费方，需重新评估风险。
+
+### 13.8.8 源码定位（本节新增）
+
+| 事实 | 位置 |
+|---|---|
+| 孤儿清除唯一调用点 `OnFinish(NULL)` | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:37`（erase `:38`、delete `:39`） |
+| `OnFinish` 主体 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.cpp:236-259` |
+| ① `FinishBattleResponse` | 同文件 `:237-240`（`PostMsgToSS` `:240`） |
+| ② 不结算依据 | 同文件 `:261` `CaculateResult`，首行 `:263` `if (pFinishMsg==NULL) return;` |
+| ④ `ReCreateRoom()` / ⑤ `ReCreateMatch()` | 同文件 `:436-449` / `:451-469`（门禁 `:438` / `:453`；离线分支 `:457-462`、在线分支 `:463-466`） |
+| C++ `AskCreateRoom` / `AskAddRoom` 定义与 GC 入口 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_AskHandler.cpp:81` / `:114`；`CSBattleMgr_GCMsg.cpp:78-86` / `:100-108` |
+| Java 孤儿清除体 | `central-server/.../battle/BattleManager.java:309-322`（注释 `:295-300`、remove `:310`、解绑 `:315-317`） |
+| Java 正常路径已发 `FinishBattleResponse` | `central-server/.../handler/FinishBattleHandler.java:53`、`:56-75`（`setRst(ok)` `:66`） |
+| Java 匹配原语（补 ⑤ 的落点） | `central-server/.../match/mgr/MatchMgr.java:153` / `:204` / `:217`；`MatchTeam.java:158`；`CsMatchPlayer.java:101` |
+| Java 房间 API（零调用点） | `central-server/.../battle/BattleManager.java:346` `createRoom`、`:362` `createBattleRoom`；`model/BattleRoom.java:15` |
+| 房间协议已定义无 handler | `common/src/main/proto/GCToCS.proto:49`（8260）、`:50`（8261）、message `:209` / `:216` |
+| Java `Battle` 模型无类型字段 | `central-server/.../battle/model/Battle.java:9-38`（字段实测清单，无 battleType） |
 
 
