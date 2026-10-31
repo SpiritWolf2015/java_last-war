@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 
 /**
@@ -50,7 +51,7 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
         byte[] payload = order.getOthermsg().getBytes(StandardCharsets.ISO_8859_1);
 
         // 调试：如果是 BattleStateChange，打印消息信息（不解析具体协议）
-        if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
+        if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
             LOGGER.info("[GateServer] Received BattleStateChange message: msgId={}, payloadLength={}",
                 otherMsgId, payload.length);
         }

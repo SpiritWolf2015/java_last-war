@@ -8,6 +8,7 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
+import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.gateserver.handler.AskPingSSHandler;
 import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
 import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCFromSSHandler;
@@ -45,7 +47,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     private GateTokenService gateTokenService;
 
     @Autowired
-    @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME)
+    @Qualifier(GateConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
     public GateNettyServer() {

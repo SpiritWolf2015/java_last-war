@@ -8,12 +8,14 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
 /**
@@ -25,7 +27,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 public class GateServerConnector extends NacosAwareConnector {
 
     public GateServerConnector(
-        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME) com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+        @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 

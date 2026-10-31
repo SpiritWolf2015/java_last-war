@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 
 /**
  * Gate Server 消息反序列化器配置
@@ -115,7 +116,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
     module = "gate-server",
     name = "MoveGoodsDeserializer")
 @MessageDeserializer(
-    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportBattleLoadingState_VALUE,
+    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportBattleLoadingState_VALUE,
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.ReportBattleLoadingState.class,
     module = "gate-server",
     name = "ReportBattleLoadingStateDeserializer")
@@ -127,7 +128,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
     name = "AskAttackEmptyDeserializer")
 @MessageDeserializer(
     // 同上：AskCancelAbsorbSkill 未定义 message 结构
-    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskCancelAbsorbSkill_VALUE,
+    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskCancelAbsorbSkill_VALUE,
     messageType = Empty.class,
     module = "gate-server",
     name = "AskCancelAbsorbSkillEmptyDeserializer")
@@ -148,7 +149,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
     module = "gate-server",
     name = "LockTargetDeserializer")
 @MessageDeserializer(
-    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.ReportAltarStrawSolder.class,
     module = "gate-server",
     name = "ReportAltarStrawSolderDeserializer")
@@ -188,7 +189,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
     module = "gate-server",
     name = "AskAutoAttackDeserializer")
 @MessageDeserializer(
-    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideEndJumpToHall_VALUE,
+    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideEndJumpToHall_VALUE,
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.GuideJumpToHall.class,
     module = "gate-server",
     name = "AskGuideEndJumpToHallDeserializer")
@@ -223,12 +224,12 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
     module = "gate-server",
     name = "AskSelectRunePageDeserializer")
 @MessageDeserializer(
-    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.LoadComplete.class,
     module = "gate-server",
     name = "ReportLoadBattleCompleteDeserializer")
 @MessageDeserializer(
-    messageId = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHeroAttributesInfo_VALUE,
+    messageId = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHeroAttributesInfo_VALUE,
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskHeroAttributesInfo.class,
     module = "gate-server",
     name = "AskHeroAttributesInfoDeserializer")
