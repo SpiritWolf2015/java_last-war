@@ -22,13 +22,22 @@ LF 行分隔符、UTF-8 无 BOM、不使用 TAB 缩进。
 ### Requirement: 命名与结构项由 Checkstyle 校验并分批收敛
 
 `static final` 字段 SHALL 使用 UPPER_SNAKE_CASE（含日志字段 `LOGGER`）、行宽 SHALL 不超过 120 字符、
-`if`/`for`/`while` 的单句循环体 SHALL 带大括号、`switch` SHALL 带 `default`。
+`if`/`for`/`while` 的单句循环体 SHALL 带大括号、`switch` SHALL 带 `default`、
+泛型类型参数 SHALL 为单个大写字母（`T` / `E` / `K` / `V` / `I` 等），
+必要时以 `T` 结尾；描述性名字（如 `ID`）SHALL 收敛为单字母，其语义由中文 Javadoc 说明。
 上述存量违规 SHALL 按 Maven 模块分批收敛，SHALL NOT 一次性全库重写。
 
 #### Scenario: 日志字段命名
 
 - **WHEN** 某文件中存在 `static final Logger` 字段
 - **THEN** 该字段名 SHALL 为 `LOGGER`，命名为 `log` 或 `logger` 时 Checkstyle SHALL 报 `ConstantName` 违规
+
+#### Scenario: 泛型类型参数命名
+
+- **WHEN** 类或方法声明泛型参数 `<ID>`
+- **THEN** Checkstyle SHALL 报 `ClassTypeParameterName` / `MethodTypeParameterName` 违规，
+  清理时 SHALL 将其改名为单字母（主键语义用 `I`）并在 Javadoc 中说明，
+  SHALL NOT 通过放宽 Checkstyle 格式来消除该违规
 
 #### Scenario: 行宽上限
 
@@ -38,8 +47,8 @@ LF 行分隔符、UTF-8 无 BOM、不使用 TAB 缩进。
 #### Scenario: 分批粒度
 
 - **WHEN** 清理存量代码格式
-- **THEN** 每批 SHALL 只覆盖一个 Maven 模块，模块顺序为 scene-server → common → gate-server →
-  login-server → central-server → balance-server → robot-client → all-in-one
+- **THEN** 每批 SHALL 只覆盖一个 Maven 模块，模块顺序为 scene-server（已完成）→ common →
+  gate-server → login-server → central-server → balance-server → robot-client → all-in-one
 
 ### Requirement: 格式清理批次不得混入业务改动
 
@@ -52,8 +61,9 @@ SHALL NOT 在同一个 commit 中混合业务逻辑改动。
 - **WHEN** 某模块的自动项、人工项、格式化重排依次完成
 - **THEN** 三者 SHALL 分别独立 commit，任一 commit 可单独 `git revert` 而不影响其它 commit
 
-#### Scenario: 批次验收
+#### Scenario: 被依赖模块的验收强度
 
-- **WHEN** 某批次提交前
-- **THEN** SHALL 执行 `mvn -pl <模块> -am clean compile` 与该模块测试，两者 SHALL 通过
+- **WHEN** 清理的模块被其它模块编译依赖（如 `common`）
+- **THEN** 除该模块自身测试外，SHALL 额外执行全模块编译与全模块测试，
+  SHALL NOT 仅以该模块自身测试通过作为验收结论
 
