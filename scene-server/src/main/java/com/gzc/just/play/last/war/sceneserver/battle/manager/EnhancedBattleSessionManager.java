@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicLong;
 
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
@@ -44,8 +43,6 @@ public class EnhancedBattleSessionManager {
 
     private final UserNetRegistry userNetRegistry;
 
-    /** 战斗ID生成器 */
-    private static final AtomicLong BATTLE_ID_GENERATOR = new AtomicLong(1000);
 
     /** 战斗消息处理器（运行在战斗虚拟线程） */
     private BattleMessageProcessor battleMessageProcessor;
@@ -67,8 +64,6 @@ public class EnhancedBattleSessionManager {
         BattleInfo.BattleType battleType,
         Integer mapId,
         Integer maxPlayers) {
-
-        BATTLE_ID_GENERATOR.updateAndGet(cur -> Math.max(cur, battleId));
 
         BattleInfo existingBattle = sessionRegistry.getBattleInfo(battleId);
         BattleSession existingSession = sessionRegistry.getBattleSession(battleId);

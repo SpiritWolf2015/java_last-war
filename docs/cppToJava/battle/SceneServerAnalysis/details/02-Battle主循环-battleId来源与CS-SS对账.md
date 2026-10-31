@@ -245,4 +245,74 @@
 | SS 非产号计数器 | `scene-server/.../battle/manager/EnhancedBattleSessionManager.java:41` |
 | 自造兜底 1 | `scene-server/.../battle/service/BattleService.java:168-175` |
 | 自造兜底 2 | `scene-server/.../battle/manager/EnhancedBattleSessionManager.java:509-520` |
-| 对账缺失 | 全库 grep `SyncAllBattleInfo|maxBattleId` 零命中 |
+| 对账缺失 | 全库 grep `SyncAllBattleInfo|maxBattleId` 零命中（**2026-10-31 已过期，见 §11.2**：对账通道已实现） |
+
+## 11. 追加记录（2026-10-31）
+
+> 本节为**追加**：上文 §2 / §6 / §8 / §9 / §10 的原文一律**保留未改**。上文写于 2026-10-30，
+> 其中若干条已被后续 change 落地、或被代码演进推翻，阅读时须按本节折算。**不改代码**。
+
+### 11.1 change `remove-dead-battle-id-generator`：SS 侧「非产号计数器」已删除
+
+**C++ 侧复核**（本轮实测，行号均 `grep -n` 核对；检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`）
+
+| 事实 | C++ 原件（绝对路径） | 结论 |
+|---|---|---|
+| SS 侧水位字段 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr.cpp:25` 构造初始化 `m_un64MaxBattleID(1)`；`SSBattleMgr.h:29` 声明 | 全 `SceneServer/` **仅此两处、无任何更新点** ⇒ C++ 死字段，与 §6 一致，**移植时不可照抄** |
+| 上报 CS 的 `maxbattleid` | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr_MsgPoster.cpp:25-34` | 每次遍历 `m_cAllBattleMap` **现算**（`:25` 比较 / `:27` 取值 / `:34` `set_maxbattleid`），**不读**水位字段 |
+| 唯一发号器 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr.h:41` | `GenerateBattleID() { return ++m_un64MaxBattleID; }`，与 §2 结论 1 一致 |
+| CS 续号 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:42-44` | `if (pRecvMsg->maxbattleid()>m_un64MaxBattleID) m_un64MaxBattleID = pRecvMsg->maxbattleid();`，与 §2 结论 4 一致 |
+
+**Java 改动**（change `remove-dead-battle-id-generator`，**已实施待归档**；**无 C++ 语义变更**，按规则第 4 节**不同步 details**，登记见 `08-Java迁移代码对照表.md` §16.1）：
+
+- 删除 `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattleSessionManager.java` 原 `:48` 的 `private static final AtomicLong BATTLE_ID_GENERATOR = new AtomicLong(1000);`（含其上「战斗ID生成器」注释）；
+- 删除原 `:71` `createBattleWithId` 开头的 `BATTLE_ID_GENERATOR.updateAndGet(cur -> Math.max(cur, battleId));`；
+- 删除因此不再使用的 `import java.util.concurrent.atomic.AtomicLong;`。
+- 删除前实测：该字段在全库 `src/main` 与 `src/test` **零读取点**（`git grep -n BATTLE_ID_GENERATOR HEAD -- '*/src/test/*'` 亦零命中；`git diff` 实测只含上述三处删除）。
+- scene-server 模块 `mvn test` 通过（1014 用例）。
+
+⇒ 本文 §8 迁移建议 2「SS 侧删除发号能力」**已落地**；§2 结论 6、§6 末段、§10「SS 非产号计数器」三处描述的对象已不存在。
+
+### 11.2 【文档与代码不符，仅报告、未改代码】上文 §2 结论 5 / 结论 8 与 §8 建议 1、3 已被代码演进推翻
+
+1. **§2 结论 5「两个互不相干的 `AtomicLong`」已不成立**：`BattleManager.java:52` 的 battleId 计数器已换成注入的
+   `BattleIdGenerator` bean（`BattleManager.java:54` 字段 / `:93 battleIdGenerator.next()`），
+   `MatchmakingService.java:64` 字段 / `:544 battleIdGenerator.next()` 用的是**同一个**
+   `central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleIdGenerator.java`
+   （`@Component("central-battleIdGenerator") :19`，内部唯一 `AtomicLong maxBattleId = new AtomicLong(0) :22`，与 C++ 初值 0 对齐）。
+   ⇒ §8 建议 1「CS 收敛为单一发号器」**已落地**；`BattleManager.java:56` 余下的 `roomIdGenerator` 是**房间号**，与 battleId 无关。
+2. **§2 结论 8「`SyncAllBattleInfo` 在 Java 全库零命中」已不成立**：对账通道已实现——
+   SS 侧 `scene-server/.../battle/service/BattleSyncAllBattleInfoService.java`（`SceneServerConnector.java:34` 注入）；
+   CS 侧 `central-server/.../handler/SyncAllBattleInfoHandler.java`（`:25` `@MessageHandler` 注册、`:32` 注入）
+   → `central-server/.../battle/BattleReconciliationService.java`（`:43 reconcile(List<Long> playBattle, long maxBattleId)`、`:45 battleIdGenerator.raiseTo(maxBattleId)`）；
+   反序列化注册见 `CentralServerDeserializerConfig.java:36-38`。⇒ §8 建议 3「补 `SSToCS::SyncAllBattleInfo` 对账」**已落地**。
+3. **§10 Java 表行号已漂移**：`BattleManager.java:52/:92` → 现 `:54/:93`；`MatchmakingService.java:69/:542` → 现 `:64/:544`；
+   `EnhancedBattleSessionManager.java:41/:69` → 该字段已删除（见 §11.1）；「对账缺失」一行应读作「已实现，见 §11.2」。
+
+> 以上均为**文档滞后**，不是代码缺陷。按「不改代码、不改写既有结论」的边界，本节只做追加标注。
+
+### 11.3 仍未处理 / 本 change 未覆盖
+
+- §8 建议 4 的两处自造兜底建战，已由 change `align-cpp-reject-duplicate-create-battle` 删除
+  （`BattleService.ensureBattleForEnter:161-162` 返回 null、`EnhancedBattleSessionManager.submitBattleMessage:499-501` 拒绝，见 `08-Java迁移代码对照表.md` §16.1）；
+  其「先补对账再删兜底」的次序前提（对账通道存在）由 §11.2 满足。
+- `BattleService.ensureBattleForEnter` 方法名与「不再兜底创建」的语义相反，**仍未改名**（`08` §16.4 越界发现①，未改）。
+- §9 的三条【待确认】（第四条建战入口 / 引导战少调 `AddBattleNum` / `AskAddRoom` 的 battleid 语义）仍有效。
+
+### 11.4 【待确认】（本轮新增）
+
+1. **对账通道只验证到「已装配」，未验证端到端真跑过**：本轮只 grep 到 SS/CS 两侧的类、注入点、反序列化注册与单测，
+   **没查触发时机**（对齐 C++ `SSBattleMgr.cpp:121-122` 的 `EVT_SS2CS_SyncAllGameInfo` 的 Java 触发点），
+   也没有运行日志实证；是否真在现网跑通属未确认。
+2. `BattleIdGenerator` 的 `raiseTo` 只升不降与 C++ `:42-44` 一致，但 **CS 重启后计数归零、SS 先连时能否拿到高位值**未实证。
+
+### 11.5 源码定位（本节新增）
+
+| 事实 | 位置 |
+|---|---|
+| SS 死水位字段（勿移植） | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr.cpp:25`、`SSBattleMgr.h:29` |
+| `maxbattleid` 现算 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr_MsgPoster.cpp:25-34` |
+| 唯一发号器 / 续号 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr.h:41`、`CSBattleMgr_SSMsg.cpp:42-44` |
+| Java 已删的 SS 计数器 | `scene-server/.../battle/manager/EnhancedBattleSessionManager.java`（原 `:48` / `:71`，工作区已删、未 commit） |
+| Java 单一发号器 | `central-server/.../battle/BattleIdGenerator.java:19-22`；取号 `BattleManager.java:93`、`MatchmakingService.java:544` |
+| Java 对账通道 | `scene-server/.../battle/service/BattleSyncAllBattleInfoService.java`；`central-server/.../handler/SyncAllBattleInfoHandler.java:25/32` → `BattleReconciliationService.java:43/45` |

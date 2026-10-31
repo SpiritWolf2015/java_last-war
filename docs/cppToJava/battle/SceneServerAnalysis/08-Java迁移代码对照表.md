@@ -1713,7 +1713,7 @@
 | 虚拟线程规则例外清单同步 | —（Java 侧规范，非移植项） | `.codebuddy/rules/虚拟线程使用规则.md` 第 6 节：移除 `MessageBroadcaster` 条目，保留 `BattleActorRuntime` | ✅ 已处理（已实施待归档） |
 | `navMap` / `mapId` / `battleInfo` 三个 `volatile` | 无对应物（C++ 装配期一次性装载，运行期无重设入口） | `BattleSession.java:118` / `:121` / `:130` | ⚠️ **待删**（`refreshExistingRuntime` 删除后已退化为纯冗余；本轮未删，归后续 change 与 `BattleInfo` 内部字段可见性收口合并处理） |
 
-### 16.2 回归验证
+| SS 侧 battleId 水位（发号残留） | **C++ 无 SS 侧水位**：`SceneServer/SSBattleMgr/SSBattleMgr.cpp:25` 仅构造初始化 `m_un64MaxBattleID(1)`，全仓除该行与 `SSBattleMgr.h:29` 声明外**无任何更新点**；上报 CS 的 `maxbattleid` 每次遍历现存战斗现算（`SSBattleMgr_MsgPoster.cpp:25-34`）；发号器只在 CS（`CentralServer/CSBattleMgr/CSBattleMgr.h:41 GenerateBattleID() { return ++m_un64MaxBattleID; }`，初值 0 见 `CSBattleMgr.cpp:21`，续号 `CSBattleMgr_SSMsg.cpp:42-44`） | `EnhancedBattleSessionManager.BATTLE_ID_GENERATOR`（原 `:48`）+ `createBattleWithId` 开头的 `BATTLE_ID_GENERATOR.updateAndGet(cur -> Math.max(cur, battleId))`（原 `:71`）+ 因此不再使用的 `java.util.concurrent.atomic.AtomicLong` import 一并删除 | ✅ **已对齐**（change `remove-dead-battle-id-generator`，**已实施待归档**；**无 C++ 语义变更**，按规则第 4 节**不同步 details**，仅登记本表） |### 16.2 回归验证
 
 - scene-server 模块 `mvn test` 通过（1014 用例）。
 - 新增：`EnhancedBattleSessionManagerDuplicateBattleTest`（重复建战返回同一实例、session 不变、mapId 不被改写、`createStartedRuntime` 只调一次）、`BattleMessageServiceDuplicateCreateBattleTest`（早退：不建战 / 不加玩家 / 不改 deadline）、`BattleServiceEnterBattleMissingTest`（缺失返回 null 且不创建）。
@@ -1722,7 +1722,7 @@
 
 ### 16.3 【待确认】
 
-1. **被删路径无运行日志实证**：对 `java_last-war/logs/`（26 个文件）、`all-in-one/logs/`（7 个）、`scene-server/logs/` 全量 `grep -rlE "Refreshed existing battle runtime|Recreating battle runtime|CreateBattle miss detected"` **零命中**。只能说明"现有留存日志里没打过"，不能证明"线上从未触发"（marker 可能本轮才引入、或日志已被轮转清理）。**删除是否零风险需一次联调复验**。
+1. **被删路径无运行日志实证**：对 `java_last-war/logs/`（26 个文件）、`all-in-one/logs/`（7 个）、`scene-server/logs/` 全量 `grep -rlE "Refreshed existing battle runtime|Recreating battle runtime|CreateBattle miss detected"` **零命中**。只能说明"现有留存日志里没打过"，不能证明"线上从未触发"（marker 可能本轮才引入、或日志已被轮转清理）。**删除是否零风险需一次联调复验**。（**2026-10-31 日志实证补正，原文保留**：留存日志内建战流程真实跑过 94 次而三条 marker 零命中，结论已修正为「留存日志内未触发」，详见 §16.5。）
 2. **拒绝对端回包的语义缺口**：C++ 重复建战不发 `CreateBattleResponse`，Java 现在也不发。但 **CS 是否依赖该响应做超时重试 / 是否把"无响应"误判为建战失败并再次下发 `CreateBattle`** 未确认（CS 在 `central-server`，本轮未查）。
 3. **`Assert` 的 release 行为未查**：`BattleLogicThreadActor.cpp:54` 的 `Assert` 宏定义位于 `CommonCPlus/`（按检索规则排除）。若为 no-op，则 C++ release 下重复建战会继续往下走（`:80` 重复 insert 路由表）而非崩溃，会影响"Java 侧是否还需更强防御"的判断。
 4. **broadcast 包"生产代码零调用"未能复核**：删除已完成（文件为 staged delete），本轮无法回溯验证"零调用"结论；该结论沿用 change ② 的实施记录。
@@ -1731,6 +1731,27 @@
 
 1. `BattleService.ensureBattleForEnter`（`:154`）在 change ① 之后只做"查到就返回、查不到返回 null"，方法名里的 `ensure`（字面义"保证存在"）与实际语义相反，容易误导后续调用方以为它仍会兜底创建；建议后续 change 改名或补显式 Javadoc。**未改**。
 2. `EnhancedBattleSessionManager.createBattleWithId:71` 的 `BATTLE_ID_GENERATOR.updateAndGet(cur -> Math.max(cur, battleId))` 位于判重分支（`:75`）**之前**，即"被拒绝的重复建战"也会抬高 ID 生成器水位；C++ 侧 `m_un64MaxBattleID`（`SSBattleMgr.cpp:25` 初值 1）的更新时机本轮未核对。**未改**。
+  - **2026-10-31 补记（原文保留，勿再据此重复立项）**：C++ 更新时机已核对完毕——`SceneServer/` 下 `m_un64MaxBattleID` 只有 `SSBattleMgr.cpp:25` 初始化与 `SSBattleMgr.h:29` 声明**两处、无更新点**；该字段已由 change `remove-dead-battle-id-generator` 从 Java 侧删除，见 §16.1 追加行。
 3. `02.1.1` 文档 §2 结论第 5 条写的是"无论成败都回 `CreateBattleResponse`（`:211-214`）"—— 这句话只覆盖"装配体内部失败"，**不覆盖判重早退**（早退时也不回包）。已在 §12 中以"完全静默"补正，§2 原文按要求保留未改，阅读时须两处合看。
 4. §15 的「越界发现①」仍记录 `MessageBroadcaster.java:81` 未走 `VirtualExecutors` —— 该条目已随 change ② 整包删除而失效；按「只增不改」原则保留原文，**勿再据此重复立项**。
+
+### 16.5 日志实证补充：三条被删路径在留存日志内零触发（2026-10-31）
+
+> 对 §16.3 第 1 条的**补正**：把「无运行日志实证」升级为「**已有留存日志实证 + 仍有覆盖范围边界**」，原文保留。
+> 完整版见 `details/02.1.1-Battle主循环-CreateBattle到CSSBattle初始化主链.md` §12.7，本节为同一份统计的登记表口径。
+
+| 检索式（`--include='*.log'`，全仓 35 个文件 / 约 95 MB） | 命中 | 说明 |
+|---|---|---|
+| `CreateBattleResponse` | **94** | 分布：`logs/all-in-one-server-2026-10-30-1.log` 37、`logs/all-in-one-server.log` 21、`logs/all-in-one-server-2026-10-28-1.log` 17、`all-in-one/logs/all-in-one-server.log` 16、`logs/central-server-2026-10-28-1.log` 2、`logs/scene-server-2026-10-28-1.log` 1 |
+| `EnterBattle` | **93** | 建/进战流程在留存日志里真实跑过 |
+| `Created new battle session` | **1** | `logs/scene-server-2026-10-28-1.log`：正常新建路径的日志确实会落盘 |
+| `Refreshed existing battle runtime` / `Recreating battle runtime` / `CreateBattle miss detected` | **0** | 三条 marker **全部零命中** |
+
+- **前提（已实测）**：三条 marker 均为 `LOGGER.info` / `LOGGER.warn`；`scene-server/src/main/resources/application.yml:32-34` 默认 `com.gzc.just.play.last.war: INFO`，dev `:76-79` / test `:97-100` 为 `DEBUG`、prod `:109-111` 为 `INFO` ⇒ 四个 profile 下都不会被级别过滤，**零命中 = 未触发**。
+- **统计口径坑**：必须 `grep -Eo 'a|b'`（BRE 交替 `\|` 在本环境静默 0 匹配），且用 `grep -o … | wc -l` 而非 `grep -c`（后者按行计数，本例 94 vs 78）。
+
+**修正后的结论**：在同一批日志里建战流程跑过 94 次而三条自造路径一次未触发 ⇒ 删除这三条路径**有留存日志实证支撑，风险低**。
+
+**剩余【待确认】（不可外推，必须保留）**：日志只覆盖 2026-10-28 / 2026-10-30 等留存批次（更早时段已被轮转清理），
+故结论口径是「**留存日志内未触发**」，**不是**「线上永远不会触发」；§16.3 第 2/3/4 条不受本条实证影响，仍为待确认。
 
