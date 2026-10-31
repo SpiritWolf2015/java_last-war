@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.common.share.data.impl;
 
-import com.gzc.just.play.last.war.common.share.data.DataAccessService;
+import java.io.Serializable;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -13,10 +17,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.io.Serializable;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 
 /**
  * SQLite数据访问服务实现
@@ -25,14 +26,14 @@ import java.util.Optional;
 @Service
 @Transactional
 public class SQLiteDataAccessService implements DataAccessService {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(SQLiteDataAccessService.class);
-    
+
     @PersistenceContext
     private EntityManager entityManager;
-    
+
     @Override
-    public <T, ID extends Serializable> Optional<T> findById(Class<T> entityClass, ID id) {
+    public <T, I extends Serializable> Optional<T> findById(Class<T> entityClass, I id) {
         try {
             T entity = entityManager.find(entityClass, id);
             return Optional.ofNullable(entity);
@@ -41,7 +42,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             return Optional.empty();
         }
     }
-    
+
     @Override
     public <T> T save(T entity) {
         try {
@@ -57,7 +58,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             throw new RuntimeException("Failed to save entity", e);
         }
     }
-    
+
     @Override
     public <T> List<T> saveAll(Iterable<T> entities) {
         try {
@@ -71,7 +72,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             throw new RuntimeException("Failed to batch save entities", e);
         }
     }
-    
+
     @Override
     public <T> void delete(T entity) {
         try {
@@ -81,9 +82,9 @@ public class SQLiteDataAccessService implements DataAccessService {
             throw new RuntimeException("Failed to delete entity", e);
         }
     }
-    
+
     @Override
-    public <ID extends Serializable> void deleteById(Class<?> entityClass, ID id) {
+    public <I extends Serializable> void deleteById(Class<?> entityClass, I id) {
         try {
             Object entity = entityManager.find(entityClass, id);
             if (entity != null) {
@@ -94,7 +95,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             throw new RuntimeException("Failed to delete entity by id", e);
         }
     }
-    
+
     @Override
     public <T> List<T> findAll(Class<T> entityClass) {
         try {
@@ -106,7 +107,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             return Collections.emptyList();
         }
     }
-    
+
     @Override
     public <T> Page<T> findAll(Class<T> entityClass, Pageable pageable) {
         try {
@@ -114,117 +115,117 @@ public class SQLiteDataAccessService implements DataAccessService {
             String countJpql = "SELECT COUNT(e) FROM " + entityClass.getSimpleName() + " e";
             Query countQuery = entityManager.createQuery(countJpql);
             long total = (Long) countQuery.getSingleResult();
-            
+
             // 查询数据
             String jpql = "SELECT e FROM " + entityClass.getSimpleName() + " e";
             TypedQuery<T> query = entityManager.createQuery(jpql, entityClass);
             query.setFirstResult((int) pageable.getOffset());
             query.setMaxResults(pageable.getPageSize());
-            
+
             List<T> content = query.getResultList();
-            
+
             return new PageImpl<>(content, pageable, total);
         } catch (Exception e) {
             logger.error("Failed to query entities with pagination: entityClass={}", entityClass.getSimpleName(), e);
             return new PageImpl<>(Collections.emptyList());
         }
     }
-    
+
     @Override
-    public <T, ID extends Serializable> List<T> findAllById(Class<T> entityClass, Iterable<ID> ids) {
+    public <T, I extends Serializable> List<T> findAllById(Class<T> entityClass, Iterable<I> ids) {
         try {
             if (!ids.iterator().hasNext()) {
                 return Collections.emptyList();
             }
-            
+
             String jpql = "SELECT e FROM " + entityClass.getSimpleName() + " e WHERE e.id IN :ids";
             TypedQuery<T> query = entityManager.createQuery(jpql, entityClass);
             query.setParameter("ids", ids);
-            
+
             return query.getResultList();
         } catch (Exception e) {
             logger.error("Failed to query entities by id list: entityClass={}", entityClass.getSimpleName(), e);
             return Collections.emptyList();
         }
     }
-    
+
     @Override
-    public <T, ID extends Serializable> boolean existsById(Class<T> entityClass, ID id) {
+    public <T, I extends Serializable> boolean existsById(Class<T> entityClass, I id) {
         try {
             String jpql = "SELECT COUNT(e) > 0 FROM " + entityClass.getSimpleName() + " e WHERE e.id = :id";
             Query query = entityManager.createQuery(jpql);
             query.setParameter("id", id);
-            
+
             return (Boolean) query.getSingleResult();
         } catch (Exception e) {
             logger.error("Failed to check entity existence: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
             return false;
         }
     }
-    
+
     @Override
     public <T> long count(Class<T> entityClass) {
         try {
             String jpql = "SELECT COUNT(e) FROM " + entityClass.getSimpleName() + " e";
             Query query = entityManager.createQuery(jpql);
-            
+
             return (Long) query.getSingleResult();
         } catch (Exception e) {
             logger.error("Failed to count entities: entityClass={}", entityClass.getSimpleName(), e);
             return 0;
         }
     }
-    
+
     @Override
     public <T> List<T> executeQuery(String query, Class<T> resultClass, Object... params) {
         try {
             TypedQuery<T> jpaQuery = entityManager.createQuery(query, resultClass);
-            
+
             for (int i = 0; i < params.length; i++) {
                 jpaQuery.setParameter(i + 1, params[i]);
             }
-            
+
             return jpaQuery.getResultList();
         } catch (Exception e) {
             logger.error("Failed to execute custom query: query={}", query, e);
             return Collections.emptyList();
         }
     }
-    
+
     @Override
     public int executeUpdate(String updateQuery, Object... params) {
         try {
             Query query = entityManager.createQuery(updateQuery);
-            
+
             for (int i = 0; i < params.length; i++) {
                 query.setParameter(i + 1, params[i]);
             }
-            
+
             return query.executeUpdate();
         } catch (Exception e) {
             logger.error("Failed to execute custom update: updateQuery={}", updateQuery, e);
             throw new RuntimeException("Failed to execute custom update", e);
         }
     }
-    
+
     @Override
     public void beginTransaction() {
         // JPA会自动管理事务，此方法仅用于兼容接口
         logger.debug("Begin transaction (managed by SQLite)");
     }
-    
+
     @Override
     public void commitTransaction() {
         // JPA会自动管理事务，此方法仅用于兼容接口
         logger.debug("Commit transaction (managed by SQLite)");
     }
-    
+
     @Override
     public void rollbackTransaction() {
         // JPA会自动管理事务，此方法仅用于兼容接口
         logger.debug("Rollback transaction (managed by SQLite)");
     }
-    
+
     @Override
     public <T> T executeInTransaction(TransactionalOperation<T> operation) {
         try {
@@ -234,7 +235,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             throw new RuntimeException("Failed to execute transaction", e);
         }
     }
-    
+
     @Override
     public DatabaseType getDatabaseType() {
         return DatabaseType.SQLITE;

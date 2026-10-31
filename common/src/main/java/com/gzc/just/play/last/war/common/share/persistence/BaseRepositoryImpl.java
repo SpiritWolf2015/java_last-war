@@ -1,5 +1,15 @@
 package com.gzc.just.play.last.war.common.share.persistence;
 
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -9,32 +19,23 @@ import org.springframework.data.jpa.repository.support.JpaEntityInformation;
 import org.springframework.data.jpa.repository.support.SimpleJpaRepository;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.TypedQuery;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Root;
-import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
 /**
  * 基础数据访问实现类
+ * @param <I> 实体主键类型（原泛型名 ID，按规范收敛为单字母）
  */
-public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRepository<T, ID> implements BaseRepository<T, ID> {
+public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I> implements BaseRepository<T, I> {
 
     private static final Logger log = LoggerFactory.getLogger(BaseRepositoryImpl.class);
 
     private final EntityManager entityManager;
     private final JpaEntityInformation<T, ?> entityInformation;
-    
+
     public BaseRepositoryImpl(JpaEntityInformation<T, ?> entityInformation, EntityManager entityManager) {
         super(entityInformation.getJavaType(), entityManager);
         this.entityManager = entityManager;
         this.entityInformation = entityInformation;
     }
-    
+
     /**
      * 查询全部并按 ID 升序排序
      */
@@ -45,11 +46,11 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         CriteriaQuery<T> query = cb.createQuery(getDomainClass());
         Root<T> root = query.from(getDomainClass());
         query.orderBy(cb.asc(root.get("id")));
-        
+
         TypedQuery<T> typedQuery = entityManager.createQuery(query);
         return typedQuery.getResultList();
     }
-    
+
     /**
      * 按条件分页查询
      */
@@ -59,7 +60,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<T> query = cb.createQuery(getDomainClass());
         Root<T> root = query.from(getDomainClass());
-        
+
         // 此处做简化处理，实际应用应解析 condition 并构造查询条件
         if (condition != null && !condition.isEmpty()) {
             // 示例：假定 condition 为 "fieldName:value" 格式
@@ -67,7 +68,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
             if (parts.length == 2) {
                 String fieldName = parts[0];
                 String value = parts[1];
-                
+
                 try {
                     // 尝试把值转换为对应类型
                     Object convertedValue = convertValue(value, root.get(fieldName).getJavaType());
@@ -77,29 +78,29 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
                 }
             }
         }
-        
+
         TypedQuery<T> typedQuery = entityManager.createQuery(query);
-        
+
         // 分页设置
         if (pageable.isPaged()) {
             typedQuery.setFirstResult((int) pageable.getOffset());
             typedQuery.setMaxResults(pageable.getPageSize());
         }
-        
+
         List<T> content = typedQuery.getResultList();
-        
+
         // 查询总数
         CriteriaQuery<Long> countQuery = cb.createQuery(Long.class);
         Root<T> countRoot = countQuery.from(getDomainClass());
         countQuery.select(cb.count(countRoot));
-        
+
         // 应用相同的查询条件
         if (condition != null && !condition.isEmpty()) {
             String[] parts = condition.split(":");
             if (parts.length == 2) {
                 String fieldName = parts[0];
                 String value = parts[1];
-                
+
                 try {
                     Object convertedValue = convertValue(value, countRoot.get(fieldName).getJavaType());
                     countQuery.where(cb.equal(countRoot.get(fieldName), convertedValue));
@@ -108,12 +109,12 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
                 }
             }
         }
-        
+
         Long total = entityManager.createQuery(countQuery).getSingleResult();
-        
+
         return new PageImpl<>(content, pageable, total);
     }
-    
+
     /**
      * 批量插入
      */
@@ -123,15 +124,15 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         if (entities == null || entities.isEmpty()) {
             return new ArrayList<>();
         }
-        
+
         List<T> result = new ArrayList<>();
         int batchSize = 50; // 批次大小
         int i = 0;
-        
+
         for (T entity : entities) {
             entityManager.persist(entity);
             result.add(entity);
-            
+
             i++;
             if (i % batchSize == 0) {
                 // 刷新批次
@@ -139,14 +140,14 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
                 entityManager.clear();
             }
         }
-        
+
         // 刷新剩余实体
         entityManager.flush();
         entityManager.clear();
-        
+
         return result;
     }
-    
+
     /**
      * 批量更新
      */
@@ -156,15 +157,15 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         if (entities == null || entities.isEmpty()) {
             return new ArrayList<>();
         }
-        
+
         List<T> result = new ArrayList<>();
         int batchSize = 50; // 批次大小
         int i = 0;
-        
+
         for (T entity : entities) {
             T mergedEntity = entityManager.merge(entity);
             result.add(mergedEntity);
-            
+
             i++;
             if (i % batchSize == 0) {
                 // 刷新批次
@@ -172,70 +173,70 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
                 entityManager.clear();
             }
         }
-        
+
         // 刷新剩余实体
         entityManager.flush();
         entityManager.clear();
-        
+
         return result;
     }
-    
+
     /**
      * 软删除（实体支持时）
      */
     @Override
     @Transactional
-    public int softDeleteById(ID id) {
+    public int softDeleteById(I id) {
         // 检查实体是否支持软删除
         if (!BaseEntity.class.isAssignableFrom(getDomainClass())) {
             log.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
             return 0;
         }
-        
+
         try {
             CriteriaBuilder cb = entityManager.getCriteriaBuilder();
             var update = cb.createCriteriaUpdate(getDomainClass());
             Root<T> root = update.from(getDomainClass());
-            
+
             update.set(root.get("deleted"), true);
             update.set(root.get("updateTime"), System.currentTimeMillis());
             update.where(cb.equal(root.get("id"), id));
-            
+
             return entityManager.createQuery(update).executeUpdate();
         } catch (Exception e) {
             log.error("Failed to soft delete entity with id: {}", id, e);
             return 0;
         }
     }
-    
+
     /**
      * 软删除（实体支持时）
      */
     @Override
     @Transactional
-    public int softDeleteByIds(Iterable<ID> ids) {
+    public int softDeleteByIds(Iterable<I> ids) {
         // 检查实体是否支持软删除
         if (!BaseEntity.class.isAssignableFrom(getDomainClass())) {
             log.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
             return 0;
         }
-        
+
         try {
             CriteriaBuilder cb = entityManager.getCriteriaBuilder();
             var update = cb.createCriteriaUpdate(getDomainClass());
             Root<T> root = update.from(getDomainClass());
-            
+
             update.set(root.get("deleted"), true);
             update.set(root.get("updateTime"), System.currentTimeMillis());
             update.where(root.get("id").in(ids));
-            
+
             return entityManager.createQuery(update).executeUpdate();
         } catch (Exception e) {
             log.error("Failed to soft delete entities", e);
             return 0;
         }
     }
-    
+
     /**
      * 按条件查询
      */
@@ -246,7 +247,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<T> query = cb.createQuery(getDomainClass());
         Root<T> root = query.from(getDomainClass());
-        
+
         // 应用查询条件（简化示例）
         if (condition != null && !condition.isEmpty()) {
             // 实际实现应做扩展，支持多种条件格式
@@ -259,10 +260,10 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
                 log.error("Failed to parse custom condition: {}", condition, e);
             }
         }
-        
+
         return entityManager.createQuery(query).getResultList();
     }
-    
+
     /**
      * 统计全部数量
      */
@@ -273,15 +274,15 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
         CriteriaQuery<Long> query = cb.createQuery(Long.class);
         Root<T> root = query.from(getDomainClass());
         query.select(cb.count(root));
-        
+
         return entityManager.createQuery(query).getSingleResult();
     }
-    
+
     /**
      * ---- CacheableRepository 的默认实现 ----
      */
     @Override
-    public Optional<T> findByIdCached(ID id) {
+    public Optional<T> findByIdCached(I id) {
         return findById(id);
     }
 
@@ -291,7 +292,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
 
     @Override
-    public List<T> findAllByIdCached(Iterable<ID> ids) {
+    public List<T> findAllByIdCached(Iterable<I> ids) {
         return findAllById(ids);
     }
 
@@ -306,7 +307,7 @@ public class BaseRepositoryImpl<T, ID extends Serializable> extends SimpleJpaRep
     }
 
     @Override
-    public void deleteByIdAndEvictCache(ID id) {
+    public void deleteByIdAndEvictCache(I id) {
         deleteById(id);
     }
 
