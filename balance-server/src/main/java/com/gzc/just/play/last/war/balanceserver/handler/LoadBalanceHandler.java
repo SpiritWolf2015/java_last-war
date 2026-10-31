@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver.handler;
 
-
-
 import java.util.Map;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -12,8 +10,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-
-
 
 /**
 
@@ -28,17 +24,11 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoadBalanceHandler.class);
 
-
-
     @Autowired
 
     private ServerManager serverManager;
 
-
-
     private static final int LOAD_BALANCE = 2002;
-
-
 
     @Override
 
@@ -47,8 +37,6 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
         // 从消息中解析服务器类型（可选）
 
         String serverType = extractServerType(message);
-
-
 
         // 获取最少负载的服务器
 
@@ -72,8 +60,6 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         }
 
-
-
         // 发送负载均衡响应
 
         if (serverInfo != null) {
@@ -82,7 +68,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
             LOGGER.info("Selected server: {} ({})",
 
-                       serverInfo.get("serverId"), serverInfo.get("serverName"));
+                serverInfo.get("serverId"), serverInfo.get("serverName"));
 
         } else {
 
@@ -94,8 +80,6 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private String extractServerType(Object message) {
 
         // 实际实现中应该从消息对象中解析服务器类型
@@ -106,17 +90,13 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendLoadBalanceResponse(ChannelHandlerContext ctx, Map<String, Object> serverInfo,
 
-                                        boolean success, String message) {
+        boolean success, String message) {
 
         // 实际实现中应该构造并发送负载均衡响应消息
 
         LOGGER.info("Sending load balance response: success={}, message={}", success, message);
-
-
 
         // 示例：打印服务器信息内容（实际实现中应该将信息序列化为响应消息）
 
@@ -142,8 +122,6 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public int getMessageId() {
@@ -152,8 +130,6 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public String getName() {
@@ -161,8 +137,6 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
         return "LoadBalanceHandler";
 
     }
-
-
 
     @Override
 

@@ -47,7 +47,6 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
         return VirtualThreadServerFramework.ServerType.BALANCE_SERVER;
     }
 
-
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);

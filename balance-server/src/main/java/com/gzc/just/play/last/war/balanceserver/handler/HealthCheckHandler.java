@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver.handler;
 
-
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -13,8 +11,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-
-
 
 /**
 
@@ -29,17 +25,11 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HealthCheckHandler.class);
 
-
-
     @Autowired
 
     private ServerManager serverManager;
 
-
-
     private static final int HEALTH_CHECK = 2004;
-
-
 
     @Override
 
@@ -50,8 +40,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
         io.netty.util.AttributeKey<Long> serverIdKey = io.netty.util.AttributeKey.valueOf("serverId");
 
         Long serverId = ctx.channel().attr(serverIdKey).get();
-
-
 
         if (serverId != null) {
 
@@ -69,8 +57,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     }
 
-
-
     /**
 
      * 处理服务器发送的心跳消息
@@ -83,15 +69,11 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         Map<String, Object> serverStatus = extractServerStatus(message);
 
-
-
         // 更新服务器状态
 
         if (serverManager.updateServerStatus(serverId, serverStatus)) {
 
             LOGGER.info("Received heartbeat from server: {}", serverId);
-
-
 
             // 发送心跳确认响应
 
@@ -101,8 +83,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
             LOGGER.warn("Failed to update status for server: {}", serverId);
 
-
-
             // 发送心跳失败响应
 
             sendHeartbeatResponse(ctx, false, "Failed to update server status");
@@ -110,8 +90,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
         }
 
     }
-
-
 
     /**
 
@@ -125,8 +103,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         Long targetServerId = extractTargetServerId(message);
 
-
-
         Map<String, Object> healthStatus;
 
         if (targetServerId != null) {
@@ -134,8 +110,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
             // 获取特定服务器的健康状态
 
             healthStatus = serverManager.getServerHealthStatus(targetServerId);
-
-
 
             // 发送健康检查响应
 
@@ -171,8 +145,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
             healthStatus.put("totalServers", serverManager.getTotalServerCount());
 
-
-
             sendHealthCheckResponse(ctx, healthStatus, true, "Balance server health status");
 
             LOGGER.info("Client requested balance server health check");
@@ -180,8 +152,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
         }
 
     }
-
-
 
     private Map<String, Object> extractServerStatus(Object message) {
 
@@ -203,8 +173,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private Long extractTargetServerId(Object message) {
 
         // 实际实现中应该从消息对象中解析目标服务器ID
@@ -215,8 +183,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendHeartbeatResponse(ChannelHandlerContext ctx, boolean success, String message) {
 
         // 实际实现中应该构造并发送心跳响应消息
@@ -225,17 +191,13 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendHealthCheckResponse(ChannelHandlerContext ctx, Map<String, Object> healthStatus,
 
-                                       boolean success, String message) {
+        boolean success, String message) {
 
         // 实际实现中应该构造并发送健康检查响应消息
 
         LOGGER.info("Sending health check response: success={}, message={}", success, message);
-
-
 
         // 示例：打印健康状态内容（实际实现中应该将状态序列化为响应消息）
 
@@ -253,8 +215,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public int getMessageId() {
@@ -263,8 +223,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public String getName() {
@@ -272,8 +230,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
         return "HealthCheckHandler";
 
     }
-
-
 
     @Override
 

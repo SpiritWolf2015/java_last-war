@@ -53,11 +53,10 @@ public class ServerManager {
      * 注意：这里的名字是 Nacos 的 serviceName（对应各模块 spring.application.name）。
      */
     private final List<String> watchServices = List.of(
-            "scene-server",
-            "gate-server",
-            "login-server",
-            "central-server"
-    );
+        "scene-server",
+        "gate-server",
+        "login-server",
+        "central-server");
 
     @PostConstruct
     public void init() {
@@ -74,7 +73,8 @@ public class ServerManager {
             }
         }
 
-        LOGGER.info("ServerManager initialized. watchedServices={}, currentServers={}", watchServices.size(), servers.size());
+        LOGGER.info("ServerManager initialized. watchedServices={}, currentServers={}", watchServices.size(),
+            servers.size());
     }
 
     @PreDestroy
@@ -110,16 +110,15 @@ public class ServerManager {
             long serverId = instanceKeyToId.computeIfAbsent(key, k -> serverIdGenerator.incrementAndGet());
 
             ServerInfo info = new ServerInfo(
-                    serverId,
-                    buildServerName(serviceName, ins),
-                    resolveServerType(serviceName, ins),
-                    ins.getHost(),
-                    ins.getPort(),
-                    0,
-                    resolveMaxLoad(ins),
-                    "running",
-                    System.currentTimeMillis()
-            );
+                serverId,
+                buildServerName(serviceName, ins),
+                resolveServerType(serviceName, ins),
+                ins.getHost(),
+                ins.getPort(),
+                0,
+                resolveMaxLoad(ins),
+                "running",
+                System.currentTimeMillis());
 
             servers.put(serverId, info);
         }
@@ -200,18 +199,27 @@ public class ServerManager {
      */
     public static class ServerInfo {
         private final long serverId;
+
         private final String serverName;
+
         private final String serverType;
+
         private final String host;
+
         private final int port;
+
         private volatile int currentLoad;
+
         private final int maxLoad;
+
         private volatile String status;
+
         private final long registerTime;
+
         private volatile long lastHeartbeatTime;
 
         public ServerInfo(long serverId, String serverName, String serverType, String host, int port,
-                          int currentLoad, int maxLoad, String status, long registerTime) {
+            int currentLoad, int maxLoad, String status, long registerTime) {
             this.serverId = serverId;
             this.serverName = serverName;
             this.serverType = serverType;
@@ -369,13 +377,12 @@ public class ServerManager {
         boolean isHealthy = "running".equals(serverInfo.getStatus()) && timeSinceLastHeartbeat < 30000;
 
         return Map.of(
-                "serverId", serverInfo.getServerId(),
-                "serverType", serverInfo.getServerType(),
-                "status", serverInfo.getStatus(),
-                "healthy", isHealthy,
-                "loadPercentage", serverInfo.getLoadPercentage(),
-                "timeSinceLastHeartbeat", timeSinceLastHeartbeat
-        );
+            "serverId", serverInfo.getServerId(),
+            "serverType", serverInfo.getServerType(),
+            "status", serverInfo.getStatus(),
+            "healthy", isHealthy,
+            "loadPercentage", serverInfo.getLoadPercentage(),
+            "timeSinceLastHeartbeat", timeSinceLastHeartbeat);
     }
 
     public List<Map<String, Object>> getAllServerStatus() {
@@ -406,8 +413,8 @@ public class ServerManager {
 
         for (ServerInfo serverInfo : servers.values()) {
             if ("running".equals(serverInfo.getStatus())
-                    && serverInfo.getCurrentLoad() < minLoad
-                    && serverInfo.getCurrentLoad() < serverInfo.getMaxLoad()) {
+                && serverInfo.getCurrentLoad() < minLoad
+                && serverInfo.getCurrentLoad() < serverInfo.getMaxLoad()) {
                 minLoad = serverInfo.getCurrentLoad();
                 leastLoadedServer = serverInfo;
             }
@@ -422,9 +429,9 @@ public class ServerManager {
 
         for (ServerInfo serverInfo : servers.values()) {
             if (serverType.equals(serverInfo.getServerType())
-                    && "running".equals(serverInfo.getStatus())
-                    && serverInfo.getCurrentLoad() < minLoad
-                    && serverInfo.getCurrentLoad() < serverInfo.getMaxLoad()) {
+                && "running".equals(serverInfo.getStatus())
+                && serverInfo.getCurrentLoad() < minLoad
+                && serverInfo.getCurrentLoad() < serverInfo.getMaxLoad()) {
                 minLoad = serverInfo.getCurrentLoad();
                 leastLoadedServer = serverInfo;
             }

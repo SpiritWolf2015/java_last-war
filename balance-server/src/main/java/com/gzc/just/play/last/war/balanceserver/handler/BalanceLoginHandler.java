@@ -27,7 +27,8 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
  * 处理客户端登录请求，并返回 Gate Server 地址
  */
 @Component
-@MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER,
+    peer = MessageHandler.MessagePeer.GC)
 public class BalanceLoginHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceLoginHandler.class);
 
@@ -35,10 +36,13 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
     // 消息号常量
     private static final int ASK_LOGIN = 32770; // eMsgToBSFromGC_OneClinetLogin
+
     private static final int LOGIN_CHECK_RET = 204; // eMsgToGCFromBS_OneClinetLoginCheckRet
+
     private static final int ASK_GATE_ADDR_RET = 203; // eMsgToGCFromBS_AskGateAddressRet
 
     private final GateTokenService gateTokenService;
+
     private final Duration tokenTtl;
 
     @Autowired
@@ -57,7 +61,7 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
     private long nacosWaitTimeoutMs;
 
     public BalanceLoginHandler(GateTokenService gateTokenService,
-                              @Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
+        @Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
         this.gateTokenService = gateTokenService;
         this.tokenTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
     }
@@ -78,9 +82,9 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
         // 1) 发送 LoginCheckRet（204）
         BSToGC.ClinetLoginCheckRet checkRet = BSToGC.ClinetLoginCheckRet.newBuilder()
-                .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_OneClinetLoginCheckRet)
-                .setLoginSuccess(1)
-                .build();
+            .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_OneClinetLoginCheckRet)
+            .setLoginSuccess(1)
+            .build();
         NetUtils.sendMsg(ctx.channel(), LOGIN_CHECK_RET, checkRet);
 
         // 2) 生成并持久化 Gate 令牌
@@ -111,29 +115,30 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
             ServiceInstance gate = awaitOneTcpReadyInstance(GATE_SERVICE_NAME, nacosWaitTimeoutMs);
 
             BSToGC.AskGateAddressRet gateRet = BSToGC.AskGateAddressRet.newBuilder()
-                    .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_AskGateAddressRet)
-                    .setGateclient(1)
-                    .setToken(generatedToken)
-                    .setUserName(loginMsg.getUin())
-                    .setIp(gate.getHost())
-                    .setPort(gate.getPort())
-                    .build();
+                .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_AskGateAddressRet)
+                .setGateclient(1)
+                .setToken(generatedToken)
+                .setUserName(loginMsg.getUin())
+                .setIp(gate.getHost())
+                .setPort(gate.getPort())
+                .build();
             NetUtils.sendMsg(ctx.channel(), ASK_GATE_ADDR_RET, gateRet);
 
-            LOGGER.info("Sent Gate Server info to user: {}, gate={}:{}", loginMsg.getUin(), gate.getHost(), gate.getPort());
+            LOGGER.info("Sent Gate Server info to user: {}, gate={}:{}", loginMsg.getUin(), gate.getHost(),
+                gate.getPort());
         } catch (Exception e) {
             LOGGER.error("Failed to resolve Gate address via Nacos", e);
 
             // 失败时也回包，避免客户端一直等待；用 gateclient=0, ip空/port=0 表示不可用
             try {
                 BSToGC.AskGateAddressRet gateRet = BSToGC.AskGateAddressRet.newBuilder()
-                        .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_AskGateAddressRet)
-                        .setGateclient(0)
-                        .setToken(generatedToken)
-                        .setUserName(loginMsg.getUin())
-                        .setIp("")
-                        .setPort(0)
-                        .build();
+                    .setMgsid(BSToGC.MsgID.eMsgToGCFromBS_AskGateAddressRet)
+                    .setGateclient(0)
+                    .setToken(generatedToken)
+                    .setUserName(loginMsg.getUin())
+                    .setIp("")
+                    .setPort(0)
+                    .build();
                 NetUtils.sendMsg(ctx.channel(), ASK_GATE_ADDR_RET, gateRet);
             } catch (Exception ignore) {
                 // ignore
@@ -168,7 +173,8 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
             Thread.sleep(200);
         }
 
-        throw new IllegalStateException("No tcpReady instances found for service=" + serviceName + " within " + timeoutMs + "ms", lastError);
+        throw new IllegalStateException(
+            "No tcpReady instances found for service=" + serviceName + " within " + timeoutMs + "ms", lastError);
     }
 
     private boolean isTcpReady(ServiceInstance instance) {

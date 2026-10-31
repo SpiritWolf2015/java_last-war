@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver;
 
-
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -12,8 +10,6 @@ import com.gzc.just.play.last.war.balanceserver.handler.HealthCheckHandler;
 import com.gzc.just.play.last.war.balanceserver.handler.LoadBalanceHandler;
 import com.gzc.just.play.last.war.balanceserver.handler.ServerListHandler;
 import com.gzc.just.play.last.war.balanceserver.handler.ServerStatusHandler;
-
-
 
 /**
 
@@ -42,8 +38,6 @@ import com.gzc.just.play.last.war.balanceserver.handler.ServerStatusHandler;
 public class BalanceServerApplication {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceServerApplication.class);
-
-
 
     public static void main(String[] args) {
 

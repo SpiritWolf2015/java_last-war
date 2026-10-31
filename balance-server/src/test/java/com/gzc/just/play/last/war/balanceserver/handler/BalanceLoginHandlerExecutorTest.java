@@ -19,7 +19,8 @@ public class BalanceLoginHandlerExecutorTest {
     public void testGateAddrExecutorThreadNameUsesBusinessPrefix() throws Exception {
         BalanceLoginHandler handler = new BalanceLoginHandler(null, 60);
         try {
-            String name = handler.gateAddrExecutor.submit(() -> Thread.currentThread().getName()).get(5, TimeUnit.SECONDS);
+            String name =
+                handler.gateAddrExecutor.submit(() -> Thread.currentThread().getName()).get(5, TimeUnit.SECONDS);
             assertTrue(name.startsWith("vt-balance-gateaddr-"), "unexpected thread name: " + name);
         } finally {
             handler.shutdownGateAddrExecutor();

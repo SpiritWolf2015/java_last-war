@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver.handler;
 
-
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -16,8 +14,6 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
-
-
 /**
 
  * 服务器列表处理器
@@ -31,17 +27,11 @@ public class ServerListHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerListHandler.class);
 
-
-
     @Autowired
 
     private ServerManager serverManager;
 
-
-
     private static final int SERVER_LIST = 2003;
-
-
 
     @Override
 
@@ -50,8 +40,6 @@ public class ServerListHandler implements SimpleMessageHandler {
         // 从消息中解析服务器类型（可选）
 
         String serverType = extractServerType(message);
-
-
 
         // 获取服务器列表
 
@@ -109,19 +97,13 @@ public class ServerListHandler implements SimpleMessageHandler {
 
         }
 
-
-
         // 发送服务器列表响应
 
         sendServerListResponse(ctx, serverList, true, "Server list retrieved successfully");
 
-
-
         LOGGER.info("Returning {} servers in the list", serverList.size());
 
     }
-
-
 
     private String extractServerType(Object message) {
 
@@ -133,19 +115,15 @@ public class ServerListHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendServerListResponse(ChannelHandlerContext ctx, List<Map<String, Object>> serverList,
 
-                                      boolean success, String message) {
+        boolean success, String message) {
 
         // 实际实现中应该构造并发送服务器列表响应消息
 
         LOGGER.info("Sending server list response: success={}, message={}, serverCount={}",
 
-                   success, message, serverList.size());
-
-
+            success, message, serverList.size());
 
         // 示例：打印服务器列表内容（实际实现中应该将列表序列化为响应消息）
 
@@ -157,25 +135,23 @@ public class ServerListHandler implements SimpleMessageHandler {
 
                 LOGGER.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}/{}",
 
-                           server.get("serverId"),
+                    server.get("serverId"),
 
-                           server.get("serverName"),
+                    server.get("serverName"),
 
-                           server.get("serverType"),
+                    server.get("serverType"),
 
-                           server.get("status"),
+                    server.get("status"),
 
-                           server.get("load"),
+                    server.get("load"),
 
-                           server.get("maxLoad"));
+                    server.get("maxLoad"));
 
             }
 
         }
 
     }
-
-
 
     @Override
 
@@ -185,8 +161,6 @@ public class ServerListHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public String getName() {
@@ -194,8 +168,6 @@ public class ServerListHandler implements SimpleMessageHandler {
         return "ServerListHandler";
 
     }
-
-
 
     @Override
 

@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver.handler;
 
-
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,8 +12,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-
-
 
 /**
 
@@ -30,17 +26,11 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 
-
-
     @Autowired
 
     private ServerManager serverManager;
 
-
-
     private static final int SERVER_STATUS = 2001;
-
-
 
     @Override
 
@@ -49,8 +39,6 @@ public class ServerStatusHandler implements SimpleMessageHandler {
         // 从消息中解析服务器ID（如果有）
 
         Long serverId = extractServerId(message);
-
-
 
         // 获取服务器状态
 
@@ -68,13 +56,9 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
             List<Map<String, Object>> allServerStatus = serverManager.getAllServerStatus();
 
-
-
             // 发送服务器状态响应
 
             sendServerStatusResponse(ctx, allServerStatus, true, "Server status retrieved successfully");
-
-
 
             LOGGER.info("Client requested all server status, returning {} servers", allServerStatus.size());
 
@@ -82,31 +66,27 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         }
 
+        // 发送服务器状态响应
 
+        if (serverStatus != null) {
 
-            // 发送服务器状态响应
+            List<Map<String, Object>> statusList = new ArrayList<>();
 
-            if (serverStatus != null) {
+            statusList.add(serverStatus);
 
-                List<Map<String, Object>> statusList = new ArrayList<>();
+            sendServerStatusResponse(ctx, statusList, true, "Server status retrieved successfully");
 
-                statusList.add(serverStatus);
+            LOGGER.info("Client requested status for server: {}", serverId);
 
-                sendServerStatusResponse(ctx, statusList, true, "Server status retrieved successfully");
+        } else {
 
-                LOGGER.info("Client requested status for server: {}", serverId);
+            sendServerStatusResponse(ctx, new ArrayList<>(), false, "Server not found: " + serverId);
 
-            } else {
+            LOGGER.warn("Client requested status for non-existent server: {}", serverId);
 
-                sendServerStatusResponse(ctx, new ArrayList<>(), false, "Server not found: " + serverId);
-
-                LOGGER.warn("Client requested status for non-existent server: {}", serverId);
-
-            }
+        }
 
     }
-
-
 
     private Long extractServerId(Object message) {
 
@@ -118,19 +98,15 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendServerStatusResponse(ChannelHandlerContext ctx, List<Map<String, Object>> serverStatusList,
 
-                                        boolean success, String message) {
+        boolean success, String message) {
 
         // 实际实现中应该构造并发送服务器状态响应消息
 
         LOGGER.info("Sending server status response: success={}, message={}, serverCount={}",
 
-                   success, message, serverStatusList.size());
-
-
+            success, message, serverStatusList.size());
 
         // 示例：打印服务器状态内容（实际实现中应该将状态序列化为响应消息）
 
@@ -142,23 +118,21 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
                 LOGGER.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}",
 
-                           serverStatus.get("serverId"),
+                    serverStatus.get("serverId"),
 
-                           serverStatus.get("serverName"),
+                    serverStatus.get("serverName"),
 
-                           serverStatus.get("serverType"),
+                    serverStatus.get("serverType"),
 
-                           serverStatus.get("status"),
+                    serverStatus.get("status"),
 
-                           serverStatus.get("load"));
+                    serverStatus.get("load"));
 
             }
 
         }
 
     }
-
-
 
     @Override
 
@@ -168,8 +142,6 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public String getName() {
@@ -177,8 +149,6 @@ public class ServerStatusHandler implements SimpleMessageHandler {
         return "ServerStatusHandler";
 
     }
-
-
 
     @Override
 

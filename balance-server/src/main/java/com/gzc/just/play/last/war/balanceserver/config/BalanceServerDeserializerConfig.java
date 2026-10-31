@@ -13,8 +13,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
     messageId = 32770, // eMsgToBSFromGC_OneClinetLogin
     messageType = GCToBS.OneClinetLogin.class,
     module = "balance-server",
-    name = "OneClinetLoginDeserializer"
-)
+    name = "OneClinetLoginDeserializer")
 public class BalanceServerDeserializerConfig {
     // 仅声明式配置，不含业务逻辑
 }
