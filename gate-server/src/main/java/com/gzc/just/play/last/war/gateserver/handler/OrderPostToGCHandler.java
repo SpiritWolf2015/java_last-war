@@ -1,21 +1,18 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.gateserver.GateNettyServer;
-import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
-
-
-
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+
 
 
 
@@ -57,7 +54,7 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
             ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
             if (clientCtx != null && clientCtx.channel().isActive()) {
                 NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
-                logger.info("Forwarded message {} to client {} (channel: {})", 
+                logger.info("Forwarded message {} to client {} (channel: {})",
                           otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
             } else {
                 // 记录所有可用的连接以便调试
@@ -66,7 +63,7 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
                 if (gateNettyServer.getActiveConnections().size() > 0) {
                     logger.info("Active connections:");
                     gateNettyServer.getActiveConnections().forEach((id, connection) -> {
-                        logger.info("  Session ID: {}, Channel: {}, Remote: {}", 
+                        logger.info("  Session ID: {}, Channel: {}, Remote: {}",
                                      id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
                     });
 

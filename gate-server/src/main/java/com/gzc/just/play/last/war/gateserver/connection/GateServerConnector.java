@@ -1,20 +1,21 @@
 package com.gzc.just.play.last.war.gateserver.connection;
 
 
-import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
-import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
+import java.util.HashMap;
+import java.util.Map;
+
 import io.netty.channel.Channel;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-import java.util.HashMap;
-import java.util.Map;
+import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
 /**
  * GateServer 连接器

@@ -2,6 +2,12 @@ package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.MessageLite;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.util.AttributeKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -9,11 +15,6 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.util.AttributeKey;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 
 /**
@@ -94,7 +95,7 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
 
         try {
             // 使用 ReportGCMsg 包装原始消息，以便 SceneServer 能获取 session ID (nsid)
-            com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg reportMsg = 
+            com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg reportMsg =
                 com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.ReportGCMsg.newBuilder()
                     .setMgsid(com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg)
                     .setNsid(sessionId.intValue())

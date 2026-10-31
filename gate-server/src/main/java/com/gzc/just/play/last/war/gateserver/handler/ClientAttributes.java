@@ -11,17 +11,17 @@ public class ClientAttributes {
      * 会话ID属性键
      */
     public static final AttributeKey<Long> SESSION_ID = AttributeKey.valueOf("sessionId");
-    
+
     /**
      * 用户ID属性键
      */
     public static final AttributeKey<Long> USER_ID = AttributeKey.valueOf("userId");
-    
+
     /**
      * 用户名属性键
      */
     public static final AttributeKey<String> USERNAME = AttributeKey.valueOf("username");
-    
+
     /**
      * 设备ID属性键
      */

@@ -1,28 +1,24 @@
 package com.gzc.just.play.last.war.gateserver;
 
-import com.gzc.just.play.last.war.common.auth.GateTokenService;
-import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
-import com.gzc.just.play.last.war.gateserver.handler.*;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
-import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import io.netty.channel.ChannelHandlerContext;
-
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.auth.GateTokenService;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
+import com.gzc.just.play.last.war.gateserver.handler.*;
 
 
 /**
@@ -35,37 +31,37 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
     @Value("${gate.server.port:40001}")
     private int gateServerPort;
-    
+
     @Value("${gate.server.host:127.0.0.1}")
     private String gateServerHost;
-    
+
     @Autowired
     private ApplicationContext applicationContext;
 
     @Autowired(required = false)
     private GateTokenService gateTokenService;
-    
+
     @Autowired
     @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
-    
+
     public GateNettyServer() {
         logger.info("GateNettyServer bean is being constructed");
     }
-    
+
     @PostConstruct
     public void init() {
         logger.info("GateNettyServer post-construct initialization");
-        
+
         // 设置服务器间消息处理
         setupServerMessageHandling();
     }
-    
+
     @Override
     protected int getNettyPort() {
         return gateServerPort;
     }
-    
+
     @Override
     protected String getNettyHost() {
         return gateServerHost;
@@ -75,7 +71,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     protected VirtualThreadServerFramework.ServerType getServerType() {
         return VirtualThreadServerFramework.ServerType.GATE_SERVER;
     }
-    
+
     @Override
     protected void initializeHandlers() {
         try {
@@ -108,11 +104,11 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             logger.error("Error initializing Gate Server handlers", e);
             throw new RuntimeException("Failed to initialize Gate Server handlers", e);
         }
-        
+
         // 设置服务器间消息处理
         setupServerMessageHandling();
     }
-    
+
     /**
      * 服务器间连接的消息来源 -> 发送方枚举。
      * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 回调到这里，
@@ -143,7 +139,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     private void setupServerMessageHandling() {
         if (serverConnectionManager != null) {
             logger.info("Setting up server message handling for Gate Server");
-            
+
             // 以本地身份 GATE_SERVER 注册：归属由 GateServer 自己的 (发送方 namespace, msgId)
             // 注册表判定，不依赖注册顺序，也不写死 msgId 白名单。
             ServerConnectionManager.ServerMessageHandler gateHandler =
@@ -197,7 +193,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             }
         });
     }
-    
+
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
 
@@ -206,12 +202,12 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         if (sessionId != null) {
             ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
             logger.info("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
-            
+
             // 记录所有活动连接以便调试
             logger.info("Total active connections: {}", activeConnections.size());
         }
     }
-    
+
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
@@ -228,14 +224,14 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     public ChannelHandlerContext getClientConnection(long sessionId) {
         return activeConnections.get(sessionId);
     }
-    
+
     /**
      * 获取所有活动连接（用于调试）
      */
     public ConcurrentHashMap<Long, ChannelHandlerContext> getActiveConnections() {
         return activeConnections;
     }
-    
+
     /**
      * 记录连接活动（用于调试）
      */
@@ -244,7 +240,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         logger.info("Total active connections: {}", activeConnections.size());
         activeConnections.forEach((id, ctx) -> {
             String username = ctx.channel().attr(ClientAttributes.USERNAME).get();
-            logger.info("Session {}: User: {}, Channel: {}, Active: {}", 
+            logger.info("Session {}: User: {}, Channel: {}, Active: {}",
                        id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
         });
 

@@ -1,5 +1,13 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
+
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -9,12 +17,6 @@ import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import io.netty.channel.ChannelHandlerContext;
-import java.net.InetSocketAddress;
-import java.net.SocketAddress;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 /**
  * 简化的登录消息处理器
@@ -24,10 +26,10 @@ import org.springframework.stereotype.Component;
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 public class SimpleLoginHandler implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(SimpleLoginHandler.class);
-    
+
     // 登录请求的消息ID
     private static final int LOGIN_MESSAGE_ID = 8193; // eMsgToGSToCSFromGC_AskLogin
-    
+
     // 登录响应的消息ID
     private static final int LOGIN_RESPONSE_ID = 5; // eMsgToGCFromGS_GCAskRet
 
@@ -39,12 +41,12 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
         this.gateServerConnector = gateServerConnector;
         this.gateTokenService = gateTokenService;
     }
-    
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         handleMessage(message, ctx);
     }
-    
+
     public void handleMessage(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToCS.Login loginRequest)) {
             logger.error("Expected Login message but got: {}",
@@ -93,7 +95,7 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
             sendLoginError(ctx, 500);
         }
     }
-    
+
     /**
      * 创建登录响应消息
      * @param askId 请求的消息ID
@@ -121,17 +123,17 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
         }
         return builder.build();
     }
-    
+
     @Override
     public int getMessageId() {
         return LOGIN_MESSAGE_ID;
     }
-    
+
     @Override
     public String getName() {
         return "SimpleLoginHandler";
     }
-    
+
     @Override
     public Logger getLogger() {
         return logger;

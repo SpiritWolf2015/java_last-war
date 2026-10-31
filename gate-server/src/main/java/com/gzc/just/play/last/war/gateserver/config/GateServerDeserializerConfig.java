@@ -1,10 +1,11 @@
 package com.gzc.just.play.last.war.gateserver.config;
 
 import com.google.protobuf.Empty;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
-import org.springframework.stereotype.Component;
 
 /**
  * Gate Server 消息反序列化器配置

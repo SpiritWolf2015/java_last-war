@@ -2,6 +2,12 @@ package com.gzc.just.play.last.war.gateserver.handler;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.MessageLite;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.util.AttributeKey;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -9,11 +15,6 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.util.AttributeKey;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 /**
  * 匹配相关消息转发器
@@ -36,16 +37,16 @@ import org.springframework.stereotype.Component;
 })
 public class CentralMessageForwarder implements SimpleMessageHandler {
     private static final Logger logger = LoggerFactory.getLogger(CentralMessageForwarder.class);
-    
+
     // 用于存储当前处理的消息 ID
     public static final AttributeKey<Integer> CURRENT_MSG_ID = AttributeKey.valueOf("currentMsgId");
-    
+
     private final GateServerConnector gateServerConnector;
 
     public CentralMessageForwarder(GateServerConnector gateServerConnector) {
         this.gateServerConnector = gateServerConnector;
     }
-    
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         Long sessionId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
@@ -53,13 +54,13 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
             logger.warn("Cannot forward message: session ID not found");
             return;
         }
-        
+
         // 获取当前消息 ID
         Integer messageId = ctx.channel().attr(CURRENT_MSG_ID).get();
         if (messageId == null) {
             messageId = getMessageId(); // 默认消息 ID
         }
-        
+
         byte[] messageBody;
         if (message instanceof MessageLite) {
             messageBody = ((MessageLite) message).toByteArray();
@@ -67,7 +68,7 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
             logger.error("Unsupported message type for Central Server forward: {}", message != null ? message.getClass() : "null");
             return;
         }
-        
+
         try {
             GSToCS.ReportGCMsg reportMsg = GSToCS.ReportGCMsg.newBuilder()
                 .setMsgid(GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg)
@@ -75,30 +76,30 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
                 .setOthermsgid(messageId)
                 .setOthermsg(ByteString.copyFrom(messageBody))
                 .build();
-            
+
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.CENTRAL_SERVER,
                 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE,
                 reportMsg
             );
-            
+
             logger.debug("Forwarded message {} to Central Server for NSID: {}", messageId, sessionId);
         } catch (Exception e) {
             logger.error("Failed to forward message {} to Central Server", messageId, e);
         }
     }
-    
+
     @Override
     public int getMessageId() {
         // 返回第一个消息 ID，实际上这个 handler 处理多个消息
         return 8280;
     }
-    
+
     @Override
     public String getName() {
         return "MatchMessageForwarder";
     }
-    
+
     @Override
     public Logger getLogger() {
         return logger;
