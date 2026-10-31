@@ -208,14 +208,16 @@ mvn checkstyle:check 2>&1 | grep -aF -f /tmp/changed.txt
 | `scene-server` | 已清理（2026-10-30） | 0 |
 | `common` | 已清理（2026-10-31） | 0 |
 | `gate-server` | 已清理（2026-10-31） | 0 |
-| `login-server` / `central-server` / `balance-server` / `robot-client` / `all-in-one` | 待清理 | 待统计 |
+| `login-server` | 已清理（2026-10-31） | 0 |
+| `central-server` / `balance-server` / `robot-client` / `all-in-one` | 待清理 | 待统计 |
 
 `scene-server` 批次实测：起点约 6900 条 → 0 条，分 4 个 `format-only` commit 提交，
 全量测试 1012 个通过。
 `common` 批次实测：起点 2387 条 → 0 条，分 4 个 `format-only` commit 提交（另加 1 个泛型参数收敛 commit），
 全模块测试通过（scene-server 1012 + common 67 + 其余模块）。
 `gate-server` 批次实测：起点 168 条 → 0 条，分 4 个 `format-only` commit 提交，全模块测试通过。
-三批累计：Checkstyle warning 约 9500 条 → 0 条（已清理模块）。
+`login-server` 批次实测：起点 536 条 → 0 条，分 4 个 `format-only` commit 提交，全模块测试通过。
+四批累计：Checkstyle warning 约 10000 条 → 0 条（已清理模块）。
 其余模块按同一模板推进，每批单独 commit。
 
 可复用脚本（`scripts/`，接受模块 src 路径作为参数）：
