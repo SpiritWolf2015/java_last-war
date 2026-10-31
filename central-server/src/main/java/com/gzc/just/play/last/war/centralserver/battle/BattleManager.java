@@ -125,13 +125,15 @@ public class BattleManager {
         String battleName,
         int mapId,
         int maxPlayers,
-        Map<Long, Integer> playerGroupIds) {
+        Map<Long, Integer> playerGroupIds,
+        Integer ssId) {
         Battle battle = new Battle();
         battle.setBattleId(battleId);
         battle.setBattleName(battleName);
         battle.setMapId(mapId);
         battle.setMaxPlayers(Math.max(1, maxPlayers));
         battle.setStatus(BattleStatus.STARTED);
+        battle.setSsId(ssId);
         long now = System.currentTimeMillis();
         battle.setCreateTime(now);
         battle.setStartTime(now);
@@ -148,10 +150,11 @@ public class BattleManager {
         }
 
         battleMap.put(battleId, battle);
-        LOGGER.info("Registered scene battle snapshot: battleId={}, players={}, mapId={}",
+        LOGGER.info("Registered scene battle snapshot: battleId={}, players={}, mapId={}, ssId={}",
             battleId,
             battle.getPlayerCount(),
-            mapId);
+            mapId,
+            ssId);
         return battle;
     }
 

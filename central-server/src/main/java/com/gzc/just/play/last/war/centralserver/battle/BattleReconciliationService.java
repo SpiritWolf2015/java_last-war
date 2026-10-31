@@ -38,24 +38,61 @@ public class BattleReconciliationService {
     /**
      * 处理一次 SS 对账上报。
      *
-     * @param playBattle SS 上仍在进行中的 battleId（对齐 {@code playbattle} 字段）
+     * <p>孤儿清理 SHALL 只处理上报方 SS 名下的战斗（对齐 C++ {@code CSBattleMgr_SSMsg.cpp:19-26} 的
+     * {@code GetSSID() == piSSInfo->GetSSID()} 过滤）；上报方身份未知或战斗归属未登记时 SHALL 跳过，
+     * 漏删优于误删。续号是无条件的，不受归属过滤影响。</p>
+     *
+     * @param playBattle  SS 上仍在进行中的 battleId（对齐 {@code playbattle} 字段）
      * @param maxBattleId SS 上见过的最大 battleId（对齐 {@code maxbattleid} 字段）
+     * @param reporterSsid 上报方 SceneServer 的 ssid；null 表示身份未知
      */
-    public void reconcile(List<Long> playBattle, long maxBattleId) {
+    public void reconcile(List<Long> playBattle, long maxBattleId, Integer reporterSsid) {
         battleIdGenerator.raiseTo(maxBattleId);
 
         Set<Long> alive = playBattle == null || playBattle.isEmpty()
             ? Collections.emptySet()
             : new HashSet<>(playBattle);
 
+        if (reporterSsid == null) {
+            LOGGER.warn("Battle reconciliation skipped orphan cleanup: reporter ssid unknown, maxBattleId={}",
+                maxBattleId);
+            return;
+        }
+
         int removed = 0;
+        int skipped = 0;
         for (Long battleId : battleManager.getBattleIds()) {
-            if (!alive.contains(battleId) && battleManager.removeOrphanBattle(battleId)) {
+            if (alive.contains(battleId)) {
+                continue;
+            }
+            Integer ownerSsid = resolveOwnerSsid(battleId);
+            if (ownerSsid == null) {
+                skipped++;
+                continue;
+            }
+            if (!reporterSsid.equals(ownerSsid)) {
+                continue;
+            }
+            if (battleManager.removeOrphanBattle(battleId)) {
                 removed++;
             }
         }
 
-        LOGGER.info("Battle reconciliation done: maxBattleId={}, playing={}, orphanRemoved={}",
-            maxBattleId, alive.size(), removed);
+        LOGGER.info("Battle reconciliation done: ssId={}, maxBattleId={}, playing={}, orphanRemoved={}, skippedUnknownOwner={}",
+            reporterSsid, maxBattleId, alive.size(), removed, skipped);
+    }
+
+    /**
+     * 取战斗登记的 SS 归属。
+     *
+     * @param battleId 战斗 ID
+     * @return 归属 ssid；战斗不存在或未登记时返回 null
+     */
+    private Integer resolveOwnerSsid(long battleId) {
+        if (battleManager == null) {
+            return null;
+        }
+        com.gzc.just.play.last.war.centralserver.battle.model.Battle battle = battleManager.getBattle(battleId);
+        return battle == null ? null : battle.getSsId();
     }
 }

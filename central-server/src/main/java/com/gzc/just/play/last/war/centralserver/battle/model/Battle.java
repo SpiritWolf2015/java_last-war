@@ -30,6 +30,13 @@ public class Battle {
 
     private BattleResult result;
 
+    /**
+     * 承接本场战斗的 SceneServer ID（对齐 C++ CCSBattle::GetSSID()）。
+     *
+     * null 表示尚未登记：对账清理时 SHALL 跳过该战斗。
+     */
+    private Integer ssId;
+
     public Battle() {
         this.players = new HashSet<>();
         this.playerGroupIds = new HashMap<>();
@@ -37,6 +44,24 @@ public class Battle {
     }
 
     // Getter 与 Setter
+    /**
+     * 承接本场战斗的 SceneServer ID。
+     *
+     * @return 已登记的 ssid；未登记返回 null
+     */
+    public Integer getSsId() {
+        return ssId;
+    }
+
+    /**
+     * 设置承接本场战斗的 SceneServer ID。
+     *
+     * @param ssId 目标 SceneServer 的 ssid，可为 null 表示未登记
+     */
+    public void setSsId(Integer ssId) {
+        this.ssId = ssId;
+    }
+
     public long getBattleId() {
         return battleId;
     }

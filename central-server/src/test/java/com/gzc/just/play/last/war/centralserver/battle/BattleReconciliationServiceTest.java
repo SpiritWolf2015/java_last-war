@@ -46,9 +46,10 @@ class BattleReconciliationServiceTest {
     @DisplayName("差集战斗被清除，playbattle 中的战斗保留")
     void orphanBattlesRemovedAliveBattlesKept() {
         when(battleManager.getBattleIds()).thenReturn(Set.of(7L, 8L));
+        when(battleManager.getBattle(7L)).thenReturn(battleOwnedBy(7L, 3));
         when(battleManager.removeOrphanBattle(7L)).thenReturn(true);
 
-        service.reconcile(List.of(8L), 500L);
+        service.reconcile(List.of(8L), 500L, 3);
 
         verify(battleManager).removeOrphanBattle(7L);
         verify(battleManager, never()).removeOrphanBattle(8L);
@@ -59,7 +60,7 @@ class BattleReconciliationServiceTest {
     void maxBattleIdRaisesGenerator() {
         when(battleManager.getBattleIds()).thenReturn(Set.of());
 
-        service.reconcile(List.of(), 500L);
+        service.reconcile(List.of(), 500L, 3);
 
         assertEquals(500L, generator.current());
         assertEquals(501L, generator.next(), "续号后发出的新号大于上报值");
@@ -73,7 +74,7 @@ class BattleReconciliationServiceTest {
         generator.next();
         generator.next();
 
-        service.reconcile(List.of(), 1L);
+        service.reconcile(List.of(), 1L, 3);
 
         assertEquals(3L, generator.current(), "更小的上报值不回退计数");
     }
@@ -99,6 +100,48 @@ class BattleReconciliationServiceTest {
         assertFalse(userToBattleId.containsKey(101L), "玩家归属解除");
         assertFalse(userToBattleId.containsKey(202L), "玩家归属解除");
         assertFalse(manager.removeOrphanBattle(9001L), "重复清除返回 false");
+    }
+
+    @Test
+    @DisplayName("只清上报方 SS 名下的孤儿，其它 SS 的战斗保留")
+    void onlyReportersOwnBattlesAreCleaned() {
+        when(battleManager.getBattleIds()).thenReturn(Set.of(7L, 9L));
+        when(battleManager.getBattle(7L)).thenReturn(battleOwnedBy(7L, 3));
+        when(battleManager.getBattle(9L)).thenReturn(battleOwnedBy(9L, 4));
+        when(battleManager.removeOrphanBattle(7L)).thenReturn(true);
+
+        service.reconcile(List.of(), 500L, 3);
+
+        verify(battleManager).removeOrphanBattle(7L);
+        verify(battleManager, never()).removeOrphanBattle(9L);
+    }
+
+    @Test
+    @DisplayName("上报方身份未知时不清理任何战斗（漏删优于误删），但仍续号")
+    void unknownReporterSkipsOrphanCleanup() {
+        service.reconcile(List.of(), 500L, null);
+
+        verify(battleManager, never()).removeOrphanBattle(7L);
+        assertEquals(500L, generator.current(), "续号仍生效");
+    }
+
+    @Test
+    @DisplayName("战斗归属未登记时该战斗被跳过")
+    void battleWithoutOwnerIsSkipped() {
+        when(battleManager.getBattleIds()).thenReturn(Set.of(7L));
+        when(battleManager.getBattle(7L)).thenReturn(battleOwnedBy(7L, null));
+
+        service.reconcile(List.of(), 500L, 3);
+
+        verify(battleManager, never()).removeOrphanBattle(7L);
+    }
+
+    private static Battle battleOwnedBy(long battleId, Integer ssId) {
+        Battle battle = new Battle();
+        battle.setBattleId(battleId);
+        battle.setStatus(BattleStatus.STARTED);
+        battle.setSsId(ssId);
+        return battle;
     }
 
     @SuppressWarnings("unchecked")

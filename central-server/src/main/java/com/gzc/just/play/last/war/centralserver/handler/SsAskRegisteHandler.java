@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -50,6 +51,9 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
         int ssid = request.getSsid();
         LOGGER.info("[SsAskRegiste] scene server registered: ssid={}, ip={}, port={}",
             ssid, request.getIp(), request.getPort());
+
+        // 对齐 C++ ICSSSInfo::GetSSID()：把 SS 身份记到连接上，供对账做归属过滤
+        SceneServerIdentity.writeSsid(ctx != null ? ctx.channel() : null, ssid);
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet)

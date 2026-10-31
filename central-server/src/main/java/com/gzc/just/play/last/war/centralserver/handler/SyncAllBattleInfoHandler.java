@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -40,12 +41,15 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
         }
 
         long maxBattleId = msg.hasMaxbattleid() ? msg.getMaxbattleid() : 0L;
-        LOGGER.info("Received SyncAllBattleInfo from Scene: playing={}, maxBattleId={}, remote={}",
+        // 对齐 C++ piSSInfo->GetSSID()：上报方身份决定孤儿清理的归属范围
+        Integer reporterSsid = SceneServerIdentity.readSsid(ctx != null ? ctx.channel() : null);
+        LOGGER.info("Received SyncAllBattleInfo from Scene: playing={}, maxBattleId={}, ssId={}, remote={}",
             msg.getPlaybattleCount(),
             maxBattleId,
+            reporterSsid,
             ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
-        battleReconciliationService.reconcile(msg.getPlaybattleList(), maxBattleId);
+        battleReconciliationService.reconcile(msg.getPlaybattleList(), maxBattleId, reporterSsid);
     }
 
     @Override

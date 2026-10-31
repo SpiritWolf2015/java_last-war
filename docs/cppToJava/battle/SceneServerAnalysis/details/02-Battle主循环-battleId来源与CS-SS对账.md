@@ -529,7 +529,7 @@ CS 侧处理器**是活的**：`CentralServer/CSBattleMgr/CSBattleMgr.cpp:355`
 ⇒ 两侧都保证「**已结束且已清理的战斗不会出现在下一次对账的 `playbattle` 里**」，
 `maxbattleid`「取全部战斗最大值、不判状态」在两侧也是对等的（C++ 遍历 `m_cAllBattleMap`、Java 遍历 `battleInfos.values()`）。
 
-### 13.3 新发现的对齐缺口：孤儿对账**未按 SS 归属过滤**（⚠️ 未对齐 · 越界发现 · 本轮只登记，未动手改）
+### 13.3 新发现的对齐缺口：孤儿对账**未按 SS 归属过滤**（⚠️ 未对齐 · 越界发现 · 本轮只登记，未动手改 —— **（2026-10-31 已修复：change `align-cpp-reconcile-ss-ownership`）**）
 
 C++ `OnMsgFromSS_AllBattleInfo` 的**第 1 步只收集属于上报方 SS 的战斗**：
 
@@ -553,6 +553,11 @@ Java 侧没有这一步：
 **若后续要对齐**（此处只给方向，不实施）：需要在 `Battle` / `BattleManager` 上补 SS 归属信息
 （C++ 是 `CCSBattle::m_n32SSID`，见 `CSBattle.cpp:240` 的 `GetSSInfoBySSID(m_n32SSID)`），
 并在 `reconcile(...)` 入口按「上报连接对应的 SS」过滤；`SyncAllBattleInfoHandler` 需把上报方身份传下来。
+
+> **2026-10-31 就地追加**：上述方向已由 change `align-cpp-reconcile-ss-ownership` **实施完成**（`Battle.ssId` 归属字段 +
+> `SceneServerIdentity` 连接级身份 + `reconcile(...)` 新增 `reporterSsid` 入参并按下报方过滤，身份未知/归属未登记时跳过并 warn，
+> `maxbattleid` 续号保持无条件）。本小节原文（缺口描述、影响判定、方向建议）**一律保留未删**，
+> 实施落点、C++ 口径核对与残余前置依赖见本节新增的 §13.7；同步登记于 `08-Java迁移代码对照表.md` §17（该行状态已改为 ✅ 已对齐）。
 
 ### 13.4 另外两处 Java 未对齐的 C++ `OnFinish(NULL)` 副作用（一并登记，均为 ⚠️ 未对齐）
 
@@ -584,5 +589,59 @@ Java 侧没有这一步：
 | 13.3 C++ SS 归属过滤 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:19-26`（条件 `:22`、insert `:24`） |
 | 13.3 Java 不过滤 | `central-server/.../battle/BattleReconciliationService.java:44-60`（遍历 `:52`）；`central-server/.../battle/BattleManager.java:287` `getBattleIds()` |
 | 13.4 Java 孤儿清除体 | `central-server/.../battle/BattleManager.java:302-312`（`remove` `:303`、解绑 `:307-309`）；对照 `destroyBattle:314-323`（`:321` 才 `notifySceneServerDestroyBattle`） |
+
+---
+
+### 13.7 修复记录与残余前置依赖（2026-10-31，change `align-cpp-reconcile-ss-ownership`）
+
+> 本节为**文档回写**：change 已由主 agent 实施并通过单测，本节只登记结论，**不改 Java 代码、不 commit、不动 openspec**。
+> C++ 行号 `grep -n` 实测（目录真名 `cpp_lastwar`，检索排除 `CommonCPlus/` 与 `ThirdFunc/`）；
+> Java 行号同样 `grep -n` 实测，与 §13.3 / §13.6 的历史行号不一致时**以本节实测值为准**（原文按只增不改保留）。
+
+### 13.7.1 已实施内容（对应 §13.3 的缺口）
+
+| 环节 | 落点（实测行号） | 语义 |
+|---|---|---|
+| 连接级 SS 身份 | `central-server/.../connection/SceneServerIdentity.java:19`（`AttributeKey<Integer> SS_ID`）、`readSsid` `:30`、`writeSsid` `:43` | 只做 channel 属性读写，对齐 C++ `ICSSSInfo::GetSSID()` 的身份来源；**不持有进程级状态** |
+| 注册时绑定 | `central-server/.../handler/SsAskRegisteHandler.java:51`（`request.getSsid()`）→ `:56` `writeSsid` | 8194 注册成功后把 ssid 记到该 SS 的连接上 |
+| 归属字段 | `central-server/.../battle/model/Battle.java:38`（`private Integer ssId`）、getter `:53`、setter `:61` | `null` = 未登记 |
+| 归属写入 | `central-server/.../battle/BattleManager.java:124-129`（`registerSceneBattle(...)` 新增 `Integer ssId` 入参）、`setSsId` `:136`、日志 `:153` | 建战快照登记时带上目标 SS |
+| 归属来源 | `central-server/.../service/MatchmakingService.java:739-745`（`currentSceneSsId()`）→ `:747` `registerBattleSnapshot(..., ssId)` → `:760` `registerSceneBattle`；调用点 `:556` | 读 `ServerConnectionManager.getConnection(SCENE_SERVER)` 所返回 channel 上的 ssid |
+| 过滤逻辑 | `central-server/.../battle/BattleReconciliationService.java:49`（新签名）、`raiseTo` `:50`（**无条件**续号）、`reporterSsid == null` → warn 并 return `:56-58`、归属解析 `resolveOwnerSsid` `:96`、归属不等则跳过 `:73`、统计日志 `:81` | 只清上报方名下孤儿；身份未知或归属未登记 → **漏删**（漏删优于误删）。等价于 C++ `if (pBattle->GetSSID() == piSSInfo->GetSSID())` |
+| 上报方身份传入 | `central-server/.../handler/SyncAllBattleInfoHandler.java:45`（`readSsid`）→ `:52` 传入 | 对应 C++ 的 `ICSSSInfo *piSSInfo` 入参 |
+| 回归 | `central-server/src/test/.../battle/BattleReconciliationServiceTest.java`：原对账用例 `:47`/`:60`/`:71`/`:84` 适配新签名；新增 `:107`（只清上报方名下孤儿）、`:121`（上报方身份未知时不清理但仍续号）、`:130`（归属未登记的战斗被跳过） | `mvn test` 通过（scene-server 1014、central-server 109） |
+
+### 13.7.2 与 C++ 的口径核对（行号实测）
+
+| 语义 | C++（实测） | Java（实测） | 判定 |
+|---|---|---|---|
+| 只收集上报方名下战斗 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:14-50`：第 1 步 `:19-26`（条件 `:22`、insert `:24`） | `BattleReconciliationService.java:73` `!reporterSsid.equals(ownerSsid)` → 跳过 | ✅ 已对齐 |
+| 差集 → 清孤儿 | 差集 `:28-33`；`OnFinish(NULL)` `:37`、erase `:38`、delete `:39`（`CSBattleMgr_SSMsg.cpp:35-40`） | 差集 `alive` 判定 `:66-68`；`removeOrphanBattle` `:75`（`BattleManager.java:305`） | ✅ 已对齐（清理体本身未变，只是多了前置过滤） |
+| `maxbattleid` 续号 | `:42-45`（`if (pRecvMsg->maxbattleid()>m_un64MaxBattleID)` `:42`），**无归属条件** | `raiseTo` `:50`，位于 `reporterSsid == null` 判断**之前** | ✅ 已对齐（无条件） |
+| `OnFinish(NULL)` 不结算 | `CSBattle.cpp:261` `CaculateResult`，首行 `:263` `if (pFinishMsg==NULL) return;` | Java「孤儿清除 SHALL NOT 触发结算」注释 | ✅ 与 §13.1-④ 一致 |
+
+### 13.7.3 残余前置依赖：多 SS 建连与按实例下发建战仍未实现（⚠️ 未对齐 · 登记不改码）
+
+- `MatchmakingService.currentSceneSsId()`（`MatchmakingService.java:739-745`）取的是
+  `ServerConnectionManager.getConnection(ServerType.SCENE_SERVER)` 返回的**那一个** channel：
+  `common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java:570-582`
+  → 内部 `ConnectionPool.getConnection()` `:306-318`，实现是 `ConcurrentLinkedQueue` 的 `peek()`（`connections` `:296`、`peek()` `:308`），
+  即**恒取队首**；连接池结构上允许多 channel（`addConnection` `:320`、上限 `maxConnections` `:300`/`:321`），
+  但**没有按 ssid 选路的 API**，也没有「按 SS 实例下发建战」的选路逻辑。
+- ⇒ 真实运行时 `Battle.ssId` 只有**一个**取值来源（当前唯一 SS 连接的 ssid），
+  本轮新增的归属过滤**没有真实多 SS 场景可验证，仅由单测覆盖**。
+- §13.5 第 2 条【待确认】（多 SS 部署是否已上线 / 是否有计划）**仍未解除**。在该前置依赖落地前，
+  该过滤属于「正确但不可观测」的防御性实现；**多 SS 真正上线时**还需同时解决两处：
+  ① 建战按 SS 实例选路（否则所有战斗都被登记到同一个 ssid 下）；
+  ② 对账时按上报连接取 ssid（② 本轮已解决，① 未解决）。
+  若只有 ② 没有 ①，归属字段会全部相同，过滤将**退化成「全清」**——等价于修复前的 Java 行为，
+  也等价于 C++「不填 `playbattle`」造成的同类误杀（见 §12.5）。
+
+### 13.7.4 行号漂移与未涉及项（越界登记）
+
+- §13.6 表中 Java 行号已漂移（本次实测：`getBattleIds` `:290`、`removeOrphanBattle` `:305`、`destroyBattle` `:317`；
+  原文 `:287`/`:302-312`/`:314-323` 为当时实测）——**文档滞后，非代码缺陷**，按只增不改保留原文。
+- §13.4 的两处 `OnFinish(NULL)` 副作用（`FinishBattleResponse` `CSBattle.cpp:237-240`、
+  `ReCreateRoom()/ReCreateMatch()` `:252`/`:253`）本 change **未涉及**，仍为 ⚠️ 未对齐。
 
 

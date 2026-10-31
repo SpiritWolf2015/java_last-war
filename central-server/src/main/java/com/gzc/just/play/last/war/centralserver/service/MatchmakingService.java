@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.match.player.CsMatchPlayer;
@@ -552,7 +553,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             return false;
         }
 
-        registerBattleSnapshot(battleId, mapId, players);
+        registerBattleSnapshot(battleId, mapId, players, currentSceneSsId());
 
         // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
         //    移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：非房间类型在向 SceneServer
@@ -730,7 +731,20 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
     }
 
-    private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players) {
+    /**
+     * 读取当前承载建战的 SceneServer ID（对齐 C++ ICSSSInfo::GetSSID()）。
+     *
+     * @return 已登记的 ssid；连接不存在或未登记时返回 null
+     */
+    private Integer currentSceneSsId() {
+        if (centralServerConnector == null || centralServerConnector.getConnectionManager() == null) {
+            return null;
+        }
+        return SceneServerIdentity.readSsid(centralServerConnector.getConnectionManager()
+            .getConnection(com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER));
+    }
+
+    private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players, Integer ssId) {
         if (battleManager == null || players == null || players.isEmpty()) {
             return;
         }
@@ -748,7 +762,8 @@ public class MatchmakingService implements BattleMatchedHandler {
             "match-" + battleId,
             mapId,
             Math.max(1, players.size()),
-            playerGroupIds);
+            playerGroupIds,
+            ssId);
     }
 
     private int resolveGroupIdBySeat(int seat, int playerCount) {
