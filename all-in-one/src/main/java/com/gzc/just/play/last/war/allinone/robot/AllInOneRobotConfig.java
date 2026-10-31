@@ -1,8 +1,7 @@
 package com.gzc.just.play.last.war.allinone.robot;
 
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
-import com.gzc.just.play.last.war.robotclient.RobotClientManager;
-import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import java.util.concurrent.ExecutorService;
+
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +10,9 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.concurrent.ExecutorService;
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+import com.gzc.just.play.last.war.robotclient.RobotClientManager;
+import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
 
 /**
  * All-in-One模式机器人客户端配置和集成

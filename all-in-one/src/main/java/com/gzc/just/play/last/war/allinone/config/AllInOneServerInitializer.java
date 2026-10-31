@@ -13,11 +13,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class AllInOneServerInitializer implements ApplicationListener<ApplicationContextInitializedEvent> {
     private static final Logger logger = LoggerFactory.getLogger(AllInOneServerInitializer.class);
-    
+
     @Override
     public void onApplicationEvent(ApplicationContextInitializedEvent event) {
         logger.info("Initializing All-in-One servers...");
-        
+
         try {
             // 尝试获取 SceneNettyServer Bean 来确保它被初始化
             Object sceneServer = event.getApplicationContext().getBean("sceneNettyServer");
@@ -25,7 +25,7 @@ public class AllInOneServerInitializer implements ApplicationListener<Applicatio
         } catch (Exception e) {
             logger.warn("SceneNettyServer bean not found or initialization failed: {}", e.getMessage());
         }
-        
+
         try {
             // 尝试获取 BalanceNettyServer Bean
             Object balanceServer = event.getApplicationContext().getBean("balance-balanceNettyServer");
@@ -33,12 +33,12 @@ public class AllInOneServerInitializer implements ApplicationListener<Applicatio
         } catch (Exception e) {
             logger.warn("BalanceNettyServer bean not found or initialization failed: {}", e.getMessage());
         }
-        
+
         try {
             // 检查机器人客户端是否启用并初始化
             boolean robotEnabled = Boolean.parseBoolean(
                 System.getProperty("robot.client.enabled", "false"));
-            
+
             if (robotEnabled) {
                 Object robotManager = event.getApplicationContext().getBean("robotManager");
                 if (robotManager != null) {

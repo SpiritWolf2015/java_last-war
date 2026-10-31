@@ -1,5 +1,9 @@
 package com.gzc.just.play.last.war.allinone.orchestration;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
@@ -8,15 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
-import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
-
-import jakarta.annotation.PostConstruct;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 
 
@@ -26,44 +26,44 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Component
 public class ServerStateManager {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(ServerStateManager.class);
-    
+
     @Autowired
     private ApplicationContext applicationContext;
-    
+
     private final Map<ServerType, ServerState> serverStates = new ConcurrentHashMap<>();
     private final Map<ServerType, Object> serverBeans = new ConcurrentHashMap<>();
     private final Map<ServerType, Long> stateChangeTimestamps = new ConcurrentHashMap<>();
-    
+
     /**
      * 状态变更监听器
      */
     public interface StateChangeListener {
         void onStateChange(ServerType serverType, ServerState oldState, ServerState newState);
     }
-    
+
     private StateChangeListener stateChangeListener;
-    
+
     /**
      * 初始化状态管理器
      */
     @PostConstruct
     public void initialize() {
         logger.info("Initializing server state manager...");
-        
+
         // 初始化所有服务器状态为UNINITIALIZED
         for (ServerType serverType : ServerType.values()) {
             serverStates.put(serverType, ServerState.UNINITIALIZED);
             stateChangeTimestamps.put(serverType, System.currentTimeMillis());
         }
-        
+
         // 加载服务器Bean
         loadServerBeans();
-        
+
         logger.info("Server state manager initialized with {} servers", ServerType.values().length);
     }
-    
+
     /**
      * 加载服务器Bean
      */
@@ -117,7 +117,7 @@ public class ServerStateManager {
     }
 
 
-    
+
     /**
      * 设置状态变更监听器
      * @param listener 监听器
@@ -125,7 +125,7 @@ public class ServerStateManager {
     public void setStateChangeListener(StateChangeListener listener) {
         this.stateChangeListener = listener;
     }
-    
+
     /**
      * 获取服务器状态
      * @param serverType 服务器类型
@@ -134,18 +134,18 @@ public class ServerStateManager {
     public ServerState getServerState(ServerType serverType) {
         return serverStates.get(serverType);
     }
-    
+
     /**
      * 获取所有服务器状态
      * @return 服务器状态映射
      */
     public Map<String, ServerState> getAllServerStates() {
         Map<String, ServerState> result = new ConcurrentHashMap<>();
-        serverStates.forEach((serverType, state) -> 
+        serverStates.forEach((serverType, state) ->
             result.put(serverType.getName(), state));
         return result;
     }
-    
+
     /**
      * 更新服务器状态
      * @param serverType 服务器类型
@@ -154,24 +154,24 @@ public class ServerStateManager {
      */
     public boolean updateServerState(ServerType serverType, ServerState newState) {
         ServerState oldState = serverStates.get(serverType);
-        
+
         if (oldState == newState) {
             return true;
         }
-        
+
         // 验证状态转换是否合法
         if (!isValidStateTransition(oldState, newState)) {
-            logger.warn("Invalid state transition for {}: {} -> {}", 
+            logger.warn("Invalid state transition for {}: {} -> {}",
                       serverType.getName(), oldState, newState);
             return false;
         }
-        
+
         serverStates.put(serverType, newState);
         stateChangeTimestamps.put(serverType, System.currentTimeMillis());
-        
-        logger.info("Updated server state: {} {} -> {}", 
+
+        logger.info("Updated server state: {} {} -> {}",
                    serverType.getName(), oldState, newState);
-        
+
         // 通知监听器
         if (stateChangeListener != null) {
             try {
@@ -180,10 +180,10 @@ public class ServerStateManager {
                 logger.error("Error in state change listener", e);
             }
         }
-        
+
         return true;
     }
-    
+
     /**
      * 检查状态转换是否合法
      * @param oldState 旧状态
@@ -195,49 +195,49 @@ public class ServerStateManager {
         if (oldState == ServerState.ERROR) {
             return true;
         }
-        
+
         switch (oldState) {
             case UNINITIALIZED:
                 return newState == ServerState.INITIALIZING;
-                
+
             case INITIALIZING:
                 return newState == ServerState.INITIALIZED || newState == ServerState.ERROR;
-                
+
             case INITIALIZED:
                 return newState == ServerState.STARTING;
-                
+
             case STARTING:
                 return newState == ServerState.LISTENING || newState == ServerState.ERROR;
-                
+
             case LISTENING:
                 return newState == ServerState.CONNECTING || newState == ServerState.ERROR;
-                
+
             case CONNECTING:
                 return newState == ServerState.CONNECTED || newState == ServerState.ERROR;
-                
+
             case CONNECTED:
                 return newState == ServerState.READY || newState == ServerState.ERROR;
-                
+
             case READY:
                 return newState == ServerState.RUNNING || newState == ServerState.ERROR;
-                
+
             case RUNNING:
                 return newState == ServerState.STOPPING;
-                
+
             case STOPPING:
                 return newState == ServerState.STOPPED;
-                
+
             case STOPPED:
                 return true; // 可以重新启动
-                
+
             case UNHEALTHY:
                 return newState == ServerState.RUNNING || newState == ServerState.ERROR;
-                
+
             default:
                 return false;
         }
     }
-    
+
     /**
      * 获取服务器Bean
      * @param serverType 服务器类型
@@ -246,7 +246,7 @@ public class ServerStateManager {
     public Object getServerBean(ServerType serverType) {
         return serverBeans.get(serverType);
     }
-    
+
     /**
      * 检查服务器是否准备就绪
      * @param serverType 服务器类型
@@ -256,7 +256,7 @@ public class ServerStateManager {
         ServerState state = serverStates.get(serverType);
         return state == ServerState.READY || state == ServerState.RUNNING;
     }
-    
+
     /**
      * 检查服务器是否正在运行
      * @param serverType 服务器类型
@@ -264,11 +264,11 @@ public class ServerStateManager {
      */
     public boolean isServerRunning(ServerType serverType) {
         ServerState state = serverStates.get(serverType);
-        return state == ServerState.RUNNING || 
-               state == ServerState.CONNECTED || 
+        return state == ServerState.RUNNING ||
+               state == ServerState.CONNECTED ||
                state == ServerState.READY;
     }
-    
+
     /**
      * 检查服务器是否发生错误
      * @param serverType 服务器类型
@@ -278,23 +278,23 @@ public class ServerStateManager {
         ServerState state = serverStates.get(serverType);
         return state == ServerState.ERROR || state == ServerState.UNHEALTHY;
     }
-    
+
     /**
      * 停止所有服务器
      */
     public void stopAllServers() {
         logger.info("Stopping all servers...");
-        
+
         for (ServerType serverType : ServerType.values()) {
             if (isServerRunning(serverType)) {
                 updateServerState(serverType, ServerState.STOPPING);
             }
         }
-        
+
         // 这里应该调用实际的服务器停止逻辑
         // 例如，通过反射调用服务器Bean的停止方法
     }
-    
+
     /**
      * 获取状态变更时间戳
      * @param serverType 服务器类型
@@ -303,7 +303,7 @@ public class ServerStateManager {
     public long getStateChangeTimestamp(ServerType serverType) {
         return stateChangeTimestamps.get(serverType);
     }
-    
+
     /**
      * 获取状态持续时间
      * @param serverType 服务器类型

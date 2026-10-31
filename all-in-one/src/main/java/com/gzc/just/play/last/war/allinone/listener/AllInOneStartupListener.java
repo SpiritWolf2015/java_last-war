@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AllInOneStartupListener {
     private static final Logger logger = LoggerFactory.getLogger(AllInOneStartupListener.class);
-    
+
     /**
      * 监听应用启动完成事件
      */
@@ -29,11 +29,11 @@ public class AllInOneStartupListener {
         logger.info("  - BalanceServer on port 7001");
         logger.info("  - HTTP Server on port 8088");
         logger.info("============================================================");
-        
+
         // 尝试验证关键服务器的可用性
         verifyServersStartup(event);
     }
-    
+
     /**
      * 验证关键服务器是否已启动
      */
@@ -44,13 +44,13 @@ public class AllInOneStartupListener {
             if (sceneServer != null) {
                 logger.info("SceneServer bean initialized successfully");
             }
-            
+
             // 尝试获取GateNettyServer Bean（通过反射避免直接导入）
             Object gateServer = event.getApplicationContext().getBean("gateNettyServer");
             if (gateServer != null) {
                 logger.info("GateServer bean initialized successfully");
             }
-            
+
             // 尝试获取BalanceNettyServer Bean（通过反射避免直接导入）
             Object balanceServer = event.getApplicationContext().getBean("balanceNettyServer");
             if (balanceServer != null) {

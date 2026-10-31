@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.allinone;
 
 import java.io.File;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -13,19 +14,17 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-
-
-import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
-import com.gzc.just.play.last.war.gateserver.GateNettyServer;
-import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
-import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
+import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
+import com.gzc.just.play.last.war.gateserver.GateNettyServer;
+import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
+import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 
 
 /**
  * Last War 一体化服务启动类（单进程拉起全部子服务）
  * 整合所有服务器模块到单一应用程序中
- * 
+ *
  * 在此模式下，以下服务器将自动启动：
  * - LoginServer（端口 30001）：用户认证和登录【必需的核心服务】
  * - GateServer（端口 40001）：网关，连接转发【必需的核心服务】
@@ -33,7 +32,7 @@ import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
  * - CentralServer（端口 6001）：中央服务器，状态同步【必需的核心服务】
  * - BalanceServer（端口 7001）：负载均衡【必需的核心服务】
  * - RobotClient：机器人客户端，用于压力测试【可选】
- * 
+ *
  * HTTP服务在端口 8088 上运行
  */
 @SpringBootApplication(exclude = {
@@ -90,7 +89,7 @@ public class AllInOneApplication {
         log.info("All-in-One Mode: robot-client is not REQUIRED");
         log.info("Application will bind to 127.0.0.1:8088 (HTTP)");
         log.info("============================================================");
-        
+
         try {
             // 设置默认profile
             System.setProperty("spring.profiles.active", "dev-all-in-one");
@@ -100,22 +99,22 @@ public class AllInOneApplication {
             // 避免 classpath 多模块 application.yml 互相覆盖导致 name 不确定
             System.setProperty("spring.application.name", "all-in-one-server");
 
-            
+
             // 创建data目录（如果不存在）
             createDataDirectory();
-            
+
             // 启动Spring Boot应用
             SpringApplication.run(AllInOneApplication.class, args);
-            
+
             log.info("All-in-One Server Application started successfully!");
             log.info("All required server modules (SceneServer, BalanceServer) should now be running!");
-            
+
         } catch (Exception e) {
             log.error("Failed to start All-in-One Server Application", e);
             System.exit(1);
         }
     }
-    
+
     /**
      * 创建data目录（如果不存在）
      */
@@ -132,7 +131,7 @@ public class AllInOneApplication {
             } else {
                 log.info("Data directory already exists: {}", dataDir.getAbsolutePath());
             }
-            
+
             // 同时创建logs目录
             File logsDir = new File("./logs");
             if (!logsDir.exists()) {
