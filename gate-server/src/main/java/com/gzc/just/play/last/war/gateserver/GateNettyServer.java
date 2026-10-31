@@ -24,7 +24,6 @@ import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCFromSSHandler;
 import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCHandler;
 import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 
-
 /**
  * Gate Server的Netty服务器实现
  * 使用虚拟线程处理网关服务器请求
@@ -89,7 +88,8 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 framework.registerHandler(orderPostToGCHandler);
 
                 // 使用OrderPostToGCFromSSHandler (SS)
-                OrderPostToGCFromSSHandler orderPostToGCFromSSHandler = applicationContext.getBean(OrderPostToGCFromSSHandler.class);
+                OrderPostToGCFromSSHandler orderPostToGCFromSSHandler =
+                    applicationContext.getBean(OrderPostToGCFromSSHandler.class);
                 framework.registerHandler(orderPostToGCFromSSHandler);
 
                 // AskPingSS(16385)：由 GateServer 本地回复 GSToGC.PingRet，不再转发给 SceneServer
@@ -100,7 +100,8 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
                 // 扫描并注册带 @GcForward 的转发器
                 registerGcForwarders();
-                LOGGER.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
+                LOGGER.info("Initialized {} handlers for Gate Server from Spring context",
+                    framework.getHandlerManager().getHandlerCount());
             } else {
                 LOGGER.error("Gate Server handlers require Spring context for dependency injection");
             }
@@ -119,7 +120,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      * 因此必须显式按 sourceType 选择发送方，否则 CSToGS / SSToGS 会共用同一个 msgId 坑位。
      */
     private static com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer toPeer(
-            com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType sourceType) {
+        com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType sourceType) {
         if (sourceType == null) {
             return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
         }
@@ -147,26 +148,27 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             // 以本地身份 GATE_SERVER 注册：归属由 GateServer 自己的 (发送方 namespace, msgId)
             // 注册表判定，不依赖注册顺序，也不写死 msgId 白名单。
             ServerConnectionManager.ServerMessageHandler gateHandler =
-                    new ServerConnectionManager.ServerMessageHandler() {
-                @Override
-                public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
-                    MessageHandlerManager manager = framework != null ? framework.getHandlerManager() : null;
-                    return manager != null && manager.getHandler(messageId, toPeer(sourceType)) != null;
-                }
-
-                @Override
-                public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
-                                   byte[] messageData, ChannelHandlerContext ctx) {
-                    LOGGER.debug("Handling server message {} from {} server", messageId, sourceType.getName());
-                    if (framework != null && framework.getHandlerManager() != null) {
-                        framework.getHandlerManager().processMessage(messageId, messageData, null, toPeer(sourceType));
-                    } else {
-                        LOGGER.error("Framework or HandlerManager is null, cannot process message");
+                new ServerConnectionManager.ServerMessageHandler() {
+                    @Override
+                    public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+                        MessageHandlerManager manager = framework != null ? framework.getHandlerManager() : null;
+                        return manager != null && manager.getHandler(messageId, toPeer(sourceType)) != null;
                     }
-                }
-            };
+
+                    @Override
+                    public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
+                        byte[] messageData, ChannelHandlerContext ctx) {
+                        LOGGER.debug("Handling server message {} from {} server", messageId, sourceType.getName());
+                        if (framework != null && framework.getHandlerManager() != null) {
+                            framework.getHandlerManager().processMessage(messageId, messageData, null,
+                                toPeer(sourceType));
+                        } else {
+                            LOGGER.error("Framework or HandlerManager is null, cannot process message");
+                        }
+                    }
+                };
             serverConnectionManager.registerServerMessageHandler(
-                    ServerConnectionManager.ServerType.GATE_SERVER, gateHandler);
+                ServerConnectionManager.ServerType.GATE_SERVER, gateHandler);
         } else {
             LOGGER.error("ServerConnectionManager is null, cannot set up server message handling");
         }
@@ -245,7 +247,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         activeConnections.forEach((id, ctx) -> {
             String username = ctx.channel().attr(ClientAttributes.USERNAME).get();
             LOGGER.info("Session {}: User: {}, Channel: {}, Active: {}",
-                       id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
+                id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
         });
 
         LOGGER.info("=== End Connection Activity Report ===");

@@ -25,7 +25,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 // bean 名必须显式指定：scene-server 已存在同名类 AskPingSSHandler（SCENE_SERVER 侧），
 // 默认 bean 名均为 askPingSSHandler，会在 all-in-one 的 ComponentScan 下冲突。
 @Component("gateAskPingSSHandler")
-@MessageHandler(name = "GateAskPingSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(name = "GateAskPingSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
+    peer = MessageHandler.MessagePeer.GC)
 public class AskPingSSHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskPingSSHandler.class);
 
@@ -55,10 +56,10 @@ public class AskPingSSHandler implements SimpleMessageHandler {
         // msgid 必须显式设置：GSToGC.MsgID 的首个枚举值是 eMsgToGCFromGS_Begin = 0，
         // proto2 optional enum 的默认值取首个枚举值，不显式设置会让客户端收到 msgId=0 的未知消息。
         GSToGC.PingRet pingRet = GSToGC.PingRet.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet)
-                .setTime(askPingSS.getTime())
-                .setFlag(1)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet)
+            .setTime(askPingSS.getTime())
+            .setFlag(1)
+            .build();
 
         NetUtils.sendForwardMsg(ctx, GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE, pingRet.toByteArray());
         LOGGER.debug("Replied PingRet to client (time={})", askPingSS.getTime());

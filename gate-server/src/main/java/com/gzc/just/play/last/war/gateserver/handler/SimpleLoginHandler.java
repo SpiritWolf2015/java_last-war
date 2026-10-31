@@ -34,10 +34,11 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     private static final int LOGIN_RESPONSE_ID = 5; // eMsgToGCFromGS_GCAskRet
 
     private final GateServerConnector gateServerConnector;
+
     private final GateTokenService gateTokenService;
 
     public SimpleLoginHandler(GateServerConnector gateServerConnector,
-                              GateTokenService gateTokenService) {
+        GateTokenService gateTokenService) {
         this.gateServerConnector = gateServerConnector;
         this.gateTokenService = gateTokenService;
     }
@@ -50,13 +51,15 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     public void handleMessage(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToCS.Login loginRequest)) {
             LOGGER.error("Expected Login message but got: {}",
-                        message != null ? message.getClass().getName() : "null");
+                message != null ? message.getClass().getName() : "null");
             return;
         }
 
-        LOGGER.info("Handling login request from {} for user {}", ctx.channel().remoteAddress(), loginRequest.getName());
+        LOGGER.info("Handling login request from {} for user {}", ctx.channel().remoteAddress(),
+            loginRequest.getName());
 
-        Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
+        Long sessionId = ctx.channel()
+            .attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
             LOGGER.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
             sendLoginError(ctx, 1001);
@@ -84,9 +87,8 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
 
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.CENTRAL_SERVER,
-                    GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE, // eMsgToCSFromGS_ReportGCMsg
-                reportMsg
-            );
+                GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE, // eMsgToCSFromGS_ReportGCMsg
+                reportMsg);
 
             LOGGER.info("Forwarded Login request to Central Server for sessionId: {}", sessionId);
 
@@ -104,9 +106,9 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
      */
     private GSToGC.AskRet createLoginResponse(int askId, int errorCode) {
         return GSToGC.AskRet.newBuilder()
-                .setAskid(askId)
-                .setErrorcode(errorCode)
-                .build();
+            .setAskid(askId)
+            .setErrorcode(errorCode)
+            .build();
     }
 
     private void sendLoginError(ChannelHandlerContext ctx, int errorCode) {
@@ -116,7 +118,8 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
     private GCToCS.Login enrichLoginRequest(GCToCS.Login loginRequest, SocketAddress remoteAddress) {
         GCToCS.Login.Builder builder = loginRequest.toBuilder();
         if (remoteAddress instanceof InetSocketAddress inetSocketAddress) {
-            String ip = inetSocketAddress.getAddress() != null ? inetSocketAddress.getAddress().getHostAddress() : inetSocketAddress.getHostString();
+            String ip = inetSocketAddress.getAddress() != null ? inetSocketAddress.getAddress().getHostAddress()
+                : inetSocketAddress.getHostString();
             if (ip != null && !ip.isBlank()) {
                 builder.setIpaddress(ip);
             }

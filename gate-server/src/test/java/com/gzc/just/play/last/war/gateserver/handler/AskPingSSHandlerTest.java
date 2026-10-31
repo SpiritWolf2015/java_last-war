@@ -58,9 +58,9 @@ class AskPingSSHandlerTest {
 
     private static GCToSS.AskPingSS buildPing() {
         return GCToSS.AskPingSS.newBuilder()
-                .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS)
-                .setTime(PING_TIME)
-                .build();
+            .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskPingSS)
+            .setTime(PING_TIME)
+            .build();
     }
 
     private static final AtomicReference<Object> WRITTEN = new AtomicReference<>();

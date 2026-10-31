@@ -23,17 +23,17 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 @GcForward(target = ServerConnectionManager.ServerType.CENTRAL_SERVER, msgIds = {
-        // 8195 在 GC->CS 命名空间是 eMsgToGSToCSFromGC_AskComleteUserInfo，
-        // 但本转发器实际发出的是 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg（GS->CS 命名空间，同为 8195）。
-        // 数值相同、语义不同，注释务必沿用 GS 语义，避免误导后续按 GC 语义注册 handler。
-        8195,  // eMsgToCSFromGS_ReportGCMsg
-        8280,  // eMsgToGSToCSFromGC_AskCreateMatchTeam
-        8281,  // eMsgToGSToCSFromGC_AskAddMatchTeam
-        8282,  // eMsgToGSToCSFromGC_AskRemoveMatchTeam
-        8283,  // eMsgToGSToCSFromGC_AskInviteJoinMatchTeam
-        8284,  // eMsgToGSToCSFromGC_AskStartMatch
-        8285,  // eMsgToGSToCSFromGC_AskStopMatch
-        8287   // eMsgToGSToCSFromGC_RequestMatchTeamList
+    // 8195 在 GC->CS 命名空间是 eMsgToGSToCSFromGC_AskComleteUserInfo，
+    // 但本转发器实际发出的是 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg（GS->CS 命名空间，同为 8195）。
+    // 数值相同、语义不同，注释务必沿用 GS 语义，避免误导后续按 GC 语义注册 handler。
+    8195,  // eMsgToCSFromGS_ReportGCMsg
+    8280,  // eMsgToGSToCSFromGC_AskCreateMatchTeam
+    8281,  // eMsgToGSToCSFromGC_AskAddMatchTeam
+    8282,  // eMsgToGSToCSFromGC_AskRemoveMatchTeam
+    8283,  // eMsgToGSToCSFromGC_AskInviteJoinMatchTeam
+    8284,  // eMsgToGSToCSFromGC_AskStartMatch
+    8285,  // eMsgToGSToCSFromGC_AskStopMatch
+    8287   // eMsgToGSToCSFromGC_RequestMatchTeamList
 })
 public class CentralMessageForwarder implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralMessageForwarder.class);
@@ -65,7 +65,8 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
         if (message instanceof MessageLite) {
             messageBody = ((MessageLite) message).toByteArray();
         } else {
-            LOGGER.error("Unsupported message type for Central Server forward: {}", message != null ? message.getClass() : "null");
+            LOGGER.error("Unsupported message type for Central Server forward: {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 
@@ -80,8 +81,7 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.CENTRAL_SERVER,
                 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE,
-                reportMsg
-            );
+                reportMsg);
 
             LOGGER.debug("Forwarded message {} to Central Server for NSID: {}", messageId, sessionId);
         } catch (Exception e) {

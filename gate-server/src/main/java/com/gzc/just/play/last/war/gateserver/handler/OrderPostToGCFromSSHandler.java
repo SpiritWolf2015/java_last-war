@@ -19,7 +19,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  * 场景服 -> Gate -> 客户端 的 OrderPostToGC 透传
  */
 @Component
-@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
+    peer = MessageHandler.MessagePeer.SS)
 public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
 
@@ -51,7 +52,7 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
         // 调试：如果是 BattleStateChange，打印消息信息（不解析具体协议）
         if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
             LOGGER.info("[GateServer] Received BattleStateChange message: msgId={}, payloadLength={}",
-                    otherMsgId, payload.length);
+                otherMsgId, payload.length);
         }
 
         for (SSToGS.OrderPostToGC.UserNetInfo info : order.getUsernetinfoList()) {
@@ -60,13 +61,13 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
             if (clientCtx != null && clientCtx.channel().isActive()) {
                 NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
                 LOGGER.info("Forwarded message {} to client {} (channel: {})",
-                        otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
+                    otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
             } else {
                 LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
                 if (gateNettyServer.getActiveConnections().size() > 0) {
                     gateNettyServer.getActiveConnections().forEach((id, connection) -> {
                         LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
-                                id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
+                            id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
                     });
                 } else {
                     LOGGER.warn("No active connections in Gate server");

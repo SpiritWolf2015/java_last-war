@@ -13,11 +13,9 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 
-
-
-
 @Component
-@MessageHandler(name = "OrderPostToGCHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "OrderPostToGCHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
+    peer = MessageHandler.MessagePeer.CS)
 public class OrderPostToGCHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCHandler.class);
 
@@ -55,7 +53,7 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
             if (clientCtx != null && clientCtx.channel().isActive()) {
                 NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
                 LOGGER.info("Forwarded message {} to client {} (channel: {})",
-                          otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
+                    otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
             } else {
                 // 记录所有可用的连接以便调试
                 LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
@@ -64,7 +62,7 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
                     LOGGER.info("Active connections:");
                     gateNettyServer.getActiveConnections().forEach((id, connection) -> {
                         LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
-                                     id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
+                            id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
                     });
 
                 } else {
@@ -72,7 +70,6 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
                 }
             }
         }
-
 
     }
 

@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.gateserver.connection;
 
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,8 +24,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 @Component
 public class GateServerConnector extends NacosAwareConnector {
 
-    public GateServerConnector(@org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME)
-                     com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+    public GateServerConnector(
+        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig.BEAN_NAME) com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 
@@ -60,22 +59,22 @@ public class GateServerConnector extends NacosAwareConnector {
 
     @Override
     protected void onConnected(String serviceName,
-                               ServerConnectionManager.ServerType serverType,
-                               ServiceInstance instance,
-                               Channel channel) {
+        ServerConnectionManager.ServerType serverType,
+        ServiceInstance instance,
+        Channel channel) {
         // 连接到 Scene 后发送注册（AskRegiste）：让 Scene 建立 gsid->Channel 路由表
         if (serverType != ServerConnectionManager.ServerType.SCENE_SERVER) {
             return;
         }
         try {
             GSToSS.AskRegiste reg = GSToSS.AskRegiste.newBuilder()
-                    .setMsgid(GSToSS.MsgID.eMsgToSSFromGS_AskRegiste)
-                    .setGsid(gateServerId)
-                    .setPwd(sceneServerPassword)
-                    .build();
+                .setMsgid(GSToSS.MsgID.eMsgToSSFromGS_AskRegiste)
+                .setGsid(gateServerId)
+                .setPwd(sceneServerPassword)
+                .build();
             connectionManager.sendMsg(ServerConnectionManager.ServerType.SCENE_SERVER,
-                    GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE,
-                    reg);
+                GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE,
+                reg);
             LOGGER.info("Sent AskRegiste to SceneServer: gsid={}, channel={}", gateServerId, channel.remoteAddress());
         } catch (Exception e) {
             LOGGER.error("Failed to send AskRegiste to SceneServer", e);

@@ -15,5 +15,6 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 @Target(TYPE)
 public @interface GcForward {
     ServerConnectionManager.ServerType target();
+
     int[] msgIds();
 }

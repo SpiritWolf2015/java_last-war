@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 
-
 /**
  * 将客户端的战斗/场景相关消息转发到 Scene Server。
  */
@@ -31,38 +30,38 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 // 注意：AskPingSS(16385) 不在本列表内——ping 由 GateServer 本地应答（AskPingSSHandler），
 // 对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93（在 TransToSS 之前 return），不转发给 SceneServer。
 @GcForward(target = ServerConnectionManager.ServerType.SCENE_SERVER, msgIds = {
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportBattleLoadingState_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskCancelAbsorbSkill_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_GMCmd_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskOBBattle_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_StepId_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBornNPC_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideEndJumpToHall_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskReconnect_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAlwaysAutoAtk_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHeroAttributesInfo_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHerosBattleInfo_VALUE,
-        GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSellGoods_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveGoods_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportBattleLoadingState_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskCancelAbsorbSkill_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyRebornHero_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_GMCmd_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskOBBattle_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_StepId_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBornNPC_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAutoAttack_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideEndJumpToHall_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskReconnect_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAlwaysAutoAtk_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectRunePage_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHeroAttributesInfo_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskHerosBattleInfo_VALUE,
+    GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE
 })
 public class SceneMessageForwarder implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneMessageForwarder.class);
@@ -89,7 +88,8 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
         }
 
         if (!(message instanceof MessageLite)) {
-            LOGGER.error("Unsupported message type for Scene Server forward: {}", message != null ? message.getClass() : "null");
+            LOGGER.error("Unsupported message type for Scene Server forward: {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 
@@ -100,21 +100,21 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
                     .setMgsid(com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg)
                     .setNsid(sessionId.intValue())
                     .setOthermsgid(messageId)
-                    .setOthermsg(ByteString.copyFrom(((MessageLite) message).toByteArray()).toString(java.nio.charset.StandardCharsets.ISO_8859_1))
+                    .setOthermsg(ByteString.copyFrom(((MessageLite) message).toByteArray())
+                        .toString(java.nio.charset.StandardCharsets.ISO_8859_1))
                     .build();
 
             gateServerConnector.getConnectionManager().sendMsg(
                 ServerConnectionManager.ServerType.SCENE_SERVER,
                 com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE,
-                reportMsg
-            );
+                reportMsg);
 
             // 关键战斗链路强制打 info：否则排查时很容易“消息没到哪一层”看不出来
             if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE
                 || messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE
                 || messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE) {
                 LOGGER.info("[BATTLE_FLOW] Gate->Scene forwarded: nsid={}, otherMsgId={}, payloadClass={}",
-                        sessionId, messageId, message.getClass().getSimpleName());
+                    sessionId, messageId, message.getClass().getSimpleName());
             } else if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Forwarded message {} to Scene Server for nsid {}", messageId, sessionId);
             }
