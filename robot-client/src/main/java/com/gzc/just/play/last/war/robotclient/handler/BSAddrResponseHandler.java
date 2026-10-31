@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.LS)
 public class BSAddrResponseHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(BSAddrResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BSAddrResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -26,13 +26,13 @@ public class BSAddrResponseHandler implements SimpleMessageHandler {
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("BSAddrResponseHandler: Robot client not found in channel attributes");
+            LOGGER.warn("BSAddrResponseHandler: Robot client not found in channel attributes");
             return;
         }
 
         if (bsAddr != null && bsAddr.getServerinfoCount() > 0) {
             LSToGC.ServerInfo info = bsAddr.getServerinfo(0);
-            log.info("Robot {} received BS address: {}:{}", client.getRobotId(), info.getServerAddr(), info.getServerPort());
+            LOGGER.info("Robot {} received BS address: {}:{}", client.getRobotId(), info.getServerAddr(), info.getServerPort());
 
             client.connectToBalanceServer(info.getServerAddr(), info.getServerPort());
         }
@@ -50,6 +50,6 @@ public class BSAddrResponseHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

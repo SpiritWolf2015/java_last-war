@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  */
 @Component
 public class NacosServiceWatcher {
-    private static final Logger log = LoggerFactory.getLogger(NacosServiceWatcher.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceWatcher.class);
 
     public static final String SERVICE_LOGIN = "login-server";
     public static final String SERVICE_GATE = "gate-server";
@@ -46,7 +46,7 @@ public class NacosServiceWatcher {
 
     public void start() {
         if (started) {
-            log.warn("NacosServiceWatcher is already started");
+            LOGGER.warn("NacosServiceWatcher is already started");
             return;
         }
         started = true;
@@ -55,7 +55,7 @@ public class NacosServiceWatcher {
             subscribeAndRefresh(SERVICE_LOGIN);
             subscribeAndRefresh(SERVICE_GATE);
             subscribeAndRefresh(SERVICE_BALANCE);
-            log.info("NacosServiceWatcher started, subscribed to: {}, {}, {}", SERVICE_LOGIN, SERVICE_GATE, SERVICE_BALANCE);
+            LOGGER.info("NacosServiceWatcher started, subscribed to: {}, {}, {}", SERVICE_LOGIN, SERVICE_GATE, SERVICE_BALANCE);
         } catch (Exception e) {
             started = false;
             throw new IllegalStateException("Failed to start NacosServiceWatcher", e);
@@ -76,7 +76,7 @@ public class NacosServiceWatcher {
             readyInstances.clear();
         }
 
-        log.info("NacosServiceWatcher stopped");
+        LOGGER.info("NacosServiceWatcher stopped");
     }
 
     public ServiceInstance awaitTcpReady(String serviceName, long timeoutMs) {
@@ -151,7 +151,7 @@ public class NacosServiceWatcher {
         try {
             serviceDiscovery.unsubscribe(serviceName);
         } catch (Exception e) {
-            log.debug("Failed to unsubscribe service {}: {}", serviceName, e.getMessage());
+            LOGGER.debug("Failed to unsubscribe service {}: {}", serviceName, e.getMessage());
         }
     }
 
@@ -168,8 +168,8 @@ public class NacosServiceWatcher {
 
         readyInstances.put(serviceName, ready);
 
-        if (log.isDebugEnabled()) {
-            log.debug("Service {} tcpReady instances updated: count={}", serviceName, ready.size());
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Service {} tcpReady instances updated: count={}", serviceName, ready.size());
         }
 
         Object lock = lockOf(serviceName);

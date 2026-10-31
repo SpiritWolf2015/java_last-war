@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  * 基于 C++ Player 类的实现
  */
 public class RobotPlayer {
-    private static final Logger logger = LoggerFactory.getLogger(RobotPlayer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotPlayer.class);
 
     // 玩家状态
     public enum PlayerState {
@@ -56,7 +56,7 @@ public class RobotPlayer {
         this.robotId = client.getRobotId();
         this.client = client;
 
-        logger.info("Robot player created: id={}", robotId);
+        LOGGER.info("Robot player created: id={}", robotId);
     }
 
     /**

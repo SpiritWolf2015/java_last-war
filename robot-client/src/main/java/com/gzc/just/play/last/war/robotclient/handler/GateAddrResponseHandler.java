@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.BS)
 public class GateAddrResponseHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(GateAddrResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateAddrResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -26,12 +26,12 @@ public class GateAddrResponseHandler implements SimpleMessageHandler {
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("GateAddrResponseHandler: Robot client not found in channel attributes");
+            LOGGER.warn("GateAddrResponseHandler: Robot client not found in channel attributes");
             return;
         }
 
         if (gateRet != null) {
-            log.info("Robot {} received Gate address: {}:{} Token: {}", client.getRobotId(), gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
+            LOGGER.info("Robot {} received Gate address: {}:{} Token: {}", client.getRobotId(), gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
 
             client.connectToGateServer(gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
         }
@@ -49,6 +49,6 @@ public class GateAddrResponseHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

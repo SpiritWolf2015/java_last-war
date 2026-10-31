@@ -11,7 +11,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.bootstrap.Bootstrap;
-import io.netty.channel.*;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.ChannelPipeline;
+import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
@@ -38,7 +44,7 @@ import com.gzc.just.play.last.war.robotclient.statemachine.RobotStateMachine;
  * 使用统一的VirtualThreadServerFramework虚拟线程框架处理消息
  */
 public class NettyRobotClient {
-    private static final Logger log = LoggerFactory.getLogger(NettyRobotClient.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NettyRobotClient.class);
     public static final AttributeKey<NettyRobotClient> CLIENT_KEY = AttributeKey.valueOf("NettyRobotClient");
 
     private static final int MSG_ID_LS_LOGIN = 40961;
@@ -146,7 +152,7 @@ public class NettyRobotClient {
                 this.virtualThreadFramework
             );
         } else {
-            log.warn("MessageHandlerScanner is null, no handlers registered for robot {}", robotId);
+            LOGGER.warn("MessageHandlerScanner is null, no handlers registered for robot {}", robotId);
         }
     }
 
@@ -177,7 +183,7 @@ public class NettyRobotClient {
                             public void channelActive(ChannelHandlerContext ctx) {
                                 ctx.channel().attr(CLIENT_KEY).set(NettyRobotClient.this);
                                 sessionId = virtualThreadFramework.startSession(ctx);
-                                log.info("Robot {} connected with session ID: {}", robotId, sessionId);
+                                LOGGER.info("Robot {} connected with session ID: {}", robotId, sessionId);
                                 executeStateAction(stateMachine.getCurrentState());
                             }
 
@@ -208,7 +214,7 @@ public class NettyRobotClient {
                             public void channelInactive(ChannelHandlerContext ctx) {
                                 if (sessionId != -1) {
                                     virtualThreadFramework.stopSession(sessionId);
-                                    log.info("Robot {} disconnected with session ID: {}", robotId, sessionId);
+                                    LOGGER.info("Robot {} disconnected with session ID: {}", robotId, sessionId);
                                     sessionId = -1;
                                 }
                                 setConnected(false);
@@ -217,7 +223,7 @@ public class NettyRobotClient {
 
                             @Override
                             public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-                                log.error("Robot {} connection error", robotId, cause);
+                                LOGGER.error("Robot {} connection error", robotId, cause);
                                 setConnected(false);
                                 ctx.close();
                             }
@@ -249,9 +255,9 @@ public class NettyRobotClient {
                 .setSessionid("token-" + System.currentTimeMillis())
                 .build();
             sendMessage(MSG_ID_LS_LOGIN, askLogin);
-            log.info("Robot {} sent login request to LS for user {}", robotId, config.getUsername());
+            LOGGER.info("Robot {} sent login request to LS for user {}", robotId, config.getUsername());
         } catch (Exception e) {
-            log.error("Robot {} failed to send LS login request", robotId, e);
+            LOGGER.error("Robot {} failed to send LS login request", robotId, e);
         }
     }
 
@@ -266,9 +272,9 @@ public class NettyRobotClient {
                 .setNsid(0)
                 .build();
             sendMessage(MSG_ID_BS_LOGIN, login);
-            log.info("Robot {} sent login request to BS for user {}", robotId, config.getUsername());
+            LOGGER.info("Robot {} sent login request to BS for user {}", robotId, config.getUsername());
         } catch (Exception e) {
-            log.error("Robot {} failed to send BS login request", robotId, e);
+            LOGGER.error("Robot {} failed to send BS login request", robotId, e);
         }
     }
 
@@ -284,9 +290,9 @@ public class NettyRobotClient {
                 .setEquimentid("device_id")
                 .build();
             sendMessage(MSG_ID_GS_LOGIN, login);
-            log.info("Robot {} sent login request to Gate for user {}", robotId, config.getUsername());
+            LOGGER.info("Robot {} sent login request to Gate for user {}", robotId, config.getUsername());
         } catch (Exception e) {
-            log.error("Robot {} failed to send Gate login request", robotId, e);
+            LOGGER.error("Robot {} failed to send Gate login request", robotId, e);
         }
     }
 
@@ -324,10 +330,10 @@ public class NettyRobotClient {
                 channel = channelFuture.channel();
                 connected.set(true);
                 setConnectionTime(System.currentTimeMillis());
-                log.info("Robot {} connected to server {}:{}", robotId, host, port);
+                LOGGER.info("Robot {} connected to server {}:{}", robotId, host, port);
                 future.complete(true);
             } else {
-                log.error("Robot {} failed to connect to {}:{}: {}", robotId, host, port, channelFuture.cause().getMessage());
+                LOGGER.error("Robot {} failed to connect to {}:{}: {}", robotId, host, port, channelFuture.cause().getMessage());
                 future.complete(false);
             }
         });
@@ -349,7 +355,7 @@ public class NettyRobotClient {
             if (channel != null) {
                 channel.close();
             }
-            log.info("Robot {} disconnected", robotId);
+            LOGGER.info("Robot {} disconnected", robotId);
         }
     }
 
@@ -369,7 +375,7 @@ public class NettyRobotClient {
             sendCount.incrementAndGet();
             future.complete(null);
         } catch (Exception e) {
-            log.error("Robot {} failed to send message: {}", robotId, e.getMessage());
+            LOGGER.error("Robot {} failed to send message: {}", robotId, e.getMessage());
             future.completeExceptionally(e);
         }
         return future;
@@ -381,7 +387,7 @@ public class NettyRobotClient {
         }
         running = true;
         lastHeartbeatSentTime = 0;
-        log.info("Robot {} heartbeat loop started", robotId);
+        LOGGER.info("Robot {} heartbeat loop started", robotId);
         asyncExecutor.submit(() -> {
             try {
                 while (running && connected.get()) {
@@ -392,11 +398,11 @@ public class NettyRobotClient {
                         Thread.currentThread().interrupt();
                         break;
                     } catch (Exception e) {
-                        log.error("Robot {} heartbeat error", robotId, e);
+                        LOGGER.error("Robot {} heartbeat error", robotId, e);
                     }
                 }
             } catch (Throwable t) {
-                log.error("Robot {} heartbeat loop stopped unexpectedly", robotId, t);
+                LOGGER.error("Robot {} heartbeat loop stopped unexpectedly", robotId, t);
             }
         });
     }
@@ -409,7 +415,7 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_SS_HEARTBEAT, heartbeat).get();
         lastHeartbeatSentTime = sendTime;
-        log.debug("Robot {} sent heartbeat request", robotId);
+        LOGGER.debug("Robot {} sent heartbeat request", robotId);
     }
 
     public void stopHeartbeat() {
@@ -418,7 +424,7 @@ public class NettyRobotClient {
         }
         running = false;
         lastHeartbeatSentTime = 0;
-        log.info("Robot {} heartbeat loop stopped", robotId);
+        LOGGER.info("Robot {} heartbeat loop stopped", robotId);
     }
 
     public void onHeartbeatReceived() {
@@ -427,9 +433,9 @@ public class NettyRobotClient {
         recvCount.incrementAndGet();
         long roundTripMs = lastHeartbeatSentTime > 0 ? Math.max(0, receiveTime - lastHeartbeatSentTime) : -1;
         if (roundTripMs >= 0) {
-            log.debug("Robot {} heartbeat acknowledged in {} ms", robotId, roundTripMs);
+            LOGGER.debug("Robot {} heartbeat acknowledged in {} ms", robotId, roundTripMs);
         } else {
-            log.debug("Robot {} received heartbeat response", robotId);
+            LOGGER.debug("Robot {} received heartbeat response", robotId);
         }
     }
 
@@ -442,7 +448,7 @@ public class NettyRobotClient {
     public void onUserBaseInfo(GSToGC.UserBaseInfo userInfo) {
         this.userGuid = userInfo.getGuid();
         this.userInfoCompleted = userInfo.hasNickname() && !userInfo.getNickname().isBlank();
-        log.info("Robot {} Gate login success. GUID={} nickname={} level={} ",
+        LOGGER.info("Robot {} Gate login success. GUID={} nickname={} level={} ",
                 robotId, userGuid, userInfo.getName(), userInfo.getLevel());
         startHeartbeat();
         matchFlowStarted.set(false);
@@ -454,9 +460,9 @@ public class NettyRobotClient {
         heroCandidates.addAll(heroIds);
         // 收到 HeroList 视为 EnterBattle 已被 Scene 线程处理并返回
         enterBattleAcked.set(true);
-        log.info("Robot {} received {} hero candidates (enterBattleAcked=true)", robotId, heroIds.size());
-        if (log.isDebugEnabled()) {
-            log.debug("Robot {} hero candidates sample: {}", robotId,
+        LOGGER.info("Robot {} received {} hero candidates (enterBattleAcked=true)", robotId, heroIds.size());
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Robot {} hero candidates sample: {}", robotId,
                     heroIds.size() > 10 ? heroIds.subList(0, 10) : heroIds);
         }
     }
@@ -469,14 +475,14 @@ public class NettyRobotClient {
         this.loadReported.set(false);
         this.battleSceneStarted.set(false);
         this.enterBattleAcked.set(false);
-        log.info("Robot {} assigned battle id {} map {} reconnect={} ",
+        LOGGER.info("Robot {} assigned battle id {} map {} reconnect={} ",
             robotId, currentBattleId, currentMapId, info.getIfReconnect());
         transitionToState(RobotState.BATTLE_PREPARATION, true);
     }
 
 
     public void onBattleSeatInfo(GSToGC.BattleSeatPosInfo seatInfo) {
-        log.debug("Robot {} seat info update: {} entries", robotId, seatInfo.getPosinfoCount());
+        LOGGER.debug("Robot {} seat info update: {} entries", robotId, seatInfo.getPosinfoCount());
     }
 
     public void onGoAppear(GSToGC.GOAppear appear) {
@@ -493,17 +499,17 @@ public class NettyRobotClient {
             added++;
         }
 
-        log.info("Robot {} received GOAppear: added={}, totalKnown={} ", robotId, added, knownObjects.size());
+        LOGGER.info("Robot {} received GOAppear: added={}, totalKnown={} ", robotId, added, knownObjects.size());
     }
 
     public void onBattleStateChanged(GSToGC.BattleStateChange stateChange) {
         int state = stateChange.getState();
         // 收到 BattleStateChange 同样视为 EnterBattle 已完成
         if (enterBattleAcked.compareAndSet(false, true)) {
-            log.info("Robot {} enter battle acked by BattleStateChange: state={}, timeLeft={}s", robotId, state,
+            LOGGER.info("Robot {} enter battle acked by BattleStateChange: state={}, timeLeft={}s", robotId, state,
                     stateChange.hasStatetimeleft() ? stateChange.getStatetimeleft() : -1);
         } else {
-            log.debug("Robot {} battle state -> {}", robotId, state);
+            LOGGER.debug("Robot {} battle state -> {}", robotId, state);
         }
 
         if (state >= 4 && loadReported.compareAndSet(false, true)) {
@@ -516,7 +522,7 @@ public class NettyRobotClient {
 
 
     public void onTryChooseHero(GSToGC.TryToChooseHero chooseHero) {
-        log.info("Robot {} seat {} should try hero {}", robotId, chooseHero.getPos(), chooseHero.getHeroid());
+        LOGGER.info("Robot {} seat {} should try hero {}", robotId, chooseHero.getPos(), chooseHero.getHeroid());
 
         // 更新尝试选择的英雄ID
         tryHeroId = chooseHero.getHeroid();
@@ -533,14 +539,14 @@ public class NettyRobotClient {
             stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO_OK);
         }
 
-        log.info("Robot {} try select hero response handled, subState: {}",
+        LOGGER.info("Robot {} try select hero response handled, subState: {}",
                 robotId, stateMachine.getBattleSubState());
     }
 
     public void onHeroInfo(GSToGC.HeroInfo info) {
         if (info.hasHeroposinfo()) {
             selectedHeroId = info.getHeroposinfo().getHeroid();
-            log.info("Robot {} hero confirmed: {}", robotId, selectedHeroId);
+            LOGGER.info("Robot {} hero confirmed: {}", robotId, selectedHeroId);
 
             // C++ 逻辑：处理确认选择英雄的响应
             BattleSubState currentSubState = stateMachine.getBattleSubState();
@@ -554,13 +560,13 @@ public class NettyRobotClient {
                 stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_OK);
             }
 
-            log.info("Robot {} select hero response handled, subState: {}, selectedHeroId: {}",
+            LOGGER.info("Robot {} select hero response handled, subState: {}, selectedHeroId: {}",
                     robotId, stateMachine.getBattleSubState(), selectedHeroId);
         }
     }
 
     public void onBattleFinished(GSToGC.BattleFinish finish) {
-        log.info("Robot {} battle {} finished", robotId, currentBattleId);
+        LOGGER.info("Robot {} battle {} finished", robotId, currentBattleId);
         resetRuntimeFlags();
         matchFlowStarted.set(false);
         transitionToState(RobotState.MATCHMAKING, true);
@@ -572,13 +578,13 @@ public class NettyRobotClient {
 
     public void onHpChanged(GSToGC.HPChange change) {
         if (change.getGuid() == userGuid) {
-            log.debug("Robot {} HP -> {}", robotId, change.getHp());
+            LOGGER.debug("Robot {} HP -> {}", robotId, change.getHp());
         }
     }
 
     public void onMpChanged(GSToGC.MpChange change) {
         if (change.getGuid() == userGuid) {
-            log.debug("Robot {} MP -> {}", robotId, change.getMp());
+            LOGGER.debug("Robot {} MP -> {}", robotId, change.getMp());
         }
     }
 
@@ -586,15 +592,15 @@ public class NettyRobotClient {
         int askId = askRet.getAskid();
         int error = askRet.getErrorcode();
         if (error == 0) {
-            log.debug("Robot {} AskRet success for msg {}", robotId, askId);
+            LOGGER.debug("Robot {} AskRet success for msg {}", robotId, askId);
         } else {
-            log.warn("Robot {} AskRet failed, msg {} error {}", robotId, askId, error);
+            LOGGER.warn("Robot {} AskRet failed, msg {} error {}", robotId, askId, error);
         }
     }
 
     private void startMatchmakingFlow() {
         if (!matchFlowStarted.compareAndSet(false, true)) {
-            log.debug("Robot {} matchmaking flow already started", robotId);
+            LOGGER.debug("Robot {} matchmaking flow already started", robotId);
             return;
         }
         runAsync("matchmaking", () -> {
@@ -607,7 +613,7 @@ public class NettyRobotClient {
                 sleepSilently(300);
                 sendStartMatchRequest();
             } catch (Exception e) {
-                log.error("Robot {} matchmaking flow failed", robotId, e);
+                LOGGER.error("Robot {} matchmaking flow failed", robotId, e);
             }
         });
     }
@@ -630,7 +636,7 @@ public class NettyRobotClient {
                     sleepSilently(50);
                 }
                 if (!enterBattleAcked.get()) {
-                    log.warn("Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.", robotId, 5000);
+                    LOGGER.warn("Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.", robotId, 5000);
                     sendEnterBattleRequest();
                     long retryDeadline = System.currentTimeMillis() + 3000;
                     while (System.currentTimeMillis() < retryDeadline) {
@@ -641,7 +647,7 @@ public class NettyRobotClient {
                     }
                 }
                 if (!enterBattleAcked.get()) {
-                    log.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.", robotId);
+                    LOGGER.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.", robotId);
                     return;
                 }
 
@@ -662,10 +668,10 @@ public class NettyRobotClient {
                 if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
                     sendSelectHero();
                 } else {
-                    log.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId, currentSubState);
+                    LOGGER.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId, currentSubState);
                 }
             } catch (Exception e) {
-                log.error("Robot {} battle preparation failed", robotId, e);
+                LOGGER.error("Robot {} battle preparation failed", robotId, e);
             }
         });
     }
@@ -678,7 +684,7 @@ public class NettyRobotClient {
                 sleepSilently(500);
                 sendUseSkillCommand();
             } catch (Exception e) {
-                log.error("Robot {} battle scene action failed", robotId, e);
+                LOGGER.error("Robot {} battle scene action failed", robotId, e);
             }
         });
     }
@@ -692,7 +698,7 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_GS_COMPLETE_INFO, info);
         userInfoCompleted = true;
-        log.info("Robot {} submitted complete user info", robotId);
+        LOGGER.info("Robot {} submitted complete user info", robotId);
     }
 
     private void sendCreateMatchTeamRequest() {
@@ -702,7 +708,7 @@ public class NettyRobotClient {
             .setMapid(currentMapId)
             .build();
         sendMessage(MSG_ID_GS_CREATE_MATCH_TEAM, msg);
-        log.info("Robot {} requested match team", robotId);
+        LOGGER.info("Robot {} requested match team", robotId);
     }
 
     private void sendStartMatchRequest() {
@@ -710,12 +716,12 @@ public class NettyRobotClient {
             .setMsgnum(GCToCS.MsgNum.eMsgToGSToCSFromGC_AskStartMatch)
             .build();
         sendMessage(MSG_ID_GS_START_MATCH, msg);
-        log.info("Robot {} requested start match", robotId);
+        LOGGER.info("Robot {} requested start match", robotId);
     }
 
     private void sendEnterBattleRequest() {
         if (currentBattleId <= 0) {
-            log.warn("Robot {} cannot enter battle, invalid battle id", robotId);
+            LOGGER.warn("Robot {} cannot enter battle, invalid battle id", robotId);
             return;
         }
         long now = System.currentTimeMillis();
@@ -726,7 +732,7 @@ public class NettyRobotClient {
             .build();
         sendMessage(MSG_ID_SS_ENTER_BATTLE, msg);
         lastEnterBattleSendTime = now;
-        log.info("Robot {} requested enter battle {} (sessionId={}, clientTime={})", robotId, currentBattleId, sessionId, now);
+        LOGGER.info("Robot {} requested enter battle {} (sessionId={}, clientTime={})", robotId, currentBattleId, sessionId, now);
     }
 
 
@@ -734,7 +740,7 @@ public class NettyRobotClient {
         // 检查当前是否处于可选的英雄状态
         RobotState currentState = stateMachine.getCurrentState();
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION) {
-            log.warn("Robot {} cannot try select hero while in state {}", robotId, currentState);
+            LOGGER.warn("Robot {} cannot try select hero while in state {}", robotId, currentState);
             return;
         }
 
@@ -742,12 +748,12 @@ public class NettyRobotClient {
         BattleSubState currentSubState = stateMachine.getBattleSubState();
         if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO) {
             // 已经发过 TrySelectHero（在途），避免重复发送造成噪声
-            log.debug("Robot {} try select hero already in-flight, skip", robotId);
+            LOGGER.debug("Robot {} try select hero already in-flight, skip", robotId);
             return;
         }
         if (currentSubState != BattleSubState.NONE &&
             currentSubState != BattleSubState.ASK_TRY_TO_SELECT_HERO_FAILED) {
-            log.debug("Robot {} skip try select hero due to battle sub-state: {}", robotId, currentSubState);
+            LOGGER.debug("Robot {} skip try select hero due to battle sub-state: {}", robotId, currentSubState);
             return;
         }
 
@@ -770,21 +776,21 @@ public class NettyRobotClient {
         stateMachine.transitionBattleState(BattleSubState.ASK_TRY_TO_SELECT_HERO);
         tryHeroId = finalHeroId;
 
-        log.info("Robot {} try select hero {}", robotId, finalHeroId);
+        LOGGER.info("Robot {} try select hero {}", robotId, finalHeroId);
     }
 
     private void sendSelectHero() {
         // 检查当前是否处于可选的英雄状态
         RobotState currentState = stateMachine.getCurrentState();
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION) {
-            log.warn("Robot {} cannot select hero while in state {}", robotId, currentState);
+            LOGGER.warn("Robot {} cannot select hero while in state {}", robotId, currentState);
             return;
         }
 
         // 检查当前战斗子状态——必须先成功执行过 try select
         BattleSubState currentSubState = stateMachine.getBattleSubState();
         if (currentSubState != BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
-            log.warn("Robot {} invalid battle sub-state for select hero: {}", robotId, currentSubState);
+            LOGGER.warn("Robot {} invalid battle sub-state for select hero: {}", robotId, currentSubState);
             stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO_FAILED);
             return;
         }
@@ -812,7 +818,7 @@ public class NettyRobotClient {
         stateMachine.transitionBattleState(BattleSubState.ASK_SELECT_HERO);
         selectedHeroId = finalHeroId;
 
-        log.info("Robot {} confirmed hero {}", robotId, finalHeroId);
+        LOGGER.info("Robot {} confirmed hero {}", robotId, finalHeroId);
     }
 
     private void sendLoadBattleComplete() {
@@ -820,7 +826,7 @@ public class NettyRobotClient {
             .setMsgnum(GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportLoadBattleComplete)
             .build();
         sendMessage(MSG_ID_SS_LOAD_COMPLETE, msg);
-        log.info("Robot {} reported battle load complete", robotId);
+        LOGGER.info("Robot {} reported battle load complete", robotId);
     }
 
     private void sendMoveCommand() {
@@ -833,7 +839,7 @@ public class NettyRobotClient {
             .setPos(pos)
             .build();
         sendMessage(MSG_ID_SS_MOVE_POS, move);
-        log.debug("Robot {} sent move command", robotId);
+        LOGGER.debug("Robot {} sent move command", robotId);
     }
 
     private void sendUseSkillCommand() {
@@ -842,12 +848,12 @@ public class NettyRobotClient {
             .setSkillid(1001)
             .build();
         sendMessage(MSG_ID_SS_USE_SKILL, skill);
-        log.debug("Robot {} sent use skill command", robotId);
+        LOGGER.debug("Robot {} sent use skill command", robotId);
     }
 
     private int selectHeroFromPool() {
         if (heroCandidates.isEmpty()) {
-            log.warn("Robot {} has no hero candidates", robotId);
+            LOGGER.warn("Robot {} has no hero candidates", robotId);
             return -1;
         }
         int index = ThreadLocalRandom.current().nextInt(heroCandidates.size());
@@ -859,7 +865,7 @@ public class NettyRobotClient {
             try {
                 task.run();
             } catch (Throwable t) {
-                log.error("Robot {} async task {} failed", robotId, taskName, t);
+                LOGGER.error("Robot {} async task {} failed", robotId, taskName, t);
             }
         });
     }

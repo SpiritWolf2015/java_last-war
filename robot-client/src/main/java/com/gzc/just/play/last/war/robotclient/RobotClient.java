@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
  * 使用NettyRobotClient进行实际的网络通信
  */
 public class RobotClient {
-    private static final Logger logger = LoggerFactory.getLogger(RobotClient.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotClient.class);
 
     // 基本属性
     private final long robotId;
@@ -44,7 +44,7 @@ public class RobotClient {
         this.nickname = nickname;
         this.messageHandlerScanner = messageHandlerScanner;
 
-        logger.info("Robot client created: id={}, username={}", robotId, username);
+        LOGGER.info("Robot client created: id={}, username={}", robotId, username);
     }
 
     /**
@@ -56,7 +56,7 @@ public class RobotClient {
                 throw new IllegalArgumentException("RobotClientConfig must not be null");
             }
             RobotClientConfig runtimeConfig = config.copy();
-            logger.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(), runtimeConfig.getLoginServerPort());
+            LOGGER.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(), runtimeConfig.getLoginServerPort());
 
             nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner);
 
@@ -70,16 +70,16 @@ public class RobotClient {
                 loginTime.set(System.currentTimeMillis());
                 lastHeartbeatTime.set(System.currentTimeMillis());
 
-                logger.info("Robot {} connected successfully", robotId);
+                LOGGER.info("Robot {} connected successfully", robotId);
                 return true;
             } else {
                 connected.set(false);
-                logger.error("Robot {} failed to connect", robotId);
+                LOGGER.error("Robot {} failed to connect", robotId);
                 return false;
             }
         } catch (Exception e) {
             connected.set(false);
-            logger.error("Robot {} failed to connect: {}", robotId, e.getMessage(), e);
+            LOGGER.error("Robot {} failed to connect: {}", robotId, e.getMessage(), e);
             return false;
         }
     }
@@ -90,7 +90,7 @@ public class RobotClient {
      */
     public void disconnect() {
         try {
-            logger.info("Robot {} disconnecting", robotId);
+            LOGGER.info("Robot {} disconnecting", robotId);
 
             connected.set(false);
 
@@ -100,9 +100,9 @@ public class RobotClient {
                 nettyClient = null;
             }
 
-            logger.info("Robot {} disconnected successfully", robotId);
+            LOGGER.info("Robot {} disconnected successfully", robotId);
         } catch (Exception e) {
-            logger.error("Robot {} failed to disconnect: {}", robotId, e.getMessage(), e);
+            LOGGER.error("Robot {} failed to disconnect: {}", robotId, e.getMessage(), e);
         }
     }
 

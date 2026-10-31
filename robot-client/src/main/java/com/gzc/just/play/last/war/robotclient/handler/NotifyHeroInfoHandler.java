@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class NotifyHeroInfoHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(NotifyHeroInfoHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyHeroInfoHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -25,12 +25,12 @@ public class NotifyHeroInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             heroInfo = GSToGC.NotifyHeroInfo.parseFrom((byte[]) message);
         } else {
-            log.warn("NotifyHeroInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("NotifyHeroInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
             return;
         }
 
-        if (log.isDebugEnabled()) {
-            log.debug("NotifyHeroInfo received: guid={} level={} exp={}", heroInfo.getGuid(), heroInfo.getLevel(), heroInfo.getExp());
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("NotifyHeroInfo received: guid={} level={} exp={}", heroInfo.getGuid(), heroInfo.getLevel(), heroInfo.getExp());
         }
     }
 
@@ -46,6 +46,6 @@ public class NotifyHeroInfoHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

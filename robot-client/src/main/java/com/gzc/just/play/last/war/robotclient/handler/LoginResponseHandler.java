@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.LS)
 public class LoginResponseHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(LoginResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -26,16 +26,16 @@ public class LoginResponseHandler implements SimpleMessageHandler {
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("LoginResponseHandler: Robot client not found in channel attributes");
+            LOGGER.warn("LoginResponseHandler: Robot client not found in channel attributes");
             return;
         }
 
         if (loginResult != null) {
-            log.info("Robot {} received login response: result={}", client.getRobotId(), loginResult.getResult());
+            LOGGER.info("Robot {} received login response: result={}", client.getRobotId(), loginResult.getResult());
             if (loginResult.getResult() >= 0) {
-                log.info("Robot {} login success", client.getRobotId());
+                LOGGER.info("Robot {} login success", client.getRobotId());
             } else {
-                log.warn("Robot {} login failed", client.getRobotId());
+                LOGGER.warn("Robot {} login failed", client.getRobotId());
             }
         }
     }
@@ -52,6 +52,6 @@ public class LoginResponseHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

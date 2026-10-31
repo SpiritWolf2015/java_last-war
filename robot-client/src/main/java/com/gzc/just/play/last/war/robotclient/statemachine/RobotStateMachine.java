@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
  */
 public class RobotStateMachine {
 
-    private static final Logger log = LoggerFactory.getLogger(RobotStateMachine.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotStateMachine.class);
 
     private final StateMachine<RobotState, RobotEvent> stateMachine;
 
@@ -34,7 +34,7 @@ public class RobotStateMachine {
     }
 
     public void setBattleSubState(BattleSubState subState) {
-        log.debug("Battle sub-state changed from {} to {}", battleSubState, subState);
+        LOGGER.debug("Battle sub-state changed from {} to {}", battleSubState, subState);
         this.battleSubState = subState;
     }
 
@@ -42,7 +42,7 @@ public class RobotStateMachine {
      * 离开战斗场景时重置战斗子状态
      */
     public void resetBattleSubState() {
-        log.debug("Resetting battle sub-state from {} to NONE", battleSubState);
+        LOGGER.debug("Resetting battle sub-state from {} to NONE", battleSubState);
         this.battleSubState = BattleSubState.NONE;
     }
 
@@ -54,7 +54,7 @@ public class RobotStateMachine {
 
         // 战斗子状态流转只允许发生在 BATTLE_PREPARATION 与 BATTLE_SCENE
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION && newSubState != BattleSubState.NONE) {
-            log.warn("Cannot transition battle sub-state to {} while in connection state {}", newSubState, currentState);
+            LOGGER.warn("Cannot transition battle sub-state to {} while in connection state {}", newSubState, currentState);
             return;
         }
 
@@ -118,7 +118,7 @@ public class RobotStateMachine {
         }
         RobotEvent trigger = mapToTrigger(target);
         if (trigger == null) {
-            log.warn("No trigger defined to switch to state {}", target);
+            LOGGER.warn("No trigger defined to switch to state {}", target);
             return;
         }
         fireIfAllowed(trigger);
@@ -149,10 +149,10 @@ public class RobotStateMachine {
 
     private void fireIfAllowed(RobotEvent event) {
         if (stateMachine.canFire(event)) {
-            log.info("State machine fire event {} while in state {}", event, stateMachine.getState());
+            LOGGER.info("State machine fire event {} while in state {}", event, stateMachine.getState());
             stateMachine.fire(event);
         } else {
-            log.error("State machine ignored event {} while in state {}", event, stateMachine.getState());
+            LOGGER.error("State machine ignored event {} while in state {}", event, stateMachine.getState());
         }
     }
 }

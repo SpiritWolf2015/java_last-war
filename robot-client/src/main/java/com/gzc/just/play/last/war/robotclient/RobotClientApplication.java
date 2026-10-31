@@ -22,7 +22,7 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @EnableConfigurationProperties
 public class RobotClientApplication implements CommandLineRunner {
 
-    private static final Logger logger = LoggerFactory.getLogger(RobotClientApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientApplication.class);
 
     @Autowired
     private RobotClientManager robotManager;
@@ -32,21 +32,21 @@ public class RobotClientApplication implements CommandLineRunner {
 
     public static void main(String[] args) {
         try {
-            logger.info("Starting Robot Client Application...");
+            LOGGER.info("Starting Robot Client Application...");
             SpringApplication.run(RobotClientApplication.class, args);
         } catch (Exception e) {
-            logger.error("Error running Robot Client Application", e);
+            LOGGER.error("Error running Robot Client Application", e);
         }
     }
 
     @Override
     public void run(String... args) throws Exception {
         if (!properties.isEnabled()) {
-            logger.info("Robot client is disabled, exiting");
+            LOGGER.info("Robot client is disabled, exiting");
             return;
         }
 
-        logger.info("Robot client application started with properties: {}", properties);
+        LOGGER.info("Robot client application started with properties: {}", properties);
 
         // 初始化机器人管理器
         robotManager.initialize();
@@ -70,19 +70,19 @@ public class RobotClientApplication implements CommandLineRunner {
 
             robotManager.createRobots(properties.getInitialCount(), templateConfig);
 
-            logger.info("{} initial robots created successfully", properties.getInitialCount());
+            LOGGER.info("{} initial robots created successfully", properties.getInitialCount());
         }
 
         // 添加关闭钩子。
         // 已知例外（见 .codebuddy/rules/虚拟线程使用规则.md）：JVM 关闭钩子不走 VirtualExecutors ——
         // ExecutorService 无 shutdown 时机可控的载体，容器也不会为它调用 @PreDestroy；此处仅要求显式命名。
         Runtime.getRuntime().addShutdownHook(Thread.ofVirtual().name("robot-client-shutdown").unstarted(() -> {
-            logger.info("Shutting down robot client application...");
+            LOGGER.info("Shutting down robot client application...");
             robotManager.cleanup();
-            logger.info("Robot client application shutdown completed");
+            LOGGER.info("Robot client application shutdown completed");
         }));
 
 
-        logger.info("Robot client application initialization completed");
+        LOGGER.info("Robot client application initialization completed");
     }
 }

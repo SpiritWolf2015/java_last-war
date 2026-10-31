@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class NotifyHPInfoHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(NotifyHPInfoHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NotifyHPInfoHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -27,12 +27,12 @@ public class NotifyHPInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             hpInfo = GSToGC.NotifyHPInfo.parseFrom((byte[]) message);
         } else {
-            log.warn("NotifyHPInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("NotifyHPInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
             return;
         }
 
-        if (log.isDebugEnabled()) {
-            log.debug("NotifyHPInfo received: count={}", hpInfo.getHpinfoCount());
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("NotifyHPInfo received: count={}", hpInfo.getHpinfoCount());
         }
     }
 
@@ -48,6 +48,6 @@ public class NotifyHPInfoHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

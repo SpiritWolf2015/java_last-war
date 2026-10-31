@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class AskRetHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(AskRetHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AskRetHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -23,13 +23,13 @@ public class AskRetHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             askRet = GSToGC.AskRet.parseFrom((byte[]) message);
         } else {
-            log.warn("AskRetHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("AskRetHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("AskRetHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("AskRetHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
             return;
         }
         client.handleAskRet(askRet);
@@ -47,6 +47,6 @@ public class AskRetHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

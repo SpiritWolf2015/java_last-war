@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class BattleBaseInfoHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(BattleBaseInfoHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleBaseInfoHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -23,13 +23,13 @@ public class BattleBaseInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             baseInfo = GSToGC.BattleBaseInfo.parseFrom((byte[]) message);
         } else {
-            log.warn("BattleBaseInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleBaseInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("BattleBaseInfoHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("BattleBaseInfoHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
             return;
         }
         client.onBattleBaseInfo(baseInfo);
@@ -47,6 +47,6 @@ public class BattleBaseInfoHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

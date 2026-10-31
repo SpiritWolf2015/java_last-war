@@ -15,11 +15,11 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @MessageHandler(name = "SkillResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class SkillResponseHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(SkillResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SkillResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        log.debug("Robot received skill response: {}", message);
+        LOGGER.debug("Robot received skill response: {}", message);
         // 处理技能响应逻辑
     }
 
@@ -34,6 +34,6 @@ public class SkillResponseHandler implements SimpleMessageHandler {
     }
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

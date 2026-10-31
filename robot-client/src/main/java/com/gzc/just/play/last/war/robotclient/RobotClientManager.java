@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  */
 @Component
 public class RobotClientManager {
-    private static final Logger logger = LoggerFactory.getLogger(RobotClientManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientManager.class);
 
     @Autowired
     private RobotClientProperties properties;
@@ -54,11 +54,11 @@ public class RobotClientManager {
      */
     public void initialize() {
         if (!properties.isEnabled()) {
-            logger.info("Robot client is disabled, skipping initialization");
+            LOGGER.info("Robot client is disabled, skipping initialization");
             return;
         }
 
-        logger.info("Initializing robot client manager...");
+        LOGGER.info("Initializing robot client manager...");
 
         running.set(true);
         startTime = System.currentTimeMillis();
@@ -66,7 +66,7 @@ public class RobotClientManager {
         // 初始化 Nacos 服务发现（强制）
         try {
             nacosServiceWatcher.start();
-            logger.info("Nacos service watcher started");
+            LOGGER.info("Nacos service watcher started");
 
             // 等待 login-server 在 Nacos 中出现 tcpReady=true 的实例后再启动机器人连接
             nacosServiceWatcher.awaitTcpReady("login-server", properties.getServiceWaitTimeoutMs());
@@ -86,7 +86,7 @@ public class RobotClientManager {
         // 启动服务器地址更新任务
         scheduledExecutor.scheduleAtFixedRate(this::updateServerAddresses, 0, 30, TimeUnit.SECONDS);
 
-        logger.info("Robot client manager initialized successfully");
+        LOGGER.info("Robot client manager initialized successfully");
     }
 
     /**
@@ -106,9 +106,9 @@ public class RobotClientManager {
             robotClients.put(config.getRobotId(), robot);
             robotConfigs.put(config.getRobotId(), runtimeConfig.copy());
             reconnectingRobots.remove(config.getRobotId());
-            logger.info("Robot {} created and connected", config.getRobotId());
+            LOGGER.info("Robot {} created and connected", config.getRobotId());
         } else {
-            logger.error("Failed to create robot {}", config.getRobotId());
+            LOGGER.error("Failed to create robot {}", config.getRobotId());
         }
 
         return robot;
@@ -119,7 +119,7 @@ public class RobotClientManager {
      * 创建多个机器人
      */
     public void createRobots(int count, RobotClientConfig templateConfig) {
-        logger.info("Creating {} robots with template: {}", count, templateConfig);
+        LOGGER.info("Creating {} robots with template: {}", count, templateConfig);
 
         for (int i = 0; i < count; i++) {
             long robotId = templateConfig.getRobotId() + i;
@@ -145,7 +145,7 @@ public class RobotClientManager {
             createRobot(config);
         }
 
-        logger.info("{} robots created successfully", count);
+        LOGGER.info("{} robots created successfully", count);
     }
 
     private RobotClientConfig prepareConfigForRobot(RobotClientConfig sourceConfig) {
@@ -168,7 +168,7 @@ public class RobotClientManager {
             robotClients.remove(robotId);
             robotConfigs.remove(robotId);
             reconnectingRobots.remove(robotId);
-            logger.info("Robot {} disconnected and removed", robotId);
+            LOGGER.info("Robot {} disconnected and removed", robotId);
         }
 
     }
@@ -177,17 +177,17 @@ public class RobotClientManager {
      * 断开所有机器人
      */
     public void disconnectAllRobots() {
-        logger.info("Disconnecting all robots...");
+        LOGGER.info("Disconnecting all robots...");
 
         robotClients.forEach((id, robot) -> {
             robot.disconnect();
-            logger.debug("Robot {} disconnected", id);
+            LOGGER.debug("Robot {} disconnected", id);
         });
 
         robotClients.clear();
         robotConfigs.clear();
         reconnectingRobots.clear();
-        logger.info("All robots disconnected");
+        LOGGER.info("All robots disconnected");
     }
 
 
@@ -236,7 +236,7 @@ public class RobotClientManager {
             if (elapsed <= timeoutMs) {
                 return;
             }
-            logger.warn("Robot {} heartbeat timeout ({} ms), scheduling reconnect", id, elapsed);
+            LOGGER.warn("Robot {} heartbeat timeout ({} ms), scheduling reconnect", id, elapsed);
             scheduleReconnect(id, robot);
         });
 
@@ -266,21 +266,21 @@ public class RobotClientManager {
                 .mapToLong(robot -> robot.isConnected() ? 1 : 0)
                 .sum();
 
-        logger.info("Robot statistics: total={}, connected={}, messages={}, sent={}, recv={}",
+        LOGGER.info("Robot statistics: total={}, connected={}, messages={}, sent={}, recv={}",
                 robotClients.size(), connectedCount, totalMessages, totalSent, totalRecv);
     }
 
     private void scheduleReconnect(long robotId, RobotClient robot) {
         AtomicBoolean inProgress = reconnectingRobots.computeIfAbsent(robotId, key -> new AtomicBoolean(false));
         if (!inProgress.compareAndSet(false, true)) {
-            logger.debug("Robot {} reconnect already in progress", robotId);
+            LOGGER.debug("Robot {} reconnect already in progress", robotId);
             return;
         }
         executorService.submit(() -> {
             try {
                 RobotClientConfig baseConfig = robotConfigs.get(robotId);
                 if (baseConfig == null) {
-                    logger.warn("No configuration found for robot {}, skipping reconnect", robotId);
+                    LOGGER.warn("No configuration found for robot {}, skipping reconnect", robotId);
                     return;
                 }
                 robot.disconnect();
@@ -288,15 +288,15 @@ public class RobotClientManager {
                 RobotClientConfig runtimeConfig = prepareConfigForRobot(baseConfig);
                 if (robot.connect(runtimeConfig)) {
                     robotConfigs.put(robotId, runtimeConfig.copy());
-                    logger.info("Robot {} reconnected successfully", robotId);
+                    LOGGER.info("Robot {} reconnected successfully", robotId);
                 } else {
-                    logger.warn("Robot {} failed to reconnect", robotId);
+                    LOGGER.warn("Robot {} failed to reconnect", robotId);
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                logger.error("Robot {} reconnect interrupted", robotId, e);
+                LOGGER.error("Robot {} reconnect interrupted", robotId, e);
             } catch (Exception e) {
-                logger.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
+                LOGGER.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
             } finally {
                 inProgress.set(false);
             }
@@ -323,13 +323,13 @@ public class RobotClientManager {
             properties.getGateServer().setHost(gateHost);
             properties.getGateServer().setPort(gatePort);
 
-            if (logger.isDebugEnabled()) {
-                logger.debug("Updated server addresses from Nacos: login={}:{}, gate={}:{}",
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Updated server addresses from Nacos: login={}:{}, gate={}:{}",
                         loginHost, loginPort, gateHost, gatePort);
             }
         } catch (Exception e) {
             // 运行中服务可能暂时下线/切换，允许短暂失败；初始化阶段已做 fail-fast
-            logger.debug("Failed to update server addresses from Nacos: {}", e.getMessage());
+            LOGGER.debug("Failed to update server addresses from Nacos: {}", e.getMessage());
         }
     }
 
@@ -344,9 +344,9 @@ public class RobotClientManager {
         // 停止 Nacos 服务监听
         try {
             nacosServiceWatcher.stop();
-            logger.info("Nacos service watcher stopped");
+            LOGGER.info("Nacos service watcher stopped");
         } catch (Exception e) {
-            logger.error("Failed to stop Nacos service watcher", e);
+            LOGGER.error("Failed to stop Nacos service watcher", e);
         }
 
         executorService.shutdown();
@@ -362,10 +362,10 @@ public class RobotClientManager {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            logger.error("Interrupted while waiting for shutdown", e);
+            LOGGER.error("Interrupted while waiting for shutdown", e);
         }
 
-        logger.info("Robot client manager shutdown completed");
+        LOGGER.info("Robot client manager shutdown completed");
     }
 
     // Getter 方法

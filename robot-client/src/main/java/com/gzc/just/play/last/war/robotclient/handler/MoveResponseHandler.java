@@ -15,11 +15,11 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @MessageHandler(name = "MoveResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class MoveResponseHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(MoveResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MoveResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        log.debug("Robot received move response: {}", message);
+        LOGGER.debug("Robot received move response: {}", message);
         // 处理移动响应逻辑
     }
 
@@ -34,6 +34,6 @@ public class MoveResponseHandler implements SimpleMessageHandler {
     }
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

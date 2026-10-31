@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
  * 对应 C++ 版本的 CPlayerAI
  */
 public abstract class RobotAI {
-    private static final Logger log = LoggerFactory.getLogger(RobotAI.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotAI.class);
 
     // AI 状态枚举
     public enum AIState {
@@ -75,27 +75,27 @@ public abstract class RobotAI {
      * 输出 debug 日志
      */
     protected void logDebug(String message, Object... args) {
-        log.debug("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
+        LOGGER.debug("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
 
     /**
      * 输出 info 日志
      */
     protected void logInfo(String message, Object... args) {
-        log.info("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
+        LOGGER.info("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
 
     /**
      * 输出 warn 日志
      */
     protected void logWarn(String message, Object... args) {
-        log.warn("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
+        LOGGER.warn("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
 
     /**
      * 输出 error 日志
      */
     protected void logError(String message, Object... args) {
-        log.error("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
+        LOGGER.error("Robot {} - AI: {}", getPlayer().getRobotId(), message, args);
     }
 }

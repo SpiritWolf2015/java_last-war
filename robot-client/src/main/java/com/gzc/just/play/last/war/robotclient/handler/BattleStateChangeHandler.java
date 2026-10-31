@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class BattleStateChangeHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(BattleStateChangeHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleStateChangeHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -23,7 +23,7 @@ public class BattleStateChangeHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             stateChange = GSToGC.BattleStateChange.parseFrom((byte[]) message);
         } else {
-            log.warn("BattleStateChangeHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleStateChangeHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
             return;
         }
 
@@ -31,11 +31,11 @@ public class BattleStateChangeHandler implements SimpleMessageHandler {
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         Long battleId = (client != null) ? client.getBattleId() : null;
         Long robotId = (client != null) ? client.getRobotId(): null;
-        log.debug("Robot {} received BattleStateChange: state={}, timeLeftSec={}, clientBattleId={}",
+        LOGGER.debug("Robot {} received BattleStateChange: state={}, timeLeftSec={}, clientBattleId={}",
                 robotId != null ? robotId : "unknown", stateChange.getState(), stateChange.getStatetimeleft(), battleId);
 
         if (client == null) {
-            log.error("BattleStateChangeHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.error("BattleStateChangeHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
             return;
         }
         client.onBattleStateChanged(stateChange);
@@ -53,6 +53,6 @@ public class BattleStateChangeHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

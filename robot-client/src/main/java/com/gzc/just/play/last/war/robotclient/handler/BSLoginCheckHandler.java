@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.BS)
 public class BSLoginCheckHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(BSLoginCheckHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BSLoginCheckHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -26,12 +26,12 @@ public class BSLoginCheckHandler implements SimpleMessageHandler {
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("BSLoginCheckHandler: Robot client not found in channel attributes");
+            LOGGER.warn("BSLoginCheckHandler: Robot client not found in channel attributes");
             return;
         }
 
         if (checkRet != null) {
-            log.info("Robot {} BS login check result: {}", client.getRobotId(), checkRet.getLoginSuccess());
+            LOGGER.info("Robot {} BS login check result: {}", client.getRobotId(), checkRet.getLoginSuccess());
         }
     }
 
@@ -47,6 +47,6 @@ public class BSLoginCheckHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

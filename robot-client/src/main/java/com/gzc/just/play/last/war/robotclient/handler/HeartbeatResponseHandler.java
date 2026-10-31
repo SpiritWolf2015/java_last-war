@@ -13,23 +13,23 @@ import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
 public class HeartbeatResponseHandler implements SimpleMessageHandler {
-    private static final Logger log = LoggerFactory.getLogger(HeartbeatResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HeartbeatResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            log.warn("HeartbeatResponseHandler: Robot client not found in channel attributes");
+            LOGGER.warn("HeartbeatResponseHandler: Robot client not found in channel attributes");
             return;
         }
         if (!(message instanceof GSToGC.PingRet)) {
-            log.warn("HeartbeatResponseHandler: Unexpected message type {}", message == null ? "null" : message.getClass().getName());
+            LOGGER.warn("HeartbeatResponseHandler: Unexpected message type {}", message == null ? "null" : message.getClass().getName());
             return;
         }
 
         GSToGC.PingRet pingRet = (GSToGC.PingRet) message;
         client.onHeartbeatReceived();
-        log.debug("Robot {} received heartbeat response (time={}, flag={})", client.getRobotId(), pingRet.getTime(), pingRet.getFlag());
+        LOGGER.debug("Robot {} received heartbeat response (time={}, flag={})", client.getRobotId(), pingRet.getTime(), pingRet.getFlag());
     }
 
     @Override
@@ -44,6 +44,6 @@ public class HeartbeatResponseHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }
