@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @Component("balance-healthCheckHandler")
 public class HealthCheckHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(HealthCheckHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HealthCheckHandler.class);
 
 
 
@@ -89,7 +89,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         if (serverManager.updateServerStatus(serverId, serverStatus)) {
 
-            logger.info("Received heartbeat from server: {}", serverId);
+            LOGGER.info("Received heartbeat from server: {}", serverId);
 
 
 
@@ -99,7 +99,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         } else {
 
-            logger.warn("Failed to update status for server: {}", serverId);
+            LOGGER.warn("Failed to update status for server: {}", serverId);
 
 
 
@@ -143,13 +143,13 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
                 sendHealthCheckResponse(ctx, healthStatus, true, "Server health status retrieved");
 
-                logger.info("Client requested health check for server: {}", targetServerId);
+                LOGGER.info("Client requested health check for server: {}", targetServerId);
 
             } else {
 
                 sendHealthCheckResponse(ctx, null, false, "Server not found: " + targetServerId);
 
-                logger.warn("Client requested health check for non-existent server: {}", targetServerId);
+                LOGGER.warn("Client requested health check for non-existent server: {}", targetServerId);
 
             }
 
@@ -175,7 +175,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
             sendHealthCheckResponse(ctx, healthStatus, true, "Balance server health status");
 
-            logger.info("Client requested balance server health check");
+            LOGGER.info("Client requested balance server health check");
 
         }
 
@@ -221,7 +221,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送心跳响应消息
 
-        logger.info("Sending heartbeat response: success={}, message={}", success, message);
+        LOGGER.info("Sending heartbeat response: success={}, message={}", success, message);
 
     }
 
@@ -233,7 +233,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送健康检查响应消息
 
-        logger.info("Sending health check response: success={}, message={}", success, message);
+        LOGGER.info("Sending health check response: success={}, message={}", success, message);
 
 
 
@@ -241,11 +241,11 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
         if (success && healthStatus != null) {
 
-            logger.debug("Health status content:");
+            LOGGER.debug("Health status content:");
 
             for (Map.Entry<String, Object> entry : healthStatus.entrySet()) {
 
-                logger.debug("{}: {}", entry.getKey(), entry.getValue());
+                LOGGER.debug("{}: {}", entry.getKey(), entry.getValue());
 
             }
 
@@ -279,7 +279,7 @@ public class HealthCheckHandler implements SimpleMessageHandler {
 
     public Logger getLogger() {
 
-        return logger;
+        return LOGGER;
 
     }
 

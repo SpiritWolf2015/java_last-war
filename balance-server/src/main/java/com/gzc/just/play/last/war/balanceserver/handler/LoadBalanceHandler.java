@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @Component("balance-loadBalanceHandler")
 public class LoadBalanceHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(LoadBalanceHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoadBalanceHandler.class);
 
 
 
@@ -60,7 +60,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
             serverInfo = serverManager.getLeastLoadedServerByType(serverType);
 
-            logger.info("Client requested least loaded server of type: {}", serverType);
+            LOGGER.info("Client requested least loaded server of type: {}", serverType);
 
         } else {
 
@@ -68,7 +68,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
             serverInfo = serverManager.getLeastLoadedServer();
 
-            logger.info("Client requested least loaded server of any type");
+            LOGGER.info("Client requested least loaded server of any type");
 
         }
 
@@ -80,7 +80,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
             sendLoadBalanceResponse(ctx, serverInfo, true, "Server selected successfully");
 
-            logger.info("Selected server: {} ({})",
+            LOGGER.info("Selected server: {} ({})",
 
                        serverInfo.get("serverId"), serverInfo.get("serverName"));
 
@@ -88,7 +88,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
             sendLoadBalanceResponse(ctx, null, false, "No suitable server available");
 
-            logger.warn("No suitable server available for request");
+            LOGGER.warn("No suitable server available for request");
 
         }
 
@@ -114,7 +114,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送负载均衡响应消息
 
-        logger.info("Sending load balance response: success={}, message={}", success, message);
+        LOGGER.info("Sending load balance response: success={}, message={}", success, message);
 
 
 
@@ -122,21 +122,21 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         if (success && serverInfo != null) {
 
-            logger.debug("Selected server info:");
+            LOGGER.debug("Selected server info:");
 
-            logger.debug("Server ID: {}", serverInfo.get("serverId"));
+            LOGGER.debug("Server ID: {}", serverInfo.get("serverId"));
 
-            logger.debug("Server Name: {}", serverInfo.get("serverName"));
+            LOGGER.debug("Server Name: {}", serverInfo.get("serverName"));
 
-            logger.debug("Server Type: {}", serverInfo.get("serverType"));
+            LOGGER.debug("Server Type: {}", serverInfo.get("serverType"));
 
-            logger.debug("Server Host: {}", serverInfo.get("host"));
+            LOGGER.debug("Server Host: {}", serverInfo.get("host"));
 
-            logger.debug("Server Port: {}", serverInfo.get("port"));
+            LOGGER.debug("Server Port: {}", serverInfo.get("port"));
 
-            logger.debug("Current Load: {}", serverInfo.get("load"));
+            LOGGER.debug("Current Load: {}", serverInfo.get("load"));
 
-            logger.debug("Max Load: {}", serverInfo.get("maxLoad"));
+            LOGGER.debug("Max Load: {}", serverInfo.get("maxLoad"));
 
         }
 
@@ -168,7 +168,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     public Logger getLogger() {
 
-        return logger;
+        return LOGGER;
 
     }
 

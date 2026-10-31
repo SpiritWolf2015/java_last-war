@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @Component("balance-serverListHandler")
 public class ServerListHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(ServerListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerListHandler.class);
 
 
 
@@ -63,7 +63,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
             serverList = serverManager.getServersByType(serverType);
 
-            logger.info("Client requested server list of type: {}", serverType);
+            LOGGER.info("Client requested server list of type: {}", serverType);
 
         } else {
 
@@ -105,7 +105,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
             }
 
-            logger.info("Client requested all server list");
+            LOGGER.info("Client requested all server list");
 
         }
 
@@ -117,7 +117,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
 
 
-        logger.info("Returning {} servers in the list", serverList.size());
+        LOGGER.info("Returning {} servers in the list", serverList.size());
 
     }
 
@@ -141,7 +141,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送服务器列表响应消息
 
-        logger.info("Sending server list response: success={}, message={}, serverCount={}",
+        LOGGER.info("Sending server list response: success={}, message={}, serverCount={}",
 
                    success, message, serverList.size());
 
@@ -151,11 +151,11 @@ public class ServerListHandler implements SimpleMessageHandler {
 
         if (success && !serverList.isEmpty()) {
 
-            logger.debug("Server list content:");
+            LOGGER.debug("Server list content:");
 
             for (Map<String, Object> server : serverList) {
 
-                logger.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}/{}",
+                LOGGER.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}/{}",
 
                            server.get("serverId"),
 
@@ -201,7 +201,7 @@ public class ServerListHandler implements SimpleMessageHandler {
 
     public Logger getLogger() {
 
-        return logger;
+        return LOGGER;
 
     }
 

@@ -8,7 +8,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.balanceserver.handler.*;
+import com.gzc.just.play.last.war.balanceserver.handler.HealthCheckHandler;
+import com.gzc.just.play.last.war.balanceserver.handler.LoadBalanceHandler;
+import com.gzc.just.play.last.war.balanceserver.handler.ServerListHandler;
+import com.gzc.just.play.last.war.balanceserver.handler.ServerStatusHandler;
 
 
 
@@ -38,17 +41,17 @@ import com.gzc.just.play.last.war.balanceserver.handler.*;
 
 public class BalanceServerApplication {
 
-    private static final Logger log = LoggerFactory.getLogger(BalanceServerApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BalanceServerApplication.class);
 
 
 
     public static void main(String[] args) {
 
-        log.info("Starting BalanceServer Application with Virtual Thread Framework...");
+        LOGGER.info("Starting BalanceServer Application with Virtual Thread Framework...");
 
         SpringApplication.run(BalanceServerApplication.class, args);
 
-        log.info("BalanceServer Application started successfully with Virtual Thread Framework");
+        LOGGER.info("BalanceServer Application started successfully with Virtual Thread Framework");
 
     }
 

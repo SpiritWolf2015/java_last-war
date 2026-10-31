@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @Component("balance-serverStatusHandler")
 public class ServerStatusHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(ServerStatusHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 
 
 
@@ -76,7 +76,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
 
 
-            logger.info("Client requested all server status, returning {} servers", allServerStatus.size());
+            LOGGER.info("Client requested all server status, returning {} servers", allServerStatus.size());
 
             return;
 
@@ -94,13 +94,13 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
                 sendServerStatusResponse(ctx, statusList, true, "Server status retrieved successfully");
 
-                logger.info("Client requested status for server: {}", serverId);
+                LOGGER.info("Client requested status for server: {}", serverId);
 
             } else {
 
                 sendServerStatusResponse(ctx, new ArrayList<>(), false, "Server not found: " + serverId);
 
-                logger.warn("Client requested status for non-existent server: {}", serverId);
+                LOGGER.warn("Client requested status for non-existent server: {}", serverId);
 
             }
 
@@ -126,7 +126,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送服务器状态响应消息
 
-        logger.info("Sending server status response: success={}, message={}, serverCount={}",
+        LOGGER.info("Sending server status response: success={}, message={}, serverCount={}",
 
                    success, message, serverStatusList.size());
 
@@ -136,11 +136,11 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         if (success && !serverStatusList.isEmpty()) {
 
-            logger.debug("Server status content:");
+            LOGGER.debug("Server status content:");
 
             for (Map<String, Object> serverStatus : serverStatusList) {
 
-                logger.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}",
+                LOGGER.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}",
 
                            serverStatus.get("serverId"),
 
@@ -184,7 +184,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     public Logger getLogger() {
 
-        return logger;
+        return LOGGER;
 
     }
 

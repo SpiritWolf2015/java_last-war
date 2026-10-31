@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 @Component("balance-serverManager")
 public class ServerManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(ServerManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerManager.class);
 
     /**
      * 对外暴露的“服务器 ID -> 服务器信息”映射（供 handler 查询）
@@ -68,13 +68,13 @@ public class ServerManager {
 
                 // 订阅变更
                 serviceDiscovery.subscribe(serviceName, instances -> refreshService(serviceName, instances));
-                logger.info("ServerManager subscribed service: {}", serviceName);
+                LOGGER.info("ServerManager subscribed service: {}", serviceName);
             } catch (Exception e) {
-                logger.error("ServerManager failed to subscribe service: {}", serviceName, e);
+                LOGGER.error("ServerManager failed to subscribe service: {}", serviceName, e);
             }
         }
 
-        logger.info("ServerManager initialized. watchedServices={}, currentServers={}", watchServices.size(), servers.size());
+        LOGGER.info("ServerManager initialized. watchedServices={}, currentServers={}", watchServices.size(), servers.size());
     }
 
     @PreDestroy
@@ -83,7 +83,7 @@ public class ServerManager {
             try {
                 serviceDiscovery.unsubscribe(serviceName);
             } catch (Exception e) {
-                logger.debug("Ignore unsubscribe failure for service={}: {}", serviceName, e.getMessage());
+                LOGGER.debug("Ignore unsubscribe failure for service={}: {}", serviceName, e.getMessage());
             }
         }
     }
@@ -92,7 +92,7 @@ public class ServerManager {
         try {
             return serviceDiscovery.getHealthyInstances(serviceName);
         } catch (Exception e) {
-            logger.debug("getHealthyInstances failed: service={}, err={}", serviceName, e.getMessage());
+            LOGGER.debug("getHealthyInstances failed: service={}, err={}", serviceName, e.getMessage());
             return List.of();
         }
     }
@@ -140,7 +140,7 @@ public class ServerManager {
             }
         }
 
-        logger.debug("Refreshed service={}, readyCount={}, totalServers={}", serviceName, ready.size(), servers.size());
+        LOGGER.debug("Refreshed service={}, readyCount={}, totalServers={}", serviceName, ready.size(), servers.size());
     }
 
     private String instanceKey(String serviceName, ServiceInstance ins) {
@@ -286,11 +286,11 @@ public class ServerManager {
      */
     public boolean addServer(ServerInfo serverInfo) {
         if (servers.containsKey(serverInfo.getServerId())) {
-            logger.warn("Server {} already exists, updating", serverInfo.getServerId());
+            LOGGER.warn("Server {} already exists, updating", serverInfo.getServerId());
         }
 
         servers.put(serverInfo.getServerId(), serverInfo);
-        logger.info("Added server: {} ({})", serverInfo.getServerName(), serverInfo.getServerId());
+        LOGGER.info("Added server: {} ({})", serverInfo.getServerName(), serverInfo.getServerId());
         return true;
     }
 
@@ -300,7 +300,7 @@ public class ServerManager {
     public boolean removeServer(long serverId) {
         ServerInfo serverInfo = servers.remove(serverId);
         if (serverInfo != null) {
-            logger.info("Removed server: {} ({})", serverInfo.getServerName(), serverId);
+            LOGGER.info("Removed server: {} ({})", serverInfo.getServerName(), serverId);
             return true;
         }
         return false;
@@ -312,7 +312,7 @@ public class ServerManager {
     public boolean updateServerStatus(long serverId, Map<String, Object> statusUpdate) {
         ServerInfo serverInfo = servers.get(serverId);
         if (serverInfo == null) {
-            logger.warn("Server {} not found for status update", serverId);
+            LOGGER.warn("Server {} not found for status update", serverId);
             return false;
         }
 
@@ -321,7 +321,7 @@ public class ServerManager {
                 int load = Integer.parseInt(statusUpdate.get("load").toString());
                 serverInfo.setCurrentLoad(load);
             } catch (Exception e) {
-                logger.error("Invalid load value for server {}: {}", serverId, statusUpdate.get("load"));
+                LOGGER.error("Invalid load value for server {}: {}", serverId, statusUpdate.get("load"));
             }
         }
 
@@ -330,7 +330,7 @@ public class ServerManager {
         }
 
         serverInfo.setLastHeartbeatTime(System.currentTimeMillis());
-        logger.debug("Updated status for server: {}", serverId);
+        LOGGER.debug("Updated status for server: {}", serverId);
         return true;
     }
 

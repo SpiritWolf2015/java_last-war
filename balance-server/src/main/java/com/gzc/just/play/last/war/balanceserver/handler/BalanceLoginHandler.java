@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 @Component
 @MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER, peer = MessageHandler.MessagePeer.GC)
 public class BalanceLoginHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(BalanceLoginHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BalanceLoginHandler.class);
 
     private static final String GATE_SERVICE_NAME = "gate-server";
 
@@ -70,11 +70,11 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
         } else if (message instanceof GCToBS.OneClinetLogin) {
             loginMsg = (GCToBS.OneClinetLogin) message;
         } else {
-            logger.error("Unexpected message type: {}", message.getClass().getName());
+            LOGGER.error("Unexpected message type: {}", message.getClass().getName());
             return;
         }
 
-        logger.info("Received login from user: {}", loginMsg.getUin());
+        LOGGER.info("Received login from user: {}", loginMsg.getUin());
 
         // 1) 发送 LoginCheckRet（204）
         BSToGC.ClinetLoginCheckRet checkRet = BSToGC.ClinetLoginCheckRet.newBuilder()
@@ -93,7 +93,7 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
                 sendGateAddress(ctx, loginMsg, generatedToken);
             } catch (Throwable t) {
                 // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
-                logger.error("Unexpected error while sending Gate address, uin={}", loginMsg.getUin(), t);
+                LOGGER.error("Unexpected error while sending Gate address, uin={}", loginMsg.getUin(), t);
             }
         });
     }
@@ -120,9 +120,9 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
                     .build();
             NetUtils.sendMsg(ctx.channel(), ASK_GATE_ADDR_RET, gateRet);
 
-            logger.info("Sent Gate Server info to user: {}, gate={}:{}", loginMsg.getUin(), gate.getHost(), gate.getPort());
+            LOGGER.info("Sent Gate Server info to user: {}, gate={}:{}", loginMsg.getUin(), gate.getHost(), gate.getPort());
         } catch (Exception e) {
-            logger.error("Failed to resolve Gate address via Nacos", e);
+            LOGGER.error("Failed to resolve Gate address via Nacos", e);
 
             // 失败时也回包，避免客户端一直等待；用 gateclient=0, ip空/port=0 表示不可用
             try {
@@ -188,6 +188,6 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }
