@@ -30,6 +30,7 @@ public enum ServerType {
     BALANCE_SERVER("balance", 7001);
 
     private final String name;
+
     private final int port;
 
     ServerType(String name, int port) {

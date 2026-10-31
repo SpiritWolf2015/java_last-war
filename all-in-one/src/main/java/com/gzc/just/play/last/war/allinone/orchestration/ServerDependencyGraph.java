@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 public class ServerDependencyGraph {
 
     private final Map<ServerType, Set<ServerType>> dependencies = new HashMap<>();
+
     private final Map<ServerType, Set<ServerType>> dependents = new HashMap<>();
 
     /**
@@ -213,8 +214,8 @@ public class ServerDependencyGraph {
                 sb.append("(no dependencies)");
             } else {
                 sb.append(deps.stream()
-                        .map(ServerType::getName)
-                        .collect(Collectors.joining(", ")));
+                    .map(ServerType::getName)
+                    .collect(Collectors.joining(", ")));
             }
 
             sb.append("\n");

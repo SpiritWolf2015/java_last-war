@@ -18,8 +18,6 @@ import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 
-
-
 /**
  * 服务器状态管理器
  * 跟踪服务器启动状态和端口监听状态
@@ -33,7 +31,9 @@ public class ServerStateManager {
     private ApplicationContext applicationContext;
 
     private final Map<ServerType, ServerState> serverStates = new ConcurrentHashMap<>();
+
     private final Map<ServerType, Object> serverBeans = new ConcurrentHashMap<>();
+
     private final Map<ServerType, Long> stateChangeTimestamps = new ConcurrentHashMap<>();
 
     /**
@@ -108,15 +108,14 @@ public class ServerStateManager {
                 return beanByType;
             }
         } catch (BeansException ex) {
-            LOGGER.error("Failed to initialize server bean of type {} (name={})", beanClass.getSimpleName(), beanName, ex);
+            LOGGER.error("Failed to initialize server bean of type {} (name={})", beanClass.getSimpleName(), beanName,
+                ex);
             throw new RuntimeException("Failed to initialize server bean of type " + beanClass.getSimpleName(), ex);
         }
 
         LOGGER.error("Server bean missing: name={} type={}", beanName, beanClass.getSimpleName());
         throw new NoSuchBeanDefinitionException(beanClass, "Server bean missing: " + beanName);
     }
-
-
 
     /**
      * 设置状态变更监听器
@@ -141,8 +140,7 @@ public class ServerStateManager {
      */
     public Map<String, ServerState> getAllServerStates() {
         Map<String, ServerState> result = new ConcurrentHashMap<>();
-        serverStates.forEach((serverType, state) ->
-            result.put(serverType.getName(), state));
+        serverStates.forEach((serverType, state) -> result.put(serverType.getName(), state));
         return result;
     }
 
@@ -162,7 +160,7 @@ public class ServerStateManager {
         // 验证状态转换是否合法
         if (!isValidStateTransition(oldState, newState)) {
             LOGGER.warn("Invalid state transition for {}: {} -> {}",
-                      serverType.getName(), oldState, newState);
+                serverType.getName(), oldState, newState);
             return false;
         }
 
@@ -170,7 +168,7 @@ public class ServerStateManager {
         stateChangeTimestamps.put(serverType, System.currentTimeMillis());
 
         LOGGER.info("Updated server state: {} {} -> {}",
-                   serverType.getName(), oldState, newState);
+            serverType.getName(), oldState, newState);
 
         // 通知监听器
         if (stateChangeListener != null) {
@@ -265,8 +263,8 @@ public class ServerStateManager {
     public boolean isServerRunning(ServerType serverType) {
         ServerState state = serverStates.get(serverType);
         return state == ServerState.RUNNING ||
-               state == ServerState.CONNECTED ||
-               state == ServerState.READY;
+            state == ServerState.CONNECTED ||
+            state == ServerState.READY;
     }
 
     /**

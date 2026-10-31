@@ -49,8 +49,8 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
                 LOGGER.info("Robot client is enabled, waiting for required services via Nacos...");
 
                 LOGGER.info("Starting RobotManager with config: maxRobots={}, initialCount={}",
-                        robotClientProperties.getMaxRobots(),
-                        robotClientProperties.getInitialCount());
+                    robotClientProperties.getMaxRobots(),
+                    robotClientProperties.getInitialCount());
 
                 robotManager.initialize();
 
@@ -80,12 +80,11 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
             long startId = robotClientProperties.getInitialRobotId();
 
             com.gzc.just.play.last.war.robotclient.RobotClientConfig config =
-                    new com.gzc.just.play.last.war.robotclient.RobotClientConfig(
-                            startId,
-                            robotClientProperties.getRobotDefault().getUsernamePrefix(),
-                            robotClientProperties.getRobotDefault().getPassword(),
-                            robotClientProperties.getRobotDefault().getNicknamePrefix()
-                    );
+                new com.gzc.just.play.last.war.robotclient.RobotClientConfig(
+                    startId,
+                    robotClientProperties.getRobotDefault().getUsernamePrefix(),
+                    robotClientProperties.getRobotDefault().getPassword(),
+                    robotClientProperties.getRobotDefault().getNicknamePrefix());
 
             // 设置服务器信息（RobotClientManager 会在初始化阶段通过 Nacos 覆盖为 tcpReady 的实例地址）
             config.setLoginServerHost(robotClientProperties.getLoginServer().getHost());

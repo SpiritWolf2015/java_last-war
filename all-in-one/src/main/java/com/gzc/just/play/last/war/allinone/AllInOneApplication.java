@@ -20,7 +20,6 @@ import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 
-
 /**
  * Last War 一体化服务启动类（单进程拉起全部子服务）
  * 整合所有服务器模块到单一应用程序中
@@ -59,29 +58,40 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 })
 public class AllInOneApplication {
 
-
     @Configuration
     static class NettyServerBeans {
         @Bean(name = "loginNettyServer")
         @ConditionalOnMissingBean(LoginNettyServer.class)
-        public LoginNettyServer loginNettyServer() { return new LoginNettyServer(); }
+        public LoginNettyServer loginNettyServer() {
+            return new LoginNettyServer();
+        }
+
         @Bean(name = "gateNettyServer")
         @ConditionalOnMissingBean(GateNettyServer.class)
-        public GateNettyServer gateNettyServer() { return new GateNettyServer(); }
+        public GateNettyServer gateNettyServer() {
+            return new GateNettyServer();
+        }
+
         @Bean(name = "sceneNettyServer")
         @ConditionalOnMissingBean(SceneNettyServer.class)
-        public SceneNettyServer sceneNettyServer() { return new SceneNettyServer(); }
+        public SceneNettyServer sceneNettyServer() {
+            return new SceneNettyServer();
+        }
+
         @Bean(name = "centralNettyServer")
         @ConditionalOnMissingBean(CentralNettyServer.class)
-        public CentralNettyServer centralNettyServer() { return new CentralNettyServer(); }
+        public CentralNettyServer centralNettyServer() {
+            return new CentralNettyServer();
+        }
+
         @Bean(name = "balanceNettyServer")
         @ConditionalOnMissingBean(BalanceNettyServer.class)
-        public BalanceNettyServer balanceNettyServer() { return new BalanceNettyServer(); }
+        public BalanceNettyServer balanceNettyServer() {
+            return new BalanceNettyServer();
+        }
     }
 
-
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneApplication.class);
-
 
     public static void main(String[] args) {
         LOGGER.info("============================================================");
@@ -98,7 +108,6 @@ public class AllInOneApplication {
             System.setProperty("spring.cloud.nacos.discovery.register-enabled", "false");
             // 避免 classpath 多模块 application.yml 互相覆盖导致 name 不确定
             System.setProperty("spring.application.name", "all-in-one-server");
-
 
             // 创建data目录（如果不存在）
             createDataDirectory();

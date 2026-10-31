@@ -20,7 +20,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
-
 /**
  * 服务器健康检查器
  * 确保端口完全监听后再建立TCP连接
@@ -39,11 +38,12 @@ public class ServerHealthChecker {
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("server-health-check");
 
     private ScheduledExecutorService scheduler;
+
     private ScheduledFuture<?> healthCheckTask;
 
     private final Map<ServerType, Long> lastHealthCheckTime = new ConcurrentHashMap<>();
-    private boolean isRunning = false;
 
+    private boolean isRunning = false;
 
     @PostConstruct
     public void init() {
@@ -56,7 +56,9 @@ public class ServerHealthChecker {
 
     public static class HealthCheckResult {
         private final boolean healthy;
+
         private final String message;
+
         private final long responseTime;
 
         public HealthCheckResult(boolean healthy, String message, long responseTime) {
@@ -100,7 +102,6 @@ public class ServerHealthChecker {
         LOGGER.info("Server health checker started");
     }
 
-
     /**
      * 停止健康检查器
      */
@@ -125,7 +126,6 @@ public class ServerHealthChecker {
     public void destroy() {
         stop();
     }
-
 
     /**
      * 定期健康检查
@@ -194,20 +194,20 @@ public class ServerHealthChecker {
             long responseTime = System.currentTimeMillis() - startTime;
 
             LOGGER.debug("Health check for {} successful, response time: {}ms",
-                       serverType.getName(), responseTime);
+                serverType.getName(), responseTime);
 
             return new HealthCheckResult(true,
-                                       "TCP connection successful",
-                                       responseTime);
+                "TCP connection successful",
+                responseTime);
         } catch (IOException e) {
             long responseTime = System.currentTimeMillis() - startTime;
 
             LOGGER.debug("Health check for {} failed, response time: {}ms, error: {}",
-                        serverType.getName(), responseTime, e.getMessage());
+                serverType.getName(), responseTime, e.getMessage());
 
             return new HealthCheckResult(false,
-                                       "TCP connection failed: " + e.getMessage(),
-                                       responseTime);
+                "TCP connection failed: " + e.getMessage(),
+                responseTime);
         }
     }
 
@@ -261,7 +261,7 @@ public class ServerHealthChecker {
             if (state == null ||
                 !(state == ServerState.READY || state == ServerState.CONNECTED || state == ServerState.RUNNING)) {
                 LOGGER.debug("Dependency {} not ready for {}, current state: {}",
-                           dependency.getName(), serverType.getName(), state);
+                    dependency.getName(), serverType.getName(), state);
                 return false;
             }
         }
