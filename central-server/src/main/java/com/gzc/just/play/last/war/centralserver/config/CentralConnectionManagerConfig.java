@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 
 /**
  * CentralServer 角色专属的 {@link ServerConnectionManager} 实例。

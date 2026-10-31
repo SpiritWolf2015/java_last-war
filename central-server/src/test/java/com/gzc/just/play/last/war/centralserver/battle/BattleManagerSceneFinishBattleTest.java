@@ -1,15 +1,16 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
-import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
-import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Field;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
+import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 @DisplayName("BattleManager：Scene FinishBattle 结果消费")
 class BattleManagerSceneFinishBattleTest {

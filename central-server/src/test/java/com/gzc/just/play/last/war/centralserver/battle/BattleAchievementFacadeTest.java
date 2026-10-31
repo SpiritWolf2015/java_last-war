@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
 
 @DisplayName("BattleAchievementFacade：最小成就兼容层")
 class BattleAchievementFacadeTest {

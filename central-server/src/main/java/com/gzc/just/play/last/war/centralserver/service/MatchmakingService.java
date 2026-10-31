@@ -1,6 +1,22 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import com.gzc.just.play.last.war.centralserver.user.model.User;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+import io.netty.channel.ChannelHandlerContext;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
@@ -9,34 +25,13 @@ import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-
+import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import io.netty.channel.ChannelHandlerContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
-
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-
-import java.util.ArrayList;
-
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 
 /**
@@ -54,16 +49,16 @@ public class MatchmakingService implements BattleMatchedHandler {
      */
     @Value("${gate.server.id:1}")
     private int defaultGateServerId;
-    
+
     // 等待匹配的玩家队列
     private final Map<Long, PlayerQueueInfo> waitingPlayers = new ConcurrentHashMap<>();
-    
+
     // nsid -> playerId 映射
     private final Map<Integer, Long> nsidToPlayerMap = new ConcurrentHashMap<>();
-    
+
     // nsid -> Gate ChannelHandlerContext 映射
     private final Map<Integer, ChannelHandlerContext> nsidToGateCtx = new ConcurrentHashMap<>();
-    
+
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator battleIdGenerator;
@@ -271,18 +266,18 @@ public class MatchmakingService implements BattleMatchedHandler {
                 .setAskid(askId)
                 .setErrorcode(errorCode)
                 .build();
-            
+
             CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
-            
+
             CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
                 .addUsernetinfo(userNetInfo)
                 .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE)
                 .setOthermsg(askRet.toByteString())
                 .build();
-            
+
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
         } catch (Exception e) {
             logger.error("Failed to send AskRet", e);
@@ -300,25 +295,25 @@ public class MatchmakingService implements BattleMatchedHandler {
                 .setMapid(mapId)
                 .setIfReconnect(false)
                 .build();
-            
+
             CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                 .setGcnid(nsid)
                 .build();
-            
+
             CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
                 .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
                 .addUsernetinfo(userNetInfo)
                 .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleBaseInfo_VALUE)
                 .setOthermsg(battleInfo.toByteString())
                 .build();
-            
+
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
             logger.info("Sent BattleBaseInfo to nsid {}, battleId={}, mapId={}", nsid, battleId, mapId);
         } catch (Exception e) {
             logger.error("Failed to send BattleBaseInfo", e);
         }
     }
-    
+
     /**
      * 添加玩家到匹配队列
      */
@@ -328,11 +323,11 @@ public class MatchmakingService implements BattleMatchedHandler {
         playerInfo.setPlayerName(playerName);
         playerInfo.setLevel(level);
         playerInfo.setQueueTime(System.currentTimeMillis());
-        
+
         waitingPlayers.put(playerId, playerInfo);
         logger.info("Player {} (level {}) joined matchmaking queue", playerName, level);
     }
-    
+
     /**
      * 从匹配队列移除玩家
      */
@@ -342,7 +337,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             logger.info("Player {} left matchmaking queue", playerInfo.getPlayerName());
         }
     }
-    
+
     /**
      * 开始匹配
      */
@@ -350,16 +345,16 @@ public class MatchmakingService implements BattleMatchedHandler {
         // 从参数中获取玩家信息
         String playerName = (String) matchParams.getOrDefault("playerName", "Player" + playerId);
         int level = (int) matchParams.getOrDefault("level", 1);
-        
+
         // 添加到匹配队列
         addPlayerToQueue(playerId, playerName, level);
-        
+
         // 生成匹配ID
         String matchId = "match_" + playerId + "_" + System.currentTimeMillis();
         logger.info("Start matching: playerId={}, matchId={}", playerId, matchId);
         return matchId;
     }
-    
+
     /**
      * 取消匹配
      */
@@ -371,7 +366,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
         return false;
     }
-    
+
     /**
      * 获取匹配状态
      */
@@ -380,11 +375,11 @@ public class MatchmakingService implements BattleMatchedHandler {
         if (playerInfo == null) {
             return new MatchmakingStatus(false, 0, 0);
         }
-        
+
         long waitTime = System.currentTimeMillis() - playerInfo.getQueueTime();
         return new MatchmakingStatus(true, waitingPlayers.size(), waitTime);
     }
-    
+
     /**
      * 匹配状态
      */
@@ -392,27 +387,27 @@ public class MatchmakingService implements BattleMatchedHandler {
         private boolean isInQueue;
         private int queueSize;
         private long waitTime;
-        
+
         public MatchmakingStatus(boolean isInQueue, int queueSize, long waitTime) {
             this.isInQueue = isInQueue;
             this.queueSize = queueSize;
             this.waitTime = waitTime;
         }
-        
+
         // Getter 方法
         public boolean isInQueue() {
             return isInQueue;
         }
-        
+
         public int getQueueSize() {
             return queueSize;
         }
-        
+
         public long getWaitTime() {
             return waitTime;
         }
     }
-    
+
     /**
      * 执行匹配逻辑
      */
@@ -764,7 +759,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
         return "Player_" + nsid;
     }
-    
+
     /**
      * 玩家队列信息
      */
@@ -783,20 +778,20 @@ public class MatchmakingService implements BattleMatchedHandler {
         private long queueTime;
         private boolean matching;
         private ChannelHandlerContext gateCtx;
-        
+
         // Getter 与 Setter
         public long getPlayerId() { return playerId; }
         public void setPlayerId(long playerId) { this.playerId = playerId; }
-        
+
         public int getNsid() { return nsid; }
         public void setNsid(int nsid) { this.nsid = nsid; }
-        
+
         public String getPlayerName() { return playerName; }
         public void setPlayerName(String playerName) { this.playerName = playerName; }
-        
+
         public int getLevel() { return level; }
         public void setLevel(int level) { this.level = level; }
-        
+
         public int getMatchType() { return matchType; }
         public int getGrpId() { return grpId; }
         public void setGrpId(int grpId) { this.grpId = grpId; }
@@ -805,19 +800,19 @@ public class MatchmakingService implements BattleMatchedHandler {
         public long getGold() { return gold; }
         public void setGold(long gold) { this.gold = gold; }
         public void setMatchType(int matchType) { this.matchType = matchType; }
-        
+
         public int getMapId() { return mapId; }
         public void setMapId(int mapId) { this.mapId = mapId; }
-        
+
         public long getQueueTime() { return queueTime; }
         public void setQueueTime(long queueTime) { this.queueTime = queueTime; }
-        
+
         public boolean isMatching() { return matching; }
         public void setMatching(boolean matching) { this.matching = matching; }
-        
+
         public ChannelHandlerContext getGateCtx() { return gateCtx; }
         public void setGateCtx(ChannelHandlerContext gateCtx) { this.gateCtx = gateCtx; }
-        
+
         public int getLevelGroup() {
             // 每10级为一个组
             return (level / 10) * 10;

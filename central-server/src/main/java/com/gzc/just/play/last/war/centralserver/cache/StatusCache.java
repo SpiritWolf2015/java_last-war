@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.cache;
 
-import com.gzc.just.play.last.war.centralserver.user.model.User;
 import java.util.Optional;
+
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 
 /**
  * 用户状态缓存接口

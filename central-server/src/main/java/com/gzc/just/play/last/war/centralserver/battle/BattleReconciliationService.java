@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 /**
  * SceneServer 战斗对账服务（SS -> CS 的 {@code SSToCS.SyncAllBattleInfo}，msgId=8229）。

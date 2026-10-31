@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
-import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
-
 import java.util.List;
 import java.util.Map;
+
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 
 /**
  * 匹配达成回调。

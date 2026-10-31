@@ -1,23 +1,23 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
-
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 移植 C++ CSCfgMgr 的配置加载回归测试（四张主表）。

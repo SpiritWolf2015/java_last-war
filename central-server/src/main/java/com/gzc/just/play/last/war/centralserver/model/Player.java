@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.centralserver.model;
 
 
 
-import jakarta.persistence.*;
-
 import java.util.Objects;
+
+import jakarta.persistence.*;
 
 
 
@@ -12,14 +12,14 @@ import java.util.Objects;
 @Table(name = "players")
 public class Player {
 
-    
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "player_id")
     private Long id;
 
-    
+
 
 
 
@@ -27,77 +27,77 @@ public class Player {
 
     private String username;
 
-    
+
 
     @Column(nullable = false)
 
     private String password;
 
-    
+
 
     @Column(unique = true)
 
     private String email;
 
-    
+
 
     @Column(name = "nick_name")
 
     private String nickName;
 
-    
+
 
     @Column(nullable = false)
 
     private Integer level = 1;
 
-    
+
 
     @Column(nullable = false)
 
     private Integer experience = 0;
 
-    
+
 
     @Column(nullable = false)
 
     private Integer gold = 0;
 
-    
+
 
     @Column(nullable = false)
 
     private Integer diamond = 0;
 
-    
+
 
     @Column(name = "vip_level")
 
     private Integer vipLevel = 0;
 
-    
+
 
     @Column(name = "create_time")
 
     private Long createTime;
 
-    
+
 
     @Column(name = "last_login_time")
 
     private Long lastLoginTime;
 
-    
+
 
     @Column(name = "avatar_url")
 
     private String avatarUrl;
 
-    
+
 
     public Player() {}
 
-    
+
 
     public Player(String username, String password, String email) {
 
@@ -113,7 +113,7 @@ public class Player {
 
     }
 
-    
+
 
     // Getter 与 Setter
 
@@ -123,7 +123,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setId(Long id) {
 
@@ -131,7 +131,7 @@ public class Player {
 
     }
 
-    
+
 
     public String getUsername() {
 
@@ -139,7 +139,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setUsername(String username) {
 
@@ -147,7 +147,7 @@ public class Player {
 
     }
 
-    
+
 
     public String getPassword() {
 
@@ -155,7 +155,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setPassword(String password) {
 
@@ -163,7 +163,7 @@ public class Player {
 
     }
 
-    
+
 
     public String getEmail() {
 
@@ -171,7 +171,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setEmail(String email) {
 
@@ -179,7 +179,7 @@ public class Player {
 
     }
 
-    
+
 
     public String getNickName() {
 
@@ -187,7 +187,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setNickName(String nickName) {
 
@@ -195,7 +195,7 @@ public class Player {
 
     }
 
-    
+
 
     public Integer getLevel() {
 
@@ -203,7 +203,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setLevel(Integer level) {
 
@@ -211,7 +211,7 @@ public class Player {
 
     }
 
-    
+
 
     public Integer getExperience() {
 
@@ -219,7 +219,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setExperience(Integer experience) {
 
@@ -227,7 +227,7 @@ public class Player {
 
     }
 
-    
+
 
     public Integer getGold() {
 
@@ -235,7 +235,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setGold(Integer gold) {
 
@@ -243,7 +243,7 @@ public class Player {
 
     }
 
-    
+
 
     public Integer getDiamond() {
 
@@ -251,7 +251,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setDiamond(Integer diamond) {
 
@@ -259,7 +259,7 @@ public class Player {
 
     }
 
-    
+
 
     public Integer getVipLevel() {
 
@@ -267,7 +267,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setVipLevel(Integer vipLevel) {
 
@@ -275,7 +275,7 @@ public class Player {
 
     }
 
-    
+
 
     public Long getCreateTime() {
 
@@ -283,7 +283,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setCreateTime(Long createTime) {
 
@@ -291,7 +291,7 @@ public class Player {
 
     }
 
-    
+
 
     public Long getLastLoginTime() {
 
@@ -299,7 +299,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setLastLoginTime(Long lastLoginTime) {
 
@@ -307,7 +307,7 @@ public class Player {
 
     }
 
-    
+
 
     public String getAvatarUrl() {
 
@@ -315,7 +315,7 @@ public class Player {
 
     }
 
-    
+
 
     public void setAvatarUrl(String avatarUrl) {
 
@@ -323,7 +323,7 @@ public class Player {
 
     }
 
-    
+
 
     public String getName() {
 
@@ -331,7 +331,7 @@ public class Player {
 
     }
 
-    
+
 
     @Override
 
@@ -347,7 +347,7 @@ public class Player {
 
     }
 
-    
+
 
     @Override
 
@@ -357,7 +357,7 @@ public class Player {
 
     }
 
-    
+
 
     @Override
 

@@ -1,22 +1,23 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
-import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
-import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
-import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
 /**
  * 移植 C++ CCSMatchList_VsAI 的回归测试。

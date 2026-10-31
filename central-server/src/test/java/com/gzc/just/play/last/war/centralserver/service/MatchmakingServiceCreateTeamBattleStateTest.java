@@ -1,12 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
-import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
-import com.gzc.just.play.last.war.centralserver.user.BattleState;
-import com.gzc.just.play.last.war.centralserver.user.BattleType;
-import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Field;
+import java.util.Map;
+
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
@@ -15,11 +14,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.lang.reflect.Field;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.when;
+import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.BattleState;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 
 /**
  * 建队入口以 {@link com.gzc.just.play.last.war.centralserver.user.UserBattleInfo} 为判据的回归测试

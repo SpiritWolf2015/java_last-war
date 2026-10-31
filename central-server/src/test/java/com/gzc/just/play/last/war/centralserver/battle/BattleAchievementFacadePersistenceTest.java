@@ -1,18 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
-import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAchievementRepository;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.lang.reflect.Field;
-import java.util.List;
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +8,20 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
+import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAchievementRepository;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleAchievementFacade：成就持久化")

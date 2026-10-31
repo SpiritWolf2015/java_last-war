@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
-import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
 
 /**
  * 技能事件串解析器（移植 C++ SpilitEventStr / DoEventStr，CSCfgMgr.cpp:1776-1830）。

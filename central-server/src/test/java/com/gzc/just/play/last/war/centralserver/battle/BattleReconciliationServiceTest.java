@@ -1,18 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
-import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.lang.reflect.Field;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -21,6 +8,20 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Field;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
+import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleReconciliationService：SS 对账续号与孤儿战斗清理")

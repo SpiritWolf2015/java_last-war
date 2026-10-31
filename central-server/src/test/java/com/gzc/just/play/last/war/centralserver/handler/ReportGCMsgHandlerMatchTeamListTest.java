@@ -1,20 +1,21 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
-import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
-import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+
+import java.lang.reflect.Field;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.lang.reflect.Field;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.verify;
+import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ReportGCMsgHandler：8287 分发")

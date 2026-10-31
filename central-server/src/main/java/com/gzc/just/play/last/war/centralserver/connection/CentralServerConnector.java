@@ -1,19 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.connection;
 
-import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-
-import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.stereotype.Component;
-
-
-import jakarta.annotation.PostConstruct;
-
-import jakarta.annotation.PreDestroy;
-
 import java.util.HashMap;
 import java.util.Map;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 
 @Slf4j

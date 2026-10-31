@@ -1,17 +1,18 @@
 package com.gzc.just.play.last.war.centralserver.match.team;
 
-import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
-import com.gzc.just.play.last.war.centralserver.user.BattleState;
-import com.gzc.just.play.last.war.centralserver.user.BattleType;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.user.BattleState;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
 /**
  * 匹配队伍。

@@ -9,12 +9,12 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * 队伍管理器 - 管理所有队伍
- * 
+ *
  * @author AI编程助手
  * @version 1.0
  */
 public class TeamManager {
-    
+
     private final Map<Long, Team> teams = new ConcurrentHashMap<>();
     private final Map<Long, Long> playerTeams = new ConcurrentHashMap<>(); // playerId -> teamId
     private final Map<Long, List<TeamInvitation>> pendingInvitations = new ConcurrentHashMap<>();
@@ -22,10 +22,10 @@ public class TeamManager {
     private final AtomicLong teamIdGenerator = new AtomicLong(1000);
     private final AtomicLong invitationIdGenerator = new AtomicLong(1);
     private final List<TeamListener> listeners = new CopyOnWriteArrayList<>();
-    
+
     /**
      * 创建新队伍
-     * 
+     *
      * @param teamName 队伍名称
      * @param leaderId 队伍领导者ID
      * @param leaderName 队伍领导者名称
@@ -38,23 +38,23 @@ public class TeamManager {
             if (playerTeams.containsKey(leaderId)) {
                 return null;
             }
-            
+
             long teamId = teamIdGenerator.incrementAndGet();
             Team team = new Team(teamId, teamName, leaderId, leaderName);
-            
+
             teams.put(teamId, team);
             playerTeams.put(leaderId, teamId);
-            
+
             notifyTeamCreated(team);
             return team;
         } finally {
             lock.writeLock().unlock();
         }
     }
-    
+
     /**
      * 获取队伍
-     * 
+     *
      * @param teamId 队伍ID
      * @return 队伍对象
      */
@@ -66,10 +66,10 @@ public class TeamManager {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 获取玩家所在的队伍
-     * 
+     *
      * @param playerId 玩家ID
      * @return 队伍对象，如果玩家不在任何队伍中则返回null
      */
@@ -80,10 +80,10 @@ public class TeamManager {
         }
         return null;
     }
-    
+
     /**
      * 邀请玩家加入队伍
-     * 
+     *
      * @param teamId 队伍ID
      * @param inviterId 邀请者ID
      * @param inviteeId 被邀请者ID
@@ -96,23 +96,23 @@ public class TeamManager {
             if (team == null || team.isFull() || playerTeams.containsKey(inviteeId)) {
                 return null;
             }
-            
+
             long invitationId = invitationIdGenerator.incrementAndGet();
             TeamInvitation invitation = new TeamInvitation(invitationId, teamId, inviterId, inviteeId);
-            
+
             List<TeamInvitation> invitations = pendingInvitations.computeIfAbsent(inviteeId, k -> new CopyOnWriteArrayList<>());
             invitations.add(invitation);
-            
+
             notifyInvitationSent(invitation);
             return invitation;
         } finally {
             lock.writeLock().unlock();
         }
     }
-    
+
     /**
      * 获取玩家的待处理邀请
-     * 
+     *
      * @param playerId 玩家ID
      * @return 邀请列表
      */
@@ -128,10 +128,10 @@ public class TeamManager {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 接受队伍邀请
-     * 
+     *
      * @param invitationId 邀请ID
      * @param playerId 玩家ID
      * @return 是否成功接受
@@ -143,7 +143,7 @@ public class TeamManager {
             if (invitations == null) {
                 return false;
             }
-            
+
             TeamInvitation invitation = null;
             for (TeamInvitation inv : invitations) {
                 if (inv.getInvitationId() == invitationId) {
@@ -151,11 +151,11 @@ public class TeamManager {
                     break;
                 }
             }
-            
+
             if (invitation == null || !invitation.accept()) {
                 return false;
             }
-            
+
             Team team = teams.get(invitation.getTeamId());
             if (team != null && team.addMember(playerId, "Player" + playerId, Team.TeamRole.MEMBER)) {
                 playerTeams.put(playerId, team.getTeamId());
@@ -163,16 +163,16 @@ public class TeamManager {
                 notifyPlayerJoinedTeam(team, playerId);
                 return true;
             }
-            
+
             return false;
         } finally {
             lock.writeLock().unlock();
         }
     }
-    
+
     /**
      * 拒绝队伍邀请
-     * 
+     *
      * @param invitationId 邀请ID
      * @param playerId 玩家ID
      * @return 是否成功拒绝
@@ -184,7 +184,7 @@ public class TeamManager {
             if (invitations == null) {
                 return false;
             }
-            
+
             for (TeamInvitation invitation : invitations) {
                 if (invitation.getInvitationId() == invitationId && invitation.reject()) {
                     invitations.remove(invitation);
@@ -196,10 +196,10 @@ public class TeamManager {
             lock.writeLock().unlock();
         }
     }
-    
+
     /**
      * 玩家离开队伍
-     * 
+     *
      * @param playerId 玩家ID
      * @return 是否成功离开
      */
@@ -230,10 +230,10 @@ public class TeamManager {
             lock.writeLock().unlock();
         }
     }
-    
+
     /**
      * 获取所有队伍（仅开放的）
-     * 
+     *
      * @return 队伍列表
      */
     public List<Team> getOpenTeams() {
@@ -250,19 +250,19 @@ public class TeamManager {
             lock.readLock().unlock();
         }
     }
-    
+
     /**
      * 获取队伍总数
-     * 
+     *
      * @return 队伍数
      */
     public int getTeamCount() {
         return teams.size();
     }
-    
+
     /**
      * 添加监听器
-     * 
+     *
      * @param listener 监听器
      */
     public void addListener(TeamListener listener) {
@@ -270,46 +270,46 @@ public class TeamManager {
             listeners.add(listener);
         }
     }
-    
+
     /**
      * 移除监听器
-     * 
+     *
      * @param listener 监听器
      */
     public void removeListener(TeamListener listener) {
         listeners.remove(listener);
     }
-    
+
     private void notifyTeamCreated(Team team) {
         for (TeamListener listener : listeners) {
             listener.onTeamCreated(team);
         }
     }
-    
+
     private void notifyTeamDisbanded(Team team) {
         for (TeamListener listener : listeners) {
             listener.onTeamDisbanded(team);
         }
     }
-    
+
     private void notifyInvitationSent(TeamInvitation invitation) {
         for (TeamListener listener : listeners) {
             listener.onInvitationSent(invitation);
         }
     }
-    
+
     private void notifyPlayerJoinedTeam(Team team, long playerId) {
         for (TeamListener listener : listeners) {
             listener.onPlayerJoinedTeam(team, playerId);
         }
     }
-    
+
     private void notifyPlayerLeftTeam(Team team, long playerId) {
         for (TeamListener listener : listeners) {
             listener.onPlayerLeftTeam(team, playerId);
         }
     }
-    
+
     /**
      * 队伍监听器接口
      */

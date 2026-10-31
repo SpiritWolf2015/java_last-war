@@ -1,14 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
-import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
-import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
-import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +7,16 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.LongSupplier;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
+import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
 /**
  * 普通对战匹配房间。

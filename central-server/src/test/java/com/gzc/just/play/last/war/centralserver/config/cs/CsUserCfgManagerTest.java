@@ -1,19 +1,19 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
-import com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg;
-import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg;
+import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
 
 /**
  * 移植 C++ CSUserCfgMgr 中与英雄相关的配置加载回归测试。

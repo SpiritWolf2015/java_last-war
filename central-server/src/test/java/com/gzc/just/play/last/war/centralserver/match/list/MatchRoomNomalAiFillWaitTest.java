@@ -1,18 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
-import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
-import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
-import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
-import java.util.Arrays;
-import java.util.Map;
-import java.util.Random;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,6 +7,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Random;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 
 /**
  * AI 补位等待区间可配置的回归测试（默认行为必须与 C++ 原件一致）。

@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
-import org.springframework.stereotype.Component;
 
 /**
  * Central Server 消息反序列化配置
@@ -48,4 +49,3 @@ import org.springframework.stereotype.Component;
 )
 public class CentralServerDeserializerConfig {
 }
-

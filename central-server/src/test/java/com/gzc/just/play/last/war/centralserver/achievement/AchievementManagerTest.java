@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.centralserver.achievement;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.DisplayName;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * AchievementManager 单元测试 - 测试 14 个测试用例
@@ -23,15 +23,15 @@ class AchievementManagerTest {
     @BeforeEach
     void setUp() {
         achievementManager = new AchievementManager();
-        
-        config1 = new AchievementConfig(101, "首次胜利", "赢得第一场战斗", 
-                                       AchievementType.FIRST_VICTORY, 1, 100, 500, 
+
+        config1 = new AchievementConfig(101, "首次胜利", "赢得第一场战斗",
+                                       AchievementType.FIRST_VICTORY, 1, 100, 500,
                                        false, 1, "icon1", "战斗");
-        
-        config2 = new AchievementConfig(102, "十连胜", "连赢10场战斗", 
-                                       AchievementType.STREAK_VICTORIES, 10, 500, 5000, 
+
+        config2 = new AchievementConfig(102, "十连胜", "连赢10场战斗",
+                                       AchievementType.STREAK_VICTORIES, 10, 500, 5000,
                                        false, 2, "icon2", "战斗");
-        
+
         achievementManager.registerAchievement(config1);
         achievementManager.registerAchievement(config2);
     }
@@ -57,7 +57,7 @@ class AchievementManagerTest {
     @DisplayName("测试3: 初始化玩家成就")
     void testInitializePlayerAchievements() {
         achievementManager.initializePlayerAchievements(playerId);
-        
+
         PlayerAchievement pa = achievementManager.getPlayerAchievement(playerId, 101);
         assertNotNull(pa);
         assertFalse(pa.isCompleted());
@@ -77,12 +77,12 @@ class AchievementManagerTest {
     @DisplayName("测试5: 分步更新成就进度")
     void testProgressivAchievementUpdate() {
         achievementManager.initializePlayerAchievements(playerId);
-        
+
         achievementManager.updateAchievementProgress(playerId, 102, 5);
         PlayerAchievement pa = achievementManager.getPlayerAchievement(playerId, 102);
         assertEquals(5, pa.getCurrentProgress());
         assertFalse(pa.isCompleted());
-        
+
         achievementManager.updateAchievementProgress(playerId, 102, 5);
         assertTrue(pa.isCompleted());
     }
@@ -92,7 +92,7 @@ class AchievementManagerTest {
     void testGetPlayerAchievement() {
         achievementManager.initializePlayerAchievements(playerId);
         PlayerAchievement pa = achievementManager.getPlayerAchievement(playerId, 101);
-        
+
         assertNotNull(pa);
         assertEquals(playerId, pa.getPlayerId());
         assertEquals(101, pa.getAchievementId());
@@ -103,7 +103,7 @@ class AchievementManagerTest {
     void testGetPlayerAchievements() {
         achievementManager.initializePlayerAchievements(playerId);
         List<PlayerAchievement> achievements = achievementManager.getPlayerAchievements(playerId);
-        
+
         assertEquals(2, achievements.size());
     }
 
@@ -114,7 +114,7 @@ class AchievementManagerTest {
     void testClaimAchievementReward() {
         achievementManager.initializePlayerAchievements(playerId);
         achievementManager.updateAchievementProgress(playerId, 101, 1);
-        
+
         boolean claimed = achievementManager.claimAchievementReward(playerId, 101);
         assertTrue(claimed);
     }
@@ -125,7 +125,7 @@ class AchievementManagerTest {
         achievementManager.initializePlayerAchievements(playerId);
         achievementManager.updateAchievementProgress(playerId, 101, 1);
         achievementManager.updateAchievementProgress(playerId, 102, 10);
-        
+
         List<PlayerAchievement> completed = achievementManager.getCompletedAchievements(playerId);
         assertEquals(2, completed.size());
     }
@@ -135,7 +135,7 @@ class AchievementManagerTest {
     void testGetUnclaimedAchievements() {
         achievementManager.initializePlayerAchievements(playerId);
         achievementManager.updateAchievementProgress(playerId, 101, 1);
-        
+
         List<PlayerAchievement> unclaimed = achievementManager.getUnclaimedAchievements(playerId);
         assertTrue(unclaimed.size() > 0);
     }
@@ -145,7 +145,7 @@ class AchievementManagerTest {
     void testAchievementCompletionPercentage() {
         achievementManager.initializePlayerAchievements(playerId);
         achievementManager.updateAchievementProgress(playerId, 101, 1);
-        
+
         int percentage = achievementManager.getAchievementCompletionPercentage(playerId);
         assertEquals(50, percentage);
     }
@@ -156,7 +156,7 @@ class AchievementManagerTest {
         achievementManager.initializePlayerAchievements(playerId);
         achievementManager.updateAchievementProgress(playerId, 101, 1);
         achievementManager.updateAchievementProgress(playerId, 102, 10);
-        
+
         int percentage = achievementManager.getAchievementCompletionPercentage(playerId);
         assertEquals(100, percentage);
     }
@@ -173,7 +173,7 @@ class AchievementManagerTest {
     void testAddAchievementListener() {
         TestAchievementListener listener = new TestAchievementListener();
         achievementManager.addListener(listener);
-        
+
         achievementManager.initializePlayerAchievements(playerId);
         assertTrue(listener.initializationCalled);
     }
@@ -213,15 +213,15 @@ class AchievementManagerTest {
     void testMultiPlayerAchievementIsolation() {
         long player1 = 1001;
         long player2 = 1002;
-        
+
         achievementManager.initializePlayerAchievements(player1);
         achievementManager.initializePlayerAchievements(player2);
-        
+
         achievementManager.updateAchievementProgress(player1, 101, 1);
-        
+
         PlayerAchievement pa1 = achievementManager.getPlayerAchievement(player1, 101);
         PlayerAchievement pa2 = achievementManager.getPlayerAchievement(player2, 101);
-        
+
         assertTrue(pa1.isCompleted());
         assertFalse(pa2.isCompleted());
     }
@@ -239,13 +239,13 @@ class AchievementManagerTest {
     @DisplayName("测试扩展3: 并发更新成就进度")
     void testConcurrentProgressUpdate() throws InterruptedException {
         achievementManager.initializePlayerAchievements(playerId);
-        
+
         Thread t1 = Thread.startVirtualThread(() -> achievementManager.updateAchievementProgress(playerId, 102, 5));
         Thread t2 = Thread.startVirtualThread(() -> achievementManager.updateAchievementProgress(playerId, 102, 5));
 
         t1.join();
         t2.join();
-        
+
         PlayerAchievement pa = achievementManager.getPlayerAchievement(playerId, 102);
         assertEquals(10, pa.getCurrentProgress());
     }
@@ -264,10 +264,10 @@ class AchievementManagerTest {
     void testDuplicateRewardClaim() {
         achievementManager.initializePlayerAchievements(playerId);
         achievementManager.updateAchievementProgress(playerId, 101, 1);
-        
+
         boolean firstClaim = achievementManager.claimAchievementReward(playerId, 101);
         boolean secondClaim = achievementManager.claimAchievementReward(playerId, 101);
-        
+
         assertTrue(firstClaim);
         assertFalse(secondClaim);
     }

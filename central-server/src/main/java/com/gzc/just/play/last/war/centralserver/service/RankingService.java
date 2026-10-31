@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 排行榜服务
@@ -14,10 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service("central-rankingService")
 public class RankingService {
     private static final Logger logger = LoggerFactory.getLogger(RankingService.class);
-    
+
     // 玩家排名数据（playerId -> 排名）
     private final Map<Long, Integer> playerRanks = new ConcurrentHashMap<>();
-    
+
     /**
      * 将玩家加入排名系统
      */
@@ -25,17 +25,17 @@ public class RankingService {
         // 按玩家数量生成排名
         int rank = playerRanks.size() + 1;
         playerRanks.put(playerId, rank);
-        
+
         logger.info("Player {} added to ranking system with rank {}", playerName, rank);
     }
-    
+
     /**
      * 查询玩家排名
      */
     public int getPlayerRank(long playerId) {
         return playerRanks.getOrDefault(playerId, 0);
     }
-    
+
     /**
      * 查询排名靠前的玩家
      */
@@ -45,7 +45,7 @@ public class RankingService {
                 .limit(count)
                 .toList();
     }
-    
+
     /**
      * 查询玩家排行榜列表
      */
@@ -63,7 +63,7 @@ public class RankingService {
                 })
                 .toList();
     }
-    
+
     /**
      * 按 id 查询玩家排名
      */
@@ -77,7 +77,7 @@ public class RankingService {
         result.put("isRanked", rank != null);
         return result;
     }
-    
+
     /**
      * 查询好友排行榜
      */
@@ -98,7 +98,7 @@ public class RankingService {
                 })
                 .toList();
     }
-    
+
     /**
      * 判断两个玩家是否为好友
      */

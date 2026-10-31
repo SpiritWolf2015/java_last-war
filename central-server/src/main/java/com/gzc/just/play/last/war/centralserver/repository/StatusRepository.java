@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.repository;
 
-import com.gzc.just.play.last.war.centralserver.user.model.User;
 import java.util.Optional;
+
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 
 /**
  * 用户状态持久化接口

@@ -2,19 +2,14 @@ package com.gzc.just.play.last.war.centralserver.message.handler;
 
 
 
-import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
+import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import lombok.RequiredArgsConstructor;
-
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.stereotype.Component;
 
-
-
-import java.util.Map;
+import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 
 
 
@@ -43,7 +38,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
             String action = (String) guildData.get("action");
 
-            
+
 
             switch (action) {
 
@@ -91,7 +86,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-    
+
 
     private void handleCreateGuild(Long playerId, Map<String, Object> data) {
 
@@ -99,7 +94,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
         String guildDesc = (String) data.getOrDefault("guildDesc", "");
 
-        
+
 
         guildManager.createGuild(playerId, guildName, guildDesc)
 
@@ -119,13 +114,13 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-    
+
 
     private void handleJoinGuild(Long playerId, Map<String, Object> data) {
 
         Long guildId = Long.valueOf(data.get("guildId").toString());
 
-        
+
 
         guildManager.joinGuild(playerId, guildId)
 
@@ -145,7 +140,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-    
+
 
     private void handleLeaveGuild(Long playerId) {
 
@@ -167,7 +162,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-    
+
 
     private void handleGuildMemberAction(Long playerId, Map<String, Object> data) {
 
@@ -175,7 +170,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
         Long targetPlayerId = Long.valueOf(data.get("targetPlayerId").toString());
 
-        
+
 
         switch (memberAction) {
 
@@ -205,7 +200,7 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-    
+
 
     private void handleGuildUpgrade(Long playerId) {
 

@@ -1,8 +1,5 @@
 package com.gzc.just.play.last.war.centralserver;
 
-import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.gzc.just.play.last.war.centralserver.handler.*;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.centralserver.handler.*;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
+import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 
 /**
  * Central Server的Netty服务器实现
@@ -23,7 +24,7 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
     @Value("${central.server.port:60001}")
     private int centralServerPort;
 
-    
+
     @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
 
@@ -34,7 +35,7 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
     protected int getNettyPort() {
         return centralServerPort;
     }
-    
+
     @Override
     protected String getNettyHost() {
         return centralServerHost;
@@ -59,7 +60,7 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
         super.onConnectionActive(ctx);
         logger.debug("New central connection from: {}", ctx.channel().remoteAddress());
     }
-    
+
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
         super.onConnectionInactive(ctx);

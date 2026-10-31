@@ -1,5 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.w3c.dom.Element;
+
 import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
@@ -15,16 +25,6 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelPurificationCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
-
-import jakarta.annotation.PostConstruct;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-import org.w3c.dom.Element;
-
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * CentralServer 侧技能类配置（移植 C++ CSCfgMgr 中 NewSkill 与 SkillModel 的加载）。

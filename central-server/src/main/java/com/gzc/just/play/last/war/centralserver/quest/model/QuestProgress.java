@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.centralserver.quest.model;
 
 
 
-import jakarta.persistence.*;
-
 import java.util.Objects;
+
+import jakarta.persistence.*;
 
 
 
@@ -14,7 +14,7 @@ import java.util.Objects;
 
 public class QuestProgress {
 
-    
+
 
     @Id
 
@@ -22,19 +22,19 @@ public class QuestProgress {
 
     private Long id;
 
-    
+
 
     @Column(name = "player_id", nullable = false)
 
     private Long playerId;
 
-    
+
 
     @Column(name = "quest_id", nullable = false)
 
     private Long questId;
 
-    
+
 
     @Enumerated(EnumType.STRING)
 
@@ -42,31 +42,31 @@ public class QuestProgress {
 
     private Status status = Status.ACCEPTED;
 
-    
+
 
     @Column(nullable = false)
 
     private Integer progress = 0;
 
-    
+
 
     @Column(name = "accept_time")
 
     private Long acceptTime;
 
-    
+
 
     @Column(name = "finish_time")
 
     private Long finishTime;
 
-    
+
 
     @Column(name = "complete_time")
 
     private Long completeTime;
 
-    
+
 
     public enum Status {
 
@@ -82,11 +82,11 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public QuestProgress() {}
 
-    
+
 
     public QuestProgress(Long playerId, Long questId, Status status, Integer progress) {
 
@@ -102,7 +102,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     // Getter 与 Setter
 
@@ -112,7 +112,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setId(Long id) {
 
@@ -120,7 +120,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Long getPlayerId() {
 
@@ -128,7 +128,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setPlayerId(Long playerId) {
 
@@ -136,7 +136,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Long getQuestId() {
 
@@ -144,7 +144,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setQuestId(Long questId) {
 
@@ -152,7 +152,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Status getStatus() {
 
@@ -160,7 +160,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setStatus(Status status) {
 
@@ -168,7 +168,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Integer getProgress() {
 
@@ -176,7 +176,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setProgress(Integer progress) {
 
@@ -184,7 +184,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Long getAcceptTime() {
 
@@ -192,7 +192,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setAcceptTime(Long acceptTime) {
 
@@ -200,7 +200,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Long getFinishTime() {
 
@@ -208,7 +208,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setFinishTime(Long finishTime) {
 
@@ -216,7 +216,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public Long getCompleteTime() {
 
@@ -224,7 +224,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     public void setCompleteTime(Long completeTime) {
 
@@ -232,7 +232,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     @Override
 
@@ -248,7 +248,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     @Override
 
@@ -258,7 +258,7 @@ public class QuestProgress {
 
     }
 
-    
+
 
     @Override
 
@@ -287,4 +287,3 @@ public class QuestProgress {
     }
 
 }
-

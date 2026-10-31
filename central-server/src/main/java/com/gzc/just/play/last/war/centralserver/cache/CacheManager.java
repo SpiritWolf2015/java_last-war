@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.cache;
 
-import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.centralserver.character.model.Character;
+import java.util.concurrent.TimeUnit;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +12,8 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.TimeUnit;
+import com.gzc.just.play.last.war.centralserver.character.model.Character;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 
 /**
  * 缓存管理器
@@ -24,15 +25,15 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheManager {
     private static final Logger logger = LoggerFactory.getLogger(CacheManager.class);
-    
+
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
-    
+
     // 缓存过期时间（单位：分钟）
     private static final long USER_CACHE_EXPIRE = 30;
     private static final long CHARACTER_CACHE_EXPIRE = 30;
     private static final long SESSION_CACHE_EXPIRE = 60;
-    
+
     /**
      * 缓存用户信息
      */
@@ -45,7 +46,7 @@ public class CacheManager {
             logger.error("Failed to cache user", e);
         }
     }
-    
+
     /**
      * 获取缓存的用户信息
      */
@@ -62,7 +63,7 @@ public class CacheManager {
         }
         return null;
     }
-    
+
     /**
      * 删除缓存的用户信息
      */
@@ -75,7 +76,7 @@ public class CacheManager {
             logger.error("Failed to remove user from cache", e);
         }
     }
-    
+
     /**
      * 缓存角色信息
      */
@@ -88,7 +89,7 @@ public class CacheManager {
             logger.error("Failed to cache character", e);
         }
     }
-    
+
     /**
      * 获取缓存的角色信息
      */
@@ -105,7 +106,7 @@ public class CacheManager {
         }
         return null;
     }
-    
+
     /**
      * 删除缓存的角色信息
      */
@@ -118,7 +119,7 @@ public class CacheManager {
             logger.error("Failed to remove character from cache", e);
         }
     }
-    
+
     /**
      * 缓存用户会话
      */
@@ -131,7 +132,7 @@ public class CacheManager {
             logger.error("Failed to cache session", e);
         }
     }
-    
+
     /**
      * 获取缓存的用户会话
      */
@@ -148,7 +149,7 @@ public class CacheManager {
         }
         return null;
     }
-    
+
     /**
      * 删除缓存的用户会话
      */
@@ -161,7 +162,7 @@ public class CacheManager {
             logger.error("Failed to remove session from cache", e);
         }
     }
-    
+
     /**
      * 增加计数器
      */
@@ -173,7 +174,7 @@ public class CacheManager {
             return -1;
         }
     }
-    
+
     /**
      * 获取计数器
      */
@@ -188,7 +189,7 @@ public class CacheManager {
         }
         return 0L;
     }
-    
+
     /**
      * 清空所有缓存
      */

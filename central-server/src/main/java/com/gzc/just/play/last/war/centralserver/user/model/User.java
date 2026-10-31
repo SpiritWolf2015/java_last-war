@@ -1,15 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.user.model;
 
-import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
+import java.time.LocalDateTime;
 
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import jakarta.persistence.*;
-import java.time.LocalDateTime;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 
 /**
  * 用户实体类
@@ -21,64 +21,64 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "players")
 public class User {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "player_id")
     private Long userId;
-    
+
     @Column(nullable = false, unique = true, length = 50)
     private String username;
-    
+
     @Column(nullable = false, length = 255)
     private String passwordHash;
-    
+
     @Column(nullable = false, length = 64)
     private String salt = "default_salt";
-    
+
     @Column(length = 50)
     private String nickname;
-    
+
     @Column(name = "head_id")
     private Integer headId = 1;
-    
+
     @Column(name = "gender")
     private Integer gender = 1;
-    
+
     @Column(nullable = false)
     private Integer level = 1;
-    
+
     @Column(name = "experience", nullable = false)
     private Long exp = 0L;
 
-    
+
     @Column(nullable = false)
     private Long gold = 0L;
-    
+
     @Column(nullable = false)
     private Long gems = 0L;
-    
+
     @Column(nullable = false)
     private Integer power = 100;  // 体力值
-    
+
     @Column(nullable = false)
     private Long maxPower = 100L;  // 最大体力值
-    
+
     @Column(name = "last_power_recover_time")
     private LocalDateTime lastPowerRecoverTime;
-    
+
     @Column(name = "guild_id")
     private Long guildId;  // 所属公会ID
-    
+
     @Column(name = "main_character_id")
     private Long mainCharacterId;  // 主角色ID
-    
+
     @Column(name = "battle_power")
     private Integer battlePower = 0;  // 战斗力
-    
+
     @Column(name = "win_count")
     private Integer winCount = 0;  // 胜场数
-    
+
     @Column(name = "lose_count")
     private Integer loseCount = 0;  // 负场数
 
@@ -105,45 +105,45 @@ public class User {
 
     @Column(name = "total_gold_used")
     private Long totalGoldUsed = 0L;
-    
+
     @Column(name = "rank_score")
     private Integer rankScore = 0;  // 排名分数
 
-    
+
     @Column(name = "rank_tier")
     private Integer rankTier = 0;  // 排名段位
-    
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserStatus status = UserStatus.OFFLINE;  // 用户状态
-    
+
     @Column(name = "last_login_time")
     private LocalDateTime lastLoginTime;
-    
+
     @Column(name = "last_logout_time")
     private LocalDateTime lastLogoutTime;
-    
+
     @Column(name = "create_time", nullable = false, updatable = false)
     private LocalDateTime createTime = LocalDateTime.now();
-    
+
     @Column(name = "update_time")
     private LocalDateTime updateTime = LocalDateTime.now();
-    
+
     @Column(name = "is_vip")
     private Boolean isVip = false;
-    
+
     @Column(name = "vip_level")
     private Integer vipLevel = 0;
-    
+
     @Column(name = "vip_expire_time")
     private LocalDateTime vipExpireTime;
-    
+
     @Column(length = 500)
     private String remarks;
-    
+
     @Column(name = "is_online")
     private Boolean isOnline = false;  // 是否在线
-    
+
     @Transient
     private Long serverId;  // 所在服务器ID（非持久化字段）
 
@@ -157,7 +157,7 @@ public class User {
     @ToString.Exclude
     private UserBattleInfo battleInfo = new UserBattleInfo();
 
-    
+
     /**
      * 用户状态枚举
      */
@@ -168,7 +168,7 @@ public class User {
         IN_MATCH,     // 匹配中
         BUSY          // 忙碌
     }
-    
+
     /**
      * 更新用户级别和经验
      */
@@ -176,21 +176,21 @@ public class User {
         this.exp += expGain;
         // 升级逻辑可以在Service中处理
     }
-    
+
     /**
      * 增加金币
      */
     public void addGold(long amount) {
         this.gold += amount;
     }
-    
+
     /**
      * 增加钻石
      */
     public void addGems(long amount) {
         this.gems += amount;
     }
-    
+
     /**
      * 恢复体力值
      */
@@ -198,7 +198,7 @@ public class User {
         this.power = Math.min((int) (this.power + amount), this.maxPower.intValue());
         this.lastPowerRecoverTime = LocalDateTime.now();
     }
-    
+
     /**
      * 消耗体力值
      */
@@ -209,7 +209,7 @@ public class User {
         }
         return false;
     }
-    
+
     /**
      * 获取胜率
      */
@@ -220,7 +220,7 @@ public class User {
         }
         return (double) winCount / totalBattles * 100;
     }
-    
+
     /**
      * 预更新处理
      */
@@ -228,7 +228,7 @@ public class User {
     public void preUpdate() {
         this.updateTime = LocalDateTime.now();
     }
-    
+
     /**
      * 预持久化处理
      */

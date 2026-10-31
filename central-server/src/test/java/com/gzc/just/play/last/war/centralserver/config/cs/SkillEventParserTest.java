@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
-import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
-import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
+import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
 
 /**
  * 技能事件串解析回归测试（移植 C++ SpilitEventStr / DoEventStr）。

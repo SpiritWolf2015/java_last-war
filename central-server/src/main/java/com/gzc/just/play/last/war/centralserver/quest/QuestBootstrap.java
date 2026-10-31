@@ -1,14 +1,15 @@
 package com.gzc.just.play.last.war.centralserver.quest;
 
-import com.gzc.just.play.last.war.centralserver.battle.BattleQuestTypes;
-import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
-import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
+import java.util.List;
+
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import com.gzc.just.play.last.war.centralserver.battle.BattleQuestTypes;
+import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
+import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
 
 /**
  * 默认任务模板引导器。

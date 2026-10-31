@@ -1,12 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.match.list;
 
-import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
-import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
-import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
-import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -14,9 +10,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.centralserver.config.SMapLogicCfg;
+import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
+import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
+import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 
 /**
  * 移植 C++ CCSMatchList_Nomal / CCSMatchRoom_Nomal 的回归测试。

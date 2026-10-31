@@ -1,10 +1,13 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
-import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
-import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
-import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
@@ -13,13 +16,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
+import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("UserStatusService：nsid 身份链绑定")

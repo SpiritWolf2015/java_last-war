@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import org.springframework.stereotype.Component;
-
 import java.util.concurrent.atomic.AtomicLong;
+
+import org.springframework.stereotype.Component;
 
 /**
  * 全局唯一 battleId 发号器。

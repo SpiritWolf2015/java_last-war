@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.centralserver.cache;
 
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import com.gzc.just.play.last.war.centralserver.user.model.User;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import java.util.Optional;
-import java.util.concurrent.TimeUnit;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
 
 @Component
 @Profile({"all-in-one", "dev-all-in-one"})

@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.centralserver.quest.model;
 
 
 
-import jakarta.persistence.*;
-
 import java.util.Objects;
+
+import jakarta.persistence.*;
 
 
 
@@ -14,7 +14,7 @@ import java.util.Objects;
 
 public class Quest {
 
-    
+
 
     @Id
 
@@ -22,75 +22,75 @@ public class Quest {
 
     private Long id;
 
-    
+
 
     @Column(nullable = false)
 
     private String name;
 
-    
+
 
     @Column(nullable = false)
 
     private String description;
 
-    
+
 
     @Column(nullable = false)
 
     private String type;
 
-    
+
 
     @Column(name = "level_required", nullable = false)
 
     private Integer levelRequired = 1;
 
-    
+
 
     @Column(name = "target_value", nullable = false)
 
     private Integer targetValue = 1;
 
-    
+
 
     @Column(name = "gold_reward")
 
     private Integer goldReward = 0;
 
-    
+
 
     @Column(name = "diamond_reward")
 
     private Integer diamondReward = 0;
 
-    
+
 
     @Column(name = "exp_reward")
 
     private Integer expReward = 0;
 
-    
+
 
     @Column(length = 1000)
 
     private String prerequisites;
 
-    
+
 
     @Transient
 
     private QuestProgress progress;
 
-    
+
 
     public Quest() {}
 
-    
 
-    public Quest(String name, String description, String type, Integer levelRequired, 
 
-                 Integer targetValue, Integer goldReward, Integer diamondReward, 
+    public Quest(String name, String description, String type, Integer levelRequired,
+
+                 Integer targetValue, Integer goldReward, Integer diamondReward,
 
                  Integer expReward) {
 
@@ -112,7 +112,7 @@ public class Quest {
 
     }
 
-    
+
 
     // Getter 与 Setter
 
@@ -122,7 +122,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setId(Long id) {
 
@@ -130,7 +130,7 @@ public class Quest {
 
     }
 
-    
+
 
     public String getName() {
 
@@ -138,7 +138,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setName(String name) {
 
@@ -146,7 +146,7 @@ public class Quest {
 
     }
 
-    
+
 
     public String getDescription() {
 
@@ -154,7 +154,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setDescription(String description) {
 
@@ -162,7 +162,7 @@ public class Quest {
 
     }
 
-    
+
 
     public String getType() {
 
@@ -170,7 +170,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setType(String type) {
 
@@ -178,7 +178,7 @@ public class Quest {
 
     }
 
-    
+
 
     public Integer getLevelRequired() {
 
@@ -186,7 +186,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setLevelRequired(Integer levelRequired) {
 
@@ -194,7 +194,7 @@ public class Quest {
 
     }
 
-    
+
 
     public Integer getTargetValue() {
 
@@ -202,7 +202,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setTargetValue(Integer targetValue) {
 
@@ -210,7 +210,7 @@ public class Quest {
 
     }
 
-    
+
 
     public Integer getGoldReward() {
 
@@ -218,7 +218,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setGoldReward(Integer goldReward) {
 
@@ -226,7 +226,7 @@ public class Quest {
 
     }
 
-    
+
 
     public Integer getDiamondReward() {
 
@@ -234,7 +234,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setDiamondReward(Integer diamondReward) {
 
@@ -242,7 +242,7 @@ public class Quest {
 
     }
 
-    
+
 
     public Integer getExpReward() {
 
@@ -250,7 +250,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setExpReward(Integer expReward) {
 
@@ -258,7 +258,7 @@ public class Quest {
 
     }
 
-    
+
 
     public String getPrerequisites() {
 
@@ -266,7 +266,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setPrerequisites(String prerequisites) {
 
@@ -274,7 +274,7 @@ public class Quest {
 
     }
 
-    
+
 
     public QuestProgress getProgress() {
 
@@ -282,7 +282,7 @@ public class Quest {
 
     }
 
-    
+
 
     public void setProgress(QuestProgress progress) {
 
@@ -290,7 +290,7 @@ public class Quest {
 
     }
 
-    
+
 
     @Override
 
@@ -306,7 +306,7 @@ public class Quest {
 
     }
 
-    
+
 
     @Override
 
@@ -316,7 +316,7 @@ public class Quest {
 
     }
 
-    
+
 
     @Override
 

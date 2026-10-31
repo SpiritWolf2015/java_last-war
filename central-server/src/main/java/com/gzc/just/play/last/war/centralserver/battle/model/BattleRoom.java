@@ -2,9 +2,9 @@ package com.gzc.just.play.last.war.centralserver.battle.model;
 
 
 
-import jakarta.persistence.*;
-
 import java.util.*;
+
+import jakarta.persistence.*;
 
 
 
@@ -14,7 +14,7 @@ import java.util.*;
 
 public class BattleRoom {
 
-    
+
 
     @Id
 
@@ -22,13 +22,13 @@ public class BattleRoom {
 
     private Long id;
 
-    
+
 
     @Column(name = "battle_id", nullable = false)
 
     private Long battleId;
 
-    
+
 
     @Enumerated(EnumType.STRING)
 
@@ -36,23 +36,23 @@ public class BattleRoom {
 
     private BattleStatus status = BattleStatus.PENDING;
 
-    
+
 
     @Column(name = "max_players")
 
     private Integer maxPlayers = 10;
 
-    
+
 
     @Column(name = "current_players")
 
     private Integer currentPlayers = 0;
 
-    
+
 
     public BattleRoom() {}
 
-    
+
 
     public BattleRoom(Long battleId, Integer maxPlayers) {
 
@@ -62,7 +62,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     // Getter 与 Setter
 
@@ -72,7 +72,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public void setId(Long id) {
 
@@ -80,7 +80,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public Long getBattleId() {
 
@@ -88,7 +88,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public void setBattleId(Long battleId) {
 
@@ -96,7 +96,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public BattleStatus getStatus() {
 
@@ -104,7 +104,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public void setStatus(BattleStatus status) {
 
@@ -112,7 +112,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public Integer getMaxPlayers() {
 
@@ -120,7 +120,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public void setMaxPlayers(Integer maxPlayers) {
 
@@ -128,7 +128,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public Integer getCurrentPlayers() {
 
@@ -136,7 +136,7 @@ public class BattleRoom {
 
     }
 
-    
+
 
     public void setCurrentPlayers(Integer currentPlayers) {
 
@@ -177,4 +177,3 @@ public class BattleRoom {
     }
 
 }
-

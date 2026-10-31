@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.centralserver.repository;
 
-import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.centralserver.user.repository.UserRepository;
+import java.util.Optional;
+
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.user.repository.UserRepository;
 
 @Repository
 @Profile("prod")

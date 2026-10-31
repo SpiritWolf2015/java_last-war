@@ -2,37 +2,23 @@ package com.gzc.just.play.last.war.centralserver.guild;
 
 
 
-import jakarta.annotation.PreDestroy;
-import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
-
-import com.gzc.just.play.last.war.centralserver.guild.model.GuildMember;
-
-import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
-
-import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
-
-import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
-
-import com.gzc.just.play.last.war.centralserver.model.Player;
-
-import lombok.RequiredArgsConstructor;
-
-import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.stereotype.Service;
-
-import org.springframework.transaction.annotation.Transactional;
-
-
-
 import java.util.*;
-
 import java.util.concurrent.CompletableFuture;
-
 import java.util.concurrent.ConcurrentHashMap;
-
 import java.util.concurrent.ExecutorService;
 
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
+import com.gzc.just.play.last.war.centralserver.guild.model.GuildMember;
+import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
+import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
+import com.gzc.just.play.last.war.centralserver.model.Player;
+import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 
@@ -52,15 +38,15 @@ public class GuildManager {
 
     private final CentralPlayerRepository playerRepository;
 
-    
+
 
     private final Map<Long, Guild> guildCache = new ConcurrentHashMap<>();
 
-    
+
 
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-guild");
 
-    
+
 
     @Transactional
 
@@ -80,11 +66,11 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Player player = playerOptional.get();
 
-                
+
 
                 Optional<GuildMember> existingMember = guildMemberRepository.findByPlayerId(playerId);
 
@@ -96,7 +82,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Optional<Guild> existingGuild = guildRepository.findByName(guildName);
 
@@ -108,7 +94,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 if (player.getGold() < 10000 || player.getDiamond() < 100) {
 
@@ -118,7 +104,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 player.setGold(player.getGold() - 10000);
 
@@ -126,7 +112,7 @@ public class GuildManager {
 
                 playerRepository.save(player);
 
-                
+
 
                 Guild guild = new Guild();
 
@@ -146,11 +132,11 @@ public class GuildManager {
 
                 guild.setCreateTime(System.currentTimeMillis());
 
-                
+
 
                 guild = guildRepository.save(guild);
 
-                
+
 
                 GuildMember leader = new GuildMember();
 
@@ -168,21 +154,21 @@ public class GuildManager {
 
                 leader.setJoinTime(System.currentTimeMillis());
 
-                
+
 
                 guildMemberRepository.save(leader);
 
-                
+
 
                 guildCache.put(guild.getId(), guild);
 
-                
+
 
                 log.info("Player {} created guild: {}", playerId, guildName);
 
                 return guild;
 
-                
+
 
             } catch (Exception e) {
 
@@ -196,7 +182,7 @@ public class GuildManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -216,7 +202,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Guild guild = getGuild(guildId);
 
@@ -228,7 +214,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 if (guild.getMemberCount() >= guild.getMaxMembers()) {
 
@@ -238,7 +224,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Optional<Player> playerOptional = playerRepository.findById(playerId);
 
@@ -250,11 +236,11 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Player player = playerOptional.get();
 
-                
+
 
                 GuildMember member = new GuildMember();
 
@@ -272,27 +258,27 @@ public class GuildManager {
 
                 member.setJoinTime(System.currentTimeMillis());
 
-                
+
 
                 guildMemberRepository.save(member);
 
-                
+
 
                 guild.setMemberCount(guild.getMemberCount() + 1);
 
                 guildRepository.save(guild);
 
-                
+
 
                 guildCache.put(guildId, guild);
 
-                
+
 
                 log.info("Player {} joined guild: {}", playerId, guildId);
 
                 return true;
 
-                
+
 
             } catch (Exception e) {
 
@@ -306,7 +292,7 @@ public class GuildManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -326,13 +312,13 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 GuildMember member = memberOptional.get();
 
                 Long guildId = member.getGuildId();
 
-                
+
 
                 if (member.getRole() == GuildMember.Role.LEADER) {
 
@@ -342,11 +328,11 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 guildMemberRepository.delete(member);
 
-                
+
 
                 Guild guild = getGuild(guildId);
 
@@ -360,13 +346,13 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 log.info("Player {} left guild: {}", playerId, guildId);
 
                 return true;
 
-                
+
 
             } catch (Exception e) {
 
@@ -380,7 +366,7 @@ public class GuildManager {
 
     }
 
-    
+
 
     public CompletableFuture<Guild> getPlayerGuild(Long playerId) {
 
@@ -396,13 +382,13 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Long guildId = memberOptional.get().getGuildId();
 
                 return getGuild(guildId);
 
-                
+
 
             } catch (Exception e) {
 
@@ -416,13 +402,13 @@ public class GuildManager {
 
     }
 
-    
+
 
     private Guild getGuild(Long guildId) {
 
         Guild guild = guildCache.get(guildId);
 
-        
+
 
         if (guild == null) {
 
@@ -438,13 +424,13 @@ public class GuildManager {
 
         }
 
-        
+
 
         return guild;
 
     }
 
-    
+
 
     @Transactional
 
@@ -462,7 +448,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 GuildMember member = memberOptional.get();
 
@@ -474,7 +460,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 Guild guild = getGuild(member.getGuildId());
 
@@ -484,7 +470,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 if (guild.getLevel() >= 10) {
 
@@ -494,7 +480,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 int requiredExp = guild.getLevel() * 10000;
 
@@ -506,7 +492,7 @@ public class GuildManager {
 
                 }
 
-                
+
 
                 guild.setLevel(guild.getLevel() + 1);
 
@@ -514,19 +500,19 @@ public class GuildManager {
 
                 guild.setMaxMembers(guild.getMaxMembers() + 10);
 
-                
+
 
                 guildRepository.save(guild);
 
                 guildCache.put(guild.getId(), guild);
 
-                
+
 
                 log.info("Guild {} upgraded to level {}", guild.getId(), guild.getLevel());
 
                 return true;
 
-                
+
 
             } catch (Exception e) {
 
@@ -540,7 +526,7 @@ public class GuildManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -556,7 +542,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             GuildMember operator = operatorOptional.get();
 
@@ -568,7 +554,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             Optional<GuildMember> targetOptional = guildMemberRepository.findByPlayerId(targetPlayerId);
 
@@ -578,11 +564,11 @@ public class GuildManager {
 
             }
 
-            
+
 
             GuildMember target = targetOptional.get();
 
-            
+
 
             if (!target.getGuildId().equals(operator.getGuildId())) {
 
@@ -592,7 +578,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             if (target.getRole() == GuildMember.Role.LEADER) {
 
@@ -602,7 +588,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             if (target.getRole() == GuildMember.Role.DEPUTY && operator.getRole() != GuildMember.Role.LEADER) {
 
@@ -612,11 +598,11 @@ public class GuildManager {
 
             }
 
-            
+
 
             guildMemberRepository.delete(target);
 
-            
+
 
             Guild guild = getGuild(target.getGuildId());
 
@@ -630,13 +616,13 @@ public class GuildManager {
 
             }
 
-            
+
 
             log.info("Player {} kicked member {} from guild", operatorId, targetPlayerId);
 
             return true;
 
-            
+
 
         } catch (Exception e) {
 
@@ -648,7 +634,7 @@ public class GuildManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -664,7 +650,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             GuildMember operator = operatorOptional.get();
 
@@ -676,7 +662,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             Optional<GuildMember> targetOptional = guildMemberRepository.findByPlayerId(targetPlayerId);
 
@@ -686,11 +672,11 @@ public class GuildManager {
 
             }
 
-            
+
 
             GuildMember target = targetOptional.get();
 
-            
+
 
             if (!target.getGuildId().equals(operator.getGuildId())) {
 
@@ -700,7 +686,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             if (target.getRole() != GuildMember.Role.MEMBER) {
 
@@ -710,19 +696,19 @@ public class GuildManager {
 
             }
 
-            
+
 
             target.setRole(GuildMember.Role.DEPUTY);
 
             guildMemberRepository.save(target);
 
-            
+
 
             log.info("Player {} promoted member {} to deputy", operatorId, targetPlayerId);
 
             return true;
 
-            
+
 
         } catch (Exception e) {
 
@@ -734,7 +720,7 @@ public class GuildManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -750,7 +736,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             GuildMember operator = operatorOptional.get();
 
@@ -762,7 +748,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             Optional<GuildMember> targetOptional = guildMemberRepository.findByPlayerId(targetPlayerId);
 
@@ -772,11 +758,11 @@ public class GuildManager {
 
             }
 
-            
+
 
             GuildMember target = targetOptional.get();
 
-            
+
 
             if (!target.getGuildId().equals(operator.getGuildId())) {
 
@@ -786,7 +772,7 @@ public class GuildManager {
 
             }
 
-            
+
 
             if (target.getRole() != GuildMember.Role.DEPUTY) {
 
@@ -796,19 +782,19 @@ public class GuildManager {
 
             }
 
-            
+
 
             target.setRole(GuildMember.Role.MEMBER);
 
             guildMemberRepository.save(target);
 
-            
+
 
             log.info("Player {} demoted member {} to regular member", operatorId, targetPlayerId);
 
             return true;
 
-            
+
 
         } catch (Exception e) {
 
@@ -828,4 +814,3 @@ public class GuildManager {
         executorService.shutdownNow();
     }
 }
-

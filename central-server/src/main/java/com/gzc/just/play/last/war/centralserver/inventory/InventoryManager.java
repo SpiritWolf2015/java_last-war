@@ -2,37 +2,23 @@ package com.gzc.just.play.last.war.centralserver.inventory;
 
 
 
-import jakarta.annotation.PreDestroy;
-import com.gzc.just.play.last.war.centralserver.inventory.model.Inventory;
-
-import com.gzc.just.play.last.war.centralserver.inventory.model.Item;
-
-import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
-
-import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
-
-import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
-
-import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRepository;
-
-import lombok.RequiredArgsConstructor;
-
-import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.stereotype.Service;
-
-import org.springframework.transaction.annotation.Transactional;
-
-
-
 import java.util.*;
-
 import java.util.concurrent.CompletableFuture;
-
 import java.util.concurrent.ConcurrentHashMap;
-
 import java.util.concurrent.ExecutorService;
 
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.gzc.just.play.last.war.centralserver.inventory.model.Inventory;
+import com.gzc.just.play.last.war.centralserver.inventory.model.Item;
+import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRepository;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 
@@ -52,19 +38,19 @@ public class InventoryManager {
 
     private final ItemRepository itemRepository;
 
-    
+
 
     private final Map<Long, Item> itemCache = new ConcurrentHashMap<>();
 
-    
+
 
     private final Map<Long, Inventory> inventoryCache = new ConcurrentHashMap<>();
 
-    
+
 
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-inventory");
 
-    
+
 
     @Transactional
 
@@ -82,7 +68,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             Inventory inventory = new Inventory();
 
@@ -92,17 +78,17 @@ public class InventoryManager {
 
             inventory.setCreateTime(System.currentTimeMillis());
 
-            
+
 
             inventory = inventoryRepository.save(inventory);
 
             inventoryCache.put(playerId, inventory);
 
-            
+
 
             log.info("Initialized inventory for player: {}", playerId);
 
-            
+
 
         } catch (Exception e) {
 
@@ -112,7 +98,7 @@ public class InventoryManager {
 
     }
 
-    
+
 
     public boolean hasItem(Long playerId, Long itemId, int quantity) {
 
@@ -126,19 +112,19 @@ public class InventoryManager {
 
             }
 
-            
+
 
             List<ItemStack> itemStacks = itemStackRepository.findByInventoryIdAndItemId(inventory.getId(), itemId);
 
-            
+
 
             int totalQuantity = itemStacks.stream().mapToInt(ItemStack::getQuantity).sum();
 
-            
+
 
             return totalQuantity >= quantity;
 
-            
+
 
         } catch (Exception e) {
 
@@ -150,7 +136,7 @@ public class InventoryManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -168,7 +154,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             if (!item.isUsable()) {
 
@@ -178,7 +164,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             if (!hasItem(playerId, itemId, quantity)) {
 
@@ -188,7 +174,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             Inventory inventory = getPlayerInventory(playerId);
 
@@ -198,15 +184,15 @@ public class InventoryManager {
 
             }
 
-            
+
 
             List<ItemStack> itemStacks = itemStackRepository.findByInventoryIdAndItemId(inventory.getId(), itemId);
 
-            
+
 
             int remainingQuantity = quantity;
 
-            
+
 
             for (ItemStack itemStack : itemStacks) {
 
@@ -216,7 +202,7 @@ public class InventoryManager {
 
                 }
 
-                
+
 
                 int stackQuantity = itemStack.getQuantity();
 
@@ -226,7 +212,7 @@ public class InventoryManager {
 
                     itemStackRepository.delete(itemStack);
 
-                    
+
 
                     inventory.setUsedSlots(inventory.getUsedSlots() - 1);
 
@@ -242,23 +228,23 @@ public class InventoryManager {
 
             }
 
-            
+
 
             inventoryRepository.save(inventory);
 
             inventoryCache.put(playerId, inventory);
 
-            
+
 
             executeItemEffect(playerId, itemId, quantity, targetId);
 
-            
+
 
             log.info("Player {} used item {} (quantity: {})", playerId, itemId, quantity);
 
             return true;
 
-            
+
 
         } catch (Exception e) {
 
@@ -270,7 +256,7 @@ public class InventoryManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -288,7 +274,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             Inventory inventory = getPlayerInventory(playerId);
 
@@ -298,7 +284,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             if (inventory.getUsedSlots() >= inventory.getMaxSlots() && !canStackWithExisting(inventory.getId(), itemId)) {
 
@@ -308,13 +294,13 @@ public class InventoryManager {
 
             }
 
-            
+
 
             if (item.isStackable()) {
 
                 List<ItemStack> existingStacks = itemStackRepository.findByInventoryIdAndItemId(inventory.getId(), itemId);
 
-                
+
 
                 for (ItemStack itemStack : existingStacks) {
 
@@ -322,7 +308,7 @@ public class InventoryManager {
 
                     int currentStack = itemStack.getQuantity();
 
-                    
+
 
                     if (currentStack < maxStack) {
 
@@ -332,7 +318,7 @@ public class InventoryManager {
 
                         itemStackRepository.save(itemStack);
 
-                        
+
 
                         quantity -= canAdd;
 
@@ -348,7 +334,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             while (quantity > 0 && inventory.getUsedSlots() < inventory.getMaxSlots()) {
 
@@ -362,11 +348,11 @@ public class InventoryManager {
 
                 newItemStack.setCreateTime(System.currentTimeMillis());
 
-                
+
 
                 itemStackRepository.save(newItemStack);
 
-                
+
 
                 quantity -= newItemStack.getQuantity();
 
@@ -374,17 +360,17 @@ public class InventoryManager {
 
             }
 
-            
+
 
             inventoryRepository.save(inventory);
 
             inventoryCache.put(playerId, inventory);
 
-            
+
 
             return true;
 
-            
+
 
         } catch (Exception e) {
 
@@ -396,7 +382,7 @@ public class InventoryManager {
 
     }
 
-    
+
 
     @Transactional
 
@@ -410,7 +396,7 @@ public class InventoryManager {
 
             }
 
-            
+
 
             Inventory inventory = getPlayerInventory(playerId);
 
@@ -420,15 +406,15 @@ public class InventoryManager {
 
             }
 
-            
+
 
             List<ItemStack> itemStacks = itemStackRepository.findByInventoryIdAndItemId(inventory.getId(), itemId);
 
-            
+
 
             int remainingQuantity = quantity;
 
-            
+
 
             for (ItemStack itemStack : itemStacks) {
 
@@ -438,7 +424,7 @@ public class InventoryManager {
 
                 }
 
-                
+
 
                 int stackQuantity = itemStack.getQuantity();
 
@@ -448,7 +434,7 @@ public class InventoryManager {
 
                     itemStackRepository.delete(itemStack);
 
-                    
+
 
                     inventory.setUsedSlots(inventory.getUsedSlots() - 1);
 
@@ -464,17 +450,17 @@ public class InventoryManager {
 
             }
 
-            
+
 
             inventoryRepository.save(inventory);
 
             inventoryCache.put(playerId, inventory);
 
-            
+
 
             return true;
 
-            
+
 
         } catch (Exception e) {
 
@@ -486,13 +472,13 @@ public class InventoryManager {
 
     }
 
-    
+
 
     public Inventory getPlayerInventory(Long playerId) {
 
         Inventory inventory = inventoryCache.get(playerId);
 
-        
+
 
         if (inventory == null) {
 
@@ -508,13 +494,13 @@ public class InventoryManager {
 
         }
 
-        
+
 
         return inventory;
 
     }
 
-    
+
 
     public CompletableFuture<List<ItemStack>> getPlayerItems(Long playerId) {
 
@@ -530,11 +516,11 @@ public class InventoryManager {
 
                 }
 
-                
+
 
                 return itemStackRepository.findByInventoryId(inventory.getId());
 
-                
+
 
             } catch (Exception e) {
 
@@ -548,7 +534,7 @@ public class InventoryManager {
 
     }
 
-    
+
 
     private void executeItemEffect(Long playerId, Long itemId, int quantity, Long targetId) {
 
@@ -560,7 +546,7 @@ public class InventoryManager {
 
         }
 
-        
+
 
         switch (item.getType()) {
 
@@ -584,13 +570,13 @@ public class InventoryManager {
 
     }
 
-    
+
 
     private Item getItem(Long itemId) {
 
         Item item = itemCache.get(itemId);
 
-        
+
 
         if (item == null) {
 
@@ -606,13 +592,13 @@ public class InventoryManager {
 
         }
 
-        
+
 
         return item;
 
     }
 
-    
+
 
     private boolean canStackWithExisting(Long inventoryId, Long itemId) {
 
@@ -624,7 +610,7 @@ public class InventoryManager {
 
         }
 
-        
+
 
         Item item = getItem(itemId);
 
@@ -634,9 +620,9 @@ public class InventoryManager {
 
         }
 
-        
 
-        return existingStacks.stream().anyMatch(stack -> 
+
+        return existingStacks.stream().anyMatch(stack ->
 
             stack.getQuantity() < item.getMaxStack()
 
@@ -652,4 +638,3 @@ public class InventoryManager {
         executorService.shutdownNow();
     }
 }
-

@@ -1,22 +1,23 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
-import com.google.protobuf.Descriptors.FieldDescriptor;
-import com.google.protobuf.Message;
-import com.google.protobuf.MessageLite;
-import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
-import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import com.google.protobuf.Descriptors.FieldDescriptor;
+import com.google.protobuf.Message;
+import com.google.protobuf.MessageLite;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
 /**
  * CS→SS 配置扇出的 wire 层回归：21 条 Notify*CfgList 全部可组装，且 cfg 字节原样保留。
@@ -47,7 +48,7 @@ class CsCfgFanoutServiceTest {
     }
 
     @Test
-    @DisplayName("扇出的 cfg payload SHALL 携带格式版本前缀并可被 Codec 解码") 
+    @DisplayName("扇出的 cfg payload SHALL 携带格式版本前缀并可被 Codec 解码")
     void payloadCarriesFormatVersionAndIsDecodable() {
         assertFalse(cfgManager.getNpcCfgMap().isEmpty(), "测试环境应有 NPC 配置");
         SNPCCfg origin = cfgManager.getNpcCfgMap().values().iterator().next();

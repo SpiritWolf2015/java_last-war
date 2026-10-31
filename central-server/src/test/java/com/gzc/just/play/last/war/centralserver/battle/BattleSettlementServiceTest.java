@@ -1,23 +1,24 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
-import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
-import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
-import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.lang.reflect.Field;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.lang.reflect.Field;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
+import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
+import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
+import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleSettlementService：Central 正式结算")

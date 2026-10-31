@@ -1,17 +1,17 @@
 package com.gzc.just.play.last.war.centralserver.config.cs;
 
-import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
-import com.gzc.just.play.last.war.common.config.cs.SSkillModelAccountCfg;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import com.gzc.just.play.last.war.common.config.cs.SSNewSkillCfg;
+import com.gzc.just.play.last.war.common.config.cs.SSkillModelAccountCfg;
 
 /**
  * 移植 C++ CSCfgMgr 技能类配置加载的回归测试（15 张表）。
