@@ -27,11 +27,20 @@
 
 1. **同表同实体名**：两份都写 `@Table(name = "battle_room")` 指向同一张表，且都没有 `@Entity(name = ...)`，
    默认实体名都是 `BattleRoom`。
-2. **同一持久化单元**：`DatabaseConfig.java:98` 用 `em.setPackagesToScan("com.gzc.just.play.last.war")`
-   扫描**根包**，两份实体都被纳入同一个 `EntityManagerFactory`。
-   JPA 要求同一持久化单元内实体名唯一 → 重复实体名会导致启动失败或后者静默覆盖前者，
+2. **潜在冲突路径（冒烟后修正）**：`DatabaseConfig.java:98` 用 `em.setPackagesToScan("com.gzc.just.play.last.war")`
+   扫描**根包**——若走这条配置，两份实体都会进入同一个 `EntityManagerFactory`，
+   JPA 要求同一持久化单元内实体名唯一 → 重复实体名会启动失败或后者静默覆盖前者，
    而两者字段结构不同（`String status` vs `BattleStatus` 枚举 + `maxPlayers`/`currentPlayers`），
    一旦覆盖就是**静默的持久化行为不一致**。
+
+   **冒烟验证修正了严重性判断**：实际生效的是 `SQLiteDataSourceConfig.entityManagerFactory()`
+   （日志确认为它构建 EMF），其 `packagesToScan` 是**具体包列表**（`centralserver.model` / `user.model` /
+   `guild.model` / `quest.model` / `inventory.model` / `character.model` / `achievement` / `hero`），
+   **不包含 `battle` 或 `battle.model`**。实际绑定的 12 个实体里没有 `BattleRoom` →
+   **当前 SQLite 路径下两份实体都不被扫描，暂不发生冲突**。
+
+   因此本缺陷的准确定性是：**冗余 + 隐患**，而非「当前正在发生冲突」。
+   删除零引用侧与显式化实体名仍然必要——只要扫描包将来覆盖到 `battle` 包，或走 `DatabaseConfig` 的根包路径，冲突立刻发生。
 3. **零引用侧可删**：`centralserver.battle.BattleRoom` 无 import、无 Repository、无 `EntityManager` 引用；
    实际使用的只有 `centralserver.battle.model.BattleRoom`（`BattleManager` 持有 `ConcurrentHashMap<Long, BattleRoom>`）。
 
@@ -94,6 +103,21 @@
 6. 更新规范文档的「同名类：权威实现清单」，补齐 8 组的性质与权威实现。
 7. 回滚：删除 + 1 行注解改动，`git revert` 即可完整恢复。
 
+## 冒烟验证结果与新发现的既有缺陷
+
+按 tasks 5.4 尝试了 all-in-one 冒烟启动（Nacos 可达），结果**启动失败**，但失败原因与本 change 无关：
+
+```
+Field serverConnectionManager in BattleSyncAllBattleInfoService required a single bean, but 3 were found:
+  sceneConnectionManager / gateConnectionManager / centralConnectionManager
+```
+
+即 all-in-one 聚合 8 个包后，`ServerConnectionManager` 的三个 `@Bean` 实例产生注入歧义，
+**这是既有的缺陷，与删除 BattleRoom 无关**（一个是 JPA 实体，一个是连接管理器）。
+它也解释了为什么冒烟无法完成——all-in-one 当前本来就起不来。
+
+该缺陷**不在本 change 范围**（属 bean 歧义而非同名类），建议另开 change 处理：
+给 `BattleSyncAllBattleInfoService` 的注入点加 `@Qualifier`，或标记 `@Primary`。
 ## Open Questions
 
 - 现有测试是否覆盖 JPA 启动？若未覆盖，是否值得为这类「实体名冲突」补一个启动期冒烟测试？

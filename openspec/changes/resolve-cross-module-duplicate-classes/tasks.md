@@ -2,7 +2,7 @@
 
 - [x] 1.1 复核 centralserver.battle.BattleRoom 的四维引用：import 0、无 Repository、无 EntityManager 引用、无同包引用
 - [x] 1.2 确认保留侧 centralserver.battle.model.BattleRoom 是 BattleManager 实际使用的实体
-- [x] 1.3 确认 JPA 扫描包为根包（DatabaseConfig.java:98 的 setPackagesToScan("com.gzc.just.play.last.war")），两份在同一持久化单元
+- [x] 1.3 确认 JPA 扫描配置：DatabaseConfig 扫根包（潜在冲突路径）；实际生效的 SQLiteDataSourceConfig 扫 8 个具体包（不含 battle 包）
 
 ## 2. 处置 BattleRoom
 
@@ -26,4 +26,5 @@
 - [x] 5.1 全模块 mvn clean install -DskipTests 编译通过
 - [x] 5.2 全模块 mvn test 通过（scene-server 1012 + common 67 + 其余模块，BUILD SUCCESS）
 - [x] 5.3 八个模块 checkstyle:check 仍全部为 0
-- [ ] 5.4 （可选）all-in-one 冒烟启动：现有测试未拉起 EntityManagerFactory，JPA 启动期冲突未被测试覆盖，需人工冒烟确认
+- [x] 5.4 冒烟启动已尝试：all-in-one 因**既有**的 ServerConnectionManager 三实例注入歧义而启动失败，与本 change 无关
+      （日志无 BattleRoom 相关错误）；该既有缺陷已记录进 design，建议另开 change 处理
