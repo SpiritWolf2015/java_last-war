@@ -19,7 +19,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理服务器健康检查相关的消息
 
  */
-
 @Component("balance-healthCheckHandler")
 public class HealthCheckHandler implements SimpleMessageHandler {
 
@@ -62,7 +61,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
      * 处理服务器发送的心跳消息
 
      */
-
     private void handleServerHeartbeat(Long serverId, Object message, ChannelHandlerContext ctx) {
 
         // 从消息中解析服务器状态
@@ -96,7 +94,6 @@ public class HealthCheckHandler implements SimpleMessageHandler {
      * 处理客户端请求的健康检查消息
 
      */
-
     private void handleClientHealthCheck(Object message, ChannelHandlerContext ctx) {
 
         // 从消息中解析要检查的服务器ID（如果有）

@@ -565,7 +565,6 @@ public class EffectConfig {
     /**
      * 是否为伤害效果
      */
-
     public boolean isDamageEffect() {
         return effectType == EffectType.DAMAGE;
     }
@@ -912,7 +911,6 @@ public class EffectConfig {
     /**
      * 属性修改器
      */
-
     public static class AttributeModifier {
         private AttributeType attributeType;
 

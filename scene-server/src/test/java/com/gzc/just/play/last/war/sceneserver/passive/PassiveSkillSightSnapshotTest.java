@@ -36,7 +36,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
  * @see PassiveSkillInstance#onAdd(long)
  * @see PassiveSightObject#onAppearInSight(long, SightContext)
  */
-
 @DisplayName("被动技能 ChildSight 视野快照补发")
 class PassiveSkillSightSnapshotTest {
 

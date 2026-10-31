@@ -658,7 +658,6 @@ public class ServerConnectionManager {
     /**
      * 启动心跳检测
      */
-
     public void startHeartbeat() {
         if (!heartbeatStarted.compareAndSet(false, true)) {
             return;
@@ -692,7 +691,6 @@ public class ServerConnectionManager {
     /**
      * 停止心跳检测
      */
-
     public void stopHeartbeat() {
         if (!heartbeatStarted.getAndSet(false)) {
             return;

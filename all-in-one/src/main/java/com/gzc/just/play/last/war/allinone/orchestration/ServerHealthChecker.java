@@ -53,7 +53,6 @@ public class ServerHealthChecker {
     /**
      * 健康检查结果
      */
-
     public static class HealthCheckResult {
         private final boolean healthy;
 

@@ -131,7 +131,6 @@ public class EnhancedBattleSessionManager {
     /**
      * 获取战斗会话
      */
-
     public BattleSession getBattleSession(Long battleId) {
         return sessionRegistry.getBattleSession(battleId);
     }
@@ -172,7 +171,6 @@ public class EnhancedBattleSessionManager {
     /**
      * 获取战斗信息
      */
-
     public BattleInfo getBattleInfo(Long battleId) {
         return sessionRegistry.getBattleInfo(battleId);
     }

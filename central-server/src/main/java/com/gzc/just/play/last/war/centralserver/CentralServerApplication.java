@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
  * 使用虚拟线程处理框架
 
  */
-
 @SpringBootApplication(scanBasePackages = "com.gzc.just.play.last.war")
 
 @Import({

@@ -1,22 +1,24 @@
 ## 1. 定位与修复
 
-- [ ] 1.1 全库扫描确认 37 处 Javadoc 与元素之间有空行（已扫描，清单见 design）
-- [ ] 1.2 脚本删除这 37 处空行，注释文本一字不改
-- [ ] 1.3 重跑 mvn spotless:apply，确认 formatter 不会把空行加回来
-- [ ] 1.4 提交为独立 commit，message 注明 fix-javadoc-placement
+- [x] 1.1 全库扫描定位 Javadoc 与元素之间有空行的位置
+      （首次扫描 37 处因正则在脚本传递时被转义破坏而失真；改用正确判据后合计 60 处：
+      多行 Javadoc 37 处 + 单行 Javadoc 23 处）
+- [x] 1.2 脚本删除这些空行，注释文本一字不改（共 32 个文件 60 处）
+- [x] 1.3 重跑 mvn spotless:apply，确认 formatter 不会把空行加回（0 changed）
+- [x] 1.4 提交为独立 commit
 
 ## 2. 防回归规则
 
-- [ ] 2.1 config/checkstyle.xml 新增 RegexpMultiline 规则：*/ 后紧跟空行且下一行为声明时报错
-- [ ] 2.2 跑全库 checkstyle 确认 37 处已消失、且无新增误报
-- [ ] 2.3 更新 .codebuddy/rules/Java代码格式规范.md 规则 25：补充执行点说明
+- [x] 2.1 config/checkstyle.xml 新增 RegexpMultiline 规则：Javadoc 块后紧跟空行再跟非空行即报错
+- [x] 2.2 反向验证：临时构造含空行的文件，确认规则能捕获（含 void 开头的声明）
+- [x] 2.3 跑八个模块 checkstyle 确认 0 处且无误报
+- [x] 2.4 更新规范文档规则 25（补执行点）与规则 28（分节/分组标题例外）
 
 ## 3. 验收
 
-- [ ] 3.1 八个模块 checkstyle:check 仍全部为 0
-- [ ] 3.2 编译通过
-- [ ] 3.3 全模块 mvn test 通过
-- [ ] 3.4 复扫确认 Javadoc 空行问题归零
+- [x] 3.1 八个模块 checkstyle:check 全部为 0
+- [x] 3.2 全模块 mvn test 通过（scene-server 1012 + common 67 + 其余模块）
+- [x] 3.3 复扫确认 Javadoc 空行问题归零
 
 ## 4. 后续（本 change 不处理）
 

@@ -679,7 +679,6 @@ public class SightSystem {
     /**
      * 重连时强制重建指定 watcher 的可见集，并立即补发 GOAppear / HeroInfo / State 等世界快照。
      */
-
     public void rebuildWatcherVisibilityForReconnect(long watcherGuid,
         ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
         ConcurrentHashMap<Long, GameUnit> units) {
@@ -759,7 +758,6 @@ public class SightSystem {
     /**
      * 绑定 watcher 到专用 sightKey（非 CAMP/OB）。
      */
-
     public void bindWatcherToSpecialSight(long watcherGuid, int specialGroup) {
         if (watcherGuid <= 0 || specialGroup <= 0) {
             return;

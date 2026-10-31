@@ -707,7 +707,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     /**
      * 发送战斗状态变更通知 (通过 GSToGC)
      */
-
     private void sendHeroList(ChannelHandlerContext ctx, int nsid, GSToGC.HeroList heroList) {
         if (heroList == null) {
             return;

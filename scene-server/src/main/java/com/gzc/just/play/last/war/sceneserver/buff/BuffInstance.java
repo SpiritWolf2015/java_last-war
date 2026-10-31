@@ -474,7 +474,6 @@ public class BuffInstance {
     /**
      * 增加叠加层数（基于配置的 stackable/maxStacks）。
      */
-
     public void addStack() {
         if (effectConfig != null && effectConfig.isStackable()) {
             addRepeatEffect(effectConfig.getMaxStacks());

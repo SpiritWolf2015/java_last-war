@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  *
  * <p>说明：取整口径以 C++ float->int 的“向 0 截断”为准，并在 Java 侧收口到同一个入口方法。
  */
-
 public class CxxDamageConsistencyTest {
 
     private static class TestUnit extends GameUnit {

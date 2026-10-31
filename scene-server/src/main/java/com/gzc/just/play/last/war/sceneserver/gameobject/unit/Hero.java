@@ -355,7 +355,6 @@ public class Hero extends GameUnit {
     /**
      * 增加连杀
      */
-
     public void addKillStreak() {
         killStreak++;
         if (killStreak > maxKillStreak) {

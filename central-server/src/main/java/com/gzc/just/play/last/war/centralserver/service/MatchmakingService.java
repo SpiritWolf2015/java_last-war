@@ -771,7 +771,6 @@ public class MatchmakingService implements BattleMatchedHandler {
     /**
      * 玩家队列信息
      */
-
     public static class PlayerQueueInfo {
         private long playerId;
 

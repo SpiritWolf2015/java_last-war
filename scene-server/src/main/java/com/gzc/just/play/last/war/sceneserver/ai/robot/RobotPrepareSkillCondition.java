@@ -23,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 public class RobotPrepareSkillCondition extends ConditionNode {
 
     /** 对齐 C++ `c_transHomeSkillID`：脚本回城技能不进入通用 PrepareSkill 候选。 */
-
     public RobotPrepareSkillCondition(String name) {
         super(name);
     }

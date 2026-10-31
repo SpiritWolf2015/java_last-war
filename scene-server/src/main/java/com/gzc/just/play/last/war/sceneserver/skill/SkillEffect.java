@@ -60,7 +60,6 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
     protected transient BattleSession boundSession;
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
-
     protected long uniqueId;
 
     /** 对齐 C++ IsForceStop：被依赖者结束时，依赖者会被强制停止。 */

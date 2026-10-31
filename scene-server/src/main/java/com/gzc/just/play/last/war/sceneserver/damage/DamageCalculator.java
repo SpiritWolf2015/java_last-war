@@ -211,7 +211,6 @@ public class DamageCalculator {
      * - 暴击：按 C++ 的“千分比概率 + 基准 2.0 倍”的口径，并区分“普攻额外叠加基础暴击属性”。
      * - 取整：对齐 C++ float->int 的“向 0 截断”，并在入口处收口到 {@link BattleMath#truncToInt(float)}。
      */
-
     public static DamageResult calculateEffectDamage(GameUnit attacker, GameUnit defender,
         EffectConfig effectConfig,
         boolean normalAttack) {
@@ -561,7 +560,6 @@ public class DamageCalculator {
     /**
      * 转换属性修改器格式
      */
-
     private static java.util.List<AttributeCalculator.AttributeModifier> convertToAttributeModifiers(
         java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
 

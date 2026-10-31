@@ -224,7 +224,6 @@ public abstract class NPC extends GameUnit {
     /**
      * 按占位路径启动一次移动（对齐 C++ `SetOccupyPath` 的最小可运行行为）。
      */
-
     public void applyOccupyPathMoveIfNeeded() {
         if (occupyPath == null || occupyPath.isEmpty()) {
             return;
@@ -526,7 +525,6 @@ public abstract class NPC extends GameUnit {
     /**
      * 启用AI
      */
-
     public void enableAI() {
         this.hasAI = true;
         LOGGER.info("NPC {} AI enabled", getObjectId());

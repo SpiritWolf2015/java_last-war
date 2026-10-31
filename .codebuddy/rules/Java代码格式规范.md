@@ -100,6 +100,11 @@ private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class
 ### 2.6 注释排版（针对「注释与字段脱节」类问题）
 
 **规则 25**：**注释 SHALL 紧贴其描述的元素，中间 SHALL NOT 有空行**。
+
+> **执行点**：Javadoc 形态由 `config/checkstyle.xml` 的 `RegexpMultiline` 规则强制
+> （检测到「Javadoc 块 + 空行 + 元素」即报错）；Eclipse formatter 只负责保留存量空行、不会修复，
+> 所以这类问题不能靠 `spotless:apply` 自动解决，必须手工删除空行。
+> 单行注释的分节标题与字段分组标题不在本规则范围内，见规则 28。
 这正是 `BattleSession.java` 中「`// 战斗创建时间` 写在上一段代码之后、与 `creationTime`
 隔了三行空行」的问题形态——注释离元素越远，越容易在后续重构中被就地遗忘，
 最终变成误导性注释。
@@ -117,6 +122,10 @@ Checkstyle 共同校验，`//` 无法校验。
 `@throws` 只在抛出受检异常或需要调用方处理的运行时异常时写。
 **规则 28**：行内实现注释用 `//`，SHALL 置于被说明代码**上一行**（与代码同缩进）或**行尾**
 （行尾注释前 SHALL 至少留一个空格）；SHALL NOT 置于被说明代码**下方**。
+描述单个元素（下一句语句 / 下一个局部变量）的 `//` 注释 SHALL 紧贴该元素；
+**分节标题**（`// ====== Getter和Setter ======`、`// ---- 各表加载 ----`）
+与**字段分组标题**（`// 基础信息` + 空行 + 一组字段）SHALL 允许与后续元素之间保留空行——
+它们描述的是一整组而非单个元素，强行紧贴会造成误读。这两类**不由 Checkstyle 强制**，依赖 review。
 **规则 29**：**改代码必须同步改注释**：修改字段语义、方法返回值、逻辑分支时，
 SHALL 同时更新其上方的 Javadoc；发现注释与代码矛盾 SHALL 立即修正，
 SHALL NOT 保留「注释描述 A、代码做 B」的状态。

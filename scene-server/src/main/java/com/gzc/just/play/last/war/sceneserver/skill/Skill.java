@@ -363,7 +363,6 @@ public class Skill {
     /**
      * 中断技能
      */
-
     public void interrupt() {
         if (running && config.isInterruptible() && state.canBeInterrupted()) {
             this.interrupted = true;
@@ -510,7 +509,6 @@ public class Skill {
     /**
      * 强制结束技能
      */
-
     public void forceEnd() {
         if (running) {
             // 注意：对齐 C++：Skill 结束/被中断不等于“所有已创建效果都被清理”。
@@ -1320,7 +1318,6 @@ public class Skill {
     /**
      * 获取剩余冷却时间
      */
-
     public long getRemainingCooldown(long currentTime) {
         if (cooldownEndTimeMillis <= 0) {
             return 0;

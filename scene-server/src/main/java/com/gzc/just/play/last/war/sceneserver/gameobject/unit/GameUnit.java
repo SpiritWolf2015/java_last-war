@@ -195,7 +195,6 @@ public abstract class GameUnit extends GameObject {
     private volatile boolean forceMoveAppliedControl = false;
 
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
-
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
     /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与 MoveTar 侧保持一致）。 */
@@ -223,7 +222,6 @@ public abstract class GameUnit extends GameObject {
     /**
      * 对齐 C++ `SSMoveObjectImpactType`：动态碰撞的碰撞类型。
      */
-
     public enum ImpactType {
         NO_IMPACT, GROUP, ALL
     }
@@ -1439,7 +1437,6 @@ public abstract class GameUnit extends GameObject {
     /**
      * 恢复生命值
      */
-
     public void restoreHealth(int amount) {
         restoreHealth(amount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt);
     }
@@ -1507,7 +1504,6 @@ public abstract class GameUnit extends GameObject {
     /**
      * 恢复魔力值
      */
-
     public void restoreMana(int amount) {
         if (!alive || dead) {
             return;
@@ -3594,7 +3590,6 @@ public abstract class GameUnit extends GameObject {
     /**
      * 获取Buff管理器
      */
-
     public com.gzc.just.play.last.war.sceneserver.buff.BuffManager getBuffManager() {
         return buffManager;
     }

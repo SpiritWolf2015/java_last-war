@@ -445,7 +445,6 @@ public class UnitConfigManager {
     /**
      * 获取英雄购买序列（对齐 C++ SHeroCfg::aun32BuyItemList[32]）。
      */
-
     public int[] getHeroBuyItemList(int heroTypeId) {
         UnitConfig cfg = heroCfgByTypeId.get(heroTypeId);
         return (cfg != null) ? cfg.buyItemList : null;
@@ -624,7 +623,6 @@ public class UnitConfigManager {
      * bUsedAfterBuyed / bDestroyAfterUsed / lun32PassiveSkillID[] / n32CombineCPCost / sGoodsCompose。
 
      */
-
     public void loadGoodsCfgList(CSToSS.NotifyGoodsCfgList msg) {
         if (msg == null) {
             return;

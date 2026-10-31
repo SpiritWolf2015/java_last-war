@@ -20,7 +20,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理获取服务器状态的消息
 
  */
-
 @Component("balance-serverStatusHandler")
 public class ServerStatusHandler implements SimpleMessageHandler {
 

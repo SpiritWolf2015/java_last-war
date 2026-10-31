@@ -33,6 +33,13 @@
         <property name="message" value="不允许连续两个以上的空行"/>
     </module>
 
+    <!-- 2.6 规则 25：Javadoc 必须紧贴其描述的元素，中间不允许有空行（隔一行 IDE 就不再识别为文档） -->
+    <module name="RegexpMultiline">
+        <property name="format"
+                  value="(?s)/\*\*(?:(?!\*/).)*\*/[ \t]*\r?\n[ \t]*\r?\n[ \t]*(?=\S)"/>
+        <property name="message" value="Javadoc 必须紧贴其描述的元素，中间不允许有空行"/>
+    </module>
+
     <!-- 2.2 排版：行宽 120 -->
     <module name="LineLength">
         <property name="max" value="120"/>

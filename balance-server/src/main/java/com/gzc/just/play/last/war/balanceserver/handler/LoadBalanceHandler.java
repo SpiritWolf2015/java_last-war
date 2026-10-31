@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理负载均衡相关的消息，如获取最少负载的服务器
 
  */
-
 @Component("balance-loadBalanceHandler")
 public class LoadBalanceHandler implements SimpleMessageHandler {
 

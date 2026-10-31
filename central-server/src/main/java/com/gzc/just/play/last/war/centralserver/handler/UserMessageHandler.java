@@ -18,7 +18,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理用户相关的消息，如获取用户信息、更新用户状态等
 
  */
-
 @Component("central-userMessageHandler")
 public class UserMessageHandler implements SimpleMessageHandler {
 
@@ -87,7 +86,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
      * 处理获取用户信息请求
 
      */
-
     private void handleGetUserInfo(Long playerId, ChannelHandlerContext ctx) {
 
         // 获取用户信息
@@ -117,7 +115,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
      * 处理更新用户状态请求
 
      */
-
     private void handleUpdateUserStatus(Long playerId, Object message, ChannelHandlerContext ctx) {
 
         // 从消息中解析状态信息
@@ -147,7 +144,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
      * 处理获取在线好友请求
 
      */
-
     private void handleGetOnlineFriends(Long playerId, ChannelHandlerContext ctx) {
 
         // 获取在线好友列表

@@ -127,18 +127,15 @@ public class BattleSession {
     private final BattleLifecycleCoordinator lifecycleCoordinator;
 
     /** battle 使用的导航网格（按 mapId 绑定）。 */
-
     private volatile GridNavMap navMap;
 
     /** battle 运行时上下文：统一承接随机源与战斗内序列生成。 */
     private final BattleRuntimeContext runtimeContext;
 
     /** 玩家运行态 / 英雄运行态服务。 */
-
     private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
-
     private final UnitRegistry unitRegistry = new UnitRegistry(this);
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
@@ -169,7 +166,6 @@ public class BattleSession {
     private final PassiveSkillManager passiveSkillManager = new PassiveSkillManager(this);
 
     /** 战斗内系统：机器人 AI 行为树 tick。 */
-
     private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
 
     // 消息处理器
@@ -200,7 +196,6 @@ public class BattleSession {
     private volatile BattleState battleState = BattleState.SELECTING_HERO;
 
     /** 战斗内系统：AOI/视野增量。 */
-
     private final SightSystem sightSystem = new SightSystem(this);
 
     /** 玩家成员与离场联动清理服务。 */
@@ -220,7 +215,6 @@ public class BattleSession {
         actionStateSyncSystem);
 
     /** 战斗内系统：技能态同步（Prepare/Releasing/Using/Lasting）。 */
-
     private final SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(this, sightSystem);
 
     /** 战斗内系统：移动同步。 */
@@ -740,7 +734,6 @@ public class BattleSession {
      * 处理单个战斗消息
      * @param message 消息上下文
      */
-
     private void processBattleMessage(BattleInbox.NetMessage message) {
         long playerId = message.getPlayerId();
         int messageId = message.getMessageId();
@@ -1200,7 +1193,6 @@ public class BattleSession {
     /**
      * 仅供 battle 内系统层调用，避免把 outbound 下沉到每个 system 的构造参数中。
      */
-
     public BattleOutbound getBattleOutboundInternal() {
         return battleOutbound;
     }
@@ -1467,7 +1459,6 @@ public class BattleSession {
     /**
      * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前私有快照（GoodsInfo/SkillInfo/Fury/AbsorbInfo）。
      */
-
     public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
         if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectHeroPrivateSnapshots(playerGuid))) {
             return;
@@ -1528,7 +1519,6 @@ public class BattleSession {
     /**
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
      */
-
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
         notifyService.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
     }
@@ -1769,7 +1759,6 @@ public class BattleSession {
     /**
      * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
      */
-
     public void notifyBlastHurt(long objGuid, int blastHp) {
         notifyService.notifyBlastHurt(objGuid, blastHp);
     }
@@ -1972,7 +1961,6 @@ public class BattleSession {
     /**
      * 启用指定 step 的 Guide 出兵配置（对齐 C++ `eDotype_BornSolder -> AddGuideNpc`）。
      */
-
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
         if (gateHelper.guardVoid(mapId <= 0 || stepId <= 0,
             s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
@@ -2087,7 +2075,6 @@ public class BattleSession {
     /**
      * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度。
      */
-
     public void addEffect(SkillEffect effect, long nowMillis) {
         addEffect(effect, nowMillis, -1);
     }

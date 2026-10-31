@@ -1030,7 +1030,6 @@ public class AIController {
     /**
      * 攻击目标
      */
-
     private void attack(GameUnit target, long currentTime) {
         if (owner == null || owner.isDead() || target == null || target.isDead()) {
             return;

@@ -21,7 +21,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理获取服务器列表的消息
 
  */
-
 @Component("balance-serverListHandler")
 public class ServerListHandler implements SimpleMessageHandler {
 
