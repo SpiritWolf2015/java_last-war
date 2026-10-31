@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.robotclient.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
@@ -30,7 +31,7 @@ public class BattleStateChangeHandler implements SimpleMessageHandler {
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         Long battleId = (client != null) ? client.getBattleId() : null;
         Long robotId = (client != null) ? client.getRobotId(): null;
-        log.debug("Robot {} received BattleStateChange: state={}, timeLeftSec={}, clientBattleId={}", 
+        log.debug("Robot {} received BattleStateChange: state={}, timeLeftSec={}, clientBattleId={}",
                 robotId != null ? robotId : "unknown", stateChange.getState(), stateChange.getStatetimeleft(), battleId);
 
         if (client == null) {

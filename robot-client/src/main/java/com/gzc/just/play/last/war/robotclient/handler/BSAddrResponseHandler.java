@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.robotclient.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
-import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
+import com.gzc.just.play.last.war.robotclient.NettyRobotClient;
 
 @Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.LS)
@@ -32,7 +33,7 @@ public class BSAddrResponseHandler implements SimpleMessageHandler {
         if (bsAddr != null && bsAddr.getServerinfoCount() > 0) {
             LSToGC.ServerInfo info = bsAddr.getServerinfo(0);
             log.info("Robot {} received BS address: {}:{}", client.getRobotId(), info.getServerAddr(), info.getServerPort());
-            
+
             client.connectToBalanceServer(info.getServerAddr(), info.getServerPort());
         }
     }

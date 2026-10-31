@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 
 /**
  * 机器人客户端
@@ -14,26 +15,26 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class RobotClient {
     private static final Logger logger = LoggerFactory.getLogger(RobotClient.class);
-    
+
     // 基本属性
     private final long robotId;
     private final String username;
     private final String password;
     private final String nickname;
-    
+
     // 网络客户端
     private NettyRobotClient nettyClient;
-    
+
     // 状态
     private final AtomicBoolean connected = new AtomicBoolean(false);
     private final AtomicLong lastHeartbeatTime = new AtomicLong(0);
     private final AtomicLong loginTime = new AtomicLong(0);
-    
+
     // 统计信息
     private final AtomicLong messageCount = new AtomicLong(0);
     private final AtomicLong sendCount = new AtomicLong(0);
     private final AtomicLong recvCount = new AtomicLong(0);
-    
+
     private final MessageHandlerScanner messageHandlerScanner;
 
     public RobotClient(long robotId, String username, String password, String nickname, MessageHandlerScanner messageHandlerScanner) {
@@ -42,10 +43,10 @@ public class RobotClient {
         this.password = password;
         this.nickname = nickname;
         this.messageHandlerScanner = messageHandlerScanner;
-        
+
         logger.info("Robot client created: id={}, username={}", robotId, username);
     }
-    
+
     /**
      * 连接到服务器
      */
@@ -56,19 +57,19 @@ public class RobotClient {
             }
             RobotClientConfig runtimeConfig = config.copy();
             logger.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(), runtimeConfig.getLoginServerPort());
-            
+
             nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner);
-            
+
             boolean success = nettyClient.connectToLoginServer(
                 runtimeConfig.getLoginServerHost(),
                 runtimeConfig.getLoginServerPort()
             ).get();
-            
+
             if (success) {
                 connected.set(true);
                 loginTime.set(System.currentTimeMillis());
                 lastHeartbeatTime.set(System.currentTimeMillis());
-                
+
                 logger.info("Robot {} connected successfully", robotId);
                 return true;
             } else {
@@ -83,22 +84,22 @@ public class RobotClient {
         }
     }
 
-    
+
     /**
      * 断开连接
      */
     public void disconnect() {
         try {
             logger.info("Robot {} disconnecting", robotId);
-            
+
             connected.set(false);
-            
+
             if (nettyClient != null) {
                 // shutdown 会连带关闭该机器人的命名 executor 与 workerGroup（重连时 connect 会重建）
                 nettyClient.shutdown();
                 nettyClient = null;
             }
-            
+
             logger.info("Robot {} disconnected successfully", robotId);
         } catch (Exception e) {
             logger.error("Robot {} failed to disconnect: {}", robotId, e.getMessage(), e);
@@ -109,23 +110,23 @@ public class RobotClient {
     public long getRobotId() {
         return robotId;
     }
-    
+
     public String getUsername() {
         return username;
     }
-    
+
     public String getPassword() {
         return password;
     }
-    
+
     public String getNickname() {
         return nickname;
     }
-    
+
     public boolean isConnected() {
         return connected.get();
     }
-    
+
     public long getLastHeartbeatTime() {
         // 如果有Netty客户端，优先使用Netty客户端的心跳时间
         if (nettyClient != null) {
@@ -133,11 +134,11 @@ public class RobotClient {
         }
         return lastHeartbeatTime.get();
     }
-    
+
     public long getLoginTime() {
         return loginTime.get();
     }
-    
+
     public long getMessageCount() {
         // 如果有Netty客户端，优先使用Netty客户端的消息计数
         if (nettyClient != null) {
@@ -145,7 +146,7 @@ public class RobotClient {
         }
         return messageCount.get();
     }
-    
+
     public long getSendCount() {
         // 如果有Netty客户端，优先使用Netty客户端的发送计数
         if (nettyClient != null) {
@@ -153,7 +154,7 @@ public class RobotClient {
         }
         return sendCount.get();
     }
-    
+
     public long getRecvCount() {
         // 如果有Netty客户端，优先使用Netty客户端的接收计数
         if (nettyClient != null) {

@@ -4,9 +4,6 @@ import com.github.oxo42.stateless4j.StateMachine;
 import com.github.oxo42.stateless4j.StateMachineConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.gzc.just.play.last.war.robotclient.statemachine.BattleSubState;
-import com.gzc.just.play.last.war.robotclient.statemachine.RobotState;
-import com.gzc.just.play.last.war.robotclient.statemachine.RobotEvent;
 
 /**
  * 基于 Stateless4j 的封装，用于编排机器人连接状态的流转。
@@ -16,7 +13,7 @@ public class RobotStateMachine {
     private static final Logger log = LoggerFactory.getLogger(RobotStateMachine.class);
 
     private final StateMachine<RobotState, RobotEvent> stateMachine;
-    
+
     // 战斗子状态管理（位于 BATTLE_SCENE 内）
     private volatile BattleSubState battleSubState = BattleSubState.NONE;
 
@@ -54,13 +51,13 @@ public class RobotStateMachine {
      */
     public void transitionBattleState(BattleSubState newSubState) {
         RobotState currentState = stateMachine.getState();
-        
+
         // 战斗子状态流转只允许发生在 BATTLE_PREPARATION 与 BATTLE_SCENE
         if (currentState != RobotState.BATTLE_SCENE && currentState != RobotState.BATTLE_PREPARATION && newSubState != BattleSubState.NONE) {
             log.warn("Cannot transition battle sub-state to {} while in connection state {}", newSubState, currentState);
             return;
         }
-        
+
         setBattleSubState(newSubState);
     }
 
