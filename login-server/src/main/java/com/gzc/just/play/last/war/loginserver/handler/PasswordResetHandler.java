@@ -183,7 +183,7 @@ public class PasswordResetHandler implements SimpleMessageHandler {
     }
 
     private void sendPasswordResetResponse(ChannelHandlerContext ctx, Map<String, Object> result,
-                                        boolean success, String message) {
+        boolean success, String message) {
         // 实际实现中应该构造并发送密码重置响应消息
         LOGGER.info("Sending password reset response: success={}, message={}", success, message);
 

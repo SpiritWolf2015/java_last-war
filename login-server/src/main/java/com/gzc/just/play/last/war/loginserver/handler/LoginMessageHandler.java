@@ -27,7 +27,8 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
  * 处理用户登录请求
  */
 @Component
-@MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER,
+    peer = MessageHandler.MessagePeer.GC)
 public class LoginMessageHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginMessageHandler.class);
 
@@ -37,11 +38,14 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     private static final int LOGIN = 40961; // eMsgToLSFromGC_AskLogin
 
     private static final int LOGINRESULT = 512; // eMsgToGCFromLS_NotifyLoginResult
+
     private static final int BSADDR = 513; // eMsgToGCFromLS_NotifyServerBSAddr
 
     // 登录失败错误码：协议语义上 result 非 0 即失败（0 为成功），禁止把 userId 等内部标识当作 result 下发。
     private static final int RESULT_INVALID_MESSAGE = -2; // 消息体类型无法识别
+
     private static final int RESULT_EMPTY_UIN = -1;       // uin 为空
+
     private static final int RESULT_AUTH_FAILED = -1;     // 认证失败
 
     @Autowired
@@ -135,9 +139,9 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     private void sendLoginResult(ChannelHandlerContext ctx, int result) {
         try {
             LSToGC.LoginResult response = LSToGC.LoginResult.newBuilder()
-                    .setResult(result)
-                    .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult)
-                    .build();
+                .setResult(result)
+                .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult)
+                .build();
             NetUtils.sendMsg(ctx.channel(), LOGINRESULT, response);
         } catch (Exception e) {
             LOGGER.error("Failed to send login result", e);
@@ -168,8 +172,8 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             // 协议允许 serverinfo 为空；发送空列表让客户端显式失败，而不是继续使用静态配置
             try {
                 LSToGC.ServerBSAddr response = LSToGC.ServerBSAddr.newBuilder()
-                        .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr)
-                        .build();
+                    .setMsgid(LSToGC.MsgID.eMsgToGCFromLS_NotifyServerBSAddr)
+                    .build();
                 NetUtils.sendMsg(ctx.channel(), BSADDR, response);
             } catch (Exception ignore) {
                 // ignore
@@ -199,7 +203,8 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             Thread.sleep(200);
         }
 
-        throw new IllegalStateException("No tcpReady instances found for service=" + serviceName + " within " + timeoutMs + "ms", lastError);
+        throw new IllegalStateException(
+            "No tcpReady instances found for service=" + serviceName + " within " + timeoutMs + "ms", lastError);
     }
 
     private boolean isTcpReady(ServiceInstance instance) {

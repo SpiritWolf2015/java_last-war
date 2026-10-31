@@ -31,8 +31,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
     messageId = 40961, // eMsgToLSFromGC_AskLogin
     messageType = GCToLS.AskLogin.class,
     module = "login-server",
-    name = "AskLoginDeserializer"
-)
+    name = "AskLoginDeserializer")
 public class LoginServerDeserializerConfig {
     // 无需实现任何方法
     // 扫描器会自动根据注解创建GenericProtobufDeserializer实例

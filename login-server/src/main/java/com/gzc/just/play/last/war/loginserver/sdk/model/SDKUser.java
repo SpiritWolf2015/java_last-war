@@ -5,21 +5,37 @@ package com.gzc.just.play.last.war.loginserver.sdk.model;
  */
 public class SDKUser {
     private long userId;
+
     private String username;
+
     private String nickname;
+
     private String email;
+
     private String phone;
+
     private String avatar;
+
     private UserPlatform platform;
+
     private String deviceId;
+
     private String openId;
+
     private String token;
+
     private String sessionId;
+
     private long createTime;
+
     private long lastLoginTime;
+
     private boolean online;
+
     private String ip;
+
     private String location;
+
     private String deviceInfo;
 
     public SDKUser() {
@@ -168,10 +184,10 @@ public class SDKUser {
     @Override
     public String toString() {
         return "SDKUser{" +
-                "userId=" + userId +
-                ", username='" + username + '\'' +
-                ", platform=" + platform +
-                ", online=" + online +
-                '}';
+            "userId=" + userId +
+            ", username='" + username + '\'' +
+            ", platform=" + platform +
+            ", online=" + online +
+            '}';
     }
 }

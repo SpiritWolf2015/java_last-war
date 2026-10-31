@@ -37,7 +37,8 @@ public class LoginMessageHandlerExecutorTest {
     public void testBsAddrExecutorThreadNameUsesBusinessPrefix() throws Exception {
         LoginMessageHandler handler = new LoginMessageHandler();
         try {
-            String name = handler.bsAddrExecutor.submit(() -> Thread.currentThread().getName()).get(5, TimeUnit.SECONDS);
+            String name =
+                handler.bsAddrExecutor.submit(() -> Thread.currentThread().getName()).get(5, TimeUnit.SECONDS);
             assertTrue(name.startsWith("vt-login-bsaddr-"), "unexpected thread name: " + name);
         } finally {
             handler.shutdownBsAddrExecutor();
@@ -77,22 +78,23 @@ public class LoginMessageHandlerExecutorTest {
         log4jLogger.addAppender(appender);
         try {
             GCToLS.AskLogin askLogin = GCToLS.AskLogin.newBuilder()
-                    .setUin("uin-1")
-                    .setSessionid("session-1")
-                    .setPlatform(1)
-                    .build();
+                .setUin("uin-1")
+                .setSessionid("session-1")
+                .setPlatform(1)
+                .build();
 
             // 异常发生在异步线程上，handle 本身不应抛出
             handler.handle(askLogin, ctx);
 
             long deadline = System.currentTimeMillis() + 5000;
             while (System.currentTimeMillis() < deadline
-                    && appender.messages.stream().noneMatch(m -> m.contains("Unexpected error while sending BS address list"))) {
+                && appender.messages.stream()
+                    .noneMatch(m -> m.contains("Unexpected error while sending BS address list"))) {
                 Thread.sleep(20);
             }
             assertTrue(appender.messages.stream()
-                            .anyMatch(m -> m.contains("Unexpected error while sending BS address list")),
-                    "expected task exception to be logged, captured=" + appender.messages);
+                .anyMatch(m -> m.contains("Unexpected error while sending BS address list")),
+                "expected task exception to be logged, captured=" + appender.messages);
         } finally {
             log4jLogger.removeAppender(appender);
             appender.stop();

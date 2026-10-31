@@ -109,7 +109,7 @@ public class SDKConnector {
         int requestId = requestIdGenerator.incrementAndGet();
 
         LOGGER.info("Checking login for platform: {}, username: {}, requestId: {}",
-                   request.getPlatform(), request.getUsername(), requestId);
+            request.getPlatform(), request.getUsername(), requestId);
 
         // 创建异步响应Future
         CompletableFuture<LoginResponse> responseFuture = new CompletableFuture<>();
@@ -122,8 +122,7 @@ public class SDKConnector {
 
             LoginResponse errorResponse = LoginResponse.failure(
                 requestId,
-                "Unsupported platform: " + request.getPlatform()
-            );
+                "Unsupported platform: " + request.getPlatform());
             responseFuture.complete(errorResponse);
             pendingRequests.remove(requestId);
             return responseFuture;
@@ -142,8 +141,7 @@ public class SDKConnector {
 
                 LoginResponse errorResponse = LoginResponse.failure(
                     requestId,
-                    "Login check failed: " + e.getMessage()
-                );
+                    "Login check failed: " + e.getMessage());
                 responseFuture.complete(errorResponse);
             } finally {
                 // 清理请求状态
@@ -210,6 +208,7 @@ public class SDKConnector {
      */
     public static class PCConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(PCConnector.class);
 
         public PCConnector(SDKConfig sdkConfig) {
@@ -258,7 +257,7 @@ public class SDKConnector {
         private boolean isValidCredentials(String username, String password) {
             // 简化的验证逻辑，实际应该与数据库或用户服务进行验证
             return username != null && !username.isEmpty() &&
-                   password != null && !password.isEmpty();
+                password != null && !password.isEmpty();
         }
 
         private long generateUserId(String username) {
@@ -272,6 +271,7 @@ public class SDKConnector {
      */
     public static class AndroidConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(AndroidConnector.class);
 
         public AndroidConnector(SDKConfig sdkConfig) {
@@ -321,7 +321,7 @@ public class SDKConnector {
         private boolean isValidAndroidToken(String token, String deviceId) {
             // 简化的Android令牌验证逻辑
             return token != null && !token.isEmpty() &&
-                   deviceId != null && !deviceId.isEmpty();
+                deviceId != null && !deviceId.isEmpty();
         }
 
         private long generateUserId(String username) {
@@ -334,6 +334,7 @@ public class SDKConnector {
      */
     public static class IOSConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(IOSConnector.class);
 
         public IOSConnector(SDKConfig sdkConfig) {
@@ -383,7 +384,7 @@ public class SDKConnector {
         private boolean isValidIOSToken(String token, String deviceId) {
             // 简化的iOS令牌验证逻辑
             return token != null && !token.isEmpty() &&
-                   deviceId != null && !deviceId.isEmpty();
+                deviceId != null && !deviceId.isEmpty();
         }
 
         private long generateUserId(String username) {
@@ -396,6 +397,7 @@ public class SDKConnector {
      */
     public static class WeChatConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(WeChatConnector.class);
 
         public WeChatConnector(SDKConfig sdkConfig) {
@@ -464,6 +466,7 @@ public class SDKConnector {
      */
     public static class QQConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(QQConnector.class);
 
         public QQConnector(SDKConfig sdkConfig) {
@@ -532,6 +535,7 @@ public class SDKConnector {
      */
     public static class WeiboConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
+
         private static final Logger LOGGER = LoggerFactory.getLogger(WeiboConnector.class);
 
         public WeiboConnector(SDKConfig sdkConfig) {

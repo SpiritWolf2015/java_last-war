@@ -22,7 +22,9 @@ public class SDKConfig {
 
     // 通用配置
     private boolean enabled = true;
+
     private int timeout = 5000; // 请求超时时间（毫秒）
+
     private int maxRetryCount = 3; // 最大重试次数
 
     // 平台配置
@@ -110,11 +112,17 @@ public class SDKConfig {
      */
     public static class PlatformConfig {
         private boolean enabled = true;
+
         private String appId;
+
         private String appKey;
+
         private String secret;
+
         private String redirectUri;
+
         private String apiBaseUrl;
+
         private int timeout = 5000;
 
         public PlatformConfig() {

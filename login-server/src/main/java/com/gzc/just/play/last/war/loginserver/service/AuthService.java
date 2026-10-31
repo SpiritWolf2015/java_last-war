@@ -64,17 +64,22 @@ public class AuthService {
         return userInfo;
     }
 
-
     /**
      * 用户信息类
      */
     public static class UserInfo {
         private final Long userId;
+
         private final String username;
+
         private final String password;
+
         private final String email;
+
         private final long createTime;
+
         private volatile long lastLoginTime;
+
         private volatile int loginCount;
 
         public UserInfo(Long userId, String username, String password, String email) {
@@ -88,17 +93,42 @@ public class AuthService {
         }
 
         // Getter 方法
-        public Long getUserId() { return userId; }
-        public String getUsername() { return username; }
-        public String getPassword() { return password; }
-        public String getEmail() { return email; }
-        public long getCreateTime() { return createTime; }
-        public long getLastLoginTime() { return lastLoginTime; }
-        public int getLoginCount() { return loginCount; }
+        public Long getUserId() {
+            return userId;
+        }
+
+        public String getUsername() {
+            return username;
+        }
+
+        public String getPassword() {
+            return password;
+        }
+
+        public String getEmail() {
+            return email;
+        }
+
+        public long getCreateTime() {
+            return createTime;
+        }
+
+        public long getLastLoginTime() {
+            return lastLoginTime;
+        }
+
+        public int getLoginCount() {
+            return loginCount;
+        }
 
         // Setter 方法
-        public void setLastLoginTime(long lastLoginTime) { this.lastLoginTime = lastLoginTime; }
-        public void incrementLoginCount() { this.loginCount++; }
+        public void setLastLoginTime(long lastLoginTime) {
+            this.lastLoginTime = lastLoginTime;
+        }
+
+        public void incrementLoginCount() {
+            this.loginCount++;
+        }
     }
 
     /**
@@ -106,10 +136,15 @@ public class AuthService {
      */
     public static class LoginSession {
         private final Long userId;
+
         private final String username;
+
         private final String token;
+
         private final long loginTime;
+
         private volatile long lastActiveTime;
+
         private final String sessionId;
 
         public LoginSession(Long userId, String username, String token) {
@@ -122,15 +157,34 @@ public class AuthService {
         }
 
         // Getter 方法
-        public Long getUserId() { return userId; }
-        public String getUsername() { return username; }
-        public String getToken() { return token; }
-        public long getLoginTime() { return loginTime; }
-        public long getLastActiveTime() { return lastActiveTime; }
-        public String getSessionId() { return sessionId; }
+        public Long getUserId() {
+            return userId;
+        }
+
+        public String getUsername() {
+            return username;
+        }
+
+        public String getToken() {
+            return token;
+        }
+
+        public long getLoginTime() {
+            return loginTime;
+        }
+
+        public long getLastActiveTime() {
+            return lastActiveTime;
+        }
+
+        public String getSessionId() {
+            return sessionId;
+        }
 
         // Setter 方法
-        public void setLastActiveTime(long lastActiveTime) { this.lastActiveTime = lastActiveTime; }
+        public void setLastActiveTime(long lastActiveTime) {
+            this.lastActiveTime = lastActiveTime;
+        }
     }
 
     /**
@@ -138,9 +192,13 @@ public class AuthService {
      */
     public static class PasswordResetInfo {
         private final String email;
+
         private final String verificationCode;
+
         private final long requestTime;
+
         private final String token;
+
         private boolean verified;
 
         public PasswordResetInfo(String email, String verificationCode, String token) {
@@ -152,14 +210,30 @@ public class AuthService {
         }
 
         // Getter 方法
-        public String getEmail() { return email; }
-        public String getVerificationCode() { return verificationCode; }
-        public long getRequestTime() { return requestTime; }
-        public String getToken() { return token; }
-        public boolean isVerified() { return verified; }
+        public String getEmail() {
+            return email;
+        }
+
+        public String getVerificationCode() {
+            return verificationCode;
+        }
+
+        public long getRequestTime() {
+            return requestTime;
+        }
+
+        public String getToken() {
+            return token;
+        }
+
+        public boolean isVerified() {
+            return verified;
+        }
 
         // Setter 方法
-        public void setVerified(boolean verified) { this.verified = verified; }
+        public void setVerified(boolean verified) {
+            this.verified = verified;
+        }
     }
 
     /**
@@ -184,7 +258,7 @@ public class AuthService {
         }
 
         if (password != null && !password.isBlank() && userInfo.getPassword() != null
-                && !userInfo.getPassword().equals(password)) {
+            && !userInfo.getPassword().equals(password)) {
             LOGGER.debug("Password mismatch for {}, accepting token-based login", username);
         }
 
@@ -439,7 +513,8 @@ public class AuthService {
     private String generateToken(Long userId) {
         // 在实际实现中，应该使用JWT或其他安全的令牌生成机制
         // 这里只是示例，生成一个简单的令牌
-        return "token_" + userId + "_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8);
+        return "token_" + userId + "_" + System.currentTimeMillis() + "_"
+            + UUID.randomUUID().toString().substring(0, 8);
     }
 
     /**
@@ -447,7 +522,7 @@ public class AuthService {
      */
     private String generateVerificationCode() {
         // 生成6位数字验证码
-        return String.valueOf((int)(Math.random() * 900000) + 100000);
+        return String.valueOf((int) (Math.random() * 900000) + 100000);
     }
 
     /**

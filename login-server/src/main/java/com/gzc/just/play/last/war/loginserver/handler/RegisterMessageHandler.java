@@ -106,7 +106,7 @@ public class RegisterMessageHandler implements SimpleMessageHandler {
     }
 
     private void sendRegisterResponse(ChannelHandlerContext ctx, Map<String, Object> registerResult,
-                                    boolean success, String message) {
+        boolean success, String message) {
         // 实际实现中应该构造并发送注册响应消息
         LOGGER.info("Sending register response: success={}, message={}", success, message);
 

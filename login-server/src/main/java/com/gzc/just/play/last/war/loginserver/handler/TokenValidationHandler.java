@@ -64,7 +64,7 @@ public class TokenValidationHandler implements SimpleMessageHandler {
     }
 
     private void sendTokenValidationResponse(ChannelHandlerContext ctx, Map<String, Object> validationResult,
-                                          boolean success, String message) {
+        boolean success, String message) {
         // 实际实现中应该构造并发送令牌验证响应消息
         LOGGER.info("Sending token validation response: success={}, message={}", success, message);
 

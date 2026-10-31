@@ -5,15 +5,25 @@ package com.gzc.just.play.last.war.loginserver.sdk.model;
  */
 public class LoginRequest {
     private String username;
+
     private String password;
+
     private String token;
+
     private String code;
+
     private String deviceId;
+
     private UserPlatform platform;
+
     private String appId;
+
     private String appKey;
+
     private String version;
+
     private String channel;
+
     private String ip;
 
     public LoginRequest() {
@@ -117,11 +127,11 @@ public class LoginRequest {
     @Override
     public String toString() {
         return "LoginRequest{" +
-                "username='" + username + '\'' +
-                ", platform=" + platform +
-                ", deviceId='" + deviceId + '\'' +
-                ", ip='" + ip + '\'' +
-                ", version='" + version + '\'' +
-                '}';
+            "username='" + username + '\'' +
+            ", platform=" + platform +
+            ", deviceId='" + deviceId + '\'' +
+            ", ip='" + ip + '\'' +
+            ", version='" + version + '\'' +
+            '}';
     }
 }

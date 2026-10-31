@@ -5,14 +5,10 @@ package com.gzc.just.play.last.war.loginserver.sdk.model;
  * 对应C++的EUserPlatform枚举
  */
 public enum UserPlatform {
-    PC(1, "PC"),
-    ANDROID(2, "Android"),
-    IOS(3, "iOS"),
-    WECHAT(4, "WeChat"),
-    QQ(5, "QQ"),
-    WEIBO(6, "Weibo");
+    PC(1, "PC"), ANDROID(2, "Android"), IOS(3, "iOS"), WECHAT(4, "WeChat"), QQ(5, "QQ"), WEIBO(6, "Weibo");
 
     private final int code;
+
     private final String name;
 
     UserPlatform(int code, String name) {

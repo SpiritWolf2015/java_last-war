@@ -5,8 +5,11 @@ package com.gzc.just.play.last.war.loginserver.sdk.model;
  */
 public class LoginResponse {
     private int requestId;
+
     private boolean success;
+
     private String message;
+
     private SDKUser user;
 
     public LoginResponse() {
@@ -75,10 +78,10 @@ public class LoginResponse {
     @Override
     public String toString() {
         return "LoginResponse{" +
-                "requestId=" + requestId +
-                ", success=" + success +
-                ", message='" + message + '\'' +
-                ", user=" + user +
-                '}';
+            "requestId=" + requestId +
+            ", success=" + success +
+            ", message='" + message + '\'' +
+            ", user=" + user +
+            '}';
     }
 }
