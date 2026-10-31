@@ -441,20 +441,48 @@ CS 侧处理器**是活的**：`CentralServer/CSBattleMgr/CSBattleMgr.cpp:355`
 - §8 迁移建议 3（补对账）：**已落地**，且落地结果比 C++ 生效路径**更正确**，无需回退。
 - §11.4 【待确认】第 1 条（未验证触发时机 / 无日志实证）：**本轮已解除**，见 §12.1 / §12.2。
 - §11.4 第 2 条（CS 重启后计数归零、SS 先连能否拿到高位值）：**仍为待确认**，见 §12.7。
+- §12.7 的四条【待确认】：**2026-10-31 已全部核实完毕**，证据见 §13（§12.7 原文保留，逐条行内标注核实结论）。
 
 ### 12.7 【待确认】（本轮保留 / 新增）
 
 1. **非空负载下的取值未实证**：§12.2 的唯一日志样本是 `playing=0 / maxBattleId=0`。
    「SS 上确有战斗时，`maxBattleId` 取到高位值且 `playbattle` 非空」**尚无日志证据**，
    需要一次「建战 → SS 重连 → 看日志」的实测才能坐实续号真的生效。
+   （2026-10-31 核实结论：**已解除**，保留观察项 —— 已有**确定性单测**实证，强度高于日志：
+   `scene-server/src/test/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleSyncAllBattleInfoServiceTest.java:49-68`
+   的 `playBattleOnlyPlayingMaxBattleIdFromAll` 构造 `7/IN_PROGRESS`、`42/FINISHED`、`9/SELECTING_HERO` 三场，
+   断言 `getPlaybattleList()==[7]`（`:66`，只上报进行中）且 `getMaxbattleid()==42`（`:67`，取**全部**战斗最大值、含已结束）；
+   同文件 `:72-88` 的 `emptyBattleTableStillReports` 断言空表时 `getPlaybattleCount()==0`（`:86`）、
+   `getMaxbattleid()==0`（`:87`）且 `reportToCentral()` 仍返回 true（`:77`）。
+   **保留观察项**：现网/联调日志里仍只见过一次**空负载**样本（2026-10-31 16:11:57，`logs/scene-server.log:55`），
+   非空负载的**现网样本**仍缺。）
 2. **`getAllBattleInfos()` 的口径未核实**：Java 的 `maxBattleId` 取「全部战斗的最大 battleId」，
    对齐 C++ 死实现 `SSBattleMgr_MsgPoster.cpp:25-27`（遍历 `m_cAllBattleMap` 时不判状态）。
    但该 C++ 路径不可达，**无从用现网行为反证**；Java 侧该方法的返回集合是否包含已完成/未开始的战斗，本轮未读源码确认。
+   （2026-10-31 核实结论：**已解除** —— 源码实证：
+   `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRegistry.java:74-76`
+   的 `getAllBattleInfos()` 直接 `new ArrayList<>(battleInfos.values())`，**不判任何状态**；
+   写入点是 `registerBattle:30-33`（`battleInfos.put` `:31` / `battleSessions.put` `:32`），
+   删除点是 `unregisterBattle:35-38`（`remove` `:36`/`:37`）。
+   ⇒ 与 C++ 死实现 `SSBattleMgr_MsgPoster.cpp:25-27`（遍历 `m_cAllBattleMap` 不判状态）**口径完全一致**。）
 3. **C++ 是否有别的路径补发真实对账**：本轮已穷举 `SyncAllBattleInfo`（5 处）与
    `EVT_SS2CS_SyncAllGameInfo`（3 处）在 `SceneServer/` 下的全部出现，可推断为「无其它路径」；
    但 `CentralServer` 侧是否曾反向拉取（而非 SS 上报）本轮未查。
+   （2026-10-31 核实结论：**已解除**，结论为「无」 —— 源码实证：
+   `grep -rnE "eMsgToCSFromSS_AllBattleInfo|SyncAllBattleInfo" CentralServer/ --include=*.cpp --include=*.h`
+   全目录仅 2 条：注册 `CSBattleMgr.cpp:355`、解析 `CSBattleMgr_SSMsg.cpp:16`；
+   `grep -rniE "AskAllBattleInfo|RequestAllBattleInfo|GetAllBattleInfo|PullAllBattleInfo"` 在 `CentralServer/` 下**零命中**。
+   ⇒ 对账是 **SS→CS 单向、建链/重连时触发一次**，**不存在 CS 主动拉取**。）
 4. **`OnFinish(NULL)` 在 C++ 的结算语义**：§12.5 的「全清」会不会连带触发奖励/战绩结算，本轮未追；
    Java 侧 `BattleReconciliationService` 的类注释已明确「孤儿清除不触发结算」，方向与 C++ 清理语义一致，但 C++ 侧未验证。
+   （2026-10-31 核实结论：**已解除** —— 源码实证，C++ 传 NULL 时**完全不做结算**：
+   `CentralServer/CSBattleMgr/CSBattle.cpp:236-259` 的 `CCSBattle::OnFinish(pFinishMsg)` 先给 SS 发
+   `CSToSS::FinishBattleResponse`（`:237-240`，`:240` 为 `PostMsgToSS`），再调 `CaculateResult(pFinishMsg)`（`:241`）；
+   而 `CaculateResult`（定义 `:261`）**首行即 `if (pFinishMsg==NULL) return;`**（`:263`）
+   ⇒ 传 NULL 时不算时长（`:265`）、不遍历 `batteluserdatalist` 发个人战绩（`:274-275`）、不发金币。
+   之后仅清理：`gAllUserInSS.erase`（`:247`）、`Clear(2)`（`:249`）、`SynUser_IsOnSS()`（`:250`）、
+   `ReCreateRoom()`（`:252`）、`ReCreateMatch()`（`:253`）、`CheckIfCanRemoveUser`（`:256`）。
+   ⇒ Java `BattleReconciliationService` 类注释「孤儿清除 SHALL NOT 触发结算」与 C++ **语义一致** ✅。）
 
 ### 12.8 源码定位（本节新增）
 
@@ -471,4 +499,90 @@ CS 侧处理器**是活的**：`CentralServer/CSBattleMgr/CSBattleMgr.cpp:355`
 | Java 组装 | `scene-server/.../battle/service/BattleSyncAllBattleInfoService.java:47-85`（遍历 `:57-69`，`IN_PROGRESS` `:62-65`，`setMaxbattleid` `:70`） |
 | Java CS 侧 | `central-server/.../handler/SyncAllBattleInfoHandler.java:34-49` → `central-server/.../battle/BattleReconciliationService.java:44-60`（`raiseTo` `:45`） |
 | 运行日志实证 | `logs/scene-server.log:55`、`logs/central-server.log:47`/`:48`（2026-10-31 16:11:57） |
+
+---
+
+## 13. §12.7 四条待确认的核实结论（2026-10-31）
+
+> 本节为**追加**：§12.7 的四条【待确认】原文**一律保留未删**，只在每条后行内追加了「（2026-10-31 核实结论：…）」，
+> 本节给出**证据表 + 新发现的对齐缺口 + 仍保留的待确认**。
+> 所有 C++ 行号均 `grep -n` 实测（目录真名 `cpp_lastwar`，检索排除 `CommonCPlus/` 与 `ThirdFunc/`）；
+> Java 行号亦为 `grep -n` 实测，**与转述不一致时以实测为准**（例：`EnhancedBattleSessionManager` 的解绑行是 `:463`）。
+> **纯文档核实：不改 Java 代码、不 commit、不动 openspec。**
+
+### 13.1 四条待确认的证据表（结论：全部解除）
+
+| # | 原【待确认】 | 核实方式 | 实证证据（行号均实测） | 结论 |
+|---|---|---|---|---|
+| ① | 非空负载下的取值未实证（§12.7-1） | **单测实证**（确定性，强度高于日志） | `scene-server/src/test/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleSyncAllBattleInfoServiceTest.java:49-68`：构造 `7/IN_PROGRESS`、`42/FINISHED`、`9/SELECTING_HERO` 三场 → 断言 `getPlaybattleList()==[7]`（`:66`）且 `getMaxbattleid()==42`（`:67`）；`:72-88` 空表 → `playbattle` 空（`:86`）、`maxbattleid=0`（`:87`）、仍上报（`:77`） | ✅ **已解除**（保留观察项：非空负载的**现网样本**仍缺） |
+| ② | `getAllBattleInfos()` 的口径未核实（§12.7-2） | **源码实证** | `scene-server/.../battle/manager/BattleSessionRegistry.java:74-76` → `new ArrayList<>(battleInfos.values())`，**不判状态**；写入 `registerBattle:30-33`、删除 `unregisterBattle:35-38` | ✅ **已解除**：与 C++ 死实现 `SSBattleMgr_MsgPoster.cpp:25-27`（遍历 `m_cAllBattleMap` 不判状态）口径**一致** |
+| ③ | `CentralServer` 是否反向拉取（§12.7-3） | **源码实证** | `CentralServer/` 全目录 `grep -rnE "eMsgToCSFromSS_AllBattleInfo\|SyncAllBattleInfo"` 仅 2 条（注册 `CSBattleMgr.cpp:355`、解析 `CSBattleMgr_SSMsg.cpp:16`）；`grep -rniE "AskAllBattleInfo\|RequestAllBattleInfo\|GetAllBattleInfo\|PullAllBattleInfo"` **零命中** | ✅ **已解除**：对账为 **SS→CS 单向、建链/重连触发一次**，无 CS 主动拉取 |
+| ④ | `OnFinish(NULL)` 的结算语义（§12.7-4） | **源码实证** | `CentralServer/CSBattleMgr/CSBattle.cpp:236-259`：先发 `CSToSS::FinishBattleResponse`（`:237-240`），再 `CaculateResult(pFinishMsg)`（`:241`）；`CaculateResult` 定义 `:261`，**首行即 `if (pFinishMsg==NULL) return;`（`:263`）** ⇒ 传 NULL 时**完全不结算**；之后仅清理 `:247`/`:249`/`:250`/`:252`/`:253`/`:256` | ✅ **已解除**：Java `BattleReconciliationService` 注释「孤儿清除 SHALL NOT 触发结算」与 C++ **一致** |
+
+### 13.2 ② 的等价性说明（收口位置不同，但「已结束且清理后不再出现」语义相同）
+
+| 侧 | 已结束战斗何时从表里消失 | 位置（实测） |
+|---|---|---|
+| C++ | 心跳 `OnBattleHeartBeat` 里遇到 `eSSBS_Finished` 即 `erase` + `delete` | `SceneServer/SSBattleMgr/SSBattleMgr.cpp:104-106`（`if` `:104`、`erase` `:105`、`delete` `:106`） |
+| Java | `endBattle` 里 `sessionRegistry.unregisterBattle(battleId)` | `scene-server/.../battle/manager/EnhancedBattleSessionManager.java:463`（经 `grep -n` 复核，非转述中的 `:468`） |
+
+⇒ 两侧都保证「**已结束且已清理的战斗不会出现在下一次对账的 `playbattle` 里**」，
+`maxbattleid`「取全部战斗最大值、不判状态」在两侧也是对等的（C++ 遍历 `m_cAllBattleMap`、Java 遍历 `battleInfos.values()`）。
+
+### 13.3 新发现的对齐缺口：孤儿对账**未按 SS 归属过滤**（⚠️ 未对齐 · 越界发现 · 本轮只登记，未动手改）
+
+C++ `OnMsgFromSS_AllBattleInfo` 的**第 1 步只收集属于上报方 SS 的战斗**：
+
+- `CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:19-26` 遍历 `m_cAllBattleMap`，
+  条件 `if (pBattle->GetSSID() == piSSInfo->GetSSID())`（`:22`）才 `theBattles.insert(...)`（`:24`）；
+  后续差集（`:28-33`）与 `OnFinish(NULL)`（`:35-40`）都只作用于这份**已按 SS 过滤**的子集。
+
+Java 侧没有这一步：
+
+- `central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleReconciliationService.java:44-60`
+  的 `reconcile(...)` 直接遍历 `battleManager.getBattleIds()`（`:52`，`BattleManager.java:287` 返回**全部** battleId），
+  **不按上报方 SS 过滤**；
+- 且 Java 模型里**根本没有 ssid 字段**：`grep -rnE "ssid|ssId|SSID|sceneServerId|sceneId" central-server/.../centralserver/battle/` **零命中**。
+
+**影响判定**：
+
+- 单 SS / all-in-one 部署（当前形态）：**无影响**，全部战斗本来就属于同一台 SS。
+- **多 SS 部署：任一 SS 的（重）连对账会把其它 SS 名下的战斗全部判为孤儿清掉**（因为那些 battleId 不在本 SS 的 `playbattle` 里）。
+  这与 §12.5 描述的 C++「全清」是**同一类误杀**，但成因不同：C++ 是「不填 `playbattle`」导致的，Java 是「不过滤 SS 归属」导致的。
+
+**若后续要对齐**（此处只给方向，不实施）：需要在 `Battle` / `BattleManager` 上补 SS 归属信息
+（C++ 是 `CCSBattle::m_n32SSID`，见 `CSBattle.cpp:240` 的 `GetSSInfoBySSID(m_n32SSID)`），
+并在 `reconcile(...)` 入口按「上报连接对应的 SS」过滤；`SyncAllBattleInfoHandler` 需把上报方身份传下来。
+
+### 13.4 另外两处 Java 未对齐的 C++ `OnFinish(NULL)` 副作用（一并登记，均为 ⚠️ 未对齐）
+
+| C++ 副作用（`CSBattle.cpp`） | 行号（实测） | Java 现状 | 判定 |
+|---|---|---|---|
+| 仍向 SS 发 `CSToSS::FinishBattleResponse`（`set_rst(true)`） | `:237-240`（`set_battleid` `:238`、`set_rst` `:239`、`PostMsgToSS` `:240`） | `BattleManager.removeOrphanBattle` 只做 `battleMap.remove` + 解除玩家归属，注释明确 **SHALL NOT 通知 SceneServer** | ⚠️ 未对齐：SS 侧不会收到孤儿战斗的结束确认（单 SS 下影响有限，因为 SS 上本来就没有这场战斗） |
+| `ReCreateRoom()` / `ReCreateMatch()` 重建房间与匹配 | `:252` / `:253` | Java 无对应动作 | ⚠️ 未对齐：孤儿战斗所在房间/匹配不会重建，玩家可能卡在已消失的房间里 |
+
+> 说明：这三条（含 §13.3）都属于**越界发现**——本轮只登记到文档，不修改 Java 代码、不建 change。
+
+### 13.5 仍保留的【待确认】（不可外推）
+
+1. **现网非空负载样本**：日志实证仍只有 2026-10-31 16:11:57 的 `playing=0 / maxBattleId=0`（`logs/scene-server.log:55` →
+   `logs/central-server.log:47`/`:48`）。单测已锁定取值语义，但「**建战 → SS 重连 → 日志里出现非 0 的 `maxBattleId` 与非空 `playbattle`**」
+   这一步端到端现网观测**仍缺**。
+2. **多 SS 部署是否已上线 / 是否有计划**：决定 §13.3 的缺口是「潜在风险」还是「既有故障」，本轮未查部署形态。
+3. §11.4 第 2 条（CS 重启后计数归零、SS 先连时能否拿到高位值）**仍未解除**，本轮未涉及。
+
+### 13.6 源码定位（本节新增）
+
+| 事实 | 位置 |
+|---|---|
+| ① 单测实证 | `scene-server/src/test/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleSyncAllBattleInfoServiceTest.java:49-68`（断言 `:66`/`:67`）、`:72-88`（断言 `:86`/`:87`） |
+| ② `getAllBattleInfos()` 不判状态 | `scene-server/.../battle/manager/BattleSessionRegistry.java:74-76`；写入 `:30-33`、删除 `:35-38` |
+| ② C++ 心跳收口 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattleMgr.cpp:104-106` |
+| ② Java 收口（实测行） | `scene-server/.../battle/manager/EnhancedBattleSessionManager.java:463` |
+| ③ 唯一注册点 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr.cpp:355`；处理器 `CSBattleMgr_SSMsg.cpp:14-50`（解析 `:16`） |
+| ④ `OnFinish` / `CaculateResult` | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.cpp:236-259` / `:261`，NULL 提前返回 `:263` |
+| 13.3 C++ SS 归属过滤 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:19-26`（条件 `:22`、insert `:24`） |
+| 13.3 Java 不过滤 | `central-server/.../battle/BattleReconciliationService.java:44-60`（遍历 `:52`）；`central-server/.../battle/BattleManager.java:287` `getBattleIds()` |
+| 13.4 Java 孤儿清除体 | `central-server/.../battle/BattleManager.java:302-312`（`remove` `:303`、解绑 `:307-309`）；对照 `destroyBattle:314-323`（`:321` 才 `notifySceneServerDestroyBattle`） |
+
 
