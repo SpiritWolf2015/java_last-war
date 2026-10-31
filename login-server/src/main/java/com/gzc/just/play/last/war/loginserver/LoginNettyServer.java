@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.gzc.just.play.last.war.loginserver.handler.*;
 
 /**
  * Login Server的Netty服务器实现
@@ -19,7 +18,7 @@ import com.gzc.just.play.last.war.loginserver.handler.*;
 @Component("loginNettyServer")
 public class LoginNettyServer extends VirtualThreadNettyServer {
 
-    private static final Logger logger = LoggerFactory.getLogger(LoginNettyServer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginNettyServer.class);
 
     @Value("${login.server.port:30001}")
     private int loginServerPort;
@@ -49,13 +48,13 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
         // Login Server特有的连接处理逻辑
-        logger.debug("New login connection from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("New login connection from: {}", ctx.channel().remoteAddress());
     }
 
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
         super.onConnectionInactive(ctx);
         // Login Server特有的连接关闭处理逻辑
-        logger.debug("Login connection closed from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("Login connection closed from: {}", ctx.channel().remoteAddress());
     }
 }

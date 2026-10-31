@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
  */
 @Component
 public class SDKConnector {
-    private static final Logger logger = LoggerFactory.getLogger(SDKConnector.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SDKConnector.class);
 
     @Autowired
     private SDKConfig sdkConfig;
@@ -46,7 +46,7 @@ public class SDKConnector {
 
     @PostConstruct
     public void init() {
-        logger.info("Initializing SDKConnector");
+        LOGGER.info("Initializing SDKConnector");
 
         // 初始化虚拟线程执行器
         virtualThreadExecutor = VirtualExecutors.newVirtualPerTaskExecutor("login-sdk");
@@ -54,7 +54,7 @@ public class SDKConnector {
         // 初始化各平台连接器
         initPlatformConnectors();
 
-        logger.info("SDKConnector initialized with {} platforms", platformConnectors.size());
+        LOGGER.info("SDKConnector initialized with {} platforms", platformConnectors.size());
     }
 
     @PreDestroy
@@ -68,7 +68,7 @@ public class SDKConnector {
             virtualThreadExecutor.shutdown();
         }
 
-        logger.info("SDKConnector destroyed");
+        LOGGER.info("SDKConnector destroyed");
     }
 
     /**
@@ -108,7 +108,7 @@ public class SDKConnector {
     public CompletableFuture<LoginResponse> checkLoginAsync(LoginRequest request) {
         int requestId = requestIdGenerator.incrementAndGet();
 
-        logger.info("Checking login for platform: {}, username: {}, requestId: {}",
+        LOGGER.info("Checking login for platform: {}, username: {}, requestId: {}",
                    request.getPlatform(), request.getUsername(), requestId);
 
         // 创建异步响应Future
@@ -118,7 +118,7 @@ public class SDKConnector {
         // 获取对应的平台连接器
         PlatformConnector connector = platformConnectors.get(request.getPlatform());
         if (connector == null) {
-            logger.error("No connector found for platform: {}", request.getPlatform());
+            LOGGER.error("No connector found for platform: {}", request.getPlatform());
 
             LoginResponse errorResponse = LoginResponse.failure(
                 requestId,
@@ -138,7 +138,7 @@ public class SDKConnector {
                 // 完成异步响应
                 responseFuture.complete(response);
             } catch (Exception e) {
-                logger.error("Error checking login for requestId: {}", requestId, e);
+                LOGGER.error("Error checking login for requestId: {}", requestId, e);
 
                 LoginResponse errorResponse = LoginResponse.failure(
                     requestId,
@@ -162,7 +162,7 @@ public class SDKConnector {
             CompletableFuture<LoginResponse> future = checkLoginAsync(request);
             return future.get(); // 阻塞等待结果
         } catch (Exception e) {
-            logger.error("Error in synchronous login check", e);
+            LOGGER.error("Error in synchronous login check", e);
             return LoginResponse.failure(-1, "Login check exception: " + e.getMessage());
         }
     }
@@ -210,16 +210,16 @@ public class SDKConnector {
      */
     public static class PCConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
-        private static final Logger logger = LoggerFactory.getLogger(PCConnector.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(PCConnector.class);
 
         public PCConnector(SDKConfig sdkConfig) {
             this.sdkConfig = sdkConfig;
-            logger.info("PC Platform Connector initialized");
+            LOGGER.info("PC Platform Connector initialized");
         }
 
         @Override
         public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            logger.debug("Checking PC login for username: {}", request.getUsername());
+            LOGGER.debug("Checking PC login for username: {}", request.getUsername());
 
             try {
                 // PC平台的特殊处理逻辑
@@ -240,14 +240,14 @@ public class SDKConnector {
                     return LoginResponse.failure(requestId, "Invalid username or password");
                 }
             } catch (Exception e) {
-                logger.error("Error in PC login check", e);
+                LOGGER.error("Error in PC login check", e);
                 return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
             }
         }
 
         @Override
         public void shutdown() {
-            logger.info("PC Platform Connector shutdown");
+            LOGGER.info("PC Platform Connector shutdown");
         }
 
         @Override
@@ -272,16 +272,16 @@ public class SDKConnector {
      */
     public static class AndroidConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
-        private static final Logger logger = LoggerFactory.getLogger(AndroidConnector.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(AndroidConnector.class);
 
         public AndroidConnector(SDKConfig sdkConfig) {
             this.sdkConfig = sdkConfig;
-            logger.info("Android Platform Connector initialized");
+            LOGGER.info("Android Platform Connector initialized");
         }
 
         @Override
         public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            logger.debug("Checking Android login for username: {}", request.getUsername());
+            LOGGER.debug("Checking Android login for username: {}", request.getUsername());
 
             try {
                 // Android平台的特殊处理逻辑
@@ -303,14 +303,14 @@ public class SDKConnector {
                     return LoginResponse.failure(requestId, "Invalid Android token or device");
                 }
             } catch (Exception e) {
-                logger.error("Error in Android login check", e);
+                LOGGER.error("Error in Android login check", e);
                 return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
             }
         }
 
         @Override
         public void shutdown() {
-            logger.info("Android Platform Connector shutdown");
+            LOGGER.info("Android Platform Connector shutdown");
         }
 
         @Override
@@ -334,16 +334,16 @@ public class SDKConnector {
      */
     public static class IOSConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
-        private static final Logger logger = LoggerFactory.getLogger(IOSConnector.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(IOSConnector.class);
 
         public IOSConnector(SDKConfig sdkConfig) {
             this.sdkConfig = sdkConfig;
-            logger.info("iOS Platform Connector initialized");
+            LOGGER.info("iOS Platform Connector initialized");
         }
 
         @Override
         public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            logger.debug("Checking iOS login for username: {}", request.getUsername());
+            LOGGER.debug("Checking iOS login for username: {}", request.getUsername());
 
             try {
                 // iOS平台的特殊处理逻辑
@@ -365,14 +365,14 @@ public class SDKConnector {
                     return LoginResponse.failure(requestId, "Invalid iOS token or device");
                 }
             } catch (Exception e) {
-                logger.error("Error in iOS login check", e);
+                LOGGER.error("Error in iOS login check", e);
                 return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
             }
         }
 
         @Override
         public void shutdown() {
-            logger.info("iOS Platform Connector shutdown");
+            LOGGER.info("iOS Platform Connector shutdown");
         }
 
         @Override
@@ -396,16 +396,16 @@ public class SDKConnector {
      */
     public static class WeChatConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
-        private static final Logger logger = LoggerFactory.getLogger(WeChatConnector.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(WeChatConnector.class);
 
         public WeChatConnector(SDKConfig sdkConfig) {
             this.sdkConfig = sdkConfig;
-            logger.info("WeChat Platform Connector initialized");
+            LOGGER.info("WeChat Platform Connector initialized");
         }
 
         @Override
         public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            logger.debug("Checking WeChat login for code: {}", request.getCode());
+            LOGGER.debug("Checking WeChat login for code: {}", request.getCode());
 
             try {
                 // 微信平台的特殊处理逻辑
@@ -422,14 +422,14 @@ public class SDKConnector {
 
                 return LoginResponse.failure(requestId, "Invalid WeChat code");
             } catch (Exception e) {
-                logger.error("Error in WeChat login check", e);
+                LOGGER.error("Error in WeChat login check", e);
                 return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
             }
         }
 
         @Override
         public void shutdown() {
-            logger.info("WeChat Platform Connector shutdown");
+            LOGGER.info("WeChat Platform Connector shutdown");
         }
 
         @Override
@@ -464,16 +464,16 @@ public class SDKConnector {
      */
     public static class QQConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
-        private static final Logger logger = LoggerFactory.getLogger(QQConnector.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(QQConnector.class);
 
         public QQConnector(SDKConfig sdkConfig) {
             this.sdkConfig = sdkConfig;
-            logger.info("QQ Platform Connector initialized");
+            LOGGER.info("QQ Platform Connector initialized");
         }
 
         @Override
         public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            logger.debug("Checking QQ login for code: {}", request.getCode());
+            LOGGER.debug("Checking QQ login for code: {}", request.getCode());
 
             try {
                 // QQ平台的特殊处理逻辑
@@ -490,14 +490,14 @@ public class SDKConnector {
 
                 return LoginResponse.failure(requestId, "Invalid QQ code");
             } catch (Exception e) {
-                logger.error("Error in QQ login check", e);
+                LOGGER.error("Error in QQ login check", e);
                 return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
             }
         }
 
         @Override
         public void shutdown() {
-            logger.info("QQ Platform Connector shutdown");
+            LOGGER.info("QQ Platform Connector shutdown");
         }
 
         @Override
@@ -532,16 +532,16 @@ public class SDKConnector {
      */
     public static class WeiboConnector implements PlatformConnector {
         private final SDKConfig sdkConfig;
-        private static final Logger logger = LoggerFactory.getLogger(WeiboConnector.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(WeiboConnector.class);
 
         public WeiboConnector(SDKConfig sdkConfig) {
             this.sdkConfig = sdkConfig;
-            logger.info("Weibo Platform Connector initialized");
+            LOGGER.info("Weibo Platform Connector initialized");
         }
 
         @Override
         public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            logger.debug("Checking Weibo login for code: {}", request.getCode());
+            LOGGER.debug("Checking Weibo login for code: {}", request.getCode());
 
             try {
                 // 微博平台的特殊处理逻辑
@@ -558,14 +558,14 @@ public class SDKConnector {
 
                 return LoginResponse.failure(requestId, "Invalid Weibo code");
             } catch (Exception e) {
-                logger.error("Error in Weibo login check", e);
+                LOGGER.error("Error in Weibo login check", e);
                 return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
             }
         }
 
         @Override
         public void shutdown() {
-            logger.info("Weibo Platform Connector shutdown");
+            LOGGER.info("Weibo Platform Connector shutdown");
         }
 
         @Override

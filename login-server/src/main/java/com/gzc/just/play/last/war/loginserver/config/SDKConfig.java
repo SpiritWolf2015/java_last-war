@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
 @Configuration
 @ConfigurationProperties(prefix = "sdk")
 public class SDKConfig {
-    private static final Logger logger = LoggerFactory.getLogger(SDKConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SDKConfig.class);
 
     // 通用配置
     private boolean enabled = true;
@@ -50,7 +50,7 @@ public class SDKConfig {
             platforms.put("WEIBO", new PlatformConfig());
         }
 
-        logger.info("SDKConfig initialized with {} platforms", platforms.size());
+        LOGGER.info("SDKConfig initialized with {} platforms", platforms.size());
     }
 
     /**

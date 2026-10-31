@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  */
 @Component
 public class TokenValidationHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(TokenValidationHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(TokenValidationHandler.class);
 
     @Autowired
     private AuthService authService;
@@ -49,9 +49,9 @@ public class TokenValidationHandler implements SimpleMessageHandler {
             io.netty.util.AttributeKey<Long> userIdKey = io.netty.util.AttributeKey.valueOf("userId");
             ctx.channel().attr(userIdKey).set(userId);
 
-            logger.info("Token validation successful for user ID: {}", userId);
+            LOGGER.info("Token validation successful for user ID: {}", userId);
         } else {
-            logger.warn("Token validation failed");
+            LOGGER.warn("Token validation failed");
         }
 
         sendTokenValidationResponse(ctx, validationResult, success, messageStr);
@@ -66,13 +66,13 @@ public class TokenValidationHandler implements SimpleMessageHandler {
     private void sendTokenValidationResponse(ChannelHandlerContext ctx, Map<String, Object> validationResult,
                                           boolean success, String message) {
         // 实际实现中应该构造并发送令牌验证响应消息
-        logger.info("Sending token validation response: success={}, message={}", success, message);
+        LOGGER.info("Sending token validation response: success={}, message={}", success, message);
 
         // 示例：打印验证结果内容（实际实现中应该将结果序列化为响应消息）
         if (success && validationResult != null) {
-            logger.debug("Token validation result content:");
+            LOGGER.debug("Token validation result content:");
             for (Map.Entry<String, Object> entry : validationResult.entrySet()) {
-                logger.debug("{}: {}", entry.getKey(), entry.getValue());
+                LOGGER.debug("{}: {}", entry.getKey(), entry.getValue());
             }
         }
     }
@@ -89,6 +89,6 @@ public class TokenValidationHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

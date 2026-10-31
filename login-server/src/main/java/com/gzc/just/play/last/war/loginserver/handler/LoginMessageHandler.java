@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
 @Component
 @MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER, peer = MessageHandler.MessagePeer.GC)
 public class LoginMessageHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(LoginMessageHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginMessageHandler.class);
 
     private static final String BALANCE_SERVICE_NAME = "balance-server";
 
@@ -72,7 +72,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         } else if (message instanceof GCToLS.AskLogin) {
             askLogin = (GCToLS.AskLogin) message;
         } else {
-            logger.error("Unexpected message type: {}", message.getClass().getName());
+            LOGGER.error("Unexpected message type: {}", message.getClass().getName());
             sendLoginResult(ctx, RESULT_INVALID_MESSAGE);
             return;
         }
@@ -83,12 +83,12 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         int platform = askLogin.getPlatform();
 
         if (username == null || username.trim().isEmpty()) {
-            logger.warn("Login request with empty uin");
+            LOGGER.warn("Login request with empty uin");
             sendLoginResult(ctx, RESULT_EMPTY_UIN);
             return;
         }
 
-        logger.info("Login request from platform={}, uin={}", platform, username);
+        LOGGER.info("Login request from platform={}, uin={}", platform, username);
 
         // 进行登录验证
         Map<String, Object> loginResult = authService.authenticate(username, token);
@@ -96,7 +96,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
         if (!success) {
             sendLoginResult(ctx, RESULT_AUTH_FAILED);
-            logger.warn("Login failed for user: {}", username);
+            LOGGER.warn("Login failed for user: {}", username);
             return;
         }
 
@@ -107,7 +107,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
         // 登录成功不下发 LoginResult(512)：客户端 OnNetMsg_NotifySdkLoginResult 不检查 result、
         // 收到 512 就无条件判为登录失败。与 C++ 登录服一致 —— 成功只下发 ServerBSAddr(513)。
-        logger.info("User {} (ID: {}) logged in successfully", username, userId);
+        LOGGER.info("User {} (ID: {}) logged in successfully", username, userId);
 
         // 通过 Nacos 获取/等待 tcpReady 的 balance-server 实例，再下发 BS 地址
         bsAddrExecutor.submit(() -> {
@@ -115,7 +115,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
                 sendServerBSAddr(ctx);
             } catch (Throwable t) {
                 // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
-                logger.error("Unexpected error while sending BS address list, uin={}", username, t);
+                LOGGER.error("Unexpected error while sending BS address list, uin={}", username, t);
             }
         });
     }
@@ -140,7 +140,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
                     .build();
             NetUtils.sendMsg(ctx.channel(), LOGINRESULT, response);
         } catch (Exception e) {
-            logger.error("Failed to send login result", e);
+            LOGGER.error("Failed to send login result", e);
         }
     }
 
@@ -162,9 +162,9 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
             LSToGC.ServerBSAddr response = builder.build();
             NetUtils.sendMsg(ctx.channel(), BSADDR, response);
-            logger.info("Sent BS address list to client, count={}", instances.size());
+            LOGGER.info("Sent BS address list to client, count={}", instances.size());
         } catch (Exception e) {
-            logger.error("Failed to send BS address via Nacos", e);
+            LOGGER.error("Failed to send BS address via Nacos", e);
             // 协议允许 serverinfo 为空；发送空列表让客户端显式失败，而不是继续使用静态配置
             try {
                 LSToGC.ServerBSAddr response = LSToGC.ServerBSAddr.newBuilder()
@@ -219,6 +219,6 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

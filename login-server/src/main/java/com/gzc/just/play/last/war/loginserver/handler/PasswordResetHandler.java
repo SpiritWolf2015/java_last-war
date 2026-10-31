@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  */
 @Component
 public class PasswordResetHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(PasswordResetHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PasswordResetHandler.class);
 
     @Autowired
     private AuthService authService;
@@ -40,7 +40,7 @@ public class PasswordResetHandler implements SimpleMessageHandler {
                 handleResetPassword(message, ctx);
                 break;
             default:
-                logger.warn("Unknown password reset operation: {}", operation);
+                LOGGER.warn("Unknown password reset operation: {}", operation);
                 break;
         }
     }
@@ -67,9 +67,9 @@ public class PasswordResetHandler implements SimpleMessageHandler {
 
         // 发送响应
         if (success) {
-            logger.info("Password reset requested for: {}", emailOrUsername);
+            LOGGER.info("Password reset requested for: {}", emailOrUsername);
         } else {
-            logger.warn("Password reset request failed for: {}, reason: {}", emailOrUsername, messageStr);
+            LOGGER.warn("Password reset request failed for: {}, reason: {}", emailOrUsername, messageStr);
         }
 
         sendPasswordResetResponse(ctx, result, success, messageStr);
@@ -99,9 +99,9 @@ public class PasswordResetHandler implements SimpleMessageHandler {
 
         // 发送响应
         if (success) {
-            logger.info("Password reset code verified for: {}", email);
+            LOGGER.info("Password reset code verified for: {}", email);
         } else {
-            logger.warn("Password reset code verification failed for: {}, reason: {}", email, messageStr);
+            LOGGER.warn("Password reset code verification failed for: {}, reason: {}", email, messageStr);
         }
 
         sendPasswordResetResponse(ctx, result, success, messageStr);
@@ -139,9 +139,9 @@ public class PasswordResetHandler implements SimpleMessageHandler {
 
         // 发送响应
         if (success) {
-            logger.info("Password reset successful for: {}", email);
+            LOGGER.info("Password reset successful for: {}", email);
         } else {
-            logger.warn("Password reset failed for: {}, reason: {}", email, messageStr);
+            LOGGER.warn("Password reset failed for: {}, reason: {}", email, messageStr);
         }
 
         sendPasswordResetResponse(ctx, result, success, messageStr);
@@ -185,14 +185,14 @@ public class PasswordResetHandler implements SimpleMessageHandler {
     private void sendPasswordResetResponse(ChannelHandlerContext ctx, Map<String, Object> result,
                                         boolean success, String message) {
         // 实际实现中应该构造并发送密码重置响应消息
-        logger.info("Sending password reset response: success={}, message={}", success, message);
+        LOGGER.info("Sending password reset response: success={}, message={}", success, message);
 
         // 示例：打印响应内容（实际实现中应该将结果序列化为响应消息）
         if (success && result != null) {
-            logger.debug("Password reset result content:");
+            LOGGER.debug("Password reset result content:");
             for (Map.Entry<String, Object> entry : result.entrySet()) {
                 if (!"password".equals(entry.getKey())) { // 不打印密码
-                    logger.debug("{}: {}", entry.getKey(), entry.getValue());
+                    LOGGER.debug("{}: {}", entry.getKey(), entry.getValue());
                 }
             }
         }
@@ -210,6 +210,6 @@ public class PasswordResetHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

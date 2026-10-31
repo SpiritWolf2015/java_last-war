@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  */
 @Component
 public class LogoutMessageHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(LogoutMessageHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LogoutMessageHandler.class);
 
     @Autowired
     private AuthService authService;
@@ -29,7 +29,7 @@ public class LogoutMessageHandler implements SimpleMessageHandler {
         Long userId = ctx.channel().attr(userIdKey).get();
 
         if (userId == null) {
-            logger.warn("Logout request from unauthenticated connection");
+            LOGGER.warn("Logout request from unauthenticated connection");
             sendLogoutResponse(ctx, false, "Not logged in");
             return;
         }
@@ -40,10 +40,10 @@ public class LogoutMessageHandler implements SimpleMessageHandler {
         // 发送登出响应
         if (success) {
             sendLogoutResponse(ctx, true, "Logout successful");
-            logger.info("User {} logged out successfully", userId);
+            LOGGER.info("User {} logged out successfully", userId);
         } else {
             sendLogoutResponse(ctx, false, "Logout failed");
-            logger.warn("Logout failed for user: {}", userId);
+            LOGGER.warn("Logout failed for user: {}", userId);
         }
 
         // 清除上下文中的用户ID
@@ -52,7 +52,7 @@ public class LogoutMessageHandler implements SimpleMessageHandler {
 
     private void sendLogoutResponse(ChannelHandlerContext ctx, boolean success, String message) {
         // 实际实现中应该构造并发送登出响应消息
-        logger.info("Sending logout response: success={}, message={}", success, message);
+        LOGGER.info("Sending logout response: success={}, message={}", success, message);
     }
 
     @Override
@@ -67,6 +67,6 @@ public class LogoutMessageHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

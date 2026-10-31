@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.loginserver.service;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -15,7 +17,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class AuthService {
-    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
 
     // 用户信息缓存（用户名 -> 用户信息）
     private final Map<String, UserInfo> userCache = new ConcurrentHashMap<>();
@@ -37,7 +39,7 @@ public class AuthService {
         // 初始化一些示例用户
         initSampleUsers();
 
-        logger.info("AuthService initialized with {} users", userCache.size());
+        LOGGER.info("AuthService initialized with {} users", userCache.size());
     }
 
     /**
@@ -178,12 +180,12 @@ public class AuthService {
             String email = username + "@auto-generated.local";
             String initialPassword = (password == null || password.isBlank()) ? "auto_password" : password;
             userInfo = createUser(username, initialPassword, email);
-            logger.info("Auto-created user {} during authentication", username);
+            LOGGER.info("Auto-created user {} during authentication", username);
         }
 
         if (password != null && !password.isBlank() && userInfo.getPassword() != null
                 && !userInfo.getPassword().equals(password)) {
-            logger.debug("Password mismatch for {}, accepting token-based login", username);
+            LOGGER.debug("Password mismatch for {}, accepting token-based login", username);
         }
 
         // 生成令牌
@@ -209,7 +211,7 @@ public class AuthService {
         result.put("sessionId", loginSession.getSessionId());
         result.put("loginCount", userInfo.getLoginCount());
 
-        logger.info("User {} authenticated successfully", username);
+        LOGGER.info("User {} authenticated successfully", username);
         return result;
     }
 
@@ -219,11 +221,11 @@ public class AuthService {
     public boolean logout(Long userId) {
         LoginSession loginSession = loginSessions.remove(userId);
         if (loginSession != null) {
-            logger.info("User {} logged out successfully", userId);
+            LOGGER.info("User {} logged out successfully", userId);
             return true;
         }
 
-        logger.warn("Logout failed for user: {}", userId);
+        LOGGER.warn("Logout failed for user: {}", userId);
         return false;
     }
 
@@ -260,7 +262,7 @@ public class AuthService {
         result.put("username", username);
         result.put("email", email);
 
-        logger.info("User {} registered successfully", username);
+        LOGGER.info("User {} registered successfully", username);
         return result;
     }
 
@@ -332,7 +334,7 @@ public class AuthService {
         result.put("email", userInfo.getEmail()); // 实际实现中可能不返回邮箱
         result.put("resetToken", resetToken);
 
-        logger.info("Password reset requested for user: {}", userInfo.getUsername());
+        LOGGER.info("Password reset requested for user: {}", userInfo.getUsername());
         return result;
     }
 
@@ -427,7 +429,7 @@ public class AuthService {
         result.put("success", true);
         result.put("message", "Password reset successfully");
 
-        logger.info("Password reset successfully for user: {}", username);
+        LOGGER.info("Password reset successfully for user: {}", username);
         return result;
     }
 

@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  */
 @Component
 public class RegisterMessageHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(RegisterMessageHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RegisterMessageHandler.class);
 
     @Autowired
     private AuthService authService;
@@ -64,9 +64,9 @@ public class RegisterMessageHandler implements SimpleMessageHandler {
 
         // 发送注册响应
         if (success) {
-            logger.info("User {} registered successfully", username);
+            LOGGER.info("User {} registered successfully", username);
         } else {
-            logger.warn("Registration failed for user: {}, reason: {}", username, messageStr);
+            LOGGER.warn("Registration failed for user: {}, reason: {}", username, messageStr);
         }
 
         sendRegisterResponse(ctx, registerResult, success, messageStr);
@@ -108,14 +108,14 @@ public class RegisterMessageHandler implements SimpleMessageHandler {
     private void sendRegisterResponse(ChannelHandlerContext ctx, Map<String, Object> registerResult,
                                     boolean success, String message) {
         // 实际实现中应该构造并发送注册响应消息
-        logger.info("Sending register response: success={}, message={}", success, message);
+        LOGGER.info("Sending register response: success={}, message={}", success, message);
 
         // 示例：打印注册结果内容（实际实现中应该将结果序列化为响应消息）
         if (success && registerResult != null) {
-            logger.debug("Register result content:");
+            LOGGER.debug("Register result content:");
             for (Map.Entry<String, Object> entry : registerResult.entrySet()) {
                 if (!"password".equals(entry.getKey())) { // 不打印密码
-                    logger.debug("{}: {}", entry.getKey(), entry.getValue());
+                    LOGGER.debug("{}: {}", entry.getKey(), entry.getValue());
                 }
             }
         }
@@ -133,6 +133,6 @@ public class RegisterMessageHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

@@ -6,7 +6,11 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.loginserver.handler.*;
+import com.gzc.just.play.last.war.loginserver.handler.LoginMessageHandler;
+import com.gzc.just.play.last.war.loginserver.handler.LogoutMessageHandler;
+import com.gzc.just.play.last.war.loginserver.handler.PasswordResetHandler;
+import com.gzc.just.play.last.war.loginserver.handler.RegisterMessageHandler;
+import com.gzc.just.play.last.war.loginserver.handler.TokenValidationHandler;
 
 /**
  * Login Server应用启动类（重构版）
@@ -22,11 +26,11 @@ import com.gzc.just.play.last.war.loginserver.handler.*;
     LoginNettyServer.class
 })
 public class LoginServerApplication {
-    private static final Logger log = LoggerFactory.getLogger(LoginServerApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginServerApplication.class);
 
     public static void main(String[] args) {
-        log.info("Starting LoginServer Application with Virtual Thread Framework...");
+        LOGGER.info("Starting LoginServer Application with Virtual Thread Framework...");
         SpringApplication.run(LoginServerApplication.class, args);
-        log.info("LoginServer Application started successfully with Virtual Thread Framework");
+        LOGGER.info("LoginServer Application started successfully with Virtual Thread Framework");
     }
 }
