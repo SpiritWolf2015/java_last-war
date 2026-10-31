@@ -128,30 +128,9 @@ public class BattleSessionRuntimeFactory {
         battleSession.setMapBaseConfig(mapBaseConfig);
         battleSession.setFinishRules(finishRules);
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
-            battleUnicastOutbound, true);
+            battleUnicastOutbound);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
-    }
-
-    public void refreshExistingRuntime(BattleInfo battleInfo,
-        BattleSession battleSession,
-        BattleInfo.BattleType battleType,
-        Integer mapId,
-        Integer maxPlayers,
-        BattleMessageProcessor battleMessageProcessor,
-        BattleOutbound battleOutbound,
-        BattleUnicastOutbound battleUnicastOutbound) {
-        refreshBattleInfo(battleInfo, battleType, mapId, maxPlayers);
-        battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
-        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
-            battleUnicastOutbound, false);
-    }
-
-    public boolean requiresRuntimeReplacement(BattleSession existingSession, BattleInfo.BattleType requestedType) {
-        if (existingSession == null) {
-            return false;
-        }
-        return existingSession.supportsGuideBattleSpecialization() != isGuideBattleRuntimeType(requestedType);
     }
 
     private BattleSession createBattleSession(long battleId, String battleName, BattleInfo.BattleType battleType) {
@@ -193,16 +172,13 @@ public class BattleSessionRuntimeFactory {
         Integer mapId,
         BattleMessageProcessor battleMessageProcessor,
         BattleOutbound battleOutbound,
-        BattleUnicastOutbound battleUnicastOutbound,
-        boolean resetSeed) {
+        BattleUnicastOutbound battleUnicastOutbound) {
         battleSession.setMapId(mapId);
-        if (resetSeed) {
-            long seed = System.currentTimeMillis() / 1000L;
-            if (seed <= 0L) {
-                seed = 1L;
-            }
-            battleSession.setRandomSeed(seed);
+        long seed = System.currentTimeMillis() / 1000L;
+        if (seed <= 0L) {
+            seed = 1L;
         }
+        battleSession.setRandomSeed(seed);
 
         if (navMapManager != null) {
             battleSession.setNavMap(navMapManager.getNavMap(mapId));

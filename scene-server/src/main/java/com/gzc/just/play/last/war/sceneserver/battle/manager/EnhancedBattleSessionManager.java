@@ -72,40 +72,20 @@ public class EnhancedBattleSessionManager {
 
         BattleInfo existingBattle = sessionRegistry.getBattleInfo(battleId);
         BattleSession existingSession = sessionRegistry.getBattleSession(battleId);
-        if (existingBattle != null && existingSession != null
-            && !runtimeFactory.requiresRuntimeReplacement(existingSession, battleType)) {
-            runtimeFactory.refreshExistingRuntime(existingBattle,
-                existingSession,
-                battleType,
-                mapId,
-                maxPlayers,
-                battleMessageProcessor,
-                this::broadcastToBattle,
-                this::sendToUser);
-            LOGGER.info("Refreshed existing battle runtime: battleId={}, type={}, mapId={}, thread={}",
+        if (existingBattle != null && existingSession != null) {
+            // 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
+            // battleId 已存在时记 warning 并返回 eEc_existBattle，既不重装配也不重建。
+            LOGGER.warn("CreateBattle rejected, battle already exists: battleId={}, mapId={}, requestedType={}",
                 battleId,
-                battleType,
                 mapId,
-                existingSession.getProcessingThread() != null ? existingSession.getProcessingThread().getName()
-                    : "N/A");
+                battleType);
             return existingBattle;
         }
-        if (existingBattle != null && existingSession != null) {
-            LOGGER.info(
-                "Recreating battle runtime due to specialization change: battleId={}, oldGuideSpecialized={}, requestedType={}",
-                battleId,
-                existingSession.supportsGuideBattleSpecialization(),
-                battleType);
-        }
-
-        if (existingSession != null) {
-            try {
-                existingSession.stop();
-            } catch (Exception e) {
-                LOGGER.warn("Stop stale session before recreate failed: battleId={}", battleId, e);
-            }
-        }
         if (existingBattle != null || existingSession != null) {
+            LOGGER.warn("CreateBattle found inconsistent residue, rebuilding: battleId={}, hasBattle={}, hasSession={}",
+                battleId,
+                existingBattle != null,
+                existingSession != null);
             sessionRegistry.unregisterBattle(battleId);
         }
 
@@ -515,29 +495,11 @@ public class EnhancedBattleSessionManager {
 
         BattleSession session = getBattleSession(battleId);
         if (session == null) {
-            if (isEnterBattle) {
-                // 兜底创建占位 battle session，让 EnterBattle 能进 battle 线程完成 join/映射建立
-                LOGGER.warn(
-                    "EnterBattle received before CreateBattle, creating placeholder battle: battleId={}, userId={}",
-                    battleId, userId);
-                try {
-                    createBattleWithId(battleId, BattleInfo.BattleType.MATCH, 1002, 10); // 默认匹配战斗
-                } catch (Exception e) {
-                    LOGGER.error("Failed to create placeholder battle for EnterBattle: battleId={}, userId={}",
-                        battleId, userId, e);
-                    return false;
-                }
-                session = getBattleSession(battleId);
-                if (session == null) {
-                    LOGGER.error("Placeholder battle session still missing after creation: battleId={}, userId={}",
-                        battleId, userId);
-                    return false;
-                }
-            } else {
-                LOGGER.warn("Battle session does not exist: battleId={}, userId={}, msgId={}", battleId, userId,
-                    messageId);
-                return false;
-            }
+            // 对齐 C++ CSSBattleMgr::OnMsgFromGC_AskEnterBattle（SSBattleMgr_GCMsg.cpp:51-57）：
+            // 战斗不存在时返回 eEC_InvalidBattleID，不就地创建占位战斗。
+            LOGGER.warn("Battle session does not exist, reject msg: battleId={}, userId={}, msgId={}", battleId, userId,
+                messageId);
+            return false;
         }
 
         // 除 EnterBattle 外的消息必须验证用户已在 battle 中

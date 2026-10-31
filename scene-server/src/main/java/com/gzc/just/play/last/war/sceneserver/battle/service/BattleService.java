@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,22 +77,11 @@ public class BattleService {
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @Autowired
-    private com.gzc.just.play.last.war.sceneserver.network.broadcast.MessageBroadcaster messageBroadcaster;
-
-    @Autowired
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     @Autowired(required = false)
     @Qualifier(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
-
-    @PostConstruct
-    public void startBroadcaster() {
-
-        if (messageBroadcaster != null) {
-            messageBroadcaster.start();
-        }
-    }
 
     /**
      * 玩家加入战斗
@@ -161,39 +149,17 @@ public class BattleService {
     }
 
     /**
-     * 确保战斗存在（用于处理遗漏的 CreateBattle 场景）。
+     * 查询进入战斗所需的战斗信息；战斗不存在时返回 null，不创建占位战斗。
      */
-    public BattleInfo ensureBattleForEnter(Long battleId, Long userId) {
+    public BattleInfo findBattleForEnter(Long battleId, Long userId) {
         BattleInfo existing = enhancedBattleSessionManager.getBattleInfo(battleId);
         if (existing != null) {
             return existing;
         }
-        // 兜底创建占位战斗，防止进入战斗流程缺 session
-        int defaultMapId = 1002;
-        BattleInfo battle = enhancedBattleSessionManager.createBattleWithId(
-            battleId,
-            BattleInfo.BattleType.MATCH, // 默认匹配战斗
-            defaultMapId,
-            10);
-        long now = System.currentTimeMillis();
-        battle.setStatus(BattleState.SELECTING_HERO);
-        battle.setStateStartTime(now);
-        battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
-        // SelectRune 阶段尚未开始，deadline 先置 0；进入 SELECTING_RUNE 时再写入。
-        battle.setSelectRuneDeadline(0L);
-        battle.setLoadingDeadline(null);
-        battle.setStartTime(now);
-
-        // 将当前用户加入战斗，保证后续路由可用
-        if (userId != null) {
-            BattleUserInfo bu = new BattleUserInfo();
-            bu.setBattleId(battleId);
-            bu.setUserId(userId);
-            bu.setNickname("Player_" + userId);
-            enhancedBattleSessionManager.addPlayerToBattle(battleId, bu);
-        }
-        LOGGER.warn("CreateBattle miss detected, created placeholder battleId={} for user {}", battleId, userId);
-        return battle;
+        // 对齐 C++ CSSBattleMgr::OnMsgFromGC_AskEnterBattle（SSBattleMgr_GCMsg.cpp:51-57）：
+        // 战斗不存在时判定为无效战斗 ID（eEC_InvalidBattleID），SHALL NOT 就地创建占位战斗。
+        LOGGER.warn("EnterBattle rejected, battle missing: battleId={}, userId={}", battleId, userId);
+        return null;
     }
 
     /**

@@ -1,0 +1,53 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+
+/**
+ * 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
+ * battleId 已存在时 SHALL 拒绝重建，返回既有战斗且保持其会话与地图不变。
+ */
+@DisplayName("EnhancedBattleSessionManager：重复 CreateBattle 的拒绝语义")
+class EnhancedBattleSessionManagerDuplicateBattleTest {
+
+    @Test
+    @DisplayName("同一 battleId 二次建战应返回既有战斗且不重建 runtime")
+    void duplicateCreateBattleShouldKeepExistingRuntime() {
+        BattleSessionRuntimeFactory runtimeFactory = mock(BattleSessionRuntimeFactory.class);
+        BattleSession session = mock(BattleSession.class);
+        when(session.getProcessingThread()).thenReturn(Thread.currentThread());
+        BattleInfo firstBattle = new BattleInfo();
+        firstBattle.setBattleId(9601L);
+        firstBattle.setMapId(1001);
+        BattleSessionRuntimeFactory.BattleRuntime runtime =
+            new BattleSessionRuntimeFactory.BattleRuntime(firstBattle, session);
+        when(runtimeFactory.createStartedRuntime(anyLong(), any(), any(), anyInt(), any(), any(), any()))
+            .thenReturn(runtime);
+
+        EnhancedBattleSessionManager manager = new EnhancedBattleSessionManager(
+            new BattleSessionRegistry(),
+            runtimeFactory,
+            new UserNetRegistry());
+
+        BattleInfo created = manager.createBattleWithId(9601L, BattleInfo.BattleType.MATCH, 1001, 10);
+
+        BattleInfo again = manager.createBattleWithId(9601L, BattleInfo.BattleType.GUIDE1, 1002, 10);
+
+        assertSame(created, again, "重复建战 SHALL 返回既有战斗实例");
+        assertSame(session, manager.getBattleSession(9601L), "重复建战 SHALL NOT 替换战斗会话");
+        assertEquals(Integer.valueOf(1001), created.getMapId(), "重复建战 SHALL NOT 改写地图 ID");
+        verify(runtimeFactory, times(1)).createStartedRuntime(anyLong(), any(), any(), anyInt(), any(), any(), any());
+    }
+}

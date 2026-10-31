@@ -60,39 +60,6 @@ class BattleSessionRuntimeFactoryTest {
     }
 
     @Test
-    @DisplayName("refreshExistingRuntime 应刷新 battle 元信息")
-    void refreshExistingRuntimeShouldRefreshBattleInfo() {
-        NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory =
-            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
-                new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager(),
-                new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
-
-        BattleInfo battleInfo = new BattleInfo();
-        battleInfo.setBattleId(9402L);
-        BattleSession session = new BattleSession(9402L, "runtime-refresh");
-
-        factory.refreshExistingRuntime(
-            battleInfo,
-            session,
-            BattleInfo.BattleType.FREE, // 自由战斗（原 PVE）
-            0,
-            6,
-            null,
-            (battleId, msg, otherMsgId) -> {
-            },
-            (guid, otherMsgId, payload) -> true);
-
-        assertEquals(BattleInfo.BattleType.FREE, battleInfo.getBattleType());
-        assertEquals(6, battleInfo.getMaxPlayers());
-        assertEquals(Integer.valueOf(0), battleInfo.getMapId());
-        assertEquals(Integer.valueOf(0), session.getMapId());
-    }
-
-    @Test
     @DisplayName("FREE/ROOM/MATCH 应创建普通 runtime 且不启用 guide 规则")
     void normalBattleTypesShouldCreatePlainRuntimeWithoutGuideRule() {
         NavMapManager navMapManager = mock(NavMapManager.class);
@@ -163,25 +130,5 @@ class BattleSessionRuntimeFactoryTest {
         } finally {
             session.stop();
         }
-    }
-
-    @Test
-    @DisplayName("runtime specialization 不匹配时应要求重建")
-    void shouldRequireReplacementWhenSpecializationMismatches() {
-        NavMapManager navMapManager = mock(NavMapManager.class);
-        BattleSessionRuntimeFactory factory =
-            new BattleSessionRuntimeFactory(navMapManager, new GuideHurtBuildConfigManager(),
-                new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-                new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-                new RobotAiConfigManager(), new PassiveSkillConfigManager(),
-                new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager(),
-                new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
-        BattleSession normal = new BattleSession(9521L, "normal");
-        GuideBattleSession guide = new GuideBattleSession(9522L, "guide");
-
-        assertTrue(factory.requiresRuntimeReplacement(normal, BattleInfo.BattleType.GUIDE1));
-        assertTrue(factory.requiresRuntimeReplacement(guide, BattleInfo.BattleType.MATCH));
-        assertFalse(factory.requiresRuntimeReplacement(normal, BattleInfo.BattleType.MATCH));
-        assertFalse(factory.requiresRuntimeReplacement(guide, BattleInfo.BattleType.GUIDE1));
     }
 }

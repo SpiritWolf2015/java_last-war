@@ -1682,16 +1682,55 @@
 | 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
 | --- | --- | --- | --- |
 | 阶段推进的线程归属 | 每 actor 自带 100ms 定时器，心跳跑在 actor 线程：`BattleLogicThreadActor.cpp:13` → `SSActive.cpp:181` → `SSBattleMgr.cpp:98` → `SSBattle.cpp:162` | `BattleHeartbeatManager.java:46`（`scene-battle-heartbeat` 1s 调度线程）→ `BattleService.java:401` → `:483`/`:502`/`:852` 直接改 `BattleInfo` | ❌ **未对齐**（应搬进 owner 线程；周期选独立 100ms 还是并入现有 50ms tick 待定） |
-| `CreateBattle` 重复建战 | `GetBattle(battleId) != NULL` → warning + `eEc_existBattle`（`SSBattleMgr_CSMsg.cpp:38-41`）；路由表残留走 `Assert`（`BattleLogicThreadActor.cpp:54`） | `EnhancedBattleSessionManager.java:77` → `refreshExistingRuntime`（`BattleSessionRuntimeFactory.java:136`，`setBattleInfo` `:145`）运行期重装配 | ❌ **未对齐**（Java 自造路径；按 C++ 应拒绝而非重设） |
-| 装配期写入（battleInfo/mapId/navMap） | actor 线程内 `new CSSBattle(...)` + `LoadMapData(mapid)`（`SSBattleMgr_CSMsg.cpp:48-59`） | 连接线程 `BattleSessionRuntimeFactory.java:116`/`:198`/`:208`（`setBattleInfo`/`setMapId`/`setNavMap`） | ⚠️ **部分对齐**（写线程不同，但发生在 owner 线程 `start()` 之前，`Thread.start()` 已有发布边 → 对应 `volatile` 判冗余待删） |
+| `CreateBattle` 重复建战 | `GetBattle(battleId) != NULL` → warning + `eEc_existBattle`（`SSBattleMgr_CSMsg.cpp:38-41`）；路由表残留走 `Assert`（`BattleLogicThreadActor.cpp:54`） | `EnhancedBattleSessionManager.java:75-84` battleInfo+session 均在 → warn + 返回既有 `BattleInfo`；原 `:77` → `refreshExistingRuntime`（`BattleSessionRuntimeFactory.java:136`，`setBattleInfo` `:145`）运行期重装配路径**已删除** | ✅ **已对齐**（change `align-cpp-reject-duplicate-create-battle`；**实施 commit 前状态：已实施待归档**，详见 §16） |
+| 装配期写入（battleInfo/mapId/navMap） | actor 线程内 `new CSSBattle(...)` + `LoadMapData(mapid)`（`SSBattleMgr_CSMsg.cpp:48-59`） | 连接线程 `BattleSessionRuntimeFactory.java:116`/`:198`/`:208`（`setBattleInfo`/`setMapId`/`setNavMap`） | ⚠️ **部分对齐**（写线程不同，但发生在 owner 线程 `start()` 之前，`Thread.start()` 已有发布边 → 对应 `volatile` 判冗余待删）。**2026-10-31 补充**：重复建战路径删除后（含 `refreshExistingRuntime`），`mapId`/`navMap`/`battleInfo` 的**运行期重装配不再存在**，装配期写入成为唯一写点 |
 | 删战斗两阶段 | 战斗线程只 push battleId（`SSBattle.cpp:76` → `SSWorkThreadMgr.cpp:281`，`concurrent_queue<INT64>` 见 `SSWorkThreadMgr.h:124`）；主线程独占清表（`SSWorkThreadMgr.cpp:325`）；对象 `erase+delete` 在心跳迭代内（`SSBattleMgr.cpp:105`/`:106`） | `EnhancedBattleSessionManager.java:455`/`:479` 在连接线程写 `battleState` 并 `stop()`；`sessionRegistry` 被多线程直接读写 | ❌ **未对齐**（应改为投递 command 给 owner 线程；`sessionRegistry` 单线程化已登记为后续议题） |
 | `volatile BattleInfo battleInfo` | 无对应物：`CSSBattle` 自带 `m_pBattleInfo`，只在 actor 线程读写 | `BattleSession.java:118`；内部字段被心跳线程（路径②）写 | ⚠️ **待收口**（引用可见 ≠ 对象内部可见：`BattleInfo` 内部 20+ 字段零修饰，应改为 command 收口） |
-| `volatile Integer mapId` / `volatile GridNavMap navMap` | 无对应物：`mapid` 由 `LoadMapData` 在构造期一次性装载 | `BattleSession.java:121`/`:130`；仅 `refreshExistingRuntime` 会在运行期重设 | ⚠️ **冗余待删**（前提：先删 `refreshExistingRuntime`；装配期写入已有 `Thread.start()` 发布边） |
-| 广播线程 | 无：业务线程内联 `BroadMsgToGC`（`SSBattle.cpp:145` 的 `SetBattleState` 内） | `MessageBroadcaster.java:80-82` 独立 `BroadcastThread-N` 虚拟线程 | ❌ **未对齐**（C++ 无对应物；且该线程直接 `Thread.ofVirtual()` 未走 `VirtualExecutors`，见越界发现） |
+| `volatile Integer mapId` / `volatile GridNavMap navMap` | 无对应物：`mapid` 由 `LoadMapData` 在构造期一次性装载 | `BattleSession.java:121`/`:130`；仅 `refreshExistingRuntime` 会在运行期重设 | ⚠️ **冗余待删**（前提：先删 `refreshExistingRuntime` —— **该前提已于 2026-10-31 满足**，见 §16；装配期写入已有 `Thread.start()` 发布边） |
+| 广播线程 | 无：业务线程内联 `BroadMsgToGC`（`SSBattle.cpp:145` 的 `SetBattleState` 内，`:158` 调用点）；`SSBattle_MsgPoster.cpp:17-29` 直接 for 循环 `PostMsgToGCLIULU`，无队列/无独立线程 | `MessageBroadcaster.java:80-82` 独立 `BroadcastThread-N` 虚拟线程 —— **整包 `network/broadcast/` 已删除** | ✅ **已处理**（change `remove-unused-message-broadcaster`；C++ 无对应物、生产代码零调用；**实施 commit 前状态：已实施待归档**，详见 §16） |
 | 业务定时器归属 | `AddTimer/RemoveTimer → GetActorByThreaID()`（`SSWorkThreadMgr.cpp:301`/`:315`/`:306`）→ 挂到发起线程所属 actor 的 Timer | 无对应机制（Java 用全局 `scene-battle-heartbeat` 调度 + battle 内 50ms tick） | ❌ **未覆盖**（C++ 有、Java 无「按线程归属的定时器」语义） |
 
 - **本轮行号勘误**（对 change `design.md` 的初稿；design.md 已于同日按本表全部订正）：`Start()` 实测 `SSWorkThreadMgr.cpp:88`（原写 `:89`）、`Update()` `:241`（`:239`）、`AddTimer`/`GetActorByThreaID` `:301`/`:306`（`:290`/`:299`）、`CheckDelBattleCallbackQueue()` 定义 `:325`（`:304`；`:245` 是其在 `Update()` 内的调用点）、100ms 定时器注册 `BattleLogicThreadActor.cpp:13`（`:15`）、`m_pActive->Send()` `:155`/`:165`（`:37`/`:45`）、`Finish()` `SSBattle.cpp:635`（`:634`）、`erase+delete` `SSBattleMgr.cpp:105`/`:106`（`:104`）。
 - **结论级修正**（design.md 已同步订正）：初稿记「`atomic` 0」，实测 `SceneServer` 内有 1 处 `boost::atomic<bool> m_IfInitAllCfg`（`SSBattle_Script.h:27` / `.cpp:18`，Lua 全局配置 once-flag）。它不保护战斗状态，故「战斗逻辑层零原子」仍成立，但「C++ 零 atomic」的说法不准确；`mutex` 结论不变（0 处实际使用，仅 `SSObjectPool.h:5` 一个未使用 include）。
 - **越界发现（未改代码，仅报告）**：① `MessageBroadcaster.java:81` 直接 `Thread.ofVirtual()`，未走 `VirtualExecutors`（同仓库 `BattleHeartbeatManager.java:46` 用的是 `VirtualExecutors.newVirtualScheduledExecutor`，为合规写法）；`BroadcastThread-N` 在 C++ 无对应物。② `BattleInfo` 内部字段被心跳线程写却零可见性修饰，`BattleSession.java:118` 的外层 `volatile` 容易让人误以为安全。③ `sessionRegistry` 被多条线程直接读写，与 C++「主线程独占路由表、其它线程只投递意图」的口径相反（change 已登记为后续议题）。
 - **【待确认】**：`refreshExistingRuntime` 现网是否真的触发过（无运行日志实证；若从未触发则删除为零风险）；C++ 该模型在高压下是否真的零丢包/零竞争（无压测实证）；`m_IfInitAll` 的写点 `SetInitAll` 是否只在主线程；`SSBattle_Script::m_IfInitAllCfg` 的 check-then-set 是否会被多 actor 并发执行两次 `initGameConfig`；阶段推进周期（C++ 100ms vs Java tick 50ms）未定；14 个 `volatile` 的逐字段分类以 change 的审计报告为准，本表未逐条复核。
+
+## 16. 重复建战拒绝与广播包清理（2026-10-31，change `align-cpp-reject-duplicate-create-battle` + `remove-unused-message-broadcaster`）
+
+> 两个 change 状态：**已实施、待归档**（Java 改动与删除均在工作区，未 commit；openspec change 目录仍未归档，归档由主 agent 单点执行）。
+> C++ 考古细节：`details/02.1.1-Battle主循环-CreateBattle到CSSBattle初始化主链.md` §12（本轮新增小节）。
+> 本节只登记"已实施条目"；§15 中对应行的状态已同步为 ✅，两处互为索引。
+
+### 16.1 实施条目登记
+
+| 关注点 | C++ 原件（行号，相对 `C:/lastWar/Server_2015021/cpp_lastwar/`） | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 重复 `CreateBattle` 拒绝（既不刷新也不回包） | `SceneServer/SSBattleMgr/SSBattleMgr_CSMsg.cpp:38-41` 判重 → `return eEc_existBattle`；`:211-214` 的 `CreateBattleResponse` 构造与 `PostMsgToCS` 因早退被跳过 | `BattleMessageService.handleCreateBattle:66-75`（先 `getBattleInfo` 命中即早退：不重设 deadline / 不加玩家 / 不发 `CreateBattleResponse`）；`EnhancedBattleSessionManager.createBattleWithId:75-84`（双在 → warn + 返回既有 `BattleInfo`） | ✅ 已对齐（已实施待归档） |
+| battle 类型一次定型（无运行期重装配） | 同文件 `:46`/`:48`/`:52`：建战期按 `battletype == eBattleType_Guide1` 分派 `new CSSGuideBattle` / `new CSSBattle` | `BattleSessionRuntimeFactory`：删除 `refreshExistingRuntime`、`requiresRuntimeReplacement`；`configureSession` 去掉恒为 `true` 的 `resetSeed` 参数 | ✅ 已对齐（已实施待归档） |
+| `EnterBattle` 缺失战斗不建占位 | `SceneServer/SSBattleMgr/SSBattleMgr_GCMsg.cpp:51-56`，`:55` `return eEC_InvalidBattleID`，无创建分支 | `BattleService.ensureBattleForEnter:161-162`（warn + `return null`）；`EnhancedBattleSessionManager.submitBattleMessage:499-501`（warn + `return false`）；`BattleEntryAppService:63` 已有 null → `ERR_INVALID_BATTLE` | ✅ 已对齐（已实施待归档） |
+| 路由层对重复 battleId 的态度 | `SceneServer/SSBattleMgr/BattleLogicThreadActor.cpp:54` `Assert(m_BattleID2ActorIDMap.find(...battleid())==end())` | Java 无路由表 `Assert` 对应物；只在"只有一半残留"时软收口：`EnhancedBattleSessionManager.java:85-90` warn + `unregisterBattle` 后重建 | ⚠️ **有意偏差**（C++ 崩溃式 vs Java 软收口；方向一致、强度不同，保留 warn 作为观测抓手） |
+| 独立广播线程 / 队列 / 连接注册表 | **C++ 无对应物**：`SceneServer/SSBattleMgr/SSBattle.cpp:145-159` `SetBattleState` 内联 `BroadMsgToGC`（`:158`）；`SSBattle_MsgPoster.cpp:17-29` 直接 for 循环 `PostMsgToGCLIULU`。全 `SceneServer/` 目录 grep `BroadcastQueue|BroadcastThread|MsgQueue` 零命中 | `scene-server/.../network/broadcast/` 整包删除（`MessageBroadcaster` / `BroadcastQueue` / `BroadcastMessage` / `BattlePlayerConnection`） | ✅ 已处理（change ②；**无 C++ 语义变更**，按规则第 4 节**不同步 details**，仅登记本表） |
+| 虚拟线程规则例外清单同步 | —（Java 侧规范，非移植项） | `.codebuddy/rules/虚拟线程使用规则.md` 第 6 节：移除 `MessageBroadcaster` 条目，保留 `BattleActorRuntime` | ✅ 已处理（已实施待归档） |
+| `navMap` / `mapId` / `battleInfo` 三个 `volatile` | 无对应物（C++ 装配期一次性装载，运行期无重设入口） | `BattleSession.java:118` / `:121` / `:130` | ⚠️ **待删**（`refreshExistingRuntime` 删除后已退化为纯冗余；本轮未删，归后续 change 与 `BattleInfo` 内部字段可见性收口合并处理） |
+
+### 16.2 回归验证
+
+- scene-server 模块 `mvn test` 通过（1014 用例）。
+- 新增：`EnhancedBattleSessionManagerDuplicateBattleTest`（重复建战返回同一实例、session 不变、mapId 不被改写、`createStartedRuntime` 只调一次）、`BattleMessageServiceDuplicateCreateBattleTest`（早退：不建战 / 不加玩家 / 不改 deadline）、`BattleServiceEnterBattleMissingTest`（缺失返回 null 且不创建）。
+- 删除：`BattleSessionRuntimeFactoryTest` 中的 `refreshExistingRuntime`、`requiresRuntimeReplacement` 两个用例。
+- 工作区实测（`git status --porcelain`）：`network/broadcast/` 四个文件为 staged delete（`D`），5 个主源文件 modified，openspec 两个 change 目录仍为 untracked —— 与"已实施待归档"状态一致。
+
+### 16.3 【待确认】
+
+1. **被删路径无运行日志实证**：对 `java_last-war/logs/`（26 个文件）、`all-in-one/logs/`（7 个）、`scene-server/logs/` 全量 `grep -rlE "Refreshed existing battle runtime|Recreating battle runtime|CreateBattle miss detected"` **零命中**。只能说明"现有留存日志里没打过"，不能证明"线上从未触发"（marker 可能本轮才引入、或日志已被轮转清理）。**删除是否零风险需一次联调复验**。
+2. **拒绝对端回包的语义缺口**：C++ 重复建战不发 `CreateBattleResponse`，Java 现在也不发。但 **CS 是否依赖该响应做超时重试 / 是否把"无响应"误判为建战失败并再次下发 `CreateBattle`** 未确认（CS 在 `central-server`，本轮未查）。
+3. **`Assert` 的 release 行为未查**：`BattleLogicThreadActor.cpp:54` 的 `Assert` 宏定义位于 `CommonCPlus/`（按检索规则排除）。若为 no-op，则 C++ release 下重复建战会继续往下走（`:80` 重复 insert 路由表）而非崩溃，会影响"Java 侧是否还需更强防御"的判断。
+4. **broadcast 包"生产代码零调用"未能复核**：删除已完成（文件为 staged delete），本轮无法回溯验证"零调用"结论；该结论沿用 change ② 的实施记录。
+
+### 16.4 越界发现（本轮仅报告，未动手改）
+
+1. `BattleService.ensureBattleForEnter`（`:154`）在 change ① 之后只做"查到就返回、查不到返回 null"，方法名里的 `ensure`（字面义"保证存在"）与实际语义相反，容易误导后续调用方以为它仍会兜底创建；建议后续 change 改名或补显式 Javadoc。**未改**。
+2. `EnhancedBattleSessionManager.createBattleWithId:71` 的 `BATTLE_ID_GENERATOR.updateAndGet(cur -> Math.max(cur, battleId))` 位于判重分支（`:75`）**之前**，即"被拒绝的重复建战"也会抬高 ID 生成器水位；C++ 侧 `m_un64MaxBattleID`（`SSBattleMgr.cpp:25` 初值 1）的更新时机本轮未核对。**未改**。
+3. `02.1.1` 文档 §2 结论第 5 条写的是"无论成败都回 `CreateBattleResponse`（`:211-214`）"—— 这句话只覆盖"装配体内部失败"，**不覆盖判重早退**（早退时也不回包）。已在 §12 中以"完全静默"补正，§2 原文按要求保留未改，阅读时须两处合看。
+4. §15 的「越界发现①」仍记录 `MessageBroadcaster.java:81` 未走 `VirtualExecutors` —— 该条目已随 change ② 整包删除而失效；按「只增不改」原则保留原文，**勿再据此重复立项**。
 

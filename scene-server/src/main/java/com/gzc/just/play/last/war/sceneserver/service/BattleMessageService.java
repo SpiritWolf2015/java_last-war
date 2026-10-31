@@ -62,6 +62,16 @@ public class BattleMessageService {
             int declaredPlayers = createBattle.getUserinfoCount() + createBattle.getAiRobotListCount();
             int maxPlayers = Math.max(declaredPlayers, 10);
 
+            // 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
+            // battleId 已存在时记 warning 并早退：不重装配、不加玩家、不下发 CreateBattleResponse。
+            BattleInfo existingBattle = enhancedBattleSessionManager.getBattleInfo(battleId);
+            if (existingBattle != null) {
+                LOGGER.warn("CreateBattle ignored, battle already exists: battleId={}, mapId={}, type={}",
+                    battleId,
+                    mapId,
+                    battleType);
+                return true;
+            }
             // 按下发的 battleId 创建战斗
             BattleInfo battle =
                 enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);

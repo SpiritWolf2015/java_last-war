@@ -60,7 +60,7 @@ public class BattleEntryAppService {
 
         BattleInfo battle = battleService.getBattleInfo(battleId);
         if (battle == null) {
-            battle = battleService.ensureBattleForEnter(battleId, userId);
+            battle = battleService.findBattleForEnter(battleId, userId);
         }
         if (battle == null) {
             result.setErrorCode(ERR_INVALID_BATTLE);
