@@ -158,7 +158,8 @@ public class LoginMessageHandler implements SimpleMessageHandler {
             for (ServiceInstance instance : instances) {
                 LSToGC.ServerInfo.Builder serverInfo = LSToGC.ServerInfo.newBuilder();
                 serverInfo.setServerName("BalanceServer@" + instance.getHost() + ":" + instance.getPort());
-                serverInfo.setServerState(0); // 0 = Fluent(正常)，对应客户端 SelectServerData.ServerState 枚举（1=Busy, 2=HouseFull）
+                // 0 = Fluent(正常)，对应客户端 SelectServerData.ServerState 枚举（1=Busy, 2=HouseFull）
+                serverInfo.setServerState(0);
                 serverInfo.setServerAddr(instance.getHost());
                 serverInfo.setServerPort(instance.getPort());
                 builder.addServerinfo(serverInfo);
