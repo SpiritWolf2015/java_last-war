@@ -1,14 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver.manager;
 
-import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
-import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,6 +8,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
  * 服务器管理器

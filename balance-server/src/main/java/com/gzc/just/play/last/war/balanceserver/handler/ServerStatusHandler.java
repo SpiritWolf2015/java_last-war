@@ -2,27 +2,18 @@ package com.gzc.just.play.last.war.balanceserver.handler;
 
 
 
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-
-import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import io.netty.channel.ChannelHandlerContext;
-
 import org.slf4j.Logger;
-
 import org.slf4j.LoggerFactory;
-
 import org.springframework.beans.factory.annotation.Autowired;
-
 import org.springframework.stereotype.Component;
 
-
-
-import java.util.ArrayList;
-
-import java.util.List;
-
-import java.util.Map;
+import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 
 
@@ -39,17 +30,17 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(ServerStatusHandler.class);
 
-    
+
 
     @Autowired
 
     private ServerManager serverManager;
 
-    
+
 
     private static final int SERVER_STATUS = 2001;
 
-    
+
 
     @Override
 
@@ -59,7 +50,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         Long serverId = extractServerId(message);
 
-        
+
 
         // 获取服务器状态
 
@@ -77,13 +68,13 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
             List<Map<String, Object>> allServerStatus = serverManager.getAllServerStatus();
 
-            
+
 
             // 发送服务器状态响应
 
             sendServerStatusResponse(ctx, allServerStatus, true, "Server status retrieved successfully");
 
-            
+
 
             logger.info("Client requested all server status, returning {} servers", allServerStatus.size());
 
@@ -91,7 +82,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
         }
 
-        
+
 
             // 发送服务器状态响应
 
@@ -115,7 +106,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     }
 
-    
+
 
     private Long extractServerId(Object message) {
 
@@ -127,19 +118,19 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     }
 
-    
 
-    private void sendServerStatusResponse(ChannelHandlerContext ctx, List<Map<String, Object>> serverStatusList, 
+
+    private void sendServerStatusResponse(ChannelHandlerContext ctx, List<Map<String, Object>> serverStatusList,
 
                                         boolean success, String message) {
 
         // 实际实现中应该构造并发送服务器状态响应消息
 
-        logger.info("Sending server status response: success={}, message={}, serverCount={}", 
+        logger.info("Sending server status response: success={}, message={}, serverCount={}",
 
                    success, message, serverStatusList.size());
 
-        
+
 
         // 示例：打印服务器状态内容（实际实现中应该将状态序列化为响应消息）
 
@@ -149,15 +140,15 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
             for (Map<String, Object> serverStatus : serverStatusList) {
 
-                logger.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}", 
+                logger.debug("Server ID: {}, Name: {}, Type: {}, Status: {}, Load: {}",
 
-                           serverStatus.get("serverId"), 
+                           serverStatus.get("serverId"),
 
-                           serverStatus.get("serverName"), 
+                           serverStatus.get("serverName"),
 
-                           serverStatus.get("serverType"), 
+                           serverStatus.get("serverType"),
 
-                           serverStatus.get("status"), 
+                           serverStatus.get("status"),
 
                            serverStatus.get("load"));
 
@@ -177,7 +168,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     }
 
-    
+
 
     @Override
 
@@ -187,7 +178,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     }
 
-    
+
 
     @Override
 

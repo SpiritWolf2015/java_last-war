@@ -2,23 +2,16 @@ package com.gzc.just.play.last.war.balanceserver.handler;
 
 
 
-import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-
-import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import java.util.Map;
 
 import io.netty.channel.ChannelHandlerContext;
-
 import org.slf4j.Logger;
-
 import org.slf4j.LoggerFactory;
-
 import org.springframework.beans.factory.annotation.Autowired;
-
 import org.springframework.stereotype.Component;
 
-
-
-import java.util.Map;
+import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 
 
@@ -35,17 +28,17 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(LoadBalanceHandler.class);
 
-    
+
 
     @Autowired
 
     private ServerManager serverManager;
 
-    
+
 
     private static final int LOAD_BALANCE = 2002;
 
-    
+
 
     @Override
 
@@ -55,7 +48,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         String serverType = extractServerType(message);
 
-        
+
 
         // 获取最少负载的服务器
 
@@ -79,7 +72,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         }
 
-        
+
 
         // 发送负载均衡响应
 
@@ -87,7 +80,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
             sendLoadBalanceResponse(ctx, serverInfo, true, "Server selected successfully");
 
-            logger.info("Selected server: {} ({})", 
+            logger.info("Selected server: {} ({})",
 
                        serverInfo.get("serverId"), serverInfo.get("serverName"));
 
@@ -101,7 +94,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-    
+
 
     private String extractServerType(Object message) {
 
@@ -113,9 +106,9 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-    
 
-    private void sendLoadBalanceResponse(ChannelHandlerContext ctx, Map<String, Object> serverInfo, 
+
+    private void sendLoadBalanceResponse(ChannelHandlerContext ctx, Map<String, Object> serverInfo,
 
                                         boolean success, String message) {
 
@@ -123,7 +116,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
         logger.info("Sending load balance response: success={}, message={}", success, message);
 
-        
+
 
         // 示例：打印服务器信息内容（实际实现中应该将信息序列化为响应消息）
 
@@ -159,7 +152,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-    
+
 
     @Override
 
@@ -169,7 +162,7 @@ public class LoadBalanceHandler implements SimpleMessageHandler {
 
     }
 
-    
+
 
     @Override
 

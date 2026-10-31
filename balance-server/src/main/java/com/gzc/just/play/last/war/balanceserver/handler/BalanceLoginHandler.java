@@ -1,5 +1,17 @@
 package com.gzc.just.play.last.war.balanceserver.handler;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+
+import io.netty.channel.ChannelHandlerContext;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
@@ -9,17 +21,6 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
-import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-import java.time.Duration;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
 
 /**
  * Balance Server 登录处理器
