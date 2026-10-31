@@ -18,7 +18,11 @@ import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
-import com.gzc.just.play.last.war.gateserver.handler.*;
+import com.gzc.just.play.last.war.gateserver.handler.AskPingSSHandler;
+import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
+import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCFromSSHandler;
+import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCHandler;
+import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 
 
 /**
@@ -27,7 +31,7 @@ import com.gzc.just.play.last.war.gateserver.handler.*;
  */
 @Component("gateNettyServer")
 public class GateNettyServer extends VirtualThreadNettyServer {
-    private static final Logger logger = LoggerFactory.getLogger(GateNettyServer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateNettyServer.class);
 
     @Value("${gate.server.port:40001}")
     private int gateServerPort;
@@ -46,12 +50,12 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     private ServerConnectionManager serverConnectionManager;
 
     public GateNettyServer() {
-        logger.info("GateNettyServer bean is being constructed");
+        LOGGER.info("GateNettyServer bean is being constructed");
     }
 
     @PostConstruct
     public void init() {
-        logger.info("GateNettyServer post-construct initialization");
+        LOGGER.info("GateNettyServer post-construct initialization");
 
         // 设置服务器间消息处理
         setupServerMessageHandling();
@@ -96,12 +100,12 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
                 // 扫描并注册带 @GcForward 的转发器
                 registerGcForwarders();
-                logger.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
+                LOGGER.info("Initialized {} handlers for Gate Server from Spring context", framework.getHandlerManager().getHandlerCount());
             } else {
-                logger.error("Gate Server handlers require Spring context for dependency injection");
+                LOGGER.error("Gate Server handlers require Spring context for dependency injection");
             }
         } catch (Exception e) {
-            logger.error("Error initializing Gate Server handlers", e);
+            LOGGER.error("Error initializing Gate Server handlers", e);
             throw new RuntimeException("Failed to initialize Gate Server handlers", e);
         }
 
@@ -138,7 +142,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      */
     private void setupServerMessageHandling() {
         if (serverConnectionManager != null) {
-            logger.info("Setting up server message handling for Gate Server");
+            LOGGER.info("Setting up server message handling for Gate Server");
 
             // 以本地身份 GATE_SERVER 注册：归属由 GateServer 自己的 (发送方 namespace, msgId)
             // 注册表判定，不依赖注册顺序，也不写死 msgId 白名单。
@@ -153,24 +157,24 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 @Override
                 public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
                                    byte[] messageData, ChannelHandlerContext ctx) {
-                    logger.debug("Handling server message {} from {} server", messageId, sourceType.getName());
+                    LOGGER.debug("Handling server message {} from {} server", messageId, sourceType.getName());
                     if (framework != null && framework.getHandlerManager() != null) {
                         framework.getHandlerManager().processMessage(messageId, messageData, null, toPeer(sourceType));
                     } else {
-                        logger.error("Framework or HandlerManager is null, cannot process message");
+                        LOGGER.error("Framework or HandlerManager is null, cannot process message");
                     }
                 }
             };
             serverConnectionManager.registerServerMessageHandler(
                     ServerConnectionManager.ServerType.GATE_SERVER, gateHandler);
         } else {
-            logger.error("ServerConnectionManager is null, cannot set up server message handling");
+            LOGGER.error("ServerConnectionManager is null, cannot set up server message handling");
         }
     }
 
     private void registerGcForwarders() {
         if (applicationContext == null || framework == null || framework.getHandlerManager() == null) {
-            logger.warn("Cannot register GC forwarders: applicationContext/framework is null");
+            LOGGER.warn("Cannot register GC forwarders: applicationContext/framework is null");
             return;
         }
         Map<String, Object> beans = applicationContext.getBeansWithAnnotation(GcForward.class);
@@ -182,14 +186,14 @@ public class GateNettyServer extends VirtualThreadNettyServer {
                 (com.gzc.just.play.last.war.common.handler.SimpleMessageHandler) bean;
             GcForward ann = bean.getClass().getAnnotation(GcForward.class);
             if (ann == null || ann.msgIds().length == 0) {
-                logger.warn("Bean {} missing msgIds on @GcForward", name);
+                LOGGER.warn("Bean {} missing msgIds on @GcForward", name);
                 return;
             }
             // 注册默认（不指定 msgId 的）handler
             framework.registerHandler(handler);
             for (int msgId : ann.msgIds()) {
                 framework.getHandlerManager().registerHandler(msgId, handler);
-                logger.info("Registered GC forwarder {} for msgId {} -> {}", name, msgId, ann.target().getName());
+                LOGGER.info("Registered GC forwarder {} for msgId {} -> {}", name, msgId, ann.target().getName());
             }
         });
     }
@@ -201,10 +205,10 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId != null) {
             ctx.channel().attr(ClientAttributes.SESSION_ID).set(sessionId);
-            logger.info("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
+            LOGGER.info("New gate connection from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
 
             // 记录所有活动连接以便调试
-            logger.info("Total active connections: {}", activeConnections.size());
+            LOGGER.info("Total active connections: {}", activeConnections.size());
         }
     }
 
@@ -215,7 +219,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             gateTokenService.releaseSession(sessionId);
         }
         super.onConnectionInactive(ctx);
-        logger.debug("Gate connection closed from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
+        LOGGER.debug("Gate connection closed from: {} (session={})", ctx.channel().remoteAddress(), sessionId);
     }
 
     /**
@@ -236,14 +240,14 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      * 记录连接活动（用于调试）
      */
     public void logConnectionActivity() {
-        logger.info("=== Connection Activity Report ===");
-        logger.info("Total active connections: {}", activeConnections.size());
+        LOGGER.info("=== Connection Activity Report ===");
+        LOGGER.info("Total active connections: {}", activeConnections.size());
         activeConnections.forEach((id, ctx) -> {
             String username = ctx.channel().attr(ClientAttributes.USERNAME).get();
-            logger.info("Session {}: User: {}, Channel: {}, Active: {}",
+            LOGGER.info("Session {}: User: {}, Channel: {}, Active: {}",
                        id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
         });
 
-        logger.info("=== End Connection Activity Report ===");
+        LOGGER.info("=== End Connection Activity Report ===");
     }
 }

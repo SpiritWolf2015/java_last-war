@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 @Component
 @MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
 
     @Autowired
     @Lazy
@@ -41,7 +41,7 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
         }
 
         if (order == null) {
-            logger.error("Failed to parse OrderPostToGC (SS) message");
+            LOGGER.error("Failed to parse OrderPostToGC (SS) message");
             return;
         }
 
@@ -50,7 +50,7 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
 
         // 调试：如果是 BattleStateChange，打印消息信息（不解析具体协议）
         if (otherMsgId == com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
-            logger.info("[GateServer] Received BattleStateChange message: msgId={}, payloadLength={}",
+            LOGGER.info("[GateServer] Received BattleStateChange message: msgId={}, payloadLength={}",
                     otherMsgId, payload.length);
         }
 
@@ -59,17 +59,17 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
             ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
             if (clientCtx != null && clientCtx.channel().isActive()) {
                 NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
-                logger.info("Forwarded message {} to client {} (channel: {})",
+                LOGGER.info("Forwarded message {} to client {} (channel: {})",
                         otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
             } else {
-                logger.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
+                LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
                 if (gateNettyServer.getActiveConnections().size() > 0) {
                     gateNettyServer.getActiveConnections().forEach((id, connection) -> {
-                        logger.info("  Session ID: {}, Channel: {}, Remote: {}",
+                        LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
                                 id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
                     });
                 } else {
-                    logger.warn("No active connections in Gate server");
+                    LOGGER.warn("No active connections in Gate server");
                 }
             }
         }
@@ -87,6 +87,6 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

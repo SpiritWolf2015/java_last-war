@@ -36,7 +36,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
         8287   // eMsgToGSToCSFromGC_RequestMatchTeamList
 })
 public class CentralMessageForwarder implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(CentralMessageForwarder.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CentralMessageForwarder.class);
 
     // 用于存储当前处理的消息 ID
     public static final AttributeKey<Integer> CURRENT_MSG_ID = AttributeKey.valueOf("currentMsgId");
@@ -51,7 +51,7 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         Long sessionId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
-            logger.warn("Cannot forward message: session ID not found");
+            LOGGER.warn("Cannot forward message: session ID not found");
             return;
         }
 
@@ -65,7 +65,7 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
         if (message instanceof MessageLite) {
             messageBody = ((MessageLite) message).toByteArray();
         } else {
-            logger.error("Unsupported message type for Central Server forward: {}", message != null ? message.getClass() : "null");
+            LOGGER.error("Unsupported message type for Central Server forward: {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -83,9 +83,9 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
                 reportMsg
             );
 
-            logger.debug("Forwarded message {} to Central Server for NSID: {}", messageId, sessionId);
+            LOGGER.debug("Forwarded message {} to Central Server for NSID: {}", messageId, sessionId);
         } catch (Exception e) {
-            logger.error("Failed to forward message {} to Central Server", messageId, e);
+            LOGGER.error("Failed to forward message {} to Central Server", messageId, e);
         }
     }
 
@@ -102,6 +102,6 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

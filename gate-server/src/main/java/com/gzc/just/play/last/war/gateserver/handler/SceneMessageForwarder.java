@@ -65,7 +65,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE
 })
 public class SceneMessageForwarder implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(SceneMessageForwarder.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneMessageForwarder.class);
 
     private static final AttributeKey<Integer> CURRENT_MSG_ID = AttributeKey.valueOf("currentMsgId");
 
@@ -79,7 +79,7 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         Long sessionId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
-            logger.warn("Cannot forward message: session ID not found");
+            LOGGER.warn("Cannot forward message: session ID not found");
             return;
         }
 
@@ -89,7 +89,7 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
         }
 
         if (!(message instanceof MessageLite)) {
-            logger.error("Unsupported message type for Scene Server forward: {}", message != null ? message.getClass() : "null");
+            LOGGER.error("Unsupported message type for Scene Server forward: {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -113,13 +113,13 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
             if (messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE
                 || messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskTrySelectHero_VALUE
                 || messageId == GCToSS.MsgNum.eMsgToGSToSSFromGC_AskSelectHero_VALUE) {
-                logger.info("[BATTLE_FLOW] Gate->Scene forwarded: nsid={}, otherMsgId={}, payloadClass={}",
+                LOGGER.info("[BATTLE_FLOW] Gate->Scene forwarded: nsid={}, otherMsgId={}, payloadClass={}",
                         sessionId, messageId, message.getClass().getSimpleName());
-            } else if (logger.isDebugEnabled()) {
-                logger.debug("Forwarded message {} to Scene Server for nsid {}", messageId, sessionId);
+            } else if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Forwarded message {} to Scene Server for nsid {}", messageId, sessionId);
             }
         } catch (Exception e) {
-            logger.error("Failed to forward message {} to Scene Server", messageId, e);
+            LOGGER.error("Failed to forward message {} to Scene Server", messageId, e);
         }
     }
 
@@ -138,6 +138,6 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

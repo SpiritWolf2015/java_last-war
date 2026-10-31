@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 @Component("gateAskPingSSHandler")
 @MessageHandler(name = "GateAskPingSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.GC)
 public class AskPingSSHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(AskPingSSHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AskPingSSHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -43,12 +43,12 @@ public class AskPingSSHandler implements SimpleMessageHandler {
         }
 
         if (askPingSS == null) {
-            logger.error("Failed to parse AskPingSS (GC) message");
+            LOGGER.error("Failed to parse AskPingSS (GC) message");
             return;
         }
 
         if (ctx == null || ctx.channel() == null || !ctx.channel().isActive()) {
-            logger.warn("AskPingSS ignored: client channel is missing or inactive");
+            LOGGER.warn("AskPingSS ignored: client channel is missing or inactive");
             return;
         }
 
@@ -61,7 +61,7 @@ public class AskPingSSHandler implements SimpleMessageHandler {
                 .build();
 
         NetUtils.sendForwardMsg(ctx, GSToGC.MsgID.eMsgToGCFromGS_GCAskPingRet_VALUE, pingRet.toByteArray());
-        logger.debug("Replied PingRet to client (time={})", askPingSS.getTime());
+        LOGGER.debug("Replied PingRet to client (time={})", askPingSS.getTime());
     }
 
     @Override
@@ -76,6 +76,6 @@ public class AskPingSSHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 @Component
 @MessageHandler(name = "OrderPostToGCHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class OrderPostToGCHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(OrderPostToGCHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCHandler.class);
 
     @Autowired
     @Lazy
@@ -40,7 +40,7 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
         }
 
         if (orderFromCS == null) {
-            logger.error("Failed to parse OrderPostToGC (CS) message");
+            LOGGER.error("Failed to parse OrderPostToGC (CS) message");
             return;
         }
 
@@ -54,21 +54,21 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
             ChannelHandlerContext clientCtx = gateNettyServer.getClientConnection(clientNetId);
             if (clientCtx != null && clientCtx.channel().isActive()) {
                 NetUtils.sendForwardMsg(clientCtx, otherMsgId, payload);
-                logger.info("Forwarded message {} to client {} (channel: {})",
+                LOGGER.info("Forwarded message {} to client {} (channel: {})",
                           otherMsgId, clientNetId, clientCtx.channel().id().asShortText());
             } else {
                 // 记录所有可用的连接以便调试
-                logger.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
+                LOGGER.error("Client {} not found or disconnected, cannot forward message {}", clientNetId, otherMsgId);
 
                 if (gateNettyServer.getActiveConnections().size() > 0) {
-                    logger.info("Active connections:");
+                    LOGGER.info("Active connections:");
                     gateNettyServer.getActiveConnections().forEach((id, connection) -> {
-                        logger.info("  Session ID: {}, Channel: {}, Remote: {}",
+                        LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
                                      id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
                     });
 
                 } else {
-                    logger.warn("No active connections in Gate server");
+                    LOGGER.warn("No active connections in Gate server");
                 }
             }
         }
@@ -88,6 +88,6 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

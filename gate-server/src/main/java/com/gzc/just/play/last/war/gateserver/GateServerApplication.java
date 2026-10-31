@@ -6,7 +6,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.gateserver.handler.*;
+import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 
 /**
  * Gate Server应用启动类（重构版）
@@ -18,11 +18,11 @@ import com.gzc.just.play.last.war.gateserver.handler.*;
     SimpleLoginHandler.class
 })
 public class GateServerApplication {
-    private static final Logger log = LoggerFactory.getLogger(GateServerApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateServerApplication.class);
 
     public static void main(String[] args) {
-        log.info("Starting Gate Server Application with Virtual Thread Framework...");
+        LOGGER.info("Starting Gate Server Application with Virtual Thread Framework...");
         SpringApplication.run(GateServerApplication.class, args);
-        log.info("Gate Server Application started successfully with Virtual Thread Framework");
+        LOGGER.info("Gate Server Application started successfully with Virtual Thread Framework");
     }
 }

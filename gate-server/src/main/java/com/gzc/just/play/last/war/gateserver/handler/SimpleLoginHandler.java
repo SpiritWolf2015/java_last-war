@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 @Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 public class SimpleLoginHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(SimpleLoginHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SimpleLoginHandler.class);
 
     // 登录请求的消息ID
     private static final int LOGIN_MESSAGE_ID = 8193; // eMsgToGSToCSFromGC_AskLogin
@@ -49,22 +49,22 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
 
     public void handleMessage(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof GCToCS.Login loginRequest)) {
-            logger.error("Expected Login message but got: {}",
+            LOGGER.error("Expected Login message but got: {}",
                         message != null ? message.getClass().getName() : "null");
             return;
         }
 
-        logger.info("Handling login request from {} for user {}", ctx.channel().remoteAddress(), loginRequest.getName());
+        LOGGER.info("Handling login request from {} for user {}", ctx.channel().remoteAddress(), loginRequest.getName());
 
         Long sessionId = ctx.channel().attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
-            logger.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
+            LOGGER.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
             sendLoginError(ctx, 1001);
             return;
         }
 
         if (!gateTokenService.validateAndBindSession(loginRequest.getName(), loginRequest.getPasswd(), sessionId)) {
-            logger.warn("Gate token validation failed for user {} session {}", loginRequest.getName(), sessionId);
+            LOGGER.warn("Gate token validation failed for user {} session {}", loginRequest.getName(), sessionId);
             sendLoginError(ctx, 401);
             return;
         }
@@ -88,10 +88,10 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
                 reportMsg
             );
 
-            logger.info("Forwarded Login request to Central Server for sessionId: {}", sessionId);
+            LOGGER.info("Forwarded Login request to Central Server for sessionId: {}", sessionId);
 
         } catch (Exception e) {
-            logger.error("Error handling login", e);
+            LOGGER.error("Error handling login", e);
             sendLoginError(ctx, 500);
         }
     }
@@ -136,6 +136,6 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

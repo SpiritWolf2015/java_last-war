@@ -30,7 +30,7 @@ public class GateServerConnector extends NacosAwareConnector {
         super(connectionManager);
     }
 
-    private static final Logger log = LoggerFactory.getLogger(GateServerConnector.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GateServerConnector.class);
 
     /** GateServerId（gsid），用于向 Scene 注册并支持 Scene 按GS定向回推 */
     @Value("${gate.server.id:1}")
@@ -42,9 +42,9 @@ public class GateServerConnector extends NacosAwareConnector {
 
     @PostConstruct
     public void init() {
-        log.info("Initializing GateServer connections...");
+        LOGGER.info("Initializing GateServer connections...");
         initializeConnections();
-        log.info("GateServer connections initialization completed");
+        LOGGER.info("GateServer connections initialization completed");
     }
 
     @Override
@@ -76,17 +76,17 @@ public class GateServerConnector extends NacosAwareConnector {
             connectionManager.sendMsg(ServerConnectionManager.ServerType.SCENE_SERVER,
                     GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE,
                     reg);
-            log.info("Sent AskRegiste to SceneServer: gsid={}, channel={}", gateServerId, channel.remoteAddress());
+            LOGGER.info("Sent AskRegiste to SceneServer: gsid={}, channel={}", gateServerId, channel.remoteAddress());
         } catch (Exception e) {
-            log.error("Failed to send AskRegiste to SceneServer", e);
+            LOGGER.error("Failed to send AskRegiste to SceneServer", e);
         }
     }
 
     @PreDestroy
     public void shutdown() {
-        log.info("Shutting down GateServer connections...");
+        LOGGER.info("Shutting down GateServer connections...");
         shutdownConnections();
-        log.info("GateServer connections shut down");
+        LOGGER.info("GateServer connections shut down");
     }
 
     /**
