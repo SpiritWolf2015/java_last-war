@@ -14,6 +14,13 @@ FQN = re.compile(r'\b(' + PREFIX + r')((?:\.[A-Za-z0-9_]+)+)')
 
 files = 0
 replaced = 0
+conflicts = []
+
+
+def simple_name(fqn):
+    return fqn.split('.')[-1]
+
+
 for dp, _, fs in os.walk(ROOT):
     for fn in fs:
         if not fn.endswith('.java'):
@@ -26,6 +33,9 @@ for dp, _, fs in os.walk(ROOT):
         out = []
         pending = set()
         touched = False
+        # 同名类保护：本文件已 import 的简单名，不允许再为同名类引入第二个 import（会造成类型歧义）
+        imported_simple = {simple_name(l[7:].rstrip(';').strip())
+                           for l in lines if l.startswith('import ')}
         for line in lines:
             if len(line) > 120 and FQN.search(line):
                 new_line = line
@@ -43,6 +53,10 @@ for dp, _, fs in os.walk(ROOT):
                     tail = '' if idx == len(segs) - 1 else '.' + '.'.join(segs[idx + 1:])
                     simple = cls + tail
                     if len(m.group(0)) - len(simple) < 20:
+                        continue
+                    # 同名类冲突：保留全限定名，不引入 import（否则另一侧变成类型歧义）
+                    if cls in imported_simple:
+                        conflicts.append((p, cls, m.group(0)))
                         continue
                     new_line = new_line[:m.start()] + simple + new_line[m.end():]
                     pending.add(pkg + '.' + '.'.join(segs[:idx + 1]) if idx > 0 else pkg + '.' + cls)
@@ -66,3 +80,7 @@ for dp, _, fs in os.walk(ROOT):
             f.write(new)
         files += 1
 print('files: %d, replacements: %d' % (files, replaced))
+if conflicts:
+    print('同名类冲突（已保留全限定名，未生成 import）: %d' % len(conflicts))
+    for p, cls, fqn in conflicts:
+        print('  SKIP %s :: %s :: %s' % (p, cls, fqn))

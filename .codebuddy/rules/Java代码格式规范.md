@@ -120,6 +120,37 @@ Checkstyle 共同校验，`//` 无法校验。
 **规则 27**：类 SHALL 有类级 Javadoc，说明**职责**而非复述类名；
 `public` / `protected` 方法 SHALL 有 Javadoc，含 `@param`、`@return`；
 `@throws` 只在抛出受检异常或需要调用方处理的运行时异常时写。
+**规则 31（同名类）**：同一文件需要混用同名类时，至少一侧 SHALL 保留全限定名；
+`static` 导入同理。判定某个同名类是否为可删的冗余实现时，SHALL 同时核查四个维度：
+① 外部 import 引用、② Spring 注解、③ 全限定名字符串与反射、④ 同包与跨模块同包引用。
+任一维度有活跃使用 SHALL NOT 删除。
+
+> **为什么必须查四个维度**：只统计 import 引用会漏掉两类活跃使用——
+> 同包引用不需要 import（如 `share.communication.MessageHandler` 被同包的 `MessageHandlerRegistry` 使用）；
+> 跨模块同包引用同样查不到（如 `scene-server` 里包名仍为 `common.model` 的 `PositionTest`）。
+> 这是 2026-10-31 治理同名类时连续两次误判后才发现的。
+
+### 同名类：权威实现清单
+
+同名类容易导错包，下表是 2026-10-31 核查后的**权威实现**，新增代码 SHALL 按此表引用：
+
+| 用途 | 权威类 | 说明 |
+|---|---|---|
+| 消息处理器**注解** | `common.annotation.MessageHandler` | 82 处 import，框架扫描它注册 handler |
+| 消息处理器**接口** | `common.message.MessageHandler` | 框架以**全限定名**使用（MessageHandlerScanner 8 处、VirtualThreadServerFramework 1 处），几乎不出现在 import 里 |
+| 处理器基类 | `common.handler.SimpleMessageHandler` | 86 处 import，写 handler 时继承它 |
+| 线程模型抽象类 | `common.thread.MessageHandler` | 1 处引用，属线程模型，不是上面两个的冗余 |
+| 反序列化注解 | `common.annotation.MessageDeserializer` | 9 处 import |
+| 反序列化接口 | `common.serializer.MessageDeserializer` | 5 处 import |
+| 序列化 | `common.serializer.MessageSerializer` / `SerializerFactory` | — |
+| 坐标（带行为） | `common.model.Position` | 含 `distanceTo` / `isWithinDistance` / `getDirection`，有 300 行测试覆盖 |
+| 坐标（纯 DTO） | `sceneserver.gameobject.base.Position` | lombok `@Data`，72 处 import；**与上者语义不等价，不可互相替换** |
+
+**已删除的冗余实现**（2026-10-31）：`common.message` 包下的 `MessageDeserializer`、`MessageSerializer`、
+`SerializerFactory`、`MessageDeserializerFactory`、`SimpleMessageHandler`——四维核查确认零引用。
+
+同名类冲突时，`scripts/format-utils-shorten-fqn.py` SHALL 跳过并报告，保留全限定名，
+不生成会造成类型歧义的 import（该行为已通过临时文件反向验证）。
 **规则 28**：行内实现注释用 `//`，SHALL 置于被说明代码**上一行**（与代码同缩进）或**行尾**
 （行尾注释前 SHALL 至少留一个空格）；SHALL NOT 置于被说明代码**下方**。
 描述单个元素（下一句语句 / 下一个局部变量）的 `//` 注释 SHALL 紧贴该元素；
