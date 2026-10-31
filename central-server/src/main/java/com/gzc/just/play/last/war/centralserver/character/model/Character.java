@@ -113,6 +113,8 @@ public class Character {
             case "stamina":
                 this.stamina = Math.min(this.stamina + amount, 100);
                 break;
+            default:
+                break;
         }
         calculateBattlePower();
     }

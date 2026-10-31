@@ -707,14 +707,16 @@ public class JdbcStatusRepository implements StatusRepository {
         String sql =
             """
                     INSERT INTO players (
-                        username, password_hash, salt, nickname, head_id, gender, level, experience, gold, diamond, gems,
+                        username, password_hash, salt, nickname, head_id, gender, level, experience, gold, diamond,
+                        gems,
                         power, max_power, last_power_recover_time, guild_id, main_character_id, battle_power,
 
                         win_count, lose_count, total_battle_count, total_kills, total_deaths, total_assists,
                         total_destroy_buildings, total_last_hits, total_diamond_used, total_gold_used,
                         rank_score, rank_tier, status, last_login_time, last_logout_time,
                         create_time, update_time, is_vip, vip_level, vip_expire_time, remarks, is_online
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 
                 """;
 
@@ -736,8 +738,12 @@ public class JdbcStatusRepository implements StatusRepository {
         String sql =
             """
                     UPDATE players SET
-                        username=?, password_hash=?, salt=?, nickname=?, head_id=?, gender=?, level=?, experience=?, gold=?, diamond=?, gems=?,
-                        power=?, max_power=?, last_power_recover_time=?, guild_id=?, main_character_id=?, battle_power=?,
+                        username=?, password_hash=?, salt=?, nickname=?, head_id=?, gender=?,
+                        level=?, experience=?, gold=?,
+                        diamond=?,
+                        gems=?,
+                        power=?, max_power=?, last_power_recover_time=?, guild_id=?, main_character_id=?,
+                        battle_power=?,
 
                         win_count=?, lose_count=?, total_battle_count=?, total_kills=?, total_deaths=?, total_assists=?,
                         total_destroy_buildings=?, total_last_hits=?, total_diamond_used=?, total_gold_used=?,

@@ -6,8 +6,10 @@ import java.util.Map;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
@@ -16,7 +18,7 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 public class CentralServerConnector extends NacosAwareConnector {
 
     public CentralServerConnector(
-        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig.BEAN_NAME) com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+        @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 

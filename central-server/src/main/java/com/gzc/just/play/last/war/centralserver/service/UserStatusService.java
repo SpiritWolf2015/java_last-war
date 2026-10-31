@@ -531,10 +531,12 @@ public class UserStatusService {
             return false;
         }
 
-        if (userFriends.containsKey(userId))
+        if (userFriends.containsKey(userId)) {
             userFriends.get(userId).remove(friendId);
-        if (userFriends.containsKey(friendId))
+        }
+        if (userFriends.containsKey(friendId)) {
             userFriends.get(friendId).remove(userId);
+        }
 
         LOGGER.info("Removed friendship between user {} and {}", userId, friendId);
         return true;
