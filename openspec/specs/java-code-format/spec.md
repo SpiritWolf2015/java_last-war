@@ -48,7 +48,7 @@ if/for/while 的单句循环体 SHALL 带大括号、switch SHALL 带 default、
 
 - **WHEN** 清理存量代码格式
 - **THEN** 每批 SHALL 只覆盖一个 Maven 模块，模块顺序为 scene-server（已完成）→ common（已完成）→
-  gate-server（已完成）→ login-server（已完成）→ central-server（已完成）→ balance-server →
+  gate-server（已完成）→ login-server（已完成）→ central-server（已完成）→ balance-server（已完成）→
   robot-client → all-in-one
 
 ### Requirement: 格式清理批次不得混入业务改动
