@@ -212,7 +212,7 @@ mvn checkstyle:check 2>&1 | grep -aF -f /tmp/changed.txt
 | `central-server` | 已清理（2026-10-31） | 0 |
 | `balance-server` | 已清理（2026-10-31） | 0 |
 | `robot-client` | 已清理（2026-10-31） | 0 |
-| `all-in-one` | 待清理 | 待统计 |
+| `all-in-one` | 已清理（2026-10-31） | 0 |
 
 `scene-server` 批次实测：起点约 6900 条 → 0 条，分 4 个 `format-only` commit 提交，
 全量测试 1012 个通过。
@@ -223,7 +223,11 @@ mvn checkstyle:check 2>&1 | grep -aF -f /tmp/changed.txt
 `central-server` 批次实测：起点 2357 条 → 0 条，分 4 个 `format-only` commit 提交，全模块测试通过。
 `balance-server` 批次实测：起点 196 条 → 0 条，分 3 个 `format-only` commit 提交（重排后直接归零，无需额外收尾 commit），全模块测试通过。
 `robot-client` 批次实测：起点 574 条 → 0 条，分 4 个 `format-only` commit 提交，全模块测试通过。
-七批累计：Checkstyle warning 约 13200 条 → 0 条（已清理模块）。
+`all-in-one` 批次实测：起点 237 条 → 0 条，分 3 个 `format-only` commit 提交（重排后直接归零），全模块测试通过。
+
+**存量清理已闭环**：八个模块 Checkstyle warning 约 13400 条 → 0 条。
+此后不再有存量批次，格式维护只依赖增量门禁——Spotless 绑定 `validate` 且 `ratchetFrom=origin/main`，
+只校验相对 `origin/main` 有变更的文件；`mvn spotless:apply` 可自动修复，`mvn checkstyle:check` 出报告。
 其余模块按同一模板推进，每批单独 commit。
 
 可复用脚本（`scripts/`，接受模块 src 路径作为参数）：
