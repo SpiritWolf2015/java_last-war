@@ -24,11 +24,13 @@ public interface QuestProgressRepository extends JpaRepository<QuestProgress, Lo
 
     @Modifying
     @Query("UPDATE QuestProgress qp SET qp.progress = :progress WHERE qp.playerId = :playerId AND qp.questId = :questId")
-    void updateProgress(@Param("playerId") Long playerId, @Param("questId") Long questId, @Param("progress") Integer progress);
+    void updateProgress(@Param("playerId") Long playerId, @Param("questId") Long questId,
+        @Param("progress") Integer progress);
 
     @Modifying
     @Query("UPDATE QuestProgress qp SET qp.status = :status WHERE qp.playerId = :playerId AND qp.questId = :questId")
-    void updateStatus(@Param("playerId") Long playerId, @Param("questId") Long questId, @Param("status") QuestProgress.Status status);
+    void updateStatus(@Param("playerId") Long playerId, @Param("questId") Long questId,
+        @Param("status") QuestProgress.Status status);
 
     @Modifying
     @Query("DELETE FROM QuestProgress qp WHERE qp.playerId = :playerId")

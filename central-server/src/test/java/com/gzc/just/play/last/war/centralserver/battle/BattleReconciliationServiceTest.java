@@ -28,7 +28,9 @@ import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 class BattleReconciliationServiceTest {
 
     private BattleIdGenerator generator;
+
     private BattleManager battleManager;
+
     private BattleReconciliationService service;
 
     @BeforeEach

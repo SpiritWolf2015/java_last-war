@@ -30,15 +30,15 @@ public class RedisConfig {
         template.setConnectionFactory(connectionFactory);
 
         // 创建Jackson序列化器
-        Jackson2JsonRedisSerializer<Object> jackson2JsonRedisSerializer = new Jackson2JsonRedisSerializer<>(Object.class);
+        Jackson2JsonRedisSerializer<Object> jackson2JsonRedisSerializer =
+            new Jackson2JsonRedisSerializer<>(Object.class);
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.setVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.ANY);
         // objectMapper.enableDefaultTyping(ObjectMapper.DefaultTyping.NON_FINAL); // 已废弃
         objectMapper.activateDefaultTyping(
             objectMapper.getPolymorphicTypeValidator(),
             ObjectMapper.DefaultTyping.NON_FINAL,
-            JsonTypeInfo.As.PROPERTY
-        );
+            JsonTypeInfo.As.PROPERTY);
         // 支持 Java 8 Date/Time API
         objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
         objectMapper.disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);

@@ -38,8 +38,11 @@ public class MatchListVsAI implements IMatchList {
     private static final int BATTLE_MATCHER_COUNT_MSG_ID = GSToGC.MsgID.eMsgToGCFromGS_Begin_VALUE;
 
     private final SMapLogicCfg mapLogicCfg;
+
     private final List<MatchTeam> teams = new ArrayList<>();
+
     private int userCount;
+
     private BattleMatchedHandler matchedHandler;
 
     public MatchListVsAI(SMapLogicCfg mapLogicCfg) {
@@ -174,10 +177,10 @@ public class MatchListVsAI implements IMatchList {
     /** 移植 `CCSMatchList_VsAI::PostMsgToAll(msg, msgid)`（此处固定为匹配计数） */
     private void postMatcherCount() {
         GSToGC.BattleMatcherCount msg = GSToGC.BattleMatcherCount.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_Begin)
-                .setCount(userCount)
-                .setMaxcount(mapLogicCfg.getPlayerModel().get(0))
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_Begin)
+            .setCount(userCount)
+            .setMaxcount(mapLogicCfg.getPlayerModel().get(0))
+            .build();
         postMsgToAll(BATTLE_MATCHER_COUNT_MSG_ID, msg.toByteArray());
     }
 

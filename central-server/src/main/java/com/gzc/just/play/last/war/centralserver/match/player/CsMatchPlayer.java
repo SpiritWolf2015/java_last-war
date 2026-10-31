@@ -22,11 +22,16 @@ public class CsMatchPlayer implements MatchPlayer {
     private static final Logger LOGGER = LoggerFactory.getLogger(CsMatchPlayer.class);
 
     private final long userId;
+
     private final String nickname;
+
     private final int headId;
+
     private final int level;
+
     /** 客户端在 GateServer 上的 net id，对应 proto 的 gcnid */
     private final int nsid;
+
     /** 非 final：重连时更新，避免重建实例导致 teamId 等匹配态丢失 */
     private ChannelHandlerContext gateCtx;
 
@@ -34,10 +39,11 @@ public class CsMatchPlayer implements MatchPlayer {
     private final User user;
 
     private int teamId;
+
     private boolean master;
 
     public CsMatchPlayer(long userId, String nickname, int headId, int level, int nsid,
-                         ChannelHandlerContext gateCtx, User user) {
+        ChannelHandlerContext gateCtx, User user) {
         this.userId = userId;
         this.nickname = nickname == null ? "" : nickname;
         this.headId = headId;
@@ -114,14 +120,14 @@ public class CsMatchPlayer implements MatchPlayer {
         }
         try {
             CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                    .setGcnid(nsid)
-                    .build();
+                .setGcnid(nsid)
+                .build();
             CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
-                    .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
-                    .addUsernetinfo(userNetInfo)
-                    .setOthermsgid(msgId)
-                    .setOthermsg(com.google.protobuf.ByteString.copyFrom(payload))
-                    .build();
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(msgId)
+                .setOthermsg(com.google.protobuf.ByteString.copyFrom(payload))
+                .build();
             NetUtils.sendMsg(gateCtx.channel(), CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE, order);
         } catch (Exception e) {
             LOGGER.error("[CsMatchPlayer] failed to post msgId={} to userId={} nsid={}", msgId, userId, nsid, e);

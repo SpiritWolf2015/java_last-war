@@ -32,11 +32,17 @@ public class CsCfgManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgManager.class);
 
     private static final String HERO_CFG_PATH = "CSBattleMgr/HeroCfg.xml";
+
     private static final String NPC_CFG_PATH = "CSBattleMgr/NPCCfg.xml";
+
     private static final String ITEM_CFG_PATH = "CSBattleMgr/ItemCfg.xml";
+
     private static final String COMBINE_CFG_PATH = "CSBattleMgr/CombineCfg.xml";
+
     private static final String SHOP_CFG_PATH = "CSBattleMgr/ShopCfg.xml";
+
     private static final String ROBOT_AI_CFG_PATH = "CSBattleMgr/RobotAICfg.xml";
+
     private static final String ROBOT_PATH_CFG_PATH = "CSBattleMgr/RobotPath.xml";
 
     /** 每行配置的千倍换算（C++ 里 CP/恢复类字段按千分之一存储） */
@@ -46,11 +52,16 @@ public class CsCfgManager {
     private static final int SHOP_PAGE_NUM = 5;
 
     private final Map<Integer, SHeroCfg> heroCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SNPCCfg> npcCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SGoodsCfg> goodsCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SShopCfg> shopCfgMap = new LinkedHashMap<>();
+
     /** C++ 对同一份 RobotAICfg.xml 按三种 AI 类型各加载一次，故这里是 3 份叠加 */
     private final List<SRobotAICfg> robotAICfgs = new ArrayList<>();
+
     private final Map<Integer, SRobotAIPathCfg> robotAIPathCfgMap = new LinkedHashMap<>();
 
     @PostConstruct
@@ -62,8 +73,8 @@ public class CsCfgManager {
         loadRobotAICfg();
         loadRobotAIPathCfg();
         LOGGER.info("[CsCfgManager] loaded hero={} npc={} goods={} shop={} robotAI={} robotPath={}",
-                heroCfgMap.size(), npcCfgMap.size(), goodsCfgMap.size(), shopCfgMap.size(),
-                robotAICfgs.size(), robotAIPathCfgMap.size());
+            heroCfgMap.size(), npcCfgMap.size(), goodsCfgMap.size(), shopCfgMap.size(),
+            robotAICfgs.size(), robotAIPathCfgMap.size());
     }
 
     public List<SRobotAICfg> getRobotAICfgs() {
@@ -233,6 +244,7 @@ public class CsCfgManager {
     }
 
     private static final int NPC_CATE_WIDE_ANIMAL = 1;
+
     private static final int NPC_CATE_SOLIDER = 2;
 
     private void fillAbsorbAttributes(Element info, SNPCCfg cfg) {
@@ -359,7 +371,7 @@ public class CsCfgManager {
                     break;
                 }
                 if (CfgXml.listSize(itemText) != CfgXml.listSize(typeText)
-                        || CfgXml.listSize(itemText) != CfgXml.listSize(costText)) {
+                    || CfgXml.listSize(itemText) != CfgXml.listSize(costText)) {
                     break;
                 }
                 int[] items = CfgXml.parseIntList(itemText, Integer.MAX_VALUE / 4);

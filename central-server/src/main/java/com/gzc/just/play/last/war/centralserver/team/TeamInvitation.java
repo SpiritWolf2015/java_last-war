@@ -20,12 +20,19 @@ public class TeamInvitation {
     }
 
     private long invitationId;
+
     private long teamId;
+
     private long inviterId;
+
     private long inviteeId;
+
     private InvitationStatus status;
+
     private long creationTime;
+
     private long expirationTime;
+
     private static final long INVITATION_TIMEOUT = 300000; // 5分钟
 
     /**
@@ -143,6 +150,6 @@ public class TeamInvitation {
     @Override
     public String toString() {
         return String.format("TeamInvitation{id=%d, teamId=%d, inviter=%d, invitee=%d, status=%s}",
-                           invitationId, teamId, inviterId, inviteeId, status);
+            invitationId, teamId, inviterId, inviteeId, status);
     }
 }

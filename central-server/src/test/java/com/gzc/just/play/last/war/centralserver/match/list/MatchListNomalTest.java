@@ -150,14 +150,18 @@ class MatchListNomalTest {
 
     private static final class RecordingHandler implements BattleMatchedHandler {
         int calls;
+
         EBattleMatchType matchType;
+
         int mapId;
+
         Map<Integer, Integer> aiRobots;
+
         int teamCount;
 
         @Override
         public void onBattleMatched(EBattleMatchType matchType, int mapId,
-                                   Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots) {
+            Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots) {
             this.calls++;
             this.matchType = matchType;
             this.mapId = mapId;
@@ -168,10 +172,15 @@ class MatchListNomalTest {
 
     private static final class FakePlayer implements MatchPlayer {
         private final long userId;
+
         private final String nickname;
+
         private int teamId;
+
         private boolean master;
+
         private final UserBattleInfo battleInfo = new UserBattleInfo();
+
         final List<Integer> msgIds = new ArrayList<>();
 
         FakePlayer(long userId, String nickname) {
@@ -179,15 +188,50 @@ class MatchListNomalTest {
             this.nickname = nickname;
         }
 
-        @Override public long getUserId() { return userId; }
-        @Override public String getNickname() { return nickname; }
-        @Override public int getHeadId() { return 1; }
-        @Override public int getLevel() { return 5; }
-        @Override public int getMatchTeamId() { return teamId; }
-        @Override public void setMatchTeamId(int teamId) { this.teamId = teamId; }
-        @Override public boolean isMaster() { return master; }
-        @Override public void setMaster(boolean master) { this.master = master; }
-        @Override public UserBattleInfo getBattleInfo() { return battleInfo; }
+        @Override
+        public long getUserId() {
+            return userId;
+        }
+
+        @Override
+        public String getNickname() {
+            return nickname;
+        }
+
+        @Override
+        public int getHeadId() {
+            return 1;
+        }
+
+        @Override
+        public int getLevel() {
+            return 5;
+        }
+
+        @Override
+        public int getMatchTeamId() {
+            return teamId;
+        }
+
+        @Override
+        public void setMatchTeamId(int teamId) {
+            this.teamId = teamId;
+        }
+
+        @Override
+        public boolean isMaster() {
+            return master;
+        }
+
+        @Override
+        public void setMaster(boolean master) {
+            this.master = master;
+        }
+
+        @Override
+        public UserBattleInfo getBattleInfo() {
+            return battleInfo;
+        }
 
         @Override
         public void postMsgToGc(int msgId, byte[] payload) {

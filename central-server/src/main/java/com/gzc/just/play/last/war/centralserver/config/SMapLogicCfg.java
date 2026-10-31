@@ -24,10 +24,14 @@ import java.util.List;
 public class SMapLogicCfg {
 
     private int mapId;
+
     private String mapName = "";
+
     private int mapPic;
+
     /** 最大玩家数（等于 PlayerModel 各项之和） */
     private int seatCount;
+
     /** 玩家模式：每队人数列表，如 3v3 为 [3, 3] */
     private List<Integer> playerModel = new ArrayList<>();
 

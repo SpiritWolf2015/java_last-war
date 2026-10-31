@@ -18,10 +18,10 @@ import jakarta.persistence.Transient;
  */
 @Entity(name = "CentralPlayerAchievement")
 @Table(name = "player_achievements",
-        indexes = {
-                @Index(name = "idx_player_achievements_player", columnList = "player_id"),
-                @Index(name = "idx_player_achievements_achievement", columnList = "achievement_id")
-        })
+    indexes = {
+        @Index(name = "idx_player_achievements_player", columnList = "player_id"),
+        @Index(name = "idx_player_achievements_achievement", columnList = "achievement_id")
+    })
 public class PlayerAchievement {
 
     @Id
@@ -200,7 +200,8 @@ public class PlayerAchievement {
     }
 
     public void setCompletionTime(long completionTime) {
-        this.completedAt = completionTime > 0 ? LocalDateTime.ofEpochSecond(completionTime / 1000, 0, ZoneOffset.UTC) : null;
+        this.completedAt =
+            completionTime > 0 ? LocalDateTime.ofEpochSecond(completionTime / 1000, 0, ZoneOffset.UTC) : null;
     }
 
     public boolean isClaimed() {
@@ -239,7 +240,8 @@ public class PlayerAchievement {
 
     @Override
     public String toString() {
-        return String.format("PlayerAchievement{playerId=%d, achievementId=%d, progress=%d/%d, completed=%s, claimed=%s}",
-                playerId, achievementId, currentProgress, resolveTargetValue(), completed, claimed);
+        return String.format(
+            "PlayerAchievement{playerId=%d, achievementId=%d, progress=%d/%d, completed=%s, claimed=%s}",
+            playerId, achievementId, currentProgress, resolveTargetValue(), completed, claimed);
     }
 }

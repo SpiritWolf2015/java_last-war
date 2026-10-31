@@ -27,7 +27,6 @@ import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
-
 /**
  * 用户服务
  * 管理用户信息、状态和好友关系
@@ -35,6 +34,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 @Service("userStatusService")
 public class UserStatusService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserStatusService.class);
+
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
 
@@ -42,12 +42,13 @@ public class UserStatusService {
     private com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager csUserCfgManager;
 
     private final StatusRepository statusRepository;
+
     private final StatusCache statusCache;
+
     private final AsyncPersistenceManager asyncPersistenceManager;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private QuestManager questManager;
-
 
     // 用户名索引 (Name -> UserID)
     // 分布式部署下这里同样应放入 Redis
@@ -62,12 +63,12 @@ public class UserStatusService {
 
     // Gate 会话身份链：nsid <-> userId
     private final Map<Integer, Long> nsidToUserId = new ConcurrentHashMap<>();
+
     private final Map<Long, Integer> userIdToNsid = new ConcurrentHashMap<>();
 
-
     public UserStatusService(StatusRepository statusRepository,
-                           StatusCache statusCache,
-                           AsyncPersistenceManager asyncPersistenceManager) {
+        StatusCache statusCache,
+        AsyncPersistenceManager asyncPersistenceManager) {
         this.statusRepository = statusRepository;
         this.statusCache = statusCache;
         this.asyncPersistenceManager = asyncPersistenceManager;
@@ -124,7 +125,6 @@ public class UserStatusService {
             // 落库（首次创建用同步写，以便拿到自增 id）
             user = statusRepository.save(user);
 
-
             // 更新缓存
             statusCache.put(user);
             nameIndex.put(name, user.getUserId());
@@ -144,7 +144,6 @@ public class UserStatusService {
         // 发送登录成功消息给客户端 (UserBaseInfo)
         sendLoginSuccess(gateCtx, nsid, user);
     }
-
 
     private User findUserByName(String name) {
         // 1. 先查本地索引
@@ -231,8 +230,8 @@ public class UserStatusService {
     private void sendHeroList(ChannelHandlerContext gateCtx, int nsid, Long userId) {
         try {
             List<Integer> heroIds = heroOwnershipService != null && userId != null
-                    ? heroOwnershipService.ownedHeroIds(userId)
-                    : List.of();
+                ? heroOwnershipService.ownedHeroIds(userId)
+                : List.of();
             GSToGC.HeroList heroList = GSToGC.HeroList.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroList)
                 .addAllHeroid(heroIds)
@@ -271,32 +270,32 @@ public class UserStatusService {
             }
             List<Integer> heroIds = heroOwnershipService.ownedHeroIds(userId);
             GSToGC.NotifyCSHeroList.Builder builder = GSToGC.NotifyCSHeroList.newBuilder()
-                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCSHeroList);
+                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCSHeroList);
             for (int heroId : heroIds) {
                 int commodityId = heroId;
                 if (csUserCfgManager != null) {
                     com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg buyCfg =
-                            csUserCfgManager.getHeroClientMatchMap().get(heroId);
+                        csUserCfgManager.getHeroClientMatchMap().get(heroId);
                     if (buyCfg != null) {
                         commodityId = buyCfg.commodityID;
                     }
                 }
                 GSToGC.NotifyCSHeroList.HeroListCfg cfg = GSToGC.NotifyCSHeroList.HeroListCfg.newBuilder()
-                        .setHeroid(commodityId)
-                        .setExpiredTime(-1)
-                        .setIfFree(csUserCfgManager != null && isFreeHero(heroId))
-                        .build();
+                    .setHeroid(commodityId)
+                    .setExpiredTime(-1)
+                    .setIfFree(csUserCfgManager != null && isFreeHero(heroId))
+                    .build();
                 builder.addHerocfg(cfg);
             }
             CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                    .setGcnid(nsid)
-                    .build();
+                .setGcnid(nsid)
+                .build();
             CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
-                    .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
-                    .addUsernetinfo(userNetInfo)
-                    .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCSHeroList_VALUE)
-                    .setOthermsg(builder.build().toByteString())
-                    .build();
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyCSHeroList_VALUE)
+                .setOthermsg(builder.build().toByteString())
+                .build();
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
             LOGGER.debug("Sent NotifyCSHeroList to nsid {}, heroes={}", nsid, heroIds.size());
         } catch (Exception e) {
@@ -306,7 +305,7 @@ public class UserStatusService {
 
     private boolean isFreeHero(int heroId) {
         com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg buyCfg =
-                csUserCfgManager.getHeroClientMatchMap().get(heroId);
+            csUserCfgManager.getHeroClientMatchMap().get(heroId);
         return buyCfg != null && buyCfg.hasFreeConsume();
     }
 
@@ -319,7 +318,7 @@ public class UserStatusService {
         int sex = completeInfo.getSex();
 
         LOGGER.info("Processing complete user info for nsid {}: nickname={}, headId={}, sex={}",
-                nsid, nickname, headId, sex);
+            nsid, nickname, headId, sex);
 
         Long userId = resolveUserIdByNsid(nsid);
         if (userId == null || userId <= 0) {
@@ -532,8 +531,10 @@ public class UserStatusService {
             return false;
         }
 
-        if (userFriends.containsKey(userId)) userFriends.get(userId).remove(friendId);
-        if (userFriends.containsKey(friendId)) userFriends.get(friendId).remove(userId);
+        if (userFriends.containsKey(userId))
+            userFriends.get(userId).remove(friendId);
+        if (userFriends.containsKey(friendId))
+            userFriends.get(friendId).remove(userId);
 
         LOGGER.info("Removed friendship between user {} and {}", userId, friendId);
         return true;
@@ -626,7 +627,6 @@ public class UserStatusService {
         return onlineUsers.size();
     }
 
-
     /**
      * 获取所有用户数量
      */
@@ -657,7 +657,6 @@ public class UserStatusService {
         clearSessionBindingByUserId(userId);
         setOffline(userId);
     }
-
 
     /**
      * 更新用户信息

@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.model;
 
-
-
 import java.util.Objects;
 
 import jakarta.persistence.Column;
@@ -11,98 +9,65 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-
-
 @Entity(name = "CentralPlayer")
 @Table(name = "players")
 public class Player {
-
-
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "player_id")
     private Long id;
 
-
-
-
-
     @Column(nullable = false, unique = true)
 
     private String username;
-
-
 
     @Column(nullable = false)
 
     private String password;
 
-
-
     @Column(unique = true)
 
     private String email;
-
-
 
     @Column(name = "nick_name")
 
     private String nickName;
 
-
-
     @Column(nullable = false)
 
     private Integer level = 1;
-
-
 
     @Column(nullable = false)
 
     private Integer experience = 0;
 
-
-
     @Column(nullable = false)
 
     private Integer gold = 0;
-
-
 
     @Column(nullable = false)
 
     private Integer diamond = 0;
 
-
-
     @Column(name = "vip_level")
 
     private Integer vipLevel = 0;
-
-
 
     @Column(name = "create_time")
 
     private Long createTime;
 
-
-
     @Column(name = "last_login_time")
 
     private Long lastLoginTime;
-
-
 
     @Column(name = "avatar_url")
 
     private String avatarUrl;
 
-
-
-    public Player() {}
-
-
+    public Player() {
+    }
 
     public Player(String username, String password, String email) {
 
@@ -118,8 +83,6 @@ public class Player {
 
     }
 
-
-
     // Getter 与 Setter
 
     public Long getId() {
@@ -128,15 +91,11 @@ public class Player {
 
     }
 
-
-
     public void setId(Long id) {
 
         this.id = id;
 
     }
-
-
 
     public String getUsername() {
 
@@ -144,15 +103,11 @@ public class Player {
 
     }
 
-
-
     public void setUsername(String username) {
 
         this.username = username;
 
     }
-
-
 
     public String getPassword() {
 
@@ -160,15 +115,11 @@ public class Player {
 
     }
 
-
-
     public void setPassword(String password) {
 
         this.password = password;
 
     }
-
-
 
     public String getEmail() {
 
@@ -176,15 +127,11 @@ public class Player {
 
     }
 
-
-
     public void setEmail(String email) {
 
         this.email = email;
 
     }
-
-
 
     public String getNickName() {
 
@@ -192,15 +139,11 @@ public class Player {
 
     }
 
-
-
     public void setNickName(String nickName) {
 
         this.nickName = nickName;
 
     }
-
-
 
     public Integer getLevel() {
 
@@ -208,15 +151,11 @@ public class Player {
 
     }
 
-
-
     public void setLevel(Integer level) {
 
         this.level = level;
 
     }
-
-
 
     public Integer getExperience() {
 
@@ -224,15 +163,11 @@ public class Player {
 
     }
 
-
-
     public void setExperience(Integer experience) {
 
         this.experience = experience;
 
     }
-
-
 
     public Integer getGold() {
 
@@ -240,15 +175,11 @@ public class Player {
 
     }
 
-
-
     public void setGold(Integer gold) {
 
         this.gold = gold;
 
     }
-
-
 
     public Integer getDiamond() {
 
@@ -256,15 +187,11 @@ public class Player {
 
     }
 
-
-
     public void setDiamond(Integer diamond) {
 
         this.diamond = diamond;
 
     }
-
-
 
     public Integer getVipLevel() {
 
@@ -272,15 +199,11 @@ public class Player {
 
     }
 
-
-
     public void setVipLevel(Integer vipLevel) {
 
         this.vipLevel = vipLevel;
 
     }
-
-
 
     public Long getCreateTime() {
 
@@ -288,15 +211,11 @@ public class Player {
 
     }
 
-
-
     public void setCreateTime(Long createTime) {
 
         this.createTime = createTime;
 
     }
-
-
 
     public Long getLastLoginTime() {
 
@@ -304,15 +223,11 @@ public class Player {
 
     }
 
-
-
     public void setLastLoginTime(Long lastLoginTime) {
 
         this.lastLoginTime = lastLoginTime;
 
     }
-
-
 
     public String getAvatarUrl() {
 
@@ -320,15 +235,11 @@ public class Player {
 
     }
 
-
-
     public void setAvatarUrl(String avatarUrl) {
 
         this.avatarUrl = avatarUrl;
 
     }
-
-
 
     public String getName() {
 
@@ -336,23 +247,21 @@ public class Player {
 
     }
 
-
-
     @Override
 
     public boolean equals(Object o) {
 
-        if (this == o) return true;
+        if (this == o)
+            return true;
 
-        if (o == null || getClass() != o.getClass()) return false;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         Player player = (Player) o;
 
         return Objects.equals(id, player.id);
 
     }
-
-
 
     @Override
 
@@ -362,39 +271,37 @@ public class Player {
 
     }
 
-
-
     @Override
 
     public String toString() {
 
         return "Player{" +
 
-                "id=" + id +
+            "id=" + id +
 
-                ", username='" + username + '\'' +
+            ", username='" + username + '\'' +
 
-                ", password='" + password + '\'' +
+            ", password='" + password + '\'' +
 
-                ", email='" + email + '\'' +
+            ", email='" + email + '\'' +
 
-                ", nickName='" + nickName + '\'' +
+            ", nickName='" + nickName + '\'' +
 
-                ", level=" + level +
+            ", level=" + level +
 
-                ", experience=" + experience +
+            ", experience=" + experience +
 
-                ", gold=" + gold +
+            ", gold=" + gold +
 
-                ", diamond=" + diamond +
+            ", diamond=" + diamond +
 
-                ", vipLevel=" + vipLevel +
+            ", vipLevel=" + vipLevel +
 
-                ", createTime=" + createTime +
+            ", createTime=" + createTime +
 
-                ", lastLoginTime=" + lastLoginTime +
+            ", lastLoginTime=" + lastLoginTime +
 
-                '}';
+            '}';
 
     }
 

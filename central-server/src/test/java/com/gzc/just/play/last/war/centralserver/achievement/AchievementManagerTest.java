@@ -19,8 +19,11 @@ import org.junit.jupiter.api.Test;
 class AchievementManagerTest {
 
     private AchievementManager achievementManager;
+
     private AchievementConfig config1;
+
     private AchievementConfig config2;
+
     private long playerId = 1001;
 
     @BeforeEach
@@ -28,12 +31,12 @@ class AchievementManagerTest {
         achievementManager = new AchievementManager();
 
         config1 = new AchievementConfig(101, "首次胜利", "赢得第一场战斗",
-                                       AchievementType.FIRST_VICTORY, 1, 100, 500,
-                                       false, 1, "icon1", "战斗");
+            AchievementType.FIRST_VICTORY, 1, 100, 500,
+            false, 1, "icon1", "战斗");
 
         config2 = new AchievementConfig(102, "十连胜", "连赢10场战斗",
-                                       AchievementType.STREAK_VICTORIES, 10, 500, 5000,
-                                       false, 2, "icon2", "战斗");
+            AchievementType.STREAK_VICTORIES, 10, 500, 5000,
+            false, 2, "icon2", "战斗");
 
         achievementManager.registerAchievement(config1);
         achievementManager.registerAchievement(config2);
@@ -184,8 +187,11 @@ class AchievementManagerTest {
     // 测试用的监听器
     static class TestAchievementListener implements AchievementManager.AchievementListener {
         boolean initializationCalled = false;
+
         boolean progressCalled = false;
+
         boolean completionCalled = false;
+
         boolean rewardClaimed = false;
 
         @Override

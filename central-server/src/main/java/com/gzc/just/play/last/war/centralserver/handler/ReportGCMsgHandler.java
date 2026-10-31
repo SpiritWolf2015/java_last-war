@@ -15,15 +15,21 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 
 @Component("centralReportGCMsgHandler")
-@MessageHandler(name = "CentralReportGCMsgHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(name = "CentralReportGCMsgHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
+    peer = MessageHandler.MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
     private static final int MSG_ID_ASK_LOGIN = 8193;
+
     private static final int MSG_ID_COMPLETE_INFO = 8195;
+
     private static final int MSG_ID_CREATE_MATCH_TEAM = 8280;
+
     private static final int MSG_ID_START_MATCH = 8284;
+
     private static final int MSG_ID_STOP_MATCH = 8285;
+
     private static final int MSG_ID_REQUEST_MATCH_TEAM_LIST = 8287;
 
     @Autowired

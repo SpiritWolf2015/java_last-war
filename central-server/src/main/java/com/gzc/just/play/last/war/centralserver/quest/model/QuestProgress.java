@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.quest.model;
 
-
-
 import java.util.Objects;
 
 import jakarta.persistence.Column;
@@ -13,15 +11,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-
-
 @Entity
 
 @Table(name = "quest_progress")
 
 public class QuestProgress {
-
-
 
     @Id
 
@@ -29,19 +23,13 @@ public class QuestProgress {
 
     private Long id;
 
-
-
     @Column(name = "player_id", nullable = false)
 
     private Long playerId;
 
-
-
     @Column(name = "quest_id", nullable = false)
 
     private Long questId;
-
-
 
     @Enumerated(EnumType.STRING)
 
@@ -49,31 +37,21 @@ public class QuestProgress {
 
     private Status status = Status.ACCEPTED;
 
-
-
     @Column(nullable = false)
 
     private Integer progress = 0;
-
-
 
     @Column(name = "accept_time")
 
     private Long acceptTime;
 
-
-
     @Column(name = "finish_time")
 
     private Long finishTime;
 
-
-
     @Column(name = "complete_time")
 
     private Long completeTime;
-
-
 
     public enum Status {
 
@@ -89,11 +67,8 @@ public class QuestProgress {
 
     }
 
-
-
-    public QuestProgress() {}
-
-
+    public QuestProgress() {
+    }
 
     public QuestProgress(Long playerId, Long questId, Status status, Integer progress) {
 
@@ -109,8 +84,6 @@ public class QuestProgress {
 
     }
 
-
-
     // Getter 与 Setter
 
     public Long getId() {
@@ -119,15 +92,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setId(Long id) {
 
         this.id = id;
 
     }
-
-
 
     public Long getPlayerId() {
 
@@ -135,15 +104,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setPlayerId(Long playerId) {
 
         this.playerId = playerId;
 
     }
-
-
 
     public Long getQuestId() {
 
@@ -151,15 +116,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setQuestId(Long questId) {
 
         this.questId = questId;
 
     }
-
-
 
     public Status getStatus() {
 
@@ -167,15 +128,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setStatus(Status status) {
 
         this.status = status;
 
     }
-
-
 
     public Integer getProgress() {
 
@@ -183,15 +140,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setProgress(Integer progress) {
 
         this.progress = progress;
 
     }
-
-
 
     public Long getAcceptTime() {
 
@@ -199,15 +152,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setAcceptTime(Long acceptTime) {
 
         this.acceptTime = acceptTime;
 
     }
-
-
 
     public Long getFinishTime() {
 
@@ -215,15 +164,11 @@ public class QuestProgress {
 
     }
 
-
-
     public void setFinishTime(Long finishTime) {
 
         this.finishTime = finishTime;
 
     }
-
-
 
     public Long getCompleteTime() {
 
@@ -231,31 +176,27 @@ public class QuestProgress {
 
     }
 
-
-
     public void setCompleteTime(Long completeTime) {
 
         this.completeTime = completeTime;
 
     }
 
-
-
     @Override
 
     public boolean equals(Object o) {
 
-        if (this == o) return true;
+        if (this == o)
+            return true;
 
-        if (o == null || getClass() != o.getClass()) return false;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         QuestProgress that = (QuestProgress) o;
 
         return Objects.equals(id, that.id);
 
     }
-
-
 
     @Override
 
@@ -265,31 +206,29 @@ public class QuestProgress {
 
     }
 
-
-
     @Override
 
     public String toString() {
 
         return "QuestProgress{" +
 
-                "id=" + id +
+            "id=" + id +
 
-                ", playerId=" + playerId +
+            ", playerId=" + playerId +
 
-                ", questId=" + questId +
+            ", questId=" + questId +
 
-                ", status=" + status +
+            ", status=" + status +
 
-                ", progress=" + progress +
+            ", progress=" + progress +
 
-                ", acceptTime=" + acceptTime +
+            ", acceptTime=" + acceptTime +
 
-                ", finishTime=" + finishTime +
+            ", finishTime=" + finishTime +
 
-                ", completeTime=" + completeTime +
+            ", completeTime=" + completeTime +
 
-                '}';
+            '}';
 
     }
 

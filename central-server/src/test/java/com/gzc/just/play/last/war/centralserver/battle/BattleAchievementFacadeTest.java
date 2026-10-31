@@ -22,11 +22,11 @@ class BattleAchievementFacadeTest {
         facade.onBattleSettled(1001L, false, 8);
 
         PlayerAchievement firstVictory = facade.getAchievementManager()
-                .getPlayerAchievement(1001L, BattleAchievementFacade.FIRST_VICTORY_ID);
+            .getPlayerAchievement(1001L, BattleAchievementFacade.FIRST_VICTORY_ID);
         PlayerAchievement totalVictory = facade.getAchievementManager()
-                .getPlayerAchievement(1001L, BattleAchievementFacade.TOTAL_VICTORY_ID);
+            .getPlayerAchievement(1001L, BattleAchievementFacade.TOTAL_VICTORY_ID);
         PlayerAchievement totalKills = facade.getAchievementManager()
-                .getPlayerAchievement(1001L, BattleAchievementFacade.TOTAL_KILLS_ID);
+            .getPlayerAchievement(1001L, BattleAchievementFacade.TOTAL_KILLS_ID);
 
         assertTrue(firstVictory.isCompleted());
         assertEquals(1, firstVictory.getCurrentProgress());

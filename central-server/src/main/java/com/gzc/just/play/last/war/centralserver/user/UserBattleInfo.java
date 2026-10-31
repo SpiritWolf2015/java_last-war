@@ -16,9 +16,12 @@ public class UserBattleInfo {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserBattleInfo.class);
 
     private BattleType type = BattleType.Free;
+
     private BattleState state = BattleState.Free;
+
     /** 对应 C++ `UINT64 mBattleId` */
     private long battleId = 0L;
+
     /** 对应 C++ `UINT32 mBattleGrpId` */
     private long battleGrpId = 0L;
 
@@ -61,7 +64,7 @@ public class UserBattleInfo {
     public void changeTypeWithState(BattleType type, BattleState state) {
         if (type == BattleType.Free) {
             throw new IllegalStateException(
-                    "changeTypeWithState requires a non-Free BattleType (C++ Assert(type != eBattleType_Free))");
+                "changeTypeWithState requires a non-Free BattleType (C++ Assert(type != eBattleType_Free))");
         }
         this.type = type;
         changeState(state);

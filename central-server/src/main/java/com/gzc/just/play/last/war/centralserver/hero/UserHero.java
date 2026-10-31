@@ -22,7 +22,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Entity
 @Table(name = "gameuser_hero",
-        indexes = {@Index(name = "idx_gameuser_hero_user", columnList = "user_id")})
+    indexes = {@Index(name = "idx_gameuser_hero_user", columnList = "user_id")})
 public class UserHero {
 
     /** 与 C++ 一致：永久英雄的结束时间标记 */

@@ -43,9 +43,9 @@ public class RankingService {
      */
     public List<Map.Entry<Long, Integer>> getTopPlayers(int count) {
         return playerRanks.entrySet().stream()
-                .sorted(Map.Entry.comparingByValue())
-                .limit(count)
-                .toList();
+            .sorted(Map.Entry.comparingByValue())
+            .limit(count)
+            .toList();
     }
 
     /**
@@ -53,17 +53,17 @@ public class RankingService {
      */
     public List<Map<String, Object>> getRankingList(String type, int limit) {
         return playerRanks.entrySet().stream()
-                .sorted(Map.Entry.comparingByValue())
-                .limit(limit)
-                .map(entry -> {
-                    Map<String, Object> playerInfo = new HashMap<>();
-                    playerInfo.put("playerId", entry.getKey());
-                    playerInfo.put("rank", entry.getValue());
-                    playerInfo.put("score", entry.getValue() * 100);
-                    playerInfo.put("rankingType", type);
-                    return playerInfo;
-                })
-                .toList();
+            .sorted(Map.Entry.comparingByValue())
+            .limit(limit)
+            .map(entry -> {
+                Map<String, Object> playerInfo = new HashMap<>();
+                playerInfo.put("playerId", entry.getKey());
+                playerInfo.put("rank", entry.getValue());
+                playerInfo.put("score", entry.getValue() * 100);
+                playerInfo.put("rankingType", type);
+                return playerInfo;
+            })
+            .toList();
     }
 
     /**
@@ -87,18 +87,18 @@ public class RankingService {
         // 好友列表的简单实现
         // 真实系统中这里会查询社交关系数据
         return playerRanks.entrySet().stream()
-                .filter(entry -> isFriend(entry.getKey(), playerId))
-                .sorted(Map.Entry.comparingByValue())
-                .limit(10)
-                .map(entry -> {
-                    Map<String, Object> friendInfo = new HashMap<>();
-                    friendInfo.put("playerId", entry.getKey());
-                    friendInfo.put("rank", entry.getValue());
-                    friendInfo.put("score", entry.getValue() * 100);
-                    friendInfo.put("isFriend", true);
-                    return friendInfo;
-                })
-                .toList();
+            .filter(entry -> isFriend(entry.getKey(), playerId))
+            .sorted(Map.Entry.comparingByValue())
+            .limit(10)
+            .map(entry -> {
+                Map<String, Object> friendInfo = new HashMap<>();
+                friendInfo.put("playerId", entry.getKey());
+                friendInfo.put("rank", entry.getValue());
+                friendInfo.put("score", entry.getValue() * 100);
+                friendInfo.put("isFriend", true);
+                return friendInfo;
+            })
+            .toList();
     }
 
     /**

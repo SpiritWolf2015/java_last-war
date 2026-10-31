@@ -24,13 +24,16 @@ public class CsUserCfgManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CsUserCfgManager.class);
 
     private static final String HERO_BUY_CFG_PATH = "CSBattleMgr/IAPShop/HeroBuyCfg.xml";
+
     private static final String HERO_CHOOSE_CFG_PATH = "CSBattleMgr/HeroChooseCfg.xml";
 
     /** C++ c_MaxHeroClientMatch：商品 id 小于该值时进入 heroID → cfg 的反查表 */
     private static final int MAX_HERO_CLIENT_MATCH = 101000;
 
     private final Map<Integer, SHeroBuyCfg> heroBuyCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SHeroBuyCfg> heroClientMatchMap = new LinkedHashMap<>();
+
     private final Map<Integer, SHeroChooseCfg> heroChooseCfgMap = new LinkedHashMap<>();
 
     @PostConstruct
@@ -38,7 +41,7 @@ public class CsUserCfgManager {
         loadHeroBuyCfg();
         loadHeroChooseCfg();
         LOGGER.info("[CsUserCfgManager] loaded heroBuy={} heroChoose={}",
-                heroBuyCfgMap.size(), heroChooseCfgMap.size());
+            heroBuyCfgMap.size(), heroChooseCfgMap.size());
     }
 
     public Map<Integer, SHeroBuyCfg> getHeroBuyCfgMap() {
@@ -87,7 +90,7 @@ public class CsUserCfgManager {
             int[] types = CfgXml.intListOf(info, "un8ConsumeType", Integer.MAX_VALUE / 4);
             int[] prices = CfgXml.intListOf(info, "n32Price", Integer.MAX_VALUE / 4);
             int pairs = Math.min(CfgXml.listSize(CfgXml.textOf(info, "un8ConsumeType", "")),
-                    CfgXml.listSize(CfgXml.textOf(info, "n32Price", "")));
+                CfgXml.listSize(CfgXml.textOf(info, "n32Price", "")));
             for (int i = 0; i < pairs && i < types.length && i < prices.length; i++) {
                 cfg.consumeList.add(new SHeroBuyCfg.ConsumeStruct(types[i], prices[i]));
             }

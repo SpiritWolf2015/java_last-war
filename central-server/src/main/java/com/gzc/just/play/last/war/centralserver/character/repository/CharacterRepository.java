@@ -39,7 +39,8 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     /**
      * 查找战斗力最高的角色
      */
-    @Query(value = "SELECT * FROM characters WHERE user_id = :userId ORDER BY battle_power DESC LIMIT 1", nativeQuery = true)
+    @Query(value = "SELECT * FROM characters WHERE user_id = :userId ORDER BY battle_power DESC LIMIT 1",
+        nativeQuery = true)
     Optional<Character> findStrongestCharacter(@Param("userId") Long userId);
 
     /**

@@ -28,14 +28,17 @@ public class HeroOwnershipService {
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroOwnershipService.class);
 
     private final UserHeroRepository userHeroRepository;
+
     private final CsUserCfgManager userCfgManager;
+
     private final CsCfgManager csCfgManager;
+
     private final List<Integer> fallbackHeroIds;
 
     public HeroOwnershipService(UserHeroRepository userHeroRepository,
-                                CsUserCfgManager userCfgManager,
-                                CsCfgManager csCfgManager,
-                                @Value("${central.hero.fallback-hero-ids:}") String fallbackHeroIds) {
+        CsUserCfgManager userCfgManager,
+        CsCfgManager csCfgManager,
+        @Value("${central.hero.fallback-hero-ids:}") String fallbackHeroIds) {
         this.userHeroRepository = userHeroRepository;
         this.userCfgManager = userCfgManager;
         this.csCfgManager = csCfgManager;
@@ -48,7 +51,8 @@ public class HeroOwnershipService {
 
         long nowSeconds = System.currentTimeMillis() / 1000;
         List<UserHero> owned = userHeroRepository != null
-                ? userHeroRepository.findByUserId(userId) : List.of();
+            ? userHeroRepository.findByUserId(userId)
+            : List.of();
         for (UserHero hero : owned) {
             if (hero == null || hero.getHeroId() == null || hero.getHeroId() <= 0) {
                 continue;
@@ -67,11 +71,11 @@ public class HeroOwnershipService {
 
         if (ids.isEmpty()) {
             List<Integer> fallback = !this.fallbackHeroIds.isEmpty()
-                    ? this.fallbackHeroIds
-                    : new ArrayList<>(csCfgManager.getHeroCfgMap().keySet());
+                ? this.fallbackHeroIds
+                : new ArrayList<>(csCfgManager.getHeroCfgMap().keySet());
             if (!fallback.isEmpty()) {
                 LOGGER.warn("[HeroOwnership] user {} has no hero data, use fallback hero ids: {}",
-                        userId, fallback);
+                    userId, fallback);
                 ids.addAll(fallback);
             }
         }

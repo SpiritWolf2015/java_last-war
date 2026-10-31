@@ -30,41 +30,41 @@ public class QuestBootstrap {
     public void ensureDefaultBattleQuests() {
         try {
             createIfMissing(new Quest(
-                    "参与首战",
-                    "完成 1 场战斗",
-                    BattleQuestTypes.GAME_PLAY,
-                    1,
-                    1,
-                    100,
-                    0,
-                    50));
+                "参与首战",
+                "完成 1 场战斗",
+                BattleQuestTypes.GAME_PLAY,
+                1,
+                1,
+                100,
+                0,
+                50));
             createIfMissing(new Quest(
-                    "拿下首胜",
-                    "赢得 1 场战斗",
-                    BattleQuestTypes.GAME_WIN,
-                    1,
-                    1,
-                    150,
-                    0,
-                    80));
+                "拿下首胜",
+                "赢得 1 场战斗",
+                BattleQuestTypes.GAME_WIN,
+                1,
+                1,
+                150,
+                0,
+                80));
             createIfMissing(new Quest(
-                    "锋线击杀",
-                    "累计击杀 10 名英雄",
-                    BattleQuestTypes.KILL_PLAYER,
-                    1,
-                    10,
-                    200,
-                    10,
-                    120));
+                "锋线击杀",
+                "累计击杀 10 名英雄",
+                BattleQuestTypes.KILL_PLAYER,
+                1,
+                10,
+                200,
+                10,
+                120));
             createIfMissing(new Quest(
-                    "拆塔先锋",
-                    "累计摧毁 3 座建筑",
-                    BattleQuestTypes.KILL_BUILD,
-                    1,
-                    3,
-                    180,
-                    5,
-                    100));
+                "拆塔先锋",
+                "累计摧毁 3 座建筑",
+                BattleQuestTypes.KILL_BUILD,
+                1,
+                3,
+                180,
+                5,
+                100));
         } catch (Exception e) {
             LOGGER.warn("Failed to bootstrap default battle quests", e);
         }

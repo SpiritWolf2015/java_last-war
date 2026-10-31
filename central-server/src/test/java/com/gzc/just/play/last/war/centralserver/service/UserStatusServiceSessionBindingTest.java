@@ -59,19 +59,19 @@ class UserStatusServiceSessionBindingTest {
         when(gateCtx.channel()).thenReturn(channel);
 
         GCToCS.Login login = GCToCS.Login.newBuilder()
-                .setName("alice")
-                .setPlatform(1)
-                .build();
+            .setName("alice")
+            .setPlatform(1)
+            .build();
         service.handleUserLogin(77, login, gateCtx);
 
         assertEquals(10001L, service.resolveUserIdByNsid(77));
         assertEquals(77, service.resolveNsidByUserId(10001L));
 
         GCToCS.CompleteInfo completeInfo = GCToCS.CompleteInfo.newBuilder()
-                .setNickname("CommanderAlice")
-                .setHeadid(9)
-                .setSex(2)
-                .build();
+            .setNickname("CommanderAlice")
+            .setHeadid(9)
+            .setSex(2)
+            .build();
         service.handleCompleteUserInfo(77, completeInfo, gateCtx);
 
         assertEquals("CommanderAlice", user.getNickname());

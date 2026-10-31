@@ -92,8 +92,8 @@ public class MapLogicCfgManager {
 
                 if (cfg.getSeatCount() != totalCount) {
                     throw new IllegalStateException(String.format(
-                            "[MapLogicCfg] mapId=%d SeatCount(%d) != sum(PlayerModel)(%d), PlayerMode='%s'",
-                            mapId, cfg.getSeatCount(), totalCount, model));
+                        "[MapLogicCfg] mapId=%d SeatCount(%d) != sum(PlayerModel)(%d), PlayerMode='%s'",
+                        mapId, cfg.getSeatCount(), totalCount, model));
                 }
             }
         } catch (IllegalStateException e) {

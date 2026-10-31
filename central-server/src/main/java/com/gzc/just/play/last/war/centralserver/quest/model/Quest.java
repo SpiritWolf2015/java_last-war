@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.quest.model;
 
-
-
 import java.util.Objects;
 
 import jakarta.persistence.Column;
@@ -12,15 +10,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 
-
-
 @Entity
 
 @Table(name = "quests")
 
 public class Quest {
-
-
 
     @Id
 
@@ -28,77 +22,54 @@ public class Quest {
 
     private Long id;
 
-
-
     @Column(nullable = false)
 
     private String name;
-
-
 
     @Column(nullable = false)
 
     private String description;
 
-
-
     @Column(nullable = false)
 
     private String type;
-
-
 
     @Column(name = "level_required", nullable = false)
 
     private Integer levelRequired = 1;
 
-
-
     @Column(name = "target_value", nullable = false)
 
     private Integer targetValue = 1;
-
-
 
     @Column(name = "gold_reward")
 
     private Integer goldReward = 0;
 
-
-
     @Column(name = "diamond_reward")
 
     private Integer diamondReward = 0;
-
-
 
     @Column(name = "exp_reward")
 
     private Integer expReward = 0;
 
-
-
     @Column(length = 1000)
 
     private String prerequisites;
-
-
 
     @Transient
 
     private QuestProgress progress;
 
-
-
-    public Quest() {}
-
-
+    public Quest() {
+    }
 
     public Quest(String name, String description, String type, Integer levelRequired,
 
-                 Integer targetValue, Integer goldReward, Integer diamondReward,
+        Integer targetValue, Integer goldReward, Integer diamondReward,
 
-                 Integer expReward) {
+        Integer expReward) {
 
         this.name = name;
 
@@ -117,8 +88,6 @@ public class Quest {
         this.expReward = expReward;
 
     }
-
-
 
     // Getter 与 Setter
 
@@ -128,15 +97,11 @@ public class Quest {
 
     }
 
-
-
     public void setId(Long id) {
 
         this.id = id;
 
     }
-
-
 
     public String getName() {
 
@@ -144,15 +109,11 @@ public class Quest {
 
     }
 
-
-
     public void setName(String name) {
 
         this.name = name;
 
     }
-
-
 
     public String getDescription() {
 
@@ -160,15 +121,11 @@ public class Quest {
 
     }
 
-
-
     public void setDescription(String description) {
 
         this.description = description;
 
     }
-
-
 
     public String getType() {
 
@@ -176,15 +133,11 @@ public class Quest {
 
     }
 
-
-
     public void setType(String type) {
 
         this.type = type;
 
     }
-
-
 
     public Integer getLevelRequired() {
 
@@ -192,15 +145,11 @@ public class Quest {
 
     }
 
-
-
     public void setLevelRequired(Integer levelRequired) {
 
         this.levelRequired = levelRequired;
 
     }
-
-
 
     public Integer getTargetValue() {
 
@@ -208,15 +157,11 @@ public class Quest {
 
     }
 
-
-
     public void setTargetValue(Integer targetValue) {
 
         this.targetValue = targetValue;
 
     }
-
-
 
     public Integer getGoldReward() {
 
@@ -224,15 +169,11 @@ public class Quest {
 
     }
 
-
-
     public void setGoldReward(Integer goldReward) {
 
         this.goldReward = goldReward;
 
     }
-
-
 
     public Integer getDiamondReward() {
 
@@ -240,15 +181,11 @@ public class Quest {
 
     }
 
-
-
     public void setDiamondReward(Integer diamondReward) {
 
         this.diamondReward = diamondReward;
 
     }
-
-
 
     public Integer getExpReward() {
 
@@ -256,15 +193,11 @@ public class Quest {
 
     }
 
-
-
     public void setExpReward(Integer expReward) {
 
         this.expReward = expReward;
 
     }
-
-
 
     public String getPrerequisites() {
 
@@ -272,15 +205,11 @@ public class Quest {
 
     }
 
-
-
     public void setPrerequisites(String prerequisites) {
 
         this.prerequisites = prerequisites;
 
     }
-
-
 
     public QuestProgress getProgress() {
 
@@ -288,31 +217,27 @@ public class Quest {
 
     }
 
-
-
     public void setProgress(QuestProgress progress) {
 
         this.progress = progress;
 
     }
 
-
-
     @Override
 
     public boolean equals(Object o) {
 
-        if (this == o) return true;
+        if (this == o)
+            return true;
 
-        if (o == null || getClass() != o.getClass()) return false;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         Quest quest = (Quest) o;
 
         return Objects.equals(id, quest.id);
 
     }
-
-
 
     @Override
 
@@ -322,33 +247,31 @@ public class Quest {
 
     }
 
-
-
     @Override
 
     public String toString() {
 
         return "Quest{" +
 
-                "id=" + id +
+            "id=" + id +
 
-                ", name='" + name + '\'' +
+            ", name='" + name + '\'' +
 
-                ", description='" + description + '\'' +
+            ", description='" + description + '\'' +
 
-                ", type='" + type + '\'' +
+            ", type='" + type + '\'' +
 
-                ", levelRequired=" + levelRequired +
+            ", levelRequired=" + levelRequired +
 
-                ", targetValue=" + targetValue +
+            ", targetValue=" + targetValue +
 
-                ", goldReward=" + goldReward +
+            ", goldReward=" + goldReward +
 
-                ", diamondReward=" + diamondReward +
+            ", diamondReward=" + diamondReward +
 
-                ", expReward=" + expReward +
+            ", expReward=" + expReward +
 
-                '}';
+            '}';
 
     }
 

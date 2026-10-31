@@ -31,12 +31,17 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 public class QuestManager {
 
     private final QuestRepository questRepository;
+
     private final QuestProgressRepository questProgressRepository;
+
     private final StatusRepository statusRepository;
+
     private final StatusCache statusCache;
 
     private final Map<Long, Quest> questCache = new ConcurrentHashMap<>();
+
     private final Map<Long, List<QuestProgress>> playerQuestCache = new ConcurrentHashMap<>();
+
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-quest");
 
     @Transactional
@@ -145,7 +150,8 @@ public class QuestManager {
         }
 
         try {
-            Optional<QuestProgress> progressOptional = questProgressRepository.findByPlayerIdAndQuestId(playerId, questId);
+            Optional<QuestProgress> progressOptional =
+                questProgressRepository.findByPlayerIdAndQuestId(playerId, questId);
             if (progressOptional.isEmpty()) {
                 log.warn("Quest progress not found: {} for player {}", questId, playerId);
                 return false;
@@ -172,7 +178,8 @@ public class QuestManager {
             }
 
             try {
-                Optional<QuestProgress> progressOptional = questProgressRepository.findByPlayerIdAndQuestId(playerId, questId);
+                Optional<QuestProgress> progressOptional =
+                    questProgressRepository.findByPlayerIdAndQuestId(playerId, questId);
                 if (progressOptional.isEmpty()) {
                     log.warn("Quest progress not found: {} for player {}", questId, playerId);
                     return false;
@@ -228,7 +235,7 @@ public class QuestManager {
                 questProgressRepository.save(progress);
 
                 log.debug("Updated quest progress: quest={}, player={}, progress={}/{}",
-                        progress.getQuestId(), playerId, newProgress, targetValue);
+                    progress.getQuestId(), playerId, newProgress, targetValue);
 
                 if (progress.getStatus() == QuestProgress.Status.FINISHED) {
                     completeQuestInternal(playerId, quest, progress);
@@ -237,7 +244,8 @@ public class QuestManager {
 
             playerQuestCache.remove(playerId);
         } catch (Exception e) {
-            log.error("Error updating quest progress for player {}, type {}, value {}", playerId, questType, progressValue, e);
+            log.error("Error updating quest progress for player {}, type {}, value {}", playerId, questType,
+                progressValue, e);
         }
     }
 
@@ -265,7 +273,8 @@ public class QuestManager {
     }
 
     private List<QuestProgress> getQuestProgress(Long playerId) {
-        return playerQuestCache.computeIfAbsent(playerId, key -> new ArrayList<>(questProgressRepository.findByPlayerId(key)));
+        return playerQuestCache.computeIfAbsent(playerId,
+            key -> new ArrayList<>(questProgressRepository.findByPlayerId(key)));
     }
 
     private Quest getQuest(Long questId) {
@@ -281,7 +290,8 @@ public class QuestManager {
         }
 
         for (Long prerequisiteId : parsePrerequisiteIds(quest.getPrerequisites())) {
-            Optional<QuestProgress> progressOptional = questProgressRepository.findByPlayerIdAndQuestId(playerId, prerequisiteId);
+            Optional<QuestProgress> progressOptional =
+                questProgressRepository.findByPlayerIdAndQuestId(playerId, prerequisiteId);
             if (progressOptional.isEmpty() || progressOptional.get().getStatus() != QuestProgress.Status.COMPLETED) {
                 return false;
             }
@@ -292,7 +302,8 @@ public class QuestManager {
     private void giveQuestRewards(Long playerId, Quest quest) {
         Optional<User> userOptional = statusRepository.findById(playerId);
         if (userOptional.isEmpty()) {
-            log.warn("User {} not found while granting quest reward {}", playerId, quest != null ? quest.getId() : null);
+            log.warn("User {} not found while granting quest reward {}", playerId,
+                quest != null ? quest.getId() : null);
             return;
         }
 
@@ -309,11 +320,11 @@ public class QuestManager {
 
         saveUser(user);
         log.info("Gave quest rewards to player {} for quest {}: gold={}, diamond={}, exp={}",
-                playerId,
-                quest != null ? quest.getId() : null,
-                quest != null ? safeInt(quest.getGoldReward()) : 0,
-                quest != null ? safeInt(quest.getDiamondReward()) : 0,
-                quest != null ? safeInt(quest.getExpReward()) : 0);
+            playerId,
+            quest != null ? quest.getId() : null,
+            quest != null ? safeInt(quest.getGoldReward()) : 0,
+            quest != null ? safeInt(quest.getDiamondReward()) : 0,
+            quest != null ? safeInt(quest.getExpReward()) : 0);
     }
 
     private void activateNextQuests(Long playerId, Quest completedQuest) {
@@ -369,9 +380,9 @@ public class QuestManager {
 
     private int resolvePlayerLevel(Long playerId) {
         return statusRepository.findById(playerId)
-                .map(User::getLevel)
-                .filter(Objects::nonNull)
-                .orElse(1);
+            .map(User::getLevel)
+            .filter(Objects::nonNull)
+            .orElse(1);
     }
 
     private boolean containsPrerequisite(Quest quest, Long prerequisiteId) {

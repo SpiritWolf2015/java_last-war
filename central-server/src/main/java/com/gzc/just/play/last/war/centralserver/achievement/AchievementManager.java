@@ -17,8 +17,11 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 public class AchievementManager {
 
     private final Map<Integer, AchievementConfig> achievementConfigs = new ConcurrentHashMap<>();
+
     private final Map<Long, Map<Integer, PlayerAchievement>> playerAchievements = new ConcurrentHashMap<>();
+
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
     private final List<AchievementListener> listeners = new CopyOnWriteArrayList<>();
 
     /**
@@ -158,8 +161,8 @@ public class AchievementManager {
             PlayerAchievement pa = getPlayerAchievement(playerId, achievementId);
             if (pa != null && pa.claimReward()) {
                 notifyAchievementRewardClaimed(playerId, achievementId,
-                                             pa.getConfig().getRewardPoints(),
-                                             pa.getConfig().getRewardGold());
+                    pa.getConfig().getRewardPoints(),
+                    pa.getConfig().getRewardGold());
                 return true;
             }
             return false;
@@ -292,8 +295,11 @@ public class AchievementManager {
      */
     public interface AchievementListener {
         void onAchievementsInitialized(long playerId);
+
         void onAchievementProgress(long playerId, int achievementId, int progress);
+
         void onAchievementCompleted(long playerId, int achievementId);
+
         void onAchievementRewardClaimed(long playerId, int achievementId, int points, int gold);
     }
 }

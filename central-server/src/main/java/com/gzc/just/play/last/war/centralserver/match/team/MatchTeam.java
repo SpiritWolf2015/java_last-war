@@ -32,12 +32,19 @@ public class MatchTeam {
     private static final AtomicInteger TEAM_ID_SEQ = new AtomicInteger(0);
 
     private final SMapLogicCfg mapLogicCfg;
+
     private final List<MatchPlayer> players = new ArrayList<>();
+
     private final EBattleMatchType matchType;
+
     private final int mapId;
+
     private final int teamId;
+
     private boolean inMatch;
+
     private final Map<Long, Boolean> stoppedPlayers = new ConcurrentHashMap<>();
+
     private long startTime;
 
     public MatchTeam(EBattleMatchType matchType, int mapId, SMapLogicCfg mapLogicCfg) {
@@ -120,22 +127,22 @@ public class MatchTeam {
 
         // 222：队伍基本信息
         GSToGC.NotifyMatchTeamBaseInfo baseInfo = GSToGC.NotifyMatchTeamBaseInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo)
-                .setTeamid(teamId)
-                .setMatchtype(matchType.getValue())
-                .setMapid(mapId)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo)
+            .setTeamid(teamId)
+            .setMatchtype(matchType.getValue())
+            .setMapid(mapId)
+            .build();
         player.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE, baseInfo.toByteArray());
 
         // 223：自己的信息，postion 为加入前的队伍人数
         GSToGC.NotifyMatchTeamPlayerInfo myInfo = buildPlayerInfo(players.size(), player.getNickname(),
-                player.getHeadId(), player.getLevel());
+            player.getHeadId(), player.getLevel());
 
         // 与已有队员互播
         int pos = 0;
         for (MatchPlayer other : players) {
             GSToGC.NotifyMatchTeamPlayerInfo otherInfo = buildPlayerInfo(pos, other.getNickname(),
-                    other.getHeadId(), other.getLevel());
+                other.getHeadId(), other.getLevel());
             player.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE, otherInfo.toByteArray());
             other.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE, myInfo.toByteArray());
             pos++;
@@ -171,14 +178,14 @@ public class MatchTeam {
                 players.remove(i);
 
                 GSToGC.NotifyMatchTeamPlayerInfo removedInfo = GSToGC.NotifyMatchTeamPlayerInfo.newBuilder()
-                        .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo)
-                        .setPostion(pos)
-                        .setNickname(player.getNickname())
-                        .setHeadid(0)
-                        .build();
+                    .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo)
+                    .setPostion(pos)
+                    .setNickname(player.getNickname())
+                    .setHeadid(0)
+                    .build();
                 for (MatchPlayer remain : players) {
                     remain.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE,
-                            removedInfo.toByteArray());
+                        removedInfo.toByteArray());
                 }
                 // C++ CMatchTeam.cpp:105 RemoveOneUser：队员退出
                 player.getBattleInfo().clear(11);
@@ -231,9 +238,9 @@ public class MatchTeam {
     public void switchMatch(boolean isMatch) {
         this.inMatch = isMatch;
         GSToGC.NotifyMatchTeamSwitch switchMsg = GSToGC.NotifyMatchTeamSwitch.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamSwitch)
-                .setStartflag(isMatch)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamSwitch)
+            .setStartflag(isMatch)
+            .build();
         for (MatchPlayer player : players) {
             player.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamSwitch_VALUE, switchMsg.toByteArray());
         }
@@ -254,17 +261,17 @@ public class MatchTeam {
         }
 
         GSToGC.NotifyMatchTeamBaseInfo baseInfo = GSToGC.NotifyMatchTeamBaseInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo)
-                .setTeamid(teamId)
-                .setMatchtype(matchType.getValue())
-                .setMapid(mapId)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo)
+            .setTeamid(teamId)
+            .setMatchtype(matchType.getValue())
+            .setMapid(mapId)
+            .build();
         player.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE, baseInfo.toByteArray());
 
         int pos = 0;
         for (MatchPlayer member : players) {
             GSToGC.NotifyMatchTeamPlayerInfo info = buildPlayerInfo(pos, member.getNickname(),
-                    member.getHeadId(), member.getLevel());
+                member.getHeadId(), member.getLevel());
             player.postMsgToGc(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE, info.toByteArray());
             pos++;
         }
@@ -285,22 +292,22 @@ public class MatchTeam {
 
     private GSToGC.NotifyMatchTeamBaseInfo buildClearedBaseInfo() {
         return GSToGC.NotifyMatchTeamBaseInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo)
-                .setTeamid(0)
-                .setMatchtype(EBattleMatchType.None.getValue())
-                .setMapid(0)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo)
+            .setTeamid(0)
+            .setMatchtype(EBattleMatchType.None.getValue())
+            .setMapid(0)
+            .build();
     }
 
     private GSToGC.NotifyMatchTeamPlayerInfo buildPlayerInfo(int position, String nickname, int headId, int level) {
         return GSToGC.NotifyMatchTeamPlayerInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo)
-                .setPostion(position)
-                .setNickname(nickname == null ? "" : nickname)
-                .setHeadid(headId)
-                .setUserlevel(level)
-                // proto 字段名为 isInsert，Java setter 为 setIsInsert（C++ 侧对应 set_isinsert）
-                .setIsInsert(true)
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo)
+            .setPostion(position)
+            .setNickname(nickname == null ? "" : nickname)
+            .setHeadid(headId)
+            .setUserlevel(level)
+            // proto 字段名为 isInsert，Java setter 为 setIsInsert（C++ 侧对应 set_isinsert）
+            .setIsInsert(true)
+            .build();
     }
 }

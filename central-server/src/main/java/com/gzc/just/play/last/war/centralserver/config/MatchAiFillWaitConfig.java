@@ -20,19 +20,21 @@ public class MatchAiFillWaitConfig {
 
     /** C++ 原件 RandInt(10,30) 的下界 */
     public static final int DEFAULT_MIN_SECONDS = 10;
+
     /** C++ 原件 RandInt(10,30) 的上界 */
     public static final int DEFAULT_MAX_SECONDS = 30;
 
     private final int minSeconds;
+
     private final int maxSeconds;
 
     @Autowired
     public MatchAiFillWaitConfig(
-            @Value("${central.match.ai-fill-wait-seconds-min:10}") int minSeconds,
-            @Value("${central.match.ai-fill-wait-seconds-max:30}") int maxSeconds) {
+        @Value("${central.match.ai-fill-wait-seconds-min:10}") int minSeconds,
+        @Value("${central.match.ai-fill-wait-seconds-max:30}") int maxSeconds) {
         if (minSeconds < 1 || maxSeconds < minSeconds) {
             LOGGER.warn("Invalid central.match.ai-fill-wait-seconds min={} max={}, fallback to {}/{}",
-                    minSeconds, maxSeconds, DEFAULT_MIN_SECONDS, DEFAULT_MAX_SECONDS);
+                minSeconds, maxSeconds, DEFAULT_MIN_SECONDS, DEFAULT_MAX_SECONDS);
             this.minSeconds = DEFAULT_MIN_SECONDS;
             this.maxSeconds = DEFAULT_MAX_SECONDS;
         } else {

@@ -25,8 +25,12 @@ public class AsyncPersistenceManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(AsyncPersistenceManager.class);
 
     private final StatusRepository statusRepository;
+
     private final BlockingQueue<User> userUpdateQueue = new LinkedBlockingQueue<>(10000);
-    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
+
+    private final ExecutorService executorService =
+        VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
+
     private volatile boolean running = true;
 
     public AsyncPersistenceManager(StatusRepository statusRepository) {

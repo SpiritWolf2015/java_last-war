@@ -67,41 +67,41 @@ class JdbcStatusRepositoryTest {
     void initShouldAddMissingBattleAggregateColumnsToLegacyPlayersTable() {
         JdbcTemplate jdbcTemplate = createJdbcTemplate(tempDir.resolve("legacy-schema.db"));
         jdbcTemplate.execute("""
-            CREATE TABLE players (
-                player_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL DEFAULT 'default_hash',
-                salt TEXT NOT NULL DEFAULT 'default_salt',
-                nickname TEXT,
-                head_id INTEGER DEFAULT 1,
-                gender INTEGER DEFAULT 1,
-                level INTEGER NOT NULL DEFAULT 1,
-                experience INTEGER NOT NULL DEFAULT 0,
-                gold INTEGER NOT NULL DEFAULT 0,
-                diamond INTEGER NOT NULL DEFAULT 0,
-                gems INTEGER NOT NULL DEFAULT 0,
-                power INTEGER NOT NULL DEFAULT 100,
-                max_power INTEGER NOT NULL DEFAULT 100,
-                last_power_recover_time TEXT,
-                guild_id INTEGER,
-                main_character_id INTEGER,
-                battle_power INTEGER NOT NULL DEFAULT 0,
-                win_count INTEGER NOT NULL DEFAULT 0,
-                lose_count INTEGER NOT NULL DEFAULT 0,
-                rank_score INTEGER NOT NULL DEFAULT 0,
-                rank_tier INTEGER NOT NULL DEFAULT 0,
-                status TEXT NOT NULL DEFAULT 'OFFLINE',
-                last_login_time TEXT,
-                last_logout_time TEXT,
-                create_time TEXT NOT NULL,
-                update_time TEXT,
-                is_vip INTEGER NOT NULL DEFAULT 0,
-                vip_level INTEGER NOT NULL DEFAULT 0,
-                vip_expire_time TEXT,
-                remarks TEXT,
-                is_online INTEGER NOT NULL DEFAULT 0
-            )
-        """);
+                CREATE TABLE players (
+                    player_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    password_hash TEXT NOT NULL DEFAULT 'default_hash',
+                    salt TEXT NOT NULL DEFAULT 'default_salt',
+                    nickname TEXT,
+                    head_id INTEGER DEFAULT 1,
+                    gender INTEGER DEFAULT 1,
+                    level INTEGER NOT NULL DEFAULT 1,
+                    experience INTEGER NOT NULL DEFAULT 0,
+                    gold INTEGER NOT NULL DEFAULT 0,
+                    diamond INTEGER NOT NULL DEFAULT 0,
+                    gems INTEGER NOT NULL DEFAULT 0,
+                    power INTEGER NOT NULL DEFAULT 100,
+                    max_power INTEGER NOT NULL DEFAULT 100,
+                    last_power_recover_time TEXT,
+                    guild_id INTEGER,
+                    main_character_id INTEGER,
+                    battle_power INTEGER NOT NULL DEFAULT 0,
+                    win_count INTEGER NOT NULL DEFAULT 0,
+                    lose_count INTEGER NOT NULL DEFAULT 0,
+                    rank_score INTEGER NOT NULL DEFAULT 0,
+                    rank_tier INTEGER NOT NULL DEFAULT 0,
+                    status TEXT NOT NULL DEFAULT 'OFFLINE',
+                    last_login_time TEXT,
+                    last_logout_time TEXT,
+                    create_time TEXT NOT NULL,
+                    update_time TEXT,
+                    is_vip INTEGER NOT NULL DEFAULT 0,
+                    vip_level INTEGER NOT NULL DEFAULT 0,
+                    vip_expire_time TEXT,
+                    remarks TEXT,
+                    is_online INTEGER NOT NULL DEFAULT 0
+                )
+            """);
 
         JdbcStatusRepository repository = new JdbcStatusRepository(jdbcTemplate);
         repository.init();

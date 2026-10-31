@@ -34,7 +34,9 @@ class CsCfgFanoutServiceTest {
     };
 
     private static CsCfgManager cfgManager;
+
     private static ConfigPayloadCodec codec;
+
     private static CsCfgFanoutService service;
 
     @BeforeAll
@@ -89,7 +91,7 @@ class CsCfgFanoutServiceTest {
 
             byte[] wire = message.toByteArray();
             assertTrue(containsBytes(wire, payload),
-                    "msgId=" + msgId + " cfg 字节在序列化后被破坏（疑似误用 addCfg(String)）");
+                "msgId=" + msgId + " cfg 字节在序列化后被破坏（疑似误用 addCfg(String)）");
         }
     }
 
@@ -101,7 +103,7 @@ class CsCfgFanoutServiceTest {
             payload[i] = (byte) i;
         }
         byte[] wire = service.buildCfgListMessage(
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, List.of(payload)).toByteArray();
+            CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE, List.of(payload)).toByteArray();
 
         CSToSS.NotifyNPCCfgList parsed = CSToSS.NotifyNPCCfgList.parseFrom(wire);
         assertEquals(1, parsed.getCfgCount());
@@ -117,14 +119,13 @@ class CsCfgFanoutServiceTest {
             FieldDescriptor msgIdField = message.getDescriptorForType().findFieldByName("msgid");
             assertNotNull(msgIdField, "msgId=" + msgId + " 无 msgid 字段");
             com.google.protobuf.Descriptors.EnumValueDescriptor value =
-                    (com.google.protobuf.Descriptors.EnumValueDescriptor) message.getField(msgIdField);
+                (com.google.protobuf.Descriptors.EnumValueDescriptor) message.getField(msgIdField);
             assertEquals(msgId, value.getNumber(), "msgId=" + msgId + " msgid 字段不符");
         }
     }
 
     private static boolean containsBytes(byte[] haystack, byte[] needle) {
-        outer:
-        for (int i = 0; i + needle.length <= haystack.length; i++) {
+        outer : for (int i = 0; i + needle.length <= haystack.length; i++) {
             for (int j = 0; j < needle.length; j++) {
                 if (haystack[i + j] != needle[j]) {
                     continue outer;

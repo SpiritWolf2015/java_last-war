@@ -40,19 +40,30 @@ public class MatchRoomNomal {
     private static final AtomicInteger ROOM_ID_SEQ = new AtomicInteger(0);
 
     private final SMapLogicCfg mapLogicCfg;
+
     private final int roomId;
+
     private final Map<Integer, List<MatchTeam>> teamMap = new LinkedHashMap<>();
+
     private final long[] checkTime = new long[ERoomTime.Total.ordinal()];
+
     private final int[] mustCount = new int[ERoomTime.Total.ordinal()];
+
     private final LongSupplier clock;
+
     private final Random random;
+
     /** Finish 档（必定用 AI 补足开局）的等待区间，缺省沿用 C++ 原件的 10/30 秒 */
     private final int aiFillWaitMinSeconds;
+
     private final int aiFillWaitMaxSeconds;
 
     private ERoomTime curRoomTime;
+
     private int userCount;
+
     private boolean invalid;
+
     private BattleMatchedHandler matchedHandler;
 
     public MatchRoomNomal(SMapLogicCfg mapLogicCfg) {
@@ -61,22 +72,22 @@ public class MatchRoomNomal {
 
     public MatchRoomNomal(SMapLogicCfg mapLogicCfg, int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
         this(mapLogicCfg, System.currentTimeMillis() / 1000, new Random(),
-                () -> System.currentTimeMillis() / 1000, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
+            () -> System.currentTimeMillis() / 1000, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
     }
 
     /** 测试用构造器：可注入当前时间（秒）与随机源 */
     MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random) {
         this(mapLogicCfg, nowSeconds, random, () -> System.currentTimeMillis() / 1000,
-                MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
+            MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
     }
 
     MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random, LongSupplier clock) {
         this(mapLogicCfg, nowSeconds, random, clock,
-                MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
+            MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
     }
 
     MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random, LongSupplier clock,
-                   int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
+        int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
         if (mapLogicCfg == null || mapLogicCfg.getPlayerModel().isEmpty()) {
             throw new IllegalArgumentException("MapLogicCfg with PlayerModel is required");
         }
@@ -123,11 +134,12 @@ public class MatchRoomNomal {
         checkTime[ERoomTime.Random1.ordinal()] = nowSeconds + rand;
         mustCount[ERoomTime.Random1.ordinal()] = 1 + perCount * 1;
 
-        LOGGER.debug("[MatchRoomNomal] roomId={} seatCount={} perCount={} ladder Start={} R1={} R2={} R3={} R4={} Finish={}",
-                roomId, mapLogicCfg.getSeatCount(), perCount,
-                mustCount[ERoomTime.Start.ordinal()], mustCount[ERoomTime.Random1.ordinal()],
-                mustCount[ERoomTime.Random2.ordinal()], mustCount[ERoomTime.Random3.ordinal()],
-                mustCount[ERoomTime.Random4.ordinal()], mustCount[ERoomTime.Finish.ordinal()]);
+        LOGGER.debug(
+            "[MatchRoomNomal] roomId={} seatCount={} perCount={} ladder Start={} R1={} R2={} R3={} R4={} Finish={}",
+            roomId, mapLogicCfg.getSeatCount(), perCount,
+            mustCount[ERoomTime.Start.ordinal()], mustCount[ERoomTime.Random1.ordinal()],
+            mustCount[ERoomTime.Random2.ordinal()], mustCount[ERoomTime.Random3.ordinal()],
+            mustCount[ERoomTime.Random4.ordinal()], mustCount[ERoomTime.Finish.ordinal()]);
     }
 
     private int nextRand(int rand) {
@@ -210,7 +222,7 @@ public class MatchRoomNomal {
             return true;
         }
         if (userCount == mapLogicCfg.getSeatCount()
-                || mustCount[curRoomTime.ordinal()] == mapLogicCfg.getSeatCount()) {
+            || mustCount[curRoomTime.ordinal()] == mapLogicCfg.getSeatCount()) {
             Map<Integer, Integer> aiRobots = buildAiRobots();
             // 与 C++ 一致：teamMap 是引用传递，回调返回后本房间会被销毁，实现须在回调内同步使用
             if (matchedHandler != null) {
@@ -264,10 +276,10 @@ public class MatchRoomNomal {
     private void postMatcherCount() {
         int count = Math.max(userCount, mustCount[curRoomTime.ordinal()]);
         GSToGC.BattleMatcherCount msg = GSToGC.BattleMatcherCount.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_Begin)
-                .setCount(count)
-                .setMaxcount(mapLogicCfg.getSeatCount())
-                .build();
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_Begin)
+            .setCount(count)
+            .setMaxcount(mapLogicCfg.getSeatCount())
+            .build();
         byte[] payload = msg.toByteArray();
         for (List<MatchTeam> teams : teamMap.values()) {
             for (MatchTeam team : teams) {

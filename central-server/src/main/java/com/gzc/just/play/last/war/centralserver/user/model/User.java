@@ -61,7 +61,6 @@ public class User {
     @Column(name = "experience", nullable = false)
     private Long exp = 0L;
 
-
     @Column(nullable = false)
     private Long gold = 0L;
 
@@ -119,7 +118,6 @@ public class User {
     @Column(name = "rank_score")
     private Integer rankScore = 0;  // 排名分数
 
-
     @Column(name = "rank_tier")
     private Integer rankTier = 0;  // 排名段位
 
@@ -166,7 +164,6 @@ public class User {
     @EqualsAndHashCode.Exclude
     @ToString.Exclude
     private UserBattleInfo battleInfo = new UserBattleInfo();
-
 
     /**
      * 用户状态枚举

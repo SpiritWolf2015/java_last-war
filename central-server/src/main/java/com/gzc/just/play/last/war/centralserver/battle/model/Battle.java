@@ -5,20 +5,29 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-
 public class Battle {
     private long battleId;
+
     private long creatorId;
+
     private String battleName;
+
     private int mapId;
+
     private int maxPlayers;
+
     private BattleStatus status;
+
     private Set<Long> players;
+
     private Map<Long, Integer> playerGroupIds;
+
     private long createTime;
 
     private long startTime;
+
     private long finishTime;
+
     private BattleResult result;
 
     public Battle() {
@@ -26,7 +35,6 @@ public class Battle {
         this.playerGroupIds = new HashMap<>();
         this.status = BattleStatus.WAITING;
     }
-
 
     // Getter 与 Setter
     public long getBattleId() {
@@ -99,7 +107,6 @@ public class Battle {
         }
     }
 
-
     public long getCreateTime() {
         return createTime;
     }
@@ -153,7 +160,6 @@ public class Battle {
         return players.remove(userId);
     }
 
-
     public boolean hasPlayer(long userId) {
         return players.contains(userId);
     }
@@ -181,22 +187,25 @@ public class Battle {
     @Override
     public String toString() {
         return "Battle{" +
-                "battleId=" + battleId +
-                ", creatorId=" + creatorId +
-                ", battleName='" + battleName + '\'' +
-                ", mapId=" + mapId +
-                ", maxPlayers=" + maxPlayers +
-                ", status=" + status +
-                ", players=" + players.size() + "/" + maxPlayers +
-                ", result=" + result +
-                '}';
+            "battleId=" + battleId +
+            ", creatorId=" + creatorId +
+            ", battleName='" + battleName + '\'' +
+            ", mapId=" + mapId +
+            ", maxPlayers=" + maxPlayers +
+            ", status=" + status +
+            ", players=" + players.size() + "/" + maxPlayers +
+            ", result=" + result +
+            '}';
     }
 
     // 内部类 BattleResult
     public static class BattleResult {
         private long winnerId;
+
         private int winnerScore;
+
         private int loserScore;
+
         private long battleDuration;
 
         public BattleResult() {
@@ -244,11 +253,11 @@ public class Battle {
         @Override
         public String toString() {
             return "BattleResult{" +
-                    "winnerId=" + winnerId +
-                    ", winnerScore=" + winnerScore +
-                    ", loserScore=" + loserScore +
-                    ", battleDuration=" + battleDuration +
-                    '}';
+                "winnerId=" + winnerId +
+                ", winnerScore=" + winnerScore +
+                ", loserScore=" + loserScore +
+                ", battleDuration=" + battleDuration +
+                '}';
         }
     }
 }

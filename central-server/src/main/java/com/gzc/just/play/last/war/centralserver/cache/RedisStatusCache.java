@@ -14,7 +14,9 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 public class RedisStatusCache implements StatusCache {
 
     private final RedisTemplate<String, Object> redisTemplate;
+
     private static final String KEY_PREFIX = "user:status:";
+
     private static final long EXPIRE_HOURS = 24;
 
     public RedisStatusCache(RedisTemplate<String, Object> redisTemplate) {

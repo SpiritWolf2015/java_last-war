@@ -42,31 +42,55 @@ public class CsSkillCfgManager {
 
     /** C++ ESkillEffectType（FBAll_Const.h:2283） */
     public static final int TYPE_NONE = 0;
+
     public static final int TYPE_CACULATE = 1;
+
     public static final int TYPE_EMIT = 2;
+
     public static final int TYPE_RANGE = 3;
+
     public static final int TYPE_LEADING = 4;
+
     public static final int TYPE_SUMMON = 5;
+
     public static final int TYPE_MOVE = 6;
+
     public static final int TYPE_SWITCH = 7;
+
     public static final int TYPE_PURIFICATION = 8;
+
     public static final int TYPE_LINK = 9;
+
     public static final int TYPE_BUF = 10;
 
     private final Map<Integer, SSNewSkillCfg> newSkillCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelAccountCfg> accountCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelLeadingCfg> leadingCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelEmitCfg> emitCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelRangeCfg> rangeCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelBufCfg> bufCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModuleSummonCfg> summonCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelMoveCfg> moveCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelSwitchCfg> switchCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelPurificationCfg> purificationCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SSkillModelLinkCfg> linkCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SPassiveSkillCfg> passiveSkillCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SPassiveEffectCfg> bloodSeekCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SPassiveEffectCfg> reboundCfgMap = new LinkedHashMap<>();
+
     private final Map<Integer, SPassiveEffectCfg> reliveCfgMap = new LinkedHashMap<>();
 
     @PostConstruct
@@ -86,11 +110,12 @@ public class CsSkillCfgManager {
         loadBloodSeekCfg();
         loadReboundCfg();
         loadReliveCfg();
-        LOGGER.info("[CsSkillCfgManager] loaded skill={} model(acc={} lead={} emit={} range={} buf={} summon={} move={} switch={} pur={} link={}) passive={} effect(blood={} rebound={} relive={})",
-                newSkillCfgMap.size(), accountCfgMap.size(), leadingCfgMap.size(), emitCfgMap.size(),
-                rangeCfgMap.size(), bufCfgMap.size(), summonCfgMap.size(), moveCfgMap.size(),
-                switchCfgMap.size(), purificationCfgMap.size(), linkCfgMap.size(),
-                passiveSkillCfgMap.size(), bloodSeekCfgMap.size(), reboundCfgMap.size(), reliveCfgMap.size());
+        LOGGER.info(
+            "[CsSkillCfgManager] loaded skill={} model(acc={} lead={} emit={} range={} buf={} summon={} move={} switch={} pur={} link={}) passive={} effect(blood={} rebound={} relive={})",
+            newSkillCfgMap.size(), accountCfgMap.size(), leadingCfgMap.size(), emitCfgMap.size(),
+            rangeCfgMap.size(), bufCfgMap.size(), summonCfgMap.size(), moveCfgMap.size(),
+            switchCfgMap.size(), purificationCfgMap.size(), linkCfgMap.size(),
+            passiveSkillCfgMap.size(), bloodSeekCfgMap.size(), reboundCfgMap.size(), reliveCfgMap.size());
     }
 
     public Map<Integer, SSNewSkillCfg> getNewSkillCfgMap() {
@@ -436,8 +461,8 @@ public class CsSkillCfgManager {
             System.arraycopy(effects, 0, cfg.passitiveEffectList, 0, cfg.passitiveEffectList.length);
             cfg.ifHasStartEffect = !"0".equals(CfgXml.textOf(info, "StartEffect", "0"));
             cfg.ifHasReleaseEffect = !"0".equals(CfgXml.textOf(info, "n32ReleaseAction", "0"))
-                    || !"0".equals(CfgXml.textOf(info, "n32ReleaseSound", "0"))
-                    || !"0".equals(CfgXml.textOf(info, "ReleaseEffect", "0"));
+                || !"0".equals(CfgXml.textOf(info, "n32ReleaseSound", "0"))
+                || !"0".equals(CfgXml.textOf(info, "ReleaseEffect", "0"));
             cfg.ifSendColdDown = CfgXml.boolOf(info, "bIsShowColdDown", false);
             SkillEventParser.parse(CfgXml.textOf(info, "StartEventID", ""), cfg.startSkillModelList);
             SkillEventParser.parse(CfgXml.textOf(info, "EndEventID", ""), cfg.endSkillModelList);
@@ -494,7 +519,7 @@ public class CsSkillCfgManager {
     }
 
     private void fillBase(Element info, SSkillModelBaseCfg cfg, int modelType,
-                          String targetKey, String eventKey) {
+        String targetKey, String eventKey) {
         cfg.skillModelID = CfgXml.attrIntOf(info, "un32ID", 0);
         cfg.skillModelType = modelType;
         cfg.isCoolDown = CfgXml.boolOf(info, "bIsCoolDown", false);
@@ -517,9 +542,9 @@ public class CsSkillCfgManager {
         effect.blastAttPercent = CfgXml.intOf(info, "eEffectCriticalPosb", 0);
         effect.blastAttRate = CfgXml.intOf(info, "eEffectCriticalPercent", 0);
         SkillEventParser.parseRateList(CfgXml.textOf(info, "eEffectPlusRate", ""),
-                effect.addCacuCate, effect.addCacuValue);
+            effect.addCacuCate, effect.addCacuValue);
         SkillEventParser.parseRateList(CfgXml.textOf(info, "eEffectMultiplyRate", ""),
-                effect.multCacuCate, effect.multCacuValue);
+            effect.multCacuCate, effect.multCacuValue);
     }
 
     /**

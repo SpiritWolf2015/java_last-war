@@ -64,7 +64,7 @@ public class RankingHandler implements SimpleMessageHandler {
 
         // 发送排行榜列表响应
         sendRankingListResponse(ctx, rankingList, rankingType, limit, offset,
-                              true, "Ranking list retrieved successfully");
+            true, "Ranking list retrieved successfully");
 
         LOGGER.info("Retrieved {} ranking list for type: {}", rankingList.size(), rankingType);
     }
@@ -88,11 +88,11 @@ public class RankingHandler implements SimpleMessageHandler {
         // 发送玩家排名响应
         if (playerRanking != null) {
             sendPlayerRankingResponse(ctx, playerRanking, rankingType, targetPlayerId,
-                                    true, "Player ranking retrieved successfully");
+                true, "Player ranking retrieved successfully");
             LOGGER.info("Retrieved ranking for player: {}", targetPlayerId);
         } else {
             sendPlayerRankingResponse(ctx, null, rankingType, targetPlayerId,
-                                    false, "Player not found in ranking: " + targetPlayerId);
+                false, "Player not found in ranking: " + targetPlayerId);
             LOGGER.warn("Player not found in ranking: {}", targetPlayerId);
         }
     }
@@ -109,7 +109,7 @@ public class RankingHandler implements SimpleMessageHandler {
 
         // 发送好友排名响应
         sendFriendRankingResponse(ctx, friendRanking, rankingType, playerId,
-                                true, "Friend ranking retrieved successfully");
+            true, "Friend ranking retrieved successfully");
 
         LOGGER.info("Retrieved {} friend rankings for player: {}", friendRanking.size(), playerId);
     }
@@ -144,22 +144,22 @@ public class RankingHandler implements SimpleMessageHandler {
     // 以下是发送响应的方法
 
     private void sendRankingListResponse(ChannelHandlerContext ctx, List<Map<String, Object>> rankingList,
-                                       String rankingType, int limit, int offset, boolean success, String message) {
+        String rankingType, int limit, int offset, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
         LOGGER.debug("Sending ranking list response: success={}, count={}", success, rankingList.size());
     }
 
     private void sendPlayerRankingResponse(ChannelHandlerContext ctx, Map<String, Object> playerRanking,
-                                         String rankingType, Long playerId, boolean success, String message) {
+        String rankingType, Long playerId, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
         LOGGER.debug("Sending player ranking response: success={}, playerId={}", success, playerId);
     }
 
     private void sendFriendRankingResponse(ChannelHandlerContext ctx, List<Map<String, Object>> friendRanking,
-                                         String rankingType, Long playerId, boolean success, String message) {
+        String rankingType, Long playerId, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
         LOGGER.debug("Sending friend ranking response: success={}, count={}, playerId={}",
-                    success, friendRanking.size(), playerId);
+            success, friendRanking.size(), playerId);
     }
 
     @Override

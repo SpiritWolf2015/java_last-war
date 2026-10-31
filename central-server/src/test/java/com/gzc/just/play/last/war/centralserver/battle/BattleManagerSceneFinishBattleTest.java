@@ -48,17 +48,17 @@ class BattleManagerSceneFinishBattleTest {
         userToBattleId.put(202L, 9001L);
 
         SSToCS.FinishBattle finishBattle = SSToCS.FinishBattle.newBuilder()
-                .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
-                .setBattleid(9001L)
-                .setWinGrpID(2)
-                .addBattelUserDataList(SSToCS.FinishBattle.BattleUserData.newBuilder()
-                        .setGuid(101L)
-                        .setHeroguid(70001L)
-                        .setTimeinsecond(8)
-                        .setIfEnd(true)
-                        .setHeroid(11001)
-                        .build())
-                .build();
+            .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle)
+            .setBattleid(9001L)
+            .setWinGrpID(2)
+            .addBattelUserDataList(SSToCS.FinishBattle.BattleUserData.newBuilder()
+                .setGuid(101L)
+                .setHeroguid(70001L)
+                .setTimeinsecond(8)
+                .setIfEnd(true)
+                .setHeroid(11001)
+                .build())
+            .build();
 
         boolean ok = manager.completeBattleFromSceneResult(finishBattle);
 

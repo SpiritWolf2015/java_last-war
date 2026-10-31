@@ -47,11 +47,13 @@ public class CsCfgFanoutService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgFanoutService.class);
 
     private final CsCfgManager cfgManager;
+
     private final CsSkillCfgManager skillCfgManager;
+
     private final ConfigPayloadCodec codec;
 
     public CsCfgFanoutService(CsCfgManager cfgManager, CsSkillCfgManager skillCfgManager,
-                              ConfigPayloadCodec codec) {
+        ConfigPayloadCodec codec) {
         this.cfgManager = cfgManager;
         this.skillCfgManager = skillCfgManager;
         this.codec = codec;
@@ -152,11 +154,11 @@ public class CsCfgFanoutService {
         }
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList_VALUE, passives, "PassitiveSkill");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getBloodSeekCfgMap(),
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE, "BloodSeek");
+            CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE, "BloodSeek");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getReboundCfgMap(),
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE, "Rebound");
+            CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE, "Rebound");
         sendPassiveEffectCfgList(ctx, skillCfgManager.getReliveCfgMap(),
-                CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE, "Relive");
+            CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE, "Relive");
     }
 
     /**
@@ -165,7 +167,7 @@ public class CsCfgFanoutService {
      * 接收端按表类型各取所需，因此不再需要区分 relive 分支。
      */
     private void sendPassiveEffectCfgList(ChannelHandlerContext ctx, Map<Integer, SPassiveEffectCfg> source,
-                                          int msgId, String name) {
+        int msgId, String name) {
         List<byte[]> payloads = new ArrayList<>();
         for (SPassiveEffectCfg cfg : source.values()) {
             payloads.add(codec.encode(cfg));
@@ -178,7 +180,8 @@ public class CsCfgFanoutService {
         for (SSkillModelAccountCfg cfg : skillCfgManager.getAccountCfgMap().values()) {
             payloads.add(codec.encode(cfg));
         }
-        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, payloads, "SkillModelAccount");
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE, payloads,
+            "SkillModelAccount");
     }
 
     private void sendLeadingCfg(ChannelHandlerContext ctx) {
@@ -186,7 +189,8 @@ public class CsCfgFanoutService {
         for (SSkillModelLeadingCfg cfg : skillCfgManager.getLeadingCfgMap().values()) {
             payloads.add(codec.encode(cfg));
         }
-        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList_VALUE, payloads, "SkillModelLeading");
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList_VALUE, payloads,
+            "SkillModelLeading");
     }
 
     private void sendEmitCfg(ChannelHandlerContext ctx) {
@@ -242,7 +246,8 @@ public class CsCfgFanoutService {
         for (SSkillModelPurificationCfg cfg : skillCfgManager.getPurificationCfgMap().values()) {
             payloads.add(codec.encode(cfg));
         }
-        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList_VALUE, payloads, "SkillModelPurification");
+        sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList_VALUE, payloads,
+            "SkillModelPurification");
     }
 
     private void sendLinkCfg(ChannelHandlerContext ctx) {
@@ -256,8 +261,8 @@ public class CsCfgFanoutService {
     /** SSGameFuncSwitch 是结构化消息（C++ 逐字段 set，不走 memcpy） */
     private void sendGameLogSwitch(ChannelHandlerContext ctx) {
         CSToSS.SSGameFuncSwitch msg = CSToSS.SSGameFuncSwitch.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch)
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch)
+            .build();
         NetUtils.sendMsg(ctx.channel(), CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch_VALUE, msg);
         LOGGER.info("[CsCfgFanout] sent SSGameFuncSwitch");
     }
@@ -285,7 +290,7 @@ public class CsCfgFanoutService {
     com.google.protobuf.MessageLite buildCfgListMessage(int msgId, List<byte[]> payloads) {
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList_VALUE) {
             CSToSS.NotifyNPCCfgList.Builder builder = CSToSS.NotifyNPCCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNPCCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -293,7 +298,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE) {
             CSToSS.NotifyHeroCfgList.Builder builder = CSToSS.NotifyHeroCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -301,7 +306,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList_VALUE) {
             CSToSS.NotifyShopCfgList.Builder builder = CSToSS.NotifyShopCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyShopCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -309,7 +314,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList_VALUE) {
             CSToSS.NotifyGoodsCfgList.Builder builder = CSToSS.NotifyGoodsCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyGoodsCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -317,7 +322,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList_VALUE) {
             CSToSS.NotifyRobotAICfgList.Builder builder = CSToSS.NotifyRobotAICfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAICfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -325,7 +330,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList_VALUE) {
             CSToSS.NotifyRobotAIPathCfgList.Builder builder = CSToSS.NotifyRobotAIPathCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyRobotAIPathCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -333,14 +338,15 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyNewSkillCfgList_VALUE) {
             CSToSS.NotifyNewSkillCfgList.Builder builder = CSToSS.NotifyNewSkillCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNewSkillCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyNewSkillCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
             return builder.build();
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList_VALUE) {
-            CSToSS.NotifySkillModelAccountCfgCfgList.Builder builder = CSToSS.NotifySkillModelAccountCfgCfgList.newBuilder()
+            CSToSS.NotifySkillModelAccountCfgCfgList.Builder builder =
+                CSToSS.NotifySkillModelAccountCfgCfgList.newBuilder()
                     .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelAccountCfgCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
@@ -349,7 +355,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList_VALUE) {
             CSToSS.NotifySkillModelEmitCfgList.Builder builder = CSToSS.NotifySkillModelEmitCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelEmitCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -357,7 +363,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList_VALUE) {
             CSToSS.NotifySkillModelRangeCfgList.Builder builder = CSToSS.NotifySkillModelRangeCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelRangeCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -365,7 +371,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList_VALUE) {
             CSToSS.NotifySkillModelLeadingCfgList.Builder builder = CSToSS.NotifySkillModelLeadingCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLeadingCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -373,7 +379,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList_VALUE) {
             CSToSS.NotifySkillModelBufCfgList.Builder builder = CSToSS.NotifySkillModelBufCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelBufCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -381,7 +387,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList_VALUE) {
             CSToSS.NotifySkillModelSummonCfgList.Builder builder = CSToSS.NotifySkillModelSummonCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSummonCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -389,7 +395,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList_VALUE) {
             CSToSS.NotifySkillModelMoveCfgList.Builder builder = CSToSS.NotifySkillModelMoveCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelMoveCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -397,7 +403,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList_VALUE) {
             CSToSS.NotifySkillModelSwitchCfgList.Builder builder = CSToSS.NotifySkillModelSwitchCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelSwitchCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
@@ -405,14 +411,15 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList_VALUE) {
             CSToSS.NotifyPassitiveSkillCfgList.Builder builder = CSToSS.NotifyPassitiveSkillCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveSkillCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }
             return builder.build();
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList_VALUE) {
-            CSToSS.NotifyPassitiveEffectBloodSeekCfgList.Builder builder = CSToSS.NotifyPassitiveEffectBloodSeekCfgList.newBuilder()
+            CSToSS.NotifyPassitiveEffectBloodSeekCfgList.Builder builder =
+                CSToSS.NotifyPassitiveEffectBloodSeekCfgList.newBuilder()
                     .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectBloodSeekCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
@@ -420,7 +427,8 @@ public class CsCfgFanoutService {
             return builder.build();
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList_VALUE) {
-            CSToSS.NotifyPassitiveEffectReboundCfgList.Builder builder = CSToSS.NotifyPassitiveEffectReboundCfgList.newBuilder()
+            CSToSS.NotifyPassitiveEffectReboundCfgList.Builder builder =
+                CSToSS.NotifyPassitiveEffectReboundCfgList.newBuilder()
                     .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReboundCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
@@ -428,7 +436,8 @@ public class CsCfgFanoutService {
             return builder.build();
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList_VALUE) {
-            CSToSS.NotifyPassitiveEffectReliveCfgList.Builder builder = CSToSS.NotifyPassitiveEffectReliveCfgList.newBuilder()
+            CSToSS.NotifyPassitiveEffectReliveCfgList.Builder builder =
+                CSToSS.NotifyPassitiveEffectReliveCfgList.newBuilder()
                     .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifyPassitiveEffectReliveCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
@@ -436,7 +445,8 @@ public class CsCfgFanoutService {
             return builder.build();
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList_VALUE) {
-            CSToSS.NotifySkillModelPurificationCfgList.Builder builder = CSToSS.NotifySkillModelPurificationCfgList.newBuilder()
+            CSToSS.NotifySkillModelPurificationCfgList.Builder builder =
+                CSToSS.NotifySkillModelPurificationCfgList.newBuilder()
                     .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelPurificationCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
@@ -445,7 +455,7 @@ public class CsCfgFanoutService {
         }
         if (msgId == CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList_VALUE) {
             CSToSS.NotifySkillModelLinkCfgList.Builder builder = CSToSS.NotifySkillModelLinkCfgList.newBuilder()
-                    .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList);
+                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList);
             for (byte[] payload : payloads) {
                 builder.addCfgBytes(ByteString.copyFrom(payload));
             }

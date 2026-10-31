@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver;
 
-
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -12,8 +10,6 @@ import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
-
-
 
 /**
 
@@ -42,8 +38,6 @@ import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 public class CentralServerApplication {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerApplication.class);
-
-
 
     public static void main(String[] args) {
 

@@ -28,5 +28,5 @@ public interface BattleMatchedHandler {
      * @param aiRobots  需要 AI 补位的座位：key = 座位号，value = 阵营 id（C++ 的 `aiRobots`）
      */
     void onBattleMatched(EBattleMatchType matchType, int mapId,
-                         Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots);
+        Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots);
 }

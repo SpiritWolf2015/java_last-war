@@ -36,8 +36,11 @@ public class Team {
      */
     public static class TeamMember {
         public long playerId;
+
         public String playerName;
+
         public TeamRole role;
+
         public long joinTime;
 
         public TeamMember(long playerId, String playerName, TeamRole role) {
@@ -49,14 +52,23 @@ public class Team {
     }
 
     private long teamId;
+
     private String teamName;
+
     private long leaderId;
+
     private List<TeamMember> members = new CopyOnWriteArrayList<>();
+
     private int maxMembers = 5; // 默认最大5个成员
+
     private long creationTime;
+
     private String description;
+
     private int level = 1;
+
     private long totalExperience = 0;
+
     private boolean open = true; // 是否开放加入
 
     /**
@@ -227,7 +239,7 @@ public class Team {
     public void addExperience(long exp) {
         totalExperience += exp;
         // 每10000经验升级一次（可自定义）
-        int newLevel = (int)(totalExperience / 10000) + 1;
+        int newLevel = (int) (totalExperience / 10000) + 1;
         if (newLevel > level) {
             level = newLevel;
         }
@@ -290,6 +302,6 @@ public class Team {
     @Override
     public String toString() {
         return String.format("Team{id=%d, name='%s', leader=%d, members=%d/%d, level=%d}",
-                           teamId, teamName, leaderId, members.size(), maxMembers, level);
+            teamId, teamName, leaderId, members.size(), maxMembers, level);
     }
 }

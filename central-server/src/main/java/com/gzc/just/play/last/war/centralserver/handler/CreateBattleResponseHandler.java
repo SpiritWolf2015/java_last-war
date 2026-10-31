@@ -16,7 +16,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * Scene 把该消息误投递到了 Gate。</p>
  */
 @Component("central-createBattleResponseHandler")
-@MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
+    peer = MessageHandler.MessagePeer.SS)
 public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleResponseHandler.class);
@@ -24,16 +25,17 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof SSToCS.CreateBattleResponse rsp)) {
-            LOGGER.warn("Unexpected message type for CreateBattleResponse: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for CreateBattleResponse: {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 
         long battleId = rsp.hasBattleid() ? rsp.getBattleid() : -1L;
         boolean ok = rsp.hasRst() && rsp.getRst();
         LOGGER.info("[BATTLE_FLOW] Received CreateBattleResponse from Scene: battleId={}, ok={}, remote={}",
-                battleId,
-                ok,
-                ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
+            battleId,
+            ok,
+            ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
         // 目前 Central 侧匹配逻辑已经在创建战斗后直接下发 BattleBaseInfo 给客户端，
         // 该回包主要用于对齐 C++ 协议与后续扩展（例如失败回滚/统计/告警）。

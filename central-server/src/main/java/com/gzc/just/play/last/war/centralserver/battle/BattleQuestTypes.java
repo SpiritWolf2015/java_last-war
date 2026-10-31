@@ -6,8 +6,11 @@ package com.gzc.just.play.last.war.centralserver.battle;
 public final class BattleQuestTypes {
 
     public static final String GAME_WIN = "battle_game_win";
+
     public static final String GAME_PLAY = "battle_game_play";
+
     public static final String KILL_PLAYER = "battle_kill_player";
+
     public static final String KILL_BUILD = "battle_kill_build";
 
     private BattleQuestTypes() {

@@ -15,37 +15,31 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
     messageId = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE, // 8199
     messageType = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.AskAllCfgList.class,
     module = "central-server",
-    name = "SsAskAllCfgListDeserializer"
-)
+    name = "SsAskAllCfgListDeserializer")
 @MessageDeserializer(
     messageId = 8195, // eMsgToCSFromGS_ReportGCMsg
     messageType = GSToCS.ReportGCMsg.class,
     module = "central-server",
-    name = "ReportGCMsgDeserializer"
-)
+    name = "ReportGCMsgDeserializer")
 @MessageDeserializer(
     messageId = 8194, // eMsgToCSFromGS_AskRegiste
     messageType = GSToCS.AskRegiste.class,
     module = "central-server",
-    name = "AskRegisteDeserializer"
-)
+    name = "AskRegisteDeserializer")
 @MessageDeserializer(
     messageId = SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE, // 8300
     messageType = SSToCS.CreateBattleResponse.class,
     module = "central-server",
-    name = "CreateBattleResponseDeserializer"
-)
+    name = "CreateBattleResponseDeserializer")
 @MessageDeserializer(
     messageId = SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE, // 8229
     messageType = SSToCS.SyncAllBattleInfo.class,
     module = "central-server",
-    name = "SyncAllBattleInfoDeserializer"
-)
+    name = "SyncAllBattleInfoDeserializer")
 @MessageDeserializer(
     messageId = SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE, // 8310
     messageType = SSToCS.FinishBattle.class,
     module = "central-server",
-    name = "FinishBattleDeserializer"
-)
+    name = "FinishBattleDeserializer")
 public class CentralServerDeserializerConfig {
 }

@@ -42,9 +42,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * 根据排名分数查找排名前N的用户
      */
     @Query(value = "SELECT * FROM players WHERE rank_score > 0 ORDER BY rank_score DESC LIMIT :limit",
-           nativeQuery = true)
+        nativeQuery = true)
     List<User> findTopRankedUsers(@Param("limit") int limit);
-
 
     /**
      * 查找VIP用户

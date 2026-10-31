@@ -41,30 +41,32 @@ public class MatchMgr {
 
     /** 对应 C++ `TeamStartMatch` 的返回码 */
     public enum TeamStartMatchResult {
-        OK,
-        NO_TEAM,
+        OK, NO_TEAM,
         /** 有队员已停止匹配（C++ `eEC_MatchTeamateStoped`） */
         TEAMMATE_STOPPED,
         /** 队伍已在匹配中或不可匹配（C++ `IsCanMatch()==false`） */
-        NOT_MATCHABLE,
-        UNSUPPORTED_MATCH_TYPE,
-        UNKNOWN_ERROR
+        NOT_MATCHABLE, UNSUPPORTED_MATCH_TYPE, UNKNOWN_ERROR
     }
 
     private final MapLogicCfgManager cfgManager;
+
     /** AI 补位等待区间下界（秒），透传给 Nomal 匹配房间 */
     private final int aiFillWaitMinSeconds;
+
     /** AI 补位等待区间上界（秒），透传给 Nomal 匹配房间 */
     private final int aiFillWaitMaxSeconds;
+
     private final Map<EBattleMatchType, Map<Integer, IMatchList>> allMatchList = new EnumMap<>(EBattleMatchType.class);
+
     private final Map<Integer, MatchTeam> allTeamMap = new LinkedHashMap<>();
+
     private BattleMatchedHandler matchedHandler;
 
     @Autowired
     public MatchMgr(MapLogicCfgManager cfgManager, MatchAiFillWaitConfig aiFillWaitConfig) {
         this(cfgManager,
-                aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS : aiFillWaitConfig.getMinSeconds(),
-                aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS : aiFillWaitConfig.getMaxSeconds());
+            aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS : aiFillWaitConfig.getMinSeconds(),
+            aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS : aiFillWaitConfig.getMaxSeconds());
     }
 
     /** 兼容构造：沿用 C++ 原件的等待区间 10/30 秒 */
@@ -95,7 +97,7 @@ public class MatchMgr {
         // C++ CMatchMgr.cpp:28 UserCreateTeam：Assert(GetBattleType()==eBattleType_Free)
         if (player.getBattleInfo().getBattleType() != BattleType.Free) {
             LOGGER.warn("[MatchMgr] userId={} battleType={} not Free, reject create team",
-                    player.getUserId(), player.getBattleInfo().getBattleType());
+                player.getUserId(), player.getBattleInfo().getBattleType());
             return null;
         }
         SMapLogicCfg cfg = cfgManager.getMapLogicCfg(mapId);
@@ -111,7 +113,7 @@ public class MatchMgr {
             return null;
         }
         LOGGER.info("[MatchMgr] teamId={} created by userId={}, type={} mapId={}",
-                team.getTeamId(), player.getUserId(), matchType, mapId);
+            team.getTeamId(), player.getUserId(), matchType, mapId);
         return team;
     }
 
@@ -120,7 +122,7 @@ public class MatchMgr {
         // C++ CMatchMgr.cpp:38 UserAddTeam：Assert(GetBattleType()==eBattleType_Free)
         if (player.getBattleInfo().getBattleType() != BattleType.Free) {
             LOGGER.warn("[MatchMgr] userId={} battleType={} not Free, reject add team",
-                    player.getUserId(), player.getBattleInfo().getBattleType());
+                player.getUserId(), player.getBattleInfo().getBattleType());
             return false;
         }
         MatchTeam team = allTeamMap.get(leader.getMatchTeamId());
@@ -152,7 +154,7 @@ public class MatchMgr {
         UserBattleInfo battleInfo = player.getBattleInfo();
         if (battleInfo.getBattleType() != BattleType.Match || battleInfo.getBattleState() != BattleState.Wait) {
             LOGGER.warn("[MatchMgr] userId={} battleType={} battleState={}, reject remove team",
-                    player.getUserId(), battleInfo.getBattleType(), battleInfo.getBattleState());
+                player.getUserId(), battleInfo.getBattleType(), battleInfo.getBattleState());
             return false;
         }
         MatchTeam team = allTeamMap.get(player.getMatchTeamId());
@@ -194,7 +196,7 @@ public class MatchMgr {
         boolean ok = list.addOneTeam(team);
         team.setStartTime(System.currentTimeMillis());
         LOGGER.info("[MatchMgr] teamId={} start match, type={} mapId={} result={}",
-                team.getTeamId(), team.getMatchType(), team.getMapId(), ok);
+            team.getTeamId(), team.getMatchType(), team.getMapId(), ok);
         return ok ? TeamStartMatchResult.OK : TeamStartMatchResult.UNKNOWN_ERROR;
     }
 

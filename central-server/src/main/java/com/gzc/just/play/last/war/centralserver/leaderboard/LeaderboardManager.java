@@ -20,11 +20,15 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 public class LeaderboardManager {
 
     private final Map<LeaderboardType, SortedSet<LeaderboardEntry>> leaderboards = new ConcurrentHashMap<>();
+
     private final Map<Long, LeaderboardEntry> playerEntries = new ConcurrentHashMap<>();
+
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
     private final List<LeaderboardListener> listeners = new CopyOnWriteArrayList<>();
 
     private long lastUpdateTime = 0;
+
     private static final long UPDATE_INTERVAL = 60000; // 1分钟更新一次排名
 
     /**
@@ -82,7 +86,8 @@ public class LeaderboardManager {
      * @param deaths 死亡数
      * @param scoreGain 获得的分数
      */
-    public void updateBattleResult(long playerId, String playerName, boolean win, int kills, int deaths, long scoreGain) {
+    public void updateBattleResult(long playerId, String playerName, boolean win, int kills, int deaths,
+        long scoreGain) {
         lock.writeLock().lock();
         try {
             LeaderboardEntry entry = playerEntries.get(playerId);
@@ -256,6 +261,7 @@ public class LeaderboardManager {
      */
     public interface LeaderboardListener {
         void onPlayerScoreUpdated(long playerId, long newScore);
+
         void onBattleResultUpdated(long playerId, boolean win, int kills, int deaths, long scoreGain);
     }
 }

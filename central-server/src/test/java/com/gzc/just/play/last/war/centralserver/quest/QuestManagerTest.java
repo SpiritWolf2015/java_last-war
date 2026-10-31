@@ -43,7 +43,8 @@ class QuestManagerTest {
     @Test
     @DisplayName("updateQuestProgress：达成目标后应自动完成任务并把奖励写回 User")
     void updateQuestProgressShouldAutoCompleteAndGrantRewardsToUser() {
-        QuestManager questManager = new QuestManager(questRepository, questProgressRepository, statusRepository, statusCache);
+        QuestManager questManager =
+            new QuestManager(questRepository, questProgressRepository, statusRepository, statusCache);
 
         Long playerId = 1001L;
         Long questId = 2001L;
@@ -70,7 +71,8 @@ class QuestManagerTest {
         when(questRepository.findAll()).thenReturn(List.of(quest));
         when(statusRepository.findById(playerId)).thenReturn(Optional.of(user));
         when(statusRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(questProgressRepository.save(any(QuestProgress.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(questProgressRepository.save(any(QuestProgress.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
 
         questManager.updateQuestProgress(playerId, BattleQuestTypes.GAME_PLAY, 1);
 

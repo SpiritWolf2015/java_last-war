@@ -67,7 +67,7 @@ class MapLogicCfgManagerTest {
         MapLogicCfgManager manager = new MapLogicCfgManager();
         manager.loadMapLogicCfg();
 
-        for (int mapId : new int[] {1001, 1002, 1000}) {
+        for (int mapId : new int[]{1001, 1002, 1000}) {
             SMapLogicCfg cfg = manager.getMapLogicCfg(mapId);
             assertNotNull(cfg, "mapId " + mapId + " 应存在于配置中");
             assertEquals(mapId, cfg.getMapId());
@@ -83,7 +83,7 @@ class MapLogicCfgManagerTest {
         MapLogicCfgManager manager = new MapLogicCfgManager();
         manager.loadMapLogicCfg();
 
-        for (int mapId : new int[] {1001, 1002, 1000}) {
+        for (int mapId : new int[]{1001, 1002, 1000}) {
             SMapLogicCfg cfg = manager.getMapLogicCfg(mapId);
             assertNotNull(cfg);
             int sum = cfg.getPlayerModel().stream().mapToInt(Integer::intValue).sum();

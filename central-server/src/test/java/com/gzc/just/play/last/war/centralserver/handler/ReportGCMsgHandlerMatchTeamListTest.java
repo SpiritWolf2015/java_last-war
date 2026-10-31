@@ -41,15 +41,15 @@ class ReportGCMsgHandlerMatchTeamListTest {
         inject(handler, "matchmakingService", matchmakingService);
 
         GSToCS.ReportGCMsg envelope = GSToCS.ReportGCMsg.newBuilder()
-                .setMsgid(GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg)
-                .setNsid(77)
-                .setOthermsgid(GCToCS.MsgNum.eMsgToGSToCSFromGC_RequestMatchTeamList_VALUE)
-                .setOthermsg(GCToCS.RequestMatchTeamList.getDefaultInstance().toByteString())
-                .build();
+            .setMsgid(GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg)
+            .setNsid(77)
+            .setOthermsgid(GCToCS.MsgNum.eMsgToGSToCSFromGC_RequestMatchTeamList_VALUE)
+            .setOthermsg(GCToCS.RequestMatchTeamList.getDefaultInstance().toByteString())
+            .build();
 
         handler.handle(envelope, null);
 
         verify(matchmakingService).handleRequestMatchTeamList(eq(77),
-                any(GCToCS.RequestMatchTeamList.class), isNull());
+            any(GCToCS.RequestMatchTeamList.class), isNull());
     }
 }

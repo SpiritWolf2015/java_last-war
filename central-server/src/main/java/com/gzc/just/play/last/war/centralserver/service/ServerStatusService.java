@@ -17,8 +17,11 @@ public class ServerStatusService {
 
     // 服务器统计信息
     private long startTime;
+
     private int totalConnections;
+
     private int activeConnections;
+
     private final Map<String, Object> serverMetrics = new HashMap<>();
 
     /**

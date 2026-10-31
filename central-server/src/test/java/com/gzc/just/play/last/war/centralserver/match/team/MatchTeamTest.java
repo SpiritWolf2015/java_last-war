@@ -46,13 +46,13 @@ class MatchTeamTest {
         assertEquals(team.getTeamId(), p.getMatchTeamId());
 
         GSToGC.NotifyMatchTeamBaseInfo base = p.parseFirst(GSToGC.NotifyMatchTeamBaseInfo.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
         assertEquals(team.getTeamId(), base.getTeamid());
         assertEquals(EBattleMatchType.VsAI.getValue(), base.getMatchtype());
         assertEquals(1001, base.getMapid());
 
         GSToGC.NotifyMatchTeamPlayerInfo info = p.parseFirst(GSToGC.NotifyMatchTeamPlayerInfo.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE);
         assertEquals(0, info.getPostion());
         assertEquals("Alice", info.getNickname());
         assertTrue(info.getIsInsert());
@@ -81,7 +81,7 @@ class MatchTeamTest {
         team.addOneUser(b);
 
         List<GSToGC.NotifyMatchTeamPlayerInfo> bInfos = b.parseAll(GSToGC.NotifyMatchTeamPlayerInfo.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE);
         assertEquals(2, bInfos.size());
         assertEquals("Alice", bInfos.get(0).getNickname());
         assertEquals(0, bInfos.get(0).getPostion());
@@ -89,7 +89,7 @@ class MatchTeamTest {
         assertEquals(1, bInfos.get(1).getPostion());
 
         List<GSToGC.NotifyMatchTeamPlayerInfo> aInfos = a.parseAll(GSToGC.NotifyMatchTeamPlayerInfo.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamPlayerInfo_VALUE);
         assertEquals(2, aInfos.size(), "a 先收到自己加入时的 223，再收到 b 加入时推送的 223");
         assertEquals("Alice", aInfos.get(0).getNickname());
         assertEquals("Bob", aInfos.get(1).getNickname());
@@ -109,9 +109,9 @@ class MatchTeamTest {
         assertFalse(a.isMaster());
         assertEquals(0, a.getMatchTeamId());
 
-        for (FakePlayer p : new FakePlayer[] {a, b}) {
+        for (FakePlayer p : new FakePlayer[]{a, b}) {
             List<GSToGC.NotifyMatchTeamBaseInfo> infos = p.parseAll(GSToGC.NotifyMatchTeamBaseInfo.class,
-                    GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
+                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
             GSToGC.NotifyMatchTeamBaseInfo last = infos.get(infos.size() - 1);
             assertEquals(0, last.getTeamid());
             assertEquals(EBattleMatchType.None.getValue(), last.getMatchtype());
@@ -144,7 +144,7 @@ class MatchTeamTest {
         assertFalse(team.isCanMatch());
 
         GSToGC.NotifyMatchTeamSwitch sw = a.parseFirst(GSToGC.NotifyMatchTeamSwitch.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamSwitch_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamSwitch_VALUE);
         assertTrue(sw.getStartflag());
     }
 
@@ -161,7 +161,7 @@ class MatchTeamTest {
         assertEquals(1, team.getPlayerCount());
 
         List<GSToGC.NotifyMatchTeamBaseInfo> bBase = b.parseAll(GSToGC.NotifyMatchTeamBaseInfo.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
         assertEquals(0, bBase.get(bBase.size() - 1).getTeamid());
     }
 
@@ -180,7 +180,7 @@ class MatchTeamTest {
         assertTrue(team.isCanMatch());
 
         List<GSToGC.NotifyMatchTeamBaseInfo> infos = a.parseAll(GSToGC.NotifyMatchTeamBaseInfo.class,
-                GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
+            GSToGC.MsgID.eMsgToGCFromGS_NotifyMatchTeamBaseInfo_VALUE);
         assertEquals(team.getTeamId(), infos.get(infos.size() - 1).getTeamid());
     }
 
@@ -192,10 +192,15 @@ class MatchTeamTest {
 
     private static final class FakePlayer implements MatchPlayer {
         private final long userId;
+
         private final String nickname;
+
         private int teamId;
+
         private boolean master;
+
         private final UserBattleInfo battleInfo = new UserBattleInfo();
+
         final List<Sent> sent = new ArrayList<>();
 
         FakePlayer(long userId, String nickname) {
@@ -203,15 +208,50 @@ class MatchTeamTest {
             this.nickname = nickname;
         }
 
-        @Override public long getUserId() { return userId; }
-        @Override public String getNickname() { return nickname; }
-        @Override public int getHeadId() { return 1; }
-        @Override public int getLevel() { return 5; }
-        @Override public int getMatchTeamId() { return teamId; }
-        @Override public void setMatchTeamId(int teamId) { this.teamId = teamId; }
-        @Override public boolean isMaster() { return master; }
-        @Override public void setMaster(boolean master) { this.master = master; }
-        @Override public UserBattleInfo getBattleInfo() { return battleInfo; }
+        @Override
+        public long getUserId() {
+            return userId;
+        }
+
+        @Override
+        public String getNickname() {
+            return nickname;
+        }
+
+        @Override
+        public int getHeadId() {
+            return 1;
+        }
+
+        @Override
+        public int getLevel() {
+            return 5;
+        }
+
+        @Override
+        public int getMatchTeamId() {
+            return teamId;
+        }
+
+        @Override
+        public void setMatchTeamId(int teamId) {
+            this.teamId = teamId;
+        }
+
+        @Override
+        public boolean isMaster() {
+            return master;
+        }
+
+        @Override
+        public void setMaster(boolean master) {
+            this.master = master;
+        }
+
+        @Override
+        public UserBattleInfo getBattleInfo() {
+            return battleInfo;
+        }
 
         @Override
         public void postMsgToGc(int msgId, byte[] payload) {
@@ -240,8 +280,13 @@ class MatchTeamTest {
 
         static final class Sent {
             final int msgId;
+
             final byte[] payload;
-            Sent(int msgId, byte[] payload) { this.msgId = msgId; this.payload = payload; }
+
+            Sent(int msgId, byte[] payload) {
+                this.msgId = msgId;
+                this.payload = payload;
+            }
         }
     }
 }

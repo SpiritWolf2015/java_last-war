@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
-
 @Component("central-battleManager")
 public class BattleManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleManager.class);
@@ -41,7 +40,6 @@ public class BattleManager {
 
     @Autowired(required = false)
     private BattleSettlementService battleSettlementService;
-
 
     private final ConcurrentHashMap<Long, Battle> battleMap = new ConcurrentHashMap<>();
 
@@ -58,6 +56,7 @@ public class BattleManager {
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
     private ScheduledExecutorService scheduler;
+
     private ScheduledFuture<?> cleanupTask;
 
     @PostConstruct
@@ -67,7 +66,6 @@ public class BattleManager {
 
         LOGGER.info("BattleManager initialized");
     }
-
 
     @PreDestroy
     public void destroy() {
@@ -91,12 +89,11 @@ public class BattleManager {
         LOGGER.info("BattleManager destroyed");
     }
 
-
     public CompletableFuture<Battle> createBattle(long creatorId, String battleName, int mapId, int maxPlayers) {
         long battleId = battleIdGenerator.next();
 
         LOGGER.info("Creating battle: creatorId={}, battleName={}, mapId={}, maxPlayers={}, battleId={}",
-                   creatorId, battleName, mapId, maxPlayers, battleId);
+            creatorId, battleName, mapId, maxPlayers, battleId);
 
         Battle battle = new Battle();
         battle.setBattleId(battleId);
@@ -125,10 +122,10 @@ public class BattleManager {
      * 记录已经下发到 Scene 的 battle 快照，保留玩家归属与分组，供 FinishBattle 结算使用。
      */
     public Battle registerSceneBattle(long battleId,
-                                      String battleName,
-                                      int mapId,
-                                      int maxPlayers,
-                                      Map<Long, Integer> playerGroupIds) {
+        String battleName,
+        int mapId,
+        int maxPlayers,
+        Map<Long, Integer> playerGroupIds) {
         Battle battle = new Battle();
         battle.setBattleId(battleId);
         battle.setBattleName(battleName);
@@ -152,12 +149,11 @@ public class BattleManager {
 
         battleMap.put(battleId, battle);
         LOGGER.info("Registered scene battle snapshot: battleId={}, players={}, mapId={}",
-                battleId,
-                battle.getPlayerCount(),
-                mapId);
+            battleId,
+            battle.getPlayerCount(),
+            mapId);
         return battle;
     }
-
 
     public boolean addPlayerToBattle(long battleId, long playerId) {
         Battle battle = battleMap.get(battleId);
@@ -264,7 +260,8 @@ public class BattleManager {
                 settledUsers = battleSettlementService.settleBattle(battle, finishBattle);
             }
         } catch (Exception e) {
-            LOGGER.error("[BATTLE_FINISH] Battle settlement failed after accepting Scene result: battleId={}", battleId, e);
+            LOGGER.error("[BATTLE_FINISH] Battle settlement failed after accepting Scene result: battleId={}", battleId,
+                e);
         }
 
         battleMap.remove(battleId);
@@ -272,16 +269,15 @@ public class BattleManager {
             userToBattleId.remove(playerId);
         }
 
-        LOGGER.info("[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, settledUsers={}, duration={}ms",
-                battleId,
-                finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
-                finishBattle.getBattelUserDataListCount(),
-                settledUsers,
-                battle.getDuration());
+        LOGGER.info(
+            "[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, settledUsers={}, duration={}ms",
+            battleId,
+            finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
+            finishBattle.getBattelUserDataListCount(),
+            settledUsers,
+            battle.getDuration());
         return true;
     }
-
-
 
     /**
      * 当前持有的全部 battleId（供 SS 对账取差集使用）。
@@ -432,9 +428,6 @@ public class BattleManager {
     }
 
     public enum BattleResult {
-        WIN,
-        LOSE,
-        DRAW,
-        TIMEOUT
+        WIN, LOSE, DRAW, TIMEOUT
     }
 }

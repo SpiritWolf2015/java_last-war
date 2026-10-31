@@ -10,8 +10,12 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
  */
 public interface StatusRepository {
     User save(User user);
+
     Optional<User> findById(Long id);
+
     Optional<User> findByUsername(String username);
+
     void deleteById(Long id);
+
     boolean existsById(Long id);
 }

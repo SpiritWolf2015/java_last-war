@@ -107,7 +107,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         inject(service, "centralServerConnector", connector);
         when(connector.getConnectionManager()).thenReturn(connectionManager);
         when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))
-                .thenReturn(true);
+            .thenReturn(true);
 
         List<MatchmakingService.PlayerQueueInfo> players = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
@@ -126,32 +126,32 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         GSToGC.BattleSeatPosInfo seatInfo = invokeBuild(service, players, aiRobots);
 
         Method createBattle = MatchmakingService.class.getDeclaredMethod(
-                "sendCreateBattleToScene", long.class, int.class, List.class, Map.class);
+            "sendCreateBattleToScene", long.class, int.class, List.class, Map.class);
         createBattle.setAccessible(true);
         createBattle.invoke(service, 1L, 1001, players, aiRobots);
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         org.mockito.Mockito.verify(connectionManager).trySendMsg(
-                eq(ServerConnectionManager.ServerType.SCENE_SERVER),
-                eq(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE),
-                captor.capture());
+            eq(ServerConnectionManager.ServerType.SCENE_SERVER),
+            eq(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE),
+            captor.capture());
         CSToSS.CreateBattle createBattleMsg = (CSToSS.CreateBattle) captor.getValue();
 
         assertEquals(createBattleMsg.getUserinfoCount(), seatInfo.getPosinfoCount(),
-                "两条消息的参战单位数量 SHALL 一致");
+            "两条消息的参战单位数量 SHALL 一致");
         for (int i = 0; i < createBattleMsg.getUserinfoCount(); i++) {
             assertEquals(createBattleMsg.getUserinfo(i).getSeat(), seatInfo.getPosinfo(i).getPos(),
-                    "seat SHALL 与 CreateBattle 一致");
+                "seat SHALL 与 CreateBattle 一致");
             assertEquals(createBattleMsg.getUserinfo(i).getGuid(), seatInfo.getPosinfo(i).getGuid(),
-                    "guid SHALL 与 CreateBattle 一致");
+                "guid SHALL 与 CreateBattle 一致");
         }
     }
 
     private static GSToGC.BattleSeatPosInfo invokeBuild(MatchmakingService service,
-                                                        List<MatchmakingService.PlayerQueueInfo> players,
-                                                        Map<Integer, Integer> aiRobots) throws Exception {
+        List<MatchmakingService.PlayerQueueInfo> players,
+        Map<Integer, Integer> aiRobots) throws Exception {
         Method build = MatchmakingService.class.getDeclaredMethod(
-                "buildBattleSeatPosInfo", List.class, Map.class);
+            "buildBattleSeatPosInfo", List.class, Map.class);
         build.setAccessible(true);
         return (GSToGC.BattleSeatPosInfo) build.invoke(service, players, aiRobots);
     }

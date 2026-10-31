@@ -52,7 +52,7 @@ class MatchmakingServiceCreateBattleTest {
         when(connector.getConnectionManager()).thenReturn(connectionManager);
         when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.SCENE_SERVER)).thenReturn(true);
         when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))
-                .thenReturn(true);
+            .thenReturn(true);
 
         List<MatchmakingService.PlayerQueueInfo> players = new ArrayList<>();
         MatchmakingService.PlayerQueueInfo player = new MatchmakingService.PlayerQueueInfo();
@@ -70,7 +70,7 @@ class MatchmakingServiceCreateBattleTest {
         }
 
         Method createBattle = MatchmakingService.class.getDeclaredMethod(
-                "createBattle", List.class, int.class, Map.class);
+            "createBattle", List.class, int.class, Map.class);
         createBattle.setAccessible(true);
 
         boolean ok = (boolean) createBattle.invoke(service, players, 1001, aiRobots);

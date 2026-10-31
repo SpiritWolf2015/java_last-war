@@ -71,9 +71,9 @@ class MatchmakingServiceCreateTeamBattleStateTest {
         when(gateCtx.channel()).thenReturn(channel);
 
         GCToCS.AskCreateMatchTeam request = GCToCS.AskCreateMatchTeam.newBuilder()
-                .setMatchtype(2)
-                .setMapid(1002)
-                .build();
+            .setMatchtype(2)
+            .setMapid(1002)
+            .build();
 
         service.handleCreateMatchTeam(77, request, gateCtx);
         Map<Integer, MatchTeam> teamMap = matchMgr.getAllTeamMap();

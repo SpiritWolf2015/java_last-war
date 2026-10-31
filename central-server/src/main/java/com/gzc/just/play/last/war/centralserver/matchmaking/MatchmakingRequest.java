@@ -20,13 +20,21 @@ public class MatchmakingRequest {
     }
 
     private long requestId;
+
     private long playerId;
+
     private String playerName;
+
     private int playerLevel;
+
     private long requestTime;
+
     private Status status;
+
     private int rating;
+
     private int searchRadius = 500; // 等级范围
+
     private static final long REQUEST_TIMEOUT = 600000; // 10分钟
 
     /**
@@ -39,7 +47,7 @@ public class MatchmakingRequest {
      * @param rating 玩家评分
      */
     public MatchmakingRequest(long requestId, long playerId, String playerName,
-                             int playerLevel, int rating) {
+        int playerLevel, int rating) {
         this.requestId = requestId;
         this.playerId = playerId;
         this.playerName = playerName;
@@ -179,6 +187,6 @@ public class MatchmakingRequest {
     @Override
     public String toString() {
         return String.format("MatchmakingRequest{id=%d, playerId=%d, name='%s', level=%d, status=%s}",
-                           requestId, playerId, playerName, playerLevel, status);
+            requestId, playerId, playerName, playerLevel, status);
     }
 }

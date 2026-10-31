@@ -17,7 +17,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 处理 Scene(SS) -> Central(CS) 的 FinishBattle (SSToCS, msgId=8310)。
  */
 @Component("central-finishBattleHandler")
-@MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
+    peer = MessageHandler.MessagePeer.SS)
 public class FinishBattleHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FinishBattleHandler.class);
@@ -41,33 +42,34 @@ public class FinishBattleHandler implements SimpleMessageHandler {
         int winGrpId = finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0;
         boolean ok = battleManager != null && battleManager.completeBattleFromSceneResult(finishBattle);
 
-        LOGGER.info("[BATTLE_FINISH] Received FinishBattle from Scene: battleId={}, winGrpId={}, userResults={}, ok={}, remote={}",
-                battleId,
-                winGrpId,
-                finishBattle.getBattelUserDataListCount(),
-                ok,
-                ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
+        LOGGER.info(
+            "[BATTLE_FINISH] Received FinishBattle from Scene: battleId={}, winGrpId={}, userResults={}, ok={}, remote={}",
+            battleId,
+            winGrpId,
+            finishBattle.getBattelUserDataListCount(),
+            ok,
+            ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
         sendFinishBattleResponse(ctx, battleId, ok);
     }
 
     private void sendFinishBattleResponse(ChannelHandlerContext ctx, long battleId, boolean ok) {
         if (ctx == null || ctx.channel() == null || !ctx.channel().isActive()) {
-            LOGGER.warn("[BATTLE_FINISH] Skip FinishBattleResponse because channel is unavailable: battleId={}, ok={}", battleId, ok);
+            LOGGER.warn("[BATTLE_FINISH] Skip FinishBattleResponse because channel is unavailable: battleId={}, ok={}",
+                battleId, ok);
             return;
         }
 
         CSToSS.FinishBattleResponse response = CSToSS.FinishBattleResponse.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse)
-                .setBattleid(Math.max(0L, battleId))
-                .setRst(ok)
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse)
+            .setBattleid(Math.max(0L, battleId))
+            .setRst(ok)
+            .build();
         try {
             NetUtils.sendServerMessage(
-                    ctx.channel(),
-                    CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse_VALUE,
-                    response
-            );
+                ctx.channel(),
+                CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse_VALUE,
+                response);
         } catch (Exception e) {
             LOGGER.error("[BATTLE_FINISH] Failed to send FinishBattleResponse: battleId={}, ok={}", battleId, ok, e);
         }

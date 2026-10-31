@@ -18,11 +18,17 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 public class TeamManager {
 
     private final Map<Long, Team> teams = new ConcurrentHashMap<>();
+
     private final Map<Long, Long> playerTeams = new ConcurrentHashMap<>(); // playerId -> teamId
+
     private final Map<Long, List<TeamInvitation>> pendingInvitations = new ConcurrentHashMap<>();
+
     private final ReadWriteLock lock = new ReentrantReadWriteLock();
+
     private final AtomicLong teamIdGenerator = new AtomicLong(1000);
+
     private final AtomicLong invitationIdGenerator = new AtomicLong(1);
+
     private final List<TeamListener> listeners = new CopyOnWriteArrayList<>();
 
     /**
@@ -102,7 +108,8 @@ public class TeamManager {
             long invitationId = invitationIdGenerator.incrementAndGet();
             TeamInvitation invitation = new TeamInvitation(invitationId, teamId, inviterId, inviteeId);
 
-            List<TeamInvitation> invitations = pendingInvitations.computeIfAbsent(inviteeId, k -> new CopyOnWriteArrayList<>());
+            List<TeamInvitation> invitations =
+                pendingInvitations.computeIfAbsent(inviteeId, k -> new CopyOnWriteArrayList<>());
             invitations.add(invitation);
 
             notifyInvitationSent(invitation);
@@ -317,9 +324,13 @@ public class TeamManager {
      */
     public interface TeamListener {
         void onTeamCreated(Team team);
+
         void onTeamDisbanded(Team team);
+
         void onInvitationSent(TeamInvitation invitation);
+
         void onPlayerJoinedTeam(Team team, long playerId);
+
         void onPlayerLeftTeam(Team team, long playerId);
     }
 }

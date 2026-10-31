@@ -22,7 +22,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * <p>本类只做反序列化与单行委托，业务由 {@link BattleReconciliationService} 承接。</p>
  */
 @Component("central-syncAllBattleInfoHandler")
-@MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
+    peer = MessageHandler.MessagePeer.SS)
 public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SyncAllBattleInfoHandler.class);
@@ -33,15 +34,16 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof SSToCS.SyncAllBattleInfo msg)) {
-            LOGGER.warn("Unexpected message type for SyncAllBattleInfo: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for SyncAllBattleInfo: {}",
+                message != null ? message.getClass() : "null");
             return;
         }
 
         long maxBattleId = msg.hasMaxbattleid() ? msg.getMaxbattleid() : 0L;
         LOGGER.info("Received SyncAllBattleInfo from Scene: playing={}, maxBattleId={}, remote={}",
-                msg.getPlaybattleCount(),
-                maxBattleId,
-                ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
+            msg.getPlaybattleCount(),
+            maxBattleId,
+            ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
         battleReconciliationService.reconcile(msg.getPlaybattleList(), maxBattleId);
     }

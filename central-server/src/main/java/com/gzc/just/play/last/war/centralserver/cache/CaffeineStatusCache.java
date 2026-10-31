@@ -18,9 +18,9 @@ public class CaffeineStatusCache implements StatusCache {
 
     public CaffeineStatusCache() {
         this.cache = Caffeine.newBuilder()
-                .maximumSize(10_000)
-                .expireAfterWrite(1, TimeUnit.HOURS)
-                .build();
+            .maximumSize(10_000)
+            .expireAfterWrite(1, TimeUnit.HOURS)
+            .build();
     }
 
     @Override

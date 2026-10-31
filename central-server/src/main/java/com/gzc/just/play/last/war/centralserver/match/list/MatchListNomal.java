@@ -27,10 +27,14 @@ public class MatchListNomal implements IMatchList {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchListNomal.class);
 
     private final SMapLogicCfg mapLogicCfg;
+
     /** 新建房间时透传的 AI 补位等待区间（秒） */
     private final int aiFillWaitMinSeconds;
+
     private final int aiFillWaitMaxSeconds;
+
     private final Map<Integer, MatchRoomNomal> roomList = new LinkedHashMap<>();
+
     private BattleMatchedHandler matchedHandler;
 
     public MatchListNomal(SMapLogicCfg mapLogicCfg) {

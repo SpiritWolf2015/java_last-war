@@ -19,12 +19,13 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  */
 @Component
 @MessageHandler(name = "SsAskRegisteHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-        peer = MessageHandler.MessagePeer.SS)
+    peer = MessageHandler.MessagePeer.SS)
 public class SsAskRegisteHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsAskRegisteHandler.class);
 
     private static final int MSG_ID = SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE;
+
     private static final int RET_MSG_ID = CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE;
 
     /** C++ 里的 GS 基准 id（m_un32GSBaseIdx），当前只有一套 GS，固定为 1 */
@@ -48,14 +49,14 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
         int ssid = request.getSsid();
         LOGGER.info("[SsAskRegiste] scene server registered: ssid={}, ip={}, port={}",
-                ssid, request.getIp(), request.getPort());
+            ssid, request.getIp(), request.getPort());
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()
-                .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet)
-                .setRet(0)
-                .setTime(System.currentTimeMillis())
-                .setBasegsid(BASE_GS_ID)
-                .build();
+            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet)
+            .setRet(0)
+            .setTime(System.currentTimeMillis())
+            .setBasegsid(BASE_GS_ID)
+            .build();
         NetUtils.sendMsg(ctx.channel(), RET_MSG_ID, response);
     }
 

@@ -10,7 +10,9 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
  */
 public interface StatusCache {
     void put(User user);
+
     Optional<User> get(Long id);
+
     void evict(Long id);
     // 可选：后续可补充 putIfAbsent 等方法
 }

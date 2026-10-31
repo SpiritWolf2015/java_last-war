@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.message.handler;
 
-
-
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,8 +9,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 
-
-
 @Slf4j
 
 @Component("central-guildHandler")
@@ -20,13 +16,9 @@ import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 
 public class GuildHandler implements MessageHandlerInterface {
 
-
-
     private final GuildManager guildManager;
 
     private final ObjectMapper objectMapper;
-
-
 
     @Override
 
@@ -37,8 +29,6 @@ public class GuildHandler implements MessageHandlerInterface {
             Map<String, Object> guildData = objectMapper.convertValue(messageData, Map.class);
 
             String action = (String) guildData.get("action");
-
-
 
             switch (action) {
 
@@ -86,15 +76,11 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-
-
     private void handleCreateGuild(Long playerId, Map<String, Object> data) {
 
         String guildName = (String) data.get("guildName");
 
         String guildDesc = (String) data.getOrDefault("guildDesc", "");
-
-
 
         guildManager.createGuild(playerId, guildName, guildDesc)
 
@@ -114,13 +100,9 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-
-
     private void handleJoinGuild(Long playerId, Map<String, Object> data) {
 
         Long guildId = Long.valueOf(data.get("guildId").toString());
-
-
 
         guildManager.joinGuild(playerId, guildId)
 
@@ -139,8 +121,6 @@ public class GuildHandler implements MessageHandlerInterface {
             });
 
     }
-
-
 
     private void handleLeaveGuild(Long playerId) {
 
@@ -162,15 +142,11 @@ public class GuildHandler implements MessageHandlerInterface {
 
     }
 
-
-
     private void handleGuildMemberAction(Long playerId, Map<String, Object> data) {
 
         String memberAction = (String) data.get("memberAction");
 
         Long targetPlayerId = Long.valueOf(data.get("targetPlayerId").toString());
-
-
 
         switch (memberAction) {
 
@@ -199,8 +175,6 @@ public class GuildHandler implements MessageHandlerInterface {
         }
 
     }
-
-
 
     private void handleGuildUpgrade(Long playerId) {
 

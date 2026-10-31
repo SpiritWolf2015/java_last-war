@@ -11,13 +11,12 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
-
 @Slf4j
 @Component("central-centralServerConnector")
 public class CentralServerConnector extends NacosAwareConnector {
 
-    public CentralServerConnector(@org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig.BEAN_NAME)
-                     com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
+    public CentralServerConnector(
+        @org.springframework.beans.factory.annotation.Qualifier(com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig.BEAN_NAME) com.gzc.just.play.last.war.common.connection.ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 

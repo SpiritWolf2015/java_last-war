@@ -9,15 +9,25 @@ package com.gzc.just.play.last.war.centralserver.leaderboard;
 public class LeaderboardEntry implements Comparable<LeaderboardEntry> {
 
     private long playerId;
+
     private String playerName;
+
     private long score;
+
     private int rank = 0;
+
     private long lastUpdateTime;
+
     private int wins = 0;
+
     private int losses = 0;
+
     private int kills = 0;
+
     private int deaths = 0;
+
     private double winRate = 0.0;
+
     private double kda = 0.0;
 
     /**
@@ -235,7 +245,8 @@ public class LeaderboardEntry implements Comparable<LeaderboardEntry> {
 
     @Override
     public String toString() {
-        return String.format("LeaderboardEntry{rank=%d, playerId=%d, name=%s, score=%d, wins=%d, losses=%d, winRate=%.2f%%}",
-                           rank, playerId, playerName, score, wins, losses, winRate * 100);
+        return String.format(
+            "LeaderboardEntry{rank=%d, playerId=%d, name=%s, score=%d, wins=%d, losses=%d, winRate=%.2f%%}",
+            rank, playerId, playerName, score, wins, losses, winRate * 100);
     }
 }

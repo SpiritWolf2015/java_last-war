@@ -45,8 +45,8 @@ public class BattleReconciliationService {
         battleIdGenerator.raiseTo(maxBattleId);
 
         Set<Long> alive = playBattle == null || playBattle.isEmpty()
-                ? Collections.emptySet()
-                : new HashSet<>(playBattle);
+            ? Collections.emptySet()
+            : new HashSet<>(playBattle);
 
         int removed = 0;
         for (Long battleId : battleManager.getBattleIds()) {
@@ -56,6 +56,6 @@ public class BattleReconciliationService {
         }
 
         LOGGER.info("Battle reconciliation done: maxBattleId={}, playing={}, orphanRemoved={}",
-                maxBattleId, alive.size(), removed);
+            maxBattleId, alive.size(), removed);
     }
 }

@@ -119,23 +119,64 @@ class MatchMgrBattleStateTest {
     private static final class TestPlayer implements MatchPlayer {
 
         private final long userId;
+
         private final UserBattleInfo battleInfo = new UserBattleInfo();
+
         private int teamId;
+
         private boolean master;
 
         TestPlayer(long userId) {
             this.userId = userId;
         }
 
-        @Override public long getUserId() { return userId; }
-        @Override public String getNickname() { return "P" + userId; }
-        @Override public int getHeadId() { return 1; }
-        @Override public int getLevel() { return 1; }
-        @Override public int getMatchTeamId() { return teamId; }
-        @Override public void setMatchTeamId(int teamId) { this.teamId = teamId; }
-        @Override public UserBattleInfo getBattleInfo() { return battleInfo; }
-        @Override public boolean isMaster() { return master; }
-        @Override public void setMaster(boolean master) { this.master = master; }
-        @Override public void postMsgToGc(int msgId, byte[] payload) { }
+        @Override
+        public long getUserId() {
+            return userId;
+        }
+
+        @Override
+        public String getNickname() {
+            return "P" + userId;
+        }
+
+        @Override
+        public int getHeadId() {
+            return 1;
+        }
+
+        @Override
+        public int getLevel() {
+            return 1;
+        }
+
+        @Override
+        public int getMatchTeamId() {
+            return teamId;
+        }
+
+        @Override
+        public void setMatchTeamId(int teamId) {
+            this.teamId = teamId;
+        }
+
+        @Override
+        public UserBattleInfo getBattleInfo() {
+            return battleInfo;
+        }
+
+        @Override
+        public boolean isMaster() {
+            return master;
+        }
+
+        @Override
+        public void setMaster(boolean master) {
+            this.master = master;
+        }
+
+        @Override
+        public void postMsgToGc(int msgId, byte[] payload) {
+        }
     }
 }

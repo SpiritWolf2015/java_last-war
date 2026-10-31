@@ -44,10 +44,7 @@ public class GuildMember {
     private Long joinTime;
 
     public enum Role {
-        LEADER,
-        DEPUTY,
-        OFFICER,
-        MEMBER;
+        LEADER, DEPUTY, OFFICER, MEMBER;
 
         public int getPriority() {
             return ordinal();

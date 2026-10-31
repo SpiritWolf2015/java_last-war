@@ -101,15 +101,15 @@ public class CentralServerConfig {
         LOGGER.info("- Database: {}:{}/{}", dbHost, dbPort, dbName);
         LOGGER.info("- Redis: {}:{}", redisHost, redisPort);
         LOGGER.info("- Match Config: Team Size {}-{}, Timeout: {}ms",
-                   matchTeamMinSize, matchTeamMaxSize, matchQueueTimeout);
+            matchTeamMinSize, matchTeamMaxSize, matchQueueTimeout);
         LOGGER.info("- Battle Config: Players {}-{}, Max Duration: {}ms, Room TTL: {}ms",
-                   battleMinPlayers, battleMaxPlayers, battleMaxDuration, battleRoomTTL);
+            battleMinPlayers, battleMaxPlayers, battleMaxDuration, battleRoomTTL);
         LOGGER.info("- Guild Config: Max Members: {}, Max Level: {}",
-                   guildMaxMembers, guildLevelMax);
+            guildMaxMembers, guildLevelMax);
         LOGGER.info("- Quest Config: Max Active: {}, Expire Time: {}ms",
-                   questMaxActive, questExpireTime);
+            questMaxActive, questExpireTime);
         LOGGER.info("- Ranking Config: Update Interval: {}ms, Cache Size: {}",
-                   rankingUpdateInterval, rankingCacheSize);
+            rankingUpdateInterval, rankingCacheSize);
         LOGGER.info("- Log Server: {}:{}", logServerIp, logServerPort);
     }
 

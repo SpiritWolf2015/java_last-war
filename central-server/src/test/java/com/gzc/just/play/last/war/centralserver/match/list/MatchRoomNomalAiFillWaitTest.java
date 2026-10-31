@@ -83,9 +83,13 @@ class MatchRoomNomalAiFillWaitTest {
     private static final class TestPlayer implements MatchPlayer {
 
         private final long userId;
+
         private final String nickname;
+
         private int teamId;
+
         private boolean master;
+
         private final UserBattleInfo battleInfo = new UserBattleInfo();
 
         TestPlayer(long userId, String nickname) {

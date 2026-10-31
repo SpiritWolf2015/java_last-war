@@ -33,7 +33,6 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 
-
 /**
  * 匹配服务
  * 负责处理玩家匹配逻辑
@@ -41,6 +40,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 @Service("central-matchmakingService")
 public class MatchmakingService implements BattleMatchedHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingService.class);
+
     private static final int DEFAULT_MAP_ID = 1002;
 
     /**
@@ -62,8 +62,10 @@ public class MatchmakingService implements BattleMatchedHandler {
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator battleIdGenerator;
+
     /** AI 机器人的 guid 基数与昵称前缀（CreateBattle 中 ifAiRobot=true 的座位） */
     private static final long AI_ROBOT_GUID_BASE = 900_000_000L;
+
     private static final String AI_ROBOT_NAME_PREFIX = "AI-";
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -83,8 +85,9 @@ public class MatchmakingService implements BattleMatchedHandler {
 
     // 定时匹配任务（虚拟线程版，禁止使用 Spring 的定时注解）
 
+    private final ScheduledExecutorService scheduler =
+        VirtualExecutors.newVirtualScheduledExecutor("central-matchmaking");
 
-    private final ScheduledExecutorService scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-matchmaking");
     private ScheduledFuture<?> matchingTask;
 
     @PostConstruct
@@ -110,7 +113,6 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
         scheduler.shutdownNow();
     }
-
 
     /**
      * 处理创建匹配队伍请求。
@@ -169,7 +171,8 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
         nsidToGateCtx.put(nsid, gateCtx);
         nsidToPlayerMap.put(nsid, userId);
-        LOGGER.info("User {} (nsid {}) created match team, type={} mapId={} teamId={}", userId, nsid, type, mapId, team.getTeamId());
+        LOGGER.info("User {} (nsid {}) created match team, type={} mapId={} teamId={}", userId, nsid, type, mapId,
+            team.getTeamId());
     }
 
     /**
@@ -385,7 +388,9 @@ public class MatchmakingService implements BattleMatchedHandler {
      */
     public static class MatchmakingStatus {
         private boolean isInQueue;
+
         private int queueSize;
+
         private long waitTime;
 
         public MatchmakingStatus(boolean isInQueue, int queueSize, long waitTime) {
@@ -474,7 +479,7 @@ public class MatchmakingService implements BattleMatchedHandler {
      */
     @Override
     public void onBattleMatched(EBattleMatchType matchType, int mapId,
-                               Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots) {
+        Map<Integer, List<MatchTeam>> teamList, Map<Integer, Integer> aiRobots) {
         List<PlayerQueueInfo> players = new ArrayList<>();
         if (teamList != null) {
             for (Map.Entry<Integer, List<MatchTeam>> entry : teamList.entrySet()) {
@@ -507,7 +512,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             }
         }
         LOGGER.info("OnBattleMached: type={} mapId={} players={} aiRobots={}",
-                matchType, mapId, players.size(), aiRobots == null ? 0 : aiRobots.size());
+            matchType, mapId, players.size(), aiRobots == null ? 0 : aiRobots.size());
 
         createBattle(players, mapId, aiRobots);
     }
@@ -524,12 +529,14 @@ public class MatchmakingService implements BattleMatchedHandler {
         // SceneServer 是否可用，没有「真人数量」门槛——AI 补位（aiRobots）同样是参战单位。
         // 这里曾以 players.size() < 2 拦下建战，导致单人 + AI 的场景永远进不了战斗。
         var cm = centralServerConnector.getConnectionManager();
-        if (!cm.hasServerConfig(com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER)) {
+        if (!cm.hasServerConfig(
+            com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER)) {
             long now = System.currentTimeMillis();
             if (now - lastSceneNotReadyLogMs > 5000) {
                 lastSceneNotReadyLogMs = now;
-                LOGGER.warn("SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
-                        mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
+                LOGGER.warn(
+                    "SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
+                    mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
             }
             return false;
         }
@@ -537,7 +544,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         long battleId = battleIdGenerator.next();
 
         LOGGER.info("createBattle: battleId={}, mapId={}, players={}",
-                battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
+            battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
 
         // 1. 发送 CreateBattle 到 SceneServer
         boolean sent = sendCreateBattleToScene(battleId, mapId, players, aiRobots);
@@ -574,7 +581,7 @@ public class MatchmakingService implements BattleMatchedHandler {
      */
     GSToGC.BattleSeatPosInfo buildBattleSeatPosInfo(List<PlayerQueueInfo> players, Map<Integer, Integer> aiRobots) {
         GSToGC.BattleSeatPosInfo.Builder seatMsg = GSToGC.BattleSeatPosInfo.newBuilder()
-                .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo);
+            .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo);
 
         int seat = 0;
         if (players != null) {
@@ -584,26 +591,26 @@ public class MatchmakingService implements BattleMatchedHandler {
                 }
                 seat++;
                 seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
-                        .setPos(seat)
-                        .setGuid(player.getPlayerId())
-                        .setNickname(player.getPlayerName() == null ? "" : player.getPlayerName())
-                        .setIfmaster(false)
-                        .setIfready(true)
-                        .setHeadid(player.getHeadId())
-                        .setGold(player.getGold()));
+                    .setPos(seat)
+                    .setGuid(player.getPlayerId())
+                    .setNickname(player.getPlayerName() == null ? "" : player.getPlayerName())
+                    .setIfmaster(false)
+                    .setIfready(true)
+                    .setHeadid(player.getHeadId())
+                    .setGold(player.getGold()));
             }
         }
         if (aiRobots != null) {
             for (Map.Entry<Integer, Integer> ai : aiRobots.entrySet()) {
                 // 与 sendCreateBattleToScene 保持一致：AI 的 guid = 900000000 + 座位号
                 seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
-                        .setPos(ai.getKey())
-                        .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
-                        .setNickname(AI_ROBOT_NAME_PREFIX + ai.getKey())
-                        .setIfmaster(false)
-                        .setIfready(true)
-                        .setHeadid(0)
-                        .setGold(0));
+                    .setPos(ai.getKey())
+                    .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
+                    .setNickname(AI_ROBOT_NAME_PREFIX + ai.getKey())
+                    .setIfmaster(false)
+                    .setIfready(true)
+                    .setHeadid(0)
+                    .setGold(0));
             }
         }
         return seatMsg.build();
@@ -615,15 +622,15 @@ public class MatchmakingService implements BattleMatchedHandler {
     private void sendBattleSeatPosInfo(ChannelHandlerContext gateCtx, int nsid, GSToGC.BattleSeatPosInfo seatInfo) {
         try {
             CSToGS.OrderPostToGC.UserNetInfo userNetInfo = CSToGS.OrderPostToGC.UserNetInfo.newBuilder()
-                    .setGcnid(nsid)
-                    .build();
+                .setGcnid(nsid)
+                .build();
 
             CSToGS.OrderPostToGC order = CSToGS.OrderPostToGC.newBuilder()
-                    .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
-                    .addUsernetinfo(userNetInfo)
-                    .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo_VALUE)
-                    .setOthermsg(seatInfo.toByteString())
-                    .build();
+                .setMsgid(CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC)
+                .addUsernetinfo(userNetInfo)
+                .setOthermsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSeatPosInfo_VALUE)
+                .setOthermsg(seatInfo.toByteString())
+                .build();
 
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
             LOGGER.info("Sent BattleSeatPosInfo to nsid {}, seats={}", nsid, seatInfo.getPosinfoCount());
@@ -641,7 +648,8 @@ public class MatchmakingService implements BattleMatchedHandler {
         return user != null && user.getGold() != null ? user.getGold() : 0L;
     }
 
-    private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players, Map<Integer, Integer> aiRobots) {
+    private boolean sendCreateBattleToScene(long battleId, int mapId, List<PlayerQueueInfo> players,
+        Map<Integer, Integer> aiRobots) {
         try {
             CSToSS.CreateBattle.Builder builder = CSToSS.CreateBattle.newBuilder()
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle)
@@ -652,7 +660,8 @@ public class MatchmakingService implements BattleMatchedHandler {
             int seat = 0;
             for (PlayerQueueInfo player : players) {
                 seat++;
-                CSToSS.CreateBattle.CreateBattleUserInfo.Builder userBuilder = CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder();
+                CSToSS.CreateBattle.CreateBattleUserInfo.Builder userBuilder =
+                    CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder();
 
                 CSToSS.SUserNetInfo netInfo = CSToSS.SUserNetInfo.newBuilder()
                     .setN32GSID(defaultGateServerId)
@@ -669,7 +678,8 @@ public class MatchmakingService implements BattleMatchedHandler {
 
                 // 设置队伍ID (GrpID)
                 // 假设前一半是队1，后一半是队2
-                userBuilder.setGrpID(player.getGrpId() > 0 ? player.getGrpId() : resolveGroupIdBySeat(seat, players.size()));
+                userBuilder
+                    .setGrpID(player.getGrpId() > 0 ? player.getGrpId() : resolveGroupIdBySeat(seat, players.size()));
 
                 // 移植 C++ CCSBattle::AddBattleHeroAndOtherList：真人条目携带可选英雄，
                 // SceneServer 的 IfCanSelectHero 只认这个列表，没有本地兜底。
@@ -678,7 +688,6 @@ public class MatchmakingService implements BattleMatchedHandler {
                         userBuilder.addCanUseHeroList(heroId);
                     }
                 }
-
 
                 builder.addUserinfo(userBuilder);
             }
@@ -691,13 +700,13 @@ public class MatchmakingService implements BattleMatchedHandler {
                         .build();
                     CSToSS.CreateBattle.CreateBattleUserInfo.Builder aiUser =
                         CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
-                        .setUsernetinfo(aiNet)
-                        .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
-                        .setSeat(ai.getKey())
-                        .setGrpID(ai.getValue())
-                        .setNickName(AI_ROBOT_NAME_PREFIX + ai.getKey())
-                        .setVipLv(0)
-                        .setIfAiRobot(true);
+                            .setUsernetinfo(aiNet)
+                            .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
+                            .setSeat(ai.getKey())
+                            .setGrpID(ai.getValue())
+                            .setNickName(AI_ROBOT_NAME_PREFIX + ai.getKey())
+                            .setVipLv(0)
+                            .setIfAiRobot(true);
                     builder.addUserinfo(aiUser);
                 }
             }
@@ -705,8 +714,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             boolean ok = centralServerConnector.getConnectionManager().trySendMsg(
                 com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER,
                 CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
-                builder.build()
-            );
+                builder.build());
 
             if (ok) {
                 LOGGER.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
@@ -736,11 +744,11 @@ public class MatchmakingService implements BattleMatchedHandler {
             playerGroupIds.put(player.getPlayerId(), resolveGroupIdBySeat(seat, players.size()));
         }
         battleManager.registerSceneBattle(
-                battleId,
-                "match-" + battleId,
-                mapId,
-                Math.max(1, players.size()),
-                playerGroupIds);
+            battleId,
+            "match-" + battleId,
+            mapId,
+            Math.max(1, players.size()),
+            playerGroupIds);
     }
 
     private int resolveGroupIdBySeat(int seat, int playerCount) {
@@ -764,54 +772,127 @@ public class MatchmakingService implements BattleMatchedHandler {
      * 玩家队列信息
      */
 
-
     public static class PlayerQueueInfo {
         private long playerId;
+
         private int nsid;
+
         private String playerName;
+
         private int level;
+
         private int matchType;
-    private int grpId;
+
+        private int grpId;
+
         private int headId;   // 对应 C++ CCSUser::GetHeadID()
+
         private long gold;    // 对应 C++ CCSUser::GetGold()
+
         private int mapId;
+
         private long queueTime;
+
         private boolean matching;
+
         private ChannelHandlerContext gateCtx;
 
         // Getter 与 Setter
-        public long getPlayerId() { return playerId; }
-        public void setPlayerId(long playerId) { this.playerId = playerId; }
+        public long getPlayerId() {
+            return playerId;
+        }
 
-        public int getNsid() { return nsid; }
-        public void setNsid(int nsid) { this.nsid = nsid; }
+        public void setPlayerId(long playerId) {
+            this.playerId = playerId;
+        }
 
-        public String getPlayerName() { return playerName; }
-        public void setPlayerName(String playerName) { this.playerName = playerName; }
+        public int getNsid() {
+            return nsid;
+        }
 
-        public int getLevel() { return level; }
-        public void setLevel(int level) { this.level = level; }
+        public void setNsid(int nsid) {
+            this.nsid = nsid;
+        }
 
-        public int getMatchType() { return matchType; }
-        public int getGrpId() { return grpId; }
-        public void setGrpId(int grpId) { this.grpId = grpId; }
-        public int getHeadId() { return headId; }
-        public void setHeadId(int headId) { this.headId = headId; }
-        public long getGold() { return gold; }
-        public void setGold(long gold) { this.gold = gold; }
-        public void setMatchType(int matchType) { this.matchType = matchType; }
+        public String getPlayerName() {
+            return playerName;
+        }
 
-        public int getMapId() { return mapId; }
-        public void setMapId(int mapId) { this.mapId = mapId; }
+        public void setPlayerName(String playerName) {
+            this.playerName = playerName;
+        }
 
-        public long getQueueTime() { return queueTime; }
-        public void setQueueTime(long queueTime) { this.queueTime = queueTime; }
+        public int getLevel() {
+            return level;
+        }
 
-        public boolean isMatching() { return matching; }
-        public void setMatching(boolean matching) { this.matching = matching; }
+        public void setLevel(int level) {
+            this.level = level;
+        }
 
-        public ChannelHandlerContext getGateCtx() { return gateCtx; }
-        public void setGateCtx(ChannelHandlerContext gateCtx) { this.gateCtx = gateCtx; }
+        public int getMatchType() {
+            return matchType;
+        }
+
+        public int getGrpId() {
+            return grpId;
+        }
+
+        public void setGrpId(int grpId) {
+            this.grpId = grpId;
+        }
+
+        public int getHeadId() {
+            return headId;
+        }
+
+        public void setHeadId(int headId) {
+            this.headId = headId;
+        }
+
+        public long getGold() {
+            return gold;
+        }
+
+        public void setGold(long gold) {
+            this.gold = gold;
+        }
+
+        public void setMatchType(int matchType) {
+            this.matchType = matchType;
+        }
+
+        public int getMapId() {
+            return mapId;
+        }
+
+        public void setMapId(int mapId) {
+            this.mapId = mapId;
+        }
+
+        public long getQueueTime() {
+            return queueTime;
+        }
+
+        public void setQueueTime(long queueTime) {
+            this.queueTime = queueTime;
+        }
+
+        public boolean isMatching() {
+            return matching;
+        }
+
+        public void setMatching(boolean matching) {
+            this.matching = matching;
+        }
+
+        public ChannelHandlerContext getGateCtx() {
+            return gateCtx;
+        }
+
+        public void setGateCtx(ChannelHandlerContext gateCtx) {
+            this.gateCtx = gateCtx;
+        }
 
         public int getLevelGroup() {
             // 每10级为一个组

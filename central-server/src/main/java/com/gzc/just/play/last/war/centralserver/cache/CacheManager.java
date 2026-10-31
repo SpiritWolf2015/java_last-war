@@ -31,7 +31,9 @@ public class CacheManager {
 
     // 缓存过期时间（单位：分钟）
     private static final long USER_CACHE_EXPIRE = 30;
+
     private static final long CHARACTER_CACHE_EXPIRE = 30;
+
     private static final long SESSION_CACHE_EXPIRE = 60;
 
     /**

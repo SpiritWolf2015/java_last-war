@@ -92,8 +92,9 @@ public class MatchmakingHandler implements SimpleMessageHandler {
      */
     private void handleGetMatchmakingStatus(Long playerId, ChannelHandlerContext ctx) {
         // 获取匹配状态
-        MatchmakingService.MatchmakingStatus status = matchmakingService != null ?
-            matchmakingService.getMatchmakingStatus(playerId) : new MatchmakingService.MatchmakingStatus(false, 0, 0);
+        MatchmakingService.MatchmakingStatus status =
+            matchmakingService != null ? matchmakingService.getMatchmakingStatus(playerId)
+                : new MatchmakingService.MatchmakingStatus(false, 0, 0);
 
         // 转换为Map以便序列化
         Map<String, Object> statusMap = new HashMap<>();
@@ -104,7 +105,7 @@ public class MatchmakingHandler implements SimpleMessageHandler {
         // 发送匹配状态响应
         sendMatchmakingStatusResponse(ctx, statusMap, true, "Matchmaking status retrieved successfully");
         LOGGER.info("Retrieved matchmaking status for player: {} (inQueue: {}, queueSize: {})",
-                   playerId, status.isInQueue(), status.getQueueSize());
+            playerId, status.isInQueue(), status.getQueueSize());
     }
 
     // 以下是辅助方法，用于从消息中提取数据
@@ -125,7 +126,7 @@ public class MatchmakingHandler implements SimpleMessageHandler {
     // 以下是发送响应的方法
 
     private void sendStartMatchmakingResponse(ChannelHandlerContext ctx, String matchId,
-                                         boolean success, String message) {
+        boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
         LOGGER.debug("Sending start matchmaking response: success={}, matchId={}", success, matchId);
     }
@@ -136,7 +137,7 @@ public class MatchmakingHandler implements SimpleMessageHandler {
     }
 
     private void sendMatchmakingStatusResponse(ChannelHandlerContext ctx, Map<String, Object> status,
-                                           boolean success, String message) {
+        boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
         LOGGER.debug("Sending matchmaking status response: success={}", success);
     }

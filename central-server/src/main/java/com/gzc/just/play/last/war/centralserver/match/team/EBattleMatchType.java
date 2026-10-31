@@ -14,8 +14,7 @@ public enum EBattleMatchType {
     /** 普通对战 */
     Nomal(2),
     /** 天梯对战 */
-    Tianti(3),
-    Total(4);
+    Tianti(3), Total(4);
 
     private final int value;
 

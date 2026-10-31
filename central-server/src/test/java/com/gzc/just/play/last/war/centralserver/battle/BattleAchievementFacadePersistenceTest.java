@@ -38,8 +38,10 @@ class BattleAchievementFacadePersistenceTest {
         facade.init();
 
         when(playerAchievementRepository.findByPlayerId(1001L)).thenReturn(List.of());
-        when(playerAchievementRepository.findByPlayerIdAndAchievementId(anyLong(), anyInt())).thenReturn(Optional.empty());
-        when(playerAchievementRepository.save(any(PlayerAchievement.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(playerAchievementRepository.findByPlayerIdAndAchievementId(anyLong(), anyInt()))
+            .thenReturn(Optional.empty());
+        when(playerAchievementRepository.save(any(PlayerAchievement.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
 
         facade.onBattleSettled(1001L, true, 12);
 
@@ -48,9 +50,12 @@ class BattleAchievementFacadePersistenceTest {
 
         List<PlayerAchievement> saved = captor.getAllValues();
         assertEquals(3, saved.size());
-        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.FIRST_VICTORY_ID && item.isCompleted()));
-        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.TOTAL_VICTORY_ID && item.getCurrentProgress() == 1));
-        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.TOTAL_KILLS_ID && item.getCurrentProgress() == 12));
+        assertTrue(saved.stream().anyMatch(
+            item -> item.getAchievementId() == BattleAchievementFacade.FIRST_VICTORY_ID && item.isCompleted()));
+        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.TOTAL_VICTORY_ID
+            && item.getCurrentProgress() == 1));
+        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.TOTAL_KILLS_ID
+            && item.getCurrentProgress() == 12));
     }
 
     private static void setField(Object target, String fieldName, Object value) {

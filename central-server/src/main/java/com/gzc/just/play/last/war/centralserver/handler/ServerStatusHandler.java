@@ -36,7 +36,7 @@ public class ServerStatusHandler implements SimpleMessageHandler {
     }
 
     private void sendServerStatusResponse(ChannelHandlerContext ctx, Map<String, Object> serverStatus,
-                                        boolean success, String message) {
+        boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
         LOGGER.info("Sending server status response: success={}, message={}", success, message);
 

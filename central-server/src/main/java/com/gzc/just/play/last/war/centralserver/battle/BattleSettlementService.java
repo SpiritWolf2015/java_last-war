@@ -21,26 +21,47 @@ public class BattleSettlementService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSettlementService.class);
 
     private static final int EXP_TIMELINE_BEGIN = 20;
+
     private static final int EXP_TIMELINE_END = 40;
+
     private static final int EXP_TIME_FIXED = 20;
+
     private static final double WIN_EXP_LV_POWER = 1.3D;
+
     private static final int WIN_EXP_TIME_COEF = 2;
+
     private static final int WIN_EXP_LV_COEF = 2;
+
     private static final int WIN_EXP_BASE = 125;
+
     private static final double LOSE_EXP_LV_POWER = 1.1D;
+
     private static final int LOSE_EXP_TIME_COEF = 1;
+
     private static final int LOSE_EXP_LV_COEF = 1;
+
     private static final int LOSE_EXP_BASE = 100;
+
     private static final int GOLD_TIMELINE_BEGIN = 10;
+
     private static final int GOLD_TIMELINE_MID = 20;
+
     private static final int GOLD_TIMELINE_END = 55;
+
     private static final int GOLD_TIME_FIXED = 20;
+
     private static final int FIRST_WIN_GOLD_TIME_COEF_ONE = 20;
+
     private static final int FIRST_WIN_GOLD_BASE = 200;
+
     private static final int FIRST_WIN_GOLD_TIME_COEF_TWO = 2;
+
     private static final int WIN_GOLD_TIME_COEF = 10;
+
     private static final int WIN_GOLD_BASE = 100;
+
     private static final int LOSE_GOLD_TIME_COEF = 3;
+
     private static final int LOSE_GOLD_BASE = 30;
 
     @Autowired(required = false)
@@ -70,7 +91,8 @@ public class BattleSettlementService {
             long userId = userResult.getGuid();
             User user = userStatusService.getUserInfoObject(userId);
             if (user == null) {
-                LOGGER.warn("[BATTLE_SETTLEMENT] User {} not found while settling battle {}", userId, battle.getBattleId());
+                LOGGER.warn("[BATTLE_SETTLEMENT] User {} not found while settling battle {}", userId,
+                    battle.getBattleId());
                 continue;
             }
 
@@ -87,14 +109,15 @@ public class BattleSettlementService {
             userStatusService.updateUserInfo(user);
             settledUsers++;
 
-            LOGGER.info("[BATTLE_SETTLEMENT] battleId={}, userId={}, winner={}, expReward={}, goldReward={}, kills={}, destroyBuildings={}",
-                    battle.getBattleId(),
-                    userId,
-                    winner,
-                    reward.expReward,
-                    reward.goldReward,
-                    Math.max(0, userResult.getHerokills()),
-                    Math.max(0, userResult.getDestorybuilding()));
+            LOGGER.info(
+                "[BATTLE_SETTLEMENT] battleId={}, userId={}, winner={}, expReward={}, goldReward={}, kills={}, destroyBuildings={}",
+                battle.getBattleId(),
+                userId,
+                winner,
+                reward.expReward,
+                reward.goldReward,
+                Math.max(0, userResult.getHerokills()),
+                Math.max(0, userResult.getDestorybuilding()));
         }
 
         return settledUsers;
@@ -178,12 +201,12 @@ public class BattleSettlementService {
         double expValue;
         if (winner) {
             expValue = winBase
-                    + winLevelCoefficient * Math.pow(level, winLevelPower)
-                    + winTimeCoefficient * (normalizedMinutes - timeFixed);
+                + winLevelCoefficient * Math.pow(level, winLevelPower)
+                + winTimeCoefficient * (normalizedMinutes - timeFixed);
         } else {
             expValue = loseBase
-                    + loseLevelCoefficient * Math.pow(level, loseLevelPower)
-                    + loseTimeCoefficient * (normalizedMinutes - timeFixed);
+                + loseLevelCoefficient * Math.pow(level, loseLevelPower)
+                + loseTimeCoefficient * (normalizedMinutes - timeFixed);
         }
         return Math.max(0L, (long) Math.ceil(expValue));
     }
@@ -208,23 +231,25 @@ public class BattleSettlementService {
 
         int normalizedMinutes = battleMinutes < timelineMid ? timelineMid : Math.min(battleMinutes, timelineEnd);
         double goldValue = winner
-                ? winBase - (normalizedMinutes - timeFixed)
-                : loseBase + (normalizedMinutes - timeFixed);
+            ? winBase - (normalizedMinutes - timeFixed)
+            : loseBase + (normalizedMinutes - timeFixed);
         return Math.max(0L, (long) Math.ceil(goldValue));
     }
 
     private long calculateFirstVictoryGoldReward(int battleMinutes) {
         BattleRewardProperties.FirstVictory firstVictory = battleRewardProperties != null
-                ? battleRewardProperties.getGold().getFirstVictory()
-                : null;
+            ? battleRewardProperties.getGold().getFirstVictory()
+            : null;
         BattleRewardProperties.Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
         int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
         int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
         int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
         int timeFixed = gold != null ? gold.getTimeFixed() : GOLD_TIME_FIXED;
-        int timeCoefficientOne = firstVictory != null ? firstVictory.getTimeCoefficientOne() : FIRST_WIN_GOLD_TIME_COEF_ONE;
+        int timeCoefficientOne =
+            firstVictory != null ? firstVictory.getTimeCoefficientOne() : FIRST_WIN_GOLD_TIME_COEF_ONE;
         int base = firstVictory != null ? firstVictory.getBase() : FIRST_WIN_GOLD_BASE;
-        int timeCoefficientTwo = firstVictory != null ? firstVictory.getTimeCoefficientTwo() : FIRST_WIN_GOLD_TIME_COEF_TWO;
+        int timeCoefficientTwo =
+            firstVictory != null ? firstVictory.getTimeCoefficientTwo() : FIRST_WIN_GOLD_TIME_COEF_TWO;
 
         if (battleMinutes <= timelineBegin) {
             return Math.max(0L, (long) timeCoefficientOne * battleMinutes);
@@ -289,6 +314,7 @@ public class BattleSettlementService {
 
     private static class BattleReward {
         private final long expReward;
+
         private final long goldReward;
 
         private BattleReward(long expReward, long goldReward) {

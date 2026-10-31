@@ -9,15 +9,25 @@ package com.gzc.just.play.last.war.centralserver.achievement;
 public class AchievementConfig {
 
     private final int achievementId;
+
     private final String name;
+
     private final String description;
+
     private final AchievementType type;
+
     private final int targetValue;
+
     private final int rewardPoints;
+
     private final int rewardGold;
+
     private final boolean hidden;
+
     private final int priority;
+
     private final String icon;
+
     private final String category;
 
     /**
@@ -36,9 +46,9 @@ public class AchievementConfig {
      * @param category 分类
      */
     public AchievementConfig(int achievementId, String name, String description,
-                            AchievementType type, int targetValue, int rewardPoints,
-                            int rewardGold, boolean hidden, int priority,
-                            String icon, String category) {
+        AchievementType type, int targetValue, int rewardPoints,
+        int rewardGold, boolean hidden, int priority,
+        String icon, String category) {
         this.achievementId = achievementId;
         this.name = name;
         this.description = description;
@@ -101,6 +111,6 @@ public class AchievementConfig {
     @Override
     public String toString() {
         return String.format("AchievementConfig{id=%d, name='%s', type=%s, target=%d, reward=%d}",
-                           achievementId, name, type.getDisplayName(), targetValue, rewardPoints);
+            achievementId, name, type.getDisplayName(), targetValue, rewardPoints);
     }
 }

@@ -19,7 +19,9 @@ public class BattleMatchmaker {
      */
     public static class MatchResult {
         public MatchmakingRequest player1;
+
         public MatchmakingRequest player2;
+
         public long matchTime;
 
         public MatchResult(MatchmakingRequest player1, MatchmakingRequest player2) {
@@ -30,8 +32,11 @@ public class BattleMatchmaker {
     }
 
     private final List<MatchmakingRequest> waitingQueue = new CopyOnWriteArrayList<>();
+
     private final List<MatchResult> matchResults = new CopyOnWriteArrayList<>();
+
     private final List<MatchmakerListener> listeners = new CopyOnWriteArrayList<>();
+
     private static final int BATCH_SIZE = 100; // 每次匹配最多处理100个请求
 
     /**
@@ -248,6 +253,7 @@ public class BattleMatchmaker {
      */
     public interface MatchmakerListener {
         void onMatched(MatchResult result);
+
         void onRequestExpired(MatchmakingRequest request);
     }
 }

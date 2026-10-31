@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
-
-
 import java.util.Map;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -12,8 +10,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-
-
 
 /**
 
@@ -28,17 +24,11 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserMessageHandler.class);
 
-
-
     @Autowired
 
     private UserStatusService userService;
 
-
-
     private static final int USER_MESSAGE = 3002;
-
-
 
     @Override
 
@@ -58,13 +48,9 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         }
 
-
-
         // 从消息中解析操作类型
 
         String operation = extractOperation(message);
-
-
 
         switch (operation) {
 
@@ -96,8 +82,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     /**
 
      * 处理获取用户信息请求
@@ -109,8 +93,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
         // 获取用户信息
 
         Map<String, Object> userInfo = userService.getUserInfo(playerId);
-
-
 
         // 发送用户信息响应
 
@@ -130,8 +112,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     /**
 
      * 处理更新用户状态请求
@@ -143,8 +123,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
         // 从消息中解析状态信息
 
         Map<String, Object> statusInfo = extractStatusInfo(message);
-
-
 
         // 更新用户状态
 
@@ -164,8 +142,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     /**
 
      * 处理获取在线好友请求
@@ -178,8 +154,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         Map<Long, Map<String, Object>> onlineFriends = userService.getOnlineFriends(playerId);
 
-
-
         // 发送在线好友列表响应
 
         sendOnlineFriendsResponse(ctx, onlineFriends, true, "Online friends retrieved successfully");
@@ -187,8 +161,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
         LOGGER.info("Retrieved {} online friends for user: {}", onlineFriends.size(), playerId);
 
     }
-
-
 
     private String extractOperation(Object message) {
 
@@ -199,8 +171,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
         return "getUserInfo";
 
     }
-
-
 
     private Map<String, Object> extractStatusInfo(Object message) {
 
@@ -220,17 +190,13 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendUserInfoResponse(ChannelHandlerContext ctx, Map<String, Object> userInfo,
 
-                                     boolean success, String message) {
+        boolean success, String message) {
 
         // 实际实现中应该构造并发送用户信息响应消息
 
         LOGGER.info("Sending user info response: success={}, message={}", success, message);
-
-
 
         // 示例：打印用户信息内容（实际实现中应该将信息序列化为响应消息）
 
@@ -248,8 +214,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendUpdateStatusResponse(ChannelHandlerContext ctx, boolean success, String message) {
 
         // 实际实现中应该构造并发送更新状态响应消息
@@ -258,19 +222,15 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     private void sendOnlineFriendsResponse(ChannelHandlerContext ctx, Map<Long, Map<String, Object>> onlineFriends,
 
-                                         boolean success, String message) {
+        boolean success, String message) {
 
         // 实际实现中应该构造并发送在线好友响应消息
 
         LOGGER.info("Sending online friends response: success={}, message={}, friendCount={}",
 
-                   success, message, onlineFriends.size());
-
-
+            success, message, onlineFriends.size());
 
         // 示例：打印在线好友内容（实际实现中应该将列表序列化为响应消息）
 
@@ -288,8 +248,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public int getMessageId() {
@@ -298,8 +256,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     }
 
-
-
     @Override
 
     public String getName() {
@@ -307,8 +263,6 @@ public class UserMessageHandler implements SimpleMessageHandler {
         return "UserMessageHandler";
 
     }
-
-
 
     @Override
 
