@@ -55,6 +55,10 @@
 替代方案（全部保留 `volatile`）被否决：它会让稳态路径继续背上无意义的开销，
 并掩盖 `BattleInfo` 内部字段完全没有保护这一真问题。
 
+**C++ 侧证据（见下节「C++ 对照」）**：`refreshExistingRuntime` 这类运行期重装配在 C++ 没有对应物
+（`SSBattleMgr_CSMsg.cpp:37-41` 对已存在 battleId 直接拒绝重建），所以这条路径属于 Java 自造——
+删掉它，三个 `volatile` 就全部退化为纯冗余。
+
 **决策 3：`volatile` 引用不等于对象线程安全，单列一条需求。**
 `BattleInfo` 是被 `volatile` 字段引用的对象，其内部字段被心跳线程写却零可见性修饰——
 这是本次审计最有价值的发现，必须写成显式需求，否则下次还会有人认为“外层加了 `volatile` 就安全了”。
@@ -62,6 +66,65 @@
 **决策 4：规范落点是 openspec spec，不新写代码级执行点。**
 理由：本次范围内没有可自动判定的代码钩子（线程归属无法靠静态检查枚举），
 先由 spec 承载判定口径，评审时人工核对；后续若收口完成，再评估是否补检查脚本。
+
+## C++ 对照：老服的线程设计（考古结论）
+
+结论先行：C++ 的答案与 Java 相反——**生命周期与阶段推进全在 battle 所属线程内**，
+且 C++ 全库不用 `volatile` 兜底。所有路径均取自 `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/`。
+
+### C++ 的线程模型是 N+1，不是“每战斗一线程”
+
+- **主线程**：`CSSWorkThreadMgr::Update()`（`SSBattleMgr/SSWorkThreadMgr.cpp:241`）只做三件事——
+  网络 IO、`CheckDelBattleCallbackQueue()`、主线程定时器（CS ping、profile 上报），然后 `Sleep(1)`。
+- **N 个逻辑线程**：`Start()`（同文件 `:88`）按 CPU 核数建 N 个 `BattleLogicThreadActor`，
+  每个 = `Active`（线程 + 队列 + **自己的 Timer**）+ 自己的 `CSSBattleMgr`（承载多场战斗）。
+- **战斗固定归属**：`m_BattleID2ActorIDMap` 把 battleId 绑到 actor，创建时 `GetMiniLoadActor()` 选最闲的；
+  之后该 battle 的所有消息都投给同一个 actor → **一场战斗永远落在同一条线程**
+  （线程复用，但独占语义与 Java「每战斗一虚拟线程」等价）。
+
+### 结构性隔离：网络线程物理上拿不到战斗对象
+
+`BattleLogicThreadActor.cpp:155/165`：网络线程只按 battleId / `(gsid,gcnid)` 做路由，
+把 `[msgid][len][payload]` 写进 `Buffer` 后 `m_pActive->Send()`；
+逻辑线程 `Handler()` 解码后才调 `m_pBattleMgr->OnMsgFromCS` / `OnMsgFromGS_ReportGCMsg`。
+**网络线程手上只有一个 Buffer，拿不到 `CSSBattle` 指针**——这就是 C++ 不需要可见性补丁的根因。
+
+### 阶段推进与生命周期都在 actor 线程
+
+- actor 构造时注册**自己的** 100ms 定时器（`BattleLogicThreadActor.cpp:13`），
+  挂在该 actor 的 `m_ThreadTimer` 上，由 `Active::RunWithUpdate()` 内的 `m_ThreadTimer.Run()`
+  （`ELogging/ELogging/SSActive.cpp:181`）驱动 → 心跳跑在 actor 线程，不是全局调度线程。
+- `SSBattle.cpp:162 OnHeartBeat` → `CheckPlayTimeout` / `CheckSelectHeroTimeout` /
+  `CheckSelectRuneTimeout` / `CheckLoadingTimeOut` / `DoPlayHeartBeat`；
+  `SetBattleState()`（`:145`）内联 `BroadMsgToGC`，同一线程完成状态切换与下发。
+- 业务定时器靠 `AddTimer/RemoveTimer` → `GetActorByThreaID()`（`SSWorkThreadMgr.cpp:301-306`）
+  按当前线程取所属 actor → 定时器天然归属 actor 线程。
+- 结束与销毁：`Finish()`（`:635`）置终态；析构里 `NotifyDelBattle(battleId)`（`:76`）
+  **只 push 一个 int64 到 `concurrent_queue`**，真正的路由表清理由主线程 `CheckDelBattleCallbackQueue()`（`:325`）做；
+  battle 对象的 `erase` + `delete` 也在心跳迭代内完成（`SSBattleMgr.cpp:105-106`）。
+
+### 同步原语清点（261 个 SceneServer 源文件全量 grep）
+
+| 原语 | 出现次数 | 说明 |
+|---|---|---|
+| `mutex` | 0（仅 `SSObjectPool.h:5` 一处 include，无实际使用） | 战斗逻辑层完全没有锁 |
+| `atomic` | **1** | `SSBattle_Script.h:27` / `.cpp:18` 的 `boost::atomic<bool> m_IfInitAllCfg`（Lua 配置初始化 once-flag，非战斗状态）；战斗逻辑层仍为零 |
+| `boost::thread` | 0 | 建线程只在 `ELogging/ELogging/SSActive.cpp` |
+| `volatile` | **1** | `SSCfgMgr.h:160 m_IfInitAll`；其唯一调用点（`:264`）与设置点（`:268`）同属主线程，实际也冗余 |
+
+真正需要跨线程的地方全在基础设施层：`Active` 用 `concurrent_queue` + mutex/condvar +
+`boost::atomic<int> m_PendingWorkNum`；删战斗队列是 `concurrent_queue<INT64>`；
+网络层 `Share/Net/INetSession.h:103 volatile bool mIsLogicClosed`。
+
+### 对 Java 的三条直接结论
+
+1. **`refreshExistingRuntime` 无 C++ 对应物**：`SSBattleMgr_CSMsg.cpp:37-41` 对已存在的 battleId
+   **拒绝重建**（记 warning 并返回 `eEc_existBattle`）。Java 的运行期重装配是自造路径，
+   也正是 `navMap` / `mapId` / `battleInfo` 三个 `volatile` 唯一站得住脚的理由。
+   收口方向：按 C++ 拒绝重复 `CreateBattle`，而不是保留 `volatile`。
+2. **心跳应改为 battle 线程自带定时器**（C++：每 actor 100ms），而不是用全局 1s 调度线程
+   扫全部战斗并直接改写 `BattleInfo`。
+3. **Java 的 `volatile` 是“用可见性补丁替代结构隔离”**，C++ 不存在这个中间态。
 
 ## Risks / Trade-offs
 
@@ -104,9 +167,15 @@
 
 ## Open Questions
 
-- 心跳线程驱动的 `bootstrapBattleWorldIfNeeded`（会建静态建筑与英雄）是否必须整体搬进 owner 线程，
-  还是只把状态写入部分收口？本次只登记，不决策。
-- `refreshExistingRuntime` 在业务上是否真的会发生（同一 battleId 二次 `CreateBattle`）？
-  若只是防御分支，其收口优先级可降低；需联调日志确认后再定。
+- **（原 Q1 已由 C++ 考古回答）**：`bootstrapBattleWorldIfNeeded` 在 C++ 对应
+  `CSSBattle::OnHeartBeat` 内的 `CheckLoadingTimeOut` → 建建筑/英雄全在 actor 线程。**结论：整体搬进 owner 线程**，
+  不再作为 open question。
+- **（原 Q2 已由 C++ 考古回答）**：C++ 对重复 `CreateBattle` 是**拒绝**（`eEc_existBattle`），
+  `refreshExistingRuntime` 无对应物。**结论：删除该路径**，不再作为 open question。
+- **新**：C++ 的路由表（`m_BattleID2ActorIDMap` / `m_User2ActorMapByGuid` / `m_User2ActorMapByNetInfo`）
+  由主线程独占、战斗线程只 push battleId 让它清理。Java 的 `sessionRegistry` 被多条线程直接读写，
+  是否也要按同一口径单线程化？本 change 不覆盖，登记为后续议题。
+- **新**：C++ 的心跳是 100ms/actor，Java battle tick 是 50ms（20Hz）。
+  收口时 phase-check 用哪个周期（独立 100ms 定时器 vs 并入现有 tick）待定。
 - battle 域之外的 34 个文件（`GameUnit` / `Hero` / `NettyRobotClient` 等）是否按同一口径再走一轮？
   本次按用户确认不覆盖。

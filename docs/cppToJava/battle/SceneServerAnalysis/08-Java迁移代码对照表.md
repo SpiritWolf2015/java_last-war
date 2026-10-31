@@ -1673,3 +1673,25 @@
 - **回归测试**：`BattleUnitRegistrationConflictTest`（撞号拒绝 + 幂等重复注册）、
   `BattleMapNpcManagerTest`（静态建筑注册被拒用例）。
 - **【待确认】**：撞号属配置错误、正常流程不触发，本 change 无运行日志实证，验收仅靠单测。
+
+## 15. 战斗状态线程归属与 volatile 对齐（2026-10-31，change `audit-battle-thread-ownership`）
+
+> change 状态：活动（未归档）。本轮只做审计与立规范，**未改任何 Java 代码、未删任何 `volatile`**。
+> C++ 考古细节：`details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md`；主文档追加小节：`01-C++消息与线程模型.md` §6。
+
+| 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| 阶段推进的线程归属 | 每 actor 自带 100ms 定时器，心跳跑在 actor 线程：`BattleLogicThreadActor.cpp:13` → `SSActive.cpp:181` → `SSBattleMgr.cpp:98` → `SSBattle.cpp:162` | `BattleHeartbeatManager.java:46`（`scene-battle-heartbeat` 1s 调度线程）→ `BattleService.java:401` → `:483`/`:502`/`:852` 直接改 `BattleInfo` | ❌ **未对齐**（应搬进 owner 线程；周期选独立 100ms 还是并入现有 50ms tick 待定） |
+| `CreateBattle` 重复建战 | `GetBattle(battleId) != NULL` → warning + `eEc_existBattle`（`SSBattleMgr_CSMsg.cpp:38-41`）；路由表残留走 `Assert`（`BattleLogicThreadActor.cpp:54`） | `EnhancedBattleSessionManager.java:77` → `refreshExistingRuntime`（`BattleSessionRuntimeFactory.java:136`，`setBattleInfo` `:145`）运行期重装配 | ❌ **未对齐**（Java 自造路径；按 C++ 应拒绝而非重设） |
+| 装配期写入（battleInfo/mapId/navMap） | actor 线程内 `new CSSBattle(...)` + `LoadMapData(mapid)`（`SSBattleMgr_CSMsg.cpp:48-59`） | 连接线程 `BattleSessionRuntimeFactory.java:116`/`:198`/`:208`（`setBattleInfo`/`setMapId`/`setNavMap`） | ⚠️ **部分对齐**（写线程不同，但发生在 owner 线程 `start()` 之前，`Thread.start()` 已有发布边 → 对应 `volatile` 判冗余待删） |
+| 删战斗两阶段 | 战斗线程只 push battleId（`SSBattle.cpp:76` → `SSWorkThreadMgr.cpp:281`，`concurrent_queue<INT64>` 见 `SSWorkThreadMgr.h:124`）；主线程独占清表（`SSWorkThreadMgr.cpp:325`）；对象 `erase+delete` 在心跳迭代内（`SSBattleMgr.cpp:105`/`:106`） | `EnhancedBattleSessionManager.java:455`/`:479` 在连接线程写 `battleState` 并 `stop()`；`sessionRegistry` 被多线程直接读写 | ❌ **未对齐**（应改为投递 command 给 owner 线程；`sessionRegistry` 单线程化已登记为后续议题） |
+| `volatile BattleInfo battleInfo` | 无对应物：`CSSBattle` 自带 `m_pBattleInfo`，只在 actor 线程读写 | `BattleSession.java:118`；内部字段被心跳线程（路径②）写 | ⚠️ **待收口**（引用可见 ≠ 对象内部可见：`BattleInfo` 内部 20+ 字段零修饰，应改为 command 收口） |
+| `volatile Integer mapId` / `volatile GridNavMap navMap` | 无对应物：`mapid` 由 `LoadMapData` 在构造期一次性装载 | `BattleSession.java:121`/`:130`；仅 `refreshExistingRuntime` 会在运行期重设 | ⚠️ **冗余待删**（前提：先删 `refreshExistingRuntime`；装配期写入已有 `Thread.start()` 发布边） |
+| 广播线程 | 无：业务线程内联 `BroadMsgToGC`（`SSBattle.cpp:145` 的 `SetBattleState` 内） | `MessageBroadcaster.java:80-82` 独立 `BroadcastThread-N` 虚拟线程 | ❌ **未对齐**（C++ 无对应物；且该线程直接 `Thread.ofVirtual()` 未走 `VirtualExecutors`，见越界发现） |
+| 业务定时器归属 | `AddTimer/RemoveTimer → GetActorByThreaID()`（`SSWorkThreadMgr.cpp:301`/`:315`/`:306`）→ 挂到发起线程所属 actor 的 Timer | 无对应机制（Java 用全局 `scene-battle-heartbeat` 调度 + battle 内 50ms tick） | ❌ **未覆盖**（C++ 有、Java 无「按线程归属的定时器」语义） |
+
+- **本轮行号勘误**（对 change `design.md` 的初稿；design.md 已于同日按本表全部订正）：`Start()` 实测 `SSWorkThreadMgr.cpp:88`（原写 `:89`）、`Update()` `:241`（`:239`）、`AddTimer`/`GetActorByThreaID` `:301`/`:306`（`:290`/`:299`）、`CheckDelBattleCallbackQueue()` 定义 `:325`（`:304`；`:245` 是其在 `Update()` 内的调用点）、100ms 定时器注册 `BattleLogicThreadActor.cpp:13`（`:15`）、`m_pActive->Send()` `:155`/`:165`（`:37`/`:45`）、`Finish()` `SSBattle.cpp:635`（`:634`）、`erase+delete` `SSBattleMgr.cpp:105`/`:106`（`:104`）。
+- **结论级修正**（design.md 已同步订正）：初稿记「`atomic` 0」，实测 `SceneServer` 内有 1 处 `boost::atomic<bool> m_IfInitAllCfg`（`SSBattle_Script.h:27` / `.cpp:18`，Lua 全局配置 once-flag）。它不保护战斗状态，故「战斗逻辑层零原子」仍成立，但「C++ 零 atomic」的说法不准确；`mutex` 结论不变（0 处实际使用，仅 `SSObjectPool.h:5` 一个未使用 include）。
+- **越界发现（未改代码，仅报告）**：① `MessageBroadcaster.java:81` 直接 `Thread.ofVirtual()`，未走 `VirtualExecutors`（同仓库 `BattleHeartbeatManager.java:46` 用的是 `VirtualExecutors.newVirtualScheduledExecutor`，为合规写法）；`BroadcastThread-N` 在 C++ 无对应物。② `BattleInfo` 内部字段被心跳线程写却零可见性修饰，`BattleSession.java:118` 的外层 `volatile` 容易让人误以为安全。③ `sessionRegistry` 被多条线程直接读写，与 C++「主线程独占路由表、其它线程只投递意图」的口径相反（change 已登记为后续议题）。
+- **【待确认】**：`refreshExistingRuntime` 现网是否真的触发过（无运行日志实证；若从未触发则删除为零风险）；C++ 该模型在高压下是否真的零丢包/零竞争（无压测实证）；`m_IfInitAll` 的写点 `SetInitAll` 是否只在主线程；`SSBattle_Script::m_IfInitAllCfg` 的 check-then-set 是否会被多 actor 并发执行两次 `initGameConfig`；阶段推进周期（C++ 100ms vs Java tick 50ms）未定；14 个 `volatile` 的逐字段分类以 change 的审计报告为准，本表未逐条复核。
+
