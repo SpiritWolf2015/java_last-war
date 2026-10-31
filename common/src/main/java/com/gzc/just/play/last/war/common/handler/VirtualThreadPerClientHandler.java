@@ -25,7 +25,7 @@ public class VirtualThreadPerClientHandler {
     public void registerHandler(SimpleMessageHandler handler) {
         handlers.put(handler.getMessageId(), handler);
         LOGGER.info("Registered message handler: {} for message ID: {}",
-                   handler.getName(), handler.getMessageId());
+            handler.getName(), handler.getMessageId());
     }
 
     /**

@@ -31,8 +31,11 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     private static final Logger LOGGER = LoggerFactory.getLogger(GenericProtobufDeserializer.class);
 
     private final Class<T> messageClass;
+
     private final int messageId;
+
     private final String module;
+
     private final Method parseFromMethod;
 
     // 可配置的处理选项
@@ -43,9 +46,13 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
      */
     public static class DeserializeOptions {
         private boolean compressionEnabled = false;
+
         private boolean encryptionEnabled = false;
+
         private String compressionType = "gzip";
+
         private String encryptionType = "none";
+
         private byte[] encryptionKey = null;
 
         public static DeserializeOptions defaults() {
@@ -75,11 +82,25 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             return this;
         }
 
-        public boolean isCompressionEnabled() { return compressionEnabled; }
-        public boolean isEncryptionEnabled() { return encryptionEnabled; }
-        public String getCompressionType() { return compressionType; }
-        public String getEncryptionType() { return encryptionType; }
-        public byte[] getEncryptionKey() { return encryptionKey; }
+        public boolean isCompressionEnabled() {
+            return compressionEnabled;
+        }
+
+        public boolean isEncryptionEnabled() {
+            return encryptionEnabled;
+        }
+
+        public String getCompressionType() {
+            return compressionType;
+        }
+
+        public String getEncryptionType() {
+            return encryptionType;
+        }
+
+        public byte[] getEncryptionKey() {
+            return encryptionKey;
+        }
     }
 
     /**
@@ -99,7 +120,8 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     /**
      * 完整构造函数
      */
-    public GenericProtobufDeserializer(Class<T> messageClass, int messageId, String module, DeserializeOptions options) {
+    public GenericProtobufDeserializer(Class<T> messageClass, int messageId, String module,
+        DeserializeOptions options) {
         this.messageClass = messageClass;
         this.messageId = messageId;
         this.module = module;
@@ -114,7 +136,8 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         try {
             return clazz.getMethod("parseFrom", byte[].class);
         } catch (NoSuchMethodException e) {
-            throw new IllegalArgumentException("Class " + clazz.getName() + " does not have parseFrom(byte[]) method", e);
+            throw new IllegalArgumentException("Class " + clazz.getName() + " does not have parseFrom(byte[]) method",
+                e);
         }
     }
 
@@ -131,7 +154,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             // 实例；若按失败返回 null，ServerSession 会丢弃整条消息（表现为点击开始匹配后服务端无响应）。
             if (bytes.length == 0) {
                 LOGGER.debug("Empty payload for {} (id={}), parse as default instance",
-                        messageClass.getSimpleName(), messageId);
+                    messageClass.getSimpleName(), messageId);
                 return parseProtobuf(bytes);
             }
 
@@ -152,7 +175,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
 
         } catch (Exception e) {
             LOGGER.error("Failed to deserialize {} message (id={}): {}",
-                        messageClass.getSimpleName(), messageId, e.getMessage(), e);
+                messageClass.getSimpleName(), messageId, e.getMessage(), e);
             return null;
         }
     }
@@ -220,8 +243,8 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
      */
     private byte[] gzipDecompress(byte[] compressedBytes) throws Exception {
         try (ByteArrayInputStream bis = new ByteArrayInputStream(compressedBytes);
-             GZIPInputStream gis = new GZIPInputStream(bis);
-             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            GZIPInputStream gis = new GZIPInputStream(bis);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
 
             byte[] buffer = new byte[1024];
             int len;
@@ -259,8 +282,19 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     }
 
     // Getter 方法
-    public Class<T> getMessageClass() { return messageClass; }
-    public int getMessageId() { return messageId; }
-    public String getModule() { return module; }
-    public DeserializeOptions getOptions() { return options; }
+    public Class<T> getMessageClass() {
+        return messageClass;
+    }
+
+    public int getMessageId() {
+        return messageId;
+    }
+
+    public String getModule() {
+        return module;
+    }
+
+    public DeserializeOptions getOptions() {
+        return options;
+    }
 }

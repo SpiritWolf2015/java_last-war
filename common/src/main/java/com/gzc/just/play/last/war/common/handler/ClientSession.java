@@ -19,9 +19,13 @@ public class ClientSession {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientSession.class);
 
     private final long sessionId;
+
     private final ChannelHandlerContext ctx;
+
     private final VirtualThreadPerClientHandler handler;
+
     private final Thread processingThread;
+
     private final AtomicBoolean running;
 
     // 消息队列，线程安全
@@ -35,7 +39,9 @@ public class ClientSession {
      */
     public static class MessageContext {
         private final int messageId;
+
         private final byte[] messageBytes;
+
         private final long timestamp;
 
         public MessageContext(int messageId, byte[] messageBytes) {
@@ -65,8 +71,8 @@ public class ClientSession {
      * @param messageHandlers 消息处理器映射
      */
     public ClientSession(long sessionId, ChannelHandlerContext ctx,
-                        VirtualThreadPerClientHandler handler,
-                        ConcurrentHashMap<Integer, SimpleMessageHandler> messageHandlers) {
+        VirtualThreadPerClientHandler handler,
+        ConcurrentHashMap<Integer, SimpleMessageHandler> messageHandlers) {
         this.sessionId = sessionId;
         this.ctx = ctx;
         this.handler = handler;
@@ -75,8 +81,8 @@ public class ClientSession {
 
         // 创建并启动专用的虚拟线程
         this.processingThread = Thread.ofVirtual()
-                .name("ClientSession-" + sessionId)
-                .start(this::processMessagesLoop);
+            .name("ClientSession-" + sessionId)
+            .start(this::processMessagesLoop);
 
         // 设置为守护线程
         this.processingThread.setDaemon(true);
@@ -133,7 +139,7 @@ public class ClientSession {
         messageQueue.offer(messageContext);
 
         LOGGER.debug("Submitted message {} to session {} queue size: {}",
-                    messageId, sessionId, messageQueue.size());
+            messageId, sessionId, messageQueue.size());
 
         return true;
     }
@@ -144,7 +150,7 @@ public class ClientSession {
      */
     private void processMessagesLoop() {
         LOGGER.info("Started message processing loop for session: {} in thread: {}",
-                   sessionId, Thread.currentThread().getName());
+            sessionId, Thread.currentThread().getName());
 
         try {
             while (running.get() && !Thread.currentThread().isInterrupted()) {
@@ -205,8 +211,8 @@ public class ClientSession {
             MessageDeserializer deserializer = AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
             if (deserializer == null) {
                 LOGGER.error("No deserializer registered for message ID: {} in session: {}. " +
-                           "Please create a @MessageDeserializer annotated class for this message.",
-                           messageId, sessionId);
+                    "Please create a @MessageDeserializer annotated class for this message.",
+                    messageId, sessionId);
                 return;
             }
 

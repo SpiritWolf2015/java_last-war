@@ -19,14 +19,12 @@ public class VirtualThreadServerFramework {
 
     // 服务器类型枚举
     public enum ServerType {
-        GATE_SERVER("gate", "GateServer"),
-        LOGIN_SERVER("login", "LoginServer"),
-        BALANCE_SERVER("balance", "BalanceServer"),
-        CENTRAL_SERVER("central", "CentralServer"),
-        SCENE_SERVER("scene", "SceneServer"),
-        ROBOT_CLIENT("robot-client", "RobotClient");
+        GATE_SERVER("gate", "GateServer"), LOGIN_SERVER("login", "LoginServer"), BALANCE_SERVER("balance",
+            "BalanceServer"), CENTRAL_SERVER("central",
+                "CentralServer"), SCENE_SERVER("scene", "SceneServer"), ROBOT_CLIENT("robot-client", "RobotClient");
 
         private final String code;
+
         private final String name;
 
         ServerType(String code, String name) {
@@ -45,6 +43,7 @@ public class VirtualThreadServerFramework {
 
     // 会话管理器
     private final ConcurrentHashMap<Long, ServerSession> serverSessions = new ConcurrentHashMap<>();
+
     private final AtomicLong sessionIdGenerator = new AtomicLong(1000);
 
     // 消息处理器管理器
@@ -69,13 +68,13 @@ public class VirtualThreadServerFramework {
      *        仍按“连接登记 > 候选列表”判定
      */
     public VirtualThreadServerFramework(ServerType serverType,
-                                        com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer) {
+        com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer) {
         this.serverType = serverType;
         this.fixedInboundPeer = fixedInboundPeer;
         this.handlerManager = new MessageHandlerManager(serverType);
 
         LOGGER.info("Initialized VirtualThreadServerFramework for {} (fixedInboundPeer={})",
-                serverType.getName(), fixedInboundPeer);
+            serverType.getName(), fixedInboundPeer);
     }
 
     public com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
@@ -89,7 +88,7 @@ public class VirtualThreadServerFramework {
     public void registerHandler(SimpleMessageHandler handler) {
         handlerManager.registerHandler(handler);
         LOGGER.info("Registered message handler: {} for server: {}",
-                   handler.getName(), serverType.getName());
+            handler.getName(), serverType.getName());
     }
 
     /**
@@ -123,7 +122,7 @@ public class VirtualThreadServerFramework {
 
         handlerManager.registerHandler(adapter);
         LOGGER.info("Registered generic message handler: {} for server: {}",
-                   handler.getName(), serverType.getName());
+            handler.getName(), serverType.getName());
     }
 
     /**
@@ -174,7 +173,7 @@ public class VirtualThreadServerFramework {
         ServerSession session = serverSessions.get(sessionId);
         if (session == null) {
             LOGGER.warn("Session {} not found for server: {}, ignoring message: {}",
-                       sessionId, serverType.getName(), messageId);
+                sessionId, serverType.getName(), messageId);
             return false;
         }
 

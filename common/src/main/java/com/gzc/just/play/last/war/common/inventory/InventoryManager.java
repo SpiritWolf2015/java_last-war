@@ -49,7 +49,7 @@ public class InventoryManager {
             if (existingItem.canStack(item)) {
                 existingItem.setCount(existingItem.getCount() + item.getCount());
                 LOGGER.info("Stacked item {} for player {}, new count: {}",
-                        item.getId(), playerId, existingItem.getCount());
+                    item.getId(), playerId, existingItem.getCount());
                 return true;
             } else {
                 LOGGER.warn("Player {} already has non-stackable item {}", playerId, item.getId());
@@ -58,7 +58,7 @@ public class InventoryManager {
         } else {
             inventory.put(item.getId(), item);
             LOGGER.info("Added item {} to player {} inventory, count: {}",
-                     item.getId(), playerId, item.getCount());
+                item.getId(), playerId, item.getCount());
             return true;
         }
     }
@@ -82,7 +82,7 @@ public class InventoryManager {
             }
 
             LOGGER.info("Removed {} of item {} from player {} inventory, remaining: {}",
-                     count, itemId, playerId, item.getCount());
+                count, itemId, playerId, item.getCount());
             return true;
         }
 
@@ -105,7 +105,7 @@ public class InventoryManager {
         if (item != null && item.getCount() >= quantity) {
             // 简单的物品使用逻辑
             LOGGER.info("Player {} used item {} (quantity: {}) on target {}",
-                     playerId, itemId, quantity, targetId);
+                playerId, itemId, quantity, targetId);
 
             // 扣减物品数量
             item.setCount(item.getCount() - quantity);
@@ -147,8 +147,11 @@ public class InventoryManager {
      */
     public static class Item {
         private final Long id;
+
         private final String name;
+
         private final Integer stackLimit;
+
         private int count;
 
         public Item(Long id, String name, int count, Integer stackLimit) {

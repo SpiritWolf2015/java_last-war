@@ -25,7 +25,6 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
-
 /**
  * 服务器注册表
  * 负责服务器实例的注册与发现
@@ -59,12 +58,14 @@ public class ServerRegistry {
     // 定时任务调度器（虚拟线程版，禁止使用 Spring 的定时注解）
 
     private ScheduledExecutorService scheduler;
-    private ScheduledFuture<?> refreshTask;
-    private ScheduledFuture<?> heartbeatTask;
 
+    private ScheduledFuture<?> refreshTask;
+
+    private ScheduledFuture<?> heartbeatTask;
 
     // Redis 键前缀
     private static final String SERVER_REGISTRY_KEY = "server_registry:";
+
     private static final String HEALTH_CHECK_KEY = "health_check:";
 
     /**
@@ -85,9 +86,8 @@ public class ServerRegistry {
             String host = InetAddress.getLocalHost().getHostAddress();
             String instanceId = currentServiceName + "-" + host + "-" + currentPort;
             currentInstance = new ServerInstance(
-                    instanceId, currentServiceName, host, currentPort,
-                    new HashMap<>()
-            );
+                instanceId, currentServiceName, host, currentPort,
+                new HashMap<>());
             currentInstance.setRegistrationTime(System.currentTimeMillis());
 
             // 注册当前服务
@@ -98,11 +98,12 @@ public class ServerRegistry {
 
             // 启动后台定时任务
             scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-registry");
-            refreshTask = scheduler.scheduleAtFixedRate(this::refreshServiceCache, 30_000, 30_000, TimeUnit.MILLISECONDS);
+            refreshTask =
+                scheduler.scheduleAtFixedRate(this::refreshServiceCache, 30_000, 30_000, TimeUnit.MILLISECONDS);
             heartbeatTask = scheduler.scheduleAtFixedRate(this::sendHealthCheck, 10_000, 10_000, TimeUnit.MILLISECONDS);
 
             LOGGER.info("Registered current service: {} - {}:{}",
-                    currentServiceName, host, currentPort);
+                currentServiceName, host, currentPort);
 
         } catch (Exception e) {
             LOGGER.error("Error initializing server registry", e);
@@ -124,7 +125,6 @@ public class ServerRegistry {
             scheduler = null;
         }
     }
-
 
     /**
      * 注册服务
@@ -205,12 +205,11 @@ public class ServerRegistry {
                         Long registrationTime = (Long) serviceData.get("registrationTime");
 
                         ServerInstance instance = new ServerInstance(
-                                instanceId,
-                                serviceName,
-                                host,
-                                port,
-                                metadata != null ? metadata : new HashMap<>()
-                        );
+                            instanceId,
+                            serviceName,
+                            host,
+                            port,
+                            metadata != null ? metadata : new HashMap<>());
                         if (registrationTime != null) {
                             instance.setRegistrationTime(registrationTime);
                         }
@@ -255,9 +254,9 @@ public class ServerRegistry {
     public ServerInstance getInstance(String serviceName, String instanceId) {
         List<ServerInstance> instances = getInstances(serviceName);
         return instances.stream()
-                .filter(instance -> instance.getInstanceId().equals(instanceId))
-                .findFirst()
-                .orElse(null);
+            .filter(instance -> instance.getInstanceId().equals(instanceId))
+            .findFirst()
+            .orElse(null);
     }
 
     /**

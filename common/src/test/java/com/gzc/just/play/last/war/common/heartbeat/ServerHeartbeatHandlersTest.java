@@ -72,17 +72,17 @@ class ServerHeartbeatHandlersTest {
     @DisplayName("CentralServer 下 (GS,8193) 与 (SS,8193) SHALL 共存且互不覆盖")
     void sameMsgIdDifferentPeerCoexist() {
         MessageHandlerManager manager = new MessageHandlerManager(
-                com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework.ServerType.CENTRAL_SERVER);
+            com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework.ServerType.CENTRAL_SERVER);
         manager.registerHandler(new GsToCsHeartbeatHandler());
         manager.registerHandler(new SsToCsHeartbeatHandler());
 
         assertEquals("GsToCsHeartbeatHandler",
-                manager.getHandler(GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE, MessageHandler.MessagePeer.GS).getName());
+            manager.getHandler(GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE, MessageHandler.MessagePeer.GS).getName());
         assertEquals("SsToCsHeartbeatHandler",
-                manager.getHandler(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE, MessageHandler.MessagePeer.SS).getName());
+            manager.getHandler(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE, MessageHandler.MessagePeer.SS).getName());
         assertNotSame(
-                manager.getHandler(8193, MessageHandler.MessagePeer.GS),
-                manager.getHandler(8193, MessageHandler.MessagePeer.SS));
+            manager.getHandler(8193, MessageHandler.MessagePeer.GS),
+            manager.getHandler(8193, MessageHandler.MessagePeer.SS));
     }
 
     @Test
@@ -92,12 +92,12 @@ class ServerHeartbeatHandlersTest {
         Field field = ServerConnectionManager.class.getDeclaredField("GATE_HEARTBEAT_REQUEST_MSG_IDS");
         field.setAccessible(true);
         Map<ServerConnectionManager.ServerType, Integer> ids =
-                (Map<ServerConnectionManager.ServerType, Integer>) field.get(null);
+            (Map<ServerConnectionManager.ServerType, Integer>) field.get(null);
 
         assertEquals(GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE,
-                ids.get(ServerConnectionManager.ServerType.CENTRAL_SERVER));
+            ids.get(ServerConnectionManager.ServerType.CENTRAL_SERVER));
         assertEquals(GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE,
-                ids.get(ServerConnectionManager.ServerType.SCENE_SERVER));
+            ids.get(ServerConnectionManager.ServerType.SCENE_SERVER));
         assertFalse(ids.containsKey(ServerConnectionManager.ServerType.LOGIN_SERVER), "login 不发心跳");
         assertFalse(ids.containsKey(ServerConnectionManager.ServerType.BALANCE_SERVER), "balance 不发心跳");
         assertNull(ids.get(ServerConnectionManager.ServerType.LOGIN_SERVER));
@@ -110,10 +110,10 @@ class ServerHeartbeatHandlersTest {
         Field field = ServerConnectionManager.class.getDeclaredField("SCENE_HEARTBEAT_REQUEST_MSG_IDS");
         field.setAccessible(true);
         Map<ServerConnectionManager.ServerType, Integer> ids =
-                (Map<ServerConnectionManager.ServerType, Integer>) field.get(null);
+            (Map<ServerConnectionManager.ServerType, Integer>) field.get(null);
 
         assertEquals(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE,
-                ids.get(ServerConnectionManager.ServerType.CENTRAL_SERVER));
+            ids.get(ServerConnectionManager.ServerType.CENTRAL_SERVER));
         assertEquals(1, ids.size(), "scene 只 ping central");
         assertFalse(ids.containsKey(ServerConnectionManager.ServerType.SCENE_SERVER), "scene 不 ping 自己这类对端");
     }
@@ -126,14 +126,14 @@ class ServerHeartbeatHandlersTest {
         ServerConnectionManager central = new ServerConnectionManager("central", null);
         try {
             java.lang.reflect.Method m = ServerConnectionManager.class
-                    .getDeclaredMethod("heartbeatResponseMsgId", ServerConnectionManager.ServerType.class);
+                .getDeclaredMethod("heartbeatResponseMsgId", ServerConnectionManager.ServerType.class);
             m.setAccessible(true);
             assertEquals(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE,
-                    m.invoke(scene, ServerConnectionManager.ServerType.CENTRAL_SERVER), "scene←central = PingRet 16385");
+                m.invoke(scene, ServerConnectionManager.ServerType.CENTRAL_SERVER), "scene←central = PingRet 16385");
             assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE,
-                    m.invoke(gate, ServerConnectionManager.ServerType.CENTRAL_SERVER), "gate←central = 24577");
+                m.invoke(gate, ServerConnectionManager.ServerType.CENTRAL_SERVER), "gate←central = 24577");
             assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE,
-                    m.invoke(gate, ServerConnectionManager.ServerType.SCENE_SERVER), "gate←scene = 24577");
+                m.invoke(gate, ServerConnectionManager.ServerType.SCENE_SERVER), "gate←scene = 24577");
         } finally {
             scene.shutdown();
             gate.shutdown();

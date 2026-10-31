@@ -101,20 +101,17 @@ public class DistributedLock {
         try {
             // Lua 脚本保证原子性：先比对锁值，再删除
             String luaScript = "if redis.call('get', KEYS[1]) == ARGV[1] then " +
-                              "  return redis.call('del', KEYS[1]) " +
-                              "else " +
-                              "  return 0 " +
-                              "end";
+                "  return redis.call('del', KEYS[1]) " +
+                "else " +
+                "  return 0 " +
+                "end";
 
-            Long result = redisTemplate.execute((RedisCallback<Long>) connection ->
-                connection.eval(
-                    luaScript.getBytes(),
-                    ReturnType.INTEGER,
-                    1,
-                    redisKey.getBytes(),
-                    lockValue.getBytes()
-                )
-            );
+            Long result = redisTemplate.execute((RedisCallback<Long>) connection -> connection.eval(
+                luaScript.getBytes(),
+                ReturnType.INTEGER,
+                1,
+                redisKey.getBytes(),
+                lockValue.getBytes()));
 
             boolean unlocked = result != null && result > 0;
             if (unlocked) {
@@ -240,21 +237,18 @@ public class DistributedLock {
 
         // Lua 脚本保证原子性：先比对锁值，再延长有效期
         String luaScript = "if redis.call('get', KEYS[1]) == ARGV[1] then " +
-                          "  return redis.call('expire', KEYS[1], ARGV[2]) " +
-                          "else " +
-                          "  return 0 " +
-                          "end";
+            "  return redis.call('expire', KEYS[1], ARGV[2]) " +
+            "else " +
+            "  return 0 " +
+            "end";
 
-        Long result = redisTemplate.execute((RedisCallback<Long>) connection ->
-            connection.eval(
-                luaScript.getBytes(),
-                ReturnType.INTEGER,
-                1,
-                redisKey.getBytes(),
-                lockValue.getBytes(),
-                String.valueOf(timeout).getBytes()
-            )
-        );
+        Long result = redisTemplate.execute((RedisCallback<Long>) connection -> connection.eval(
+            luaScript.getBytes(),
+            ReturnType.INTEGER,
+            1,
+            redisKey.getBytes(),
+            lockValue.getBytes(),
+            String.valueOf(timeout).getBytes()));
 
         boolean renewed = result != null && result > 0;
         if (renewed) {

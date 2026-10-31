@@ -29,15 +29,21 @@ public class MessageHandlerScanner {
     /**
      * 服务器类型到MessageHandler.ServerType的映射
      */
-    private static final Map<VirtualThreadServerFramework.ServerType, MessageHandler.ServerType> SERVER_TYPE_MAP = new HashMap<>();
+    private static final Map<VirtualThreadServerFramework.ServerType, MessageHandler.ServerType> SERVER_TYPE_MAP =
+        new HashMap<>();
 
     static {
         SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.GATE_SERVER, MessageHandler.ServerType.GATE_SERVER);
-        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.LOGIN_SERVER, MessageHandler.ServerType.LOGIN_SERVER);
-        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.BALANCE_SERVER, MessageHandler.ServerType.BALANCE_SERVER);
-        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, MessageHandler.ServerType.CENTRAL_SERVER);
-        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.SCENE_SERVER, MessageHandler.ServerType.SCENE_SERVER);
-        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, MessageHandler.ServerType.ROBOT_CLIENT);
+        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.LOGIN_SERVER,
+            MessageHandler.ServerType.LOGIN_SERVER);
+        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.BALANCE_SERVER,
+            MessageHandler.ServerType.BALANCE_SERVER);
+        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.CENTRAL_SERVER,
+            MessageHandler.ServerType.CENTRAL_SERVER);
+        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.SCENE_SERVER,
+            MessageHandler.ServerType.SCENE_SERVER);
+        SERVER_TYPE_MAP.put(VirtualThreadServerFramework.ServerType.ROBOT_CLIENT,
+            MessageHandler.ServerType.ROBOT_CLIENT);
     }
 
     @PostConstruct
@@ -54,8 +60,8 @@ public class MessageHandlerScanner {
             // 如果失败，说明没有找到接口类型的处理器，改为查找泛型处理器
             try {
                 Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>> genericHandlerMap =
-                    (Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>>)
-                    (Map<?, ?>) applicationContext.getBeansOfType(com.gzc.just.play.last.war.common.message.MessageHandler.class);
+                    (Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>>) (Map<?, ?>) applicationContext
+                        .getBeansOfType(com.gzc.just.play.last.war.common.message.MessageHandler.class);
                 Collection<com.gzc.just.play.last.war.common.message.MessageHandler<?>> genericHandlers =
                     genericHandlerMap.values();
 
@@ -83,7 +89,8 @@ public class MessageHandlerScanner {
                 this.handlersByServerType = handlersByServerType;
 
                 // 打印扫描结果
-                for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry : handlersByServerType.entrySet()) {
+                for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry : handlersByServerType
+                    .entrySet()) {
                     LOGGER.info("Found {} handlers for server type: {}", entry.getValue().size(), entry.getKey());
                 }
 
@@ -150,7 +157,7 @@ public class MessageHandlerScanner {
      */
     @SuppressWarnings("unchecked")
     public void registerHandlersForServerType(VirtualThreadServerFramework.ServerType serverType,
-                                            VirtualThreadServerFramework framework) {
+        VirtualThreadServerFramework framework) {
         Map<String, Object> handlers = getHandlersForServerType(serverType);
 
         for (Object handlerObj : handlers.values()) {
@@ -164,7 +171,8 @@ public class MessageHandlerScanner {
                 com.gzc.just.play.last.war.common.message.MessageHandler<?> handler =
                     (com.gzc.just.play.last.war.common.message.MessageHandler<?>) handlerObj;
                 framework.registerHandler(handler);
-                LOGGER.debug("Registered generic handler: {} for server type: {}", handler.getName(), serverType.getName());
+                LOGGER.debug("Registered generic handler: {} for server type: {}", handler.getName(),
+                    serverType.getName());
             }
         }
 

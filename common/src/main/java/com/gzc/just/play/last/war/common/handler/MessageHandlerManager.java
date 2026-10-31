@@ -28,8 +28,8 @@ public class MessageHandlerManager {
     private final VirtualThreadServerFramework.ServerType serverType;
 
     // 消息处理器映射表：namespace -> (msgId -> handler)
-    private final ConcurrentHashMap<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>>
-            handlersByPeer = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> handlersByPeer =
+        new ConcurrentHashMap<>();
 
     /**
      * 构造函数
@@ -59,7 +59,8 @@ public class MessageHandlerManager {
      */
     public void registerHandler(int messageId, SimpleMessageHandler handler) {
         if (handler == null) {
-            LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
+            LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId,
+                serverType.getName());
             return;
         }
         registerHandler(messageId, resolvePeer(handler), handler);
@@ -73,14 +74,15 @@ public class MessageHandlerManager {
      */
     public void registerHandler(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
         if (handler == null) {
-            LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
+            LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId,
+                serverType.getName());
             return;
         }
 
         checkNoConflict(messageId, namespace, handler);
         table(namespace).put(messageId, handler);
         LOGGER.info("Registered message handler: {} for target message: {} (ID: {}, ns: {}) in server: {}",
-                   handler.getName(), handler.getName(), messageId, namespace, serverType.getName());
+            handler.getName(), handler.getName(), messageId, namespace, serverType.getName());
     }
 
     /**
@@ -113,12 +115,12 @@ public class MessageHandlerManager {
         SimpleMessageHandler existing = table == null ? null : table.get(messageId);
         if (existing != null && existing != handler) {
             throw new IllegalStateException(String.format(
-                    "Message handler conflict in server '%s': (ns=%s, msgId=%d) already bound to '%s' (%s), "
-                            + "cannot rebind to '%s' (%s). Different proto namespaces (GC->X vs GS->X) "
-                            + "share overlapping msgId ranges; register them under distinct namespaces.",
-                    serverType.getName(), namespace, messageId,
-                    existing.getName(), existing.getClass().getName(),
-                    handler.getName(), handler.getClass().getName()));
+                "Message handler conflict in server '%s': (ns=%s, msgId=%d) already bound to '%s' (%s), "
+                    + "cannot rebind to '%s' (%s). Different proto namespaces (GC->X vs GS->X) "
+                    + "share overlapping msgId ranges; register them under distinct namespaces.",
+                serverType.getName(), namespace, messageId,
+                existing.getName(), existing.getClass().getName(),
+                handler.getName(), handler.getClass().getName()));
         }
     }
 
@@ -217,18 +219,18 @@ public class MessageHandlerManager {
      * @param namespace 命名空间
      */
     public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx,
-                               MessageHandler.MessagePeer namespace) {
+        MessageHandler.MessagePeer namespace) {
         SimpleMessageHandler handler = getHandler(messageId, namespace);
         if (handler != null) {
             try {
                 handler.handle(messageData, ctx);
             } catch (Exception e) {
                 LOGGER.error("Error processing message: {} (ns: {}) for server: {}",
-                          messageId, namespace, serverType.getName(), e);
+                    messageId, namespace, serverType.getName(), e);
             }
         } else {
             LOGGER.error("No handler found for message: {} (ns: {}) for Server: {}",
-                       messageId, namespace, serverType.getName());
+                messageId, namespace, serverType.getName());
         }
     }
 
@@ -248,13 +250,13 @@ public class MessageHandlerManager {
      */
     public void auditPeerOverlaps() {
         Map<Integer, List<String>> byMsgId = new HashMap<>();
-        handlersByPeer.forEach((peer, table) -> table.forEach((msgId, h) ->
-                byMsgId.computeIfAbsent(msgId, k -> new ArrayList<>())
-                        .add(peer + ":'" + h.getName() + "'")));
+        handlersByPeer
+            .forEach((peer, table) -> table.forEach((msgId, h) -> byMsgId.computeIfAbsent(msgId, k -> new ArrayList<>())
+                .add(peer + ":'" + h.getName() + "'")));
         byMsgId.forEach((msgId, owners) -> {
             if (owners.size() > 1) {
                 LOGGER.info("[PEER OVERLAP] server={} msgId={} -> {}",
-                        serverType.getName(), msgId, String.join(" / ", owners));
+                    serverType.getName(), msgId, String.join(" / ", owners));
             }
         });
     }
@@ -276,7 +278,9 @@ public class MessageHandlerManager {
      */
     public static class Registration {
         private final int messageId;
+
         private final MessageHandler.MessagePeer namespace;
+
         private final SimpleMessageHandler handler;
 
         Registration(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
@@ -285,17 +289,27 @@ public class MessageHandlerManager {
             this.handler = handler;
         }
 
-        public int getMessageId() { return messageId; }
-        public MessageHandler.MessagePeer getNamespace() { return namespace; }
-        public SimpleMessageHandler getHandler() { return handler; }
+        public int getMessageId() {
+            return messageId;
+        }
+
+        public MessageHandler.MessagePeer getNamespace() {
+            return namespace;
+        }
+
+        public SimpleMessageHandler getHandler() {
+            return handler;
+        }
     }
 
     /**
      * 检查是否有Handler缺少对应的反序列化器
      * @param scanner 反序列化器扫描器
      */
-    public void checkMissingDeserializers(com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner scanner) {
-        if (scanner == null) return;
+    public void checkMissingDeserializers(
+        com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner scanner) {
+        if (scanner == null)
+            return;
 
         handlersByPeer.forEach((ns, table) -> table.forEach((msgId, handler) -> {
             // msgId < 0 代表连接事件/内部事件等"非业务消息"，不需要反序列化器
@@ -305,14 +319,14 @@ public class MessageHandlerManager {
 
             if (scanner.getDeserializer(msgId) == null) {
                 // 尝试用模块名查找
-                String moduleName = serverType.getCode().equals("gate") ? "gate-server" :
-                                  serverType.getCode().equals("scene") ? "scene-server" :
-                                  serverType.getCode();
+                String moduleName = serverType.getCode().equals("gate") ? "gate-server"
+                    : serverType.getCode().equals("scene") ? "scene-server" : serverType.getCode();
 
                 if (scanner.getDeserializer(msgId, moduleName) == null) {
-                    LOGGER.error("[CONFIG ERROR] Handler '{}' (ID: {}, ns: {}) is registered but NO Deserializer found! " +
-                               "Please add @MessageDeserializer to your DeserializerConfig.",
-                               handler.getName(), msgId, ns);
+                    LOGGER.error(
+                        "[CONFIG ERROR] Handler '{}' (ID: {}, ns: {}) is registered but NO Deserializer found! " +
+                            "Please add @MessageDeserializer to your DeserializerConfig.",
+                        handler.getName(), msgId, ns);
                 }
             }
         }));

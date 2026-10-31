@@ -12,25 +12,39 @@ public class SHeroCfg {
 
     /** XML 键为 szNOStr，即对象类型 id（真实值形如 10001、19999） */
     public int eOT;
+
     /** C++ LoadHeroCfg 没有为它赋值（全函数无对应 XML 键），保留字段置 0 */
     public long n64Cost;
+
     public int magicCate;
+
     public int attackWay;
+
     public int baseExp;
+
     public int expGrowth;
+
     public SFightProperty baseFP = new SFightProperty();
+
     public SFightProperty growthFP = new SFightProperty();
+
     /** XML 键 n32CPRecover，解析时 ×1000（C++ 同） */
     public int cpRecover;
+
     /** XML 键拼写为 n32CollideRadious */
     public int collideRadius;
+
     /** XML 键 un32SkillType1..7 */
     public int[] skillList = new int[7];
+
     /** XML 只有 un32SkillTypeP 一个键，对应下标 0；[1][2] 无配置来源 */
     public int[] passitiveSkillList = new int[3];
+
     /** 逗号分隔 3 段，各段 /1000 */
     public float[] emitPos = new float[3];
+
     public float[] onHitPos = new float[3];
+
     /** un32PreItem + un32MidItem + un32ProItem 三段顺序拼接 */
     public int[] buyItemList = new int[32];
 }

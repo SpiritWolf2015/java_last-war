@@ -50,7 +50,7 @@ public class ConfigPayloadCodec {
             body = objectMapper.writeValueAsBytes(cfg);
         } catch (JsonProcessingException e) {
             throw new ConfigPayloadFormatException(
-                    "failed to encode config payload, type=" + cfg.getClass().getSimpleName(), e);
+                "failed to encode config payload, type=" + cfg.getClass().getSimpleName(), e);
         }
         byte[] payload = new byte[body.length + 1];
         payload[0] = FORMAT_VERSION_MSGPACK_MAP;
@@ -69,20 +69,20 @@ public class ConfigPayloadCodec {
     public <T> T decode(byte[] payload, Class<T> type) {
         if (payload == null || payload.length == 0) {
             throw new ConfigPayloadFormatException(
-                    "empty config payload, type=" + type.getSimpleName());
+                "empty config payload, type=" + type.getSimpleName());
         }
         byte version = payload[0];
         if (version != FORMAT_VERSION_MSGPACK_MAP) {
             throw new ConfigPayloadFormatException("unsupported config payload format version="
-                    + version + ", expected=" + FORMAT_VERSION_MSGPACK_MAP
-                    + ", type=" + type.getSimpleName());
+                + version + ", expected=" + FORMAT_VERSION_MSGPACK_MAP
+                + ", type=" + type.getSimpleName());
         }
         byte[] body = Arrays.copyOfRange(payload, 1, payload.length);
         try {
             return objectMapper.readValue(body, type);
         } catch (IOException e) {
             throw new ConfigPayloadFormatException(
-                    "failed to decode config payload, type=" + type.getSimpleName(), e);
+                "failed to decode config payload, type=" + type.getSimpleName(), e);
         }
     }
 }

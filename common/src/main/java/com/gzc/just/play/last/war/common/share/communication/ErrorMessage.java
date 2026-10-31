@@ -6,6 +6,7 @@ package com.gzc.just.play.last.war.common.share.communication;
 public class ErrorMessage {
 
     private String code;
+
     private String message;
 
     public String getCode() {

@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @Configuration("commonDatabaseConfig")
 @EnableTransactionManagement
 @EnableJpaRepositories(basePackages = "com.gzc.just.play.last.war",
-                       repositoryBaseClass = BaseRepositoryImpl.class)
+    repositoryBaseClass = BaseRepositoryImpl.class)
 @org.springframework.context.annotation.Profile("!dev-all-in-one & !test")
 public class DatabaseConfig {
 
@@ -121,7 +121,8 @@ public class DatabaseConfig {
         // 二级缓存配置
         properties.setProperty("hibernate.cache.use_second_level_cache", "true");
         properties.setProperty("hibernate.cache.use_query_cache", "false");
-        properties.setProperty("hibernate.cache.region.factory_class", "org.hibernate.cache.jcache.JCacheRegionFactory");
+        properties.setProperty("hibernate.cache.region.factory_class",
+            "org.hibernate.cache.jcache.JCacheRegionFactory");
         properties.setProperty("hibernate.javax.cache.provider", "org.ehcache.jsr107.EhcacheCachingProvider");
         properties.setProperty("hibernate.javax.cache.uri", "classpath:ehcache.xml");
 
@@ -130,8 +131,10 @@ public class DatabaseConfig {
         properties.setProperty("hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS", "100");
 
         // 命名策略
-        properties.setProperty("hibernate.physical_naming_strategy", "org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy");
-        properties.setProperty("hibernate.implicit_naming_strategy", "org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy");
+        properties.setProperty("hibernate.physical_naming_strategy",
+            "org.springframework.boot.orm.jpa.hibernate.SpringPhysicalNamingStrategy");
+        properties.setProperty("hibernate.implicit_naming_strategy",
+            "org.springframework.boot.orm.jpa.hibernate.SpringImplicitNamingStrategy");
 
         em.setJpaProperties(properties);
 

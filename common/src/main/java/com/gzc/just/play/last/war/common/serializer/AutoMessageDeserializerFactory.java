@@ -44,7 +44,8 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     public static <T> MessageDeserializer<T> getDeserializerStatic(int messageId) {
         MessageDeserializerScanner scanner = sharedScanner;
         if (scanner == null) {
-            LOGGER.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {}", messageId);
+            LOGGER.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {}",
+                messageId);
             return null;
         }
         return scanner.getDeserializer(messageId);
@@ -60,8 +61,9 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     public static <T> MessageDeserializer<T> getDeserializerStatic(int messageId, String module) {
         MessageDeserializerScanner scanner = sharedScanner;
         if (scanner == null) {
-            LOGGER.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}",
-                       messageId, module);
+            LOGGER.warn(
+                "MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}",
+                messageId, module);
             return null;
         }
         MessageDeserializer<T> deserializer = scanner.getDeserializer(messageId, module);

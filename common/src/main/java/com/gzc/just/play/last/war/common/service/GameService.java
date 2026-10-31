@@ -95,13 +95,21 @@ public class GameService {
      */
     public static class Player {
         private final Long id;
+
         private final String name;
+
         private int level;
+
         private long experience;
+
         private int health;
+
         private int maxHealth;
+
         private int attack;
+
         private int defense;
+
         private long lastOnlineTime;
 
         public Player(Long id, String name) {

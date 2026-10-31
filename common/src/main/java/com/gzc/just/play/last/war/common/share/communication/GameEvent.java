@@ -6,8 +6,11 @@ package com.gzc.just.play.last.war.common.share.communication;
 public class GameEvent {
 
     private String type;
+
     private Object data;
+
     private long timestamp;
+
     private String source;
 
     public String getType() {

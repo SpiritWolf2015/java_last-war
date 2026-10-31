@@ -27,11 +27,14 @@ public class VirtualThreadManager {
     private final PerformanceMonitor performanceMonitor;
 
     // 虚拟线程执行器
-    private final ExecutorService virtualThreadExecutor = VirtualExecutors.newVirtualPerTaskExecutor("virtual-thread-manager");
+    private final ExecutorService virtualThreadExecutor =
+        VirtualExecutors.newVirtualPerTaskExecutor("virtual-thread-manager");
 
     // 统计信息
     private final AtomicLong createdThreads = new AtomicLong(0);
+
     private final AtomicLong activeThreads = new AtomicLong(0);
+
     private final AtomicLong completedTasks = new AtomicLong(0);
 
     public VirtualThreadManager(PerformanceMonitor performanceMonitor) {
@@ -74,7 +77,7 @@ public class VirtualThreadManager {
      * 内部重试方法
      */
     private <T> void retryTask(Supplier<T> task, CompletableFuture<T> future,
-                               int attempt, int maxRetries, long delayMs) {
+        int attempt, int maxRetries, long delayMs) {
         if (attempt >= maxRetries) {
             future.completeExceptionally(new RuntimeException("Max retries exceeded"));
             return;
@@ -102,11 +105,11 @@ public class VirtualThreadManager {
         }, CompletableFuture.delayedExecutor(timeout, unit));
 
         return taskFuture.applyToEither(timeoutFuture, result -> result)
-                .whenComplete((result, ex) -> {
-                    if (ex != null) {
-                        taskFuture.cancel(true);
-                    }
-                });
+            .whenComplete((result, ex) -> {
+                if (ex != null) {
+                    taskFuture.cancel(true);
+                }
+            });
     }
 
     /**
@@ -176,7 +179,9 @@ public class VirtualThreadManager {
      */
     public static class ThreadStats {
         private long createdThreads;
+
         private long activeThreads;
+
         private long completedTasks;
 
         public long getCreatedThreads() {

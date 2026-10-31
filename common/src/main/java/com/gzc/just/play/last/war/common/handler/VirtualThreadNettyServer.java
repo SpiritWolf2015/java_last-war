@@ -72,9 +72,10 @@ public abstract class VirtualThreadNettyServer {
     @Autowired
     protected ServiceRegistry serviceRegistry;
 
-
     protected EventLoopGroup bossGroup;
+
     protected EventLoopGroup workerGroup;
+
     protected Channel serverChannel;
 
     // 虚拟线程处理框架
@@ -82,6 +83,7 @@ public abstract class VirtualThreadNettyServer {
 
     // 会话管理
     protected final ConcurrentHashMap<Long, ChannelHandlerContext> activeConnections = new ConcurrentHashMap<>();
+
     protected final AtomicLong sessionIdGenerator = new AtomicLong(1000);
 
     // 服务实例信息
@@ -89,6 +91,7 @@ public abstract class VirtualThreadNettyServer {
 
     // 防止重复启动标志
     private volatile boolean started = false;
+
     private final Object startLock = new Object();
 
     /**
@@ -142,9 +145,11 @@ public abstract class VirtualThreadNettyServer {
     // 让每个 Netty 服务器在真正建链前显式调用 AutoMessageDeserializerFactory.registerScanner(...) ，即使 Spring 的组件扫描顺序不同也能保证扫描结果被注册
     private void ensureMessageDeserializersRegistered() {
         if (messageDeserializerScanner != null) {
-            com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory.registerScanner(messageDeserializerScanner);
+            com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory
+                .registerScanner(messageDeserializerScanner);
         } else {
-            LOGGER.error("MessageDeserializerScanner not available, server {} may fail to decode incoming messages", getServerType().getName());
+            LOGGER.error("MessageDeserializerScanner not available, server {} may fail to decode incoming messages",
+                getServerType().getName());
         }
     }
 
@@ -155,12 +160,12 @@ public abstract class VirtualThreadNettyServer {
         // 如果MessageHandlerScanner可用，使用它自动注册处理器
         if (messageHandlerScanner != null) {
             messageHandlerScanner.registerHandlersForServerType(getServerType(), framework);
-            LOGGER.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
+            LOGGER.info("Automatically registered handlers for {} using annotation scanning",
+                getServerType().getName());
         } else {
             LOGGER.error("MessageHandlerScanner not available, handlers must be registered manually by subclass");
         }
     }
-
 
     /**
      * 处理连接建立事件，由子类可重写
@@ -171,7 +176,7 @@ public abstract class VirtualThreadNettyServer {
         activeConnections.put(sessionId, ctx);
 
         LOGGER.info("Connection established: {} with session ID: {} for server: {}",
-                   ctx.channel().remoteAddress(), sessionId, getServerType().getName());
+            ctx.channel().remoteAddress(), sessionId, getServerType().getName());
     }
 
     /**
@@ -184,7 +189,7 @@ public abstract class VirtualThreadNettyServer {
             activeConnections.remove(sessionId);
 
             LOGGER.info("Connection closed: {} with session ID: {} for server: {}",
-                       ctx.channel().remoteAddress(), sessionId, getServerType().getName());
+                ctx.channel().remoteAddress(), sessionId, getServerType().getName());
         }
     }
 
@@ -210,7 +215,7 @@ public abstract class VirtualThreadNettyServer {
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
             LOGGER.warn("No session ID found for connection: {} for server: {}",
-                       ctx.channel().remoteAddress(), getServerType().getName());
+                ctx.channel().remoteAddress(), getServerType().getName());
             return;
         }
 
@@ -266,30 +271,30 @@ public abstract class VirtualThreadNettyServer {
             workerGroup = new NioEventLoopGroup(workerThreads);
             ServerBootstrap bootstrap = new ServerBootstrap();
             bootstrap.group(bossGroup, workerGroup)
-                    .channel(NioServerSocketChannel.class)
-                    .option(ChannelOption.SO_BACKLOG, 1024)
-                    .option(ChannelOption.SO_REUSEADDR, true)
-                    .childOption(ChannelOption.TCP_NODELAY, true)
-                    .childOption(ChannelOption.SO_KEEPALIVE, true)
-                    .childOption(ChannelOption.SO_RCVBUF, 65536)
-                    .childOption(ChannelOption.SO_SNDBUF, 65536)
-                    .childHandler(new ChannelInitializer<SocketChannel>() {
-                        @Override
-                        protected void initChannel(SocketChannel ch) throws Exception {
-                            ChannelPipeline pipeline = ch.pipeline();
+                .channel(NioServerSocketChannel.class)
+                .option(ChannelOption.SO_BACKLOG, 1024)
+                .option(ChannelOption.SO_REUSEADDR, true)
+                .childOption(ChannelOption.TCP_NODELAY, true)
+                .childOption(ChannelOption.SO_KEEPALIVE, true)
+                .childOption(ChannelOption.SO_RCVBUF, 65536)
+                .childOption(ChannelOption.SO_SNDBUF, 65536)
+                .childHandler(new ChannelInitializer<SocketChannel>() {
+                    @Override
+                    protected void initChannel(SocketChannel ch) throws Exception {
+                        ChannelPipeline pipeline = ch.pipeline();
 
-                            // 添加空闲状态处理器
-                            // pipeline.addLast("idleStateHandler",
-                            //     new IdleStateHandler(0, 0, idleTime));
+                        // 添加空闲状态处理器
+                        // pipeline.addLast("idleStateHandler",
+                        //     new IdleStateHandler(0, 0, idleTime));
 
-                            // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性。
-                            // 客户端与服务器间共用同一套“长度含自身4字节”的约定（与 C++ SNetHeader.size 一致），
-                            // 因此 acceptor 不再区分客户端/服务器间，统一走 addNettyCodec。
-                            NetUtils.addNettyCodec(pipeline);
-                            // 添加我们的消息处理器
-                            pipeline.addLast("handler", new ServerChannelHandler());
-                        }
-                    });
+                        // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性。
+                        // 客户端与服务器间共用同一套“长度含自身4字节”的约定（与 C++ SNetHeader.size 一致），
+                        // 因此 acceptor 不再区分客户端/服务器间，统一走 addNettyCodec。
+                        NetUtils.addNettyCodec(pipeline);
+                        // 添加我们的消息处理器
+                        pipeline.addLast("handler", new ServerChannelHandler());
+                    }
+                });
 
             ChannelFuture future = bootstrap.bind(getNettyHost(), port).sync();
             serverChannel = future.channel();
@@ -314,7 +319,8 @@ public abstract class VirtualThreadNettyServer {
      */
     protected void registerToNacos(int port) {
         if (!nacosEnabled) {
-            throw new IllegalStateException("Nacos discovery is disabled, but this project requires Nacos in all environments. " +
+            throw new IllegalStateException(
+                "Nacos discovery is disabled, but this project requires Nacos in all environments. " +
                     "Please enable: spring.cloud.nacos.discovery.enabled=true");
         }
         if (serviceRegistry == null) {
@@ -341,7 +347,7 @@ public abstract class VirtualThreadNettyServer {
 
             serviceRegistry.register(serviceInstance);
             LOGGER.info("Registered {} to Nacos: instanceId={}, host={}, port={}",
-                    getServerType().getName(), instanceId, hostAddress, port);
+                getServerType().getName(), instanceId, hostAddress, port);
         } catch (Exception e) {
             throw new RuntimeException("Failed to register " + getServerType().getName() + " to Nacos", e);
         }
@@ -428,12 +434,16 @@ public abstract class VirtualThreadNettyServer {
     public static class ServerAttributes {
         public static final AttributeKey<Long> SESSION_ID =
             AttributeKey.valueOf("sessionId");
+
         public static final AttributeKey<Long> USER_ID =
             AttributeKey.valueOf("userId");
+
         public static final AttributeKey<String> USERNAME =
             AttributeKey.valueOf("username");
+
         public static final AttributeKey<String> SERVER_TYPE =
             AttributeKey.valueOf("serverType");
+
         public static final AttributeKey<Integer> CURRENT_MSG_ID =
             AttributeKey.valueOf("currentMsgId");
     }

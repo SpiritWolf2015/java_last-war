@@ -9,13 +9,22 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SEffectInfo {
 
     public int effectCate;
+
     public int effectBaseValue;
+
     public int effectRate;
+
     public int[] addCacuCate = new int[16];
+
     public int[] addCacuValue = new int[16];
+
     public int[] multCacuCate = new int[16];
+
     public int[] multCacuValue = new int[16];
+
     public boolean ifBlastAttack;
+
     public int blastAttPercent;
+
     public int blastAttRate;
 }

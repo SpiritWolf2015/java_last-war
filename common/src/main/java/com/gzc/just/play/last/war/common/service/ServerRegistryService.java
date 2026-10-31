@@ -44,7 +44,7 @@ public class ServerRegistryService {
         serverLoadInfo.put(serverId, new LoadInfo());
 
         LOGGER.info("Registered server: {} at {}:{}",
-                 serverId, serverInfo.getHost(), serverInfo.getPort());
+            serverId, serverInfo.getHost(), serverInfo.getPort());
         return true;
     }
 
@@ -89,16 +89,16 @@ public class ServerRegistryService {
      */
     public List<ServiceInstance> getInstances(String serviceName) {
         return serverRegistry.values().stream()
-                .filter(info -> serviceName.equals(info.getServiceName()))
-                .map(info -> {
-                    ServiceInstance instance = new ServiceInstance();
-                    instance.setInstanceId(info.getServerId());
-                    instance.setServiceName(info.getServiceName());
-                    instance.setHost(info.getHost());
-                    instance.setPort(info.getPort());
-                    return instance;
-                })
-                .toList();
+            .filter(info -> serviceName.equals(info.getServiceName()))
+            .map(info -> {
+                ServiceInstance instance = new ServiceInstance();
+                instance.setInstanceId(info.getServerId());
+                instance.setServiceName(info.getServiceName());
+                instance.setHost(info.getHost());
+                instance.setPort(info.getPort());
+                return instance;
+            })
+            .toList();
     }
 
     /**
@@ -141,8 +141,11 @@ public class ServerRegistryService {
      */
     public static class ServerInfo {
         private String serverId;
+
         private String serviceName;
+
         private String host;
+
         private int port;
 
         public ServerInfo() {
@@ -193,9 +196,13 @@ public class ServerRegistryService {
      */
     public static class LoadInfo {
         private long lastUpdateTime;
+
         private double cpuUsage;
+
         private double memoryUsage;
+
         private int activeConnections;
+
         private int requestCount;
 
         public LoadInfo() {

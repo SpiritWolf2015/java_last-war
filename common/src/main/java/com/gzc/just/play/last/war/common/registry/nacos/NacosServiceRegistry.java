@@ -42,7 +42,8 @@ public class NacosServiceRegistry implements ServiceRegistry {
      */
     private void initNamingService() throws NacosException {
         if (!enabled) {
-            throw new IllegalStateException("Nacos service discovery is disabled, but this project requires Nacos in all environments.");
+            throw new IllegalStateException(
+                "Nacos service discovery is disabled, but this project requires Nacos in all environments.");
         }
 
         if (namingService == null) {
@@ -65,7 +66,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
 
         namingService.registerInstance(serviceName, group, nacosInstance);
         LOGGER.info("Registered service instance: serviceName={}, instanceId={}, host={}, port={}",
-                   serviceName, instance.getInstanceId(), instance.getHost(), instance.getPort());
+            serviceName, instance.getInstanceId(), instance.getHost(), instance.getPort());
     }
 
     @Override
@@ -75,7 +76,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
         String serviceName = instance.getServiceName();
         namingService.deregisterInstance(serviceName, group, instance.getHost(), instance.getPort());
         LOGGER.info("Deregistered service instance: serviceName={}, host={}, port={}",
-                   serviceName, instance.getHost(), instance.getPort());
+            serviceName, instance.getHost(), instance.getPort());
     }
 
     @Override
@@ -95,7 +96,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
         String serviceName = instance.getServiceName();
         namingService.registerInstance(serviceName, group, nacosInstance);
         LOGGER.info("Updated service instance status: serviceName={}, instanceId={}, healthy={}",
-                   serviceName, instance.getInstanceId(), healthy);
+            serviceName, instance.getInstanceId(), healthy);
     }
 
     @PreDestroy

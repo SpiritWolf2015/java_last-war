@@ -8,15 +8,25 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ServiceInstance {
     private String serviceId;
+
     private String instanceId;
+
     private String serviceName;
+
     private String host;
+
     private int port;
+
     private String scheme;
+
     private Map<String, String> metadata;
+
     private long registrationTime;
+
     private int requestCount;
+
     private long lastAccessTime;
+
     private double loadFactor;
 
     public ServiceInstance() {
@@ -32,7 +42,8 @@ public class ServiceInstance {
         this(serviceId, serviceId, host, port);
     }
 
-    public ServiceInstance(String serviceId, String host, int port, String scheme, Map<String, String> metadata, long registrationTime) {
+    public ServiceInstance(String serviceId, String host, int port, String scheme, Map<String, String> metadata,
+        long registrationTime) {
         this(serviceId, serviceId, host, port, scheme, metadata, registrationTime);
     }
 
@@ -41,7 +52,7 @@ public class ServiceInstance {
     }
 
     public ServiceInstance(String instanceId, String serviceName, String host, int port, String scheme,
-                           Map<String, String> metadata, long registrationTime) {
+        Map<String, String> metadata, long registrationTime) {
         this();
         this.instanceId = instanceId;
         this.serviceName = serviceName;
@@ -161,7 +172,9 @@ public class ServiceInstance {
     // 负载信息内部类
     public static class LoadInfo {
         private final double loadFactor;
+
         private final int activeRequests;
+
         private final long lastAccessTime;
 
         public LoadInfo(double loadFactor, int activeRequests, long lastAccessTime) {
@@ -189,14 +202,19 @@ public class ServiceInstance {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         ServiceInstance that = (ServiceInstance) o;
 
-        if (port != that.port) return false;
-        if (!getInstanceId().equals(that.getInstanceId())) return false;
-        if (!host.equals(that.host)) return false;
+        if (port != that.port)
+            return false;
+        if (!getInstanceId().equals(that.getInstanceId()))
+            return false;
+        if (!host.equals(that.host))
+            return false;
         return scheme.equals(that.scheme);
     }
 
@@ -212,12 +230,12 @@ public class ServiceInstance {
     @Override
     public String toString() {
         return "ServiceInstance{" +
-                "instanceId='" + getInstanceId() + '\'' +
-                ", serviceName='" + getServiceName() + '\'' +
-                ", host='" + host + '\'' +
-                ", port=" + port +
-                ", scheme='" + scheme + '\'' +
-                ", metadata=" + metadata +
-                '}';
+            "instanceId='" + getInstanceId() + '\'' +
+            ", serviceName='" + getServiceName() + '\'' +
+            ", host='" + host + '\'' +
+            ", port=" + port +
+            ", scheme='" + scheme + '\'' +
+            ", metadata=" + metadata +
+            '}';
     }
 }

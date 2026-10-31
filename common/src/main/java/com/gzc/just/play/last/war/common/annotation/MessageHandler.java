@@ -36,12 +36,7 @@ public @interface MessageHandler {
      * 服务器类型枚举
      */
     enum ServerType {
-        GATE_SERVER,
-        LOGIN_SERVER,
-        BALANCE_SERVER,
-        CENTRAL_SERVER,
-        SCENE_SERVER,
-        ROBOT_CLIENT
+        GATE_SERVER, LOGIN_SERVER, BALANCE_SERVER, CENTRAL_SERVER, SCENE_SERVER, ROBOT_CLIENT
     }
 
     /**

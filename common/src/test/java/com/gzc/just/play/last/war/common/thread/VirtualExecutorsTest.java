@@ -21,7 +21,8 @@ public class VirtualExecutorsTest {
     public void testNewVirtualPerTaskExecutorRunsOnVirtualThreads() throws Exception {
         ExecutorService executor = VirtualExecutors.newVirtualPerTaskExecutor("unit-test");
         try {
-            var f = executor.submit(() -> new ThreadInfo(Thread.currentThread().isVirtual(), Thread.currentThread().getName()));
+            var f = executor
+                .submit(() -> new ThreadInfo(Thread.currentThread().isVirtual(), Thread.currentThread().getName()));
             ThreadInfo info = f.get(2, TimeUnit.SECONDS);
 
             assertTrue(info.isVirtual, "expected virtual thread");
@@ -39,7 +40,8 @@ public class VirtualExecutorsTest {
             List<CompletableFuture<ThreadInfo>> futures = new ArrayList<>();
             for (int i = 0; i < 4; i++) {
                 CompletableFuture<ThreadInfo> f = new CompletableFuture<>();
-                executor.execute(() -> f.complete(new ThreadInfo(Thread.currentThread().isVirtual(), Thread.currentThread().getName())));
+                executor.execute(() -> f
+                    .complete(new ThreadInfo(Thread.currentThread().isVirtual(), Thread.currentThread().getName())));
                 futures.add(f);
             }
 

@@ -27,8 +27,11 @@ public abstract class AbstractProtobufDeserializer<T extends MessageLite> implem
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractProtobufDeserializer.class);
 
     private final Class<T> messageClass;
+
     private final Method parseFromMethod;
+
     private final boolean compressionEnabled;
+
     private final boolean encryptionEnabled;
 
     /**
@@ -45,7 +48,8 @@ public abstract class AbstractProtobufDeserializer<T extends MessageLite> implem
      * @param compressionEnabled 是否启用解压缩
      * @param encryptionEnabled 是否启用解密
      */
-    protected AbstractProtobufDeserializer(Class<T> messageClass, boolean compressionEnabled, boolean encryptionEnabled) {
+    protected AbstractProtobufDeserializer(Class<T> messageClass, boolean compressionEnabled,
+        boolean encryptionEnabled) {
         this.messageClass = messageClass;
         this.compressionEnabled = compressionEnabled;
         this.encryptionEnabled = encryptionEnabled;
@@ -59,7 +63,8 @@ public abstract class AbstractProtobufDeserializer<T extends MessageLite> implem
         try {
             return clazz.getMethod("parseFrom", byte[].class);
         } catch (NoSuchMethodException e) {
-            throw new IllegalArgumentException("Class " + clazz.getName() + " does not have parseFrom(byte[]) method", e);
+            throw new IllegalArgumentException("Class " + clazz.getName() + " does not have parseFrom(byte[]) method",
+                e);
         }
     }
 
@@ -113,8 +118,8 @@ public abstract class AbstractProtobufDeserializer<T extends MessageLite> implem
     protected byte[] decompress(byte[] compressedBytes) throws Exception {
         // 默认实现：GZIP解压缩
         try (ByteArrayInputStream bis = new ByteArrayInputStream(compressedBytes);
-             GZIPInputStream gis = new GZIPInputStream(bis);
-             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            GZIPInputStream gis = new GZIPInputStream(bis);
+            ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
 
             byte[] buffer = new byte[1024];
             int len;

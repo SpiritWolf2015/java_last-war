@@ -9,22 +9,33 @@ public class SSkillModelEmitCfg extends SSkillModelBaseCfg {
 
     /** C++ struct 中的消耗字段（XML 未配置，保持 0） */
     public int useMP;
+
     public int useHP;
+
     public int useCP;
 
     /** XML 键 EmitType */
     public int emitType;
+
     /** XML 键 FlySpeed */
     public int projFlySpeed;
+
     public int flyPar1;
+
     public int flyPar2;
+
     public int flyPar3;
+
     public boolean isPenetrate;
+
     /** XML 键 eLifeTime */
     public int projectileLifeTime;
+
     /** XML 键 eCollideRadius */
     public int projectileCollideRadius;
+
     public int projectileNum;
+
     /** XML 键 n32ProjEmitInter */
     public int projectileAngle;
 }

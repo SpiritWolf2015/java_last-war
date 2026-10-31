@@ -44,7 +44,7 @@ public class LoadBalancer {
         int index = ThreadLocalRandom.current().nextInt(instances.size());
         ServiceInstance instance = instances.get(index);
         LOGGER.debug("Chose instance {} for service {} using random algorithm",
-                 instance.getHost() + ":" + instance.getPort(), serviceName);
+            instance.getHost() + ":" + instance.getPort(), serviceName);
         return instance;
     }
 
@@ -63,7 +63,7 @@ public class LoadBalancer {
         int index = roundRobinCounter.getAndIncrement() % instances.size();
         ServiceInstance instance = instances.get(index);
         LOGGER.debug("Chose instance {} for service {} using round-robin algorithm",
-                 instance.getHost() + ":" + instance.getPort(), serviceName);
+            instance.getHost() + ":" + instance.getPort(), serviceName);
         return instance;
     }
 
@@ -81,16 +81,16 @@ public class LoadBalancer {
 
         // 选择负载最低的实例
         ServiceInstance chosen = instances.stream()
-                .min((i1, i2) -> {
-                    double load1 = i1.getLoadInfo().getLoadFactor();
-                    double load2 = i2.getLoadInfo().getLoadFactor();
-                    return Double.compare(load1, load2);
-                })
-                .orElse(null);
+            .min((i1, i2) -> {
+                double load1 = i1.getLoadInfo().getLoadFactor();
+                double load2 = i2.getLoadInfo().getLoadFactor();
+                return Double.compare(load1, load2);
+            })
+            .orElse(null);
 
         if (chosen != null) {
             LOGGER.debug("Chose instance {} for service {} using load-based algorithm",
-                     chosen.getHost() + ":" + chosen.getPort(), serviceName);
+                chosen.getHost() + ":" + chosen.getPort(), serviceName);
         }
 
         return chosen;
@@ -103,15 +103,15 @@ public class LoadBalancer {
      */
     public List<ServiceInstance> getInstances(String serviceName) {
         return serverRegistryService.getAllServerInfo().values().stream()
-                .filter(info -> serviceName.equals(info.getServiceName()))
-                .map(info -> {
-                    ServiceInstance instance = new ServiceInstance();
-                    instance.setInstanceId(info.getServerId());
-                    instance.setServiceName(info.getServiceName());
-                    instance.setHost(info.getHost());
-                    instance.setPort(info.getPort());
-                    return instance;
-                })
-                .toList();
+            .filter(info -> serviceName.equals(info.getServiceName()))
+            .map(info -> {
+                ServiceInstance instance = new ServiceInstance();
+                instance.setInstanceId(info.getServerId());
+                instance.setServiceName(info.getServiceName());
+                instance.setHost(info.getHost());
+                instance.setPort(info.getPort());
+                return instance;
+            })
+            .toList();
     }
 }

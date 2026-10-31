@@ -6,10 +6,15 @@ package com.gzc.just.play.last.war.common.share.communication;
 public class ResponseMessage {
 
     private String originalMessageId;
+
     private Object data;
+
     private boolean success = true;
+
     private String errorCode;
+
     private String errorMessage;
+
     private long timestamp;
 
     public String getOriginalMessageId() {

@@ -31,10 +31,10 @@ public final class VirtualExecutors {
     /**
      * @param spawnVirtualThreadPerExecution true: 每次触发新虚拟线程执行（可能并发）；false: 单 worker 虚拟线程串行执行
      */
-    public static ScheduledExecutorService newVirtualScheduledExecutor(String name, boolean spawnVirtualThreadPerExecution) {
+    public static ScheduledExecutorService newVirtualScheduledExecutor(String name,
+        boolean spawnVirtualThreadPerExecution) {
         return new VirtualScheduledExecutor(name, spawnVirtualThreadPerExecution);
     }
-
 
     public static ExecutorService newVirtualFixedExecutor(int parallelism, String namePrefix) {
         if (parallelism <= 0) {
@@ -51,8 +51,12 @@ public final class VirtualExecutors {
      * <p>用途：替代 newFixedThreadPool(...)，提供类似“固定工人数 + 队列”的语义。
      */
     private static final class VirtualFixedExecutor extends java.util.concurrent.AbstractExecutorService {
-        private final java.util.concurrent.BlockingQueue<Runnable> queue = new java.util.concurrent.LinkedBlockingQueue<>();
-        private final java.util.concurrent.atomic.AtomicBoolean shutdown = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private final java.util.concurrent.BlockingQueue<Runnable> queue =
+            new java.util.concurrent.LinkedBlockingQueue<>();
+
+        private final java.util.concurrent.atomic.AtomicBoolean shutdown =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
         private final java.util.concurrent.CountDownLatch terminated;
 
         VirtualFixedExecutor(int parallelism, String namePrefix) {
@@ -73,7 +77,8 @@ public final class VirtualExecutors {
                     }
                     Runnable task;
                     try {
-                        task = shutdown.get() ? queue.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS) : queue.take();
+                        task =
+                            shutdown.get() ? queue.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS) : queue.take();
                     } catch (InterruptedException e) {
                         continue;
                     }

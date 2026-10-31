@@ -9,8 +9,10 @@ public class SNextSkillEffectCfg {
 
     /** 后续技能效果 id */
     public int skillEffectID;
+
     /** 延迟毫秒 */
     public int delay;
+
     /** 依赖的效果 id 列表（括号内的子项） */
     public int[] dependedArr = new int[16];
 }

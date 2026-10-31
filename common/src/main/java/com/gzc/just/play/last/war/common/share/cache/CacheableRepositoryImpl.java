@@ -15,18 +15,23 @@ import org.springframework.transaction.annotation.Transactional;
  * 可缓存 Repository 的数据访问实现类
  * @param <I> 实体主键类型（原泛型名 ID，按规范收敛为单字母）
  */
-public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I> implements CacheableRepository<T, I> {
+public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I>
+    implements
+        CacheableRepository<T, I> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheableRepositoryImpl.class);
 
     private final EntityManager entityManager;
+
     private final CacheManager cacheManager;
+
     private final JpaEntityInformation<T, ?> entityInformation;
 
     /**
      * 构造方法
      */
-    public CacheableRepositoryImpl(JpaEntityInformation<T, ?> entityInformation, EntityManager entityManager, CacheManager cacheManager) {
+    public CacheableRepositoryImpl(JpaEntityInformation<T, ?> entityInformation, EntityManager entityManager,
+        CacheManager cacheManager) {
         super(entityInformation.getJavaType(), entityManager);
         this.entityManager = entityManager;
         this.entityInformation = entityInformation;

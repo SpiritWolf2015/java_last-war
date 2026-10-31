@@ -6,14 +6,22 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SSkillModelMoveCfg extends SSkillModelBaseCfg {
 
     public int useMP;
+
     public int useHP;
+
     public int useCP;
+
     public int moveType;
+
     /** XML 键 eMovedTarget */
     public int movedTargetType;
+
     /** XML 键 eMoveToTarget */
     public int moveToTargetType;
+
     public int angle;
+
     public int distance;
+
     public int speed;
 }

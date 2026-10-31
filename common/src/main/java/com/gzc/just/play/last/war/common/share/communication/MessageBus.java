@@ -34,6 +34,7 @@ public class MessageBus {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageBus.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
+
     private final ObjectMapper objectMapper;
 
     // 线程池
@@ -53,6 +54,7 @@ public class MessageBus {
 
     // Redis键前缀
     private static final String MESSAGE_BUS_KEY = "message_bus:";
+
     private static final String RESPONSE_KEY = "response:";
 
     /**
@@ -118,7 +120,8 @@ public class MessageBus {
     /**
      * 发送请求并等待响应
      */
-    public <T> CompletableFuture<T> sendRequest(String targetService, String messageType, Object message, Class<T> responseType) {
+    public <T> CompletableFuture<T> sendRequest(String targetService, String messageType, Object message,
+        Class<T> responseType) {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 // 创建请求消息

@@ -10,42 +10,69 @@ public class SNPCCfg {
 
     /** XML 属性 un32ID */
     public int eOT;
+
     public int race;
+
     public int attendantCate;
+
     public int magicCate;
+
     /** XML 键 eNpcType，默认 1 */
     public int npcCate;
+
     /** XML 键 eNpcChildType，默认 1 */
     public int npcCateChild;
+
     public int aiCate;
+
     public int aiTarID;
+
     public int pursueDist;
+
     public int guardDist;
+
     /** XML 键 eAttackMode */
     public int attMode;
+
     public int attackWay;
+
     public SFightProperty baseFP = new SFightProperty();
+
     public int gotExp;
+
     /** XML 键 n32KillCP，解析时 ×1000 */
     public int killGotCP;
+
     /** XML 键 n32ConsumeCP，解析时 ×1000 */
     public int consumeCP;
+
     public boolean ifCanControl;
+
     public int collideRadius;
+
     /** XML 键 un32SkillType1..5（NPC 上限 5） */
     public int[] skillList = new int[5];
+
     /** XML 键 un32PassSkillID，逗号分隔，最多 16 */
     public int[] passiveSkillID = new int[16];
+
     /** XML 键 eCamp */
     public int campID;
+
     public int shopID;
+
     /** XML 键 n32GroupID */
     public int wmGroupCate;
+
     /** 下标为属性枚举 id，长度 eEffectCate_Restrain+1 = 23 */
     public int[] consumePer = new int[23];
+
     public int[] absorbAttriChange = new int[23];
+
     public float[] emitPos = new float[3];
+
     public float[] onHitPos = new float[3];
+
     /** XML 键 n32IsLocked（>0 为 true） */
     public boolean isLocked;
 }

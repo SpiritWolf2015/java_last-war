@@ -6,14 +6,23 @@ package com.gzc.just.play.last.war.common.share.communication;
 public class ServerMessage {
 
     private String id;
+
     private String type;
+
     private Object data;
+
     private String source;
+
     private String target;
+
     private long timestamp;
+
     private boolean expectResponse = true;
+
     private int priority = 5; // 1-10，1 为最高优先级
+
     private int retryCount = 0;
+
     private int maxRetries = 3;
 
     public String getId() {

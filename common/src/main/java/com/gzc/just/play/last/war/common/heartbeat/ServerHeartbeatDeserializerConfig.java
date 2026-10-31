@@ -14,13 +14,11 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
     messageId = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE,
     messageType = GSToCS.Asking.class,
     module = "server-heartbeat",
-    name = "ServerHeartbeatPingDeserializer"
-)
+    name = "ServerHeartbeatPingDeserializer")
 @MessageDeserializer(
     messageId = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE,
     messageType = CSToGS.AskPing.class,
     module = "server-heartbeat",
-    name = "ServerHeartbeatPongDeserializer"
-)
+    name = "ServerHeartbeatPongDeserializer")
 public class ServerHeartbeatDeserializerConfig {
 }

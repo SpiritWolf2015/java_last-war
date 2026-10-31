@@ -9,31 +9,49 @@ public class SGoodsCfg {
 
     /** XML 属性 un32GoodsID */
     public int goodsID;
+
     /** 与 goodsID 同值（C++ 里 eOT 与 un32GoodsID 取同一个数） */
     public int eOT;
+
     public int typeID;
+
     /** 三个平行列表 attributeKeyList / attributeValList / attributePerList 按位配对，上限 10 */
     public GoodsEffect[] effectList = new GoodsEffect[10];
+
     public int useTimes;
+
     /** XML 键 bDestroyAfterUsed */
     public boolean usedDestory;
+
     public int skillID;
+
     /** XML 键 un32PassSkillID，逗号分隔，最多 16 */
     public int[] passiveSkillID = new int[16];
+
     public boolean usedAfterBuyed;
+
     /** XML 键 un32CdTime，解析时 ×1000 */
     public int cdTime;
+
     public boolean uniqueID;
+
     /** XML 键 un8OverlapTimes */
     public int overlapTimes;
+
     /** XML 键 un8CPCostType */
     public int cpCostType;
+
     /** 解析时 ×1000 */
     public int cpCost;
+
     public int functionType;
+
     public int uniqueTypeID;
+
     public int combineCPCost;
+
     public GoodsCompose compose = new GoodsCompose();
+
     /** XML 键 bIsCanDeathToBuy */
     public boolean ifCanBuyWhenDeath;
 
@@ -46,14 +64,18 @@ public class SGoodsCfg {
     /** 物品效果项（C++ SGoodsEffect：属性 id、数值、百分比） */
     public static class GoodsEffect {
         public int attr;
+
         public int val;
+
         public int percent;
     }
 
     /** 合成关系（C++ SGoodsCompose：下级两件 + 上级所属列表） */
     public static class GoodsCompose {
         public int child1Type;
+
         public int child2Type;
+
         /** sUpInfo[10]：父件与兄弟件 */
         public UpInfo[] upInfo = new UpInfo[10];
 
@@ -65,6 +87,7 @@ public class SGoodsCfg {
 
         public static class UpInfo {
             public int parentType;
+
             public int brotherType;
         }
     }

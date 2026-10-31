@@ -23,11 +23,14 @@ import org.springframework.transaction.annotation.Transactional;
  * 基础数据访问实现类
  * @param <I> 实体主键类型（原泛型名 ID，按规范收敛为单字母）
  */
-public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I> implements BaseRepository<T, I> {
+public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I>
+    implements
+        BaseRepository<T, I> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BaseRepositoryImpl.class);
 
     private final EntityManager entityManager;
+
     private final JpaEntityInformation<T, ?> entityInformation;
 
     public BaseRepositoryImpl(JpaEntityInformation<T, ?> entityInformation, EntityManager entityManager) {

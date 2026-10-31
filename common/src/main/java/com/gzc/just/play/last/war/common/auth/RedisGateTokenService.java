@@ -23,15 +23,19 @@ import org.springframework.stereotype.Service;
 public class RedisGateTokenService implements GateTokenService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisGateTokenService.class);
+
     private static final String FIELD_TOKEN = "token";
+
     private static final String FIELD_SESSION = "sessionId";
+
     private static final String FIELD_UPDATED_AT = "updatedAt";
 
     private final StringRedisTemplate redisTemplate;
+
     private final Duration defaultTtl;
 
     public RedisGateTokenService(StringRedisTemplate redisTemplate,
-                                 @Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
+        @Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
         this.redisTemplate = redisTemplate;
         this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
     }

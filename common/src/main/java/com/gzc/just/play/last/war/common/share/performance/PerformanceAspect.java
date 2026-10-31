@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 public class PerformanceAspect {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PerformanceAspect.class);
+
     private final PerformanceMonitor performanceMonitor;
 
     public PerformanceAspect(PerformanceMonitor performanceMonitor) {

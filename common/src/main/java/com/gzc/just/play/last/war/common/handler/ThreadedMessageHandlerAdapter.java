@@ -16,6 +16,7 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ThreadedMessageHandlerAdapter.class);
 
     private final SimpleMessageHandler simpleHandler;
+
     private final VirtualThreadMessageProcessor messageProcessor;
 
     /**
@@ -23,10 +24,11 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
      * @param simpleHandler 原始的SimpleMessageHandler
      * @param messageProcessor 消息处理器
      */
-    public ThreadedMessageHandlerAdapter(SimpleMessageHandler simpleHandler, VirtualThreadMessageProcessor messageProcessor) {
+    public ThreadedMessageHandlerAdapter(SimpleMessageHandler simpleHandler,
+        VirtualThreadMessageProcessor messageProcessor) {
         super(simpleHandler.getMessageId(),
-              createAdapterDeserializer(simpleHandler),
-              LOGGER);
+            createAdapterDeserializer(simpleHandler),
+            LOGGER);
         this.simpleHandler = simpleHandler;
         this.messageProcessor = messageProcessor;
     }

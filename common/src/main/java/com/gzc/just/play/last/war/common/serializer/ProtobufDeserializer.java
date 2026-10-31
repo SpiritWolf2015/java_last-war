@@ -10,7 +10,9 @@ import java.util.function.Function;
 public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
 
     private final Class<T> messageClass;
+
     private final int messageId;
+
     private final Function<byte[], T> deserializeFunction;
 
     /**

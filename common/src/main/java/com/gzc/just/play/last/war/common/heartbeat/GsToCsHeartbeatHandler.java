@@ -26,13 +26,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 @MessageHandler(
     name = "GsToCsHeartbeatHandler",
     serverTypes = {MessageHandler.ServerType.CENTRAL_SERVER},
-    peer = MessageHandler.MessagePeer.GS
-)
+    peer = MessageHandler.MessagePeer.GS)
 public class GsToCsHeartbeatHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GsToCsHeartbeatHandler.class);
 
     private static final int REQUEST_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;   // 8193
+
     private static final int RESPONSE_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE; // 24577
 
     @Override

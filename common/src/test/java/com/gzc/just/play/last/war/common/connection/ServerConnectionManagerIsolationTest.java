@@ -42,18 +42,18 @@ class ServerConnectionManagerIsolationTest {
             assertEquals("scene", scene.getRoleName());
 
             gate.registerServerMessageHandler(ServerConnectionManager.ServerType.GATE_SERVER,
-                    new ServerConnectionManager.ServerMessageHandler() {
-                        @Override
-                        public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
-                            return false;
-                        }
+                new ServerConnectionManager.ServerMessageHandler() {
+                    @Override
+                    public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+                        return false;
+                    }
 
-                        @Override
-                        public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
-                                           byte[] messageData, io.netty.channel.ChannelHandlerContext ctx) {
-                            // no-op
-                        }
-                    });
+                    @Override
+                    public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
+                        byte[] messageData, io.netty.channel.ChannelHandlerContext ctx) {
+                        // no-op
+                    }
+                });
 
             assertEquals(1, gate.getServerMessageHandlerCount());
             assertEquals(0, scene.getServerMessageHandlerCount(), "scene 实例 SHALL NOT 看到 gate 的处理器");

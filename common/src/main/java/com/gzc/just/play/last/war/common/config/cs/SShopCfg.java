@@ -11,6 +11,7 @@ public class SShopCfg {
 
     /** XML 属性 n32ShopID */
     public int eOT;
+
     public GoodCPInfo[] goodCPInfo = new GoodCPInfo[512];
 
     {
@@ -22,7 +23,9 @@ public class SShopCfg {
     /** 商店条目（C++ SGoodCPInfo：物品 id、消耗类型、消耗值） */
     public static class GoodCPInfo {
         public int goodsID;
+
         public int cpType;
+
         public int cpCost;
     }
 }

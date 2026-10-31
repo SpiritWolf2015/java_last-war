@@ -49,7 +49,7 @@ public class ThreadedMessageRouter {
         // 创建基于线程的处理器适配器
         ThreadedMessageHandlerAdapter threadedHandler = new ThreadedMessageHandlerAdapter(handler, messageProcessor);
         LOGGER.info("Registered message handler: {} for message ID: {}",
-                   handler.getName(), handler.getMessageId());
+            handler.getName(), handler.getMessageId());
     }
 
     /**
@@ -63,9 +63,10 @@ public class ThreadedMessageRouter {
             // 查找对应的处理器
             SimpleMessageHandler handler = handlers.get(messageId);
             if (handler == null) {
-                LOGGER.error("CRITICAL: No handler found for message ID: {} (0x{}). Available handlers: {}. Client remote: {}",
-                        messageId, Integer.toHexString(messageId), handlers.size(),
-                        ctx.channel().remoteAddress());
+                LOGGER.error(
+                    "CRITICAL: No handler found for message ID: {} (0x{}). Available handlers: {}. Client remote: {}",
+                    messageId, Integer.toHexString(messageId), handlers.size(),
+                    ctx.channel().remoteAddress());
 
                 // 打印所有已注册的消息ID用于调试
                 if (LOGGER.isDebugEnabled()) {
@@ -81,7 +82,8 @@ public class ThreadedMessageRouter {
             }
 
             // 提交任务到虚拟线程处理队列
-            messageProcessor.submitTask(messageId, bytes, ctx, new ThreadedMessageHandlerAdapter(handler, messageProcessor));
+            messageProcessor.submitTask(messageId, bytes, ctx,
+                new ThreadedMessageHandlerAdapter(handler, messageProcessor));
 
         } catch (Exception e) {
             LOGGER.error("Error handling message with ID: {}", messageId, e);

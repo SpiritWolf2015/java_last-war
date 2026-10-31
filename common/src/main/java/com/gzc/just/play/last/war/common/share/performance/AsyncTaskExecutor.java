@@ -22,10 +22,12 @@ public class AsyncTaskExecutor {
     private static final Logger LOGGER = LoggerFactory.getLogger(AsyncTaskExecutor.class);
 
     private final PerformanceMonitor performanceMonitor;
+
     private final VirtualThreadManager virtualThreadManager;
 
     // 专用执行器
     private final ExecutorService ioExecutor = VirtualExecutors.newVirtualPerTaskExecutor("async-io");
+
     private final ExecutorService cpuExecutor = VirtualExecutors.newVirtualPerTaskExecutor("async-cpu");
 
     public AsyncTaskExecutor(PerformanceMonitor performanceMonitor, VirtualThreadManager virtualThreadManager) {
@@ -89,7 +91,8 @@ public class AsyncTaskExecutor {
     /**
      * 执行周期任务（限定执行次数）
      */
-    public CompletableFuture<Void> executePeriodic(Runnable task, long initialDelay, long period, TimeUnit unit, int cycles) {
+    public CompletableFuture<Void> executePeriodic(Runnable task, long initialDelay, long period, TimeUnit unit,
+        int cycles) {
         return CompletableFuture.runAsync(() -> {
             try {
                 unit.sleep(initialDelay);
@@ -159,7 +162,8 @@ public class AsyncTaskExecutor {
             futures[i] = CompletableFuture.runAsync(tasks[i], ioExecutor);
         }
 
-        return CompletableFuture.anyOf(futures).thenRun(() -> {});
+        return CompletableFuture.anyOf(futures).thenRun(() -> {
+        });
     }
 
     /**
@@ -180,9 +184,9 @@ public class AsyncTaskExecutor {
      * 带回调与异常处理的任务执行
      */
     public <T> CompletableFuture<T> executeWithCallbacks(
-            Supplier<T> task,
-            Runnable onSuccess,
-            Runnable onError) {
+        Supplier<T> task,
+        Runnable onSuccess,
+        Runnable onError) {
 
         return virtualThreadManager.supplyAsync(task)
             .whenComplete((result, error) -> {
@@ -202,9 +206,9 @@ public class AsyncTaskExecutor {
      * 并行处理集合
      */
     public <T> CompletableFuture<Void> processInParallel(
-            Iterable<T> items,
-            java.util.function.Consumer<T> processor,
-            int concurrency) {
+        Iterable<T> items,
+        java.util.function.Consumer<T> processor,
+        int concurrency) {
 
         return CompletableFuture.runAsync(() -> {
             java.util.concurrent.Semaphore semaphore = new java.util.concurrent.Semaphore(concurrency);
@@ -220,11 +224,11 @@ public class AsyncTaskExecutor {
                             semaphore.release();
                         }
                     }, ioExecutor)
-                    .whenComplete((result, error) -> {
-                        if (error != null) {
-                            LOGGER.error("Error processing item", error);
-                        }
-                    });
+                        .whenComplete((result, error) -> {
+                            if (error != null) {
+                                LOGGER.error("Error processing item", error);
+                            }
+                        });
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     break;

@@ -25,22 +25,22 @@ class MessagePeerAnnotationTest {
     @DisplayName("注解声明的发送方 SHALL 决定 handler 注册到哪个发送方")
     void annotationPeerIsHonouredOnRegister() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.LOGIN_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.LOGIN_SERVER);
         AnnotatedHandler handler = new AnnotatedHandler();
 
         manager.registerHandler(handler);
 
         assertSame(handler, manager.getHandler(40961, MessageHandler.MessagePeer.GC),
-                "注解声明 peer=GC，应注册到 GC 下（LoginServer 入站即按 GC 查表）");
+            "注解声明 peer=GC，应注册到 GC 下（LoginServer 入站即按 GC 查表）");
         assertNull(manager.getHandler(40961, MessageHandler.MessagePeer.GS),
-                "不应落到默认发送方 GS");
+            "不应落到默认发送方 GS");
     }
 
     @Test
     @DisplayName("无注解时 SHALL 回退到 getMessagePeer()")
     void fallsBackToInterfaceMethodWhenNoAnnotation() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         UnannotatedHandler handler = new UnannotatedHandler();
 
         manager.registerHandler(handler);
@@ -49,7 +49,7 @@ class MessagePeerAnnotationTest {
     }
 
     @MessageHandler(serverTypes = MessageHandler.ServerType.LOGIN_SERVER,
-                    peer = MessageHandler.MessagePeer.GC)
+        peer = MessageHandler.MessagePeer.GC)
     private static final class AnnotatedHandler implements SimpleMessageHandler {
         private static final Logger LOGGER = LoggerFactory.getLogger(AnnotatedHandler.class);
 

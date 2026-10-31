@@ -34,28 +34,28 @@ class MessagePeerOverlapTest {
     private static final int[] BALANCE_OVERLAP = {32768, 32769, 32770};
 
     private static final MessageHandler.MessagePeer[] PEERS = {
-            MessageHandler.MessagePeer.GC,
-            MessageHandler.MessagePeer.GS,
-            MessageHandler.MessagePeer.CS,
-            MessageHandler.MessagePeer.SS,
-            MessageHandler.MessagePeer.BS,
-            MessageHandler.MessagePeer.LS
+        MessageHandler.MessagePeer.GC,
+        MessageHandler.MessagePeer.GS,
+        MessageHandler.MessagePeer.CS,
+        MessageHandler.MessagePeer.SS,
+        MessageHandler.MessagePeer.BS,
+        MessageHandler.MessagePeer.LS
     };
 
     @Test
     @DisplayName("重叠值 SHALL 在不同发送方下共存，互不覆盖")
     void overlapValuesCoexistAcrossPeers() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
 
-        for (int[] group : new int[][] {SCENE_OVERLAP, CENTRAL_OVERLAP, LOGIN_OVERLAP, BALANCE_OVERLAP}) {
+        for (int[] group : new int[][]{SCENE_OVERLAP, CENTRAL_OVERLAP, LOGIN_OVERLAP, BALANCE_OVERLAP}) {
             for (int msgId : group) {
                 for (MessageHandler.MessagePeer peer : PEERS) {
                     FakeHandler h = new FakeHandler(msgId, peer.name().toLowerCase() + "-" + msgId, peer);
                     assertDoesNotThrow(() -> manager.registerHandler(h),
-                            "msgId " + msgId + " 在 " + peer + " 下注册不应失败或覆盖其他发送方");
+                        "msgId " + msgId + " 在 " + peer + " 下注册不应失败或覆盖其他发送方");
                     assertSame(h, manager.getHandler(msgId, peer),
-                            "msgId " + msgId + " 在 " + peer + " 下的 handler 不应被其他发送方覆盖");
+                        "msgId " + msgId + " 在 " + peer + " 下的 handler 不应被其他发送方覆盖");
                 }
             }
         }
@@ -65,18 +65,18 @@ class MessagePeerOverlapTest {
     @DisplayName("同一发送方内 SHALL 仍保持唯一（重叠不构成冲突豁免）")
     void samePeerStillUnique() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         manager.registerHandler(new FakeHandler(16387, "SceneReportGCMsgHandler", MessageHandler.MessagePeer.GS));
 
         assertThrows(IllegalStateException.class, () -> manager.registerHandler(
-                new FakeHandler(16387, "AnotherHandlerClaimingGsToSs16387", MessageHandler.MessagePeer.GS)));
+            new FakeHandler(16387, "AnotherHandlerClaimingGsToSs16387", MessageHandler.MessagePeer.GS)));
     }
 
     @Test
     @DisplayName("CSToSS.NotifyUserInfo 与 GSToSS.ReportGCMsg 同为 16387 SHALL 互不干扰")
     void csToSsAndGsToSsShare16387WithoutConflict() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         FakeHandler reportGc = new FakeHandler(16387, "SceneReportGCMsgHandler", MessageHandler.MessagePeer.GS);
         FakeHandler notifyUserInfo = new FakeHandler(16387, "NotifyUserInfoHandler", MessageHandler.MessagePeer.CS);
 
@@ -91,7 +91,7 @@ class MessagePeerOverlapTest {
     @DisplayName("重叠审计 SHALL 正常执行且不抛异常")
     void auditRunsWithoutError() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         manager.registerHandler(new FakeHandler(16387, "gs-16387", MessageHandler.MessagePeer.GS));
         manager.registerHandler(new FakeHandler(16387, "cs-16387", MessageHandler.MessagePeer.CS));
 
@@ -100,8 +100,11 @@ class MessagePeerOverlapTest {
 
     private static final class FakeHandler implements SimpleMessageHandler {
         private static final Logger LOGGER = LoggerFactory.getLogger(FakeHandler.class);
+
         private final int msgId;
+
         private final String name;
+
         private final MessageHandler.MessagePeer peer;
 
         private FakeHandler(int msgId, String name, MessageHandler.MessagePeer peer) {

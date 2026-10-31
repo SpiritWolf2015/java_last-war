@@ -128,8 +128,7 @@ public interface UnifiedCacheService {
      * 缓存类型枚举
      */
     enum CacheType {
-        REDIS("Redis"),
-        CAFFEINE("Caffeine");
+        REDIS("Redis"), CAFFEINE("Caffeine");
 
         private final String name;
 
@@ -147,14 +146,19 @@ public interface UnifiedCacheService {
      */
     class CacheStats {
         private final long hitCount;
+
         private final long missCount;
+
         private final long loadSuccessCount;
+
         private final long loadFailureCount;
+
         private final long totalLoadTime;
+
         private final long evictionCount;
 
         public CacheStats(long hitCount, long missCount, long loadSuccessCount,
-                         long loadFailureCount, long totalLoadTime, long evictionCount) {
+            long loadFailureCount, long totalLoadTime, long evictionCount) {
             this.hitCount = hitCount;
             this.missCount = missCount;
             this.loadSuccessCount = loadSuccessCount;
@@ -164,18 +168,39 @@ public interface UnifiedCacheService {
         }
 
         // Getter 方法
-        public long getHitCount() { return hitCount; }
-        public long getMissCount() { return missCount; }
-        public long getLoadSuccessCount() { return loadSuccessCount; }
-        public long getLoadFailureCount() { return loadFailureCount; }
-        public long getTotalLoadTime() { return totalLoadTime; }
-        public long getEvictionCount() { return evictionCount; }
+        public long getHitCount() {
+            return hitCount;
+        }
 
-        public long getRequestCount() { return hitCount + missCount; }
+        public long getMissCount() {
+            return missCount;
+        }
+
+        public long getLoadSuccessCount() {
+            return loadSuccessCount;
+        }
+
+        public long getLoadFailureCount() {
+            return loadFailureCount;
+        }
+
+        public long getTotalLoadTime() {
+            return totalLoadTime;
+        }
+
+        public long getEvictionCount() {
+            return evictionCount;
+        }
+
+        public long getRequestCount() {
+            return hitCount + missCount;
+        }
+
         public double getHitRate() {
             long requestCount = getRequestCount();
             return requestCount == 0 ? 1.0 : (double) hitCount / requestCount;
         }
+
         public double getMissRate() {
             long requestCount = getRequestCount();
             return requestCount == 0 ? 0.0 : (double) missCount / requestCount;

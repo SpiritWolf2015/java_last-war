@@ -23,14 +23,14 @@ class ConfigPayloadCodecTest {
 
     /** cs 包下全部共享配置 POJO，新增 POJO 时应同步登记 */
     private static final List<Class<?>> POJO_TYPES = Arrays.asList(
-            SEffectInfo.class, SFightProperty.class, SGoodsCfg.class, SHeroBuyCfg.class,
-            SHeroCfg.class, SHeroChooseCfg.class, SNPCCfg.class, SNextSkillEffectCfg.class,
-            SPassiveEffectCfg.class, SPassiveSkillCfg.class, SRobotAICfg.class,
-            SRobotAIPathCfg.class, SSNewSkillCfg.class, SShopCfg.class,
-            SSkillModelAccountCfg.class, SSkillModelBaseCfg.class, SSkillModelBufCfg.class,
-            SSkillModelEmitCfg.class, SSkillModelLeadingCfg.class, SSkillModelLinkCfg.class,
-            SSkillModelMoveCfg.class, SSkillModelPurificationCfg.class, SSkillModelRangeCfg.class,
-            SSkillModelSwitchCfg.class, SSkillModuleSummonCfg.class);
+        SEffectInfo.class, SFightProperty.class, SGoodsCfg.class, SHeroBuyCfg.class,
+        SHeroCfg.class, SHeroChooseCfg.class, SNPCCfg.class, SNextSkillEffectCfg.class,
+        SPassiveEffectCfg.class, SPassiveSkillCfg.class, SRobotAICfg.class,
+        SRobotAIPathCfg.class, SSNewSkillCfg.class, SShopCfg.class,
+        SSkillModelAccountCfg.class, SSkillModelBaseCfg.class, SSkillModelBufCfg.class,
+        SSkillModelEmitCfg.class, SSkillModelLeadingCfg.class, SSkillModelLinkCfg.class,
+        SSkillModelMoveCfg.class, SSkillModelPurificationCfg.class, SSkillModelRangeCfg.class,
+        SSkillModelSwitchCfg.class, SSkillModuleSummonCfg.class);
 
     @Test
     void everyPojoSurvivesRoundTripWithDefaultValues() throws Exception {
@@ -128,7 +128,7 @@ class ConfigPayloadCodecTest {
 
     /** 逐元素比对数组：基本类型元素直接比值，POJO 元素递归比字段（POJO 未重写 equals） */
     private static void assertSameArray(Object expected, Object actual, String where)
-            throws IllegalAccessException {
+        throws IllegalAccessException {
         int len = Array.getLength(expected);
         assertEquals(len, Array.getLength(actual), where + " length");
         for (int i = 0; i < len; i++) {

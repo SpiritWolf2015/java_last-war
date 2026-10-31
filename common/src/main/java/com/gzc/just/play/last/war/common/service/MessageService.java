@@ -58,7 +58,7 @@ public class MessageService {
 
         // 发送消息
         LOGGER.info("Chat message from {} to {} ({}): {}",
-                 senderId, receiverId != null ? receiverId : "ALL", chatType, message);
+            senderId, receiverId != null ? receiverId : "ALL", chatType, message);
 
         // 实际实现中应该通过Netty发送消息
         if (receiverId != null) {
@@ -145,7 +145,7 @@ public class MessageService {
         if (blockList != null) {
             String reason = blockList.remove(blockedId);
             LOGGER.info("Player {} unblocked player {} (was blocked for: {})",
-                     playerId, blockedId, reason);
+                playerId, blockedId, reason);
         }
     }
 

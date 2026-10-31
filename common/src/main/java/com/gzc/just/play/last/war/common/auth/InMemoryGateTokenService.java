@@ -27,6 +27,7 @@ public class InMemoryGateTokenService implements GateTokenService {
      * 生产/多进程请使用 RedisGateTokenService（@Primary）。
      */
     private static final ConcurrentHashMap<String, TokenEntry> tokensByUser = new ConcurrentHashMap<>();
+
     private static final ConcurrentHashMap<Long, String> usernamesBySession = new ConcurrentHashMap<>();
 
     public InMemoryGateTokenService(@Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
@@ -88,9 +89,11 @@ public class InMemoryGateTokenService implements GateTokenService {
 
     private static final class TokenEntry {
         private String token;
+
         private long expireAt;
 
         private String prevToken;
+
         private long prevExpireAt;
 
         private static TokenEntry withCurrent(String token, long expireAt) {

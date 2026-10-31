@@ -10,21 +10,33 @@ public class SSkillModelBaseCfg {
 
     /** XML 属性 un32ID */
     public int skillModelID;
+
     /** 加载函数硬编码（C++ eSkillEffectType_*） */
     public int skillModelType;
+
     public boolean isCoolDown;
+
     public int triggerRate;
+
     public boolean ifAffectBuilding;
+
     public boolean ifAffectHero;
+
     public boolean ifAffectMonster;
+
     /** XML 无此键时取 1（C++ 默认） */
     public boolean isCanMove = true;
+
     public boolean isCanBreak = true;
+
     public int targetType;
+
     /** 仅 buff 表读取 */
     public int buffTarget;
+
     /** 仅 area 表读取 */
     public int releaseTimeDelay;
+
     /** 事件串解析结果，容量 16 */
     public SNextSkillEffectCfg[] skillModelList = new SNextSkillEffectCfg[16];
 

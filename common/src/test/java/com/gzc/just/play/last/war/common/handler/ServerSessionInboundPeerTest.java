@@ -20,36 +20,36 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 class ServerSessionInboundPeerTest {
 
     private static final VirtualThreadServerFramework.ServerType CENTRAL =
-            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
+        VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
 
     @Test
     @DisplayName("端口固定 SHALL 优先级最高，盖过登记值与候选")
     void fixedByPortWins() {
         assertEquals(List.of(MessageHandler.MessagePeer.GS),
-                ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS));
+            ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS));
         assertEquals(List.of(MessageHandler.MessagePeer.SS),
-                ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.SS, MessageHandler.MessagePeer.GS));
+            ServerSession.resolveInboundPeers(CENTRAL, MessageHandler.MessagePeer.SS, MessageHandler.MessagePeer.GS));
     }
 
     @Test
     @DisplayName("未固定端口时，登记为 GS / SS SHALL 各用各的，不回退到候选")
     void registeredWinsWhenNotFixed() {
         assertEquals(List.of(MessageHandler.MessagePeer.GS),
-                ServerSession.resolveInboundPeers(CENTRAL, null, MessageHandler.MessagePeer.GS));
+            ServerSession.resolveInboundPeers(CENTRAL, null, MessageHandler.MessagePeer.GS));
         assertEquals(List.of(MessageHandler.MessagePeer.SS),
-                ServerSession.resolveInboundPeers(CENTRAL, null, MessageHandler.MessagePeer.SS));
+            ServerSession.resolveInboundPeers(CENTRAL, null, MessageHandler.MessagePeer.SS));
     }
 
     @Test
     @DisplayName("未固定也未登记 SHALL 回退到候选列表，取值不变")
     void fallsBackToCandidates() {
         assertEquals(List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS),
-                ServerSession.resolveInboundPeers(CENTRAL, null, null), "CentralServer 候选 = [GS, SS]");
+            ServerSession.resolveInboundPeers(CENTRAL, null, null), "CentralServer 候选 = [GS, SS]");
         assertEquals(List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.CS),
-                ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.SCENE_SERVER, null, null),
-                "SceneServer 候选 = [GS, CS]");
+            ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.SCENE_SERVER, null, null),
+            "SceneServer 候选 = [GS, CS]");
         assertEquals(List.of(MessageHandler.MessagePeer.GC),
-                ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.GATE_SERVER, null, null),
-                "GateServer 候选 = [GC]");
+            ServerSession.resolveInboundPeers(VirtualThreadServerFramework.ServerType.GATE_SERVER, null, null),
+            "GateServer 候选 = [GC]");
     }
 }

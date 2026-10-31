@@ -7,7 +7,7 @@ import io.netty.channel.ChannelHandlerContext;
  * 封装了消息处理所需的上下文信息
  */
 public record MessageProcessingTask(int messageId, byte[] messageBytes, ChannelHandlerContext context,
-                                    MessageHandler handler) implements Runnable {
+    MessageHandler handler) implements Runnable {
     /**
      * 构造函数
      *

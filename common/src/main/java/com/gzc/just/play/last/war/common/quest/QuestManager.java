@@ -102,8 +102,11 @@ public class QuestManager {
      */
     public static class Quest {
         private final Long id;
+
         private String title;
+
         private String description;
+
         private QuestStatus status;
 
         public Quest(Long id, String title, String description) {
@@ -139,8 +142,11 @@ public class QuestManager {
      */
     public static class QuestTemplate {
         private final Integer id;
+
         private final String name;
+
         private final String description;
+
         private final Map<String, Object> rewards;
 
         public QuestTemplate(Integer id, String name, String description, Map<String, Object> rewards) {
@@ -171,8 +177,6 @@ public class QuestManager {
      * 任务状态枚举
      */
     public enum QuestStatus {
-        ACTIVE,
-        COMPLETED,
-        ABANDONED
+        ACTIVE, COMPLETED, ABANDONED
     }
 }

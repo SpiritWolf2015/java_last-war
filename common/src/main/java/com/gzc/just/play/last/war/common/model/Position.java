@@ -103,13 +103,17 @@ public class Position {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
 
         Position position = (Position) o;
 
-        if (Double.compare(position.x, x) != 0) return false;
-        if (Double.compare(position.y, y) != 0) return false;
+        if (Double.compare(position.x, x) != 0)
+            return false;
+        if (Double.compare(position.y, y) != 0)
+            return false;
         return Double.compare(position.z, z) == 0;
     }
 

@@ -96,18 +96,35 @@ public class AllInOneConfig {
     public static class DevelopmentConfig {
 
         private String databaseType;
+
         private String cacheType;
+
         private boolean singleProcessMode;
 
         // Getter 与 Setter 方法
-        public String getDatabaseType() { return databaseType; }
-        public void setDatabaseType(String databaseType) { this.databaseType = databaseType; }
+        public String getDatabaseType() {
+            return databaseType;
+        }
 
-        public String getCacheType() { return cacheType; }
-        public void setCacheType(String cacheType) { this.cacheType = cacheType; }
+        public void setDatabaseType(String databaseType) {
+            this.databaseType = databaseType;
+        }
 
-        public boolean isSingleProcessMode() { return singleProcessMode; }
-        public void setSingleProcessMode(boolean singleProcessMode) { this.singleProcessMode = singleProcessMode; }
+        public String getCacheType() {
+            return cacheType;
+        }
+
+        public void setCacheType(String cacheType) {
+            this.cacheType = cacheType;
+        }
+
+        public boolean isSingleProcessMode() {
+            return singleProcessMode;
+        }
+
+        public void setSingleProcessMode(boolean singleProcessMode) {
+            this.singleProcessMode = singleProcessMode;
+        }
     }
 
     /**
@@ -116,17 +133,34 @@ public class AllInOneConfig {
     public static class ProductionConfig {
 
         private String databaseType;
+
         private String cacheType;
+
         private boolean singleProcessMode;
 
         // Getter 与 Setter 方法
-        public String getDatabaseType() { return databaseType; }
-        public void setDatabaseType(String databaseType) { this.databaseType = databaseType; }
+        public String getDatabaseType() {
+            return databaseType;
+        }
 
-        public String getCacheType() { return cacheType; }
-        public void setCacheType(String cacheType) { this.cacheType = cacheType; }
+        public void setDatabaseType(String databaseType) {
+            this.databaseType = databaseType;
+        }
 
-        public boolean isSingleProcessMode() { return singleProcessMode; }
-        public void setSingleProcessMode(boolean singleProcessMode) { this.singleProcessMode = singleProcessMode; }
+        public String getCacheType() {
+            return cacheType;
+        }
+
+        public void setCacheType(String cacheType) {
+            this.cacheType = cacheType;
+        }
+
+        public boolean isSingleProcessMode() {
+            return singleProcessMode;
+        }
+
+        public void setSingleProcessMode(boolean singleProcessMode) {
+            this.singleProcessMode = singleProcessMode;
+        }
     }
 }

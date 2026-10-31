@@ -304,10 +304,9 @@ public class VirtualScheduledExecutorTest {
         VirtualScheduledExecutor ex = new VirtualScheduledExecutor("invokeAll", false);
         try {
             List<java.util.concurrent.Callable<Integer>> tasks = List.of(
-                    () -> 1,
-                    () -> 2,
-                    () -> 3
-            );
+                () -> 1,
+                () -> 2,
+                () -> 3);
             var futures = ex.invokeAll(tasks);
             assertEquals(3, futures.size());
             assertEquals(1, futures.get(0).get(2, TimeUnit.SECONDS));

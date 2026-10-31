@@ -42,7 +42,7 @@ public class EnvironmentUtils {
      */
     public static boolean supportsAllInOneMode(Environment environment) {
         return isDevelopment(environment) ||
-               environment.getProperty("all-in-one.enabled", Boolean.class, false);
+            environment.getProperty("all-in-one.enabled", Boolean.class, false);
     }
 
     /**

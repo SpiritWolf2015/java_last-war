@@ -6,18 +6,26 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SSkillModelLinkCfg extends SSkillModelBaseCfg {
 
     public int useMP;
+
     public int useHP;
+
     public int useCP;
+
     public boolean ifCanBeBreak;
+
     /** XML 键 eStartingPoint */
     public int startPointType;
+
     /** XML 键 bIsMoveBreak */
     public boolean ifMoveBreak;
+
     public int farthestDistance;
+
     public int lastTime;
 
     /** XML 键 BreakEventID */
     public SNextSkillEffectCfg[] breakModelList = new SNextSkillEffectCfg[16];
+
     /** XML 键 TimeOverEventID */
     public SNextSkillEffectCfg[] finishModelList = new SNextSkillEffectCfg[16];
 

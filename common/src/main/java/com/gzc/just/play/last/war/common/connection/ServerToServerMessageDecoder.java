@@ -52,6 +52,7 @@ public class ServerToServerMessageDecoder extends LengthFieldBasedFrameDecoder {
      */
     public static class ServerMessage {
         private final int messageId;
+
         private final byte[] data;
 
         public ServerMessage(int messageId, byte[] data) {

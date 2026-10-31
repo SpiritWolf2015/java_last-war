@@ -23,13 +23,13 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 class MessageHandlerManagerPeerCandidateTest {
 
     private static final List<MessageHandler.MessagePeer> SCENE_CANDIDATES =
-            List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.CS);
+        List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.CS);
 
     @Test
     @DisplayName("首选候选命中时 SHALL 不回退到后续候选")
     void preferredCandidateWins() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         StubHandler gsHandler = new StubHandler(16387, "SceneReportGCMsgHandler");
         StubHandler csHandler = new StubHandler(16387, "NotifyUserInfoHandler");
         manager.registerHandler(16387, MessageHandler.MessagePeer.GS, gsHandler);
@@ -42,7 +42,7 @@ class MessageHandlerManagerPeerCandidateTest {
     @DisplayName("首选候选未注册时 SHALL 回退到 CS（CreateBattle 16500 场景）")
     void fallsBackToCsWhenPreferredMissing() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
         StubHandler csHandler = new StubHandler(16500, "CreateBattleHandler");
         manager.registerHandler(16500, MessageHandler.MessagePeer.CS, csHandler);
 
@@ -53,7 +53,7 @@ class MessageHandlerManagerPeerCandidateTest {
     @DisplayName("所有候选都未注册时 SHALL 返回 null")
     void returnsNullWhenNoCandidateMatches() {
         MessageHandlerManager manager =
-                new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
 
         assertNull(manager.findHandler(16500, SCENE_CANDIDATES));
         assertNull(manager.findHandler(16500, null));
@@ -64,6 +64,7 @@ class MessageHandlerManagerPeerCandidateTest {
         private static final Logger LOGGER = LoggerFactory.getLogger(StubHandler.class);
 
         private final int msgId;
+
         private final String name;
 
         private StubHandler(int msgId, String name) {

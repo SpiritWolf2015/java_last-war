@@ -10,14 +10,19 @@ public class SRobotAICfg {
 
     /** ERobotAIType：0=Guide，1=PvE，2=Match */
     public int aiType;
+
     /** XML 属性 un32ID */
     public int id;
+
     /** XML 键 n32FunctionID */
     public int modelID;
+
     /** XML 键 n32NodeID */
     public int nodeType;
+
     /** XML 键 n32ExNodeID */
     public int parentID;
+
     /** XML 键 n32Value，逗号分隔，最多 16 */
     public int[] parameters = new int[16];
 }

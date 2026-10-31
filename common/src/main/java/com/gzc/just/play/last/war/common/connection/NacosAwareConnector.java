@@ -14,8 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
-
-
 /**
  * Nacos感知的连接器基类
  * 订阅Nacos服务发现，等待依赖服务TCP就绪后再建立连接
@@ -42,8 +40,6 @@ public abstract class NacosAwareConnector {
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
 
-
-
     // 已连接的服务实例缓存
     protected final Map<String, ServiceInstance> connectedInstances = new ConcurrentHashMap<>();
 
@@ -56,7 +52,6 @@ public abstract class NacosAwareConnector {
     // 限频：避免依赖服务未 tcpReady 时刷屏
     private final Map<String, Long> lastNoReadyLogMs = new ConcurrentHashMap<>();
 
-
     /**
      * 初始化连接（强制 Nacos）
      * 所有环境必须使用 Nacos；不再支持静态配置模式。
@@ -65,12 +60,13 @@ public abstract class NacosAwareConnector {
         LOGGER.info("Initializing connections, nacosEnabled={}", nacosEnabled);
 
         if (!nacosEnabled) {
-            throw new IllegalStateException("Nacos discovery is disabled, but this project requires Nacos in all environments. " +
+            throw new IllegalStateException(
+                "Nacos discovery is disabled, but this project requires Nacos in all environments. " +
                     "Please enable: spring.cloud.nacos.discovery.enabled=true");
         }
         if (serviceDiscovery == null) {
             throw new IllegalStateException("Nacos is enabled but ServiceDiscovery bean is missing. " +
-                    "Please check Nacos dependencies / component scan / Spring context.");
+                "Please check Nacos dependencies / component scan / Spring context.");
         }
 
         initializeWithNacos();
@@ -97,12 +93,14 @@ public abstract class NacosAwareConnector {
 
                 // 立即获取一次健康实例，确保首次就能建立连接
                 List<com.gzc.just.play.last.war.common.distributed.ServiceInstance> healthyInstances =
-                        serviceDiscovery.getHealthyInstances(serviceName);
+                    serviceDiscovery.getHealthyInstances(serviceName);
                 if (healthyInstances != null && !healthyInstances.isEmpty()) {
                     handleServiceInstancesChange(serviceName, serverType, healthyInstances);
                 } else {
                     // 启动早期依赖服务可能尚未注册到 Nacos：这里不应打 ERROR，后续订阅回调会继续处理
-                    LOGGER.info("No healthy instances found for service: {} during initialization (will wait for subscribe updates)", serviceName);
+                    LOGGER.info(
+                        "No healthy instances found for service: {} during initialization (will wait for subscribe updates)",
+                        serviceName);
                 }
             } catch (Exception e) {
                 LOGGER.error("Failed to subscribe or fetch instances for service: {}", serviceName, e);
@@ -112,7 +110,6 @@ public abstract class NacosAwareConnector {
         // 启动心跳检测
         connectionManager.startHeartbeat();
     }
-
 
     /**
      * 获取依赖的服务映射
@@ -130,14 +127,14 @@ public abstract class NacosAwareConnector {
      * 处理服务实例变更
      */
     protected void handleServiceInstancesChange(String serviceName,
-                                               ServerConnectionManager.ServerType serverType,
-                                               List<ServiceInstance> instances) {
+        ServerConnectionManager.ServerType serverType,
+        List<ServiceInstance> instances) {
         LOGGER.debug("Service {} instances changed, count={}", serviceName, instances.size());
 
         // 过滤TCP就绪的实例
         List<ServiceInstance> readyInstances = instances.stream()
-                .filter(this::isTcpReady)
-                .toList();
+            .filter(this::isTcpReady)
+            .toList();
 
         if (readyInstances.isEmpty()) {
             // 实例存在但都未标记 tcpReady=true：通常是被依赖服务尚未完成 TCP bind + 手工注册，
@@ -145,7 +142,6 @@ public abstract class NacosAwareConnector {
             logNoTcpReady(serviceName, instances);
             return;
         }
-
 
         // 选择第一个就绪实例（可以扩展为负载均衡策略）
         ServiceInstance instance = readyInstances.get(0);
@@ -160,7 +156,6 @@ public abstract class NacosAwareConnector {
         // 建立新连接
         connectToInstance(serviceName, serverType, instance);
     }
-
 
     private void logNoTcpReady(String serviceName, List<ServiceInstance> instances) {
         long now = System.currentTimeMillis();
@@ -179,14 +174,14 @@ public abstract class NacosAwareConnector {
                 ServiceInstance si = instances.get(i);
                 Map<String, String> md = si.getMetadata();
                 sb.append("{host=")
-                        .append(si.getHost())
-                        .append(",port=")
-                        .append(si.getPort())
-                        .append(",tcpReady=")
-                        .append(md == null ? null : md.get("tcpReady"))
-                        .append(",metadata=")
-                        .append(md)
-                        .append("}");
+                    .append(si.getHost())
+                    .append(",port=")
+                    .append(si.getPort())
+                    .append(",tcpReady=")
+                    .append(md == null ? null : md.get("tcpReady"))
+                    .append(",metadata=")
+                    .append(md)
+                    .append("}");
                 if (i < limit - 1) {
                     sb.append(", ");
                 }
@@ -194,7 +189,8 @@ public abstract class NacosAwareConnector {
             sample = sb.toString();
         }
 
-        LOGGER.info("No TCP-ready instances found for service: {} (instances={}, sample={})", serviceName, count, sample);
+        LOGGER.info("No TCP-ready instances found for service: {} (instances={}, sample={})", serviceName, count,
+            sample);
     }
 
     /**
@@ -215,43 +211,41 @@ public abstract class NacosAwareConnector {
      * 连接到服务实例
      */
     protected void connectToInstance(String serviceName,
-                                    ServerConnectionManager.ServerType serverType,
-                                    ServiceInstance instance) {
+        ServerConnectionManager.ServerType serverType,
+        ServiceInstance instance) {
         LOGGER.info("Connecting to service instance: serviceName={}, host={}, port={}",
-                   serviceName, instance.getHost(), instance.getPort());
+            serviceName, instance.getHost(), instance.getPort());
 
         // 记录最新目标实例（可能随 Nacos 变更而变化）
         desiredInstances.put(serviceName, instance);
 
         boolean firstHook = onConnectedHookInstalled
-                .computeIfAbsent(serviceName, k -> new AtomicBoolean(false))
-                .compareAndSet(false, true);
+            .computeIfAbsent(serviceName, k -> new AtomicBoolean(false))
+            .compareAndSet(false, true);
 
         // 注册服务器配置（连接建立由 ServerConnectionManager 的状态机驱动）
         connectionManager.registerServerConfig(
-                serverType,
-                new ServerConnectionManager.ServerConfig(instance.getHost(), instance.getPort()),
-                firstHook ? (channel -> {
-                    ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
-                    connectedInstances.put(serviceName, latest);
-                    LOGGER.info("Successfully connected to service: {}", serviceName);
-                    try {
-                        onConnected(serviceName, serverType, latest, channel);
-                    } catch (Exception e) {
-                        LOGGER.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
-                    }
-                }) : null
-        );
+            serverType,
+            new ServerConnectionManager.ServerConfig(instance.getHost(), instance.getPort()),
+            firstHook ? (channel -> {
+                ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
+                connectedInstances.put(serviceName, latest);
+                LOGGER.info("Successfully connected to service: {}", serviceName);
+                try {
+                    onConnected(serviceName, serverType, latest, channel);
+                } catch (Exception e) {
+                    LOGGER.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
+                }
+            }) : null);
     }
-
 
     /**
      * 连接建立成功后的回调钩子，子类可重写（例如：连接到某服务后发送注册包）
      */
     protected void onConnected(String serviceName,
-                               ServerConnectionManager.ServerType serverType,
-                               ServiceInstance instance,
-                               Channel channel) {
+        ServerConnectionManager.ServerType serverType,
+        ServiceInstance instance,
+        Channel channel) {
         // default no-op
     }
 

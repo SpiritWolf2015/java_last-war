@@ -8,28 +8,42 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SSkillModelBufCfg extends SSkillModelBaseCfg {
 
     public int useMp;
+
     public int useHp;
+
     public int useCP;
+
     public int buffType;
+
     /** XML 键 eEffect0LastTick */
     public int effectLastTick;
+
     /** XML 键 eEffect0EffectInterval */
     public int effectInterval;
+
     public int replaceType;
+
     /** XML 键 n32RepeatTimes */
     public int replaceTimes;
+
     /** XML 键 n32RejectID */
     public int rejectId;
+
     /** XML 键 n32ReplaceID */
     public int replaceId;
+
     /** XML 键 bEffect0ClearWhenDie */
     public boolean ifClearAtDie;
+
     /** XML 键 eFlyEffectID */
     public int flyEffectID;
+
     public SEffectInfo effectInfo = new SEffectInfo();
 
     public SNextSkillEffectCfg[] startModelList = new SNextSkillEffectCfg[16];
+
     public SNextSkillEffectCfg[] intervalModelList = new SNextSkillEffectCfg[16];
+
     public SNextSkillEffectCfg[] endModelList = new SNextSkillEffectCfg[16];
 
     public SSkillModelBufCfg() {

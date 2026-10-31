@@ -43,7 +43,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
      * 它们会对同一个 Nacos serviceName 发起订阅。如果这里只保存单个 consumer，后来的订阅会覆盖前者，
      * 造成某些模块（例如 NacosAwareConnector）收不到实例变更回调，最终表现为一直等待 tcpReady。</p>
      */
-    private final Map<String, CopyOnWriteArrayList<Consumer<List<ServiceInstance>>>> consumers = new ConcurrentHashMap<>();
+    private final Map<String, CopyOnWriteArrayList<Consumer<List<ServiceInstance>>>> consumers =
+        new ConcurrentHashMap<>();
 
     /**
      * Nacos 事件监听器：serviceName -> EventListener
@@ -78,7 +79,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
      */
     private void initNamingService() throws NacosException {
         if (!enabled) {
-            throw new IllegalStateException("Nacos service discovery is disabled, but this project requires Nacos in all environments.");
+            throw new IllegalStateException(
+                "Nacos service discovery is disabled, but this project requires Nacos in all environments.");
         }
 
         if (namingService == null) {
@@ -88,7 +90,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
                 properties.put("namespace", namespace);
             }
             namingService = NamingFactory.createNamingService(properties);
-            LOGGER.info("Nacos naming service initialized for discovery: serverAddr={}, namespace={}", serverAddr, namespace);
+            LOGGER.info("Nacos naming service initialized for discovery: serverAddr={}, namespace={}", serverAddr,
+                namespace);
         }
     }
 
@@ -98,8 +101,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
 
         List<Instance> instances = namingService.getAllInstances(serviceName, group);
         return instances.stream()
-                .map(this::convertToServiceInstance)
-                .collect(Collectors.toList());
+            .map(this::convertToServiceInstance)
+            .collect(Collectors.toList());
     }
 
     @Override
@@ -108,8 +111,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
 
         List<Instance> instances = namingService.selectInstances(serviceName, group, true);
         return instances.stream()
-                .map(this::convertToServiceInstance)
-                .collect(Collectors.toList());
+            .map(this::convertToServiceInstance)
+            .collect(Collectors.toList());
     }
 
     @Override
@@ -118,7 +121,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
 
         // 支持同一个 serviceName 多个订阅者：避免 all-in-one 里互相覆盖导致部分模块收不到回调
         CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> list =
-                consumers.computeIfAbsent(serviceName, k -> new CopyOnWriteArrayList<>());
+            consumers.computeIfAbsent(serviceName, k -> new CopyOnWriteArrayList<>());
         if (!list.contains(listener)) {
             list.add(listener);
         }
@@ -132,8 +135,8 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
 
                 NamingEvent namingEvent = (NamingEvent) event;
                 List<ServiceInstance> instances = namingEvent.getInstances().stream()
-                        .map(this::convertToServiceInstance)
-                        .collect(Collectors.toList());
+                    .map(this::convertToServiceInstance)
+                    .collect(Collectors.toList());
 
                 CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> callbacks = consumers.get(serviceName);
                 if (callbacks != null) {

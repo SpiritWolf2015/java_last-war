@@ -21,7 +21,9 @@ public class VirtualThreadMessageProcessor {
 
     // 线程池管理
     private final ThreadFactory threadFactory;
+
     private final int threadPoolSize;
+
     private final Thread[] threads;
 
     // 线程计数器，用于命名
@@ -138,7 +140,7 @@ public class VirtualThreadMessageProcessor {
 
         try {
             while (running &&
-                    !Thread.currentThread().isInterrupted()) {
+                !Thread.currentThread().isInterrupted()) {
                 try {
                     // 从队列中取出消息处理任务
                     MessageProcessingTask task = messageQueue.take();

@@ -7,12 +7,17 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SSkillModelPurificationCfg extends SSkillModelBaseCfg {
 
     public int useMP;
+
     public int useHP;
+
     public int useCP;
+
     /** XML 键 ePurifyWay */
     public int purType;
+
     /** XML 键 ParameterList，逗号分隔，最多 16 */
     public int[] purParameters = new int[16];
+
     /** XML 键 n32PurifyMaxCount */
     public int maxNum;
 }

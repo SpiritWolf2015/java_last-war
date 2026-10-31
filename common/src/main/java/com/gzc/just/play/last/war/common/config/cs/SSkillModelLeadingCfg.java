@@ -7,6 +7,7 @@ public class SSkillModelLeadingCfg extends SSkillModelBaseCfg {
 
     /** XML 键 eLeadingTime */
     public int leadingTime;
+
     /** XML 键 bIsCheckTargetSta */
     public boolean isCheckTargetSta;
 }

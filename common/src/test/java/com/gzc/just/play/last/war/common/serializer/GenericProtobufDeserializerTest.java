@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 class GenericProtobufDeserializerTest {
 
     private final GenericProtobufDeserializer<GCToCS.AskStartMatch> deserializer =
-            new GenericProtobufDeserializer<>(GCToCS.AskStartMatch.class, 8284, "gate-server");
+        new GenericProtobufDeserializer<>(GCToCS.AskStartMatch.class, 8284, "gate-server");
 
     @Test
     @DisplayName("空 payload SHALL 解析为默认实例，而不是被判为解析失败丢弃")

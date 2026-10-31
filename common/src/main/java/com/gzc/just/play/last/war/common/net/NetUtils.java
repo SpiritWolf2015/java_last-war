@@ -22,7 +22,9 @@ import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
  */
 public class NetUtils {
     private static final Logger LOGGER = LoggerFactory.getLogger(NetUtils.class);
-    private NetUtils() {}
+
+    private NetUtils() {
+    }
 
     /**
      * 使用当前配置的序列化方式发送消息
@@ -61,10 +63,10 @@ public class NetUtils {
         // 解码器：长度字段“含自身 4 字节”（C++ SNetHeader.size 的语义），
         // lengthAdjustment = -4 表示实际内容长度 = 读到的长度值 - 4（去掉长度字段本身）。
         pipeline.addLast("decoder", new LengthFieldBasedFrameDecoder(
-                ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, -4, 4, true));
+            ByteOrder.LITTLE_ENDIAN, 1024 * 1024, 0, 4, -4, 4, true));
         // 编码器：LengthFieldPrepender 长度“含自身 4 字节”，与 C++ 客户端 / 服务器间约定一致。
         pipeline.addLast("encoder", new LengthFieldPrepender(
-                ByteOrder.LITTLE_ENDIAN, 4, 0, true));
+            ByteOrder.LITTLE_ENDIAN, 4, 0, true));
     }
 
     // 发送转发消息给客户端
@@ -100,7 +102,8 @@ public class NetUtils {
         if (payload == null) {
             throw new java.io.IOException("serializeToBytes returned null,msgId=" + msgId);
         }
-        ServerToServerMessageDecoder.ServerMessage serverMessage = new ServerToServerMessageDecoder.ServerMessage(msgId, payload);
+        ServerToServerMessageDecoder.ServerMessage serverMessage =
+            new ServerToServerMessageDecoder.ServerMessage(msgId, payload);
         channel.writeAndFlush(serverMessage);
     }
 

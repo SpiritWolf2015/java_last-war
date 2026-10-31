@@ -6,8 +6,11 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SSkillModelSwitchCfg extends SSkillModelBaseCfg {
 
     public int useMP;
+
     public int useHP;
+
     public int useCP;
+
     /** XML 键 PassEventID，逗号分隔，最多 16 */
     public int[] passitiveEffectList = new int[16];
 }

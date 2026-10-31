@@ -29,7 +29,8 @@ public class MessageDeserializerRegistry {
      * @param messageId 消息ID
      * @param deserializer 反序列化器
      */
-    public static void register(String module, int messageId, com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer) {
+    public static void register(String module, int messageId,
+        com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer) {
         // 获取或创建模块的反序列化器映射
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
             REGISTRY.computeIfAbsent(module, k -> new ConcurrentHashMap<>());
@@ -55,7 +56,8 @@ public class MessageDeserializerRegistry {
         try {
             // 创建反序列化器实例
             com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer =
-                (com.gzc.just.play.last.war.common.serializer.MessageDeserializer) deserializerClass.getDeclaredConstructor().newInstance();
+                (com.gzc.just.play.last.war.common.serializer.MessageDeserializer) deserializerClass
+                    .getDeclaredConstructor().newInstance();
 
             // 获取注解信息
             int messageId = annotation.messageId();
@@ -94,8 +96,10 @@ public class MessageDeserializerRegistry {
      * @param messageId 消息ID
      * @return 反序列化器，如果不存在则返回null
      */
-    public static com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer(String module, int messageId) {
-        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers = REGISTRY.get(module);
+    public static com.gzc.just.play.last.war.common.serializer.MessageDeserializer getDeserializer(String module,
+        int messageId) {
+        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
+            REGISTRY.get(module);
         if (moduleDeserializers == null) {
             return null;
         }
@@ -122,7 +126,8 @@ public class MessageDeserializerRegistry {
      * @return 是否支持
      */
     public static boolean supportsMessage(String module, int messageId) {
-        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers = REGISTRY.get(module);
+        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
+            REGISTRY.get(module);
         if (moduleDeserializers == null) {
             return false;
         }
@@ -144,7 +149,8 @@ public class MessageDeserializerRegistry {
      * @return 消息ID数组
      */
     public static int[] getSupportedMessageIds(String module) {
-        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers = REGISTRY.get(module);
+        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
+            REGISTRY.get(module);
         if (moduleDeserializers == null) {
             return new int[0];
         }

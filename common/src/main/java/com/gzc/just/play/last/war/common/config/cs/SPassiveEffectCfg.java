@@ -11,18 +11,27 @@ public class SPassiveEffectCfg {
 
     /** XML 属性 un32ID */
     public int passitiveEffectID;
+
     /** bloodseek / rebound */
     public int baseValue;
+
     /** XML 键 n32HarmRate */
     public int percent;
+
     /** XML 键 n32TargetLifeRate */
     public int targetHealthPercent;
+
     /** XML 键 n32SelfLifeRate */
     public int selfHealthPercent;
+
     /** relive 专用 */
     public int waitMilSec;
+
     public int baseHP;
+
     public int percentHP;
+
     public int baseMP;
+
     public int percentMP;
 }

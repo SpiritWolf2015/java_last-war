@@ -111,8 +111,7 @@ public interface DataAccessService {
      * 数据库类型枚举
      */
     enum DatabaseType {
-        MYSQL("MySQL"),
-        SQLITE("SQLite");
+        MYSQL("MySQL"), SQLITE("SQLite");
 
         private final String name;
 

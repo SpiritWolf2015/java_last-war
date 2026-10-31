@@ -117,6 +117,7 @@ class ServerMessageRoutingTest {
     /** 记录 handle 调用的测试替身；owned 里的来源类型即“本服务器拥有该消息”。 */
     private static final class RecordingHandler implements ServerMessageHandler {
         private final Set<ServerType> owned = new java.util.HashSet<>();
+
         private final List<Integer> handled = new ArrayList<>();
 
         @Override
@@ -126,7 +127,7 @@ class ServerMessageRoutingTest {
 
         @Override
         public void handle(ServerType sourceType, int messageId, byte[] messageData,
-                           io.netty.channel.ChannelHandlerContext ctx) {
+            io.netty.channel.ChannelHandlerContext ctx) {
             handled.add(messageId);
         }
     }

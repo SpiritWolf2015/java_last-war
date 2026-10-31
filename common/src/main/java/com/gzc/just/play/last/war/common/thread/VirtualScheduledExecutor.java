@@ -44,6 +44,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
     private final boolean spawnVirtualThreadPerExecution;
 
     private final DelayQueue<ScheduledTask<?>> queue = new DelayQueue<>();
+
     private final AtomicBoolean shutdown = new AtomicBoolean(false);
 
     /**
@@ -52,6 +53,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
      * - 串行模式：由 workerThread 从 workQueue 串行消费
      */
     private final BlockingQueue<WorkItem> workQueue;
+
     private final Thread workerThread;
 
     /**
@@ -61,6 +63,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
     private final AtomicInteger activeExecutions = new AtomicInteger(0);
 
     private final CountDownLatch terminated;
+
     private final Thread schedulerThread;
 
     /**
@@ -92,9 +95,9 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         try {
             while (true) {
                 if (shutdown.get()
-                        && queue.isEmpty()
-                        && activeExecutions.get() == 0
-                        && (workQueue == null || workQueue.isEmpty())) {
+                    && queue.isEmpty()
+                    && activeExecutions.get() == 0
+                    && (workQueue == null || workQueue.isEmpty())) {
                     return;
                 }
 
@@ -120,9 +123,9 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         try {
             while (true) {
                 if (shutdown.get()
-                        && (workQueue == null || workQueue.isEmpty())
-                        && queue.isEmpty()
-                        && activeExecutions.get() == 0) {
+                    && (workQueue == null || workQueue.isEmpty())
+                    && queue.isEmpty()
+                    && activeExecutions.get() == 0) {
                     return;
                 }
 
@@ -310,8 +313,11 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
 
     private static final class WorkItem implements Runnable {
         private final Runnable task;
+
         private final Runnable cancelHook;
+
         private final AtomicInteger activeExecutions;
+
         private final AtomicBoolean finished = new AtomicBoolean(false);
 
         private WorkItem(Runnable task, Runnable cancelHook, AtomicInteger activeExecutions) {
@@ -348,25 +354,28 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
 
     private static final class ScheduledTask<V> implements Runnable, ScheduledFuture<V>, Delayed {
         private final VirtualScheduledExecutor owner;
+
         private final Callable<V> callable;
 
         // >0 表示 fixed-rate，<0 表示 fixed-delay，0 表示一次性任务
         private final long periodNanos;
+
         private volatile long deadlineNanos;
 
         // 仅一次性任务使用
         private final CompletableFuture<V> oneShotResult;
+
         // 仅周期任务使用
         private final CountDownLatch periodicDone;
 
         private volatile boolean cancelled;
 
         private ScheduledTask(VirtualScheduledExecutor owner,
-                              Callable<V> callable,
-                              long deadlineNanos,
-                              long periodNanos,
-                              CompletableFuture<V> oneShotResult,
-                              CountDownLatch periodicDone) {
+            Callable<V> callable,
+            long deadlineNanos,
+            long periodNanos,
+            CompletableFuture<V> oneShotResult,
+            CountDownLatch periodicDone) {
             this.owner = owner;
             this.callable = callable;
             this.deadlineNanos = deadlineNanos;
@@ -379,14 +388,18 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
             return new ScheduledTask<>(owner, callable, deadlineNanos, 0L, new CompletableFuture<>(), null);
         }
 
-        static ScheduledTask<?> fixedRate(Runnable runnable, long firstDeadlineNanos, long periodNanos, VirtualScheduledExecutor owner) {
+        static ScheduledTask<?> fixedRate(Runnable runnable, long firstDeadlineNanos, long periodNanos,
+            VirtualScheduledExecutor owner) {
             Callable<Object> c = java.util.concurrent.Executors.callable(runnable, null);
-            return new ScheduledTask<>(owner, c, firstDeadlineNanos, Math.max(1L, periodNanos), null, new CountDownLatch(1));
+            return new ScheduledTask<>(owner, c, firstDeadlineNanos, Math.max(1L, periodNanos), null,
+                new CountDownLatch(1));
         }
 
-        static ScheduledTask<?> fixedDelay(Runnable runnable, long firstDeadlineNanos, long delayNanos, VirtualScheduledExecutor owner) {
+        static ScheduledTask<?> fixedDelay(Runnable runnable, long firstDeadlineNanos, long delayNanos,
+            VirtualScheduledExecutor owner) {
             Callable<Object> c = java.util.concurrent.Executors.callable(runnable, null);
-            return new ScheduledTask<>(owner, c, firstDeadlineNanos, -Math.max(1L, delayNanos), null, new CountDownLatch(1));
+            return new ScheduledTask<>(owner, c, firstDeadlineNanos, -Math.max(1L, delayNanos), null,
+                new CountDownLatch(1));
         }
 
         void trigger() {

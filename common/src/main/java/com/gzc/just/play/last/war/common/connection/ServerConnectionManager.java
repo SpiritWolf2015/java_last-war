@@ -41,9 +41,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 
-
-
-
 /**
  * 服务器间连接管理器：负责管理服务器之间的 TCP 连接，提供连接池、心跳检测与断线重连功能。
  *
@@ -61,8 +58,8 @@ public class ServerConnectionManager {
 
     /** 角色名取值（与构造入参 roleName 对应） */
     private static final String ROLE_SCENE = "scene";
-    private static final String ROLE_CENTRAL = "central";
 
+    private static final String ROLE_CENTRAL = "central";
 
     /**
      * 服务器间消息处理器接口
@@ -97,6 +94,7 @@ public class ServerConnectionManager {
     private final Map<ServerType, ServerMessageHandler> serverMessageHandlers = new ConcurrentHashMap<>();
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerConnectionManager.class);
+
     /**
      * GateServer 角色的心跳请求表：对齐 C++ 的 CheckCSConnect / CheckSSConnect——
      * CENTRAL_SERVER 发 {@code GSToCS.Asking}(8193)、SCENE_SERVER 发 {@code GSToSS.AskPing}(16385)。
@@ -104,8 +102,8 @@ public class ServerConnectionManager {
      * 也没有 CheckSSConnect，Gate 到 Balance 只有 GSToBS::ReportAllClientInf 负载上报）。
      */
     private static final Map<ServerType, Integer> GATE_HEARTBEAT_REQUEST_MSG_IDS = Map.of(
-            ServerType.CENTRAL_SERVER, GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE,   // 8193
-            ServerType.SCENE_SERVER, GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE      // 16385
+        ServerType.CENTRAL_SERVER, GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE,   // 8193
+        ServerType.SCENE_SERVER, GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE      // 16385
     );
 
     /**
@@ -113,7 +111,7 @@ public class ServerConnectionManager {
      * 只向 CentralServer 发 {@code SSToCS.AskPing}(8193)，回包是 {@code CSToSS.PingRet}(16385)。
      */
     private static final Map<ServerType, Integer> SCENE_HEARTBEAT_REQUEST_MSG_IDS = Map.of(
-            ServerType.CENTRAL_SERVER, SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE    // 8193
+        ServerType.CENTRAL_SERVER, SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE    // 8193
     );
 
     /**
@@ -142,24 +140,25 @@ public class ServerConnectionManager {
         }
         return HEARTBEAT_RESPONSE_MSG_ID;                          // 24577
     }
+
     private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
+
     private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
 
     /**
      * 连接状态机（状态驱动，而不是在业务发包路径里同步重连/刷屏）。
      */
     public enum ConnectionState {
-        UNCONFIGURED,
-        DISCOVERED,
-        CONNECTING,
-        CONNECTED,
-        BACKOFF
+        UNCONFIGURED, DISCOVERED, CONNECTING, CONNECTED, BACKOFF
     }
 
     private static final class ConnectionFsm {
         private final AtomicReference<ConnectionState> state = new AtomicReference<>(ConnectionState.UNCONFIGURED);
+
         private final AtomicInteger failures = new AtomicInteger(0);
+
         private volatile ServerConfig config;
+
         private volatile ScheduledFuture<?> scheduled;
 
         ConnectionState getState() {
@@ -170,8 +169,6 @@ public class ServerConnectionManager {
     // 连接池管理
     private final ConcurrentHashMap<ServerType, ConnectionPool> connectionPools = new ConcurrentHashMap<>();
 
-
-
     // 心跳/退避调度（使用虚拟线程调度器，不占用专用平台线程）
     /** 本实例归属的服务器角色（gate / scene / central），用于日志与线程命名 */
     private final String roleName;
@@ -181,11 +178,9 @@ public class ServerConnectionManager {
 
     private final ScheduledExecutorService scheduler;
 
-
-
     private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
-    private volatile ScheduledFuture<?> heartbeatTask;
 
+    private volatile ScheduledFuture<?> heartbeatTask;
 
     // 连接状态监控
     private final ConcurrentHashMap<ServerType, AtomicBoolean> connectionStatus = new ConcurrentHashMap<>();
@@ -197,7 +192,8 @@ public class ServerConnectionManager {
     private final ConcurrentHashMap<ServerType, ConnectionFsm> fsms = new ConcurrentHashMap<>();
 
     // 每个对端服务器的 onConnected 回调（例如 Gate->Scene 的 AskRegiste）
-    private final ConcurrentHashMap<ServerType, CopyOnWriteArrayList<Consumer<Channel>>> onConnectedCallbacks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<ServerType, CopyOnWriteArrayList<Consumer<Channel>>> onConnectedCallbacks =
+        new ConcurrentHashMap<>();
 
     // Netty event loop group（共享组，或自建的单线程组）
     private final EventLoopGroup workerGroup;
@@ -232,13 +228,11 @@ public class ServerConnectionManager {
      * 服务器类型枚举
      */
     public enum ServerType {
-        GATE_SERVER("gate", 8002),
-        LOGIN_SERVER("login", 8003),
-        BALANCE_SERVER("balance", 8004),
-        CENTRAL_SERVER("central", 8001),
-        SCENE_SERVER("scene", 8005);
+        GATE_SERVER("gate", 8002), LOGIN_SERVER("login", 8003), BALANCE_SERVER("balance",
+            8004), CENTRAL_SERVER("central", 8001), SCENE_SERVER("scene", 8005);
 
         private final String name;
+
         private final int defaultPort;
 
         ServerType(String name, int defaultPort) {
@@ -260,8 +254,11 @@ public class ServerConnectionManager {
      */
     public static class ServerConfig {
         private final String host;
+
         private final int port;
+
         private final int retryInterval;
+
         private final int maxRetries;
 
         public ServerConfig(String host, int port) {
@@ -297,7 +294,9 @@ public class ServerConnectionManager {
      */
     public static class ConnectionPool {
         private final ConcurrentLinkedQueue<Channel> connections = new ConcurrentLinkedQueue<>();
+
         private final AtomicInteger activeConnections = new AtomicInteger(0);
+
         private final int maxConnections;
 
         public ConnectionPool(int maxConnections) {
@@ -317,7 +316,6 @@ public class ServerConnectionManager {
                 decrementActiveConnectionsSafely();
             }
         }
-
 
         public boolean addConnection(Channel channel) {
             if (activeConnections.get() >= maxConnections) {
@@ -387,8 +385,8 @@ public class ServerConnectionManager {
 
         ConnectionFsm fsm = fsms.computeIfAbsent(serverType, k -> new ConnectionFsm());
         boolean configChanged = oldConfig == null
-                || !Objects.equals(oldConfig.getHost(), config.getHost())
-                || oldConfig.getPort() != config.getPort();
+            || !Objects.equals(oldConfig.getHost(), config.getHost())
+            || oldConfig.getPort() != config.getPort();
 
         fsm.config = config;
 
@@ -434,42 +432,42 @@ public class ServerConnectionManager {
 
         Bootstrap bootstrap = new Bootstrap();
         bootstrap.group(workerGroup)
-                .channel(NioSocketChannel.class)
-                .option(ChannelOption.TCP_NODELAY, true)
-                .option(ChannelOption.SO_KEEPALIVE, true)
-                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000)
-                .handler(new ChannelInitializer<SocketChannel>() {
-                    @Override
-                    protected void initChannel(SocketChannel ch) {
-                        ch.pipeline()
-                                .addLast("frameDecoder", new ServerToServerMessageDecoder())
-                                .addLast("frameEncoder", new ServerToServerMessageEncoder())
-                                .addLast("handler", new ServerConnectionHandler(serverType));
-                    }
-                });
+            .channel(NioSocketChannel.class)
+            .option(ChannelOption.TCP_NODELAY, true)
+            .option(ChannelOption.SO_KEEPALIVE, true)
+            .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000)
+            .handler(new ChannelInitializer<SocketChannel>() {
+                @Override
+                protected void initChannel(SocketChannel ch) {
+                    ch.pipeline()
+                        .addLast("frameDecoder", new ServerToServerMessageDecoder())
+                        .addLast("frameEncoder", new ServerToServerMessageEncoder())
+                        .addLast("handler", new ServerConnectionHandler(serverType));
+                }
+            });
 
         // 发起连接
         bootstrap.connect(config.getHost(), config.getPort())
-                .addListener((ChannelFuture connectFuture) -> {
-                    if (connectFuture.isSuccess()) {
-                        Channel channel = connectFuture.channel();
-                        ConnectionPool pool = connectionPools.get(serverType);
-                        if (pool.addConnection(channel)) {
-                            connectionStatus.get(serverType).set(true);
-                            future.complete(channel);
-                            LOGGER.info("Successfully connected to {} server at {}:{}",
-                                     serverType.getName(), config.getHost(), config.getPort());
-                        } else {
-                            channel.close();
-                            future.completeExceptionally(new RuntimeException("Connection pool is full"));
-                        }
+            .addListener((ChannelFuture connectFuture) -> {
+                if (connectFuture.isSuccess()) {
+                    Channel channel = connectFuture.channel();
+                    ConnectionPool pool = connectionPools.get(serverType);
+                    if (pool.addConnection(channel)) {
+                        connectionStatus.get(serverType).set(true);
+                        future.complete(channel);
+                        LOGGER.info("Successfully connected to {} server at {}:{}",
+                            serverType.getName(), config.getHost(), config.getPort());
                     } else {
-                        connectionStatus.get(serverType).set(false);
-                        future.completeExceptionally(connectFuture.cause());
-                        LOGGER.error("Failed to connect to {} server at {}:{}, cause: {}",
-                                  serverType.getName(), config.getHost(), config.getPort(), connectFuture.cause().getMessage());
+                        channel.close();
+                        future.completeExceptionally(new RuntimeException("Connection pool is full"));
                     }
-                });
+                } else {
+                    connectionStatus.get(serverType).set(false);
+                    future.completeExceptionally(connectFuture.cause());
+                    LOGGER.error("Failed to connect to {} server at {}:{}, cause: {}",
+                        serverType.getName(), config.getHost(), config.getPort(), connectFuture.cause().getMessage());
+                }
+            });
 
         return future;
     }
@@ -508,7 +506,6 @@ public class ServerConnectionManager {
 
     }
 
-
     private void fireOnConnected(ServerType serverType, Channel channel) {
         var callbacks = onConnectedCallbacks.get(serverType);
         if (callbacks == null || callbacks.isEmpty()) {
@@ -518,7 +515,8 @@ public class ServerConnectionManager {
             try {
                 cb.accept(channel);
             } catch (Exception e) {
-                LOGGER.error("[CONN_FSM] onConnected callback failed: serverType={} channel={}", serverType, channel.remoteAddress(), e);
+                LOGGER.error("[CONN_FSM] onConnected callback failed: serverType={} channel={}", serverType,
+                    channel.remoteAddress(), e);
             }
         }
     }
@@ -550,18 +548,18 @@ public class ServerConnectionManager {
         cancelScheduled(fsm);
 
         connectToServer(serverType, config)
-                .thenAccept(channel -> {
-                    fsm.failures.set(0);
-                    transition(serverType, fsm, ConnectionState.CONNECTED, "connectSuccess");
-                    fireOnConnected(serverType, channel);
-                })
-                .exceptionally(throwable -> {
-                    int failures = fsm.failures.incrementAndGet();
-                    transition(serverType, fsm, ConnectionState.BACKOFF, "connectFail");
-                    long delayMs = computeBackoffMs(config, failures);
-                    scheduleDrive(serverType, fsm, delayMs, "backoff");
-                    return null;
-                });
+            .thenAccept(channel -> {
+                fsm.failures.set(0);
+                transition(serverType, fsm, ConnectionState.CONNECTED, "connectSuccess");
+                fireOnConnected(serverType, channel);
+            })
+            .exceptionally(throwable -> {
+                int failures = fsm.failures.incrementAndGet();
+                transition(serverType, fsm, ConnectionState.BACKOFF, "connectFail");
+                long delayMs = computeBackoffMs(config, failures);
+                scheduleDrive(serverType, fsm, delayMs, "backoff");
+                return null;
+            });
     }
 
     /**
@@ -615,8 +613,9 @@ public class ServerConnectionManager {
             // 1) 配置未就绪：通常是 Nacos 还没回调到 tcpReady 实例（all-in-one 启动期很常见）
             if (!hasServerConfig(serverType)) {
                 if (shouldWarn("noConfig:" + serverType.name(), 5000)) {
-                    LOGGER.warn("Cannot send message {} to server {}: no server config yet (waiting for Nacos tcpReady instance)",
-                            msgId, serverType.getName());
+                    LOGGER.warn(
+                        "Cannot send message {} to server {}: no server config yet (waiting for Nacos tcpReady instance)",
+                        msgId, serverType.getName());
                 }
                 return false;
             }
@@ -626,7 +625,7 @@ public class ServerConnectionManager {
                 ConnectionFsm fsm = fsms.get(serverType);
                 ConnectionState state = fsm != null ? fsm.getState() : ConnectionState.UNCONFIGURED;
                 LOGGER.warn("Cannot send message {} to server {}: no active connection (state={})",
-                        msgId, serverType.getName(), state);
+                    msgId, serverType.getName(), state);
             }
             return false;
         }
@@ -690,9 +689,6 @@ public class ServerConnectionManager {
         }
     }
 
-
-
-
     /**
      * 停止心跳检测
      */
@@ -706,7 +702,6 @@ public class ServerConnectionManager {
             heartbeatTask = null;
         }
     }
-
 
     /**
      * 发送心跳
@@ -723,9 +718,8 @@ public class ServerConnectionManager {
             return;
         }
         ServerToServerMessageDecoder.ServerMessage heartbeat = new ServerToServerMessageDecoder.ServerMessage(
-                requestMsgId,
-                buildHeartbeatPayload(serverType)
-        );
+            requestMsgId,
+            buildHeartbeatPayload(serverType));
         channel.writeAndFlush(heartbeat);
         LOGGER.debug("Sent heartbeat ping to {} server (msgId={})", serverType.getName(), requestMsgId);
     }
@@ -754,8 +748,8 @@ public class ServerConnectionManager {
             .toByteArray();
     }
 
-
-    private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType, ServerToServerMessageDecoder.ServerMessage serverMessage) {
+    private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType,
+        ServerToServerMessageDecoder.ServerMessage serverMessage) {
         int messageId = serverMessage.getMessageId();
         if (messageId == heartbeatResponseMsgId(serverType)) {
             handleHeartbeatResponse(serverType, serverMessage.getData());
@@ -794,7 +788,6 @@ public class ServerConnectionManager {
         }
     }
 
-
     private void handleHeartbeatRequest(ChannelHandlerContext ctx, byte[] data) {
         try {
             GSToCS.Asking ping = GSToCS.Asking.parseFrom(data);
@@ -804,17 +797,13 @@ public class ServerConnectionManager {
                 .build();
             ctx.writeAndFlush(new ServerToServerMessageDecoder.ServerMessage(
                 HEARTBEAT_RESPONSE_MSG_ID,
-                pong.toByteArray()
-            ));
-            LOGGER.debug("Responded heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), ping.hasTime() ? ping.getTime() : 0L);
+                pong.toByteArray()));
+            LOGGER.debug("Responded heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(),
+                ping.hasTime() ? ping.getTime() : 0L);
         } catch (InvalidProtocolBufferException e) {
             LOGGER.error("Failed to parse heartbeat ping from {}", ctx.channel().remoteAddress(), e);
         }
     }
-
-
-
-
 
     /**
      * 处理断连
@@ -870,7 +859,7 @@ public class ServerConnectionManager {
         }
         serverMessageHandlers.put(self, handler);
         LOGGER.info("Server message handler registered for local server: {} -> {} (total={})",
-                self.getName(), handler.getClass().getName(), serverMessageHandlers.size());
+            self.getName(), handler.getClass().getName(), serverMessageHandlers.size());
     }
 
     /**
@@ -888,7 +877,7 @@ public class ServerConnectionManager {
      * 宁可显式报错，也不静默投给“看起来像”的那一个。
      */
     void routeServerMessage(ServerType sourceType, int messageId, byte[] messageData,
-                            ChannelHandlerContext ctx) {
+        ChannelHandlerContext ctx) {
         if (serverMessageHandlers.isEmpty()) {
             LOGGER.debug("No server message handler configured, ignoring message {}", messageId);
             return;
@@ -903,17 +892,18 @@ public class ServerConnectionManager {
 
         if (owners.isEmpty()) {
             LOGGER.error("No server owns message {} (source: {}), dropped. Registered servers: {}",
-                    messageId, sourceType.getName(), serverMessageHandlers.keySet());
+                messageId, sourceType.getName(), serverMessageHandlers.keySet());
             return;
         }
         if (owners.size() > 1) {
             LOGGER.error("Message {} (source: {}) is owned by multiple servers {}, dropped to avoid misrouting",
-                    messageId, sourceType.getName(), owners);
+                messageId, sourceType.getName(), owners);
             return;
         }
 
         ServerType owner = owners.get(0);
-        LOGGER.debug("Routing server message {} (source: {}) to {} server", messageId, sourceType.getName(), owner.getName());
+        LOGGER.debug("Routing server message {} (source: {}) to {} server", messageId, sourceType.getName(),
+            owner.getName());
         serverMessageHandlers.get(owner).handle(sourceType, messageId, messageData, ctx);
     }
 
@@ -923,8 +913,7 @@ public class ServerConnectionManager {
      */
     public Map<ServerType, Boolean> getConnectionStatus() {
         Map<ServerType, Boolean> status = new ConcurrentHashMap<>();
-        connectionStatus.forEach((serverType, atomicBoolean) ->
-            status.put(serverType, atomicBoolean.get()));
+        connectionStatus.forEach((serverType, atomicBoolean) -> status.put(serverType, atomicBoolean.get()));
         return status;
     }
 
@@ -937,8 +926,6 @@ public class ServerConnectionManager {
         // 停止调度任务
         stopHeartbeat();
         scheduler.shutdownNow();
-
-
 
         // 取消每个对端服务器已排期的重试
         fsms.forEach((serverType, fsm) -> cancelScheduled(fsm));
@@ -954,7 +941,6 @@ public class ServerConnectionManager {
         LOGGER.info("Server connection manager shutdown completed (role={})", roleName);
     }
 
-
     /**
      * 服务器连接处理器
      */
@@ -968,13 +954,13 @@ public class ServerConnectionManager {
         @Override
         public void channelActive(ChannelHandlerContext ctx) {
             LOGGER.debug("Connection to {} server activated: {}",
-                     serverType.getName(), ctx.channel().remoteAddress());
+                serverType.getName(), ctx.channel().remoteAddress());
         }
 
         @Override
         public void channelInactive(ChannelHandlerContext ctx) {
             LOGGER.debug("Connection to {} server inactive: {}",
-                     serverType.getName(), ctx.channel().remoteAddress());
+                serverType.getName(), ctx.channel().remoteAddress());
             handleDisconnection(serverType, ctx.channel());
         }
 
@@ -985,9 +971,8 @@ public class ServerConnectionManager {
                 return;
             }
             LOGGER.debug("Ignoring unsupported message {} from {} server",
-                      msg == null ? "null" : msg.getClass().getName(), serverType.getName());
+                msg == null ? "null" : msg.getClass().getName(), serverType.getName());
         }
-
 
         @Override
         public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {

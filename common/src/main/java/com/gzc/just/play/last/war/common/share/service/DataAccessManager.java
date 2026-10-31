@@ -19,13 +19,15 @@ public class DataAccessManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(DataAccessManager.class);
 
     private final DataAccessService dataAccessService;
+
     private final UnifiedCacheService cacheService;
+
     private final AllInOneConfig.EnvironmentDetector environmentDetector;
 
     @Autowired
     public DataAccessManager(DataAccessService dataAccessService,
-                           UnifiedCacheService cacheService,
-                           AllInOneConfig.EnvironmentDetector environmentDetector) {
+        UnifiedCacheService cacheService,
+        AllInOneConfig.EnvironmentDetector environmentDetector) {
         this.dataAccessService = dataAccessService;
         this.cacheService = cacheService;
         this.environmentDetector = environmentDetector;
@@ -110,38 +112,85 @@ public class DataAccessManager {
      */
     public static class HealthCheckResult {
         private boolean overallHealthy;
+
         private boolean dataAccessHealthy;
+
         private boolean cacheHealthy;
+
         private boolean environmentDetectorHealthy;
+
         private String dataAccessType;
+
         private String cacheType;
+
         private String activeProfile;
+
         private String message;
 
         // Getter 与 Setter 方法
-        public boolean isOverallHealthy() { return overallHealthy; }
-        public void setOverallHealthy(boolean overallHealthy) { this.overallHealthy = overallHealthy; }
+        public boolean isOverallHealthy() {
+            return overallHealthy;
+        }
 
-        public boolean isDataAccessHealthy() { return dataAccessHealthy; }
-        public void setDataAccessHealthy(boolean dataAccessHealthy) { this.dataAccessHealthy = dataAccessHealthy; }
+        public void setOverallHealthy(boolean overallHealthy) {
+            this.overallHealthy = overallHealthy;
+        }
 
-        public boolean isCacheHealthy() { return cacheHealthy; }
-        public void setCacheHealthy(boolean cacheHealthy) { this.cacheHealthy = cacheHealthy; }
+        public boolean isDataAccessHealthy() {
+            return dataAccessHealthy;
+        }
 
-        public boolean isEnvironmentDetectorHealthy() { return environmentDetectorHealthy; }
-        public void setEnvironmentDetectorHealthy(boolean environmentDetectorHealthy) { this.environmentDetectorHealthy = environmentDetectorHealthy; }
+        public void setDataAccessHealthy(boolean dataAccessHealthy) {
+            this.dataAccessHealthy = dataAccessHealthy;
+        }
 
-        public String getDataAccessType() { return dataAccessType; }
-        public void setDataAccessType(String dataAccessType) { this.dataAccessType = dataAccessType; }
+        public boolean isCacheHealthy() {
+            return cacheHealthy;
+        }
 
-        public String getCacheType() { return cacheType; }
-        public void setCacheType(String cacheType) { this.cacheType = cacheType; }
+        public void setCacheHealthy(boolean cacheHealthy) {
+            this.cacheHealthy = cacheHealthy;
+        }
 
-        public String getActiveProfile() { return activeProfile; }
-        public void setActiveProfile(String activeProfile) { this.activeProfile = activeProfile; }
+        public boolean isEnvironmentDetectorHealthy() {
+            return environmentDetectorHealthy;
+        }
 
-        public String getMessage() { return message; }
-        public void setMessage(String message) { this.message = message; }
+        public void setEnvironmentDetectorHealthy(boolean environmentDetectorHealthy) {
+            this.environmentDetectorHealthy = environmentDetectorHealthy;
+        }
+
+        public String getDataAccessType() {
+            return dataAccessType;
+        }
+
+        public void setDataAccessType(String dataAccessType) {
+            this.dataAccessType = dataAccessType;
+        }
+
+        public String getCacheType() {
+            return cacheType;
+        }
+
+        public void setCacheType(String cacheType) {
+            this.cacheType = cacheType;
+        }
+
+        public String getActiveProfile() {
+            return activeProfile;
+        }
+
+        public void setActiveProfile(String activeProfile) {
+            this.activeProfile = activeProfile;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+
+        public void setMessage(String message) {
+            this.message = message;
+        }
 
         @Override
         public String toString() {

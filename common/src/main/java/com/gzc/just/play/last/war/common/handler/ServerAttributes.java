@@ -7,6 +7,8 @@ import io.netty.util.AttributeKey;
  */
 public class ServerAttributes {
     public static final AttributeKey<Long> SESSION_ID = AttributeKey.valueOf("sessionId");
+
     public static final AttributeKey<Long> USER_ID = AttributeKey.valueOf("userId");
+
     public static final AttributeKey<String> SERVER_TYPE = AttributeKey.valueOf("serverType");
 }

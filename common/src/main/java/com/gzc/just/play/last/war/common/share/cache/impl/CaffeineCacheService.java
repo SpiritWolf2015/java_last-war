@@ -31,12 +31,16 @@ public class CaffeineCacheService implements UnifiedCacheService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CaffeineCacheService.class);
 
     private final Cache<String, Object> cache;
+
     private final ObjectMapper objectMapper;
+
     private final Map<String, Long> expirationTimes;
 
     // 默认缓存配置
     private static final long DEFAULT_MAXIMUM_SIZE = 10000;
+
     private static final long DEFAULT_EXPIRE_AFTER_WRITE = 300; // 5分钟
+
     private static final long DEFAULT_EXPIRE_AFTER_ACCESS = 180; // 3分钟
 
     public CaffeineCacheService() {
@@ -45,11 +49,11 @@ public class CaffeineCacheService implements UnifiedCacheService {
 
         // 配置Caffeine缓存
         this.cache = Caffeine.newBuilder()
-                .maximumSize(DEFAULT_MAXIMUM_SIZE)
-                .expireAfterWrite(Duration.ofSeconds(DEFAULT_EXPIRE_AFTER_WRITE))
-                .expireAfterAccess(Duration.ofSeconds(DEFAULT_EXPIRE_AFTER_ACCESS))
-                .recordStats()
-                .build();
+            .maximumSize(DEFAULT_MAXIMUM_SIZE)
+            .expireAfterWrite(Duration.ofSeconds(DEFAULT_EXPIRE_AFTER_WRITE))
+            .expireAfterAccess(Duration.ofSeconds(DEFAULT_EXPIRE_AFTER_ACCESS))
+            .recordStats()
+            .build();
 
         LOGGER.info("Caffeine cache service initialized successfully, maximum cache size: {}", DEFAULT_MAXIMUM_SIZE);
     }
@@ -343,8 +347,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 stats.loadSuccessCount(),
                 stats.loadFailureCount(),
                 stats.totalLoadTime(),
-                stats.evictionCount()
-            );
+                stats.evictionCount());
         } catch (Exception e) {
             LOGGER.error("Failed to get cache stats", e);
             return new CacheStats(0, 0, 0, 0, 0, 0);

@@ -8,23 +8,42 @@ package com.gzc.just.play.last.war.common.config.cs;
 public class SFightProperty {
 
     public int phyAttPower;
+
     public int magicAttPower;
+
     public int phyDefAbility;
+
     public int magicDefAbility;
+
     public int moveSpeed;
+
     public int attackSpeed;
+
     public int attackDist;
+
     public int maxHP;
+
     public int maxMP;
+
     public int hpRecover;
+
     public int mpRecover;
+
     public int reliveSecond;
+
     public int criPersent;
+
     public int criHarm;
+
     public int cpRecover;
+
     public int dizzinessCounter;
+
     public int silenceCounter;
+
     public int disarmCounter;
+
     public int restrainCounter;
+
     public int invisibleCounter;
 }

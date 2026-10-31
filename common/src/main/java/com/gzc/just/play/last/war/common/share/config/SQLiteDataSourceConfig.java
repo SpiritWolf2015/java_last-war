@@ -26,8 +26,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 @EnableJpaRepositories(
     basePackages = "com.gzc.just.play.last.war.centralserver",
     entityManagerFactoryRef = "entityManagerFactory",
-    transactionManagerRef = "transactionManager"
-)
+    transactionManagerRef = "transactionManager")
 public class SQLiteDataSourceConfig {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDataSourceConfig.class);
@@ -70,7 +69,7 @@ public class SQLiteDataSourceConfig {
     public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
         LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
         em.setDataSource(dataSource());
-        String[] packagesToScan = new String[] {
+        String[] packagesToScan = new String[]{
             "com.gzc.just.play.last.war.centralserver.model",
             "com.gzc.just.play.last.war.centralserver.user.model",
             "com.gzc.just.play.last.war.centralserver.guild.model",

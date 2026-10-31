@@ -13,18 +13,26 @@ public class SHeroBuyCfg {
 
     /** XML 属性 un32ID，即商品 id */
     public int commodityID;
+
     /** XML 键 UnlockHeroID */
     public int heroID;
+
     /** XML 键 HeroKind，逗号分隔，最多 3 */
     public int[] heroKind = new int[3];
+
     public boolean showHot;
+
     /** XML 键 DefaultSkin */
     public int defaultSkin;
+
     /** XML 键 OnSaleSkins */
     public int onSaleSkins;
+
     /** XML 键 Time（小时；-1 表示永久） */
     public long useTimeSpan;
+
     public boolean showInShop;
+
     /** XML 键 un8ConsumeType 与 n32Price 按位配对 */
     public List<ConsumeStruct> consumeList = new ArrayList<>();
 
@@ -32,6 +40,7 @@ public class SHeroBuyCfg {
     public static class ConsumeStruct {
         /** EConsumeType：0 = eConsumeType_Free（免费） */
         public int type;
+
         public int price;
 
         public ConsumeStruct(int type, int price) {

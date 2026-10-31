@@ -11,7 +11,9 @@ import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
  */
 public abstract class MessageHandler {
     private final int messageId;
+
     private final MessageDeserializer deserializer;
+
     private final Logger logger;
 
     /**

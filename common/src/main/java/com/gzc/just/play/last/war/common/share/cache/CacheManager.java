@@ -28,6 +28,7 @@ public class CacheManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
+
     private final ObjectMapper objectMapper;
 
     // 默认过期时间（秒）
