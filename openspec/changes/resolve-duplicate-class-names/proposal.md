@@ -34,8 +34,15 @@
 
 ## What Changes
 
-- **删除孤立平行实现 `common.message` 包**（6 个类）与 `common.share.communication.MessageHandler`、
-  `common.model.Position`——三者外部引用均为 0。删除前 SHALL 完成反射与 Spring 扫描核查（见 tasks 1.x）。
+- **删除四维核查确认的冗余实现**（7 个文件）：`common/message/` 下的 `MessageDeserializer`、
+  `MessageSerializer`、`SerializerFactory`、`MessageDeserializerFactory`、`SimpleMessageHandler` 五个类，
+  加上 `common/share/communication/MessageHandler.java` 与 `common/model/Position.java`。
+- **保留 `common/message/MessageHandler`（对原方案的重要修正）**：实施前核查发现它不是死代码——
+  框架以**全限定名形式**活跃使用它：`MessageHandlerScanner` 8 处（含 `getBeansOfType(...MessageHandler.class)`
+  查找泛型处理器）、`VirtualThreadServerFramework:99` 1 处（注册处理器）。
+  它此前「import 引用为 0」恰恰是因为要避开同名类歧义而写全限定名——
+  这是本次核查最重要的发现，也说明**只统计 import 引用会漏掉 FQN 形式的活跃使用**。
+  本 change 不删它，并把这一事实写进权威实现清单。
 - **保留并明确"权威实现"清单**：`common.annotation.MessageHandler`（注解）、
   `common.handler.SimpleMessageHandler`（处理器基类）、
   `common.serializer.MessageDeserializer` / `MessageSerializer` / `SerializerFactory`、

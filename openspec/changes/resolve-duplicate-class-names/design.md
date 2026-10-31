@@ -46,6 +46,18 @@ common.inventory.InventoryManager、common.quest.QuestManager 带 Spring 注解�
 
 ## Decisions
 
+**决策 0（实施前核查得出，推翻原假设）：`common.message.MessageHandler` 必须保留**
+
+原方案按「外部 import 引用为 0」判定整个 `common.message` 包为死代码。实施前的字符串级核查发现：
+`MessageHandlerScanner`（8 处）与 `VirtualThreadServerFramework:99`（1 处）**以全限定名形式**活跃使用
+`common.message.MessageHandler`，用于查找与注册泛型消息处理器 bean。
+它没有 import 恰恰是因为同文件要用 `annotation.MessageHandler`（注解），
+必须靠全限定名区分——**import 引用数不是活跃度的可靠指标，必须做 FQN 级核查**。
+
+据此修正删除清单：保留 `common/message/MessageHandler`（它只依赖 `io.netty.channel.ChannelHandlerContext`，
+不引用同包任何类，删除其余 5 个后仍可独立存在），删除同包另外 5 个类。
+这一修正已同步进 proposal 与 tasks。
+
 **决策 1：删除 A 类，而不是重命名或保留**
 
 数据支撑：6 个类的外部 import 引用数均为 0，且全部无 @Component / @Service / @Repository
