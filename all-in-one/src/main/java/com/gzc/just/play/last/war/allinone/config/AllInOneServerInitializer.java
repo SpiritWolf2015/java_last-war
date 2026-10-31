@@ -12,26 +12,26 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AllInOneServerInitializer implements ApplicationListener<ApplicationContextInitializedEvent> {
-    private static final Logger logger = LoggerFactory.getLogger(AllInOneServerInitializer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneServerInitializer.class);
 
     @Override
     public void onApplicationEvent(ApplicationContextInitializedEvent event) {
-        logger.info("Initializing All-in-One servers...");
+        LOGGER.info("Initializing All-in-One servers...");
 
         try {
             // 尝试获取 SceneNettyServer Bean 来确保它被初始化
             Object sceneServer = event.getApplicationContext().getBean("sceneNettyServer");
-            logger.info("✓ SceneNettyServer bean successfully initialized");
+            LOGGER.info("✓ SceneNettyServer bean successfully initialized");
         } catch (Exception e) {
-            logger.warn("SceneNettyServer bean not found or initialization failed: {}", e.getMessage());
+            LOGGER.warn("SceneNettyServer bean not found or initialization failed: {}", e.getMessage());
         }
 
         try {
             // 尝试获取 BalanceNettyServer Bean
             Object balanceServer = event.getApplicationContext().getBean("balance-balanceNettyServer");
-            logger.info("✓ BalanceNettyServer bean successfully initialized");
+            LOGGER.info("✓ BalanceNettyServer bean successfully initialized");
         } catch (Exception e) {
-            logger.warn("BalanceNettyServer bean not found or initialization failed: {}", e.getMessage());
+            LOGGER.warn("BalanceNettyServer bean not found or initialization failed: {}", e.getMessage());
         }
 
         try {
@@ -42,13 +42,13 @@ public class AllInOneServerInitializer implements ApplicationListener<Applicatio
             if (robotEnabled) {
                 Object robotManager = event.getApplicationContext().getBean("robotManager");
                 if (robotManager != null) {
-                    logger.info("✓ RobotManager bean successfully initialized");
+                    LOGGER.info("✓ RobotManager bean successfully initialized");
                 }
             } else {
-                logger.info("Robot client is disabled");
+                LOGGER.info("Robot client is disabled");
             }
         } catch (Exception e) {
-            logger.info("Robot client not configured or initialization skipped");
+            LOGGER.info("Robot client not configured or initialization skipped");
         }
     }
 }

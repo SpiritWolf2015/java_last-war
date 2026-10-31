@@ -80,15 +80,15 @@ public class AllInOneApplication {
     }
 
 
-    private static final Logger log = LoggerFactory.getLogger(AllInOneApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneApplication.class);
 
 
     public static void main(String[] args) {
-        log.info("============================================================");
-        log.info("Starting Last War All-in-One Server Application");
-        log.info("All-in-One Mode: robot-client is not REQUIRED");
-        log.info("Application will bind to 127.0.0.1:8088 (HTTP)");
-        log.info("============================================================");
+        LOGGER.info("============================================================");
+        LOGGER.info("Starting Last War All-in-One Server Application");
+        LOGGER.info("All-in-One Mode: robot-client is not REQUIRED");
+        LOGGER.info("Application will bind to 127.0.0.1:8088 (HTTP)");
+        LOGGER.info("============================================================");
 
         try {
             // 设置默认profile
@@ -106,11 +106,11 @@ public class AllInOneApplication {
             // 启动Spring Boot应用
             SpringApplication.run(AllInOneApplication.class, args);
 
-            log.info("All-in-One Server Application started successfully!");
-            log.info("All required server modules (SceneServer, BalanceServer) should now be running!");
+            LOGGER.info("All-in-One Server Application started successfully!");
+            LOGGER.info("All required server modules (SceneServer, BalanceServer) should now be running!");
 
         } catch (Exception e) {
-            log.error("Failed to start All-in-One Server Application", e);
+            LOGGER.error("Failed to start All-in-One Server Application", e);
             System.exit(1);
         }
     }
@@ -124,12 +124,12 @@ public class AllInOneApplication {
             if (!dataDir.exists()) {
                 boolean created = dataDir.mkdirs();
                 if (created) {
-                    log.info("Data directory created successfully: {}", dataDir.getAbsolutePath());
+                    LOGGER.info("Data directory created successfully: {}", dataDir.getAbsolutePath());
                 } else {
-                    log.error("Failed to create data directory: {}", dataDir.getAbsolutePath());
+                    LOGGER.error("Failed to create data directory: {}", dataDir.getAbsolutePath());
                 }
             } else {
-                log.info("Data directory already exists: {}", dataDir.getAbsolutePath());
+                LOGGER.info("Data directory already exists: {}", dataDir.getAbsolutePath());
             }
 
             // 同时创建logs目录
@@ -137,15 +137,15 @@ public class AllInOneApplication {
             if (!logsDir.exists()) {
                 boolean created = logsDir.mkdirs();
                 if (created) {
-                    log.info("Logs directory created successfully: {}", logsDir.getAbsolutePath());
+                    LOGGER.info("Logs directory created successfully: {}", logsDir.getAbsolutePath());
                 } else {
-                    log.error("Failed to create logs directory: {}", logsDir.getAbsolutePath());
+                    LOGGER.error("Failed to create logs directory: {}", logsDir.getAbsolutePath());
                 }
             } else {
-                log.info("Logs directory already exists: {}", logsDir.getAbsolutePath());
+                LOGGER.info("Logs directory already exists: {}", logsDir.getAbsolutePath());
             }
         } catch (Exception e) {
-            log.error("Error creating directories", e);
+            LOGGER.error("Error creating directories", e);
         }
     }
 }

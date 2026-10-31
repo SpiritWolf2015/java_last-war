@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 @Component
 public class ServerHealthChecker {
 
-    private static final Logger logger = LoggerFactory.getLogger(ServerHealthChecker.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerHealthChecker.class);
 
     @Autowired
     private ServerStateManager stateManager;
@@ -82,7 +82,7 @@ public class ServerHealthChecker {
      * 启动健康检查器
      */
     public void start() {
-        logger.info("Starting server health checker...");
+        LOGGER.info("Starting server health checker...");
         isRunning = true;
 
         // 初始化最后检查时间
@@ -97,7 +97,7 @@ public class ServerHealthChecker {
             healthCheckTask = scheduler.scheduleAtFixedRate(this::performHealthCheck, 0, 5000, TimeUnit.MILLISECONDS);
         }
 
-        logger.info("Server health checker started");
+        LOGGER.info("Server health checker started");
     }
 
 
@@ -105,7 +105,7 @@ public class ServerHealthChecker {
      * 停止健康检查器
      */
     public void stop() {
-        logger.info("Stopping server health checker...");
+        LOGGER.info("Stopping server health checker...");
         isRunning = false;
 
         if (healthCheckTask != null) {
@@ -118,7 +118,7 @@ public class ServerHealthChecker {
         }
 
         executorService.shutdown();
-        logger.info("Server health checker stopped");
+        LOGGER.info("Server health checker stopped");
     }
 
     @PreDestroy
@@ -164,7 +164,7 @@ public class ServerHealthChecker {
 
         future.whenComplete((result, throwable) -> {
             if (throwable != null) {
-                logger.error("Health check failed for {}", serverType.getName(), throwable);
+                LOGGER.error("Health check failed for {}", serverType.getName(), throwable);
                 stateManager.updateServerState(serverType, ServerState.UNHEALTHY);
             } else {
                 if (result.isHealthy()) {
@@ -193,7 +193,7 @@ public class ServerHealthChecker {
             socket.connect(new InetSocketAddress(host, port), 3000); // 3秒超时
             long responseTime = System.currentTimeMillis() - startTime;
 
-            logger.debug("Health check for {} successful, response time: {}ms",
+            LOGGER.debug("Health check for {} successful, response time: {}ms",
                        serverType.getName(), responseTime);
 
             return new HealthCheckResult(true,
@@ -202,7 +202,7 @@ public class ServerHealthChecker {
         } catch (IOException e) {
             long responseTime = System.currentTimeMillis() - startTime;
 
-            logger.debug("Health check for {} failed, response time: {}ms, error: {}",
+            LOGGER.debug("Health check for {} failed, response time: {}ms, error: {}",
                         serverType.getName(), responseTime, e.getMessage());
 
             return new HealthCheckResult(false,
@@ -260,7 +260,7 @@ public class ServerHealthChecker {
             ServerState state = serverStates.get(dependency.getName());
             if (state == null ||
                 !(state == ServerState.READY || state == ServerState.CONNECTED || state == ServerState.RUNNING)) {
-                logger.debug("Dependency {} not ready for {}, current state: {}",
+                LOGGER.debug("Dependency {} not ready for {}, current state: {}",
                            dependency.getName(), serverType.getName(), state);
                 return false;
             }

@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
  */
 @Configuration
 public class AllInOneRobotConfig implements ApplicationListener<ApplicationReadyEvent> {
-    private static final Logger log = LoggerFactory.getLogger(AllInOneRobotConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneRobotConfig.class);
 
     @Autowired(required = false)
     private RobotClientManager robotManager;
@@ -34,21 +34,21 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
     @Override
     public void onApplicationEvent(ApplicationReadyEvent event) {
         if (robotClientProperties == null || !robotClientProperties.isEnabled()) {
-            log.info("Robot client is disabled, skipping initialization");
+            LOGGER.info("Robot client is disabled, skipping initialization");
             return;
         }
 
         if (robotManager == null) {
-            log.error("RobotManager bean not found, Robot client cannot start");
+            LOGGER.error("RobotManager bean not found, Robot client cannot start");
             return;
         }
 
         // 通过 Nacos 的 tcpReady 机制等待依赖服务就绪（替代配置 sleep）
         robotInitExecutor.submit(() -> {
             try {
-                log.info("Robot client is enabled, waiting for required services via Nacos...");
+                LOGGER.info("Robot client is enabled, waiting for required services via Nacos...");
 
-                log.info("Starting RobotManager with config: maxRobots={}, initialCount={}",
+                LOGGER.info("Starting RobotManager with config: maxRobots={}, initialCount={}",
                         robotClientProperties.getMaxRobots(),
                         robotClientProperties.getInitialCount());
 
@@ -59,9 +59,9 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
                     createInitialRobots();
                 }
 
-                log.info("Robot client integration completed successfully");
+                LOGGER.info("Robot client integration completed successfully");
             } catch (Throwable t) {
-                log.error("Failed to initialize robot client", t);
+                LOGGER.error("Failed to initialize robot client", t);
             }
         });
     }
@@ -100,7 +100,7 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
 
             robotManager.createRobots(count, config);
         } catch (Exception e) {
-            log.error("Failed to create initial robots", e);
+            LOGGER.error("Failed to create initial robots", e);
         }
     }
 }

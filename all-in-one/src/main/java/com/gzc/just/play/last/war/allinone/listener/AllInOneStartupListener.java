@@ -12,23 +12,23 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AllInOneStartupListener {
-    private static final Logger logger = LoggerFactory.getLogger(AllInOneStartupListener.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneStartupListener.class);
 
     /**
      * 监听应用启动完成事件
      */
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady(ApplicationReadyEvent event) {
-        logger.info("============================================================");
-        logger.info("All-in-One Server Application is ready");
-        logger.info("All core servers should now be running:");
-        logger.info("  - LoginServer on port 30001");
-        logger.info("  - GateServer on port 40001");
-        logger.info("  - SceneServer on port 50001");
-        logger.info("  - CentralServer on port 6001");
-        logger.info("  - BalanceServer on port 7001");
-        logger.info("  - HTTP Server on port 8088");
-        logger.info("============================================================");
+        LOGGER.info("============================================================");
+        LOGGER.info("All-in-One Server Application is ready");
+        LOGGER.info("All core servers should now be running:");
+        LOGGER.info("  - LoginServer on port 30001");
+        LOGGER.info("  - GateServer on port 40001");
+        LOGGER.info("  - SceneServer on port 50001");
+        LOGGER.info("  - CentralServer on port 6001");
+        LOGGER.info("  - BalanceServer on port 7001");
+        LOGGER.info("  - HTTP Server on port 8088");
+        LOGGER.info("============================================================");
 
         // 尝试验证关键服务器的可用性
         verifyServersStartup(event);
@@ -42,22 +42,22 @@ public class AllInOneStartupListener {
             // 尝试获取SceneNettyServer Bean（通过反射避免直接导入）
             Object sceneServer = event.getApplicationContext().getBean("sceneNettyServer");
             if (sceneServer != null) {
-                logger.info("SceneServer bean initialized successfully");
+                LOGGER.info("SceneServer bean initialized successfully");
             }
 
             // 尝试获取GateNettyServer Bean（通过反射避免直接导入）
             Object gateServer = event.getApplicationContext().getBean("gateNettyServer");
             if (gateServer != null) {
-                logger.info("GateServer bean initialized successfully");
+                LOGGER.info("GateServer bean initialized successfully");
             }
 
             // 尝试获取BalanceNettyServer Bean（通过反射避免直接导入）
             Object balanceServer = event.getApplicationContext().getBean("balanceNettyServer");
             if (balanceServer != null) {
-                logger.info("BalanceServer bean initialized successfully");
+                LOGGER.info("BalanceServer bean initialized successfully");
             }
         } catch (Exception e) {
-            logger.warn("Could not verify all servers during startup check: {}", e.getMessage());
+            LOGGER.warn("Could not verify all servers during startup check: {}", e.getMessage());
         }
     }
 }

@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 @Component
 public class ServerStateManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(ServerStateManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -50,7 +50,7 @@ public class ServerStateManager {
      */
     @PostConstruct
     public void initialize() {
-        logger.info("Initializing server state manager...");
+        LOGGER.info("Initializing server state manager...");
 
         // 初始化所有服务器状态为UNINITIALIZED
         for (ServerType serverType : ServerType.values()) {
@@ -61,7 +61,7 @@ public class ServerStateManager {
         // 加载服务器Bean
         loadServerBeans();
 
-        logger.info("Server state manager initialized with {} servers", ServerType.values().length);
+        LOGGER.info("Server state manager initialized with {} servers", ServerType.values().length);
     }
 
     /**
@@ -81,7 +81,7 @@ public class ServerStateManager {
         if (bean != null) {
             serverBeans.put(type, bean);
         } else {
-            logger.warn("Server bean [{}] not found (name or type), skip registering {}", beanName, type);
+            LOGGER.warn("Server bean [{}] not found (name or type), skip registering {}", beanName, type);
         }
     }
 
@@ -96,7 +96,7 @@ public class ServerStateManager {
             try {
                 return applicationContext.getBean(beanName);
             } catch (BeansException ex) {
-                logger.error("Failed to initialize server bean '{}' ({})", beanName, beanClass.getSimpleName(), ex);
+                LOGGER.error("Failed to initialize server bean '{}' ({})", beanName, beanClass.getSimpleName(), ex);
                 throw new RuntimeException("Failed to initialize server bean '" + beanName + "'", ex);
             }
         }
@@ -108,11 +108,11 @@ public class ServerStateManager {
                 return beanByType;
             }
         } catch (BeansException ex) {
-            logger.error("Failed to initialize server bean of type {} (name={})", beanClass.getSimpleName(), beanName, ex);
+            LOGGER.error("Failed to initialize server bean of type {} (name={})", beanClass.getSimpleName(), beanName, ex);
             throw new RuntimeException("Failed to initialize server bean of type " + beanClass.getSimpleName(), ex);
         }
 
-        logger.error("Server bean missing: name={} type={}", beanName, beanClass.getSimpleName());
+        LOGGER.error("Server bean missing: name={} type={}", beanName, beanClass.getSimpleName());
         throw new NoSuchBeanDefinitionException(beanClass, "Server bean missing: " + beanName);
     }
 
@@ -161,7 +161,7 @@ public class ServerStateManager {
 
         // 验证状态转换是否合法
         if (!isValidStateTransition(oldState, newState)) {
-            logger.warn("Invalid state transition for {}: {} -> {}",
+            LOGGER.warn("Invalid state transition for {}: {} -> {}",
                       serverType.getName(), oldState, newState);
             return false;
         }
@@ -169,7 +169,7 @@ public class ServerStateManager {
         serverStates.put(serverType, newState);
         stateChangeTimestamps.put(serverType, System.currentTimeMillis());
 
-        logger.info("Updated server state: {} {} -> {}",
+        LOGGER.info("Updated server state: {} {} -> {}",
                    serverType.getName(), oldState, newState);
 
         // 通知监听器
@@ -177,7 +177,7 @@ public class ServerStateManager {
             try {
                 stateChangeListener.onStateChange(serverType, oldState, newState);
             } catch (Exception e) {
-                logger.error("Error in state change listener", e);
+                LOGGER.error("Error in state change listener", e);
             }
         }
 
@@ -283,7 +283,7 @@ public class ServerStateManager {
      * 停止所有服务器
      */
     public void stopAllServers() {
-        logger.info("Stopping all servers...");
+        LOGGER.info("Stopping all servers...");
 
         for (ServerType serverType : ServerType.values()) {
             if (isServerRunning(serverType)) {
