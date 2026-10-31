@@ -8,11 +8,11 @@ import java.util.function.Function;
  * @param <T> 消息类型
  */
 public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
-    
+
     private final Class<T> messageClass;
     private final int messageId;
     private final Function<byte[], T> deserializeFunction;
-    
+
     /**
      * 构造函数
      * @param messageClass 消息类型
@@ -24,7 +24,7 @@ public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
         this.messageId = messageId;
         this.deserializeFunction = deserializeFunction;
     }
-    
+
     @Override
     public T deserialize(byte[] bytes) {
         if (deserializeFunction != null) {
@@ -32,7 +32,7 @@ public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
         }
         return null;
     }
-    
+
     /**
      * 获取消息类型
      * @return 消息类型
@@ -40,7 +40,7 @@ public class ProtobufDeserializer<T> implements MessageDeserializer<T> {
     public Class<T> getMessageClass() {
         return messageClass;
     }
-    
+
     /**
      * 获取消息ID
      * @return 消息ID

@@ -12,10 +12,10 @@ public class SerializerFactory {
     public enum SerializerType {
         PROTOBUF,
     }
-    
+
     // 默认使用Protobuf序列化
     private static SerializerType currentSerializerType = SerializerType.PROTOBUF;
-    
+
     // 序列化器单例实例
     private static volatile MessageSerializer protobufSerializer;
 
@@ -30,7 +30,7 @@ public class SerializerFactory {
             resetSerializers();
         }
     }
-    
+
     /**
      * 获取当前使用的序列化类型
      * @return 当前序列化类型
@@ -38,7 +38,7 @@ public class SerializerFactory {
     public static SerializerType getCurrentSerializerType() {
         return currentSerializerType;
     }
-    
+
     /**
      * 获取当前配置的序列化器实例（单例模式）
      * @return 序列化器实例
@@ -69,7 +69,7 @@ public class SerializerFactory {
                 return "Unknown";
         }
     }
-    
+
     /**
      * 重置序列化器实例（用于切换序列化类型时清理旧实例）
      */

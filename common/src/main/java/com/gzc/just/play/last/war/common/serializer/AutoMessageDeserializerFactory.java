@@ -1,17 +1,18 @@
 package com.gzc.just.play.last.war.common.serializer;
 
-import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 
 /**
  * 基于自动扫描的消息反序列化器工厂
  * 使用MessageDeserializerScanner获取自动注册的反序列化器
- * 
+ *
  * 这是统一的反序列化器获取入口，所有消息反序列化都应该通过此类获取反序列化器
  */
 @Component
@@ -32,7 +33,7 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
         }
         return scanner;
     }
-    
+
     /**
      * 静态方法：根据消息ID获取反序列化器
      * 这是统一的反序列化器获取入口
@@ -48,7 +49,7 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
         }
         return scanner.getDeserializer(messageId);
     }
-    
+
     /**
      * 静态方法：根据消息ID和模块获取反序列化器
      * @param messageId 消息ID
@@ -59,7 +60,7 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     public static <T> MessageDeserializer<T> getDeserializerStatic(int messageId, String module) {
         MessageDeserializerScanner scanner = sharedScanner;
         if (scanner == null) {
-            logger.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}", 
+            logger.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}",
                        messageId, module);
             return null;
         }
@@ -70,7 +71,7 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
         // 回退到全局查找
         return scanner.getDeserializer(messageId);
     }
-    
+
     /**
      * 静态方法：检查是否有指定消息ID的反序列化器
      * @param messageId 消息ID
@@ -79,30 +80,30 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     public static boolean hasDeserializer(int messageId) {
         return getDeserializerStatic(messageId) != null;
     }
-    
+
     private String moduleName;
-    
+
     public AutoMessageDeserializerFactory() {
         // 默认模块名
         this.moduleName = "default";
     }
-    
+
     public AutoMessageDeserializerFactory(String moduleName) {
         this.moduleName = moduleName;
     }
-    
+
     /**
      * 设置模块名称
      */
     public void setModuleName(String moduleName) {
         this.moduleName = moduleName;
     }
-    
+
     @Override
     public String getModuleName() {
         return moduleName;
     }
-    
+
     @Override
     @SuppressWarnings("unchecked")
     public <T> MessageDeserializer<T> createDeserializer(int messageId) {
@@ -111,16 +112,16 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
         if (deserializer != null) {
             return deserializer;
         }
-        
+
         return scanner.getDeserializer(messageId);
     }
-    
+
     @Override
     public int[] getSupportedMessageIds() {
         Map<Integer, MessageDeserializer<?>> deserializers = requireScanner().getDeserializersForModule(moduleName);
         return deserializers.keySet().stream().mapToInt(Integer::intValue).toArray();
     }
-    
+
     @Override
     public boolean supportsMessage(int messageId) {
         MessageDeserializerScanner scanner = requireScanner();
@@ -128,10 +129,10 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
         if (deserializers.containsKey(messageId)) {
             return true;
         }
-        
+
         return scanner.getDeserializer(messageId) != null;
     }
-    
+
     /**
      * 获取所有可用的反序列化器（包括模块级别和全局级别）
      */
@@ -139,11 +140,11 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
         MessageDeserializerScanner scanner = requireScanner();
         Map<Integer, MessageDeserializer<?>> result = new HashMap<>(scanner.getDeserializersForModule(moduleName));
         Map<Integer, MessageDeserializer<?>> globalDeserializers = scanner.getAllDeserializers();
-        
+
         for (Map.Entry<Integer, MessageDeserializer<?>> entry : globalDeserializers.entrySet()) {
             result.putIfAbsent(entry.getKey(), entry.getValue());
         }
-        
+
         return result;
     }
 }

@@ -1,14 +1,15 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 
 /**
  * 锁定 `@MessageHandler(peer = ...)` 注解到注册表发送方的桥接。

@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Import;
     SQLiteDataSourceConfig.class
 })
 public class AutoConfiguration {
-    
+
     /**
      * SQLite数据源自动配置
      */
@@ -26,37 +26,37 @@ public class AutoConfiguration {
     @ConditionalOnClass(name = "org.sqlite.JDBC")
     @ConditionalOnProperty(name = "spring.profiles.active", havingValue = "dev-all-in-one")
     static class SQLiteAutoConfiguration {
-        
+
         @Bean
         @ConditionalOnMissingBean
         public SQLiteDataSourceConfig sqliteDataSourceConfig() {
             return new SQLiteDataSourceConfig();
         }
     }
-    
+
     // Caffeine缓存配置已在DataAccessConfig中定义，此处不再重复定义
-    
+
     /**
      * 开发环境自动配置
      */
     @Configuration
     @ConditionalOnProperty(name = "all-in-one.enabled", havingValue = "true", matchIfMissing = true)
     static class DevelopmentAutoConfiguration {
-        
+
         @Bean
         @ConditionalOnMissingBean
         public AllInOneConfig.DevelopmentConfig developmentConfig() {
             return new AllInOneConfig.DevelopmentConfig();
         }
     }
-    
+
     /**
      * 生产环境自动配置
      */
     @Configuration
     @ConditionalOnProperty(name = "spring.profiles.active", havingValue = "prod")
     static class ProductionAutoConfiguration {
-        
+
         @Bean
         @ConditionalOnMissingBean
         public AllInOneConfig.ProductionConfig productionConfig() {

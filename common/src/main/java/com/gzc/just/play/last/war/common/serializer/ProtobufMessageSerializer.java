@@ -16,11 +16,11 @@ public class ProtobufMessageSerializer implements MessageSerializer {
         if (message == null) {
             return null;
         }
-        
+
         if (message instanceof MessageLite) {
             return ((MessageLite) message).toString();
         }
-        
+
         // 对于非Protobuf对象，使用默认的toString方法
         return message.toString();
     }
@@ -30,11 +30,11 @@ public class ProtobufMessageSerializer implements MessageSerializer {
         if (message == null) {
             return null;
         }
-        
+
         if (message instanceof MessageLite) {
             return ((MessageLite) message).toByteArray();
         }
-        
+
         // 对于非Protobuf对象，返回null或使用其他序列化方式
         logger.error("Object is not a Protobuf message: {}", message.getClass().getName());
         return null;

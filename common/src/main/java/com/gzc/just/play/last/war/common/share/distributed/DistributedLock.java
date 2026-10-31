@@ -1,5 +1,10 @@
 package com.gzc.just.play.last.war.common.share.distributed;
 
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,13 +15,6 @@ import org.springframework.data.redis.connection.ReturnType;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
-
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Supplier;
 
 /**
  * 分布式锁
@@ -30,21 +28,21 @@ public class DistributedLock {
     private static final Logger log = LoggerFactory.getLogger(DistributedLock.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
-    
+
     // 本地锁，用于减少对 Redis 的访问
     private final ReentrantLock localLock = new ReentrantLock();
-    
+
     // 锁键前缀
     private static final String LOCK_PREFIX = "distributed_lock:";
-    
+
     // 默认锁超时时间（秒）
     private static final long DEFAULT_LOCK_TIMEOUT = 30L; // 单位：秒
-    
+
     @Autowired(required = false)
     public DistributedLock(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }
-    
+
     /**
      * 获取锁
      *
@@ -54,7 +52,7 @@ public class DistributedLock {
     public String lock(String lockKey) {
         return lock(lockKey, DEFAULT_LOCK_TIMEOUT);
     }
-    
+
     /**
      * 获取锁
      *
@@ -65,25 +63,25 @@ public class DistributedLock {
     public String lock(String lockKey, long timeout) {
         String lockValue = UUID.randomUUID().toString();
         String redisKey = LOCK_PREFIX + lockKey;
-        
+
         // 先尝试获取本地锁
         localLock.lock();
         try {
             // 尝试获取分布式锁
             Boolean locked = redisTemplate.opsForValue().setIfAbsent(redisKey, lockValue, timeout, TimeUnit.SECONDS);
-            
+
             if (Boolean.TRUE.equals(locked)) {
                 log.debug("Acquired distributed lock: {}", lockKey);
                 return lockValue;
             }
-            
+
             log.debug("Failed to acquire distributed lock: {}", lockKey);
             return null;
         } finally {
             localLock.unlock();
         }
     }
-    
+
     /**
      * 释放锁
      *
@@ -95,9 +93,9 @@ public class DistributedLock {
         if (lockValue == null) {
             return false;
         }
-        
+
         String redisKey = LOCK_PREFIX + lockKey;
-        
+
         // 先尝试获取本地锁
         localLock.lock();
         try {
@@ -107,7 +105,7 @@ public class DistributedLock {
                               "else " +
                               "  return 0 " +
                               "end";
-            
+
             Long result = redisTemplate.execute((RedisCallback<Long>) connection ->
                 connection.eval(
                     luaScript.getBytes(),
@@ -117,20 +115,20 @@ public class DistributedLock {
                     lockValue.getBytes()
                 )
             );
-            
+
             boolean unlocked = result != null && result > 0;
             if (unlocked) {
                 log.debug("Released distributed lock: {}", lockKey);
             } else {
                 log.warn("Failed to release distributed lock: {} (value mismatch or expired)", lockKey);
             }
-            
+
             return unlocked;
         } finally {
             localLock.unlock();
         }
     }
-    
+
     /**
      * 尝试获取锁（非阻塞）
      *
@@ -140,7 +138,7 @@ public class DistributedLock {
     public boolean tryLock(String lockKey) {
         return tryLock(lockKey, DEFAULT_LOCK_TIMEOUT);
     }
-    
+
     /**
      * 尝试获取锁（非阻塞）
      *
@@ -152,7 +150,7 @@ public class DistributedLock {
         String lockValue = lock(lockKey, timeout);
         return lockValue != null;
     }
-    
+
     /**
      * 尝试获取锁（在指定时长内阻塞等待）
      *
@@ -163,12 +161,12 @@ public class DistributedLock {
      */
     public boolean tryLock(String lockKey, long waitTime, long timeout) {
         long endTime = System.currentTimeMillis() + waitTime;
-        
+
         while (System.currentTimeMillis() < endTime) {
             if (tryLock(lockKey, timeout)) {
                 return true;
             }
-            
+
             try {
                 Thread.sleep(100); // 短暂休眠，避免 CPU 占用过高
             } catch (InterruptedException e) {
@@ -176,10 +174,10 @@ public class DistributedLock {
                 return false;
             }
         }
-        
+
         return false;
     }
-    
+
     /**
      * 持锁执行操作
      *
@@ -191,7 +189,7 @@ public class DistributedLock {
     public <T> T executeWithLock(String lockKey, Supplier<T> supplier) {
         return executeWithLock(lockKey, DEFAULT_LOCK_TIMEOUT, supplier);
     }
-    
+
     /**
      * 持锁执行操作
      *
@@ -206,14 +204,14 @@ public class DistributedLock {
         if (lockValue == null) {
             throw new RuntimeException("Failed to acquire lock: " + lockKey);
         }
-        
+
         try {
             return supplier.get();
         } finally {
             unlock(lockKey, lockValue);
         }
     }
-    
+
     /**
      * 判断锁是否存在
      *
@@ -224,7 +222,7 @@ public class DistributedLock {
         String redisKey = LOCK_PREFIX + lockKey;
         return Boolean.TRUE.equals(redisTemplate.hasKey(redisKey));
     }
-    
+
     /**
      * 延长锁的有效期
      *
@@ -237,16 +235,16 @@ public class DistributedLock {
         if (lockValue == null) {
             return false;
         }
-        
+
         String redisKey = LOCK_PREFIX + lockKey;
-        
+
         // Lua 脚本保证原子性：先比对锁值，再延长有效期
         String luaScript = "if redis.call('get', KEYS[1]) == ARGV[1] then " +
                           "  return redis.call('expire', KEYS[1], ARGV[2]) " +
                           "else " +
                           "  return 0 " +
                           "end";
-        
+
         Long result = redisTemplate.execute((RedisCallback<Long>) connection ->
             connection.eval(
                 luaScript.getBytes(),
@@ -257,14 +255,14 @@ public class DistributedLock {
                 String.valueOf(timeout).getBytes()
             )
         );
-        
+
         boolean renewed = result != null && result > 0;
         if (renewed) {
             log.debug("Renewed distributed lock: {} for {} seconds", lockKey, timeout);
         } else {
             log.warn("Failed to renew distributed lock: {} (value mismatch or expired)", lockKey);
         }
-        
+
         return renewed;
     }
 }

@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.common.serializer;
 
-import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 
 /**
  * 消息反序列化器注册表
@@ -15,14 +15,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class MessageDeserializerRegistry {
     private static final Logger logger = LoggerFactory.getLogger(MessageDeserializerRegistry.class);
-    
+
     // 按模块分组的反序列化器映射
-    private static final Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer>> REGISTRY = 
+    private static final Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer>> REGISTRY =
         new ConcurrentHashMap<>();
-    
+
     // 全局消息ID到模块的映射
     private static final Map<Integer, String> MESSAGE_ID_TO_MODULE = new ConcurrentHashMap<>();
-    
+
     /**
      * 注册反序列化器
      * @param module 模块名称
@@ -31,16 +31,16 @@ public class MessageDeserializerRegistry {
      */
     public static void register(String module, int messageId, com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer) {
         // 获取或创建模块的反序列化器映射
-        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers = 
+        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
             REGISTRY.computeIfAbsent(module, k -> new ConcurrentHashMap<>());
-        
+
         // 注册反序列化器
         moduleDeserializers.put(messageId, deserializer);
         MESSAGE_ID_TO_MODULE.put(messageId, module);
-        
+
         logger.info("Registered deserializer for message ID {} in module {}", messageId, module);
     }
-    
+
     /**
      * 使用注解注册反序列化器
      * @param deserializerClass 反序列化器类
@@ -51,17 +51,17 @@ public class MessageDeserializerRegistry {
             logger.warn("Class {} is not annotated with @MessageDeserializer", deserializerClass.getName());
             return;
         }
-        
+
         try {
             // 创建反序列化器实例
-            com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer = 
+            com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer =
                 (com.gzc.just.play.last.war.common.serializer.MessageDeserializer) deserializerClass.getDeclaredConstructor().newInstance();
-            
+
             // 获取注解信息
             int messageId = annotation.messageId();
             Class<?> messageType = annotation.messageType();
             String module = annotation.module();
-            
+
             // 如果没有指定模块，从类名推断
             if (module.isEmpty()) {
                 String className = deserializerClass.getSimpleName();
@@ -79,15 +79,15 @@ public class MessageDeserializerRegistry {
                     module = "unknown";
                 }
             }
-            
+
             // 注册反序列化器
             register(module, messageId, deserializer);
-            
+
         } catch (Exception e) {
             logger.error("Failed to register deserializer class: " + deserializerClass.getName(), e);
         }
     }
-    
+
     /**
      * 获取指定模块和消息ID的反序列化器
      * @param module 模块名称
@@ -101,7 +101,7 @@ public class MessageDeserializerRegistry {
         }
         return moduleDeserializers.get(messageId);
     }
-    
+
     /**
      * 获取指定消息ID的反序列化器
      * @param messageId 消息ID
@@ -114,7 +114,7 @@ public class MessageDeserializerRegistry {
         }
         return getDeserializer(module, messageId);
     }
-    
+
     /**
      * 检查指定模块是否支持指定消息ID
      * @param module 模块名称
@@ -128,7 +128,7 @@ public class MessageDeserializerRegistry {
         }
         return moduleDeserializers.containsKey(messageId);
     }
-    
+
     /**
      * 检查是否有任何模块支持指定消息ID
      * @param messageId 消息ID
@@ -137,7 +137,7 @@ public class MessageDeserializerRegistry {
     public static boolean supportsMessage(int messageId) {
         return MESSAGE_ID_TO_MODULE.containsKey(messageId);
     }
-    
+
     /**
      * 获取指定模块支持的所有消息ID
      * @param module 模块名称
@@ -148,7 +148,7 @@ public class MessageDeserializerRegistry {
         if (moduleDeserializers == null) {
             return new int[0];
         }
-        
+
         int[] messageIds = new int[moduleDeserializers.size()];
         int i = 0;
         for (Integer messageId : moduleDeserializers.keySet()) {
@@ -156,7 +156,7 @@ public class MessageDeserializerRegistry {
         }
         return messageIds;
     }
-    
+
     /**
      * 清空注册表
      */

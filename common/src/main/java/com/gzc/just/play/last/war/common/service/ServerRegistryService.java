@@ -1,13 +1,14 @@
 package com.gzc.just.play.last.war.common.service;
 
-import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 
 /**
  * 服务器注册服务
@@ -15,15 +16,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Service
 public class ServerRegistryService {
-    
+
     private static final Logger log = LoggerFactory.getLogger(ServerRegistryService.class);
-    
+
     // 服务器注册信息
     private final ConcurrentHashMap<String, ServerInfo> serverRegistry = new ConcurrentHashMap<>();
-    
+
     // 服务器负载信息
     private final ConcurrentHashMap<String, LoadInfo> serverLoadInfo = new ConcurrentHashMap<>();
-    
+
     /**
      * 注册服务器
      * @param serverInfo 服务器信息
@@ -31,22 +32,22 @@ public class ServerRegistryService {
      */
     public boolean registerServer(ServerInfo serverInfo) {
         String serverId = serverInfo.getServerId();
-        
+
         // 检查是否已注册
         if (serverRegistry.containsKey(serverId)) {
             log.warn("Server {} is already registered", serverId);
             return false;
         }
-        
+
         // 注册服务器
         serverRegistry.put(serverId, serverInfo);
         serverLoadInfo.put(serverId, new LoadInfo());
-        
-        log.info("Registered server: {} at {}:{}", 
+
+        log.info("Registered server: {} at {}:{}",
                  serverId, serverInfo.getHost(), serverInfo.getPort());
         return true;
     }
-    
+
     /**
      * 注销服务器
      * @param serverId 服务器ID
@@ -55,15 +56,15 @@ public class ServerRegistryService {
     public boolean unregisterServer(String serverId) {
         if (serverRegistry.remove(serverId) != null) {
             serverLoadInfo.remove(serverId);
-            
+
             log.info("Unregistered server: {}", serverId);
             return true;
         }
-        
+
         log.warn("Server {} is not registered", serverId);
         return false;
     }
-    
+
     /**
      * 获取服务器信息
      * @param serverId 服务器ID
@@ -72,7 +73,7 @@ public class ServerRegistryService {
     public ServerInfo getServerInfo(String serverId) {
         return serverRegistry.get(serverId);
     }
-    
+
     /**
      * 获取全部服务器信息
      * @return 全部服务器信息
@@ -80,7 +81,7 @@ public class ServerRegistryService {
     public Map<String, ServerInfo> getAllServerInfo() {
         return Map.copyOf(serverRegistry);
     }
-    
+
     /**
      * 获取指定服务的全部服务器实例
      * @param serviceName 服务名
@@ -99,7 +100,7 @@ public class ServerRegistryService {
                 })
                 .toList();
     }
-    
+
     /**
      * 获取服务器状态
      * @param serverId 服务器ID
@@ -108,7 +109,7 @@ public class ServerRegistryService {
     public boolean isServerActive(String serverId) {
         return serverRegistry.containsKey(serverId);
     }
-    
+
     /**
      * 更新服务器负载信息
      * @param serverId 服务器ID
@@ -117,7 +118,7 @@ public class ServerRegistryService {
     public void updateServerLoad(String serverId, LoadInfo loadInfo) {
         serverLoadInfo.put(serverId, loadInfo);
     }
-    
+
     /**
      * 获取服务器负载信息
      * @param serverId 服务器ID
@@ -126,7 +127,7 @@ public class ServerRegistryService {
     public LoadInfo getServerLoad(String serverId) {
         return serverLoadInfo.get(serverId);
     }
-    
+
     /**
      * 获取全部服务器负载信息
      * @return 全部服务器负载信息
@@ -134,7 +135,7 @@ public class ServerRegistryService {
     public Map<String, LoadInfo> getAllServerLoad() {
         return Map.copyOf(serverLoadInfo);
     }
-    
+
     /**
      * 服务器信息类
      */
@@ -143,50 +144,50 @@ public class ServerRegistryService {
         private String serviceName;
         private String host;
         private int port;
-        
+
         public ServerInfo() {
         }
-        
+
         public ServerInfo(String serverId, String serviceName, String host, int port) {
             this.serverId = serverId;
             this.serviceName = serviceName;
             this.host = host;
             this.port = port;
         }
-        
+
         public String getServerId() {
             return serverId;
         }
-        
+
         public void setServerId(String serverId) {
             this.serverId = serverId;
         }
-        
+
         public String getServiceName() {
             return serviceName;
         }
-        
+
         public void setServiceName(String serviceName) {
             this.serviceName = serviceName;
         }
-        
+
         public String getHost() {
             return host;
         }
-        
+
         public void setHost(String host) {
             this.host = host;
         }
-        
+
         public int getPort() {
             return port;
         }
-        
+
         public void setPort(int port) {
             this.port = port;
         }
     }
-    
+
     /**
      * 负载信息类
      */
@@ -196,7 +197,7 @@ public class ServerRegistryService {
         private double memoryUsage;
         private int activeConnections;
         private int requestCount;
-        
+
         public LoadInfo() {
             this.lastUpdateTime = System.currentTimeMillis();
             this.cpuUsage = 0.0;
@@ -204,43 +205,43 @@ public class ServerRegistryService {
             this.activeConnections = 0;
             this.requestCount = 0;
         }
-        
+
         public long getLastUpdateTime() {
             return lastUpdateTime;
         }
-        
+
         public void setLastUpdateTime(long lastUpdateTime) {
             this.lastUpdateTime = lastUpdateTime;
         }
-        
+
         public double getCpuUsage() {
             return cpuUsage;
         }
-        
+
         public void setCpuUsage(double cpuUsage) {
             this.cpuUsage = cpuUsage;
         }
-        
+
         public double getMemoryUsage() {
             return memoryUsage;
         }
-        
+
         public void setMemoryUsage(double memoryUsage) {
             this.memoryUsage = memoryUsage;
         }
-        
+
         public int getActiveConnections() {
             return activeConnections;
         }
-        
+
         public void setActiveConnections(int activeConnections) {
             this.activeConnections = activeConnections;
         }
-        
+
         public int getRequestCount() {
             return requestCount;
         }
-        
+
         public void setRequestCount(int requestCount) {
             this.requestCount = requestCount;
         }

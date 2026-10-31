@@ -1,5 +1,14 @@
 package com.gzc.just.play.last.war.common.share.communication;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -11,15 +20,7 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 消息总线
@@ -34,7 +35,7 @@ public class MessageBus {
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
-    
+
     // 线程池
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("message-bus");
 
@@ -43,27 +44,27 @@ public class MessageBus {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
     }
-    
+
     // 本地消息队列（替代RabbitMQ）
     private final Map<String, BlockingQueue<Message>> localQueues = new ConcurrentHashMap<>();
-    
+
     // 消息处理器
     private final Map<String, MessageHandler> handlers = new ConcurrentHashMap<>();
-    
+
     // Redis键前缀
     private static final String MESSAGE_BUS_KEY = "message_bus:";
     private static final String RESPONSE_KEY = "response:";
-    
+
     /**
      * 初始化
      */
     public void init() {
         // 启动消息处理线程
         executorService.submit(this::processLocalMessages);
-        
+
         log.info("MessageBus initialized");
     }
-    
+
     /**
      * 发送消息（异步）
      */
@@ -77,7 +78,7 @@ public class MessageBus {
             }
         }, executorService);
     }
-    
+
     /**
      * 发送消息（同步）
      */
@@ -90,10 +91,10 @@ public class MessageBus {
             msg.targetService = targetService;
             msg.payload = message;
             msg.timestamp = System.currentTimeMillis();
-            
+
             // 序列化消息
             String messageJson = objectMapper.writeValueAsString(msg);
-            
+
             // 如果是本地服务，直接加入本地队列
             if (isLocalService(targetService)) {
                 String queueName = MESSAGE_BUS_KEY + targetService;
@@ -106,14 +107,14 @@ public class MessageBus {
                 redisTemplate.convertAndSend(channel, messageJson);
                 log.debug("Published message to Redis channel: {}", channel);
             }
-            
+
             log.debug("Sent message: {} to service: {}", messageType, targetService);
         } catch (JsonProcessingException e) {
             log.error("Error serializing message", e);
             throw new RuntimeException("Error serializing message", e);
         }
     }
-    
+
     /**
      * 发送请求并等待响应
      */
@@ -128,10 +129,10 @@ public class MessageBus {
                 request.payload = message;
                 request.timestamp = System.currentTimeMillis();
                 request.request = true;
-                
+
                 // 设置响应回调
                 String responseKey = RESPONSE_KEY + request.id;
-                
+
                 // 注册响应处理器
                 CompletableFuture<T> responseFuture = new CompletableFuture<>();
                 handlers.put(responseKey, new MessageHandler() {
@@ -145,10 +146,10 @@ public class MessageBus {
                         }
                     }
                 });
-                
+
                 // 发送请求
                 sendMessage(targetService, messageType, request);
-                
+
                 // 等待响应（带超时）
                 return responseFuture.get(30, TimeUnit.SECONDS);
             } catch (Exception e) {
@@ -157,7 +158,7 @@ public class MessageBus {
             }
         }, executorService);
     }
-    
+
     /**
      * 注册消息处理器
      */
@@ -165,7 +166,7 @@ public class MessageBus {
         handlers.put(messageType, handler);
         log.info("Registered handler for message type: {}", messageType);
     }
-    
+
     /**
      * 注销消息处理器
      */
@@ -173,7 +174,7 @@ public class MessageBus {
         handlers.remove(messageType);
         log.info("Unregistered handler for message type: {}", messageType);
     }
-    
+
     /**
      * 处理本地消息
      */
@@ -183,7 +184,7 @@ public class MessageBus {
                 for (Map.Entry<String, BlockingQueue<Message>> entry : localQueues.entrySet()) {
                     String queueName = entry.getKey();
                     BlockingQueue<Message> queue = entry.getValue();
-                    
+
                     Message message = queue.poll(1, TimeUnit.SECONDS);
                     if (message != null) {
                         processMessage(message);
@@ -197,14 +198,14 @@ public class MessageBus {
             }
         }
     }
-    
+
     /**
      * 处理消息
      */
     private void processMessage(Message message) {
         try {
             String messageType = message.type;
-            
+
             // 处理响应消息
             if (message.responseTo != null) {
                 String responseKey = RESPONSE_KEY + message.responseTo;
@@ -215,7 +216,7 @@ public class MessageBus {
                 }
                 return;
             }
-            
+
             // 处理普通消息
             MessageHandler handler = handlers.get(messageType);
             if (handler != null) {
@@ -227,7 +228,7 @@ public class MessageBus {
             log.error("Error processing message", e);
         }
     }
-    
+
     /**
      * 发送响应
      */
@@ -238,11 +239,11 @@ public class MessageBus {
         responseMsg.targetService = originalMessage.sourceService;
         responseMsg.payload = response;
         responseMsg.responseTo = originalMessage.id;
-        
+
         // 发送响应
         sendMessage(originalMessage.sourceService, responseMsg.type, responseMsg);
     }
-    
+
     /**
      * 判断是否是本地服务
      */
@@ -251,26 +252,26 @@ public class MessageBus {
         // 简单实现：如果包含"local"或者某些特定后缀，认为是本地服务
         return serviceName.contains("local") || serviceName.endsWith("-1");
     }
-    
+
     /**
      * 获取统计信息
      */
     public Map<String, Object> getStats() {
         Map<String, Object> stats = new ConcurrentHashMap<>();
-        
+
         // 队列大小
         Map<String, Integer> queueSizes = new ConcurrentHashMap<>();
         for (Map.Entry<String, BlockingQueue<Message>> entry : localQueues.entrySet()) {
             queueSizes.put(entry.getKey(), entry.getValue().size());
         }
         stats.put("queueSizes", queueSizes);
-        
+
         // 处理器数量
         stats.put("handlerCount", handlers.size());
-        
+
         return stats;
     }
-    
+
     /**
      * 关闭消息总线
      */
@@ -284,7 +285,7 @@ public class MessageBus {
             executorService.shutdownNow();
             Thread.currentThread().interrupt();
         }
-        
+
         log.info("MessageBus shutdown");
     }
 }

@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import io.netty.channel.ChannelHandlerContext;
-import org.springframework.core.annotation.AnnotationUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.annotation.AnnotationUtils;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 
 /**
  * 消息处理器管理器

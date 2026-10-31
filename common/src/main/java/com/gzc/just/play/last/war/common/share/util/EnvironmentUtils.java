@@ -9,23 +9,23 @@ import org.springframework.core.env.Environment;
  * 提供环境相关的实用方法
  */
 public class EnvironmentUtils {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(EnvironmentUtils.class);
-    
+
     /**
      * 检查是否处于开发环境
      */
     public static boolean isDevelopment(Environment environment) {
         return environment.acceptsProfiles("dev-all-in-one");
     }
-    
+
     /**
      * 检查是否处于生产环境
      */
     public static boolean isProduction(Environment environment) {
         return environment.acceptsProfiles("prod");
     }
-    
+
     /**
      * 获取当前激活的Profile
      */
@@ -36,15 +36,15 @@ public class EnvironmentUtils {
         }
         return "default";
     }
-    
+
     /**
      * 检查是否支持All-in-One模式
      */
     public static boolean supportsAllInOneMode(Environment environment) {
-        return isDevelopment(environment) || 
+        return isDevelopment(environment) ||
                environment.getProperty("all-in-one.enabled", Boolean.class, false);
     }
-    
+
     /**
      * 获取数据库类型
      */
@@ -56,7 +56,7 @@ public class EnvironmentUtils {
         }
         return "Unknown";
     }
-    
+
     /**
      * 获取缓存类型
      */
@@ -68,7 +68,7 @@ public class EnvironmentUtils {
         }
         return "Unknown";
     }
-    
+
     /**
      * 获取环境信息摘要
      */
@@ -79,14 +79,14 @@ public class EnvironmentUtils {
             getCacheType(environment),
             supportsAllInOneMode(environment));
     }
-    
+
     /**
      * 验证环境配置
      */
     public static boolean validateEnvironment(Environment environment) {
         try {
             String activeProfile = getActiveProfile(environment);
-            
+
             if ("dev-all-in-one".equals(activeProfile)) {
                 // 检查开发环境必要配置
                 String dbPath = environment.getProperty("sqlite.database.path");
@@ -98,18 +98,18 @@ public class EnvironmentUtils {
                 // 检查生产环境必要配置
                 String dbUrl = environment.getProperty("spring.datasource.url");
                 String redisHost = environment.getProperty("spring.redis.host");
-                
+
                 if (dbUrl == null || dbUrl.trim().isEmpty()) {
                     logger.warn("Missing database URL config in production environment");
                     return false;
                 }
-                
+
                 if (redisHost == null || redisHost.trim().isEmpty()) {
                     logger.warn("Missing Redis host config in production environment");
                     return false;
                 }
             }
-            
+
             return true;
         } catch (Exception e) {
             logger.error("Environment config validation failed", e);

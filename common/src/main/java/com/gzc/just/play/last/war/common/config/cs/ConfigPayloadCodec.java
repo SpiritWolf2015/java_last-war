@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.common.config.cs;
 
+import java.io.IOException;
+import java.util.Arrays;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.msgpack.jackson.dataformat.MessagePackFactory;
 import org.springframework.stereotype.Component;
-
-import java.io.IOException;
-import java.util.Arrays;
 
 /**
  * CS→SS 配置下发的 payload 编解码器（msgpack map 模式，即带字段名）。

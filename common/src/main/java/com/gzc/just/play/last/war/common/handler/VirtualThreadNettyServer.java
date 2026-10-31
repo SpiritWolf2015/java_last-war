@@ -1,10 +1,7 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
-import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
-import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
@@ -12,22 +9,19 @@ import io.netty.channel.*;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
-import io.netty.handler.codec.LengthFieldBasedFrameDecoder;
-import io.netty.handler.codec.LengthFieldPrepender;
 import io.netty.util.AttributeKey;
-
-import java.nio.ByteOrder;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-import java.net.InetAddress;
-import java.nio.ByteOrder;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 
 /**
  * 虚拟线程Netty服务器基类
@@ -36,22 +30,22 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public abstract class VirtualThreadNettyServer {
     protected static final Logger logger = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
-    
+
     @Value("${server.boss-threads:1}")
     protected int bossThreads;
-    
+
     @Value("${server.worker-threads:4}")
     protected int workerThreads;
-    
+
     @Value("${server.idle-time:300}")
     protected int idleTime;
-    
+
     @Value("${server.host:127.0.0.1}")
     protected String serverHost;
-    
+
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
-    
+
     @Value("${nacos.service.register.ip:127.0.0.1}")
     protected String nacosRegisterIp;
 
@@ -61,40 +55,40 @@ public abstract class VirtualThreadNettyServer {
      */
     @Value("${lastwar.netty.auto-start:true}")
     protected boolean nettyAutoStart;
-    
+
     @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
-    
+
     @Autowired(required = false)
     protected MessageDeserializerScanner messageDeserializerScanner;
-    
+
     @Autowired
     protected ServiceRegistry serviceRegistry;
-    
+
 
     protected EventLoopGroup bossGroup;
     protected EventLoopGroup workerGroup;
     protected Channel serverChannel;
-    
+
     // 虚拟线程处理框架
     protected VirtualThreadServerFramework framework;
-    
+
     // 会话管理
     protected final ConcurrentHashMap<Long, ChannelHandlerContext> activeConnections = new ConcurrentHashMap<>();
     protected final AtomicLong sessionIdGenerator = new AtomicLong(1000);
-    
+
     // 服务实例信息
     protected ServiceInstance serviceInstance;
-    
+
     // 防止重复启动标志
     private volatile boolean started = false;
     private final Object startLock = new Object();
-    
+
     /**
      * 获取服务器类型，由子类实现
      */
     protected abstract VirtualThreadServerFramework.ServerType getServerType();
-    
+
     /**
      * 获取 Netty 服务器端口，由子类实现
      * 子类应该读取各自的端口配置，例如：
@@ -103,7 +97,7 @@ public abstract class VirtualThreadNettyServer {
      * - SceneServer: ${scene.server.port:50001}
      */
     protected abstract int getNettyPort();
-    
+
     /**
      * 获取 Netty 服务器主机地址，由子类实现
      * 子类应该读取各自的主机配置，例如：
@@ -159,7 +153,7 @@ public abstract class VirtualThreadNettyServer {
             logger.error("MessageHandlerScanner not available, handlers must be registered manually by subclass");
         }
     }
-    
+
 
     /**
      * 处理连接建立事件，由子类可重写
@@ -168,11 +162,11 @@ public abstract class VirtualThreadNettyServer {
         long sessionId = framework.startSession(ctx);
         ctx.channel().attr(ServerAttributes.SESSION_ID).set(sessionId);
         activeConnections.put(sessionId, ctx);
-        
-        logger.info("Connection established: {} with session ID: {} for server: {}", 
+
+        logger.info("Connection established: {} with session ID: {} for server: {}",
                    ctx.channel().remoteAddress(), sessionId, getServerType().getName());
     }
-    
+
     /**
      * 处理连接关闭事件，由子类可重写
      */
@@ -181,12 +175,12 @@ public abstract class VirtualThreadNettyServer {
         if (sessionId != null) {
             framework.stopSession(sessionId);
             activeConnections.remove(sessionId);
-            
-            logger.info("Connection closed: {} with session ID: {} for server: {}", 
+
+            logger.info("Connection closed: {} with session ID: {} for server: {}",
                        ctx.channel().remoteAddress(), sessionId, getServerType().getName());
         }
     }
-    
+
     /**
      * 处理消息读取事件，由子类可重写
      */
@@ -196,27 +190,27 @@ public abstract class VirtualThreadNettyServer {
             logger.warn("Received message with insufficient data for server: {}", getServerType().getName());
             return;
         }
-        
+
         int messageId = msg.readIntLE();
         logger.debug("Received message from client: messageId={} for server: {}", messageId, getServerType().getName());
-        
+
         // 读取消息体
         int bodyLen = msg.readableBytes();
         byte[] bytes = new byte[bodyLen];
         msg.readBytes(bytes);
-        
+
         // 获取会话ID
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
-            logger.warn("No session ID found for connection: {} for server: {}", 
+            logger.warn("No session ID found for connection: {} for server: {}",
                        ctx.channel().remoteAddress(), getServerType().getName());
             return;
         }
-        
+
         // 使用虚拟线程处理框架处理消息
         framework.submitMessage(sessionId, messageId, bytes);
     }
-    
+
     /**
      * 处理异常事件，由子类可重写
      */
@@ -224,7 +218,7 @@ public abstract class VirtualThreadNettyServer {
         logger.error("Connection exception for server: {}", getServerType().getName(), cause);
         ctx.close();
     }
-    
+
     @PostConstruct
     public void start() {
         if (!nettyAutoStart) {
@@ -240,21 +234,21 @@ public abstract class VirtualThreadNettyServer {
             }
             started = true;
         }
-        
+
         int port = getNettyPort();
         logger.info("Starting {} on port: {}", getServerType().getName(), port);
-        
+
         try {
             ensureMessageDeserializersRegistered();
 
             // 创建虚拟线程处理框架
             logger.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
             framework = new VirtualThreadServerFramework(getServerType(), getFixedInboundPeer());
-            
+
             // 初始化消息处理器
             logger.debug("Initializing handlers for {}", getServerType().getName());
             initializeHandlers();
-            
+
             // 检查是否有Handler缺少反序列化器配置，提前发现问题
             if (framework != null && messageDeserializerScanner != null) {
                 framework.getHandlerManager().checkMissingDeserializers(messageDeserializerScanner);
@@ -276,11 +270,11 @@ public abstract class VirtualThreadNettyServer {
                         @Override
                         protected void initChannel(SocketChannel ch) throws Exception {
                             ChannelPipeline pipeline = ch.pipeline();
-                            
+
                             // 添加空闲状态处理器
                             // pipeline.addLast("idleStateHandler",
                             //     new IdleStateHandler(0, 0, idleTime));
-                            
+
                             // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性。
                             // 客户端与服务器间共用同一套“长度含自身4字节”的约定（与 C++ SNetHeader.size 一致），
                             // 因此 acceptor 不再区分客户端/服务器间，统一走 addNettyCodec。
@@ -289,15 +283,15 @@ public abstract class VirtualThreadNettyServer {
                             pipeline.addLast("handler", new ServerChannelHandler());
                         }
                     });
-            
+
             ChannelFuture future = bootstrap.bind(getNettyHost(), port).sync();
             serverChannel = future.channel();
-            
+
             logger.info("{} started successfully on port: {}", getServerType().getName(), port);
-            
+
             // TCP监听成功后，注册到Nacos
             registerToNacos(port);
-            
+
         } catch (InterruptedException e) {
             logger.error("{} startup interrupted", getServerType().getName(), e);
             Thread.currentThread().interrupt();
@@ -307,7 +301,7 @@ public abstract class VirtualThreadNettyServer {
             throw new RuntimeException("Failed to start " + getServerType().getName(), e);
         }
     }
-    
+
     /**
      * 注册服务到Nacos
      */
@@ -345,34 +339,34 @@ public abstract class VirtualThreadNettyServer {
             throw new RuntimeException("Failed to register " + getServerType().getName() + " to Nacos", e);
         }
     }
-    
+
     @PreDestroy
     public void stop() {
         logger.info("Stopping {}...", getServerType().getName());
-        
+
         // 从Nacos注销
         deregisterFromNacos();
-        
+
         // 停止所有虚拟线程会话
         if (framework != null) {
             framework.stopAllSessions();
         }
-        
+
         if (serverChannel != null) {
             serverChannel.close();
         }
-        
+
         if (workerGroup != null) {
             workerGroup.shutdownGracefully();
         }
-        
+
         if (bossGroup != null) {
             bossGroup.shutdownGracefully();
         }
-        
+
         logger.info("{} stopped", getServerType().getName());
     }
-    
+
     /**
      * 从Nacos注销服务
      */
@@ -386,14 +380,14 @@ public abstract class VirtualThreadNettyServer {
             }
         }
     }
-    
+
     /**
      * 获取当前活跃连接数
      */
     public int getActiveConnectionCount() {
         return activeConnections.size();
     }
-    
+
     /**
      * 服务器通道处理器
      */
@@ -402,38 +396,38 @@ public abstract class VirtualThreadNettyServer {
         protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
             onMessageRead(ctx, msg);
         }
-        
+
         @Override
         public void channelActive(ChannelHandlerContext ctx) throws Exception {
             onConnectionActive(ctx);
             super.channelActive(ctx);
         }
-        
+
         @Override
         public void channelInactive(ChannelHandlerContext ctx) throws Exception {
             onConnectionInactive(ctx);
             super.channelInactive(ctx);
         }
-        
+
         @Override
         public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
             onExceptionCaught(ctx, cause);
         }
     }
-    
+
     /**
      * 服务器连接属性
      */
     public static class ServerAttributes {
-        public static final AttributeKey<Long> SESSION_ID = 
+        public static final AttributeKey<Long> SESSION_ID =
             AttributeKey.valueOf("sessionId");
-        public static final AttributeKey<Long> USER_ID = 
+        public static final AttributeKey<Long> USER_ID =
             AttributeKey.valueOf("userId");
-        public static final AttributeKey<String> USERNAME = 
+        public static final AttributeKey<String> USERNAME =
             AttributeKey.valueOf("username");
-        public static final AttributeKey<String> SERVER_TYPE = 
+        public static final AttributeKey<String> SERVER_TYPE =
             AttributeKey.valueOf("serverType");
-        public static final AttributeKey<Integer> CURRENT_MSG_ID = 
+        public static final AttributeKey<Integer> CURRENT_MSG_ID =
             AttributeKey.valueOf("currentMsgId");
     }
 }

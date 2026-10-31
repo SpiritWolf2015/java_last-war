@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.common.service;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 游戏服务
@@ -13,15 +13,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Service
 public class GameService {
-    
+
     private static final Logger log = LoggerFactory.getLogger(GameService.class);
-    
+
     // 玩家数据缓存
     private final ConcurrentHashMap<Long, Player> playerData = new ConcurrentHashMap<>();
-    
+
     // 游戏配置
     private final Map<String, Object> gameConfig = new ConcurrentHashMap<>();
-    
+
     /**
      * 获取玩家数据
      * @param playerId 玩家ID
@@ -30,7 +30,7 @@ public class GameService {
     public Player getPlayer(Long playerId) {
         return playerData.get(playerId);
     }
-    
+
     /**
      * 保存玩家数据
      * @param player 玩家数据
@@ -39,7 +39,7 @@ public class GameService {
         playerData.put(player.getId(), player);
         log.debug("Saved player data for ID: {}", player.getId());
     }
-    
+
     /**
      * 获取游戏配置
      * @param key 配置键
@@ -53,7 +53,7 @@ public class GameService {
         }
         return null;
     }
-    
+
     /**
      * 设置游戏配置
      * @param key 配置键
@@ -63,7 +63,7 @@ public class GameService {
         gameConfig.put(key, value);
         log.info("Updated game config: {} = {}", key, value);
     }
-    
+
     /**
      * 创建新玩家
      * @param playerId 玩家ID
@@ -76,7 +76,7 @@ public class GameService {
         log.info("Created new player: ID={}, Name={}", playerId, name);
         return player;
     }
-    
+
     /**
      * 通知玩家
      * @param playerId 玩家ID
@@ -89,7 +89,7 @@ public class GameService {
             log.info("Notified player {}: {}", playerId, data);
         }
     }
-    
+
     /**
      * 玩家实体类
      */
@@ -103,7 +103,7 @@ public class GameService {
         private int attack;
         private int defense;
         private long lastOnlineTime;
-        
+
         public Player(Long id, String name) {
             this.id = id;
             this.name = name;
@@ -115,74 +115,74 @@ public class GameService {
             this.defense = 5;
             this.lastOnlineTime = System.currentTimeMillis();
         }
-        
+
         public Long getId() {
             return id;
         }
-        
+
         public String getName() {
             return name;
         }
-        
+
         public int getLevel() {
             return level;
         }
-        
+
         public void setLevel(int level) {
             this.level = Math.max(1, level);
         }
-        
+
         public long getExperience() {
             return experience;
         }
-        
+
         public void setExperience(long experience) {
             this.experience = Math.max(0, experience);
         }
-        
+
         public int getHealth() {
             return health;
         }
-        
+
         public void setHealth(int health) {
             this.health = Math.max(0, Math.min(health, maxHealth));
         }
-        
+
         public int getMaxHealth() {
             return maxHealth;
         }
-        
+
         public void setMaxHealth(int maxHealth) {
             this.maxHealth = Math.max(1, maxHealth);
             if (health > maxHealth) {
                 health = maxHealth;
             }
         }
-        
+
         public int getAttack() {
             return attack;
         }
-        
+
         public void setAttack(int attack) {
             this.attack = Math.max(1, attack);
         }
-        
+
         public int getDefense() {
             return defense;
         }
-        
+
         public void setDefense(int defense) {
             this.defense = Math.max(0, defense);
         }
-        
+
         public long getLastOnlineTime() {
             return lastOnlineTime;
         }
-        
+
         public void setLastOnlineTime(long lastOnlineTime) {
             this.lastOnlineTime = lastOnlineTime;
         }
-        
+
         /**
          * 增加经验
          * @param amount 经验值
@@ -191,7 +191,7 @@ public class GameService {
             this.experience += amount;
             checkLevelUp();
         }
-        
+
         /**
          * 检查是否升级
          */
@@ -206,7 +206,7 @@ public class GameService {
                 defense += 1;
             }
         }
-        
+
         /**
          * 计算升级所需经验
          * @param level 等级
@@ -215,7 +215,7 @@ public class GameService {
         private int calculateRequiredExp(int level) {
             return level * 100 + level * level * 10; // Simple formula
         }
-        
+
         /**
          * 恢复生命值
          * @param amount 恢复量
@@ -223,7 +223,7 @@ public class GameService {
         public void heal(int amount) {
             health = Math.min(health + amount, maxHealth);
         }
-        
+
         /**
          * 受到伤害
          * @param damage 伤害值
@@ -234,7 +234,7 @@ public class GameService {
             health = Math.max(0, health - actualDamage);
             return actualDamage;
         }
-        
+
         /**
          * 判断是否存活
          * @return 是否存活

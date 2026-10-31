@@ -8,7 +8,7 @@ import java.util.Map;
  */
 public class MessageDeserializerFactory {
     private static final Map<Integer, MessageDeserializer<?>> deserializers = new HashMap<>();
-    
+
     /**
      * 注册反序列化器
      * @param messageId 消息ID
@@ -17,7 +17,7 @@ public class MessageDeserializerFactory {
     public static void register(int messageId, MessageDeserializer<?> deserializer) {
         deserializers.put(messageId, deserializer);
     }
-    
+
     /**
      * 获取反序列化器
      * @param messageId 消息ID

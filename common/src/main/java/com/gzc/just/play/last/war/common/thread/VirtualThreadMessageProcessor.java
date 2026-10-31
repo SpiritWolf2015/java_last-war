@@ -1,13 +1,13 @@
 package com.gzc.just.play.last.war.common.thread;
 
-import io.netty.channel.ChannelHandlerContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 基于JDK21虚拟线程的消息处理器
@@ -15,21 +15,21 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class VirtualThreadMessageProcessor {
     private static final Logger logger = LoggerFactory.getLogger(VirtualThreadMessageProcessor.class);
-    
+
     // 消息处理队列
     private final BlockingQueue<MessageProcessingTask> messageQueue = new LinkedBlockingQueue<>();
-    
+
     // 线程池管理
     private final ThreadFactory threadFactory;
     private final int threadPoolSize;
     private final Thread[] threads;
-    
+
     // 线程计数器，用于命名
     private final AtomicInteger threadCounter = new AtomicInteger(0);
-    
+
     // 处理器状态
     private volatile boolean running = false;
-    
+
     /**
      * 构造函数
      * @param processorName 处理器名称
@@ -45,7 +45,7 @@ public class VirtualThreadMessageProcessor {
         };
         this.threads = new Thread[threadPoolSize];
     }
-    
+
     /**
      * 启动消息处理器
      */
@@ -54,18 +54,18 @@ public class VirtualThreadMessageProcessor {
             logger.warn("Message processor is already running");
             return;
         }
-        
+
         running = true;
-        
+
         // 创建并启动所有虚拟线程
         for (int i = 0; i < threadPoolSize; i++) {
             threads[i] = threadFactory.newThread(this::processMessages);
             threads[i].start();
         }
-        
+
         logger.info("Started {} virtual message processor threads", threadPoolSize);
     }
-    
+
     /**
      * 停止消息处理器
      */
@@ -73,16 +73,16 @@ public class VirtualThreadMessageProcessor {
         if (!running) {
             return;
         }
-        
+
         running = false;
-        
+
         // 通知所有线程停止
         for (Thread thread : threads) {
             if (thread != null && thread.isAlive()) {
                 thread.interrupt();
             }
         }
-        
+
         // 等待所有线程结束
         for (Thread thread : threads) {
             try {
@@ -94,10 +94,10 @@ public class VirtualThreadMessageProcessor {
                 Thread.currentThread().interrupt();
             }
         }
-        
+
         logger.info("Stopped virtual message processor threads");
     }
-    
+
     /**
      * 提交消息处理任务
      * @param messageId 消息ID
@@ -110,9 +110,9 @@ public class VirtualThreadMessageProcessor {
             logger.warn("Message processor is not running, ignoring message ID: {}", messageId);
             return;
         }
-        
+
         MessageProcessingTask task = new MessageProcessingTask(messageId, messageBytes, context, handler);
-        
+
         try {
             messageQueue.put(task);
         } catch (InterruptedException e) {
@@ -120,7 +120,7 @@ public class VirtualThreadMessageProcessor {
             Thread.currentThread().interrupt();
         }
     }
-    
+
     /**
      * 获取当前队列大小
      * @return 队列中待处理的消息数量
@@ -128,14 +128,14 @@ public class VirtualThreadMessageProcessor {
     public int getQueueSize() {
         return messageQueue.size();
     }
-    
+
     /**
      * 处理消息的主循环
      * 在虚拟线程中执行
      */
     private void processMessages() {
         logger.info("Started virtual message processing thread: {}", Thread.currentThread().getName());
-        
+
         try {
             while (running &&
                     !Thread.currentThread().isInterrupted()) {

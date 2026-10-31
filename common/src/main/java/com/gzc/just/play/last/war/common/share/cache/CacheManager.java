@@ -1,5 +1,10 @@
 package com.gzc.just.play.last.war.common.share.cache;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -10,12 +15,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 /**
  * 缓存管理器
@@ -30,16 +29,16 @@ public class CacheManager {
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
-    
+
     // 默认过期时间（秒）
     private static final long DEFAULT_EXPIRE = 3600; // 1 小时
-    
+
     @Autowired(required = false)
     public CacheManager(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
     }
-    
+
     /**
      * 设置缓存
      *
@@ -49,7 +48,7 @@ public class CacheManager {
     public void set(String key, Object value) {
         set(key, value, DEFAULT_EXPIRE);
     }
-    
+
     /**
      * 设置缓存（带过期时间）
      *
@@ -63,13 +62,13 @@ public class CacheManager {
                 redisTemplate.delete(key);
                 return;
             }
-            
+
             // 转换为 JSON 字符串
             String jsonValue = objectMapper.writeValueAsString(value);
-            
+
             // 存入 Redis
             redisTemplate.opsForValue().set(key, jsonValue, expire, TimeUnit.SECONDS);
-            
+
             log.debug("Cache set: key={}, expire={}s", key, expire);
         } catch (JsonProcessingException e) {
             log.error("Failed to serialize value for key: {}", key, e);
@@ -77,7 +76,7 @@ public class CacheManager {
             log.error("Failed to set cache for key: {}", key, e);
         }
     }
-    
+
     /**
      * 获取缓存
      *
@@ -88,14 +87,14 @@ public class CacheManager {
     public <T> T get(String key, Class<T> clazz) {
         try {
             String jsonValue = (String) redisTemplate.opsForValue().get(key);
-            
+
             if (jsonValue == null) {
                 return null;
             }
-            
+
             // 从 JSON 字符串解析
             T value = objectMapper.readValue(jsonValue, clazz);
-            
+
             log.debug("Cache hit: key={}", key);
             return value;
         } catch (Exception e) {
@@ -103,7 +102,7 @@ public class CacheManager {
             return null;
         }
     }
-    
+
     /**
      * 获取缓存（带默认值）
      *
@@ -116,7 +115,7 @@ public class CacheManager {
         T value = get(key, clazz);
         return value != null ? value : defaultValue;
     }
-    
+
     /**
      * 获取缓存（不存在时计算并回填）
      *
@@ -127,15 +126,15 @@ public class CacheManager {
      */
     public <T> T getOrCompute(String key, Class<T> clazz, Supplier<T> supplier) {
         T value = get(key, clazz);
-        
+
         if (value == null) {
             value = supplier.get();
             set(key, value);
         }
-        
+
         return value;
     }
-    
+
     /**
      * 删除缓存
      *
@@ -145,19 +144,19 @@ public class CacheManager {
     public boolean delete(String key) {
         try {
             Boolean result = redisTemplate.delete(key);
-            
+
             if (Boolean.TRUE.equals(result)) {
                 log.debug("Cache deleted: key={}", key);
                 return true;
             }
-            
+
             return false;
         } catch (Exception e) {
             log.error("Failed to delete cache for key: {}", key, e);
             return false;
         }
     }
-    
+
     /**
      * 批量删除缓存
      *
@@ -167,19 +166,19 @@ public class CacheManager {
     public long delete(Collection<String> keys) {
         try {
             Long result = redisTemplate.delete(keys);
-            
+
             if (result != null) {
                 log.debug("Batch cache deleted: count={}", result);
                 return result;
             }
-            
+
             return 0;
         } catch (Exception e) {
             log.error("Failed to batch delete cache", e);
             return 0;
         }
     }
-    
+
     /**
      * 判断缓存是否存在
      *
@@ -195,7 +194,7 @@ public class CacheManager {
             return false;
         }
     }
-    
+
     /**
      * 设置缓存过期时间
      *
@@ -212,7 +211,7 @@ public class CacheManager {
             return false;
         }
     }
-    
+
     /**
      * 获取缓存剩余过期时间
      *
@@ -228,7 +227,7 @@ public class CacheManager {
             return -2;
         }
     }
-    
+
     /**
      * 递增数值型缓存值
      *
@@ -239,19 +238,19 @@ public class CacheManager {
     public long increment(String key, long delta) {
         try {
             Long result = redisTemplate.opsForValue().increment(key, delta);
-            
+
             if (result != null) {
                 log.debug("Cache incremented: key={}, delta={}, result={}", key, delta, result);
                 return result;
             }
-            
+
             return 0;
         } catch (Exception e) {
             log.error("Failed to increment cache for key: {}", key, e);
             return 0;
         }
     }
-    
+
     /**
      * 获取匹配指定模式的所有键
      *
@@ -266,7 +265,7 @@ public class CacheManager {
             return List.of();
         }
     }
-    
+
     /**
      * 清空所有缓存
      *

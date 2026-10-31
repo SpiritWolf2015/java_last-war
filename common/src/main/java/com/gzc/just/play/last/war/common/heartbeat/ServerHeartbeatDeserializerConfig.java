@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.common.heartbeat;
 
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
-import org.springframework.stereotype.Component;
 
 /**
  * 声明式注册跨服务器心跳协议的反序列化器。
@@ -23,4 +24,3 @@ import org.springframework.stereotype.Component;
 )
 public class ServerHeartbeatDeserializerConfig {
 }
-

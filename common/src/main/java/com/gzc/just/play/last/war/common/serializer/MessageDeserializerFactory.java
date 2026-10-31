@@ -11,7 +11,7 @@ import java.util.ServiceLoader;
  */
 public abstract class MessageDeserializerFactory {
     private static final Map<String, MessageDeserializerFactory> factories = new HashMap<>();
-    
+
     /**
      * 注册工厂实例
      * @param moduleName 模块名称
@@ -20,7 +20,7 @@ public abstract class MessageDeserializerFactory {
     public static void registerFactory(String moduleName, MessageDeserializerFactory factory) {
         factories.put(moduleName, factory);
     }
-    
+
     /**
      * 获取指定模块的工厂
      * @param moduleName 模块名称
@@ -29,25 +29,25 @@ public abstract class MessageDeserializerFactory {
     public static MessageDeserializerFactory getFactory(String moduleName) {
         return factories.get(moduleName);
     }
-    
+
     /**
      * 自动发现并注册工厂
      */
     public static void discoverFactories() {
-        ServiceLoader<MessageDeserializerFactory> loader = 
+        ServiceLoader<MessageDeserializerFactory> loader =
             ServiceLoader.load(MessageDeserializerFactory.class);
-        
+
         for (MessageDeserializerFactory factory : loader) {
             registerFactory(factory.getModuleName(), factory);
         }
     }
-    
+
     /**
      * 获取模块名称
      * @return 模块名称
      */
     public abstract String getModuleName();
-    
+
     /**
      * 创建消息反序列化器
      * @param messageId 消息ID
@@ -56,7 +56,7 @@ public abstract class MessageDeserializerFactory {
     public <T> MessageDeserializer<T> createDeserializer(int messageId) {
         return MessageDeserializerRegistry.getDeserializer(getModuleName(), messageId);
     }
-    
+
     /**
      * 获取支持的所有消息ID
      * @return 消息ID数组
@@ -64,7 +64,7 @@ public abstract class MessageDeserializerFactory {
     public int[] getSupportedMessageIds() {
         return MessageDeserializerRegistry.getSupportedMessageIds(getModuleName());
     }
-    
+
     /**
      * 检查是否支持指定ID的消息
      * @param messageId 消息ID

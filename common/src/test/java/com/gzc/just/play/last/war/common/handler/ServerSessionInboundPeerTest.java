@@ -1,12 +1,13 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 
 /**
  * 入站发送方判定：端口固定 > 连接登记 > 候选列表。

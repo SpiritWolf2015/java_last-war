@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.common.handler;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
-import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
-import io.netty.channel.ChannelHandlerContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import io.netty.channel.ChannelHandlerContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
 
 /**
@@ -38,7 +39,7 @@ public class ServerSession {
         VirtualThreadServerFramework.ServerType.SCENE_SERVER, "scene-server",
         VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, "robot-client"
     );
-    
+
     private final long sessionId;
     private final ChannelHandlerContext ctx;
     private final VirtualThreadServerFramework.ServerType serverType;
@@ -49,10 +50,10 @@ public class ServerSession {
     private final Thread processingThread;
     private final AtomicBoolean running;
     private final String moduleName;
-    
+
     // 消息队列，线程安全
     private final ConcurrentLinkedQueue<MessageContext> messageQueue = new ConcurrentLinkedQueue<>();
-    
+
 
     /**
      * 消息上下文，封装消息和相关信息
@@ -61,26 +62,26 @@ public class ServerSession {
         private final int messageId;
         private final byte[] messageBytes;
         private final long timestamp;
-        
+
         public MessageContext(int messageId, byte[] messageBytes) {
             this.messageId = messageId;
             this.messageBytes = messageBytes;
             this.timestamp = System.currentTimeMillis();
         }
-        
+
         public int getMessageId() {
             return messageId;
         }
-        
+
         public byte[] getMessageBytes() {
             return messageBytes;
         }
-        
+
         public long getTimestamp() {
             return timestamp;
         }
     }
-    
+
     /**
      * 构造函数
      * @param sessionId 会话ID
@@ -154,7 +155,7 @@ public class ServerSession {
         return inboundPeerCandidates().get(0);
     }
 
-    public ServerSession(long sessionId, ChannelHandlerContext ctx, 
+    public ServerSession(long sessionId, ChannelHandlerContext ctx,
                       VirtualThreadServerFramework.ServerType serverType,
                       MessageHandlerManager handlerManager) {
         this(sessionId, ctx, serverType, handlerManager, null);
@@ -164,7 +165,7 @@ public class ServerSession {
      * @param fixedInboundPeer 所在监听端口固定的入站发送方（C++ SSPort / GSPort 语义）；
      *        非空时该连接的所有入站消息都按它判定，不再使用候选列表
      */
-    public ServerSession(long sessionId, ChannelHandlerContext ctx, 
+    public ServerSession(long sessionId, ChannelHandlerContext ctx,
                       VirtualThreadServerFramework.ServerType serverType,
                       MessageHandlerManager handlerManager,
                       MessageHandler.MessagePeer fixedInboundPeer) {
@@ -175,43 +176,43 @@ public class ServerSession {
         this.fixedInboundPeer = fixedInboundPeer;
         this.running = new AtomicBoolean(false);
         this.moduleName = SERVER_MODULE_MAP.get(serverType);
-        
+
         // 创建并启动专用的虚拟线程（虚拟线程默认就是守护线程）
         this.processingThread = Thread.ofVirtual()
                 .name(serverType.getCode() + "-Session-" + sessionId)
                 .start(this::processMessagesLoop);
 
     }
-    
+
     /**
      * 启动会话处理
      */
     public void start() {
         running.set(true);
-        logger.info("Started server session: {} for server: {} in thread: {}", 
+        logger.info("Started server session: {} for server: {} in thread: {}",
                    sessionId, serverType.getName(), Thread.currentThread().getName());
     }
-    
+
     /**
      * 停止会话处理
      */
     public void stop() {
         running.set(false);
-        
+
         // 等待处理线程结束
         if (processingThread != null && processingThread.isAlive()) {
             try {
                 processingThread.join(2000); // 最多等待2秒
             } catch (InterruptedException e) {
-                logger.warn("Interrupted while waiting for session thread to stop: {} for server: {}", 
+                logger.warn("Interrupted while waiting for session thread to stop: {} for server: {}",
                           sessionId, serverType.getName(), e);
                 Thread.currentThread().interrupt();
             }
         }
-        
+
         logger.info("Stopped server session: {} for server: {}", sessionId, serverType.getName());
     }
-    
+
     /**
      * 提交消息到处理队列
      * @param messageId 消息ID
@@ -220,11 +221,11 @@ public class ServerSession {
      */
     public boolean submitMessage(int messageId, byte[] messageBytes) {
         if (!running.get()) {
-            logger.warn("Session {} is not running for server: {}, ignoring message: {}", 
+            logger.warn("Session {} is not running for server: {}, ignoring message: {}",
                        sessionId, serverType.getName(), messageId);
             return false;
         }
-        
+
         // 查找消息处理器（按本服务器入站连接的发送方候选顺序）
         SimpleMessageHandler handler = handlerManager.findHandler(messageId, inboundPeerCandidates());
         if (handler == null) {
@@ -233,26 +234,26 @@ public class ServerSession {
                        messageName, messageId, sessionId, serverType.getName());
             return false;
         }
-        
+
         // 将消息加入队列
         MessageContext messageContext = new MessageContext(messageId, messageBytes);
         messageQueue.offer(messageContext);
-        
-        logger.debug("Submitted message {} (ID: {}) to session {} for server: {} queue size: {}", 
-                    handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, 
+
+        logger.debug("Submitted message {} (ID: {}) to session {} for server: {} queue size: {}",
+                    handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId,
                     serverType.getName(), messageQueue.size());
-        
+
         return true;
     }
-    
+
     /**
      * 处理消息的主循环
      * 在专用的虚拟线程中运行
      */
     private void processMessagesLoop() {
-        logger.info("Started message processing loop for session: {} for server: {} in thread: {}", 
+        logger.info("Started message processing loop for session: {} for server: {} in thread: {}",
                    sessionId, serverType.getName(), Thread.currentThread().getName());
-        
+
         try {
             while (running.get() && !Thread.currentThread().isInterrupted()) {
                 try {
@@ -263,16 +264,16 @@ public class ServerSession {
                         Thread.sleep(1);
                         continue;
                     }
-                    
+
                     // 处理消息
                     processMessage(messageContext);
-                    
+
                 } catch (InterruptedException e) {
-                    logger.info("Session {} processing thread interrupted for server: {}", 
+                    logger.info("Session {} processing thread interrupted for server: {}",
                                sessionId, serverType.getName());
                     break;
                 } catch (Exception e) {
-                    logger.error("Error in session {} processing loop for server: {}", 
+                    logger.error("Error in session {} processing loop for server: {}",
                                sessionId, serverType.getName(), e);
                 }
             }
@@ -284,17 +285,17 @@ public class ServerSession {
                     try {
                         processMessage(messageContext);
                     } catch (Exception e) {
-                        logger.error("Error processing remaining message in session: {} for server: {}", 
+                        logger.error("Error processing remaining message in session: {} for server: {}",
                                    sessionId, serverType.getName(), e);
                     }
                 }
             }
-            
-            logger.info("Stopped message processing loop for session: {} for server: {}", 
+
+            logger.info("Stopped message processing loop for session: {} for server: {}",
                        sessionId, serverType.getName());
         }
     }
-    
+
     /**
      * 处理单个消息
      * 使用统一的反序列化器注册表获取反序列化器
@@ -303,7 +304,7 @@ public class ServerSession {
     private void processMessage(MessageContext messageContext) {
         int messageId = messageContext.getMessageId();
         byte[] messageBytes = messageContext.getMessageBytes();
-        
+
         try {
             // 查找消息处理器（按本服务器入站连接的发送方候选顺序）
             SimpleMessageHandler messageHandler = handlerManager.findHandler(messageId, inboundPeerCandidates());
@@ -313,74 +314,74 @@ public class ServerSession {
                            messageName, messageId, sessionId, serverType.getName());
                 return;
             }
-            
+
             // 从统一注册表获取反序列化器
             MessageDeserializer deserializer = moduleName != null
                 ? AutoMessageDeserializerFactory.getDeserializerStatic(messageId, moduleName)
                 : AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
             if (deserializer == null) {
                 logger.error("[MISSING_DESERIALIZER] No deserializer registered for message ID: {} (Name: {}). " +
-                           "Message will be DISCARDED! Please ensure @MessageDeserializer is configured in the corresponding DeserializerConfig class.", 
+                           "Message will be DISCARDED! Please ensure @MessageDeserializer is configured in the corresponding DeserializerConfig class.",
                            messageId, handlerManager.getMessageName(messageId, inboundPeer()));
                 return;
             }
-            
+
 
             // 反序列化消息
             Object message = deserializer.deserialize(messageBytes);
             if (message == null) {
-                logger.error("Failed to deserialize message: {} (ID: {}) in session: {} for server: {}", 
+                logger.error("Failed to deserialize message: {} (ID: {}) in session: {} for server: {}",
                            handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, serverType.getName());
                 return;
             }
-            
+
             // 设置当前消息ID到Channel属性，以便Handler可以使用（例如转发器需要知道原始消息ID）
             ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.CURRENT_MSG_ID).set(messageId);
 
             // 处理消息
             messageHandler.handle(message, ctx);
-            
+
         } catch (Exception e) {
-            logger.error("Error processing message {} (ID: {}) in session: {} for server: {}", 
+            logger.error("Error processing message {} (ID: {}) in session: {} for server: {}",
                         handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, serverType.getName(), e);
         }
     }
-    
+
     /**
      * 获取会话ID
      */
     public long getSessionId() {
         return sessionId;
     }
-    
+
     /**
      * 获取通道上下文
      */
     public ChannelHandlerContext getChannelContext() {
         return ctx;
     }
-    
+
     /**
      * 获取服务器类型
      */
     public VirtualThreadServerFramework.ServerType getServerType() {
         return serverType;
     }
-    
+
     /**
      * 获取当前队列中的消息数量
      */
     public int getQueueSize() {
         return messageQueue.size();
     }
-    
+
     /**
      * 检查会话是否正在运行
      */
     public boolean isRunning() {
         return running.get();
     }
-    
+
     /**
      * 检查会话是否活跃
      */

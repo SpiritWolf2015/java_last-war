@@ -1,17 +1,18 @@
 package com.gzc.just.play.last.war.common.connection;
 
-import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
-import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import io.netty.channel.Channel;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import io.netty.channel.Channel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+
+import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 
 
@@ -20,12 +21,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 订阅Nacos服务发现，等待依赖服务TCP就绪后再建立连接
  */
 public abstract class NacosAwareConnector {
-    
+
     protected static final Logger logger = LoggerFactory.getLogger(NacosAwareConnector.class);
-    
+
     @Autowired
     protected ServiceDiscovery serviceDiscovery;
-    
+
     /**
      * 本角色专属的连接管理器。
      *
@@ -37,7 +38,7 @@ public abstract class NacosAwareConnector {
     protected NacosAwareConnector(ServerConnectionManager connectionManager) {
         this.connectionManager = connectionManager;
     }
-    
+
     @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
 
@@ -74,7 +75,7 @@ public abstract class NacosAwareConnector {
 
         initializeWithNacos();
     }
-    
+
     /**
      * 使用Nacos初始化连接
      */
@@ -82,18 +83,18 @@ public abstract class NacosAwareConnector {
         logger.info("Initializing connections with Nacos service discovery");
         // 获取需要连接的服务列表
         Map<String, ServerConnectionManager.ServerType> dependencies = getDependencies();
-        
+
         for (Map.Entry<String, ServerConnectionManager.ServerType> entry : dependencies.entrySet()) {
             String serviceName = entry.getKey();
             ServerConnectionManager.ServerType serverType = entry.getValue();
-            
+
             try {
                 // 订阅服务变更
                 serviceDiscovery.subscribe(serviceName, instances -> {
                     handleServiceInstancesChange(serviceName, serverType, instances);
                 });
                 logger.info("Subscribed to service: {}", serviceName);
-                
+
                 // 立即获取一次健康实例，确保首次就能建立连接
                 List<com.gzc.just.play.last.war.common.distributed.ServiceInstance> healthyInstances =
                         serviceDiscovery.getHealthyInstances(serviceName);
@@ -107,12 +108,12 @@ public abstract class NacosAwareConnector {
                 logger.error("Failed to subscribe or fetch instances for service: {}", serviceName, e);
             }
         }
-        
+
         // 启动心跳检测
         connectionManager.startHeartbeat();
     }
 
-    
+
     /**
      * 获取依赖的服务映射
      * key: 服务名称（Nacos中的服务名）
@@ -124,20 +125,20 @@ public abstract class NacosAwareConnector {
     public ServerConnectionManager getConnectionManager() {
         return connectionManager;
     }
-    
+
     /**
      * 处理服务实例变更
      */
-    protected void handleServiceInstancesChange(String serviceName, 
+    protected void handleServiceInstancesChange(String serviceName,
                                                ServerConnectionManager.ServerType serverType,
                                                List<ServiceInstance> instances) {
         logger.debug("Service {} instances changed, count={}", serviceName, instances.size());
-        
+
         // 过滤TCP就绪的实例
         List<ServiceInstance> readyInstances = instances.stream()
                 .filter(this::isTcpReady)
                 .toList();
-        
+
         if (readyInstances.isEmpty()) {
             // 实例存在但都未标记 tcpReady=true：通常是被依赖服务尚未完成 TCP bind + 手工注册，
             // 或者被 Spring Cloud 自动注册覆盖了元数据（all-in-one 场景最常见）。
@@ -145,21 +146,21 @@ public abstract class NacosAwareConnector {
             return;
         }
 
-        
+
         // 选择第一个就绪实例（可以扩展为负载均衡策略）
         ServiceInstance instance = readyInstances.get(0);
-        
+
         // 检查是否已经连接到该实例
         ServiceInstance connected = connectedInstances.get(serviceName);
         if (connected != null && connected.equals(instance)) {
             logger.debug("Already connected to service instance: {}", instance);
             return;
         }
-        
+
         // 建立新连接
         connectToInstance(serviceName, serverType, instance);
     }
-    
+
 
     private void logNoTcpReady(String serviceName, List<ServiceInstance> instances) {
         long now = System.currentTimeMillis();
@@ -209,16 +210,16 @@ public abstract class NacosAwareConnector {
         }
         return "true".equals(metadata.get("tcpReady"));
     }
-    
+
     /**
      * 连接到服务实例
      */
-    protected void connectToInstance(String serviceName, 
+    protected void connectToInstance(String serviceName,
                                     ServerConnectionManager.ServerType serverType,
                                     ServiceInstance instance) {
-        logger.info("Connecting to service instance: serviceName={}, host={}, port={}", 
+        logger.info("Connecting to service instance: serviceName={}, host={}, port={}",
                    serviceName, instance.getHost(), instance.getPort());
-        
+
         // 记录最新目标实例（可能随 Nacos 变更而变化）
         desiredInstances.put(serviceName, instance);
 
@@ -272,13 +273,13 @@ public abstract class NacosAwareConnector {
                 }
             }
         }
-        
+
         // 停止心跳
         connectionManager.stopHeartbeat();
-        
+
         // 关闭所有连接
         connectionManager.shutdownAll();
-        
+
         connectedInstances.clear();
         desiredInstances.clear();
         onConnectedHookInstalled.clear();

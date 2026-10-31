@@ -12,22 +12,22 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Monitored {
-    
+
     /**
      * 监控项名称
      */
     String value() default "";
-    
+
     /**
      * 是否记录入参
      */
     boolean logParameters() default false;
-    
+
     /**
      * 是否记录返回值
      */
     boolean logResult() default false;
-    
+
     /**
      * 慢方法阈值（毫秒）
      */

@@ -1,8 +1,7 @@
 package com.gzc.just.play.last.war.common.net;
 
-import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
-import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
-import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
+import java.nio.ByteOrder;
+
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -12,7 +11,10 @@ import io.netty.handler.codec.LengthFieldPrepender;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.nio.ByteOrder;
+
+import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
+import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
+import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 
 /**
  * 网络工具类，提供统一的消息发送接口
@@ -43,7 +45,7 @@ public class NetUtils {
         // 创建Unity客户端兼容的消息格式：[4字节消息ID][消息体]
         // LengthFieldPrepender会自动在前面添加长度字段
         io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
-        buffer.order(ByteOrder.LITTLE_ENDIAN);        
+        buffer.order(ByteOrder.LITTLE_ENDIAN);
         // 写入消息ID
         buffer.writeIntLE(msgId);
         // 写入消息体

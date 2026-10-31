@@ -16,7 +16,7 @@ public @interface MessageHandler {
      * 处理器名称，可选
      */
     String name() default "";
-    
+
     /**
      * 适用的服务器类型，可选
      */

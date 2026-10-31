@@ -1,16 +1,17 @@
 package com.gzc.just.play.last.war.common.share.config;
 
-import com.gzc.just.play.last.war.common.share.data.DataAccessService;
-import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService;
-import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
-import com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import javax.sql.DataSource;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
-import javax.sql.DataSource;
+import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
+import com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService;
+import com.gzc.just.play.last.war.common.share.data.DataAccessService;
+import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService;
 
 /**
  * All-in-One开发模式自动配置
@@ -66,10 +67,10 @@ public class DevAllInOneAutoConfiguration {
 
         public boolean isDebugMode() { return debugMode; }
         public void setDebugMode(boolean debugMode) { this.debugMode = debugMode; }
-        
+
         public boolean isResetOnStartup() { return resetOnStartup; }
         public void setResetOnStartup(boolean resetOnStartup) { this.resetOnStartup = resetOnStartup; }
-        
+
         public String getDatabaseFile() { return databaseFile; }
         public void setDatabaseFile(String databaseFile) { this.databaseFile = databaseFile; }
     }

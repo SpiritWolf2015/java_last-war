@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.common.service;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 消息服务
@@ -13,15 +13,15 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Service
 public class MessageService {
-    
+
     private static final Logger log = LoggerFactory.getLogger(MessageService.class);
-    
+
     // 玩家在线状态
     private final ConcurrentHashMap<Long, Boolean> onlinePlayers = new ConcurrentHashMap<>();
-    
+
     // 玩家屏蔽列表
     private final ConcurrentHashMap<Long, Map<Long, String>> playerBlocks = new ConcurrentHashMap<>();
-    
+
     /**
      * 发送系统消息
      * @param playerId 玩家ID
@@ -31,11 +31,11 @@ public class MessageService {
     public void sendSystemMessage(Long playerId, String message, String messageType) {
         // 实际实现中应该通过Netty发送消息到客户端
         log.info("Sent system message to player {}: {} ({})", playerId, message, messageType);
-        
+
         // 模拟发送成功
         return;
     }
-    
+
     /**
      * 发送聊天消息
      * @param senderId 发送者ID
@@ -49,17 +49,17 @@ public class MessageService {
             log.warn("Player {} is offline, cannot send chat message", senderId);
             return;
         }
-        
+
         // 检查是否被屏蔽
         if (receiverId != null && isPlayerBlocked(senderId, receiverId)) {
             log.debug("Player {} has blocked player {}, chat message filtered", receiverId, senderId);
             return;
         }
-        
+
         // 发送消息
-        log.info("Chat message from {} to {} ({}): {}", 
+        log.info("Chat message from {} to {} ({}): {}",
                  senderId, receiverId != null ? receiverId : "ALL", chatType, message);
-        
+
         // 实际实现中应该通过Netty发送消息
         if (receiverId != null) {
             // 私聊消息
@@ -69,7 +69,7 @@ public class MessageService {
             sendPublicChatMessage(senderId, message, chatType);
         }
     }
-    
+
     /**
      * 发送私聊消息
      * @param senderId 发送者ID
@@ -83,11 +83,11 @@ public class MessageService {
             sendSystemMessage(senderId, "玩家离线，消息无法送达", "ERROR");
             return;
         }
-        
+
         // 实际实现中应该通过Netty发送消息
         log.debug("Private chat from {} to {}: {}", senderId, receiverId, message);
     }
-    
+
     /**
      * 发送公聊消息
      * @param senderId 发送者ID
@@ -98,7 +98,7 @@ public class MessageService {
         // 实际实现中应该通过Netty发送消息到所有在线玩家
         log.debug("Public chat from {} ({}): {}", senderId, chatType, message);
     }
-    
+
     /**
      * 设置玩家在线状态
      * @param playerId 玩家ID
@@ -113,7 +113,7 @@ public class MessageService {
             log.debug("Player {} is now offline", playerId);
         }
     }
-    
+
     /**
      * 检查玩家是否在线
      * @param playerId 玩家ID
@@ -122,7 +122,7 @@ public class MessageService {
     public boolean isPlayerOnline(Long playerId) {
         return onlinePlayers.containsKey(playerId) && onlinePlayers.get(playerId);
     }
-    
+
     /**
      * 屏蔽玩家
      * @param playerId 玩家ID
@@ -134,7 +134,7 @@ public class MessageService {
         blockList.put(blockedId, reason != null ? reason : "已屏蔽");
         log.info("Player {} blocked player {} for reason: {}", playerId, blockedId, reason);
     }
-    
+
     /**
      * 取消屏蔽玩家
      * @param playerId 玩家ID
@@ -144,11 +144,11 @@ public class MessageService {
         Map<Long, String> blockList = playerBlocks.get(playerId);
         if (blockList != null) {
             String reason = blockList.remove(blockedId);
-            log.info("Player {} unblocked player {} (was blocked for: {})", 
+            log.info("Player {} unblocked player {} (was blocked for: {})",
                      playerId, blockedId, reason);
         }
     }
-    
+
     /**
      * 检查玩家是否被屏蔽
      * @param playerId 玩家ID
@@ -159,7 +159,7 @@ public class MessageService {
         Map<Long, String> blockList = playerBlocks.get(playerId);
         return blockList != null && blockList.containsKey(blockedId);
     }
-    
+
     /**
      * 获取在线玩家数量
      * @return 在线玩家数量

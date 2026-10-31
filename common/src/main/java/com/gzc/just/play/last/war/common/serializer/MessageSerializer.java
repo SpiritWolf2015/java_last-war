@@ -5,10 +5,10 @@ package com.gzc.just.play.last.war.common.serializer;
  * 提供统一的消息转换处理机制。
  */
 public interface MessageSerializer {
-    
+
     /**
      * 将消息对象序列化为 JSON 字符串。
-     * 
+     *
      * @param message 待序列化的消息对象
      * @return 消息的 JSON 字符串表示
      */
@@ -16,7 +16,7 @@ public interface MessageSerializer {
 
     /**
      * 将消息对象序列化为字节数组。
-     * 
+     *
      * @param message 待序列化的消息对象
      * @return 消息的字节数组表示
      */

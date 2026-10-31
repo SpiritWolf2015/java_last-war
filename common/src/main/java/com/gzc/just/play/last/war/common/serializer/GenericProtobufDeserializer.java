@@ -1,43 +1,43 @@
 package com.gzc.just.play.last.war.common.serializer;
 
-import com.google.protobuf.MessageLite;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Method;
 import java.util.zip.GZIPInputStream;
 
+import com.google.protobuf.MessageLite;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 通用Protobuf消息反序列化器
- * 
+ *
  * 这是一个完全通用的反序列化器，可以处理任何Protobuf消息类型。
  * 通过配置而非继承来指定行为，实现了真正的高内聚低耦合。
- * 
+ *
  * 使用方式：
  * 1. 直接通过构造函数创建实例
  * 2. 或通过 DeserializerRegistry 自动从注解创建
- * 
+ *
  * 优点：
  * - 无需为每个消息类型创建单独的反序列化器类
  * - 添加压缩/加密等功能只需修改此类
  * - 配置驱动，易于扩展
- * 
+ *
  * @param <T> Protobuf消息类型
  */
 public class GenericProtobufDeserializer<T extends MessageLite> implements MessageDeserializer<T> {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(GenericProtobufDeserializer.class);
-    
+
     private final Class<T> messageClass;
     private final int messageId;
     private final String module;
     private final Method parseFromMethod;
-    
+
     // 可配置的处理选项
     private final DeserializeOptions options;
-    
+
     /**
      * 反序列化选项配置
      */
@@ -47,55 +47,55 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         private String compressionType = "gzip";
         private String encryptionType = "none";
         private byte[] encryptionKey = null;
-        
+
         public static DeserializeOptions defaults() {
             return new DeserializeOptions();
         }
-        
+
         public DeserializeOptions withCompression(boolean enabled) {
             this.compressionEnabled = enabled;
             return this;
         }
-        
+
         public DeserializeOptions withCompression(String type) {
             this.compressionEnabled = true;
             this.compressionType = type;
             return this;
         }
-        
+
         public DeserializeOptions withEncryption(boolean enabled) {
             this.encryptionEnabled = enabled;
             return this;
         }
-        
+
         public DeserializeOptions withEncryption(String type, byte[] key) {
             this.encryptionEnabled = true;
             this.encryptionType = type;
             this.encryptionKey = key;
             return this;
         }
-        
+
         public boolean isCompressionEnabled() { return compressionEnabled; }
         public boolean isEncryptionEnabled() { return encryptionEnabled; }
         public String getCompressionType() { return compressionType; }
         public String getEncryptionType() { return encryptionType; }
         public byte[] getEncryptionKey() { return encryptionKey; }
     }
-    
+
     /**
      * 简单构造函数
      */
     public GenericProtobufDeserializer(Class<T> messageClass, int messageId) {
         this(messageClass, messageId, "", DeserializeOptions.defaults());
     }
-    
+
     /**
      * 带模块的构造函数
      */
     public GenericProtobufDeserializer(Class<T> messageClass, int messageId, String module) {
         this(messageClass, messageId, module, DeserializeOptions.defaults());
     }
-    
+
     /**
      * 完整构造函数
      */
@@ -106,7 +106,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         this.options = options != null ? options : DeserializeOptions.defaults();
         this.parseFromMethod = resolveParseFromMethod(messageClass);
     }
-    
+
     /**
      * 通过反射获取Protobuf的parseFrom静态方法
      */
@@ -117,14 +117,14 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             throw new IllegalArgumentException("Class " + clazz.getName() + " does not have parseFrom(byte[]) method", e);
         }
     }
-    
+
     @Override
     public T deserialize(byte[] bytes) {
         if (bytes == null) {
             logger.warn("Cannot deserialize null bytes for {}", messageClass.getSimpleName());
             return null;
         }
-        
+
         try {
             // 0 字节是合法的 protobuf 编码（所有字段取默认值）。客户端对「只有 optional 字段且未赋值」的
             // 消息（如 GCToCS.AskStartMatch 仅一个 optional msgnum）序列化后就是空 body，必须解析成默认
@@ -136,27 +136,27 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             }
 
             byte[] processedBytes = bytes;
-            
+
             // Step 1: 解密（如果启用）
             if (options.isEncryptionEnabled()) {
                 processedBytes = decrypt(processedBytes);
             }
-            
+
             // Step 2: 解压缩（如果启用）
             if (options.isCompressionEnabled()) {
                 processedBytes = decompress(processedBytes);
             }
-            
+
             // Step 3: Protobuf解析
             return parseProtobuf(processedBytes);
-            
+
         } catch (Exception e) {
-            logger.error("Failed to deserialize {} message (id={}): {}", 
+            logger.error("Failed to deserialize {} message (id={}): {}",
                         messageClass.getSimpleName(), messageId, e.getMessage(), e);
             return null;
         }
     }
-    
+
     /**
      * 解密数据
      */
@@ -172,7 +172,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
                 return encryptedBytes;
         }
     }
-    
+
     /**
      * XOR解密（简单示例）
      */
@@ -186,7 +186,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         }
         return result;
     }
-    
+
     /**
      * AES解密（占位实现，实际使用时需要完善）
      */
@@ -196,7 +196,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         logger.warn("AES decryption not implemented yet, returning raw data");
         return data;
     }
-    
+
     /**
      * 解压缩数据
      */
@@ -214,7 +214,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
                 return compressedBytes;
         }
     }
-    
+
     /**
      * GZIP解压缩
      */
@@ -222,7 +222,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         try (ByteArrayInputStream bis = new ByteArrayInputStream(compressedBytes);
              GZIPInputStream gis = new GZIPInputStream(bis);
              ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
-            
+
             byte[] buffer = new byte[1024];
             int len;
             while ((len = gis.read(buffer)) != -1) {
@@ -231,7 +231,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             return bos.toByteArray();
         }
     }
-    
+
     /**
      * LZ4解压缩（占位实现）
      */
@@ -240,7 +240,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         logger.warn("LZ4 decompression not implemented yet, returning raw data");
         return data;
     }
-    
+
     /**
      * Snappy解压缩（占位实现）
      */
@@ -249,7 +249,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
         logger.warn("Snappy decompression not implemented yet, returning raw data");
         return data;
     }
-    
+
     /**
      * 解析Protobuf消息
      */
@@ -257,7 +257,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     private T parseProtobuf(byte[] bytes) throws Exception {
         return (T) parseFromMethod.invoke(null, bytes);
     }
-    
+
     // Getter 方法
     public Class<T> getMessageClass() { return messageClass; }
     public int getMessageId() { return messageId; }
