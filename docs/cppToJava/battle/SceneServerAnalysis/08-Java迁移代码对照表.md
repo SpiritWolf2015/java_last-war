@@ -1755,3 +1755,16 @@
 **剩余【待确认】（不可外推，必须保留）**：日志只覆盖 2026-10-28 / 2026-10-30 等留存批次（更早时段已被轮转清理），
 故结论口径是「**留存日志内未触发**」，**不是**「线上永远不会触发」；§16.3 第 2/3/4 条不受本条实证影响，仍为待确认。
 
+---
+
+## 17. 对账通道触发时机与内容口径核实（2026-10-31，纯文档核实）
+
+> 完整推导与 C++ 证据见 `details/02-Battle主循环-battleId来源与CS-SS对账.md` §12；本节**只登记条目**，
+> 不改代码、不 commit、不动 openspec。C++ 行号均 `grep -n` 实测，检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`。
+
+| 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
+|---|---|---|---|
+| 对账（`SSToCS.SyncAllBattleInfo`）触发时机与内容口径 | **触发**：`SceneServer/SSBattleMgr/Net/CentralSession.cpp:41-44` `CCentralSession::OnRealEstablish()` 连发 `EVT_ON_CS_REGISTERED`(`:43`) 与 `EVT_SS2CS_SyncAllGameInfo`(`:44`)，重连会再次进入。**实际生效**的发送在 `SSWorkThreadMgr.cpp:274-277`：`set_maxbattleid(0)`(`:276`) 且**不填** `playbattle`。完整算法 `SSBattleMgr_MsgPoster.cpp:17-36`(`maxbattleid` `:20/25-27/34`、`playbattle` `:29-31`)由 `SSBattleMgr.cpp:117-124` 的 `CSSBattleMgr::OnEvent` 触发，而该 `OnEvent` **全库零调用点** ⇒ 死实现 | **触发**：`scene-server/.../connection/SceneServerConnector.java:50-64` 覆写 `onConnected`，`serverType==CENTRAL_SERVER` → `:60 battleSyncAllBattleInfoService.reportToCentral()`（建链/重连各一次）。**内容**：`scene-server/.../battle/service/BattleSyncAllBattleInfoService.java:47-85` 算真实 `maxBattleId`(`:70`)、`BattleState.IN_PROGRESS` 才 `addPlaybattle`(`:62-65`)。CS 侧 `central-server/.../handler/SyncAllBattleInfoHandler.java:34-49` → `BattleReconciliationService.java:44-60`(`raiseTo` `:45`) | 触发时机 ✅ **已对齐**（对齐 C++ `OnRealEstablish` 建链/重连语义，且有运行日志实证：`logs/scene-server.log:55` → `logs/central-server.log:47`/`:48`，2026-10-31 16:11:57）；内容口径 ⚠️ **已登记偏差**：Java 对齐的是 C++ **死实现**（算法更正确），**刻意不按 C++ 生效路径改成发 0** —— C++ 发 0 会让「续号」与「孤儿识别」同时失效（`CSBattleMgr_SSMsg.cpp:42-45` 对 0 永不成立；`:30-33` 差集不删任何元素 ⇒ `:35-40` 清掉该 SS 名下**全部**战斗），照抄即等于搬入 C++ 缺陷 |
+
+
+
