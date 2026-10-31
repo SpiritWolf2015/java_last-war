@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  */
 public class MatchTeam {
 
-    private static final Logger logger = LoggerFactory.getLogger(MatchTeam.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchTeam.class);
 
     /** 对应 C++ `CCSMatchTeam` 构造函数里的 `static UINT32 sTeamId` */
     private static final AtomicInteger TEAM_ID_SEQ = new AtomicInteger(0);
@@ -197,7 +197,7 @@ public class MatchTeam {
             return false;
         }
         if (leader != null && !leader.isMaster()) {
-            logger.warn("[MatchTeam] teamId={} dissolve rejected: requester is not master", teamId);
+            LOGGER.warn("[MatchTeam] teamId={} dissolve rejected: requester is not master", teamId);
             return false;
         }
         GSToGC.NotifyMatchTeamBaseInfo cleared = buildClearedBaseInfo();

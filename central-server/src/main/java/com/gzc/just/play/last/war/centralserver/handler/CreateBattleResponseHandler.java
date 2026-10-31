@@ -19,18 +19,18 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 @MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(CreateBattleResponseHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleResponseHandler.class);
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof SSToCS.CreateBattleResponse rsp)) {
-            logger.warn("Unexpected message type for CreateBattleResponse: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for CreateBattleResponse: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long battleId = rsp.hasBattleid() ? rsp.getBattleid() : -1L;
         boolean ok = rsp.hasRst() && rsp.getRst();
-        logger.info("[BATTLE_FLOW] Received CreateBattleResponse from Scene: battleId={}, ok={}, remote={}",
+        LOGGER.info("[BATTLE_FLOW] Received CreateBattleResponse from Scene: battleId={}, ok={}, remote={}",
                 battleId,
                 ok,
                 ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
@@ -51,6 +51,6 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

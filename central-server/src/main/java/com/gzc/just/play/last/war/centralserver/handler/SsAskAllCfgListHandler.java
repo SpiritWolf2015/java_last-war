@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
         peer = MessageHandler.MessagePeer.SS)
 public class SsAskAllCfgListHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(SsAskAllCfgListHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SsAskAllCfgListHandler.class);
 
     private static final int MSG_ID = SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE;
 
@@ -33,7 +33,7 @@ public class SsAskAllCfgListHandler implements SimpleMessageHandler {
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        logger.info("[SsAskAllCfgList] scene server requested all cfg, start fanout");
+        LOGGER.info("[SsAskAllCfgList] scene server requested all cfg, start fanout");
         fanoutService.fanoutAll(ctx);
     }
 
@@ -49,6 +49,6 @@ public class SsAskAllCfgListHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

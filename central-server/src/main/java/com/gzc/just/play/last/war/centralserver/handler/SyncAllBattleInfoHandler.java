@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 @MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(SyncAllBattleInfoHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SyncAllBattleInfoHandler.class);
 
     @Autowired(required = false)
     private BattleReconciliationService battleReconciliationService;
@@ -33,12 +33,12 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof SSToCS.SyncAllBattleInfo msg)) {
-            logger.warn("Unexpected message type for SyncAllBattleInfo: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for SyncAllBattleInfo: {}", message != null ? message.getClass() : "null");
             return;
         }
 
         long maxBattleId = msg.hasMaxbattleid() ? msg.getMaxbattleid() : 0L;
-        logger.info("Received SyncAllBattleInfo from Scene: playing={}, maxBattleId={}, remote={}",
+        LOGGER.info("Received SyncAllBattleInfo from Scene: playing={}, maxBattleId={}, remote={}",
                 msg.getPlaybattleCount(),
                 maxBattleId,
                 ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
@@ -58,6 +58,6 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

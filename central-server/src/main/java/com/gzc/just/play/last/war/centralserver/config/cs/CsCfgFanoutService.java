@@ -44,7 +44,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 @Service
 public class CsCfgFanoutService {
 
-    private static final Logger logger = LoggerFactory.getLogger(CsCfgFanoutService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgFanoutService.class);
 
     private final CsCfgManager cfgManager;
     private final CsSkillCfgManager skillCfgManager;
@@ -60,7 +60,7 @@ public class CsCfgFanoutService {
     /** 按 C++ 顺序下发全部配置表 */
     public void fanoutAll(ChannelHandlerContext ctx) {
         if (ctx == null || ctx.channel() == null || !ctx.channel().isActive()) {
-            logger.warn("[CsCfgFanout] channel inactive, skip fanout");
+            LOGGER.warn("[CsCfgFanout] channel inactive, skip fanout");
             return;
         }
         sendNpcCfg(ctx);
@@ -73,7 +73,7 @@ public class CsCfgFanoutService {
         sendSkillModelCfgs(ctx);
         sendPassitiveCfgs(ctx);
         sendGameLogSwitch(ctx);
-        logger.info("[CsCfgFanout] fanout finished");
+        LOGGER.info("[CsCfgFanout] fanout finished");
     }
 
     private void sendNpcCfg(ChannelHandlerContext ctx) {
@@ -259,21 +259,21 @@ public class CsCfgFanoutService {
                 .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch)
                 .build();
         NetUtils.sendMsg(ctx.channel(), CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch_VALUE, msg);
-        logger.info("[CsCfgFanout] sent SSGameFuncSwitch");
+        LOGGER.info("[CsCfgFanout] sent SSGameFuncSwitch");
     }
 
     private void sendCfgList(ChannelHandlerContext ctx, int msgId, List<byte[]> payloads, String name) {
         if (payloads.isEmpty()) {
-            logger.warn("[CsCfgFanout] {} cfg empty, skip msgId={}", name, msgId);
+            LOGGER.warn("[CsCfgFanout] {} cfg empty, skip msgId={}", name, msgId);
             return;
         }
         com.google.protobuf.MessageLite message = buildCfgListMessage(msgId, payloads);
         if (message == null) {
-            logger.warn("[CsCfgFanout] unsupported cfg list msgId={} ({})", msgId, name);
+            LOGGER.warn("[CsCfgFanout] unsupported cfg list msgId={} ({})", msgId, name);
             return;
         }
         NetUtils.sendMsg(ctx.channel(), msgId, message);
-        logger.info("[CsCfgFanout] sent {} cfg: msgId={}, count={}", name, msgId, payloads.size());
+        LOGGER.info("[CsCfgFanout] sent {} cfg: msgId={}, count={}", name, msgId, payloads.size());
     }
 
     /**

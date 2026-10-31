@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Service;
  */
 @Service("central-serverStatusService")
 public class ServerStatusService {
-    private static final Logger logger = LoggerFactory.getLogger(ServerStatusService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusService.class);
 
     // 服务器统计信息
     private long startTime;
@@ -25,7 +26,7 @@ public class ServerStatusService {
      */
     public void initialize() {
         startTime = System.currentTimeMillis();
-        logger.info("Server status service initialized");
+        LOGGER.info("Server status service initialized");
     }
 
     /**
@@ -35,7 +36,7 @@ public class ServerStatusService {
         this.totalConnections = total;
         this.activeConnections = active;
 
-        logger.debug("Connection metrics updated: total={}, active={}", total, active);
+        LOGGER.debug("Connection metrics updated: total={}, active={}", total, active);
     }
 
     /**
@@ -43,7 +44,7 @@ public class ServerStatusService {
      */
     public void recordMetric(String metric, Object value) {
         serverMetrics.put(metric, value);
-        logger.debug("Metric recorded: {}={}", metric, value);
+        LOGGER.debug("Metric recorded: {}={}", metric, value);
     }
 
     /**

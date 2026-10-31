@@ -31,7 +31,7 @@ import org.w3c.dom.NodeList;
 @Component("mapLogicCfgManager")
 public class MapLogicCfgManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(MapLogicCfgManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MapLogicCfgManager.class);
 
     /** 与 C++ 一致：相对工作目录的 ./CSBattleMgr/MapLoadCfg.xml，此处放 classpath 下 */
     private static final String CFG_PATH = "CSBattleMgr/MapLoadCfg.xml";
@@ -67,7 +67,7 @@ public class MapLogicCfgManager {
                 }
                 int mapId = parseIntOrDefault(info.getAttribute("MapID"), 0);
                 if (mapId == 0) {
-                    logger.warn("[MapLogicCfg] skip <info> without valid MapID");
+                    LOGGER.warn("[MapLogicCfg] skip <info> without valid MapID");
                     continue;
                 }
 
@@ -102,7 +102,7 @@ public class MapLogicCfgManager {
             throw new IllegalStateException("Failed to load map logic cfg: " + CFG_PATH, e);
         }
 
-        logger.info("[MapLogicCfg] loaded {} map(s) from {}", mapLogicCfgMap.size(), CFG_PATH);
+        LOGGER.info("[MapLogicCfg] loaded {} map(s) from {}", mapLogicCfgMap.size(), CFG_PATH);
     }
 
     /**

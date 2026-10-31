@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  */
 @Component("central-rankingHandler")
 public class RankingHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(RankingHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RankingHandler.class);
 
     @Autowired
     private RankingService rankingService;
@@ -45,7 +45,7 @@ public class RankingHandler implements SimpleMessageHandler {
                 handleGetFriendRanking(playerId, message, ctx);
                 break;
             default:
-                logger.warn("Unknown ranking operation: {}", operation);
+                LOGGER.warn("Unknown ranking operation: {}", operation);
                 break;
         }
     }
@@ -66,7 +66,7 @@ public class RankingHandler implements SimpleMessageHandler {
         sendRankingListResponse(ctx, rankingList, rankingType, limit, offset,
                               true, "Ranking list retrieved successfully");
 
-        logger.info("Retrieved {} ranking list for type: {}", rankingList.size(), rankingType);
+        LOGGER.info("Retrieved {} ranking list for type: {}", rankingList.size(), rankingType);
     }
 
     /**
@@ -89,11 +89,11 @@ public class RankingHandler implements SimpleMessageHandler {
         if (playerRanking != null) {
             sendPlayerRankingResponse(ctx, playerRanking, rankingType, targetPlayerId,
                                     true, "Player ranking retrieved successfully");
-            logger.info("Retrieved ranking for player: {}", targetPlayerId);
+            LOGGER.info("Retrieved ranking for player: {}", targetPlayerId);
         } else {
             sendPlayerRankingResponse(ctx, null, rankingType, targetPlayerId,
                                     false, "Player not found in ranking: " + targetPlayerId);
-            logger.warn("Player not found in ranking: {}", targetPlayerId);
+            LOGGER.warn("Player not found in ranking: {}", targetPlayerId);
         }
     }
 
@@ -111,7 +111,7 @@ public class RankingHandler implements SimpleMessageHandler {
         sendFriendRankingResponse(ctx, friendRanking, rankingType, playerId,
                                 true, "Friend ranking retrieved successfully");
 
-        logger.info("Retrieved {} friend rankings for player: {}", friendRanking.size(), playerId);
+        LOGGER.info("Retrieved {} friend rankings for player: {}", friendRanking.size(), playerId);
     }
 
     // 以下是辅助方法，用于从消息中提取数据
@@ -146,25 +146,25 @@ public class RankingHandler implements SimpleMessageHandler {
     private void sendRankingListResponse(ChannelHandlerContext ctx, List<Map<String, Object>> rankingList,
                                        String rankingType, int limit, int offset, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.debug("Sending ranking list response: success={}, count={}", success, rankingList.size());
+        LOGGER.debug("Sending ranking list response: success={}, count={}", success, rankingList.size());
     }
 
     private void sendPlayerRankingResponse(ChannelHandlerContext ctx, Map<String, Object> playerRanking,
                                          String rankingType, Long playerId, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.debug("Sending player ranking response: success={}, playerId={}", success, playerId);
+        LOGGER.debug("Sending player ranking response: success={}, playerId={}", success, playerId);
     }
 
     private void sendFriendRankingResponse(ChannelHandlerContext ctx, List<Map<String, Object>> friendRanking,
                                          String rankingType, Long playerId, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.debug("Sending friend ranking response: success={}, count={}, playerId={}",
+        LOGGER.debug("Sending friend ranking response: success={}, count={}, playerId={}",
                     success, friendRanking.size(), playerId);
     }
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 
     @Override

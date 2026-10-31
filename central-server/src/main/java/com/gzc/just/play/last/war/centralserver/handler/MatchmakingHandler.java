@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  */
 @Component("central-matchmakingHandler")
 public class MatchmakingHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(MatchmakingHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingHandler.class);
 
     @Autowired
     private MatchmakingService matchmakingService;
@@ -45,7 +45,7 @@ public class MatchmakingHandler implements SimpleMessageHandler {
                 handleGetMatchmakingStatus(playerId, ctx);
                 break;
             default:
-                logger.warn("Unknown matchmaking operation: {}", operation);
+                LOGGER.warn("Unknown matchmaking operation: {}", operation);
                 break;
         }
     }
@@ -63,10 +63,10 @@ public class MatchmakingHandler implements SimpleMessageHandler {
         // 发送开始匹配响应
         if (matchId != null) {
             sendStartMatchmakingResponse(ctx, matchId, true, "Matchmaking started successfully");
-            logger.info("Started matchmaking for player: {}", playerId);
+            LOGGER.info("Started matchmaking for player: {}", playerId);
         } else {
             sendStartMatchmakingResponse(ctx, null, false, "Failed to start matchmaking");
-            logger.error("Failed to start matchmaking for player: {}", playerId);
+            LOGGER.error("Failed to start matchmaking for player: {}", playerId);
         }
     }
 
@@ -80,10 +80,10 @@ public class MatchmakingHandler implements SimpleMessageHandler {
         // 发送取消匹配响应
         if (success) {
             sendCancelMatchmakingResponse(ctx, true, "Matchmaking cancelled successfully");
-            logger.info("Cancelled matchmaking for player: {}", playerId);
+            LOGGER.info("Cancelled matchmaking for player: {}", playerId);
         } else {
             sendCancelMatchmakingResponse(ctx, false, "Not in matchmaking queue");
-            logger.warn("Player {} tried to cancel but not in queue", playerId);
+            LOGGER.warn("Player {} tried to cancel but not in queue", playerId);
         }
     }
 
@@ -103,7 +103,7 @@ public class MatchmakingHandler implements SimpleMessageHandler {
 
         // 发送匹配状态响应
         sendMatchmakingStatusResponse(ctx, statusMap, true, "Matchmaking status retrieved successfully");
-        logger.info("Retrieved matchmaking status for player: {} (inQueue: {}, queueSize: {})",
+        LOGGER.info("Retrieved matchmaking status for player: {} (inQueue: {}, queueSize: {})",
                    playerId, status.isInQueue(), status.getQueueSize());
     }
 
@@ -127,23 +127,23 @@ public class MatchmakingHandler implements SimpleMessageHandler {
     private void sendStartMatchmakingResponse(ChannelHandlerContext ctx, String matchId,
                                          boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.debug("Sending start matchmaking response: success={}, matchId={}", success, matchId);
+        LOGGER.debug("Sending start matchmaking response: success={}, matchId={}", success, matchId);
     }
 
     private void sendCancelMatchmakingResponse(ChannelHandlerContext ctx, boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.debug("Sending cancel matchmaking response: success={}", success);
+        LOGGER.debug("Sending cancel matchmaking response: success={}", success);
     }
 
     private void sendMatchmakingStatusResponse(ChannelHandlerContext ctx, Map<String, Object> status,
                                            boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.debug("Sending matchmaking status response: success={}", success);
+        LOGGER.debug("Sending matchmaking status response: success={}", success);
     }
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 
     @Override

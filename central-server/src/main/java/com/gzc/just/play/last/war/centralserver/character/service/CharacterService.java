@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.centralserver.character.repository.CharacterRe
 @Service("central-characterService")
 @Transactional
 public class CharacterService {
-    private static final Logger logger = LoggerFactory.getLogger(CharacterService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CharacterService.class);
 
     @Autowired
     private CharacterRepository characterRepository;
@@ -72,12 +72,12 @@ public class CharacterService {
             result.put("message", "角色创建成功");
             result.put("character", savedCharacter);
 
-            logger.info("Character created: {} for user {}", characterName, userId);
+            LOGGER.info("Character created: {} for user {}", characterName, userId);
 
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "角色创建失败：" + e.getMessage());
-            logger.error("Create character error", e);
+            LOGGER.error("Create character error", e);
         }
 
         return result;
@@ -134,7 +134,7 @@ public class CharacterService {
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "设置主角色失败：" + e.getMessage());
-            logger.error("Set main character error", e);
+            LOGGER.error("Set main character error", e);
         }
 
         return result;
@@ -170,7 +170,7 @@ public class CharacterService {
             int newLevel = (int) (1 + character.getExp() / expPerLevel);
             if (newLevel > character.getLevel()) {
                 character.setLevel(newLevel);
-                logger.info("Character {} leveled up to {}", characterId, newLevel);
+                LOGGER.info("Character {} leveled up to {}", characterId, newLevel);
             }
 
             characterRepository.save(character);
@@ -226,12 +226,12 @@ public class CharacterService {
             result.put("success", true);
             result.put("message", "角色删除成功");
 
-            logger.info("Character deleted: {} for user {}", characterId, userId);
+            LOGGER.info("Character deleted: {} for user {}", characterId, userId);
 
         } catch (Exception e) {
             result.put("success", false);
             result.put("message", "角色删除失败：" + e.getMessage());
-            logger.error("Delete character error", e);
+            LOGGER.error("Delete character error", e);
         }
 
         return result;

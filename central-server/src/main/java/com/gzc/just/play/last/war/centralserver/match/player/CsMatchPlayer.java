@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
  */
 public class CsMatchPlayer implements MatchPlayer {
 
-    private static final Logger logger = LoggerFactory.getLogger(CsMatchPlayer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CsMatchPlayer.class);
 
     private final long userId;
     private final String nickname;
@@ -109,7 +109,7 @@ public class CsMatchPlayer implements MatchPlayer {
     @Override
     public void postMsgToGc(int msgId, byte[] payload) {
         if (gateCtx == null || gateCtx.channel() == null || !gateCtx.channel().isActive()) {
-            logger.warn("[CsMatchPlayer] cannot post msgId={} to userId={}: gate channel inactive", msgId, userId);
+            LOGGER.warn("[CsMatchPlayer] cannot post msgId={} to userId={}: gate channel inactive", msgId, userId);
             return;
         }
         try {
@@ -124,7 +124,7 @@ public class CsMatchPlayer implements MatchPlayer {
                     .build();
             NetUtils.sendMsg(gateCtx.channel(), CSToGS.MsgID.eMsgToGSFromCS_OrderPostToGC_VALUE, order);
         } catch (Exception e) {
-            logger.error("[CsMatchPlayer] failed to post msgId={} to userId={} nsid={}", msgId, userId, nsid, e);
+            LOGGER.error("[CsMatchPlayer] failed to post msgId={} to userId={} nsid={}", msgId, userId, nsid, e);
         }
     }
 }

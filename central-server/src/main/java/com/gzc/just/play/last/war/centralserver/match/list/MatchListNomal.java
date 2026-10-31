@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
  */
 public class MatchListNomal implements IMatchList {
 
-    private static final Logger logger = LoggerFactory.getLogger(MatchListNomal.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchListNomal.class);
 
     private final SMapLogicCfg mapLogicCfg;
     /** 新建房间时透传的 AI 补位等待区间（秒） */
@@ -71,7 +71,7 @@ public class MatchListNomal implements IMatchList {
         room.setMatchedHandler(matchedHandler);
         room.addOneTeam(team);
         roomList.put(room.getRoomId(), room);
-        logger.debug("[MatchListNomal] created roomId={} mapId={}", room.getRoomId(), mapLogicCfg.getMapId());
+        LOGGER.debug("[MatchListNomal] created roomId={} mapId={}", room.getRoomId(), mapLogicCfg.getMapId());
         return true;
     }
 
@@ -99,7 +99,7 @@ public class MatchListNomal implements IMatchList {
         }
         for (Integer roomId : finished) {
             roomList.remove(roomId);
-            logger.debug("[MatchListNomal] roomId={} finished and removed", roomId);
+            LOGGER.debug("[MatchListNomal] roomId={} finished and removed", roomId);
         }
     }
 }

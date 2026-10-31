@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  */
 public class MatchRoomNomal {
 
-    private static final Logger logger = LoggerFactory.getLogger(MatchRoomNomal.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchRoomNomal.class);
 
     /** 移植 C++ `ERoomTime` */
     public enum ERoomTime {
@@ -123,7 +123,7 @@ public class MatchRoomNomal {
         checkTime[ERoomTime.Random1.ordinal()] = nowSeconds + rand;
         mustCount[ERoomTime.Random1.ordinal()] = 1 + perCount * 1;
 
-        logger.debug("[MatchRoomNomal] roomId={} seatCount={} perCount={} ladder Start={} R1={} R2={} R3={} R4={} Finish={}",
+        LOGGER.debug("[MatchRoomNomal] roomId={} seatCount={} perCount={} ladder Start={} R1={} R2={} R3={} R4={} Finish={}",
                 roomId, mapLogicCfg.getSeatCount(), perCount,
                 mustCount[ERoomTime.Start.ordinal()], mustCount[ERoomTime.Random1.ordinal()],
                 mustCount[ERoomTime.Random2.ordinal()], mustCount[ERoomTime.Random3.ordinal()],
@@ -216,7 +216,7 @@ public class MatchRoomNomal {
             if (matchedHandler != null) {
                 matchedHandler.onBattleMatched(EBattleMatchType.Nomal, mapLogicCfg.getMapId(), teamMap, aiRobots);
             } else {
-                logger.warn("[MatchRoomNomal] matched but no handler registered, roomId={}", roomId);
+                LOGGER.warn("[MatchRoomNomal] matched but no handler registered, roomId={}", roomId);
             }
             return true;
         }

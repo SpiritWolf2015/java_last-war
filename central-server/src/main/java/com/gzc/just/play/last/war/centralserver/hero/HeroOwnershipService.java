@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
 @Service
 public class HeroOwnershipService {
 
-    private static final Logger logger = LoggerFactory.getLogger(HeroOwnershipService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HeroOwnershipService.class);
 
     private final UserHeroRepository userHeroRepository;
     private final CsUserCfgManager userCfgManager;
@@ -70,7 +70,7 @@ public class HeroOwnershipService {
                     ? this.fallbackHeroIds
                     : new ArrayList<>(csCfgManager.getHeroCfgMap().keySet());
             if (!fallback.isEmpty()) {
-                logger.warn("[HeroOwnership] user {} has no hero data, use fallback hero ids: {}",
+                LOGGER.warn("[HeroOwnership] user {} has no hero data, use fallback hero ids: {}",
                         userId, fallback);
                 ids.addAll(fallback);
             }
@@ -91,7 +91,7 @@ public class HeroOwnershipService {
             try {
                 ids.add(Integer.parseInt(trimmed));
             } catch (NumberFormatException e) {
-                logger.warn("[HeroOwnership] ignore invalid hero id in fallback config: {}", trimmed);
+                LOGGER.warn("[HeroOwnership] ignore invalid hero id in fallback config: {}", trimmed);
             }
         }
         return ids;

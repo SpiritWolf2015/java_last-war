@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
@@ -13,7 +15,7 @@ import org.springframework.stereotype.Service;
  */
 @Service("central-rankingService")
 public class RankingService {
-    private static final Logger logger = LoggerFactory.getLogger(RankingService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RankingService.class);
 
     // 玩家排名数据（playerId -> 排名）
     private final Map<Long, Integer> playerRanks = new ConcurrentHashMap<>();
@@ -26,7 +28,7 @@ public class RankingService {
         int rank = playerRanks.size() + 1;
         playerRanks.put(playerId, rank);
 
-        logger.info("Player {} added to ranking system with rank {}", playerName, rank);
+        LOGGER.info("Player {} added to ranking system with rank {}", playerName, rank);
     }
 
     /**

@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 @Component("centralReportGCMsgHandler")
 @MessageHandler(name = "CentralReportGCMsgHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(ReportGCMsgHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 
     private static final int MSG_ID_ASK_LOGIN = 8193;
     private static final int MSG_ID_COMPLETE_INFO = 8195;
@@ -42,7 +42,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         }
 
         if (reportMsg == null) {
-            logger.error("Failed to parse ReportGCMsg");
+            LOGGER.error("Failed to parse ReportGCMsg");
             return;
         }
 
@@ -70,7 +70,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 handleRequestMatchTeamList(nsid, otherMsg, ctx);
                 break;
             default:
-                logger.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
+                LOGGER.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
                 break;
         }
     }
@@ -80,7 +80,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToCS.Login login = GCToCS.Login.parseFrom(otherMsg);
             userStatusService.handleUserLogin(nsid, login, ctx);
         } catch (Exception e) {
-            logger.error("Failed to parse inner Login message", e);
+            LOGGER.error("Failed to parse inner Login message", e);
         }
     }
 
@@ -89,7 +89,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToCS.CompleteInfo completeInfo = GCToCS.CompleteInfo.parseFrom(otherMsg);
             userStatusService.handleCompleteUserInfo(nsid, completeInfo, ctx);
         } catch (Exception e) {
-            logger.error("Failed to parse CompleteInfo message", e);
+            LOGGER.error("Failed to parse CompleteInfo message", e);
         }
     }
 
@@ -98,7 +98,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToCS.AskCreateMatchTeam createMatch = GCToCS.AskCreateMatchTeam.parseFrom(otherMsg);
             matchmakingService.handleCreateMatchTeam(nsid, createMatch, ctx);
         } catch (Exception e) {
-            logger.error("Failed to parse AskCreateMatchTeam message", e);
+            LOGGER.error("Failed to parse AskCreateMatchTeam message", e);
         }
     }
 
@@ -107,7 +107,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToCS.AskStartMatch startMatch = GCToCS.AskStartMatch.parseFrom(otherMsg);
             matchmakingService.handleStartMatch(nsid, startMatch, ctx);
         } catch (Exception e) {
-            logger.error("Failed to parse AskStartMatch message", e);
+            LOGGER.error("Failed to parse AskStartMatch message", e);
         }
     }
 
@@ -116,7 +116,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToCS.AskStopMatch stopMatch = GCToCS.AskStopMatch.parseFrom(otherMsg);
             matchmakingService.handleStopMatch(nsid, stopMatch, ctx);
         } catch (Exception e) {
-            logger.error("Failed to parse AskStopMatch message", e);
+            LOGGER.error("Failed to parse AskStopMatch message", e);
         }
     }
 
@@ -125,7 +125,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             GCToCS.RequestMatchTeamList request = GCToCS.RequestMatchTeamList.parseFrom(otherMsg);
             matchmakingService.handleRequestMatchTeamList(nsid, request, ctx);
         } catch (Exception e) {
-            logger.error("Failed to parse RequestMatchTeamList message", e);
+            LOGGER.error("Failed to parse RequestMatchTeamList message", e);
         }
     }
 
@@ -141,6 +141,6 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

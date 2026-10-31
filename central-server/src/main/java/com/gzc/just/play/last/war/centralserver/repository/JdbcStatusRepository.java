@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 @Profile({"all-in-one", "dev-all-in-one"})
 public class JdbcStatusRepository implements StatusRepository {
 
-    private static final Logger logger = LoggerFactory.getLogger(JdbcStatusRepository.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(JdbcStatusRepository.class);
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -61,7 +61,7 @@ public class JdbcStatusRepository implements StatusRepository {
 
             // 如果存在password字段，表示表结构有问题，需要完全重建
             if (columns.containsKey("password")) {
-                logger.info("Found legacy 'password' field in players table, recreating table with correct schema");
+                LOGGER.info("Found legacy 'password' field in players table, recreating table with correct schema");
 
                 // 1. 备份现有数据
                 jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS players_backup AS SELECT * FROM players");
@@ -149,7 +149,7 @@ public class JdbcStatusRepository implements StatusRepository {
                 try {
                     jdbcTemplate.update(restoreSql);
                 } catch (Exception e) {
-                    logger.warn("Could not restore data from backup, continuing with empty table: {}", e.getMessage());
+                    LOGGER.warn("Could not restore data from backup, continuing with empty table: {}", e.getMessage());
                 }
 
                 // 5. 删除备份表
@@ -160,19 +160,19 @@ public class JdbcStatusRepository implements StatusRepository {
                 jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_players_status ON players(status)");
                 jdbcTemplate.execute("CREATE INDEX IF NOT EXISTS idx_players_rank ON players(rank_score)");
 
-                logger.info("Successfully recreated players table with correct schema");
+                LOGGER.info("Successfully recreated players table with correct schema");
             } else {
                 // 如果没有password字段，只是确保password_hash和salt字段存在
                 if (!columns.containsKey("password_hash")) {
                     String addColumnSql = "ALTER TABLE players ADD COLUMN password_hash TEXT NOT NULL DEFAULT 'default_hash'";
                     jdbcTemplate.execute(addColumnSql);
-                    logger.info("Added password_hash column with default value");
+                    LOGGER.info("Added password_hash column with default value");
                 }
 
                 if (!columns.containsKey("salt")) {
                     String addColumnSql = "ALTER TABLE players ADD COLUMN salt TEXT NOT NULL DEFAULT 'default_salt'";
                     jdbcTemplate.execute(addColumnSql);
-                    logger.info("Added salt column with default value");
+                    LOGGER.info("Added salt column with default value");
                 }
 
                 // 确保没有NULL值
@@ -181,7 +181,7 @@ public class JdbcStatusRepository implements StatusRepository {
             }
 
         } catch (Exception e) {
-            logger.error("Error migrating password field", e);
+            LOGGER.error("Error migrating password field", e);
             // 不抛出异常，允许继续创建表
         }
     }
@@ -472,10 +472,10 @@ public class JdbcStatusRepository implements StatusRepository {
         try {
             Long existingRows = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM players", Long.class);
             long rowCount = existingRows != null ? existingRows : 0L;
-            logger.warn("Detected legacy 'players.id' column with {} existing rows. Rebuilding players table to canonical schema.", rowCount);
+            LOGGER.warn("Detected legacy 'players.id' column with {} existing rows. Rebuilding players table to canonical schema.", rowCount);
             rebuildPlayersTableFromLegacySchema();
         } catch (Exception e) {
-            logger.error("Failed to rebuild legacy 'players' table automatically. Please back up and remove the SQLite file manually.", e);
+            LOGGER.error("Failed to rebuild legacy 'players' table automatically. Please back up and remove the SQLite file manually.", e);
         }
     }
 
@@ -486,7 +486,7 @@ public class JdbcStatusRepository implements StatusRepository {
         if (!tableExists("users")) {
             return;
         }
-        logger.info("Migrating legacy 'users' table into 'players'");
+        LOGGER.info("Migrating legacy 'users' table into 'players'");
         jdbcTemplate.execute(
             """
                 INSERT INTO players (player_id, username, password_hash, salt, nickname, head_id, gender, level,
@@ -530,15 +530,15 @@ public class JdbcStatusRepository implements StatusRepository {
             if (columnExists(tableName, oldColumn) && !columnExists(tableName, newColumn)) {
                 String alterSql = "ALTER TABLE " + tableName + " RENAME COLUMN " + oldColumn + " TO " + newColumn;
                 jdbcTemplate.execute(alterSql);
-                logger.info("Renamed column '{}' to '{}' in table '{}'", oldColumn, newColumn, tableName);
+                LOGGER.info("Renamed column '{}' to '{}' in table '{}'", oldColumn, newColumn, tableName);
             }
         } catch (Exception e) {
-            logger.error("Failed to rename column '{}' to '{}' in table '{}'", oldColumn, newColumn, tableName, e);
+            LOGGER.error("Failed to rename column '{}' to '{}' in table '{}'", oldColumn, newColumn, tableName, e);
         }
     }
 
     private void rebuildPlayersTableFromLegacySchema() {
-        logger.warn("Detected legacy players table without 'player_id'. Rebuilding schema...");
+        LOGGER.warn("Detected legacy players table without 'player_id'. Rebuilding schema...");
         boolean migrated = false;
         try {
             jdbcTemplate.execute("PRAGMA foreign_keys = OFF");
@@ -549,9 +549,9 @@ public class JdbcStatusRepository implements StatusRepository {
             jdbcTemplate.execute(migrationSql);
             jdbcTemplate.execute("DROP TABLE players_legacy");
             migrated = true;
-            logger.info("Successfully rebuilt players table to new schema.");
+            LOGGER.info("Successfully rebuilt players table to new schema.");
         } catch (Exception e) {
-            logger.error("Failed to rebuild legacy players table", e);
+            LOGGER.error("Failed to rebuild legacy players table", e);
             if (tableExists("players_legacy") && !tableExists("players")) {
                 jdbcTemplate.execute("ALTER TABLE players_legacy RENAME TO players");
             }
@@ -576,14 +576,14 @@ public class JdbcStatusRepository implements StatusRepository {
             if (!columnExists(tableName, columnName)) {
                 String alterSql = "ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + definition;
                 jdbcTemplate.execute(alterSql);
-                logger.info("Added missing column '{}' to {} table", columnName, tableName);
+                LOGGER.info("Added missing column '{}' to {} table", columnName, tableName);
             }
             if (defaultValueForNulls != null) {
                 String updateSql = "UPDATE " + tableName + " SET " + columnName + " = ? WHERE " + columnName + " IS NULL";
                 jdbcTemplate.update(updateSql, defaultValueForNulls);
             }
         } catch (Exception e) {
-            logger.error("Failed to ensure column '{}' exists in {} table", columnName, tableName, e);
+            LOGGER.error("Failed to ensure column '{}' exists in {} table", columnName, tableName, e);
         }
     }
 

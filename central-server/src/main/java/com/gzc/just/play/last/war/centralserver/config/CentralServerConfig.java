@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component("central-centralServerConfig")
 @Configuration
 public class CentralServerConfig {
-    private static final Logger logger = LoggerFactory.getLogger(CentralServerConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerConfig.class);
 
     @Value("${central.server.id:1}")
     private int centralServerId;
@@ -95,22 +95,22 @@ public class CentralServerConfig {
 
     @PostConstruct
     public void init() {
-        logger.info("CentralServerConfig initialized:");
-        logger.info("- CentralServer ID: {}, Name: {}", centralServerId, centralServerName);
-        logger.info("- Listen on: {}:{}", centralServerListenIp, centralServerListenPort);
-        logger.info("- Database: {}:{}/{}", dbHost, dbPort, dbName);
-        logger.info("- Redis: {}:{}", redisHost, redisPort);
-        logger.info("- Match Config: Team Size {}-{}, Timeout: {}ms",
+        LOGGER.info("CentralServerConfig initialized:");
+        LOGGER.info("- CentralServer ID: {}, Name: {}", centralServerId, centralServerName);
+        LOGGER.info("- Listen on: {}:{}", centralServerListenIp, centralServerListenPort);
+        LOGGER.info("- Database: {}:{}/{}", dbHost, dbPort, dbName);
+        LOGGER.info("- Redis: {}:{}", redisHost, redisPort);
+        LOGGER.info("- Match Config: Team Size {}-{}, Timeout: {}ms",
                    matchTeamMinSize, matchTeamMaxSize, matchQueueTimeout);
-        logger.info("- Battle Config: Players {}-{}, Max Duration: {}ms, Room TTL: {}ms",
+        LOGGER.info("- Battle Config: Players {}-{}, Max Duration: {}ms, Room TTL: {}ms",
                    battleMinPlayers, battleMaxPlayers, battleMaxDuration, battleRoomTTL);
-        logger.info("- Guild Config: Max Members: {}, Max Level: {}",
+        LOGGER.info("- Guild Config: Max Members: {}, Max Level: {}",
                    guildMaxMembers, guildLevelMax);
-        logger.info("- Quest Config: Max Active: {}, Expire Time: {}ms",
+        LOGGER.info("- Quest Config: Max Active: {}, Expire Time: {}ms",
                    questMaxActive, questExpireTime);
-        logger.info("- Ranking Config: Update Interval: {}ms, Cache Size: {}",
+        LOGGER.info("- Ranking Config: Update Interval: {}ms, Cache Size: {}",
                    rankingUpdateInterval, rankingCacheSize);
-        logger.info("- Log Server: {}:{}", logServerIp, logServerPort);
+        LOGGER.info("- Log Server: {}:{}", logServerIp, logServerPort);
     }
 
     // Getter 方法

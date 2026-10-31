@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 @MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER, peer = MessageHandler.MessagePeer.SS)
 public class FinishBattleHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(FinishBattleHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(FinishBattleHandler.class);
 
     @Autowired(required = false)
     private BattleManager battleManager;
@@ -33,7 +33,7 @@ public class FinishBattleHandler implements SimpleMessageHandler {
         } else if (message instanceof SSToCS.FinishBattle msg) {
             finishBattle = msg;
         } else {
-            logger.warn("Unexpected message type for FinishBattle: {}", message != null ? message.getClass() : "null");
+            LOGGER.warn("Unexpected message type for FinishBattle: {}", message != null ? message.getClass() : "null");
             return;
         }
 
@@ -41,7 +41,7 @@ public class FinishBattleHandler implements SimpleMessageHandler {
         int winGrpId = finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0;
         boolean ok = battleManager != null && battleManager.completeBattleFromSceneResult(finishBattle);
 
-        logger.info("[BATTLE_FINISH] Received FinishBattle from Scene: battleId={}, winGrpId={}, userResults={}, ok={}, remote={}",
+        LOGGER.info("[BATTLE_FINISH] Received FinishBattle from Scene: battleId={}, winGrpId={}, userResults={}, ok={}, remote={}",
                 battleId,
                 winGrpId,
                 finishBattle.getBattelUserDataListCount(),
@@ -53,7 +53,7 @@ public class FinishBattleHandler implements SimpleMessageHandler {
 
     private void sendFinishBattleResponse(ChannelHandlerContext ctx, long battleId, boolean ok) {
         if (ctx == null || ctx.channel() == null || !ctx.channel().isActive()) {
-            logger.warn("[BATTLE_FINISH] Skip FinishBattleResponse because channel is unavailable: battleId={}, ok={}", battleId, ok);
+            LOGGER.warn("[BATTLE_FINISH] Skip FinishBattleResponse because channel is unavailable: battleId={}, ok={}", battleId, ok);
             return;
         }
 
@@ -69,7 +69,7 @@ public class FinishBattleHandler implements SimpleMessageHandler {
                     response
             );
         } catch (Exception e) {
-            logger.error("[BATTLE_FINISH] Failed to send FinishBattleResponse: battleId={}, ok={}", battleId, ok, e);
+            LOGGER.error("[BATTLE_FINISH] Failed to send FinishBattleResponse: battleId={}, ok={}", battleId, ok, e);
         }
     }
 
@@ -85,6 +85,6 @@ public class FinishBattleHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

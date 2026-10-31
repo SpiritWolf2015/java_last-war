@@ -13,7 +13,7 @@ import org.slf4j.LoggerFactory;
  */
 public class UserBattleInfo {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserBattleInfo.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserBattleInfo.class);
 
     private BattleType type = BattleType.Free;
     private BattleState state = BattleState.Free;
@@ -49,7 +49,7 @@ public class UserBattleInfo {
         this.state = BattleState.Free;
         this.battleId = 0L;
         this.battleGrpId = 0L;
-        logger.info("[UserBattleInfo] clear by reason={}", reason);
+        LOGGER.info("[UserBattleInfo] clear by reason={}", reason);
     }
 
     /** 移植 `ChangeTypeWithState(type, state = eBattleState_Free)` */

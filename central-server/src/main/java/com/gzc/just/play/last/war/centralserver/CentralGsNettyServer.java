@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 @Component("centralGsNettyServer")
 public class CentralGsNettyServer extends VirtualThreadNettyServer {
 
-    private static final Logger logger = LoggerFactory.getLogger(CentralGsNettyServer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CentralGsNettyServer.class);
 
     @Value("${central.server.gs-port:60002}")
     private int gsPort;
@@ -61,12 +61,12 @@ public class CentralGsNettyServer extends VirtualThreadNettyServer {
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
-        logger.debug("New GS connection from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("New GS connection from: {}", ctx.channel().remoteAddress());
     }
 
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
         super.onConnectionInactive(ctx);
-        logger.debug("GS connection closed from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("GS connection closed from: {}", ctx.channel().remoteAddress());
     }
 }

@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
 @Component("csUserCfgManager")
 public class CsUserCfgManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(CsUserCfgManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CsUserCfgManager.class);
 
     private static final String HERO_BUY_CFG_PATH = "CSBattleMgr/IAPShop/HeroBuyCfg.xml";
     private static final String HERO_CHOOSE_CFG_PATH = "CSBattleMgr/HeroChooseCfg.xml";
@@ -37,7 +37,7 @@ public class CsUserCfgManager {
     public void init() {
         loadHeroBuyCfg();
         loadHeroChooseCfg();
-        logger.info("[CsUserCfgManager] loaded heroBuy={} heroChoose={}",
+        LOGGER.info("[CsUserCfgManager] loaded heroBuy={} heroChoose={}",
                 heroBuyCfgMap.size(), heroChooseCfgMap.size());
     }
 

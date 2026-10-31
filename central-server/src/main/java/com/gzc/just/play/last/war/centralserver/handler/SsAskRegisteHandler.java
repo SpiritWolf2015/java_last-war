@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
         peer = MessageHandler.MessagePeer.SS)
 public class SsAskRegisteHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(SsAskRegisteHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SsAskRegisteHandler.class);
 
     private static final int MSG_ID = SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE;
     private static final int RET_MSG_ID = CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE;
@@ -42,12 +42,12 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
             // 这里按 wire 字节重新解析为 SS 语义的消息
             request = SSToCS.AskRegiste.parseFrom(messageLite.toByteArray());
         } else {
-            logger.error("Unsupported payload for AskRegiste: {}", message == null ? "null" : message.getClass());
+            LOGGER.error("Unsupported payload for AskRegiste: {}", message == null ? "null" : message.getClass());
             return;
         }
 
         int ssid = request.getSsid();
-        logger.info("[SsAskRegiste] scene server registered: ssid={}, ip={}, port={}",
+        LOGGER.info("[SsAskRegiste] scene server registered: ssid={}, ip={}, port={}",
                 ssid, request.getIp(), request.getPort());
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()
@@ -71,6 +71,6 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

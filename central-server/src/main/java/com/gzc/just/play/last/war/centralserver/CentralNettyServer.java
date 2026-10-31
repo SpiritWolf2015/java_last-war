@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
-import com.gzc.just.play.last.war.centralserver.handler.*;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 
@@ -19,7 +18,7 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 @Component("centralNettyServer")
 public class CentralNettyServer extends VirtualThreadNettyServer {
 
-    private static final Logger logger = LoggerFactory.getLogger(CentralNettyServer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CentralNettyServer.class);
 
     @Value("${central.server.port:60001}")
     private int centralServerPort;
@@ -58,12 +57,12 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
-        logger.debug("New central connection from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("New central connection from: {}", ctx.channel().remoteAddress());
     }
 
     @Override
     protected void onConnectionInactive(ChannelHandlerContext ctx) {
         super.onConnectionInactive(ctx);
-        logger.debug("Central connection closed from: {}", ctx.channel().remoteAddress());
+        LOGGER.debug("Central connection closed from: {}", ctx.channel().remoteAddress());
     }
 }

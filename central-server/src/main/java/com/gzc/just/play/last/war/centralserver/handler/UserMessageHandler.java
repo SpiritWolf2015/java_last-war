@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 @Component("central-userMessageHandler")
 public class UserMessageHandler implements SimpleMessageHandler {
 
-    private static final Logger logger = LoggerFactory.getLogger(UserMessageHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserMessageHandler.class);
 
 
 
@@ -52,7 +52,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         if (playerId == null) {
 
-            logger.error("Player ID not found in context, cannot process user message");
+            LOGGER.error("Player ID not found in context, cannot process user message");
 
             return;
 
@@ -88,7 +88,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
             default:
 
-                logger.warn("Unknown user operation: {}", operation);
+                LOGGER.warn("Unknown user operation: {}", operation);
 
                 break;
 
@@ -118,13 +118,13 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
             sendUserInfoResponse(ctx, userInfo, true, "User info retrieved successfully");
 
-            logger.info("Retrieved info for user: {}", playerId);
+            LOGGER.info("Retrieved info for user: {}", playerId);
 
         } else {
 
             sendUserInfoResponse(ctx, null, false, "User not found: " + playerId);
 
-            logger.warn("User not found: {}", playerId);
+            LOGGER.warn("User not found: {}", playerId);
 
         }
 
@@ -152,13 +152,13 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
             sendUpdateStatusResponse(ctx, true, "User status updated successfully");
 
-            logger.info("Updated status for user: {}", playerId);
+            LOGGER.info("Updated status for user: {}", playerId);
 
         } else {
 
             sendUpdateStatusResponse(ctx, false, "Failed to update user status");
 
-            logger.warn("Failed to update status for user: {}", playerId);
+            LOGGER.warn("Failed to update status for user: {}", playerId);
 
         }
 
@@ -184,7 +184,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         sendOnlineFriendsResponse(ctx, onlineFriends, true, "Online friends retrieved successfully");
 
-        logger.info("Retrieved {} online friends for user: {}", onlineFriends.size(), playerId);
+        LOGGER.info("Retrieved {} online friends for user: {}", onlineFriends.size(), playerId);
 
     }
 
@@ -228,7 +228,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送用户信息响应消息
 
-        logger.info("Sending user info response: success={}, message={}", success, message);
+        LOGGER.info("Sending user info response: success={}, message={}", success, message);
 
 
 
@@ -236,11 +236,11 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         if (success && userInfo != null) {
 
-            logger.debug("User info content:");
+            LOGGER.debug("User info content:");
 
             for (Map.Entry<String, Object> entry : userInfo.entrySet()) {
 
-                logger.debug("{}: {}", entry.getKey(), entry.getValue());
+                LOGGER.debug("{}: {}", entry.getKey(), entry.getValue());
 
             }
 
@@ -254,7 +254,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送更新状态响应消息
 
-        logger.info("Sending update status response: success={}, message={}", success, message);
+        LOGGER.info("Sending update status response: success={}, message={}", success, message);
 
     }
 
@@ -266,7 +266,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         // 实际实现中应该构造并发送在线好友响应消息
 
-        logger.info("Sending online friends response: success={}, message={}, friendCount={}",
+        LOGGER.info("Sending online friends response: success={}, message={}, friendCount={}",
 
                    success, message, onlineFriends.size());
 
@@ -276,11 +276,11 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         if (success && !onlineFriends.isEmpty()) {
 
-            logger.debug("Online friends content:");
+            LOGGER.debug("Online friends content:");
 
             for (Map.Entry<Long, Map<String, Object>> entry : onlineFriends.entrySet()) {
 
-                logger.debug("Friend ID: {}, Info: {}", entry.getKey(), entry.getValue());
+                LOGGER.debug("Friend ID: {}, Info: {}", entry.getKey(), entry.getValue());
 
             }
 
@@ -314,7 +314,7 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
     public Logger getLogger() {
 
-        return logger;
+        return LOGGER;
 
     }
 

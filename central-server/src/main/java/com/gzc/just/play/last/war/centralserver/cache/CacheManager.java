@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 @ConditionalOnBean(RedisTemplate.class)
 @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheManager {
-    private static final Logger logger = LoggerFactory.getLogger(CacheManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
 
     @Autowired
     private RedisTemplate<String, Object> redisTemplate;
@@ -41,9 +41,9 @@ public class CacheManager {
         try {
             String key = "user:" + user.getUserId();
             redisTemplate.opsForValue().set(key, user, USER_CACHE_EXPIRE, TimeUnit.MINUTES);
-            logger.debug("User cached: {}", key);
+            LOGGER.debug("User cached: {}", key);
         } catch (Exception e) {
-            logger.error("Failed to cache user", e);
+            LOGGER.error("Failed to cache user", e);
         }
     }
 
@@ -55,11 +55,11 @@ public class CacheManager {
             String key = "user:" + userId;
             Object obj = redisTemplate.opsForValue().get(key);
             if (obj instanceof User) {
-                logger.debug("User retrieved from cache: {}", key);
+                LOGGER.debug("User retrieved from cache: {}", key);
                 return (User) obj;
             }
         } catch (Exception e) {
-            logger.error("Failed to retrieve user from cache", e);
+            LOGGER.error("Failed to retrieve user from cache", e);
         }
         return null;
     }
@@ -71,9 +71,9 @@ public class CacheManager {
         try {
             String key = "user:" + userId;
             redisTemplate.delete(key);
-            logger.debug("User removed from cache: {}", key);
+            LOGGER.debug("User removed from cache: {}", key);
         } catch (Exception e) {
-            logger.error("Failed to remove user from cache", e);
+            LOGGER.error("Failed to remove user from cache", e);
         }
     }
 
@@ -84,9 +84,9 @@ public class CacheManager {
         try {
             String key = "character:" + character.getCharacterId();
             redisTemplate.opsForValue().set(key, character, CHARACTER_CACHE_EXPIRE, TimeUnit.MINUTES);
-            logger.debug("Character cached: {}", key);
+            LOGGER.debug("Character cached: {}", key);
         } catch (Exception e) {
-            logger.error("Failed to cache character", e);
+            LOGGER.error("Failed to cache character", e);
         }
     }
 
@@ -98,11 +98,11 @@ public class CacheManager {
             String key = "character:" + characterId;
             Object obj = redisTemplate.opsForValue().get(key);
             if (obj instanceof Character) {
-                logger.debug("Character retrieved from cache: {}", key);
+                LOGGER.debug("Character retrieved from cache: {}", key);
                 return (Character) obj;
             }
         } catch (Exception e) {
-            logger.error("Failed to retrieve character from cache", e);
+            LOGGER.error("Failed to retrieve character from cache", e);
         }
         return null;
     }
@@ -114,9 +114,9 @@ public class CacheManager {
         try {
             String key = "character:" + characterId;
             redisTemplate.delete(key);
-            logger.debug("Character removed from cache: {}", key);
+            LOGGER.debug("Character removed from cache: {}", key);
         } catch (Exception e) {
-            logger.error("Failed to remove character from cache", e);
+            LOGGER.error("Failed to remove character from cache", e);
         }
     }
 
@@ -127,9 +127,9 @@ public class CacheManager {
         try {
             String key = "session:" + userId;
             redisTemplate.opsForValue().set(key, sessionId, SESSION_CACHE_EXPIRE, TimeUnit.MINUTES);
-            logger.debug("Session cached: {}", key);
+            LOGGER.debug("Session cached: {}", key);
         } catch (Exception e) {
-            logger.error("Failed to cache session", e);
+            LOGGER.error("Failed to cache session", e);
         }
     }
 
@@ -141,11 +141,11 @@ public class CacheManager {
             String key = "session:" + userId;
             Object obj = redisTemplate.opsForValue().get(key);
             if (obj instanceof String) {
-                logger.debug("Session retrieved from cache: {}", key);
+                LOGGER.debug("Session retrieved from cache: {}", key);
                 return (String) obj;
             }
         } catch (Exception e) {
-            logger.error("Failed to retrieve session from cache", e);
+            LOGGER.error("Failed to retrieve session from cache", e);
         }
         return null;
     }
@@ -157,9 +157,9 @@ public class CacheManager {
         try {
             String key = "session:" + userId;
             redisTemplate.delete(key);
-            logger.debug("Session removed from cache: {}", key);
+            LOGGER.debug("Session removed from cache: {}", key);
         } catch (Exception e) {
-            logger.error("Failed to remove session from cache", e);
+            LOGGER.error("Failed to remove session from cache", e);
         }
     }
 
@@ -170,7 +170,7 @@ public class CacheManager {
         try {
             return redisTemplate.opsForValue().increment(counterKey);
         } catch (Exception e) {
-            logger.error("Failed to increment counter: {}", counterKey, e);
+            LOGGER.error("Failed to increment counter: {}", counterKey, e);
             return -1;
         }
     }
@@ -185,7 +185,7 @@ public class CacheManager {
                 return Long.parseLong(obj.toString());
             }
         } catch (Exception e) {
-            logger.error("Failed to get counter: {}", counterKey, e);
+            LOGGER.error("Failed to get counter: {}", counterKey, e);
         }
         return 0L;
     }
@@ -196,9 +196,9 @@ public class CacheManager {
     public void clearAllCache() {
         try {
             redisTemplate.getConnectionFactory().getConnection().flushAll();
-            logger.info("All cache cleared");
+            LOGGER.info("All cache cleared");
         } catch (Exception e) {
-            logger.error("Failed to clear all cache", e);
+            LOGGER.error("Failed to clear all cache", e);
         }
     }
 }

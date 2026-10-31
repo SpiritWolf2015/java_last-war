@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 @Service("central-battleSettlementService")
 public class BattleSettlementService {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleSettlementService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleSettlementService.class);
 
     private static final int EXP_TIMELINE_BEGIN = 20;
     private static final int EXP_TIMELINE_END = 40;
@@ -70,7 +70,7 @@ public class BattleSettlementService {
             long userId = userResult.getGuid();
             User user = userStatusService.getUserInfoObject(userId);
             if (user == null) {
-                logger.warn("[BATTLE_SETTLEMENT] User {} not found while settling battle {}", userId, battle.getBattleId());
+                LOGGER.warn("[BATTLE_SETTLEMENT] User {} not found while settling battle {}", userId, battle.getBattleId());
                 continue;
             }
 
@@ -87,7 +87,7 @@ public class BattleSettlementService {
             userStatusService.updateUserInfo(user);
             settledUsers++;
 
-            logger.info("[BATTLE_SETTLEMENT] battleId={}, userId={}, winner={}, expReward={}, goldReward={}, kills={}, destroyBuildings={}",
+            LOGGER.info("[BATTLE_SETTLEMENT] battleId={}, userId={}, winner={}, expReward={}, goldReward={}, kills={}, destroyBuildings={}",
                     battle.getBattleId(),
                     userId,
                     winner,
@@ -264,7 +264,7 @@ public class BattleSettlementService {
                 questManager.updateQuestProgress(userId, BattleQuestTypes.KILL_BUILD, destroyBuildings);
             }
         } catch (Exception e) {
-            logger.warn("[BATTLE_SETTLEMENT] Failed to dispatch quest progress for user {}", userId, e);
+            LOGGER.warn("[BATTLE_SETTLEMENT] Failed to dispatch quest progress for user {}", userId, e);
         }
     }
 
@@ -275,7 +275,7 @@ public class BattleSettlementService {
         try {
             battleAchievementFacade.onBattleSettled(userId, winner, Math.max(0, heroKills));
         } catch (Exception e) {
-            logger.warn("[BATTLE_SETTLEMENT] Failed to dispatch achievements for user {}", userId, e);
+            LOGGER.warn("[BATTLE_SETTLEMENT] Failed to dispatch achievements for user {}", userId, e);
         }
     }
 

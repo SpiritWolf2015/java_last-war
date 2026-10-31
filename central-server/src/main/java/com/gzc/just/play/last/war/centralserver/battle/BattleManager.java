@@ -1,6 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
@@ -26,7 +31,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 @Component("central-battleManager")
 public class BattleManager {
-    private static final Logger logger = LoggerFactory.getLogger(BattleManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleManager.class);
 
     @Autowired(required = false)
     private CentralServerConfig config;
@@ -60,7 +65,7 @@ public class BattleManager {
         scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-battle-manager");
         cleanupTask = scheduler.scheduleWithFixedDelay(this::cleanupExpiredBattles, 0, 60_000, TimeUnit.MILLISECONDS);
 
-        logger.info("BattleManager initialized");
+        LOGGER.info("BattleManager initialized");
     }
 
 
@@ -83,14 +88,14 @@ public class BattleManager {
             destroyRoom(room.getRoomId());
         }
 
-        logger.info("BattleManager destroyed");
+        LOGGER.info("BattleManager destroyed");
     }
 
 
     public CompletableFuture<Battle> createBattle(long creatorId, String battleName, int mapId, int maxPlayers) {
         long battleId = battleIdGenerator.next();
 
-        logger.info("Creating battle: creatorId={}, battleName={}, mapId={}, maxPlayers={}, battleId={}",
+        LOGGER.info("Creating battle: creatorId={}, battleName={}, mapId={}, maxPlayers={}, battleId={}",
                    creatorId, battleName, mapId, maxPlayers, battleId);
 
         Battle battle = new Battle();
@@ -146,7 +151,7 @@ public class BattleManager {
         }
 
         battleMap.put(battleId, battle);
-        logger.info("Registered scene battle snapshot: battleId={}, players={}, mapId={}",
+        LOGGER.info("Registered scene battle snapshot: battleId={}, players={}, mapId={}",
                 battleId,
                 battle.getPlayerCount(),
                 mapId);
@@ -157,19 +162,19 @@ public class BattleManager {
     public boolean addPlayerToBattle(long battleId, long playerId) {
         Battle battle = battleMap.get(battleId);
         if (battle == null) {
-            logger.warn("Battle {} not found", battleId);
+            LOGGER.warn("Battle {} not found", battleId);
             return false;
         }
 
         if (battle.getPlayerCount() >= battle.getMaxPlayers()) {
-            logger.warn("Battle {} is full", battleId);
+            LOGGER.warn("Battle {} is full", battleId);
             return false;
         }
 
         battle.addPlayer(playerId);
         userToBattleId.put(playerId, battleId);
 
-        logger.debug("Player {} joined battle {}", playerId, battleId);
+        LOGGER.debug("Player {} joined battle {}", playerId, battleId);
         notifySceneServerPlayerJoined(battleId, playerId);
 
         return true;
@@ -178,14 +183,14 @@ public class BattleManager {
     public boolean removePlayerFromBattle(long battleId, long playerId) {
         Battle battle = battleMap.get(battleId);
         if (battle == null) {
-            logger.warn("Battle {} not found", battleId);
+            LOGGER.warn("Battle {} not found", battleId);
             return false;
         }
 
         battle.removePlayer(playerId);
         userToBattleId.remove(playerId);
 
-        logger.debug("Player {} left battle {}", playerId, battleId);
+        LOGGER.debug("Player {} left battle {}", playerId, battleId);
         notifySceneServerPlayerLeft(battleId, playerId);
 
         if (battle.getPlayerCount() == 0) {
@@ -198,17 +203,17 @@ public class BattleManager {
     public boolean startBattle(long battleId) {
         Battle battle = battleMap.get(battleId);
         if (battle == null) {
-            logger.warn("Battle {} not found", battleId);
+            LOGGER.warn("Battle {} not found", battleId);
             return false;
         }
 
         if (battle.getStatus() != BattleStatus.WAITING) {
-            logger.warn("Battle {} status is {}, cannot start", battleId, battle.getStatus());
+            LOGGER.warn("Battle {} status is {}, cannot start", battleId, battle.getStatus());
             return false;
         }
 
         battle.setStatus(BattleStatus.STARTED);
-        logger.info("Battle {} started", battleId);
+        LOGGER.info("Battle {} started", battleId);
         notifySceneServerStartBattle(battleId);
 
         return true;
@@ -217,18 +222,18 @@ public class BattleManager {
     public boolean finishBattle(long battleId) {
         Battle battle = battleMap.get(battleId);
         if (battle == null) {
-            logger.warn("Battle {} not found", battleId);
+            LOGGER.warn("Battle {} not found", battleId);
             return false;
         }
 
         if (battle.getStatus() == BattleStatus.FINISHED) {
-            logger.debug("Battle {} already finished", battleId);
+            LOGGER.debug("Battle {} already finished", battleId);
             return false;
         }
 
         battle.setStatus(BattleStatus.FINISHED);
         battle.setFinishTime(System.currentTimeMillis());
-        logger.info("Battle {} finished", battleId);
+        LOGGER.info("Battle {} finished", battleId);
         notifySceneServerFinishBattle(battleId);
 
         return true;
@@ -239,14 +244,14 @@ public class BattleManager {
      */
     public boolean completeBattleFromSceneResult(SSToCS.FinishBattle finishBattle) {
         if (finishBattle == null || !finishBattle.hasBattleid()) {
-            logger.warn("[BATTLE_FINISH] FinishBattle message missing battleId");
+            LOGGER.warn("[BATTLE_FINISH] FinishBattle message missing battleId");
             return false;
         }
 
         long battleId = finishBattle.getBattleid();
         Battle battle = battleMap.get(battleId);
         if (battle == null) {
-            logger.warn("[BATTLE_FINISH] Battle {} not found when accepting Scene result", battleId);
+            LOGGER.warn("[BATTLE_FINISH] Battle {} not found when accepting Scene result", battleId);
             return false;
         }
 
@@ -259,7 +264,7 @@ public class BattleManager {
                 settledUsers = battleSettlementService.settleBattle(battle, finishBattle);
             }
         } catch (Exception e) {
-            logger.error("[BATTLE_FINISH] Battle settlement failed after accepting Scene result: battleId={}", battleId, e);
+            LOGGER.error("[BATTLE_FINISH] Battle settlement failed after accepting Scene result: battleId={}", battleId, e);
         }
 
         battleMap.remove(battleId);
@@ -267,7 +272,7 @@ public class BattleManager {
             userToBattleId.remove(playerId);
         }
 
-        logger.info("[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, settledUsers={}, duration={}ms",
+        LOGGER.info("[BATTLE_FINISH] Scene result accepted: battleId={}, winGrpId={}, userResults={}, settledUsers={}, duration={}ms",
                 battleId,
                 finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0,
                 finishBattle.getBattelUserDataListCount(),
@@ -306,7 +311,7 @@ public class BattleManager {
         for (Long playerId : battle.getPlayers()) {
             userToBattleId.remove(playerId);
         }
-        logger.warn("Orphan battle {} removed by SS reconciliation", battleId);
+        LOGGER.warn("Orphan battle {} removed by SS reconciliation", battleId);
         return true;
     }
 
@@ -316,7 +321,7 @@ public class BattleManager {
             for (Long playerId : battle.getPlayers()) {
                 userToBattleId.remove(playerId);
             }
-            logger.info("Battle {} destroyed", battleId);
+            LOGGER.info("Battle {} destroyed", battleId);
             notifySceneServerDestroyBattle(battleId);
         }
     }
@@ -333,7 +338,7 @@ public class BattleManager {
         battleRoomMap.put(roomId, room);
         userToRoomId.put(creatorId, roomId);
 
-        logger.info("Room {} created by player {}", roomId, creatorId);
+        LOGGER.info("Room {} created by player {}", roomId, creatorId);
         return room;
     }
 
@@ -355,7 +360,7 @@ public class BattleManager {
             userToRoomId.put(playerId, roomId);
         }
 
-        logger.info("BattleRoom {} created with {} players, mapId: {}", roomId, playerIds.size(), mapId);
+        LOGGER.info("BattleRoom {} created with {} players, mapId: {}", roomId, playerIds.size(), mapId);
         return room;
     }
 
@@ -367,7 +372,7 @@ public class BattleManager {
         BattleRoom room = battleRoomMap.remove(roomId);
         if (room != null) {
             userToRoomId.remove(room.getCreatorId());
-            logger.info("Room {} destroyed", roomId);
+            LOGGER.info("Room {} destroyed", roomId);
         }
     }
 
@@ -397,33 +402,33 @@ public class BattleManager {
         }
 
         for (Long battleId : expiredBattles) {
-            logger.info("Cleaning up expired battle {}", battleId);
+            LOGGER.info("Cleaning up expired battle {}", battleId);
             destroyBattle(battleId);
         }
     }
 
     private void notifySceneServerCreateBattle(Battle battle) {
-        logger.debug("Notifying SceneServer to create battle {}", battle.getBattleId());
+        LOGGER.debug("Notifying SceneServer to create battle {}", battle.getBattleId());
     }
 
     private void notifySceneServerPlayerJoined(long battleId, long userId) {
-        logger.debug("Notifying SceneServer player {} joined battle {}", userId, battleId);
+        LOGGER.debug("Notifying SceneServer player {} joined battle {}", userId, battleId);
     }
 
     private void notifySceneServerPlayerLeft(long battleId, long userId) {
-        logger.debug("Notifying SceneServer player {} left battle {}", userId, battleId);
+        LOGGER.debug("Notifying SceneServer player {} left battle {}", userId, battleId);
     }
 
     private void notifySceneServerStartBattle(long battleId) {
-        logger.debug("Notifying SceneServer battle {} started", battleId);
+        LOGGER.debug("Notifying SceneServer battle {} started", battleId);
     }
 
     private void notifySceneServerFinishBattle(long battleId) {
-        logger.debug("Notifying SceneServer battle {} finished", battleId);
+        LOGGER.debug("Notifying SceneServer battle {} finished", battleId);
     }
 
     private void notifySceneServerDestroyBattle(long battleId) {
-        logger.debug("Notifying SceneServer battle {} destroyed", battleId);
+        LOGGER.debug("Notifying SceneServer battle {} destroyed", battleId);
     }
 
     public enum BattleResult {

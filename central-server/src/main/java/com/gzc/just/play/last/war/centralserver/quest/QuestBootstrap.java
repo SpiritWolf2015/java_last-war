@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository
 @Component
 public class QuestBootstrap {
 
-    private static final Logger logger = LoggerFactory.getLogger(QuestBootstrap.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(QuestBootstrap.class);
 
     private final QuestRepository questRepository;
 
@@ -66,7 +66,7 @@ public class QuestBootstrap {
                     5,
                     100));
         } catch (Exception e) {
-            logger.warn("Failed to bootstrap default battle quests", e);
+            LOGGER.warn("Failed to bootstrap default battle quests", e);
         }
     }
 
@@ -76,6 +76,6 @@ public class QuestBootstrap {
             return;
         }
         questRepository.save(quest);
-        logger.info("Bootstrapped default quest: type={}, name={}", quest.getType(), quest.getName());
+        LOGGER.info("Bootstrapped default quest: type={}, name={}", quest.getType(), quest.getName());
     }
 }

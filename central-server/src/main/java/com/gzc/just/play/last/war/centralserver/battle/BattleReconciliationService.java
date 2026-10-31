@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 @Component("central-battleReconciliationService")
 public class BattleReconciliationService {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleReconciliationService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleReconciliationService.class);
 
     @Autowired(required = false)
     private BattleManager battleManager;
@@ -55,7 +55,7 @@ public class BattleReconciliationService {
             }
         }
 
-        logger.info("Battle reconciliation done: maxBattleId={}, playing={}, orphanRemoved={}",
+        LOGGER.info("Battle reconciliation done: maxBattleId={}, playing={}, orphanRemoved={}",
                 maxBattleId, alive.size(), removed);
     }
 }

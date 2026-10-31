@@ -37,7 +37,7 @@ import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
 @Component("matchMgr")
 public class MatchMgr {
 
-    private static final Logger logger = LoggerFactory.getLogger(MatchMgr.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchMgr.class);
 
     /** 对应 C++ `TeamStartMatch` 的返回码 */
     public enum TeamStartMatchResult {
@@ -94,23 +94,23 @@ public class MatchMgr {
     public MatchTeam userCreateTeam(MatchPlayer player, EBattleMatchType matchType, int mapId) {
         // C++ CMatchMgr.cpp:28 UserCreateTeam：Assert(GetBattleType()==eBattleType_Free)
         if (player.getBattleInfo().getBattleType() != BattleType.Free) {
-            logger.warn("[MatchMgr] userId={} battleType={} not Free, reject create team",
+            LOGGER.warn("[MatchMgr] userId={} battleType={} not Free, reject create team",
                     player.getUserId(), player.getBattleInfo().getBattleType());
             return null;
         }
         SMapLogicCfg cfg = cfgManager.getMapLogicCfg(mapId);
         if (cfg == null) {
-            logger.warn("[MatchMgr] cannot create team: no MapLogicCfg for mapId={}", mapId);
+            LOGGER.warn("[MatchMgr] cannot create team: no MapLogicCfg for mapId={}", mapId);
             return null;
         }
         MatchTeam team = new MatchTeam(matchType, mapId, cfg);
         allTeamMap.put(team.getTeamId(), team);
         if (!team.addOneUser(player)) {
             allTeamMap.remove(team.getTeamId());
-            logger.warn("[MatchMgr] addOneUser failed after create team, teamId={} mapId={}", team.getTeamId(), mapId);
+            LOGGER.warn("[MatchMgr] addOneUser failed after create team, teamId={} mapId={}", team.getTeamId(), mapId);
             return null;
         }
-        logger.info("[MatchMgr] teamId={} created by userId={}, type={} mapId={}",
+        LOGGER.info("[MatchMgr] teamId={} created by userId={}, type={} mapId={}",
                 team.getTeamId(), player.getUserId(), matchType, mapId);
         return team;
     }
@@ -119,7 +119,7 @@ public class MatchMgr {
     public boolean userAddTeam(MatchPlayer player, MatchPlayer leader) {
         // C++ CMatchMgr.cpp:38 UserAddTeam：Assert(GetBattleType()==eBattleType_Free)
         if (player.getBattleInfo().getBattleType() != BattleType.Free) {
-            logger.warn("[MatchMgr] userId={} battleType={} not Free, reject add team",
+            LOGGER.warn("[MatchMgr] userId={} battleType={} not Free, reject add team",
                     player.getUserId(), player.getBattleInfo().getBattleType());
             return false;
         }
@@ -151,7 +151,7 @@ public class MatchMgr {
     public boolean userRemoveTeam(MatchPlayer player) {
         UserBattleInfo battleInfo = player.getBattleInfo();
         if (battleInfo.getBattleType() != BattleType.Match || battleInfo.getBattleState() != BattleState.Wait) {
-            logger.warn("[MatchMgr] userId={} battleType={} battleState={}, reject remove team",
+            LOGGER.warn("[MatchMgr] userId={} battleType={} battleState={}, reject remove team",
                     player.getUserId(), battleInfo.getBattleType(), battleInfo.getBattleState());
             return false;
         }
@@ -165,7 +165,7 @@ public class MatchMgr {
                 allTeamMap.remove(team.getTeamId());
                 // C++ 在 Dissolve 后 delete 队伍，析构函数对每位队员 Clear(33)
                 team.clearPlayersOnDestroy();
-                logger.info("[MatchMgr] teamId={} dissolved by master userId={}", team.getTeamId(), player.getUserId());
+                LOGGER.info("[MatchMgr] teamId={} dissolved by master userId={}", team.getTeamId(), player.getUserId());
                 return true;
             }
             return false;
@@ -193,7 +193,7 @@ public class MatchMgr {
         }
         boolean ok = list.addOneTeam(team);
         team.setStartTime(System.currentTimeMillis());
-        logger.info("[MatchMgr] teamId={} start match, type={} mapId={} result={}",
+        LOGGER.info("[MatchMgr] teamId={} start match, type={} mapId={} result={}",
                 team.getTeamId(), team.getMatchType(), team.getMapId(), ok);
         return ok ? TeamStartMatchResult.OK : TeamStartMatchResult.UNKNOWN_ERROR;
     }
@@ -252,7 +252,7 @@ public class MatchMgr {
         }
         SMapLogicCfg cfg = cfgManager.getMapLogicCfg(mapId);
         if (cfg == null) {
-            logger.warn("[MatchMgr] no MapLogicCfg for mapId={}, cannot create match list", mapId);
+            LOGGER.warn("[MatchMgr] no MapLogicCfg for mapId={}, cannot create match list", mapId);
             return null;
         }
         IMatchList created;
@@ -265,7 +265,7 @@ public class MatchMgr {
                 break;
             default:
                 // Tianti 未在本次移植范围内
-                logger.warn("[MatchMgr] unsupported match type {} for mapId={}", matchType, mapId);
+                LOGGER.warn("[MatchMgr] unsupported match type {} for mapId={}", matchType, mapId);
                 return null;
         }
         if (created instanceof MatchListVsAI vsAi) {
@@ -274,7 +274,7 @@ public class MatchMgr {
             nomal.setMatchedHandler(matchedHandler);
         }
         byMapId.put(mapId, created);
-        logger.info("[MatchMgr] created match list type={} mapId={}", matchType, mapId);
+        LOGGER.info("[MatchMgr] created match list type={} mapId={}", matchType, mapId);
         return created;
     }
 }

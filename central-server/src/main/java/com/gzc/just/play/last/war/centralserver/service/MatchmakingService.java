@@ -40,7 +40,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  */
 @Service("central-matchmakingService")
 public class MatchmakingService implements BattleMatchedHandler {
-    private static final Logger logger = LoggerFactory.getLogger(MatchmakingService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingService.class);
     private static final int DEFAULT_MAP_ID = 1002;
 
     /**
@@ -124,13 +124,13 @@ public class MatchmakingService implements BattleMatchedHandler {
 
         Long userId = userStatusService != null ? userStatusService.resolveUserIdByNsid(nsid) : null;
         if (userId == null || userId <= 0) {
-            logger.warn("Player nsid {} has no bound userId, reject create match team", nsid);
+            LOGGER.warn("Player nsid {} has no bound userId, reject create match team", nsid);
             sendAskRet(gateCtx, nsid, 8280, 3);
             return;
         }
         User user = userStatusService.getUserInfoObject(userId);
         if (user == null) {
-            logger.warn("Bound user {} for nsid {} not found, reject create match team", userId, nsid);
+            LOGGER.warn("Bound user {} for nsid {} not found, reject create match team", userId, nsid);
             sendAskRet(gateCtx, nsid, 8280, 4);
             return;
         }
@@ -138,12 +138,12 @@ public class MatchmakingService implements BattleMatchedHandler {
         // 前置校验（移植 C++：matchtype 合法、mapid 有效、玩家未处于非空闲战斗态）
         EBattleMatchType type = EBattleMatchType.fromValue(matchType);
         if (type == EBattleMatchType.None || type == EBattleMatchType.Total) {
-            logger.warn("nsid {} invalid matchType={}, reject create match team", nsid, matchType);
+            LOGGER.warn("nsid {} invalid matchType={}, reject create match team", nsid, matchType);
             sendAskRet(gateCtx, nsid, 8280, 5);
             return;
         }
         if (mapLogicCfgManager == null || mapLogicCfgManager.getMapLogicCfg(mapId) == null) {
-            logger.warn("nsid {} invalid mapId={}, reject create match team", nsid, mapId);
+            LOGGER.warn("nsid {} invalid mapId={}, reject create match team", nsid, mapId);
             sendAskRet(gateCtx, nsid, 8280, 6);
             return;
         }
@@ -151,25 +151,25 @@ public class MatchmakingService implements BattleMatchedHandler {
         // C++ OnMsgFromGC_AskCreateMatchTeam：GetBattleType() != eBattleType_Free 则拒绝
         BattleType battleType = player.getBattleInfo().getBattleType();
         if (battleType != BattleType.Free) {
-            logger.warn("nsid {} battleType={} not Free, reject create match team", nsid, battleType);
+            LOGGER.warn("nsid {} battleType={} not Free, reject create match team", nsid, battleType);
             sendAskRet(gateCtx, nsid, 8280, 7);
             return;
         }
         if (matchMgr == null) {
-            logger.error("MatchMgr unavailable, cannot create match team for nsid {}", nsid);
+            LOGGER.error("MatchMgr unavailable, cannot create match team for nsid {}", nsid);
             sendAskRet(gateCtx, nsid, 8280, 8);
             return;
         }
 
         MatchTeam team = matchMgr.userCreateTeam(player, type, mapId);
         if (team == null) {
-            logger.warn("nsid {} create match team failed", nsid);
+            LOGGER.warn("nsid {} create match team failed", nsid);
             sendAskRet(gateCtx, nsid, 8280, 9);
             return;
         }
         nsidToGateCtx.put(nsid, gateCtx);
         nsidToPlayerMap.put(nsid, userId);
-        logger.info("User {} (nsid {}) created match team, type={} mapId={} teamId={}", userId, nsid, type, mapId, team.getTeamId());
+        LOGGER.info("User {} (nsid {}) created match team, type={} mapId={} teamId={}", userId, nsid, type, mapId, team.getTeamId());
     }
 
     /**
@@ -178,22 +178,22 @@ public class MatchmakingService implements BattleMatchedHandler {
     public void handleStartMatch(int nsid, GCToCS.AskStartMatch msg, ChannelHandlerContext gateCtx) {
         CsMatchPlayer player = matchPlayers.get(nsid);
         if (player == null || player.getMatchTeamId() == 0) {
-            logger.warn("Player nsid {} not in match team, cannot start match", nsid);
+            LOGGER.warn("Player nsid {} not in match team, cannot start match", nsid);
             sendAskRet(gateCtx, nsid, 8284, 1);
             return;
         }
         if (matchMgr == null) {
-            logger.error("MatchMgr unavailable, cannot start match for nsid {}", nsid);
+            LOGGER.error("MatchMgr unavailable, cannot start match for nsid {}", nsid);
             sendAskRet(gateCtx, nsid, 8284, 3);
             return;
         }
         MatchMgr.TeamStartMatchResult result = matchMgr.teamStartMatch(player);
         if (result != MatchMgr.TeamStartMatchResult.OK) {
-            logger.warn("nsid {} start match rejected: {}", nsid, result);
+            LOGGER.warn("nsid {} start match rejected: {}", nsid, result);
             sendAskRet(gateCtx, nsid, 8284, 2);
             return;
         }
-        logger.info("Player nsid {} started matching", nsid);
+        LOGGER.info("Player nsid {} started matching", nsid);
         // 与 C++ 一致：成功路径不下发 AskRet
     }
 
@@ -203,14 +203,14 @@ public class MatchmakingService implements BattleMatchedHandler {
     public void handleStopMatch(int nsid, GCToCS.AskStopMatch msg, ChannelHandlerContext gateCtx) {
         CsMatchPlayer player = matchPlayers.get(nsid);
         if (player == null || player.getMatchTeamId() == 0) {
-            logger.warn("Player nsid {} not in match team, cannot stop match", nsid);
+            LOGGER.warn("Player nsid {} not in match team, cannot stop match", nsid);
             sendAskRet(gateCtx, nsid, 8285, 1);
             return;
         }
         if (matchMgr != null) {
             matchMgr.teamStopMatch(player);
         }
-        logger.info("Player nsid {} stopped matching", nsid);
+        LOGGER.info("Player nsid {} stopped matching", nsid);
         // 与 C++ 一致：成功路径不下发 AskRet
     }
 
@@ -223,22 +223,22 @@ public class MatchmakingService implements BattleMatchedHandler {
     public void handleRequestMatchTeamList(int nsid, GCToCS.RequestMatchTeamList msg, ChannelHandlerContext gateCtx) {
         CsMatchPlayer player = matchPlayers.get(nsid);
         if (player == null || player.getMatchTeamId() == 0) {
-            logger.warn("Player nsid {} not in match team, reject request match team list", nsid);
+            LOGGER.warn("Player nsid {} not in match team, reject request match team list", nsid);
             sendAskRet(gateCtx, nsid, 8287, 1);
             return;
         }
         if (matchMgr == null) {
-            logger.error("MatchMgr unavailable, cannot push online player for nsid {}", nsid);
+            LOGGER.error("MatchMgr unavailable, cannot push online player for nsid {}", nsid);
             sendAskRet(gateCtx, nsid, 8287, 3);
             return;
         }
         if (!matchMgr.pushDataOnlinePlayer(player)) {
-            logger.warn("nsid {} pushDataOnlinePlayer failed", nsid);
+            LOGGER.warn("nsid {} pushDataOnlinePlayer failed", nsid);
             sendAskRet(gateCtx, nsid, 8287, 2);
             return;
         }
         nsidToGateCtx.put(nsid, gateCtx);
-        logger.info("Player nsid {} pushed to online match list", nsid);
+        LOGGER.info("Player nsid {} pushed to online match list", nsid);
     }
 
     /** 取（或按需创建）匹配玩家；重连时仅更新下发通道，保留 teamId 等匹配态 */
@@ -280,7 +280,7 @@ public class MatchmakingService implements BattleMatchedHandler {
 
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
         } catch (Exception e) {
-            logger.error("Failed to send AskRet", e);
+            LOGGER.error("Failed to send AskRet", e);
         }
     }
 
@@ -308,9 +308,9 @@ public class MatchmakingService implements BattleMatchedHandler {
                 .build();
 
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
-            logger.info("Sent BattleBaseInfo to nsid {}, battleId={}, mapId={}", nsid, battleId, mapId);
+            LOGGER.info("Sent BattleBaseInfo to nsid {}, battleId={}, mapId={}", nsid, battleId, mapId);
         } catch (Exception e) {
-            logger.error("Failed to send BattleBaseInfo", e);
+            LOGGER.error("Failed to send BattleBaseInfo", e);
         }
     }
 
@@ -325,7 +325,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         playerInfo.setQueueTime(System.currentTimeMillis());
 
         waitingPlayers.put(playerId, playerInfo);
-        logger.info("Player {} (level {}) joined matchmaking queue", playerName, level);
+        LOGGER.info("Player {} (level {}) joined matchmaking queue", playerName, level);
     }
 
     /**
@@ -334,7 +334,7 @@ public class MatchmakingService implements BattleMatchedHandler {
     public void removePlayerFromQueue(long playerId) {
         PlayerQueueInfo playerInfo = waitingPlayers.remove(playerId);
         if (playerInfo != null) {
-            logger.info("Player {} left matchmaking queue", playerInfo.getPlayerName());
+            LOGGER.info("Player {} left matchmaking queue", playerInfo.getPlayerName());
         }
     }
 
@@ -351,7 +351,7 @@ public class MatchmakingService implements BattleMatchedHandler {
 
         // 生成匹配ID
         String matchId = "match_" + playerId + "_" + System.currentTimeMillis();
-        logger.info("Start matching: playerId={}, matchId={}", playerId, matchId);
+        LOGGER.info("Start matching: playerId={}, matchId={}", playerId, matchId);
         return matchId;
     }
 
@@ -361,7 +361,7 @@ public class MatchmakingService implements BattleMatchedHandler {
     public boolean cancelMatchmaking(long playerId) {
         PlayerQueueInfo playerInfo = waitingPlayers.remove(playerId);
         if (playerInfo != null) {
-            logger.info("Player {} canceled matchmaking", playerInfo.getPlayerName());
+            LOGGER.info("Player {} canceled matchmaking", playerInfo.getPlayerName());
             return true;
         }
         return false;
@@ -506,7 +506,7 @@ public class MatchmakingService implements BattleMatchedHandler {
                 }
             }
         }
-        logger.info("OnBattleMached: type={} mapId={} players={} aiRobots={}",
+        LOGGER.info("OnBattleMached: type={} mapId={} players={} aiRobots={}",
                 matchType, mapId, players.size(), aiRobots == null ? 0 : aiRobots.size());
 
         createBattle(players, mapId, aiRobots);
@@ -528,7 +528,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             long now = System.currentTimeMillis();
             if (now - lastSceneNotReadyLogMs > 5000) {
                 lastSceneNotReadyLogMs = now;
-                logger.warn("SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
+                LOGGER.warn("SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
                         mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
             }
             return false;
@@ -536,7 +536,7 @@ public class MatchmakingService implements BattleMatchedHandler {
 
         long battleId = battleIdGenerator.next();
 
-        logger.info("createBattle: battleId={}, mapId={}, players={}",
+        LOGGER.info("createBattle: battleId={}, mapId={}, players={}",
                 battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
 
         // 1. 发送 CreateBattle 到 SceneServer
@@ -626,9 +626,9 @@ public class MatchmakingService implements BattleMatchedHandler {
                     .build();
 
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
-            logger.info("Sent BattleSeatPosInfo to nsid {}, seats={}", nsid, seatInfo.getPosinfoCount());
+            LOGGER.info("Sent BattleSeatPosInfo to nsid {}, seats={}", nsid, seatInfo.getPosinfoCount());
         } catch (Exception e) {
-            logger.error("Failed to send BattleSeatPosInfo", e);
+            LOGGER.error("Failed to send BattleSeatPosInfo", e);
         }
     }
 
@@ -709,15 +709,15 @@ public class MatchmakingService implements BattleMatchedHandler {
             );
 
             if (ok) {
-                logger.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
+                LOGGER.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
             } else {
-                logger.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}", battleId);
+                LOGGER.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}", battleId);
             }
 
             return ok;
 
         } catch (Exception e) {
-            logger.error("Failed to send CreateBattle to SceneServer", e);
+            LOGGER.error("Failed to send CreateBattle to SceneServer", e);
             return false;
         }
     }

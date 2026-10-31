@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 @Service
 public class AsyncPersistenceManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(AsyncPersistenceManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AsyncPersistenceManager.class);
 
     private final StatusRepository statusRepository;
     private final BlockingQueue<User> userUpdateQueue = new LinkedBlockingQueue<>(10000);
@@ -39,7 +39,7 @@ public class AsyncPersistenceManager {
         for (int i = 0; i < 10; i++) {
             executorService.submit(this::processQueue);
         }
-        logger.info("AsyncPersistenceManager started with 10 virtual thread consumers.");
+        LOGGER.info("AsyncPersistenceManager started with 10 virtual thread consumers.");
     }
 
     @PreDestroy
@@ -60,7 +60,7 @@ public class AsyncPersistenceManager {
      */
     public void submit(User user) {
         if (!userUpdateQueue.offer(user)) {
-            logger.warn("User update queue full! Dropping update for user {}", user.getUserId());
+            LOGGER.warn("User update queue full! Dropping update for user {}", user.getUserId());
             // 生产环境中这里可能需要降级为同步写或阻塞等待，
             // 当前先记录日志并丢弃或抛出异常。
             // 或者做背压处理。
@@ -78,7 +78,7 @@ public class AsyncPersistenceManager {
                 Thread.currentThread().interrupt();
                 break;
             } catch (Exception e) {
-                logger.error("Error processing user update", e);
+                LOGGER.error("Error processing user update", e);
             }
         }
     }
@@ -86,9 +86,9 @@ public class AsyncPersistenceManager {
     private void saveUser(User user) {
         try {
             statusRepository.save(user);
-            logger.debug("Async saved user {}", user.getUserId());
+            LOGGER.debug("Async saved user {}", user.getUserId());
         } catch (Exception e) {
-            logger.error("Failed to save user {}", user.getUserId(), e);
+            LOGGER.error("Failed to save user {}", user.getUserId(), e);
         }
     }
 }

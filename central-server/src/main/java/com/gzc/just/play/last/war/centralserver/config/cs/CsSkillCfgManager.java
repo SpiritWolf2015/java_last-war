@@ -36,7 +36,7 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
 @Component("csSkillCfgManager")
 public class CsSkillCfgManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(CsSkillCfgManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CsSkillCfgManager.class);
 
     private static final String DIR = "CSBattleMgr/NewSkill/";
 
@@ -86,7 +86,7 @@ public class CsSkillCfgManager {
         loadBloodSeekCfg();
         loadReboundCfg();
         loadReliveCfg();
-        logger.info("[CsSkillCfgManager] loaded skill={} model(acc={} lead={} emit={} range={} buf={} summon={} move={} switch={} pur={} link={}) passive={} effect(blood={} rebound={} relive={})",
+        LOGGER.info("[CsSkillCfgManager] loaded skill={} model(acc={} lead={} emit={} range={} buf={} summon={} move={} switch={} pur={} link={}) passive={} effect(blood={} rebound={} relive={})",
                 newSkillCfgMap.size(), accountCfgMap.size(), leadingCfgMap.size(), emitCfgMap.size(),
                 rangeCfgMap.size(), bufCfgMap.size(), summonCfgMap.size(), moveCfgMap.size(),
                 switchCfgMap.size(), purificationCfgMap.size(), linkCfgMap.size(),
@@ -528,7 +528,7 @@ public class CsSkillCfgManager {
      */
     private static void requireNotEmpty(Map<?, ?> map, String fileName) {
         if (map.isEmpty()) {
-            logger.warn("[CsSkillCfgManager] config table is empty: {}", fileName);
+            LOGGER.warn("[CsSkillCfgManager] config table is empty: {}", fileName);
         }
     }
 }

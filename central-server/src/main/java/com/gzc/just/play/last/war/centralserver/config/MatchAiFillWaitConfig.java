@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 @Component("matchAiFillWaitConfig")
 public class MatchAiFillWaitConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(MatchAiFillWaitConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchAiFillWaitConfig.class);
 
     /** C++ 原件 RandInt(10,30) 的下界 */
     public static final int DEFAULT_MIN_SECONDS = 10;
@@ -31,7 +31,7 @@ public class MatchAiFillWaitConfig {
             @Value("${central.match.ai-fill-wait-seconds-min:10}") int minSeconds,
             @Value("${central.match.ai-fill-wait-seconds-max:30}") int maxSeconds) {
         if (minSeconds < 1 || maxSeconds < minSeconds) {
-            logger.warn("Invalid central.match.ai-fill-wait-seconds min={} max={}, fallback to {}/{}",
+            LOGGER.warn("Invalid central.match.ai-fill-wait-seconds min={} max={}, fallback to {}/{}",
                     minSeconds, maxSeconds, DEFAULT_MIN_SECONDS, DEFAULT_MAX_SECONDS);
             this.minSeconds = DEFAULT_MIN_SECONDS;
             this.maxSeconds = DEFAULT_MAX_SECONDS;

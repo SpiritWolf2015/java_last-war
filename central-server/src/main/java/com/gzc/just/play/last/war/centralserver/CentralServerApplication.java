@@ -8,7 +8,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.centralserver.handler.*;
+import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
+import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
+import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
+import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 
 
 
@@ -38,17 +41,17 @@ import com.gzc.just.play.last.war.centralserver.handler.*;
 
 public class CentralServerApplication {
 
-    private static final Logger log = LoggerFactory.getLogger(CentralServerApplication.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerApplication.class);
 
 
 
     public static void main(String[] args) {
 
-        log.info("Starting CentralServer Application with Virtual Thread Framework...");
+        LOGGER.info("Starting CentralServer Application with Virtual Thread Framework...");
 
         SpringApplication.run(CentralServerApplication.class, args);
 
-        log.info("CentralServer Application started successfully with Virtual Thread Framework");
+        LOGGER.info("CentralServer Application started successfully with Virtual Thread Framework");
 
     }
 

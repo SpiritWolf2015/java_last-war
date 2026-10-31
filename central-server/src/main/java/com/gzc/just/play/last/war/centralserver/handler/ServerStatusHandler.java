@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  */
 @Component("central-serverStatusHandler")
 public class ServerStatusHandler implements SimpleMessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(ServerStatusHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 
     @Autowired
     private ServerStatusService serverStatusService;
@@ -32,19 +32,19 @@ public class ServerStatusHandler implements SimpleMessageHandler {
         // 发送服务器状态响应
         sendServerStatusResponse(ctx, serverStatus, true, "Server status retrieved successfully");
 
-        logger.info("Client requested central server status");
+        LOGGER.info("Client requested central server status");
     }
 
     private void sendServerStatusResponse(ChannelHandlerContext ctx, Map<String, Object> serverStatus,
                                         boolean success, String message) {
         // 实际实现中应构造响应消息并发送给客户端
-        logger.info("Sending server status response: success={}, message={}", success, message);
+        LOGGER.info("Sending server status response: success={}, message={}", success, message);
 
         // 简化实现：打印服务器状态内容
         if (success && serverStatus != null) {
-            logger.debug("Server status content:");
+            LOGGER.debug("Server status content:");
             for (Map.Entry<String, Object> entry : serverStatus.entrySet()) {
-                logger.debug("{}: {}", entry.getKey(), entry.getValue());
+                LOGGER.debug("{}: {}", entry.getKey(), entry.getValue());
             }
         }
     }
@@ -61,6 +61,6 @@ public class ServerStatusHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return logger;
+        return LOGGER;
     }
 }

@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  */
 public class MatchListVsAI implements IMatchList {
 
-    private static final Logger logger = LoggerFactory.getLogger(MatchListVsAI.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MatchListVsAI.class);
 
     /**
      * `GSToGC.BattleMatcherCount` 的消息 id。
@@ -130,7 +130,7 @@ public class MatchListVsAI implements IMatchList {
                 if (matchedHandler != null) {
                     matchedHandler.onBattleMatched(EBattleMatchType.VsAI, mapLogicCfg.getMapId(), teamStart, aiRobots);
                 } else {
-                    logger.warn("[MatchListVsAI] matched but no handler registered, mapId={}", mapLogicCfg.getMapId());
+                    LOGGER.warn("[MatchListVsAI] matched but no handler registered, mapId={}", mapLogicCfg.getMapId());
                 }
 
                 teamStart.put(1, new ArrayList<>());

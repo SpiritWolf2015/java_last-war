@@ -2,7 +2,13 @@ package com.gzc.just.play.last.war.centralserver.service;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -28,7 +34,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  */
 @Service("userStatusService")
 public class UserStatusService {
-    private static final Logger logger = LoggerFactory.getLogger(UserStatusService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(UserStatusService.class);
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
 
@@ -71,7 +77,7 @@ public class UserStatusService {
     public void init() {
         // 是否从数据库初始化用户名索引？还是懒加载？
         // 一体化部署下，若数据为空是否要预加载初始数据？
-        logger.info("UserService initialized");
+        LOGGER.info("UserService initialized");
     }
 
     /**
@@ -81,13 +87,13 @@ public class UserStatusService {
         String name = login.getName();
         int platform = login.getPlatform(); // 假定该字段后续会被使用
 
-        logger.info("Processing login for user: {}, platform: {}, nsid: {}", name, platform, nsid);
+        LOGGER.info("Processing login for user: {}, platform: {}, nsid: {}", name, platform, nsid);
 
         User user = findUserByName(name);
 
         if (user != null) {
             // 老用户
-            logger.info("User found: ID={}, Name={}", user.getUserId(), name);
+            LOGGER.info("User found: ID={}, Name={}", user.getUserId(), name);
         } else {
             // 新用户 - 注册逻辑
             user = new User();
@@ -126,7 +132,7 @@ public class UserStatusService {
             // 初始化好友列表
             userFriends.put(user.getUserId(), new HashSet<>());
 
-            logger.info("New user registered: ID={}, Name={}", user.getUserId(), name);
+            LOGGER.info("New user registered: ID={}, Name={}", user.getUserId(), name);
         }
 
         bindUserSession(nsid, user.getUserId());
@@ -207,7 +213,7 @@ public class UserStatusService {
             // 3. 发送给 Gate Server
             NetUtils.sendMsg(gateCtx.channel(), 24581, order); // 24581 = OrderPostToGC
 
-            logger.info("Sent login success response to Gate for user {}", user.getUsername());
+            LOGGER.info("Sent login success response to Gate for user {}", user.getUsername());
 
             // 4. 发送 HeroList
             sendHeroList(gateCtx, nsid, user.getUserId());
@@ -215,7 +221,7 @@ public class UserStatusService {
             sendCsHeroList(gateCtx, nsid, user.getUserId());
 
         } catch (Exception e) {
-            logger.error("Failed to send login success response", e);
+            LOGGER.error("Failed to send login success response", e);
         }
     }
 
@@ -245,9 +251,9 @@ public class UserStatusService {
                 .build();
 
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
-            logger.debug("Sent HeroList to Gate for nsid {}", nsid);
+            LOGGER.debug("Sent HeroList to Gate for nsid {}", nsid);
         } catch (Exception e) {
-            logger.error("Failed to send HeroList", e);
+            LOGGER.error("Failed to send HeroList", e);
         }
     }
 
@@ -292,9 +298,9 @@ public class UserStatusService {
                     .setOthermsg(builder.build().toByteString())
                     .build();
             NetUtils.sendMsg(gateCtx.channel(), 24581, order);
-            logger.debug("Sent NotifyCSHeroList to nsid {}, heroes={}", nsid, heroIds.size());
+            LOGGER.debug("Sent NotifyCSHeroList to nsid {}, heroes={}", nsid, heroIds.size());
         } catch (Exception e) {
-            logger.error("Failed to send NotifyCSHeroList", e);
+            LOGGER.error("Failed to send NotifyCSHeroList", e);
         }
     }
 
@@ -312,19 +318,19 @@ public class UserStatusService {
         int headId = completeInfo.getHeadid();
         int sex = completeInfo.getSex();
 
-        logger.info("Processing complete user info for nsid {}: nickname={}, headId={}, sex={}",
+        LOGGER.info("Processing complete user info for nsid {}: nickname={}, headId={}, sex={}",
                 nsid, nickname, headId, sex);
 
         Long userId = resolveUserIdByNsid(nsid);
         if (userId == null || userId <= 0) {
-            logger.warn("No bound user for nsid {}, reject complete info request", nsid);
+            LOGGER.warn("No bound user for nsid {}, reject complete info request", nsid);
             sendAskRet(gateCtx, nsid, 8195, 1);
             return;
         }
 
         User user = getUser(userId);
         if (user == null) {
-            logger.warn("Bound user {} for nsid {} not found while completing profile", userId, nsid);
+            LOGGER.warn("Bound user {} for nsid {} not found while completing profile", userId, nsid);
             sendAskRet(gateCtx, nsid, 8195, 2);
             return;
         }
@@ -367,7 +373,7 @@ public class UserStatusService {
 
             NetUtils.sendServerMessage(gateCtx.channel(), 24581, order);
         } catch (Exception e) {
-            logger.error("Failed to send AskRet", e);
+            LOGGER.error("Failed to send AskRet", e);
         }
     }
 
@@ -416,7 +422,7 @@ public class UserStatusService {
     public boolean updateUserStatus(Long userId, Map<String, Object> statusInfo) {
         User user = getUser(userId);
         if (user == null) {
-            logger.warn("User {} not found for status update", userId);
+            LOGGER.warn("User {} not found for status update", userId);
             return false;
         }
 
@@ -448,7 +454,7 @@ public class UserStatusService {
             saveUser(user);
         }
 
-        logger.debug("Updated status for user: {}", userId);
+        LOGGER.debug("Updated status for user: {}", userId);
         return true;
     }
 
@@ -514,7 +520,7 @@ public class UserStatusService {
         userFriends.computeIfAbsent(userId, k -> new HashSet<>()).add(friendId);
         userFriends.computeIfAbsent(friendId, k -> new HashSet<>()).add(userId);
 
-        logger.info("Added friendship between user {} and {}", userId, friendId);
+        LOGGER.info("Added friendship between user {} and {}", userId, friendId);
         return true;
     }
 
@@ -529,7 +535,7 @@ public class UserStatusService {
         if (userFriends.containsKey(userId)) userFriends.get(userId).remove(friendId);
         if (userFriends.containsKey(friendId)) userFriends.get(friendId).remove(userId);
 
-        logger.info("Removed friendship between user {} and {}", userId, friendId);
+        LOGGER.info("Removed friendship between user {} and {}", userId, friendId);
         return true;
     }
 
@@ -545,7 +551,7 @@ public class UserStatusService {
             saveUser(user);
         }
 
-        logger.debug("User {} is now online", userId);
+        LOGGER.debug("User {} is now online", userId);
     }
 
     /**
@@ -560,7 +566,7 @@ public class UserStatusService {
             saveUser(user);
         }
 
-        logger.debug("User {} is now offline", userId);
+        LOGGER.debug("User {} is now offline", userId);
     }
 
     public void bindUserSession(int nsid, Long userId) {
@@ -609,7 +615,7 @@ public class UserStatusService {
         try {
             questManager.initializePlayerQuests(userId);
         } catch (Exception e) {
-            logger.warn("Failed to initialize quests for user {}", userId, e);
+            LOGGER.warn("Failed to initialize quests for user {}", userId, e);
         }
     }
 
@@ -669,7 +675,7 @@ public class UserStatusService {
         if (user != null) {
             user.addExp(amount);
             saveUser(user);
-            logger.info("Added {} exp to user {}", amount, userId);
+            LOGGER.info("Added {} exp to user {}", amount, userId);
         }
     }
 
@@ -681,7 +687,7 @@ public class UserStatusService {
         if (user != null) {
             user.addGold(amount);
             saveUser(user);
-            logger.info("Added {} gold to user {}", amount, userId);
+            LOGGER.info("Added {} gold to user {}", amount, userId);
         }
     }
 
@@ -693,7 +699,7 @@ public class UserStatusService {
         if (user != null) {
             user.addGems(amount);
             saveUser(user);
-            logger.info("Added {} gems to user {}", amount, userId);
+            LOGGER.info("Added {} gems to user {}", amount, userId);
         }
     }
 
@@ -705,7 +711,7 @@ public class UserStatusService {
         if (user != null) {
             user.recoverPower(amount);
             saveUser(user);
-            logger.info("Recovered {} power for user {}", amount, userId);
+            LOGGER.info("Recovered {} power for user {}", amount, userId);
         }
     }
 
@@ -718,7 +724,7 @@ public class UserStatusService {
             boolean success = user.consumePower(amount);
             if (success) {
                 saveUser(user);
-                logger.info("Consumed {} power for user {}", amount, userId);
+                LOGGER.info("Consumed {} power for user {}", amount, userId);
             }
             return success;
         }

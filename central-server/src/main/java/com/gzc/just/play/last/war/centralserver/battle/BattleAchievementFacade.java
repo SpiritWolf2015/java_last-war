@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAch
 @Service("central-battleAchievementFacade")
 public class BattleAchievementFacade {
 
-    private static final Logger logger = LoggerFactory.getLogger(BattleAchievementFacade.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BattleAchievementFacade.class);
 
     static final int FIRST_VICTORY_ID = 10001;
     static final int TOTAL_VICTORY_ID = 10002;
@@ -92,7 +92,7 @@ public class BattleAchievementFacade {
                 memory.setClaimTime(stored.getClaimTime());
             }
         } catch (Exception e) {
-            logger.warn("Failed to load persisted achievements for player {}", playerId, e);
+            LOGGER.warn("Failed to load persisted achievements for player {}", playerId, e);
         }
     }
 
@@ -121,7 +121,7 @@ public class BattleAchievementFacade {
                 playerAchievementRepository.save(entity);
             }
         } catch (Exception e) {
-            logger.warn("Failed to persist achievements for player {}", playerId, e);
+            LOGGER.warn("Failed to persist achievements for player {}", playerId, e);
         }
     }
 
@@ -162,7 +162,7 @@ public class BattleAchievementFacade {
                 3,
                 "total_kills",
                 "战斗"));
-        logger.info("BattleAchievementFacade initialized with default battle achievements");
+        LOGGER.info("BattleAchievementFacade initialized with default battle achievements");
     }
 
     private void registerIfAbsent(AchievementConfig config) {

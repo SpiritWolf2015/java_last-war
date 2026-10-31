@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
 @Component("csCfgManager")
 public class CsCfgManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(CsCfgManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgManager.class);
 
     private static final String HERO_CFG_PATH = "CSBattleMgr/HeroCfg.xml";
     private static final String NPC_CFG_PATH = "CSBattleMgr/NPCCfg.xml";
@@ -61,7 +61,7 @@ public class CsCfgManager {
         loadShopCfg();
         loadRobotAICfg();
         loadRobotAIPathCfg();
-        logger.info("[CsCfgManager] loaded hero={} npc={} goods={} shop={} robotAI={} robotPath={}",
+        LOGGER.info("[CsCfgManager] loaded hero={} npc={} goods={} shop={} robotAI={} robotPath={}",
                 heroCfgMap.size(), npcCfgMap.size(), goodsCfgMap.size(), shopCfgMap.size(),
                 robotAICfgs.size(), robotAIPathCfgMap.size());
     }
