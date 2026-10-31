@@ -1,8 +1,8 @@
-## 1. 规范层定调（前置 commit，可先于清理）
+## 1. 泛型类型参数收敛为单字母（前置 commit）
 
-- [ ] 1.1 调整 `config/checkstyle.xml`：`ClassTypeParameterName` / `MethodTypeParameterName` 格式放宽为 `^[A-Z][A-Za-z0-9]*$`（允许 `ID`/`KEY`/`VALUE`）
-- [ ] 1.2 同步 `.codebuddy/rules/Java代码格式规范.md` 第 2.4 节：单字母仍是首选，描述性大写名作为例外
-- [ ] 1.3 复跑 `mvn -pl common checkstyle:check` 确认泛型类违规归零，提交为独立 commit
+- [ ] 1.1 5 个文件的 12 处 `ID` 泛型参数改为 `I`：`CacheableRepositoryImpl`、`DataAccessService`、`SQLiteDataAccessService`、`RepositoryFactory`、`BaseRepositoryImpl`
+- [ ] 1.2 同步 Javadoc 中对该泛型参数的引用，补 `@param <I>` 说明「主键类型」；注意区分「泛型参数名」与「主键 ID 概念描述」，后者不改
+- [ ] 1.3 编译验证（`mvn -pl common -am clean compile -DskipTests`）并提交为独立 commit
 
 ## 2. 自动项（commit A：行尾空格 / import 排序 / 未使用与重复 import / 末尾换行）
 

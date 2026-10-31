@@ -1,35 +1,24 @@
-## ADDED Requirements
-
-### Requirement: 泛型类型参数允许描述性大写名
-
-泛型类型参数 SHALL 以大写字母开头；除单字母（`T` / `E` / `K` / `V`）外，
-SHALL 允许 `ID` / `KEY` / `VALUE` 这类**描述性大写名**，
-以适应 Spring Data / JPA 生态中 `Repository<T, ID>` 的既有约定。
-SHALL NOT 使用小写开头或带下划线的类型参数名。
-
-#### Scenario: 描述性类型参数合法
-
-- **WHEN** 类或方法声明泛型参数 `<ID>`、`<KEY>`、`<VALUE>`
-- **THEN** Checkstyle SHALL NOT 报 `ClassTypeParameterName` / `MethodTypeParameterName` 违规
-
-#### Scenario: 小写类型参数仍被拒绝
-
-- **WHEN** 泛型参数声明为 `<t>` 或 `<id>`
-- **THEN** Checkstyle SHALL 报 `ClassTypeParameterName` / `MethodTypeParameterName` 违规
-
 ## MODIFIED Requirements
 
 ### Requirement: 命名与结构项由 Checkstyle 校验并分批收敛
 
 `static final` 字段 SHALL 使用 UPPER_SNAKE_CASE（含日志字段 `LOGGER`）、行宽 SHALL 不超过 120 字符、
 `if`/`for`/`while` 的单句循环体 SHALL 带大括号、`switch` SHALL 带 `default`、
-泛型类型参数 SHALL 符合「大写开头、允许描述性大写名」的格式。
+泛型类型参数 SHALL 为单个大写字母（`T` / `E` / `K` / `V` / `I` 等），
+必要时以 `T` 结尾；描述性名字（如 `ID`）SHALL 收敛为单字母，其语义由中文 Javadoc 说明。
 上述存量违规 SHALL 按 Maven 模块分批收敛，SHALL NOT 一次性全库重写。
 
 #### Scenario: 日志字段命名
 
 - **WHEN** 某文件中存在 `static final Logger` 字段
 - **THEN** 该字段名 SHALL 为 `LOGGER`，命名为 `log` 或 `logger` 时 Checkstyle SHALL 报 `ConstantName` 违规
+
+#### Scenario: 泛型类型参数命名
+
+- **WHEN** 类或方法声明泛型参数 `<ID>`
+- **THEN** Checkstyle SHALL 报 `ClassTypeParameterName` / `MethodTypeParameterName` 违规，
+  清理时 SHALL 将其改名为单字母（主键语义用 `I`）并在 Javadoc 中说明，
+  SHALL NOT 通过放宽 Checkstyle 格式来消除该违规
 
 #### Scenario: 行宽上限
 
@@ -41,6 +30,17 @@ SHALL NOT 使用小写开头或带下划线的类型参数名。
 - **WHEN** 清理存量代码格式
 - **THEN** 每批 SHALL 只覆盖一个 Maven 模块，模块顺序为 scene-server（已完成）→ common →
   gate-server → login-server → central-server → balance-server → robot-client → all-in-one
+
+### Requirement: 格式清理批次不得混入业务改动
+
+每批清理 SHALL 按风险等级拆分为独立 commit（自动项 / 人工项 / 格式化重排），
+commit message SHALL 标注 `format-only`；提交前 SHALL 编译通过并跑该模块的定向测试；
+SHALL NOT 在同一个 commit 中混合业务逻辑改动。
+
+#### Scenario: 批内提交粒度
+
+- **WHEN** 某模块的自动项、人工项、格式化重排依次完成
+- **THEN** 三者 SHALL 分别独立 commit，任一 commit 可单独 `git revert` 而不影响其它 commit
 
 #### Scenario: 被依赖模块的验收强度
 
