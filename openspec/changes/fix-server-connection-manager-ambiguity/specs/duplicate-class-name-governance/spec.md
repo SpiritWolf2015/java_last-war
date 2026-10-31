@@ -2,9 +2,9 @@
 
 ### Requirement: 聚合场景下同类型多实例依赖必须按名限定
 
-当多个模块的配置类定义**同类型的多个 bean**（如各服务角色专属的 `ServerConnectionManager`）时，
-注入方 SHALL 用 `@Qualifier` 指定目标 bean 名，SHALL NOT 依赖按类型自动解析；
-新增加入聚合容器（all-in-one）的模块时，SHALL 检查其注入点是否已按名限定。
+注入方 SHALL 用 `@Qualifier` 指定目标 bean 名：当多个模块的配置类定义了**同类型的多个 bean**
+（如各服务角色专属的 `ServerConnectionManager`）时，SHALL NOT 依赖按类型自动解析；
+新增加入聚合容器（all-in-one）的模块 SHALL 检查其注入点是否已按名限定。
 
 #### Scenario: 按类型注入遇到多个同类型 bean
 
