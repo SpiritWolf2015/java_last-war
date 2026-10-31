@@ -151,6 +151,32 @@ Checkstyle 共同校验，`//` 无法校验。
 
 同名类冲突时，`scripts/format-utils-shorten-fqn.py` SHALL 跳过并报告，保留全限定名，
 不生成会造成类型歧义的 import（该行为已通过临时文件反向验证）。
+
+#### 跨模块同名类（2026-10-31 核查）
+
+| 组 | 共存方式 | 说明 |
+|---|---|---|
+| `BattleState` | 两个独立枚举，各模块自用 | `centralserver.user`（4 处 import）/ `sceneserver.battle.model`（25 处） |
+| `Position` | **语义不等价，按需选用** | `common.model`（带 `distanceTo`/`isWithinDistance`/`getDirection`，有测试覆盖）/ `sceneserver.gameobject.base`（lombok `@Data` 纯 DTO，72 处 import）。**SHALL NOT 互相替换** |
+| `QuestManager` | bean 名已错开 | `@Service("central-questManager")` / `@Component`（默认 `questManager`） |
+| `CacheManager` | 显式名已错开 | `@Component("central-cacheManager")` / `@Component("redisCacheManager")` |
+| `InventoryManager` | bean 名已错开 | `@Service("central-inventoryManager")` / `@Component`（默认 `inventoryManager`） |
+| `BattleRoom` | 唯一权威：`centralserver.battle.model.BattleRoom` | 另一份 `centralserver.battle.BattleRoom` 与其同表（`@Table("battle_room")`）同名且零引用，**已删除**（见下） |
+| `ReportGCMsgHandler` | 显式名已错开 | `@Component("centralReportGCMsgHandler")` / `("sceneReportGCMsgHandler")` |
+| `ServerStatusHandler` | 显式名已错开 | `@Component("balance-serverStatusHandler")` / `("central-serverStatusHandler")` |
+
+**规则 32（运行时注册名冲突）**：同名类在 Spring bean 与 JPA 实体层面同样会冲突，治理 SHALL 覆盖这一层：
+
+- `@Entity` SHALL 显式指定 `name`（`setPackagesToScan` 扫描根包，默认实体名就是短名，两份同名实体会落在同一持久化单元）；
+- 同名 Spring bean SHALL 显式指定 bean 名（项目惯例为模块前缀，如 `central-` / `balance-` / `scene`）；
+- 两份 `@Entity` 映射同一张表且字段结构不同时 SHALL 收敛为一份，SHALL NOT 共存。
+
+> **实例**：`centralserver.battle.BattleRoom`（`status` 为 `String`）与 `centralserver.battle.model.BattleRoom`
+> （`status` 为 `BattleStatus` 枚举 + `maxPlayers`/`currentPlayers`）都指向 `@Table("battle_room")` 且都无 `@Entity(name)`，
+> 而 `DatabaseConfig` 用 `setPackagesToScan("com.gzc.just.play.last.war")` 扫根包 → 两者在同一持久化单元、实体名重复，
+> 会出现启动失败或后者静默覆盖前者（字段结构不同 ⇒ 静默的持久化行为不一致）。2026-10-31 已删除零引用的旧侧，
+> 保留侧补 `@Entity(name = "BattleRoom")`。
+
 **规则 28**：行内实现注释用 `//`，SHALL 置于被说明代码**上一行**（与代码同缩进）或**行尾**
 （行尾注释前 SHALL 至少留一个空格）；SHALL NOT 置于被说明代码**下方**。
 描述单个元素（下一句语句 / 下一个局部变量）的 `//` 注释 SHALL 紧贴该元素；
