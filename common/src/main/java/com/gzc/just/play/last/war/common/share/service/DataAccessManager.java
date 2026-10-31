@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 @Service
 public class DataAccessManager {
 
-    private static final Logger logger = LoggerFactory.getLogger(DataAccessManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DataAccessManager.class);
 
     private final DataAccessService dataAccessService;
     private final UnifiedCacheService cacheService;
@@ -30,10 +30,10 @@ public class DataAccessManager {
         this.cacheService = cacheService;
         this.environmentDetector = environmentDetector;
 
-        logger.info("Data access manager initialized successfully");
-        logger.info("Current environment: {}", environmentDetector.getActiveProfile());
-        logger.info("Data access service type: {}", dataAccessService.getDatabaseType());
-        logger.info("Cache service type: {}", cacheService.getCacheType());
+        LOGGER.info("Data access manager initialized successfully");
+        LOGGER.info("Current environment: {}", environmentDetector.getActiveProfile());
+        LOGGER.info("Data access service type: {}", dataAccessService.getDatabaseType());
+        LOGGER.info("Cache service type: {}", cacheService.getCacheType());
     }
 
     /**
@@ -97,7 +97,7 @@ public class DataAccessManager {
             result.setMessage("All components healthy");
 
         } catch (Exception e) {
-            logger.error("Health check failed", e);
+            LOGGER.error("Health check failed", e);
             result.setOverallHealthy(false);
             result.setMessage("健康检查失败: " + e.getMessage());
         }

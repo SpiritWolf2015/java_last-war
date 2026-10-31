@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 @Component("inMemoryGateTokenService")
 public class InMemoryGateTokenService implements GateTokenService {
 
-    private static final Logger log = LoggerFactory.getLogger(InMemoryGateTokenService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(InMemoryGateTokenService.class);
 
     private final Duration defaultTtl;
 
@@ -31,7 +31,7 @@ public class InMemoryGateTokenService implements GateTokenService {
 
     public InMemoryGateTokenService(@Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
         this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
-        log.warn("Using in-memory GateTokenService. Use Redis in production deployments.");
+        LOGGER.warn("Using in-memory GateTokenService. Use Redis in production deployments.");
     }
 
     @Override
@@ -50,7 +50,7 @@ public class InMemoryGateTokenService implements GateTokenService {
             return existing;
         });
 
-        log.debug("Stored in-memory gate token for {}", username);
+        LOGGER.debug("Stored in-memory gate token for {}", username);
     }
 
     @Override

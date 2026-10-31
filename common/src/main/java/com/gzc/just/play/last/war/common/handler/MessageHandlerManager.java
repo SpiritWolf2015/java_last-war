@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
  * 必须分表存放，否则后注册者会静默覆盖先注册者。
  */
 public class MessageHandlerManager {
-    private static final Logger logger = LoggerFactory.getLogger(MessageHandlerManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerManager.class);
 
     // 服务器类型
     private final VirtualThreadServerFramework.ServerType serverType;
@@ -37,7 +37,7 @@ public class MessageHandlerManager {
      */
     public MessageHandlerManager(VirtualThreadServerFramework.ServerType serverType) {
         this.serverType = serverType;
-        logger.info("Initialized MessageHandlerManager for server: {}", serverType.getName());
+        LOGGER.info("Initialized MessageHandlerManager for server: {}", serverType.getName());
     }
 
     /**
@@ -46,7 +46,7 @@ public class MessageHandlerManager {
      */
     public void registerHandler(SimpleMessageHandler handler) {
         if (handler == null) {
-            logger.warn("Attempted to register null handler for server: {}", serverType.getName());
+            LOGGER.warn("Attempted to register null handler for server: {}", serverType.getName());
             return;
         }
         registerHandler(handler.getMessageId(), resolvePeer(handler), handler);
@@ -59,7 +59,7 @@ public class MessageHandlerManager {
      */
     public void registerHandler(int messageId, SimpleMessageHandler handler) {
         if (handler == null) {
-            logger.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
+            LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
             return;
         }
         registerHandler(messageId, resolvePeer(handler), handler);
@@ -73,13 +73,13 @@ public class MessageHandlerManager {
      */
     public void registerHandler(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
         if (handler == null) {
-            logger.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
+            LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId, serverType.getName());
             return;
         }
 
         checkNoConflict(messageId, namespace, handler);
         table(namespace).put(messageId, handler);
-        logger.info("Registered message handler: {} for target message: {} (ID: {}, ns: {}) in server: {}",
+        LOGGER.info("Registered message handler: {} for target message: {} (ID: {}, ns: {}) in server: {}",
                    handler.getName(), handler.getName(), messageId, namespace, serverType.getName());
     }
 
@@ -223,11 +223,11 @@ public class MessageHandlerManager {
             try {
                 handler.handle(messageData, ctx);
             } catch (Exception e) {
-                logger.error("Error processing message: {} (ns: {}) for server: {}",
+                LOGGER.error("Error processing message: {} (ns: {}) for server: {}",
                           messageId, namespace, serverType.getName(), e);
             }
         } else {
-            logger.error("No handler found for message: {} (ns: {}) for Server: {}",
+            LOGGER.error("No handler found for message: {} (ns: {}) for Server: {}",
                        messageId, namespace, serverType.getName());
         }
     }
@@ -253,7 +253,7 @@ public class MessageHandlerManager {
                         .add(peer + ":'" + h.getName() + "'")));
         byMsgId.forEach((msgId, owners) -> {
             if (owners.size() > 1) {
-                logger.info("[PEER OVERLAP] server={} msgId={} -> {}",
+                LOGGER.info("[PEER OVERLAP] server={} msgId={} -> {}",
                         serverType.getName(), msgId, String.join(" / ", owners));
             }
         });
@@ -310,7 +310,7 @@ public class MessageHandlerManager {
                                   serverType.getCode();
 
                 if (scanner.getDeserializer(msgId, moduleName) == null) {
-                    logger.error("[CONFIG ERROR] Handler '{}' (ID: {}, ns: {}) is registered but NO Deserializer found! " +
+                    LOGGER.error("[CONFIG ERROR] Handler '{}' (ID: {}, ns: {}) is registered but NO Deserializer found! " +
                                "Please add @MessageDeserializer to your DeserializerConfig.",
                                handler.getName(), msgId, ns);
                 }

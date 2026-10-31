@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I> implements CacheableRepository<T, I> {
 
-    private static final Logger log = LoggerFactory.getLogger(CacheableRepositoryImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CacheableRepositoryImpl.class);
 
     private final EntityManager entityManager;
     private final CacheManager cacheManager;
@@ -58,7 +58,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
 
             return result;
         } catch (Exception e) {
-            log.error("Error finding by ID with caching", e);
+            LOGGER.error("Error finding by ID with caching", e);
             return Optional.empty();
         }
     }
@@ -86,7 +86,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
 
             return result;
         } catch (Exception e) {
-            log.error("Error finding all with caching", e);
+            LOGGER.error("Error finding all with caching", e);
             return List.of();
         }
     }
@@ -114,7 +114,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
 
             return result;
         } catch (Exception e) {
-            log.error("Error finding all by IDs with caching", e);
+            LOGGER.error("Error finding all by IDs with caching", e);
             return List.of();
         }
     }
@@ -138,7 +138,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
 
             return savedEntity;
         } catch (Exception e) {
-            log.error("Error saving with caching", e);
+            LOGGER.error("Error saving with caching", e);
             throw e;
         }
     }
@@ -164,7 +164,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
 
             return savedEntities;
         } catch (Exception e) {
-            log.error("Error saving all with caching", e);
+            LOGGER.error("Error saving all with caching", e);
             throw e;
         }
     }
@@ -185,7 +185,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
             // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
         } catch (Exception e) {
-            log.error("Error deleting by ID with cache eviction", e);
+            LOGGER.error("Error deleting by ID with cache eviction", e);
             throw e;
         }
     }
@@ -209,7 +209,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
             // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
         } catch (Exception e) {
-            log.error("Error deleting with cache eviction", e);
+            LOGGER.error("Error deleting with cache eviction", e);
             throw e;
         }
     }
@@ -235,7 +235,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
             // 同时失效 "all" 缓存
             cacheManager.delete(buildCacheKey("all"));
         } catch (Exception e) {
-            log.error("Error deleting all with cache eviction", e);
+            LOGGER.error("Error deleting all with cache eviction", e);
             throw e;
         }
     }
@@ -253,7 +253,7 @@ public class CacheableRepositoryImpl<T, I extends Serializable> extends SimpleJp
             // 清空所有缓存
             cacheManager.clear();
         } catch (Exception e) {
-            log.error("Error deleting all with cache clearing", e);
+            LOGGER.error("Error deleting all with cache clearing", e);
             throw e;
         }
     }

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuestManager {
 
-    private static final Logger log = LoggerFactory.getLogger(QuestManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(QuestManager.class);
 
     // 玩家任务缓存
     private final ConcurrentHashMap<Long, List<Quest>> playerQuests = new ConcurrentHashMap<>();
@@ -41,7 +41,7 @@ public class QuestManager {
         List<Quest> quests = getPlayerQuests(playerId);
         quests.add(quest);
 
-        log.info("Added quest {} to player {}", quest.getId(), playerId);
+        LOGGER.info("Added quest {} to player {}", quest.getId(), playerId);
         return true;
     }
 
@@ -58,7 +58,7 @@ public class QuestManager {
             Quest quest = quests.get(i);
             if (quest != null && quest.getId().equals(questId)) {
                 quest.setStatus(QuestStatus.COMPLETED);
-                log.info("Player {} completed quest {}", playerId, questId);
+                LOGGER.info("Player {} completed quest {}", playerId, questId);
                 return true;
             }
         }
@@ -79,7 +79,7 @@ public class QuestManager {
             Quest quest = quests.get(i);
             if (quest != null && quest.getId().equals(questId)) {
                 quest.setStatus(QuestStatus.ABANDONED);
-                log.info("Player {} abandoned quest {}", playerId, questId);
+                LOGGER.info("Player {} abandoned quest {}", playerId, questId);
                 return true;
             }
         }

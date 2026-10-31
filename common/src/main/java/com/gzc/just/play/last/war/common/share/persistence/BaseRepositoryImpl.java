@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepository<T, I> implements BaseRepository<T, I> {
 
-    private static final Logger log = LoggerFactory.getLogger(BaseRepositoryImpl.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(BaseRepositoryImpl.class);
 
     private final EntityManager entityManager;
     private final JpaEntityInformation<T, ?> entityInformation;
@@ -74,7 +74,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
                     Object convertedValue = convertValue(value, root.get(fieldName).getJavaType());
                     query.where(cb.equal(root.get(fieldName), convertedValue));
                 } catch (Exception e) {
-                    log.error("Failed to parse condition: {}", condition, e);
+                    LOGGER.error("Failed to parse condition: {}", condition, e);
                 }
             }
         }
@@ -105,7 +105,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
                     Object convertedValue = convertValue(value, countRoot.get(fieldName).getJavaType());
                     countQuery.where(cb.equal(countRoot.get(fieldName), convertedValue));
                 } catch (Exception e) {
-                    log.error("Failed to parse condition for count: {}", condition, e);
+                    LOGGER.error("Failed to parse condition for count: {}", condition, e);
                 }
             }
         }
@@ -189,7 +189,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
     public int softDeleteById(I id) {
         // 检查实体是否支持软删除
         if (!BaseEntity.class.isAssignableFrom(getDomainClass())) {
-            log.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
+            LOGGER.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
             return 0;
         }
 
@@ -204,7 +204,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
 
             return entityManager.createQuery(update).executeUpdate();
         } catch (Exception e) {
-            log.error("Failed to soft delete entity with id: {}", id, e);
+            LOGGER.error("Failed to soft delete entity with id: {}", id, e);
             return 0;
         }
     }
@@ -217,7 +217,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
     public int softDeleteByIds(Iterable<I> ids) {
         // 检查实体是否支持软删除
         if (!BaseEntity.class.isAssignableFrom(getDomainClass())) {
-            log.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
+            LOGGER.warn("Entity {} does not support soft delete", getDomainClass().getSimpleName());
             return 0;
         }
 
@@ -232,7 +232,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
 
             return entityManager.createQuery(update).executeUpdate();
         } catch (Exception e) {
-            log.error("Failed to soft delete entities", e);
+            LOGGER.error("Failed to soft delete entities", e);
             return 0;
         }
     }
@@ -257,7 +257,7 @@ public class BaseRepositoryImpl<T, I extends Serializable> extends SimpleJpaRepo
                 String jpql = "select e from " + getDomainClass().getSimpleName() + " e where " + condition;
                 return entityManager.createQuery(jpql, getDomainClass()).getResultList();
             } catch (Exception e) {
-                log.error("Failed to parse custom condition: {}", condition, e);
+                LOGGER.error("Failed to parse custom condition: {}", condition, e);
             }
         }
 

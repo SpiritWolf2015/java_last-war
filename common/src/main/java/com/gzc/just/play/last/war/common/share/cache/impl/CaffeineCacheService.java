@@ -1,7 +1,12 @@
 package com.gzc.just.play.last.war.common.share.cache.impl;
 
 import java.time.Duration;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -23,7 +28,7 @@ import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
  */
 public class CaffeineCacheService implements UnifiedCacheService {
 
-    private static final Logger logger = LoggerFactory.getLogger(CaffeineCacheService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CaffeineCacheService.class);
 
     private final Cache<String, Object> cache;
     private final ObjectMapper objectMapper;
@@ -46,7 +51,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 .recordStats()
                 .build();
 
-        logger.info("Caffeine cache service initialized successfully, maximum cache size: {}", DEFAULT_MAXIMUM_SIZE);
+        LOGGER.info("Caffeine cache service initialized successfully, maximum cache size: {}", DEFAULT_MAXIMUM_SIZE);
     }
 
     @Override
@@ -70,15 +75,15 @@ public class CaffeineCacheService implements UnifiedCacheService {
             } else if (value instanceof String) {
                 return objectMapper.readValue((String) value, clazz);
             } else {
-                logger.warn("Cache value type mismatch: key={}, expected={}, actual={}",
+                LOGGER.warn("Cache value type mismatch: key={}, expected={}, actual={}",
                     key, clazz.getName(), value.getClass().getName());
                 return null;
             }
         } catch (JsonProcessingException e) {
-            logger.error("Failed to deserialize cache value: key={}, clazz={}", key, clazz.getName(), e);
+            LOGGER.error("Failed to deserialize cache value: key={}, clazz={}", key, clazz.getName(), e);
             return null;
         } catch (Exception e) {
-            logger.error("Failed to get cache: key={}", key, e);
+            LOGGER.error("Failed to get cache: key={}", key, e);
             return null;
         }
     }
@@ -112,11 +117,11 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 expirationTimes.remove(key);
             }
 
-            logger.debug("Set cache succeeded: key={}, timeout={}s", key, timeoutSeconds);
+            LOGGER.debug("Set cache succeeded: key={}, timeout={}s", key, timeoutSeconds);
         } catch (JsonProcessingException e) {
-            logger.error("Failed to serialize cache value: key={}, value={}", key, value, e);
+            LOGGER.error("Failed to serialize cache value: key={}, value={}", key, value, e);
         } catch (Exception e) {
-            logger.error("Failed to set cache: key={}, value={}", key, value, e);
+            LOGGER.error("Failed to set cache: key={}, value={}", key, value, e);
         }
     }
 
@@ -130,9 +135,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
         try {
             cache.invalidate(key);
             expirationTimes.remove(key);
-            logger.debug("Delete cache succeeded: key={}", key);
+            LOGGER.debug("Delete cache succeeded: key={}", key);
         } catch (Exception e) {
-            logger.error("Failed to delete cache: key={}", key, e);
+            LOGGER.error("Failed to delete cache: key={}", key, e);
         }
     }
 
@@ -141,9 +146,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
         try {
             cache.invalidateAll(keys);
             keys.forEach(expirationTimes::remove);
-            logger.debug("Batch delete cache succeeded: keys={}", keys);
+            LOGGER.debug("Batch delete cache succeeded: keys={}", keys);
         } catch (Exception e) {
-            logger.error("Failed to batch delete cache: keys={}", keys, e);
+            LOGGER.error("Failed to batch delete cache: keys={}", keys, e);
         }
     }
 
@@ -164,9 +169,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 delete(keysToDelete);
             }
 
-            logger.debug("Delete cache by pattern succeeded: pattern={}, deleted={}", pattern, keysToDelete.size());
+            LOGGER.debug("Delete cache by pattern succeeded: pattern={}, deleted={}", pattern, keysToDelete.size());
         } catch (Exception e) {
-            logger.error("Failed to delete cache by pattern: pattern={}", pattern, e);
+            LOGGER.error("Failed to delete cache by pattern: pattern={}", pattern, e);
         }
     }
 
@@ -188,7 +193,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
 
             return true;
         } catch (Exception e) {
-            logger.error("Failed to check cache existence: key={}", key, e);
+            LOGGER.error("Failed to check cache existence: key={}", key, e);
             return false;
         }
     }
@@ -224,7 +229,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
 
             return result;
         } catch (Exception e) {
-            logger.error("Failed to batch get cache: keys={}", keys, e);
+            LOGGER.error("Failed to batch get cache: keys={}", keys, e);
             return Collections.emptyMap();
         }
     }
@@ -247,7 +252,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
 
             return newValue;
         } catch (Exception e) {
-            logger.error("Failed to increase atomically: key={}, delta={}", key, delta, e);
+            LOGGER.error("Failed to increase atomically: key={}, delta={}", key, delta, e);
             return null;
         }
     }
@@ -272,7 +277,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
             }
             return false;
         } catch (Exception e) {
-            logger.error("Failed to set cache expiration: key={}", key, e);
+            LOGGER.error("Failed to set cache expiration: key={}", key, e);
             return false;
         }
     }
@@ -292,7 +297,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
 
             return timeUnit.convert(remainingTime, TimeUnit.MILLISECONDS);
         } catch (Exception e) {
-            logger.error("Failed to get cache remaining TTL: key={}", key, e);
+            LOGGER.error("Failed to get cache remaining TTL: key={}", key, e);
             return null;
         }
     }
@@ -311,7 +316,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
 
             return matchedKeys;
         } catch (Exception e) {
-            logger.error("Failed to get keys by pattern: pattern={}", pattern, e);
+            LOGGER.error("Failed to get keys by pattern: pattern={}", pattern, e);
             return Collections.emptySet();
         }
     }
@@ -321,9 +326,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
         try {
             cache.invalidateAll();
             expirationTimes.clear();
-            logger.info("Clear all cache succeeded");
+            LOGGER.info("Clear all cache succeeded");
         } catch (Exception e) {
-            logger.error("Failed to clear all cache", e);
+            LOGGER.error("Failed to clear all cache", e);
         }
     }
 
@@ -341,7 +346,7 @@ public class CaffeineCacheService implements UnifiedCacheService {
                 stats.evictionCount()
             );
         } catch (Exception e) {
-            logger.error("Failed to get cache stats", e);
+            LOGGER.error("Failed to get cache stats", e);
             return new CacheStats(0, 0, 0, 0, 0, 0);
         }
     }

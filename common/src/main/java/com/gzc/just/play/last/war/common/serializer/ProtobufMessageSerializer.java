@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
  * 实现基于Protobuf的消息序列化和反序列化
  */
 public class ProtobufMessageSerializer implements MessageSerializer {
-    private static final Logger logger = LoggerFactory.getLogger(ProtobufMessageSerializer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProtobufMessageSerializer.class);
 
     @Override
     public String serialize(Object message) {
@@ -36,7 +36,7 @@ public class ProtobufMessageSerializer implements MessageSerializer {
         }
 
         // 对于非Protobuf对象，返回null或使用其他序列化方式
-        logger.error("Object is not a Protobuf message: {}", message.getClass().getName());
+        LOGGER.error("Object is not a Protobuf message: {}", message.getClass().getName());
         return null;
     }
 

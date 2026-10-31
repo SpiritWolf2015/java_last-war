@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 @Transactional
 public class SQLiteDataAccessService implements DataAccessService {
 
-    private static final Logger logger = LoggerFactory.getLogger(SQLiteDataAccessService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDataAccessService.class);
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -38,7 +38,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             T entity = entityManager.find(entityClass, id);
             return Optional.ofNullable(entity);
         } catch (Exception e) {
-            logger.error("Failed to find entity by id: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
+            LOGGER.error("Failed to find entity by id: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
             return Optional.empty();
         }
     }
@@ -54,7 +54,7 @@ public class SQLiteDataAccessService implements DataAccessService {
                 return entity;
             }
         } catch (Exception e) {
-            logger.error("Failed to save entity: entity={}", entity, e);
+            LOGGER.error("Failed to save entity: entity={}", entity, e);
             throw new RuntimeException("Failed to save entity", e);
         }
     }
@@ -68,7 +68,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             }
             return savedEntities;
         } catch (Exception e) {
-            logger.error("Failed to batch save entities", e);
+            LOGGER.error("Failed to batch save entities", e);
             throw new RuntimeException("Failed to batch save entities", e);
         }
     }
@@ -78,7 +78,7 @@ public class SQLiteDataAccessService implements DataAccessService {
         try {
             entityManager.remove(entityManager.contains(entity) ? entity : entityManager.merge(entity));
         } catch (Exception e) {
-            logger.error("Failed to delete entity: entity={}", entity, e);
+            LOGGER.error("Failed to delete entity: entity={}", entity, e);
             throw new RuntimeException("Failed to delete entity", e);
         }
     }
@@ -91,7 +91,7 @@ public class SQLiteDataAccessService implements DataAccessService {
                 entityManager.remove(entity);
             }
         } catch (Exception e) {
-            logger.error("Failed to delete entity by id: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
+            LOGGER.error("Failed to delete entity by id: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
             throw new RuntimeException("Failed to delete entity by id", e);
         }
     }
@@ -103,7 +103,7 @@ public class SQLiteDataAccessService implements DataAccessService {
             TypedQuery<T> query = entityManager.createQuery(jpql, entityClass);
             return query.getResultList();
         } catch (Exception e) {
-            logger.error("Failed to query all entities: entityClass={}", entityClass.getSimpleName(), e);
+            LOGGER.error("Failed to query all entities: entityClass={}", entityClass.getSimpleName(), e);
             return Collections.emptyList();
         }
     }
@@ -126,7 +126,7 @@ public class SQLiteDataAccessService implements DataAccessService {
 
             return new PageImpl<>(content, pageable, total);
         } catch (Exception e) {
-            logger.error("Failed to query entities with pagination: entityClass={}", entityClass.getSimpleName(), e);
+            LOGGER.error("Failed to query entities with pagination: entityClass={}", entityClass.getSimpleName(), e);
             return new PageImpl<>(Collections.emptyList());
         }
     }
@@ -144,7 +144,7 @@ public class SQLiteDataAccessService implements DataAccessService {
 
             return query.getResultList();
         } catch (Exception e) {
-            logger.error("Failed to query entities by id list: entityClass={}", entityClass.getSimpleName(), e);
+            LOGGER.error("Failed to query entities by id list: entityClass={}", entityClass.getSimpleName(), e);
             return Collections.emptyList();
         }
     }
@@ -158,7 +158,7 @@ public class SQLiteDataAccessService implements DataAccessService {
 
             return (Boolean) query.getSingleResult();
         } catch (Exception e) {
-            logger.error("Failed to check entity existence: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
+            LOGGER.error("Failed to check entity existence: entityClass={}, id={}", entityClass.getSimpleName(), id, e);
             return false;
         }
     }
@@ -171,7 +171,7 @@ public class SQLiteDataAccessService implements DataAccessService {
 
             return (Long) query.getSingleResult();
         } catch (Exception e) {
-            logger.error("Failed to count entities: entityClass={}", entityClass.getSimpleName(), e);
+            LOGGER.error("Failed to count entities: entityClass={}", entityClass.getSimpleName(), e);
             return 0;
         }
     }
@@ -187,7 +187,7 @@ public class SQLiteDataAccessService implements DataAccessService {
 
             return jpaQuery.getResultList();
         } catch (Exception e) {
-            logger.error("Failed to execute custom query: query={}", query, e);
+            LOGGER.error("Failed to execute custom query: query={}", query, e);
             return Collections.emptyList();
         }
     }
@@ -203,7 +203,7 @@ public class SQLiteDataAccessService implements DataAccessService {
 
             return query.executeUpdate();
         } catch (Exception e) {
-            logger.error("Failed to execute custom update: updateQuery={}", updateQuery, e);
+            LOGGER.error("Failed to execute custom update: updateQuery={}", updateQuery, e);
             throw new RuntimeException("Failed to execute custom update", e);
         }
     }
@@ -211,19 +211,19 @@ public class SQLiteDataAccessService implements DataAccessService {
     @Override
     public void beginTransaction() {
         // JPA会自动管理事务，此方法仅用于兼容接口
-        logger.debug("Begin transaction (managed by SQLite)");
+        LOGGER.debug("Begin transaction (managed by SQLite)");
     }
 
     @Override
     public void commitTransaction() {
         // JPA会自动管理事务，此方法仅用于兼容接口
-        logger.debug("Commit transaction (managed by SQLite)");
+        LOGGER.debug("Commit transaction (managed by SQLite)");
     }
 
     @Override
     public void rollbackTransaction() {
         // JPA会自动管理事务，此方法仅用于兼容接口
-        logger.debug("Rollback transaction (managed by SQLite)");
+        LOGGER.debug("Rollback transaction (managed by SQLite)");
     }
 
     @Override
@@ -231,7 +231,7 @@ public class SQLiteDataAccessService implements DataAccessService {
         try {
             return operation.execute();
         } catch (Exception e) {
-            logger.error("Failed to execute transaction", e);
+            LOGGER.error("Failed to execute transaction", e);
             throw new RuntimeException("Failed to execute transaction", e);
         }
     }

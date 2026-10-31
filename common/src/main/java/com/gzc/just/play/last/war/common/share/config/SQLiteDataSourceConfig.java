@@ -30,7 +30,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 )
 public class SQLiteDataSourceConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(SQLiteDataSourceConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDataSourceConfig.class);
 
     @Value("${sqlite.database.path:./data/dev.db}")
     private String databasePath;
@@ -46,7 +46,7 @@ public class SQLiteDataSourceConfig {
      */
     @Bean
     public DataSource dataSource() {
-        logger.info("init SQLite db,db file path: {}", databasePath);
+        LOGGER.info("init SQLite db,db file path: {}", databasePath);
 
         DriverManagerDataSource dataSource = new DriverManagerDataSource();
         dataSource.setDriverClassName("org.sqlite.JDBC");
@@ -80,7 +80,7 @@ public class SQLiteDataSourceConfig {
             "com.gzc.just.play.last.war.centralserver.achievement",
             "com.gzc.just.play.last.war.centralserver.hero"
         };
-        logger.info("Configuring SQLite EntityManagerFactory with packages: {}", Arrays.toString(packagesToScan));
+        LOGGER.info("Configuring SQLite EntityManagerFactory with packages: {}", Arrays.toString(packagesToScan));
         em.setPackagesToScan(packagesToScan);
 
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
@@ -129,10 +129,10 @@ public class SQLiteDataSourceConfig {
      */
     public static class SQLiteDatabaseInitializer {
 
-        private static final Logger logger = LoggerFactory.getLogger(SQLiteDatabaseInitializer.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDatabaseInitializer.class);
 
         public SQLiteDatabaseInitializer() {
-            logger.info("SQLiteDatabaseInitializer created");
+            LOGGER.info("SQLiteDatabaseInitializer created");
             // 这里可以添加数据库初始化脚本
             // 例如：创建必要的表结构、初始化数据等
         }
@@ -141,7 +141,7 @@ public class SQLiteDataSourceConfig {
          * 执行数据库初始化脚本
          */
         public void initialize() {
-            logger.info("SQLite initialize over");
+            LOGGER.info("SQLite initialize over");
         }
     }
 }

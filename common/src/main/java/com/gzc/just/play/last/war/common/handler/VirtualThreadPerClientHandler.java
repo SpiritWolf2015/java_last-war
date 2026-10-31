@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
  * 采用"一个连接一个线程"的设计，符合虚拟线程轻量级特性
  */
 public class VirtualThreadPerClientHandler {
-    private static final Logger logger = LoggerFactory.getLogger(VirtualThreadPerClientHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadPerClientHandler.class);
 
     // 会话ID到ClientSession的映射
     private final ConcurrentHashMap<Long, ClientSession> clientSessions = new ConcurrentHashMap<>();
@@ -24,7 +24,7 @@ public class VirtualThreadPerClientHandler {
      */
     public void registerHandler(SimpleMessageHandler handler) {
         handlers.put(handler.getMessageId(), handler);
-        logger.info("Registered message handler: {} for message ID: {}",
+        LOGGER.info("Registered message handler: {} for message ID: {}",
                    handler.getName(), handler.getMessageId());
     }
 
@@ -43,7 +43,7 @@ public class VirtualThreadPerClientHandler {
 
         clientSessions.put(sessionId, session);
 
-        logger.info("Started virtual thread for client session: {}", sessionId);
+        LOGGER.info("Started virtual thread for client session: {}", sessionId);
     }
 
     /**
@@ -56,7 +56,7 @@ public class VirtualThreadPerClientHandler {
             session.stop();
             clientSessions.remove(sessionId);
 
-            logger.info("Stopped virtual thread for client session: {}", sessionId);
+            LOGGER.info("Stopped virtual thread for client session: {}", sessionId);
         }
     }
 
@@ -70,7 +70,7 @@ public class VirtualThreadPerClientHandler {
     public boolean submitMessage(long sessionId, int messageId, byte[] messageBytes) {
         ClientSession session = clientSessions.get(sessionId);
         if (session == null) {
-            logger.warn("Client session {} not found, ignoring message: {}", sessionId, messageId);
+            LOGGER.warn("Client session {} not found, ignoring message: {}", sessionId, messageId);
             return false;
         }
 
@@ -88,7 +88,7 @@ public class VirtualThreadPerClientHandler {
             stopClientSession(sessionId);
         }
 
-        logger.info("Stopped all client sessions");
+        LOGGER.info("Stopped all client sessions");
     }
 
     /**

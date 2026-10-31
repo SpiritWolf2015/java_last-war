@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  * 将消息处理从IO线程中分离，提高网络性能和响应能力
  */
 public class VirtualThreadMessageProcessor {
-    private static final Logger logger = LoggerFactory.getLogger(VirtualThreadMessageProcessor.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadMessageProcessor.class);
 
     // 消息处理队列
     private final BlockingQueue<MessageProcessingTask> messageQueue = new LinkedBlockingQueue<>();
@@ -51,7 +51,7 @@ public class VirtualThreadMessageProcessor {
      */
     public void start() {
         if (running) {
-            logger.warn("Message processor is already running");
+            LOGGER.warn("Message processor is already running");
             return;
         }
 
@@ -63,7 +63,7 @@ public class VirtualThreadMessageProcessor {
             threads[i].start();
         }
 
-        logger.info("Started {} virtual message processor threads", threadPoolSize);
+        LOGGER.info("Started {} virtual message processor threads", threadPoolSize);
     }
 
     /**
@@ -90,12 +90,12 @@ public class VirtualThreadMessageProcessor {
                     thread.join(5000); // 最多等待5秒
                 }
             } catch (InterruptedException e) {
-                logger.warn("Interrupted while waiting for thread to stop", e);
+                LOGGER.warn("Interrupted while waiting for thread to stop", e);
                 Thread.currentThread().interrupt();
             }
         }
 
-        logger.info("Stopped virtual message processor threads");
+        LOGGER.info("Stopped virtual message processor threads");
     }
 
     /**
@@ -107,7 +107,7 @@ public class VirtualThreadMessageProcessor {
      */
     public void submitTask(int messageId, byte[] messageBytes, ChannelHandlerContext context, MessageHandler handler) {
         if (!running) {
-            logger.warn("Message processor is not running, ignoring message ID: {}", messageId);
+            LOGGER.warn("Message processor is not running, ignoring message ID: {}", messageId);
             return;
         }
 
@@ -116,7 +116,7 @@ public class VirtualThreadMessageProcessor {
         try {
             messageQueue.put(task);
         } catch (InterruptedException e) {
-            logger.error("Interrupted while submitting message processing task", e);
+            LOGGER.error("Interrupted while submitting message processing task", e);
             Thread.currentThread().interrupt();
         }
     }
@@ -134,7 +134,7 @@ public class VirtualThreadMessageProcessor {
      * 在虚拟线程中执行
      */
     private void processMessages() {
-        logger.info("Started virtual message processing thread: {}", Thread.currentThread().getName());
+        LOGGER.info("Started virtual message processing thread: {}", Thread.currentThread().getName());
 
         try {
             while (running &&
@@ -145,14 +145,14 @@ public class VirtualThreadMessageProcessor {
                     // 处理消息
                     task.run();
                 } catch (InterruptedException e) {
-                    logger.info("Message processing thread interrupted: {}", Thread.currentThread().getName());
+                    LOGGER.info("Message processing thread interrupted: {}", Thread.currentThread().getName());
                     break;
                 } catch (Exception e) {
-                    logger.error("Error processing message in virtual thread: {}", Thread.currentThread().getName(), e);
+                    LOGGER.error("Error processing message in virtual thread: {}", Thread.currentThread().getName(), e);
                 }
             }
         } finally {
-            logger.info("Stopped virtual message processing thread: {}", Thread.currentThread().getName());
+            LOGGER.info("Stopped virtual message processing thread: {}", Thread.currentThread().getName());
         }
     }
 }

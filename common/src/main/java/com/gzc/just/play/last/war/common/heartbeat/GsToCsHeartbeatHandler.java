@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 )
 public class GsToCsHeartbeatHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(GsToCsHeartbeatHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GsToCsHeartbeatHandler.class);
 
     private static final int REQUEST_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;   // 8193
     private static final int RESPONSE_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE; // 24577
@@ -38,7 +38,7 @@ public class GsToCsHeartbeatHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         long remoteTime = HeartbeatTime.extract(message, GSToCS.Asking.getDefaultInstance());
-        log.debug("Received GS heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), remoteTime);
+        LOGGER.debug("Received GS heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), remoteTime);
 
         CSToGS.AskPing pong = CSToGS.AskPing.newBuilder()
             .setMgsid(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet)
@@ -62,6 +62,6 @@ public class GsToCsHeartbeatHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

@@ -32,7 +32,7 @@ import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;
 @Component("lastWarNacosServiceDiscovery")
 public class NacosServiceDiscovery implements ServiceDiscovery {
 
-    private static final Logger logger = LoggerFactory.getLogger(NacosServiceDiscovery.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceDiscovery.class);
 
     private NamingService namingService;
 
@@ -88,7 +88,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
                 properties.put("namespace", namespace);
             }
             namingService = NamingFactory.createNamingService(properties);
-            logger.info("Nacos naming service initialized for discovery: serverAddr={}, namespace={}", serverAddr, namespace);
+            LOGGER.info("Nacos naming service initialized for discovery: serverAddr={}, namespace={}", serverAddr, namespace);
         }
     }
 
@@ -141,17 +141,17 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
                         try {
                             cb.accept(instances);
                         } catch (Exception e) {
-                            logger.warn("Consumer callback failed for service: {}", serviceName, e);
+                            LOGGER.warn("Consumer callback failed for service: {}", serviceName, e);
                         }
                     }
                 }
 
-                logger.debug("Service {} instances updated: count={}", serviceName, instances.size());
+                LOGGER.debug("Service {} instances updated: count={}", serviceName, instances.size());
             };
 
             namingService.subscribe(serviceName, group, nacosListener);
             nacosListeners.put(serviceName, nacosListener);
-            logger.info("Subscribed to service: {}", serviceName);
+            LOGGER.info("Subscribed to service: {}", serviceName);
         }
     }
 
@@ -183,9 +183,9 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
                 consumers.clear();
 
                 namingService.shutDown();
-                logger.info("Nacos discovery service closed");
+                LOGGER.info("Nacos discovery service closed");
             } catch (Exception e) {
-                logger.error("Error closing Nacos discovery service", e);
+                LOGGER.error("Error closing Nacos discovery service", e);
             }
         }
     }

@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 @Component
 public class AsyncTaskExecutor {
 
-    private static final Logger log = LoggerFactory.getLogger(AsyncTaskExecutor.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AsyncTaskExecutor.class);
 
     private final PerformanceMonitor performanceMonitor;
     private final VirtualThreadManager virtualThreadManager;
@@ -81,7 +81,7 @@ public class AsyncTaskExecutor {
                 task.run();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                log.warn("Delayed task interrupted", e);
+                LOGGER.warn("Delayed task interrupted", e);
             }
         }, ioExecutor);
     }
@@ -108,7 +108,7 @@ public class AsyncTaskExecutor {
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                log.warn("Periodic task interrupted", e);
+                LOGGER.warn("Periodic task interrupted", e);
             }
         }, ioExecutor);
     }
@@ -222,7 +222,7 @@ public class AsyncTaskExecutor {
                     }, ioExecutor)
                     .whenComplete((result, error) -> {
                         if (error != null) {
-                            log.error("Error processing item", error);
+                            LOGGER.error("Error processing item", error);
                         }
                     });
                 } catch (InterruptedException e) {

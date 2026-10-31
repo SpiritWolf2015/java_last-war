@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
  */
 @Component
 public class MessageHandlerScanner {
-    private static final Logger logger = LoggerFactory.getLogger(MessageHandlerScanner.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerScanner.class);
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -42,7 +42,7 @@ public class MessageHandlerScanner {
 
     @PostConstruct
     public void scanAndRegister() {
-        logger.info("Starting message handler scanning...");
+        LOGGER.info("Starting message handler scanning...");
 
         // 尝试获取所有可能的处理器类型
         Collection<SimpleMessageHandler> handlers = null;
@@ -50,7 +50,7 @@ public class MessageHandlerScanner {
             // 尝试获取接口类型的SimpleMessageHandler
             handlers = applicationContext.getBeansOfType(SimpleMessageHandler.class).values();
         } catch (Exception e) {
-            logger.debug("Could not find interface SimpleMessageHandler beans, trying alternative approach", e);
+            LOGGER.debug("Could not find interface SimpleMessageHandler beans, trying alternative approach", e);
             // 如果失败，说明没有找到接口类型的处理器，改为查找泛型处理器
             try {
                 Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>> genericHandlerMap =
@@ -84,12 +84,12 @@ public class MessageHandlerScanner {
 
                 // 打印扫描结果
                 for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry : handlersByServerType.entrySet()) {
-                    logger.info("Found {} handlers for server type: {}", entry.getValue().size(), entry.getKey());
+                    LOGGER.info("Found {} handlers for server type: {}", entry.getValue().size(), entry.getKey());
                 }
 
                 return; // 成功完成，退出方法
             } catch (Exception e2) {
-                logger.warn("Could not find any message handlers", e2);
+                LOGGER.warn("Could not find any message handlers", e2);
                 // 初始化空映射
                 this.handlersByServerType = new HashMap<>();
                 return;
@@ -118,7 +118,7 @@ public class MessageHandlerScanner {
 
         // 打印扫描结果
         for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry : handlersByServerType.entrySet()) {
-            logger.info("Found {} handlers for server type: {}", entry.getValue().size(), entry.getKey());
+            LOGGER.info("Found {} handlers for server type: {}", entry.getValue().size(), entry.getKey());
         }
 
         // 存储扫描结果供后续使用
@@ -135,7 +135,7 @@ public class MessageHandlerScanner {
     public Map<String, Object> getHandlersForServerType(VirtualThreadServerFramework.ServerType serverType) {
         MessageHandler.ServerType mappedType = SERVER_TYPE_MAP.get(serverType);
         if (mappedType == null) {
-            logger.warn("Unknown server type: {}", serverType);
+            LOGGER.warn("Unknown server type: {}", serverType);
             return new HashMap<>();
         }
 
@@ -158,17 +158,17 @@ public class MessageHandlerScanner {
             if (handlerObj instanceof SimpleMessageHandler) {
                 SimpleMessageHandler handler = (SimpleMessageHandler) handlerObj;
                 framework.registerHandler(handler);
-                logger.debug("Registered handler: {} for server type: {}", handler.getName(), serverType.getName());
+                LOGGER.debug("Registered handler: {} for server type: {}", handler.getName(), serverType.getName());
             } else if (handlerObj instanceof com.gzc.just.play.last.war.common.message.MessageHandler) {
                 // 如果是泛型类型，需要适配
                 com.gzc.just.play.last.war.common.message.MessageHandler<?> handler =
                     (com.gzc.just.play.last.war.common.message.MessageHandler<?>) handlerObj;
                 framework.registerHandler(handler);
-                logger.debug("Registered generic handler: {} for server type: {}", handler.getName(), serverType.getName());
+                LOGGER.debug("Registered generic handler: {} for server type: {}", handler.getName(), serverType.getName());
             }
         }
 
-        logger.info("Registered {} handlers for server type: {}", handlers.size(), serverType.getName());
+        LOGGER.info("Registered {} handlers for server type: {}", handlers.size(), serverType.getName());
 
         // 启动自检：打印跨命名空间的 msgId 重叠清单（数值段天然重叠，分表后不再互相覆盖，但需登记核对）
         try {
@@ -176,7 +176,7 @@ public class MessageHandlerScanner {
                 framework.getHandlerManager().auditPeerOverlaps();
             }
         } catch (Exception e) {
-            logger.warn("Peer overlap audit failed for server type: {}", serverType.getName(), e);
+            LOGGER.warn("Peer overlap audit failed for server type: {}", serverType.getName(), e);
         }
     }
 }

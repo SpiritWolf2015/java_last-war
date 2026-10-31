@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.common.service.ServerRegistryService;
 @Component
 public class LoadBalancer {
 
-    private static final Logger log = LoggerFactory.getLogger(LoadBalancer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoadBalancer.class);
 
     private final ServerRegistryService serverRegistryService;
 
@@ -37,13 +37,13 @@ public class LoadBalancer {
     public ServiceInstance chooseRandom(String serviceName) {
         List<ServiceInstance> instances = serverRegistryService.getInstances(serviceName);
         if (instances == null || instances.isEmpty()) {
-            log.warn("No available instances for service: {}", serviceName);
+            LOGGER.warn("No available instances for service: {}", serviceName);
             return null;
         }
 
         int index = ThreadLocalRandom.current().nextInt(instances.size());
         ServiceInstance instance = instances.get(index);
-        log.debug("Chose instance {} for service {} using random algorithm",
+        LOGGER.debug("Chose instance {} for service {} using random algorithm",
                  instance.getHost() + ":" + instance.getPort(), serviceName);
         return instance;
     }
@@ -56,13 +56,13 @@ public class LoadBalancer {
     public ServiceInstance chooseRoundRobin(String serviceName) {
         List<ServiceInstance> instances = serverRegistryService.getInstances(serviceName);
         if (instances == null || instances.isEmpty()) {
-            log.warn("No available instances for service: {}", serviceName);
+            LOGGER.warn("No available instances for service: {}", serviceName);
             return null;
         }
 
         int index = roundRobinCounter.getAndIncrement() % instances.size();
         ServiceInstance instance = instances.get(index);
-        log.debug("Chose instance {} for service {} using round-robin algorithm",
+        LOGGER.debug("Chose instance {} for service {} using round-robin algorithm",
                  instance.getHost() + ":" + instance.getPort(), serviceName);
         return instance;
     }
@@ -75,7 +75,7 @@ public class LoadBalancer {
     public ServiceInstance chooseByLoad(String serviceName) {
         List<ServiceInstance> instances = serverRegistryService.getInstances(serviceName);
         if (instances == null || instances.isEmpty()) {
-            log.warn("No available instances for service: {}", serviceName);
+            LOGGER.warn("No available instances for service: {}", serviceName);
             return null;
         }
 
@@ -89,7 +89,7 @@ public class LoadBalancer {
                 .orElse(null);
 
         if (chosen != null) {
-            log.debug("Chose instance {} for service {} using load-based algorithm",
+            LOGGER.debug("Chose instance {} for service {} using load-based algorithm",
                      chosen.getHost() + ":" + chosen.getPort(), serviceName);
         }
 

@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
  * 注意：这个类不应该作为 Spring Bean，而是由各个 NettyServer 手动创建实例
  */
 public class VirtualThreadServerFramework {
-    private static final Logger logger = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
 
     // 服务器类型枚举
     public enum ServerType {
@@ -74,7 +74,7 @@ public class VirtualThreadServerFramework {
         this.fixedInboundPeer = fixedInboundPeer;
         this.handlerManager = new MessageHandlerManager(serverType);
 
-        logger.info("Initialized VirtualThreadServerFramework for {} (fixedInboundPeer={})",
+        LOGGER.info("Initialized VirtualThreadServerFramework for {} (fixedInboundPeer={})",
                 serverType.getName(), fixedInboundPeer);
     }
 
@@ -88,7 +88,7 @@ public class VirtualThreadServerFramework {
      */
     public void registerHandler(SimpleMessageHandler handler) {
         handlerManager.registerHandler(handler);
-        logger.info("Registered message handler: {} for server: {}",
+        LOGGER.info("Registered message handler: {} for server: {}",
                    handler.getName(), serverType.getName());
     }
 
@@ -122,7 +122,7 @@ public class VirtualThreadServerFramework {
         };
 
         handlerManager.registerHandler(adapter);
-        logger.info("Registered generic message handler: {} for server: {}",
+        LOGGER.info("Registered generic message handler: {} for server: {}",
                    handler.getName(), serverType.getName());
     }
 
@@ -144,7 +144,7 @@ public class VirtualThreadServerFramework {
 
         serverSessions.put(sessionId, session);
 
-        logger.info("Started virtual thread session: {} for server: {}", sessionId, serverType.getName());
+        LOGGER.info("Started virtual thread session: {} for server: {}", sessionId, serverType.getName());
 
         return sessionId;
     }
@@ -159,7 +159,7 @@ public class VirtualThreadServerFramework {
             session.stop();
             serverSessions.remove(sessionId);
 
-            logger.info("Stopped virtual thread session: {} for server: {}", sessionId, serverType.getName());
+            LOGGER.info("Stopped virtual thread session: {} for server: {}", sessionId, serverType.getName());
         }
     }
 
@@ -173,7 +173,7 @@ public class VirtualThreadServerFramework {
     public boolean submitMessage(long sessionId, int messageId, byte[] messageBytes) {
         ServerSession session = serverSessions.get(sessionId);
         if (session == null) {
-            logger.warn("Session {} not found for server: {}, ignoring message: {}",
+            LOGGER.warn("Session {} not found for server: {}, ignoring message: {}",
                        sessionId, serverType.getName(), messageId);
             return false;
         }
@@ -192,7 +192,7 @@ public class VirtualThreadServerFramework {
             stopSession(sessionId);
         }
 
-        logger.info("Stopped all sessions for server: {}", serverType.getName());
+        LOGGER.info("Stopped all sessions for server: {}", serverType.getName());
     }
 
     /**
@@ -227,7 +227,7 @@ public class VirtualThreadServerFramework {
      * 初始化框架
      */
     public void init() {
-        logger.info("Initializing VirtualThreadServerFramework for {}", serverType.getName());
+        LOGGER.info("Initializing VirtualThreadServerFramework for {}", serverType.getName());
     }
 
     /**
@@ -241,7 +241,7 @@ public class VirtualThreadServerFramework {
             // 通过消息处理器管理器处理消息
             handlerManager.processMessage(messageId, messageData, ctx);
         } catch (Exception e) {
-            logger.error("Error processing message: {}", messageId, e);
+            LOGGER.error("Error processing message: {}", messageId, e);
         }
     }
 
@@ -254,13 +254,13 @@ public class VirtualThreadServerFramework {
             try {
                 session.stop();
             } catch (Exception e) {
-                logger.error("Error stopping session", e);
+                LOGGER.error("Error stopping session", e);
             }
         }
 
         // 清空会话
         serverSessions.clear();
 
-        logger.info("Shutdown VirtualThreadServerFramework for {}", serverType.getName());
+        LOGGER.info("Shutdown VirtualThreadServerFramework for {}", serverType.getName());
     }
 }

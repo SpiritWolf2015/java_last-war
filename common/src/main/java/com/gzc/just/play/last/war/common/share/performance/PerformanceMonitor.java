@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PerformanceMonitor {
 
-    private static final Logger log = LoggerFactory.getLogger(PerformanceMonitor.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PerformanceMonitor.class);
 
     // JVM底层接口
     private final ThreadMXBean threadMXBean = ManagementFactory.getThreadMXBean();
@@ -166,7 +166,7 @@ public class PerformanceMonitor {
         counters.clear();
         gauges.clear();
         timers.clear();
-        log.info("Performance metrics reset");
+        LOGGER.info("Performance metrics reset");
     }
 
     /**

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class InventoryManager {
 
-    private static final Logger log = LoggerFactory.getLogger(InventoryManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(InventoryManager.class);
 
     // 玩家背包缓存
     private final ConcurrentHashMap<Long, Map<Long, Item>> playerInventories = new ConcurrentHashMap<>();
@@ -38,7 +38,7 @@ public class InventoryManager {
 
         // 检查背包是否还有空间
         if (inventory.size() >= getMaxInventorySize()) {
-            log.warn("Player {} inventory is full, cannot add item {}", playerId, item.getId());
+            LOGGER.warn("Player {} inventory is full, cannot add item {}", playerId, item.getId());
             return false;
         }
 
@@ -48,16 +48,16 @@ public class InventoryManager {
             Item existingItem = inventory.get(item.getId());
             if (existingItem.canStack(item)) {
                 existingItem.setCount(existingItem.getCount() + item.getCount());
-                log.info("Stacked item {} for player {}, new count: {}",
+                LOGGER.info("Stacked item {} for player {}, new count: {}",
                         item.getId(), playerId, existingItem.getCount());
                 return true;
             } else {
-                log.warn("Player {} already has non-stackable item {}", playerId, item.getId());
+                LOGGER.warn("Player {} already has non-stackable item {}", playerId, item.getId());
                 return false;
             }
         } else {
             inventory.put(item.getId(), item);
-            log.info("Added item {} to player {} inventory, count: {}",
+            LOGGER.info("Added item {} to player {} inventory, count: {}",
                      item.getId(), playerId, item.getCount());
             return true;
         }
@@ -81,12 +81,12 @@ public class InventoryManager {
                 inventory.remove(itemId);
             }
 
-            log.info("Removed {} of item {} from player {} inventory, remaining: {}",
+            LOGGER.info("Removed {} of item {} from player {} inventory, remaining: {}",
                      count, itemId, playerId, item.getCount());
             return true;
         }
 
-        log.warn("Player {} does not have enough of item {}: {}", playerId, itemId, count);
+        LOGGER.warn("Player {} does not have enough of item {}: {}", playerId, itemId, count);
         return false;
     }
 
@@ -104,7 +104,7 @@ public class InventoryManager {
 
         if (item != null && item.getCount() >= quantity) {
             // 简单的物品使用逻辑
-            log.info("Player {} used item {} (quantity: {}) on target {}",
+            LOGGER.info("Player {} used item {} (quantity: {}) on target {}",
                      playerId, itemId, quantity, targetId);
 
             // 扣减物品数量
@@ -117,7 +117,7 @@ public class InventoryManager {
             return true;
         }
 
-        log.warn("Player {} does not have enough of item {}: {}", playerId, itemId, quantity);
+        LOGGER.warn("Player {} does not have enough of item {}: {}", playerId, itemId, quantity);
         return false;
     }
 

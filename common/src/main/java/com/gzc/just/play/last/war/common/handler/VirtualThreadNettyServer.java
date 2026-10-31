@@ -5,7 +5,14 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
-import io.netty.channel.*;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.ChannelOption;
+import io.netty.channel.ChannelPipeline;
+import io.netty.channel.EventLoopGroup;
+import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
@@ -29,7 +36,7 @@ import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
  * 各个具体服务器（login-server, balance-server, central-server, scene-server）可以继承此类
  */
 public abstract class VirtualThreadNettyServer {
-    protected static final Logger logger = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
+    protected static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
 
     @Value("${server.boss-threads:1}")
     protected int bossThreads;
@@ -137,7 +144,7 @@ public abstract class VirtualThreadNettyServer {
         if (messageDeserializerScanner != null) {
             com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory.registerScanner(messageDeserializerScanner);
         } else {
-            logger.error("MessageDeserializerScanner not available, server {} may fail to decode incoming messages", getServerType().getName());
+            LOGGER.error("MessageDeserializerScanner not available, server {} may fail to decode incoming messages", getServerType().getName());
         }
     }
 
@@ -148,9 +155,9 @@ public abstract class VirtualThreadNettyServer {
         // 如果MessageHandlerScanner可用，使用它自动注册处理器
         if (messageHandlerScanner != null) {
             messageHandlerScanner.registerHandlersForServerType(getServerType(), framework);
-            logger.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
+            LOGGER.info("Automatically registered handlers for {} using annotation scanning", getServerType().getName());
         } else {
-            logger.error("MessageHandlerScanner not available, handlers must be registered manually by subclass");
+            LOGGER.error("MessageHandlerScanner not available, handlers must be registered manually by subclass");
         }
     }
 
@@ -163,7 +170,7 @@ public abstract class VirtualThreadNettyServer {
         ctx.channel().attr(ServerAttributes.SESSION_ID).set(sessionId);
         activeConnections.put(sessionId, ctx);
 
-        logger.info("Connection established: {} with session ID: {} for server: {}",
+        LOGGER.info("Connection established: {} with session ID: {} for server: {}",
                    ctx.channel().remoteAddress(), sessionId, getServerType().getName());
     }
 
@@ -176,7 +183,7 @@ public abstract class VirtualThreadNettyServer {
             framework.stopSession(sessionId);
             activeConnections.remove(sessionId);
 
-            logger.info("Connection closed: {} with session ID: {} for server: {}",
+            LOGGER.info("Connection closed: {} with session ID: {} for server: {}",
                        ctx.channel().remoteAddress(), sessionId, getServerType().getName());
         }
     }
@@ -187,12 +194,12 @@ public abstract class VirtualThreadNettyServer {
     protected void onMessageRead(ChannelHandlerContext ctx, ByteBuf msg) {
         // LengthFieldBasedFrameDecoder已经处理了长度字段，这里直接读取消息ID
         if (msg.readableBytes() < 4) {
-            logger.warn("Received message with insufficient data for server: {}", getServerType().getName());
+            LOGGER.warn("Received message with insufficient data for server: {}", getServerType().getName());
             return;
         }
 
         int messageId = msg.readIntLE();
-        logger.debug("Received message from client: messageId={} for server: {}", messageId, getServerType().getName());
+        LOGGER.debug("Received message from client: messageId={} for server: {}", messageId, getServerType().getName());
 
         // 读取消息体
         int bodyLen = msg.readableBytes();
@@ -202,7 +209,7 @@ public abstract class VirtualThreadNettyServer {
         // 获取会话ID
         Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
-            logger.warn("No session ID found for connection: {} for server: {}",
+            LOGGER.warn("No session ID found for connection: {} for server: {}",
                        ctx.channel().remoteAddress(), getServerType().getName());
             return;
         }
@@ -215,38 +222,38 @@ public abstract class VirtualThreadNettyServer {
      * 处理异常事件，由子类可重写
      */
     protected void onExceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        logger.error("Connection exception for server: {}", getServerType().getName(), cause);
+        LOGGER.error("Connection exception for server: {}", getServerType().getName(), cause);
         ctx.close();
     }
 
     @PostConstruct
     public void start() {
         if (!nettyAutoStart) {
-            logger.info("Netty auto-start disabled for {}, skipping bind/register", getServerType().getName());
+            LOGGER.info("Netty auto-start disabled for {}, skipping bind/register", getServerType().getName());
             return;
         }
 
         // 防止重复启动
         synchronized (startLock) {
             if (started) {
-                logger.warn("{} is already started, skipping duplicate start", getServerType().getName());
+                LOGGER.warn("{} is already started, skipping duplicate start", getServerType().getName());
                 return;
             }
             started = true;
         }
 
         int port = getNettyPort();
-        logger.info("Starting {} on port: {}", getServerType().getName(), port);
+        LOGGER.info("Starting {} on port: {}", getServerType().getName(), port);
 
         try {
             ensureMessageDeserializersRegistered();
 
             // 创建虚拟线程处理框架
-            logger.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
+            LOGGER.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
             framework = new VirtualThreadServerFramework(getServerType(), getFixedInboundPeer());
 
             // 初始化消息处理器
-            logger.debug("Initializing handlers for {}", getServerType().getName());
+            LOGGER.debug("Initializing handlers for {}", getServerType().getName());
             initializeHandlers();
 
             // 检查是否有Handler缺少反序列化器配置，提前发现问题
@@ -254,7 +261,7 @@ public abstract class VirtualThreadNettyServer {
                 framework.getHandlerManager().checkMissingDeserializers(messageDeserializerScanner);
             }
 
-            logger.debug("Creating EventLoopGroups for {}", getServerType().getName());
+            LOGGER.debug("Creating EventLoopGroups for {}", getServerType().getName());
             bossGroup = new NioEventLoopGroup(bossThreads);
             workerGroup = new NioEventLoopGroup(workerThreads);
             ServerBootstrap bootstrap = new ServerBootstrap();
@@ -287,17 +294,17 @@ public abstract class VirtualThreadNettyServer {
             ChannelFuture future = bootstrap.bind(getNettyHost(), port).sync();
             serverChannel = future.channel();
 
-            logger.info("{} started successfully on port: {}", getServerType().getName(), port);
+            LOGGER.info("{} started successfully on port: {}", getServerType().getName(), port);
 
             // TCP监听成功后，注册到Nacos
             registerToNacos(port);
 
         } catch (InterruptedException e) {
-            logger.error("{} startup interrupted", getServerType().getName(), e);
+            LOGGER.error("{} startup interrupted", getServerType().getName(), e);
             Thread.currentThread().interrupt();
             stop();
         } catch (Exception e) {
-            logger.error("{} startup failed with exception: {}", getServerType().getName(), e.getMessage(), e);
+            LOGGER.error("{} startup failed with exception: {}", getServerType().getName(), e.getMessage(), e);
             throw new RuntimeException("Failed to start " + getServerType().getName(), e);
         }
     }
@@ -333,7 +340,7 @@ public abstract class VirtualThreadNettyServer {
             serviceInstance.addMetadata("startTime", String.valueOf(System.currentTimeMillis()));
 
             serviceRegistry.register(serviceInstance);
-            logger.info("Registered {} to Nacos: instanceId={}, host={}, port={}",
+            LOGGER.info("Registered {} to Nacos: instanceId={}, host={}, port={}",
                     getServerType().getName(), instanceId, hostAddress, port);
         } catch (Exception e) {
             throw new RuntimeException("Failed to register " + getServerType().getName() + " to Nacos", e);
@@ -342,7 +349,7 @@ public abstract class VirtualThreadNettyServer {
 
     @PreDestroy
     public void stop() {
-        logger.info("Stopping {}...", getServerType().getName());
+        LOGGER.info("Stopping {}...", getServerType().getName());
 
         // 从Nacos注销
         deregisterFromNacos();
@@ -364,7 +371,7 @@ public abstract class VirtualThreadNettyServer {
             bossGroup.shutdownGracefully();
         }
 
-        logger.info("{} stopped", getServerType().getName());
+        LOGGER.info("{} stopped", getServerType().getName());
     }
 
     /**
@@ -374,9 +381,9 @@ public abstract class VirtualThreadNettyServer {
         if (serviceInstance != null && serviceRegistry != null) {
             try {
                 serviceRegistry.deregister(serviceInstance);
-                logger.info("Deregistered {} from Nacos", getServerType().getName());
+                LOGGER.info("Deregistered {} from Nacos", getServerType().getName());
             } catch (Exception e) {
-                logger.error("Failed to deregister {} from Nacos", getServerType().getName(), e);
+                LOGGER.error("Failed to deregister {} from Nacos", getServerType().getName(), e);
             }
         }
     }

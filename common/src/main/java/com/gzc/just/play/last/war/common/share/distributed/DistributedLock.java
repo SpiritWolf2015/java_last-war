@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class DistributedLock {
 
-    private static final Logger log = LoggerFactory.getLogger(DistributedLock.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DistributedLock.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
 
@@ -71,11 +71,11 @@ public class DistributedLock {
             Boolean locked = redisTemplate.opsForValue().setIfAbsent(redisKey, lockValue, timeout, TimeUnit.SECONDS);
 
             if (Boolean.TRUE.equals(locked)) {
-                log.debug("Acquired distributed lock: {}", lockKey);
+                LOGGER.debug("Acquired distributed lock: {}", lockKey);
                 return lockValue;
             }
 
-            log.debug("Failed to acquire distributed lock: {}", lockKey);
+            LOGGER.debug("Failed to acquire distributed lock: {}", lockKey);
             return null;
         } finally {
             localLock.unlock();
@@ -118,9 +118,9 @@ public class DistributedLock {
 
             boolean unlocked = result != null && result > 0;
             if (unlocked) {
-                log.debug("Released distributed lock: {}", lockKey);
+                LOGGER.debug("Released distributed lock: {}", lockKey);
             } else {
-                log.warn("Failed to release distributed lock: {} (value mismatch or expired)", lockKey);
+                LOGGER.warn("Failed to release distributed lock: {} (value mismatch or expired)", lockKey);
             }
 
             return unlocked;
@@ -258,9 +258,9 @@ public class DistributedLock {
 
         boolean renewed = result != null && result > 0;
         if (renewed) {
-            log.debug("Renewed distributed lock: {} for {} seconds", lockKey, timeout);
+            LOGGER.debug("Renewed distributed lock: {} for {} seconds", lockKey, timeout);
         } else {
-            log.warn("Failed to renew distributed lock: {} (value mismatch or expired)", lockKey);
+            LOGGER.warn("Failed to renew distributed lock: {} (value mismatch or expired)", lockKey);
         }
 
         return renewed;

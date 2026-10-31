@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PerformanceAspect {
 
-    private static final Logger log = LoggerFactory.getLogger(PerformanceAspect.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(PerformanceAspect.class);
     private final PerformanceMonitor performanceMonitor;
 
     public PerformanceAspect(PerformanceMonitor performanceMonitor) {
@@ -39,7 +39,7 @@ public class PerformanceAspect {
 
         // 记录调用日志
         if (logParameters) {
-            log.debug("Calling {} with arguments: {}", methodName, args);
+            LOGGER.debug("Calling {} with arguments: {}", methodName, args);
         }
 
         try {
@@ -55,12 +55,12 @@ public class PerformanceAspect {
 
             // 记录返回结果
             if (logResult) {
-                log.debug("Method {} returned: {} ({}ms)", methodName, result, duration);
+                LOGGER.debug("Method {} returned: {} ({}ms)", methodName, result, duration);
             }
 
             // 检查性能阈值
             if (duration > thresholdMs) {
-                log.warn("Method {} took {}ms (threshold: {}ms)", methodName, duration, thresholdMs);
+                LOGGER.warn("Method {} took {}ms (threshold: {}ms)", methodName, duration, thresholdMs);
                 performanceMonitor.incrementCounter("slow_method_calls");
             }
 
@@ -74,7 +74,7 @@ public class PerformanceAspect {
             performanceMonitor.incrementCounter(timerName + ".error_count");
             performanceMonitor.recordError();
 
-            log.error("Method {} failed after {}ms", methodName, duration, e);
+            LOGGER.error("Method {} failed after {}ms", methodName, duration, e);
             throw e;
         }
     }

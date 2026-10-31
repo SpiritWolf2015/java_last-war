@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 import io, os, re, sys
 
-ROOT = os.path.join('scene-server', 'src')
+ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join('scene-server', 'src')
 
 CANDIDATES = {
     'java.util': """ArrayList Arrays BitSet Calendar Collection Collections Comparator Currency Date Deque EnumMap
@@ -10,11 +10,11 @@ CANDIDATES = {
         ListIterator Locale Map NavigableMap NavigableSet Objects Optional OptionalDouble OptionalInt OptionalLong
         PriorityQueue Properties Queue Random Set SortedMap SortedSet Spliterator StringJoiner StringTokenizer
         Timer TimerTask TreeMap TreeSet UUID Vector""".split(),
-    'java.util.concurrent': """ArrayBlockingQueue BlockingQueue Callable CompletableFuture ConcurrentHashMap
+    'java.util.concurrent': """ArrayBlockingQueue BlockingQueue Callable CompletionException CompletionService CompletableFuture ConcurrentHashMap
         ConcurrentLinkedDeque ConcurrentLinkedQueue ConcurrentMap ConcurrentSkipListMap CopyOnWriteArrayList
         CountDownLatch CyclicBarrier ExecutionException ExecutorService Executors ForkJoinPool Future
         LinkedBlockingQueue Phaser RejectedExecutionHandler ScheduledExecutorService Semaphore
-        SynchronousQueue ThreadFactory ThreadLocalRandom TimeUnit TimeoutException
+        ScheduledFuture ScheduledThreadPoolExecutor SynchronousQueue ThreadFactory ThreadLocalRandom ThreadPoolExecutor TimeUnit TimeoutException
         atomic.AtomicBoolean atomic.AtomicInteger atomic.AtomicLong atomic.AtomicReference
         locks.Lock locks.ReentrantLock locks.ReentrantReadWriteLock""".split(),
     'org.junit.jupiter.api': """AfterAll AfterEach BeforeAll BeforeEach Disabled DisplayName Nested Order
@@ -25,6 +25,8 @@ CANDIDATES = {
     'org.mockito': """AdditionalAnswers Answer ArgumentCaptor ArgumentMatchers InOrder InjectMocks InvocationOnMock
         Mock MockitoAnnotations MockitoSession Spy Captor""".split(),
     'org.mockito.junit.jupiter': """MockitoExtension MockitoSettings""".split(),
+    'io.netty.channel': '''Channel ChannelDuplexHandler ChannelFuture ChannelFutureListener ChannelHandler ChannelHandlerContext ChannelId ChannelInboundHandler ChannelInboundHandlerAdapter ChannelInitializer ChannelOption ChannelOutboundHandler ChannelPipeline ChannelPromise EventLoopGroup SimpleChannelInboundHandler ChannelInboundInvoker DefaultChannelPipeline'''.split(),
+    'jakarta.persistence': '''Basic Column Embeddable Embedded Entity EntityManager EnumType Enumerated FetchType GeneratedValue GenerationType Id Index JoinColumn Lob ManyToMany ManyToOne MappedSuperclass OneToMany OneToOne PersistenceContext PostLoad PostPersist PostRemove PostUpdate PrePersist PreRemove PreUpdate Query SequenceGenerator Table Temporal TemporalType Transient TypedQuery UniqueConstraint Version'''.split(),
     'org.openjdk.jmh.annotations': """AuxCounters Benchmark BenchmarkMode CompilerControl Fork Group GroupThreads
         Level Measurement Mode OutputTimeUnit Param Scope Setup State TearDown Threads Timeout Warmup""".split(),
 }

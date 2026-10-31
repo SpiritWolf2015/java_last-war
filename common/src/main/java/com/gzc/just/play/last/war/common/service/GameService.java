@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class GameService {
 
-    private static final Logger log = LoggerFactory.getLogger(GameService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GameService.class);
 
     // 玩家数据缓存
     private final ConcurrentHashMap<Long, Player> playerData = new ConcurrentHashMap<>();
@@ -37,7 +37,7 @@ public class GameService {
      */
     public void savePlayer(Player player) {
         playerData.put(player.getId(), player);
-        log.debug("Saved player data for ID: {}", player.getId());
+        LOGGER.debug("Saved player data for ID: {}", player.getId());
     }
 
     /**
@@ -61,7 +61,7 @@ public class GameService {
      */
     public void setConfig(String key, Object value) {
         gameConfig.put(key, value);
-        log.info("Updated game config: {} = {}", key, value);
+        LOGGER.info("Updated game config: {} = {}", key, value);
     }
 
     /**
@@ -73,7 +73,7 @@ public class GameService {
     public Player createPlayer(Long playerId, String name) {
         Player player = new Player(playerId, name);
         savePlayer(player);
-        log.info("Created new player: ID={}, Name={}", playerId, name);
+        LOGGER.info("Created new player: ID={}, Name={}", playerId, name);
         return player;
     }
 
@@ -86,7 +86,7 @@ public class GameService {
         Player player = getPlayer(playerId);
         if (player != null) {
             // 真实实现中，这里应该向玩家客户端发送消息
-            log.info("Notified player {}: {}", playerId, data);
+            LOGGER.info("Notified player {}: {}", playerId, data);
         }
     }
 

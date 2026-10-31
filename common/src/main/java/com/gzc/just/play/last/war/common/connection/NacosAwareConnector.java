@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  */
 public abstract class NacosAwareConnector {
 
-    protected static final Logger logger = LoggerFactory.getLogger(NacosAwareConnector.class);
+    protected static final Logger LOGGER = LoggerFactory.getLogger(NacosAwareConnector.class);
 
     @Autowired
     protected ServiceDiscovery serviceDiscovery;
@@ -62,7 +62,7 @@ public abstract class NacosAwareConnector {
      * 所有环境必须使用 Nacos；不再支持静态配置模式。
      */
     protected void initializeConnections() {
-        logger.info("Initializing connections, nacosEnabled={}", nacosEnabled);
+        LOGGER.info("Initializing connections, nacosEnabled={}", nacosEnabled);
 
         if (!nacosEnabled) {
             throw new IllegalStateException("Nacos discovery is disabled, but this project requires Nacos in all environments. " +
@@ -80,7 +80,7 @@ public abstract class NacosAwareConnector {
      * 使用Nacos初始化连接
      */
     protected void initializeWithNacos() {
-        logger.info("Initializing connections with Nacos service discovery");
+        LOGGER.info("Initializing connections with Nacos service discovery");
         // 获取需要连接的服务列表
         Map<String, ServerConnectionManager.ServerType> dependencies = getDependencies();
 
@@ -93,7 +93,7 @@ public abstract class NacosAwareConnector {
                 serviceDiscovery.subscribe(serviceName, instances -> {
                     handleServiceInstancesChange(serviceName, serverType, instances);
                 });
-                logger.info("Subscribed to service: {}", serviceName);
+                LOGGER.info("Subscribed to service: {}", serviceName);
 
                 // 立即获取一次健康实例，确保首次就能建立连接
                 List<com.gzc.just.play.last.war.common.distributed.ServiceInstance> healthyInstances =
@@ -102,10 +102,10 @@ public abstract class NacosAwareConnector {
                     handleServiceInstancesChange(serviceName, serverType, healthyInstances);
                 } else {
                     // 启动早期依赖服务可能尚未注册到 Nacos：这里不应打 ERROR，后续订阅回调会继续处理
-                    logger.info("No healthy instances found for service: {} during initialization (will wait for subscribe updates)", serviceName);
+                    LOGGER.info("No healthy instances found for service: {} during initialization (will wait for subscribe updates)", serviceName);
                 }
             } catch (Exception e) {
-                logger.error("Failed to subscribe or fetch instances for service: {}", serviceName, e);
+                LOGGER.error("Failed to subscribe or fetch instances for service: {}", serviceName, e);
             }
         }
 
@@ -132,7 +132,7 @@ public abstract class NacosAwareConnector {
     protected void handleServiceInstancesChange(String serviceName,
                                                ServerConnectionManager.ServerType serverType,
                                                List<ServiceInstance> instances) {
-        logger.debug("Service {} instances changed, count={}", serviceName, instances.size());
+        LOGGER.debug("Service {} instances changed, count={}", serviceName, instances.size());
 
         // 过滤TCP就绪的实例
         List<ServiceInstance> readyInstances = instances.stream()
@@ -153,7 +153,7 @@ public abstract class NacosAwareConnector {
         // 检查是否已经连接到该实例
         ServiceInstance connected = connectedInstances.get(serviceName);
         if (connected != null && connected.equals(instance)) {
-            logger.debug("Already connected to service instance: {}", instance);
+            LOGGER.debug("Already connected to service instance: {}", instance);
             return;
         }
 
@@ -194,7 +194,7 @@ public abstract class NacosAwareConnector {
             sample = sb.toString();
         }
 
-        logger.info("No TCP-ready instances found for service: {} (instances={}, sample={})", serviceName, count, sample);
+        LOGGER.info("No TCP-ready instances found for service: {} (instances={}, sample={})", serviceName, count, sample);
     }
 
     /**
@@ -217,7 +217,7 @@ public abstract class NacosAwareConnector {
     protected void connectToInstance(String serviceName,
                                     ServerConnectionManager.ServerType serverType,
                                     ServiceInstance instance) {
-        logger.info("Connecting to service instance: serviceName={}, host={}, port={}",
+        LOGGER.info("Connecting to service instance: serviceName={}, host={}, port={}",
                    serviceName, instance.getHost(), instance.getPort());
 
         // 记录最新目标实例（可能随 Nacos 变更而变化）
@@ -234,11 +234,11 @@ public abstract class NacosAwareConnector {
                 firstHook ? (channel -> {
                     ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
                     connectedInstances.put(serviceName, latest);
-                    logger.info("Successfully connected to service: {}", serviceName);
+                    LOGGER.info("Successfully connected to service: {}", serviceName);
                     try {
                         onConnected(serviceName, serverType, latest, channel);
                     } catch (Exception e) {
-                        logger.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
+                        LOGGER.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
                     }
                 }) : null
         );
@@ -259,7 +259,7 @@ public abstract class NacosAwareConnector {
      * 关闭连接
      */
     protected void shutdownConnections() {
-        logger.info("Shutting down connections...");
+        LOGGER.info("Shutting down connections...");
 
         if (serviceDiscovery != null) {
             // 取消订阅所有服务
@@ -267,9 +267,9 @@ public abstract class NacosAwareConnector {
             for (String svcName : dependencies.keySet()) {
                 try {
                     serviceDiscovery.unsubscribe(svcName);
-                    logger.info("Unsubscribed from service: {}", svcName);
+                    LOGGER.info("Unsubscribed from service: {}", svcName);
                 } catch (Exception e) {
-                    logger.error("Failed to unsubscribe from service: {}", svcName, e);
+                    LOGGER.error("Failed to unsubscribe from service: {}", svcName, e);
                 }
             }
         }
@@ -284,6 +284,6 @@ public abstract class NacosAwareConnector {
         desiredInstances.clear();
         onConnectedHookInstalled.clear();
 
-        logger.info("Connections shutdown completed");
+        LOGGER.info("Connections shutdown completed");
     }
 }

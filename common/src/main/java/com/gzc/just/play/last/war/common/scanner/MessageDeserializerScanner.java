@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.common.serializer.GenericProtobufDeserializer;
  */
 @Component
 public class MessageDeserializerScanner {
-    private static final Logger logger = LoggerFactory.getLogger(MessageDeserializerScanner.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerScanner.class);
 
     @Autowired
     private ApplicationContext applicationContext;
@@ -47,7 +47,7 @@ public class MessageDeserializerScanner {
 
     @PostConstruct
     public void scanAndRegister() {
-        logger.info("Starting message deserializer scanning...");
+        LOGGER.info("Starting message deserializer scanning...");
 
         int traditionalCount = 0;
         int declarativeCount = 0;
@@ -94,7 +94,7 @@ public class MessageDeserializerScanner {
             }
         }
 
-        logger.info("Completed message deserializer scanning. Traditional: {}, Declarative: {}, Total: {}",
+        LOGGER.info("Completed message deserializer scanning. Traditional: {}, Declarative: {}, Total: {}",
                    traditionalCount, declarativeCount, globalDeserializers.size());
 
         AutoMessageDeserializerFactory.registerScanner(this);
@@ -112,7 +112,7 @@ public class MessageDeserializerScanner {
 
         // 检查消息类型是否是Protobuf消息
         if (!MessageLite.class.isAssignableFrom(messageType)) {
-            logger.warn("Message type {} is not a Protobuf message, skipping declarative deserializer for messageId: {}",
+            LOGGER.warn("Message type {} is not a Protobuf message, skipping declarative deserializer for messageId: {}",
                        messageType.getName(), messageId);
             return;
         }
@@ -137,7 +137,7 @@ public class MessageDeserializerScanner {
         // 注册
         registerDeserializerInternal(deserializer, messageId, module, name);
 
-        logger.debug("Created declarative deserializer: {} for messageId: {} (type: {})",
+        LOGGER.debug("Created declarative deserializer: {} for messageId: {} (type: {})",
                     name, messageId, messageType.getSimpleName());
     }
 
@@ -161,7 +161,7 @@ public class MessageDeserializerScanner {
         // 注册到全局映射
         com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> existing = globalDeserializers.get(messageId);
         if (existing != null) {
-            logger.warn("Overriding deserializer for messageId {}: {} -> {}",
+            LOGGER.warn("Overriding deserializer for messageId {}: {} -> {}",
                        messageId, existing.getClass().getSimpleName(), name);
         }
         globalDeserializers.put(messageId, deserializer);
@@ -173,15 +173,15 @@ public class MessageDeserializerScanner {
 
             com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> existingModule = moduleDeserializers.get(messageId);
             if (existingModule != null) {
-                logger.warn("Overriding deserializer for messageId {} in module {}: {} -> {}",
+                LOGGER.warn("Overriding deserializer for messageId {} in module {}: {} -> {}",
                            messageId, module, existingModule.getClass().getSimpleName(), name);
             }
             moduleDeserializers.put(messageId, deserializer);
 
-            logger.debug("Registered deserializer: {} for messageId: {} in module: {}",
+            LOGGER.debug("Registered deserializer: {} for messageId: {} in module: {}",
                         name, messageId, module);
         } else {
-            logger.debug("Registered global deserializer: {} for messageId: {}", name, messageId);
+            LOGGER.debug("Registered global deserializer: {} for messageId: {}", name, messageId);
         }
     }
 

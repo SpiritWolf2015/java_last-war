@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualThreadMessageProcessor;
  * 将消息处理从IO线程中分离，使用虚拟线程处理业务逻辑
  */
 public class ThreadedMessageRouter {
-    private static final Logger logger = LoggerFactory.getLogger(ThreadedMessageRouter.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ThreadedMessageRouter.class);
 
     // 消息ID到处理器的映射
     private final ConcurrentHashMap<Integer, SimpleMessageHandler> handlers = new ConcurrentHashMap<>();
@@ -36,7 +36,7 @@ public class ThreadedMessageRouter {
 
         // 启动虚拟线程处理器
         messageProcessor.start();
-        logger.info("Created ThreadedMessageRouter with {} virtual threads", threadPoolSize);
+        LOGGER.info("Created ThreadedMessageRouter with {} virtual threads", threadPoolSize);
     }
 
     /**
@@ -48,7 +48,7 @@ public class ThreadedMessageRouter {
 
         // 创建基于线程的处理器适配器
         ThreadedMessageHandlerAdapter threadedHandler = new ThreadedMessageHandlerAdapter(handler, messageProcessor);
-        logger.info("Registered message handler: {} for message ID: {}",
+        LOGGER.info("Registered message handler: {} for message ID: {}",
                    handler.getName(), handler.getMessageId());
     }
 
@@ -63,20 +63,20 @@ public class ThreadedMessageRouter {
             // 查找对应的处理器
             SimpleMessageHandler handler = handlers.get(messageId);
             if (handler == null) {
-                logger.error("CRITICAL: No handler found for message ID: {} (0x{}). Available handlers: {}. Client remote: {}",
+                LOGGER.error("CRITICAL: No handler found for message ID: {} (0x{}). Available handlers: {}. Client remote: {}",
                         messageId, Integer.toHexString(messageId), handlers.size(),
                         ctx.channel().remoteAddress());
 
                 // 打印所有已注册的消息ID用于调试
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Registered message IDs: {}", handlers.keySet());
+                if (LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("Registered message IDs: {}", handlers.keySet());
                 }
                 return;
             }
 
             // 检查是否有反序列化器支持此消息
             if (messageSerializer == null) {
-                logger.warn("No message serializer available");
+                LOGGER.warn("No message serializer available");
                 return;
             }
 
@@ -84,7 +84,7 @@ public class ThreadedMessageRouter {
             messageProcessor.submitTask(messageId, bytes, ctx, new ThreadedMessageHandlerAdapter(handler, messageProcessor));
 
         } catch (Exception e) {
-            logger.error("Error handling message with ID: {}", messageId, e);
+            LOGGER.error("Error handling message with ID: {}", messageId, e);
         }
     }
 

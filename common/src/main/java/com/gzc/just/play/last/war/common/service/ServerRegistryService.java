@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 @Service
 public class ServerRegistryService {
 
-    private static final Logger log = LoggerFactory.getLogger(ServerRegistryService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerRegistryService.class);
 
     // 服务器注册信息
     private final ConcurrentHashMap<String, ServerInfo> serverRegistry = new ConcurrentHashMap<>();
@@ -35,7 +35,7 @@ public class ServerRegistryService {
 
         // 检查是否已注册
         if (serverRegistry.containsKey(serverId)) {
-            log.warn("Server {} is already registered", serverId);
+            LOGGER.warn("Server {} is already registered", serverId);
             return false;
         }
 
@@ -43,7 +43,7 @@ public class ServerRegistryService {
         serverRegistry.put(serverId, serverInfo);
         serverLoadInfo.put(serverId, new LoadInfo());
 
-        log.info("Registered server: {} at {}:{}",
+        LOGGER.info("Registered server: {} at {}:{}",
                  serverId, serverInfo.getHost(), serverInfo.getPort());
         return true;
     }
@@ -57,11 +57,11 @@ public class ServerRegistryService {
         if (serverRegistry.remove(serverId) != null) {
             serverLoadInfo.remove(serverId);
 
-            log.info("Unregistered server: {}", serverId);
+            LOGGER.info("Unregistered server: {}", serverId);
             return true;
         }
 
-        log.warn("Server {} is not registered", serverId);
+        LOGGER.warn("Server {} is not registered", serverId);
         return false;
     }
 

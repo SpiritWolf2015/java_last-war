@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component("sharedServerConnectionEventLoopGroup")
 public class SharedServerConnectionEventLoopGroup {
 
-    private static final Logger log = LoggerFactory.getLogger(SharedServerConnectionEventLoopGroup.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SharedServerConnectionEventLoopGroup.class);
 
     /** 服务器间连接流量极小，固定 2 个线程足够（不随 CPU 核数放大） */
     private static final int THREADS = 2;
@@ -32,7 +32,7 @@ public class SharedServerConnectionEventLoopGroup {
 
     @jakarta.annotation.PreDestroy
     public void destroy() {
-        log.info("Shutting down shared server connection event loop group...");
+        LOGGER.info("Shutting down shared server connection event loop group...");
         group.shutdownGracefully();
     }
 }

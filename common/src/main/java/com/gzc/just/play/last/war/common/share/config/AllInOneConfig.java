@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Profile;
 @Configuration
 public class AllInOneConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(AllInOneConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneConfig.class);
 
     @Value("${spring.profiles.active:dev-all-in-one}")
     private String activeProfile;
@@ -25,7 +25,7 @@ public class AllInOneConfig {
      */
     @Bean
     public EnvironmentDetector environmentDetector() {
-        logger.info("Current active profile: {}", activeProfile);
+        LOGGER.info("Current active profile: {}", activeProfile);
 
         EnvironmentDetector detector = new EnvironmentDetector();
         detector.setActiveProfile(activeProfile);
@@ -40,7 +40,7 @@ public class AllInOneConfig {
     @Profile("dev-all-in-one")
     @ConditionalOnProperty(name = "all-in-one.enabled", havingValue = "true", matchIfMissing = true)
     public DevelopmentConfig developmentConfig() {
-        logger.info("Initializing All-in-One development environment configuration");
+        LOGGER.info("Initializing All-in-One development environment configuration");
 
         DevelopmentConfig config = new DevelopmentConfig();
         config.setDatabaseType("SQLite");
@@ -56,7 +56,7 @@ public class AllInOneConfig {
     @Bean
     @Profile("prod")
     public ProductionConfig productionConfig() {
-        logger.info("Initializing production environment configuration");
+        LOGGER.info("Initializing production environment configuration");
 
         ProductionConfig config = new ProductionConfig();
         config.setDatabaseType("MySQL");

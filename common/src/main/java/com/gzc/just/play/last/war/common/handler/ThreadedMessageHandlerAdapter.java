@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualThreadMessageProcessor;
  * 将原始的SimpleMessageHandler适配为基于线程的MessageHandler
  */
 public class ThreadedMessageHandlerAdapter extends MessageHandler {
-    private static final Logger logger = LoggerFactory.getLogger(ThreadedMessageHandlerAdapter.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ThreadedMessageHandlerAdapter.class);
 
     private final SimpleMessageHandler simpleHandler;
     private final VirtualThreadMessageProcessor messageProcessor;
@@ -26,7 +26,7 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
     public ThreadedMessageHandlerAdapter(SimpleMessageHandler simpleHandler, VirtualThreadMessageProcessor messageProcessor) {
         super(simpleHandler.getMessageId(),
               createAdapterDeserializer(simpleHandler),
-              logger);
+              LOGGER);
         this.simpleHandler = simpleHandler;
         this.messageProcessor = messageProcessor;
     }
@@ -61,14 +61,14 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
             // 获取消息类型
             Class<?> messageClass = getMessageClass(simpleHandler.getMessageId());
             if (messageClass == null) {
-                logger.error("Unknown message ID: {}", simpleHandler.getMessageId());
+                LOGGER.error("Unknown message ID: {}", simpleHandler.getMessageId());
                 return;
             }
 
             // 使用Protobuf反序列化
             Object deserializedMessage = deserializeMessage(messageClass, messageBytes);
             if (deserializedMessage == null) {
-                logger.error("Failed to deserialize message with ID: {}", simpleHandler.getMessageId());
+                LOGGER.error("Failed to deserialize message with ID: {}", simpleHandler.getMessageId());
                 return;
             }
 
@@ -76,7 +76,7 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
             simpleHandler.handle(deserializedMessage, context);
         } else {
             // 不应该发生
-            logger.error("Unexpected message type: {}", message != null ? message.getClass().getName() : "null");
+            LOGGER.error("Unexpected message type: {}", message != null ? message.getClass().getName() : "null");
         }
     }
 
@@ -95,11 +95,11 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
                 case 40962: // LSToGC.AskLoginRsp
                     return Class.forName("com.gzc.just.play.last.war.protobuf.ls.LSToGC$AskLoginRsp");
                 default:
-                    logger.warn("Unknown message ID: {}", messageId);
+                    LOGGER.warn("Unknown message ID: {}", messageId);
                     return null;
             }
         } catch (ClassNotFoundException e) {
-            logger.error("Failed to find message class for ID: {}", messageId, e);
+            LOGGER.error("Failed to find message class for ID: {}", messageId, e);
             return null;
         }
     }
@@ -115,7 +115,7 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
             // 使用反射调用parseFrom方法
             return messageClass.getMethod("parseFrom", byte[].class).invoke(null, messageBytes);
         } catch (Exception e) {
-            logger.error("Failed to deserialize message", e);
+            LOGGER.error("Failed to deserialize message", e);
             return null;
         }
     }

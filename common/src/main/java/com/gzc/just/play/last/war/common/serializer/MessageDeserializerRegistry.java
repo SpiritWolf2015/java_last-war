@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
  * 支持注解驱动的自动注册
  */
 public class MessageDeserializerRegistry {
-    private static final Logger logger = LoggerFactory.getLogger(MessageDeserializerRegistry.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerRegistry.class);
 
     // 按模块分组的反序列化器映射
     private static final Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer>> REGISTRY =
@@ -38,7 +38,7 @@ public class MessageDeserializerRegistry {
         moduleDeserializers.put(messageId, deserializer);
         MESSAGE_ID_TO_MODULE.put(messageId, module);
 
-        logger.info("Registered deserializer for message ID {} in module {}", messageId, module);
+        LOGGER.info("Registered deserializer for message ID {} in module {}", messageId, module);
     }
 
     /**
@@ -48,7 +48,7 @@ public class MessageDeserializerRegistry {
     public static void register(Class<?> deserializerClass) {
         MessageDeserializer annotation = deserializerClass.getAnnotation(MessageDeserializer.class);
         if (annotation == null) {
-            logger.warn("Class {} is not annotated with @MessageDeserializer", deserializerClass.getName());
+            LOGGER.warn("Class {} is not annotated with @MessageDeserializer", deserializerClass.getName());
             return;
         }
 
@@ -84,7 +84,7 @@ public class MessageDeserializerRegistry {
             register(module, messageId, deserializer);
 
         } catch (Exception e) {
-            logger.error("Failed to register deserializer class: " + deserializerClass.getName(), e);
+            LOGGER.error("Failed to register deserializer class: " + deserializerClass.getName(), e);
         }
     }
 

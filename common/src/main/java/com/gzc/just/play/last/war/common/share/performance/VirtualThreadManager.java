@@ -1,6 +1,10 @@
 package com.gzc.just.play.last.war.common.share.performance;
 
-import java.util.concurrent.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
@@ -18,7 +22,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 @Component
 public class VirtualThreadManager {
 
-    private static final Logger log = LoggerFactory.getLogger(VirtualThreadManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadManager.class);
 
     private final PerformanceMonitor performanceMonitor;
 

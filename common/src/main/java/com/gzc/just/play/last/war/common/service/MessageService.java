@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class MessageService {
 
-    private static final Logger log = LoggerFactory.getLogger(MessageService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageService.class);
 
     // 玩家在线状态
     private final ConcurrentHashMap<Long, Boolean> onlinePlayers = new ConcurrentHashMap<>();
@@ -30,7 +30,7 @@ public class MessageService {
      */
     public void sendSystemMessage(Long playerId, String message, String messageType) {
         // 实际实现中应该通过Netty发送消息到客户端
-        log.info("Sent system message to player {}: {} ({})", playerId, message, messageType);
+        LOGGER.info("Sent system message to player {}: {} ({})", playerId, message, messageType);
 
         // 模拟发送成功
         return;
@@ -46,18 +46,18 @@ public class MessageService {
     public void sendChatMessage(Long senderId, Long receiverId, String message, String chatType) {
         // 检查玩家是否在线
         if (!isPlayerOnline(senderId)) {
-            log.warn("Player {} is offline, cannot send chat message", senderId);
+            LOGGER.warn("Player {} is offline, cannot send chat message", senderId);
             return;
         }
 
         // 检查是否被屏蔽
         if (receiverId != null && isPlayerBlocked(senderId, receiverId)) {
-            log.debug("Player {} has blocked player {}, chat message filtered", receiverId, senderId);
+            LOGGER.debug("Player {} has blocked player {}, chat message filtered", receiverId, senderId);
             return;
         }
 
         // 发送消息
-        log.info("Chat message from {} to {} ({}): {}",
+        LOGGER.info("Chat message from {} to {} ({}): {}",
                  senderId, receiverId != null ? receiverId : "ALL", chatType, message);
 
         // 实际实现中应该通过Netty发送消息
@@ -85,7 +85,7 @@ public class MessageService {
         }
 
         // 实际实现中应该通过Netty发送消息
-        log.debug("Private chat from {} to {}: {}", senderId, receiverId, message);
+        LOGGER.debug("Private chat from {} to {}: {}", senderId, receiverId, message);
     }
 
     /**
@@ -96,7 +96,7 @@ public class MessageService {
      */
     private void sendPublicChatMessage(Long senderId, String message, String chatType) {
         // 实际实现中应该通过Netty发送消息到所有在线玩家
-        log.debug("Public chat from {} ({}): {}", senderId, chatType, message);
+        LOGGER.debug("Public chat from {} ({}): {}", senderId, chatType, message);
     }
 
     /**
@@ -107,10 +107,10 @@ public class MessageService {
     public void setPlayerOnline(Long playerId, boolean online) {
         if (online) {
             onlinePlayers.put(playerId, true);
-            log.debug("Player {} is now online", playerId);
+            LOGGER.debug("Player {} is now online", playerId);
         } else {
             onlinePlayers.remove(playerId);
-            log.debug("Player {} is now offline", playerId);
+            LOGGER.debug("Player {} is now offline", playerId);
         }
     }
 
@@ -132,7 +132,7 @@ public class MessageService {
     public void blockPlayer(Long playerId, Long blockedId, String reason) {
         Map<Long, String> blockList = playerBlocks.computeIfAbsent(playerId, id -> new ConcurrentHashMap<>());
         blockList.put(blockedId, reason != null ? reason : "已屏蔽");
-        log.info("Player {} blocked player {} for reason: {}", playerId, blockedId, reason);
+        LOGGER.info("Player {} blocked player {} for reason: {}", playerId, blockedId, reason);
     }
 
     /**
@@ -144,7 +144,7 @@ public class MessageService {
         Map<Long, String> blockList = playerBlocks.get(playerId);
         if (blockList != null) {
             String reason = blockList.remove(blockedId);
-            log.info("Player {} unblocked player {} (was blocked for: {})",
+            LOGGER.info("Player {} unblocked player {} (was blocked for: {})",
                      playerId, blockedId, reason);
         }
     }

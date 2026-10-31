@@ -17,13 +17,13 @@ import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
  */
 @Component
 public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
-    private static final Logger logger = LoggerFactory.getLogger(AutoMessageDeserializerFactory.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AutoMessageDeserializerFactory.class);
 
     private static volatile MessageDeserializerScanner sharedScanner;
 
     public static void registerScanner(MessageDeserializerScanner scanner) {
         sharedScanner = scanner;
-        logger.info("MessageDeserializerScanner registered for AutoMessageDeserializerFactory");
+        LOGGER.info("MessageDeserializerScanner registered for AutoMessageDeserializerFactory");
     }
 
     private static MessageDeserializerScanner requireScanner() {
@@ -44,7 +44,7 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     public static <T> MessageDeserializer<T> getDeserializerStatic(int messageId) {
         MessageDeserializerScanner scanner = sharedScanner;
         if (scanner == null) {
-            logger.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {}", messageId);
+            LOGGER.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {}", messageId);
             return null;
         }
         return scanner.getDeserializer(messageId);
@@ -60,7 +60,7 @@ public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     public static <T> MessageDeserializer<T> getDeserializerStatic(int messageId, String module) {
         MessageDeserializerScanner scanner = sharedScanner;
         if (scanner == null) {
-            logger.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}",
+            LOGGER.warn("MessageDeserializerScanner not initialized, cannot get deserializer for messageId: {} in module: {}",
                        messageId, module);
             return null;
         }

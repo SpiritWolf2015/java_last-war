@@ -28,7 +28,7 @@ import org.slf4j.LoggerFactory;
  */
 public class GenericProtobufDeserializer<T extends MessageLite> implements MessageDeserializer<T> {
 
-    private static final Logger logger = LoggerFactory.getLogger(GenericProtobufDeserializer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(GenericProtobufDeserializer.class);
 
     private final Class<T> messageClass;
     private final int messageId;
@@ -121,7 +121,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     @Override
     public T deserialize(byte[] bytes) {
         if (bytes == null) {
-            logger.warn("Cannot deserialize null bytes for {}", messageClass.getSimpleName());
+            LOGGER.warn("Cannot deserialize null bytes for {}", messageClass.getSimpleName());
             return null;
         }
 
@@ -130,7 +130,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             // 消息（如 GCToCS.AskStartMatch 仅一个 optional msgnum）序列化后就是空 body，必须解析成默认
             // 实例；若按失败返回 null，ServerSession 会丢弃整条消息（表现为点击开始匹配后服务端无响应）。
             if (bytes.length == 0) {
-                logger.debug("Empty payload for {} (id={}), parse as default instance",
+                LOGGER.debug("Empty payload for {} (id={}), parse as default instance",
                         messageClass.getSimpleName(), messageId);
                 return parseProtobuf(bytes);
             }
@@ -151,7 +151,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
             return parseProtobuf(processedBytes);
 
         } catch (Exception e) {
-            logger.error("Failed to deserialize {} message (id={}): {}",
+            LOGGER.error("Failed to deserialize {} message (id={}): {}",
                         messageClass.getSimpleName(), messageId, e.getMessage(), e);
             return null;
         }
@@ -193,7 +193,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
     private byte[] aesDecrypt(byte[] data, byte[] key) throws Exception {
         // TODO: 实现AES解密
         // 可以使用 javax.crypto.Cipher
-        logger.warn("AES decryption not implemented yet, returning raw data");
+        LOGGER.warn("AES decryption not implemented yet, returning raw data");
         return data;
     }
 
@@ -237,7 +237,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
      */
     private byte[] lz4Decompress(byte[] data) throws Exception {
         // TODO: 实现LZ4解压缩
-        logger.warn("LZ4 decompression not implemented yet, returning raw data");
+        LOGGER.warn("LZ4 decompression not implemented yet, returning raw data");
         return data;
     }
 
@@ -246,7 +246,7 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
      */
     private byte[] snappyDecompress(byte[] data) throws Exception {
         // TODO: 实现Snappy解压缩
-        logger.warn("Snappy decompression not implemented yet, returning raw data");
+        LOGGER.warn("Snappy decompression not implemented yet, returning raw data");
         return data;
     }
 

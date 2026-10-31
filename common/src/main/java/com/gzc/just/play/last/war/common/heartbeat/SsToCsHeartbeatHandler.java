@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 )
 public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(SsToCsHeartbeatHandler.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(SsToCsHeartbeatHandler.class);
 
     private static final int REQUEST_ID = SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE;       // 8193
     private static final int RESPONSE_ID = CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE;   // 16385
@@ -38,7 +38,7 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         long remoteTime = HeartbeatTime.extract(message, SSToCS.AskPing.getDefaultInstance());
-        log.debug("Received SS heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), remoteTime);
+        LOGGER.debug("Received SS heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(), remoteTime);
 
         CSToSS.PingRet pong = CSToSS.PingRet.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet)
@@ -60,6 +60,6 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
 
     @Override
     public Logger getLogger() {
-        return log;
+        return LOGGER;
     }
 }

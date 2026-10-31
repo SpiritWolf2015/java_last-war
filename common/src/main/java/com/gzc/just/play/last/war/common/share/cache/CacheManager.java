@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheManager {
 
-    private static final Logger log = LoggerFactory.getLogger(CacheManager.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
@@ -69,11 +69,11 @@ public class CacheManager {
             // 存入 Redis
             redisTemplate.opsForValue().set(key, jsonValue, expire, TimeUnit.SECONDS);
 
-            log.debug("Cache set: key={}, expire={}s", key, expire);
+            LOGGER.debug("Cache set: key={}, expire={}s", key, expire);
         } catch (JsonProcessingException e) {
-            log.error("Failed to serialize value for key: {}", key, e);
+            LOGGER.error("Failed to serialize value for key: {}", key, e);
         } catch (Exception e) {
-            log.error("Failed to set cache for key: {}", key, e);
+            LOGGER.error("Failed to set cache for key: {}", key, e);
         }
     }
 
@@ -95,10 +95,10 @@ public class CacheManager {
             // 从 JSON 字符串解析
             T value = objectMapper.readValue(jsonValue, clazz);
 
-            log.debug("Cache hit: key={}", key);
+            LOGGER.debug("Cache hit: key={}", key);
             return value;
         } catch (Exception e) {
-            log.error("Failed to get cache for key: {}", key, e);
+            LOGGER.error("Failed to get cache for key: {}", key, e);
             return null;
         }
     }
@@ -146,13 +146,13 @@ public class CacheManager {
             Boolean result = redisTemplate.delete(key);
 
             if (Boolean.TRUE.equals(result)) {
-                log.debug("Cache deleted: key={}", key);
+                LOGGER.debug("Cache deleted: key={}", key);
                 return true;
             }
 
             return false;
         } catch (Exception e) {
-            log.error("Failed to delete cache for key: {}", key, e);
+            LOGGER.error("Failed to delete cache for key: {}", key, e);
             return false;
         }
     }
@@ -168,13 +168,13 @@ public class CacheManager {
             Long result = redisTemplate.delete(keys);
 
             if (result != null) {
-                log.debug("Batch cache deleted: count={}", result);
+                LOGGER.debug("Batch cache deleted: count={}", result);
                 return result;
             }
 
             return 0;
         } catch (Exception e) {
-            log.error("Failed to batch delete cache", e);
+            LOGGER.error("Failed to batch delete cache", e);
             return 0;
         }
     }
@@ -190,7 +190,7 @@ public class CacheManager {
             Boolean result = redisTemplate.hasKey(key);
             return Boolean.TRUE.equals(result);
         } catch (Exception e) {
-            log.error("Failed to check cache existence for key: {}", key, e);
+            LOGGER.error("Failed to check cache existence for key: {}", key, e);
             return false;
         }
     }
@@ -207,7 +207,7 @@ public class CacheManager {
             Boolean result = redisTemplate.expire(key, expire, TimeUnit.SECONDS);
             return Boolean.TRUE.equals(result);
         } catch (Exception e) {
-            log.error("Failed to set expiration for key: {}", key, e);
+            LOGGER.error("Failed to set expiration for key: {}", key, e);
             return false;
         }
     }
@@ -223,7 +223,7 @@ public class CacheManager {
             Long result = redisTemplate.getExpire(key, TimeUnit.SECONDS);
             return result != null ? result : -2;
         } catch (Exception e) {
-            log.error("Failed to get expiration for key: {}", key, e);
+            LOGGER.error("Failed to get expiration for key: {}", key, e);
             return -2;
         }
     }
@@ -240,13 +240,13 @@ public class CacheManager {
             Long result = redisTemplate.opsForValue().increment(key, delta);
 
             if (result != null) {
-                log.debug("Cache incremented: key={}, delta={}, result={}", key, delta, result);
+                LOGGER.debug("Cache incremented: key={}, delta={}, result={}", key, delta, result);
                 return result;
             }
 
             return 0;
         } catch (Exception e) {
-            log.error("Failed to increment cache for key: {}", key, e);
+            LOGGER.error("Failed to increment cache for key: {}", key, e);
             return 0;
         }
     }
@@ -261,7 +261,7 @@ public class CacheManager {
         try {
             return redisTemplate.keys(pattern);
         } catch (Exception e) {
-            log.error("Failed to get keys for pattern: {}", pattern, e);
+            LOGGER.error("Failed to get keys for pattern: {}", pattern, e);
             return List.of();
         }
     }
@@ -274,10 +274,10 @@ public class CacheManager {
     public boolean clear() {
         try {
             redisTemplate.getConnectionFactory().getConnection().flushDb();
-            log.info("All cache cleared");
+            LOGGER.info("All cache cleared");
             return true;
         } catch (Exception e) {
-            log.error("Failed to clear cache", e);
+            LOGGER.error("Failed to clear cache", e);
             return false;
         }
     }

@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @SuppressWarnings({"null", "unchecked"})
 public class RedisGateTokenService implements GateTokenService {
 
-    private static final Logger log = LoggerFactory.getLogger(RedisGateTokenService.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(RedisGateTokenService.class);
     private static final String FIELD_TOKEN = "token";
     private static final String FIELD_SESSION = "sessionId";
     private static final String FIELD_UPDATED_AT = "updatedAt";
@@ -45,7 +45,7 @@ public class RedisGateTokenService implements GateTokenService {
         ops.put(key, FIELD_SESSION, "");
         ops.put(key, FIELD_UPDATED_AT, String.valueOf(Instant.now().toEpochMilli()));
         redisTemplate.expire(key, effectiveTtl);
-        log.debug("Stored gate token for user {} ttl={}s", username, effectiveTtl.getSeconds());
+        LOGGER.debug("Stored gate token for user {} ttl={}s", username, effectiveTtl.getSeconds());
     }
 
     @Override
@@ -54,7 +54,7 @@ public class RedisGateTokenService implements GateTokenService {
         String key = tokenKey(username);
         Object storedValue = ops.get(key, FIELD_TOKEN);
         if (!(storedValue instanceof String stored) || !stored.equals(token)) {
-            log.warn("Token validation failed for user {} session {}", username, sessionId);
+            LOGGER.warn("Token validation failed for user {} session {}", username, sessionId);
             return false;
         }
         Long expireSeconds = redisTemplate.getExpire(key, TimeUnit.SECONDS);
@@ -62,7 +62,7 @@ public class RedisGateTokenService implements GateTokenService {
         ops.put(key, FIELD_SESSION, String.valueOf(sessionId));
         ops.put(key, FIELD_UPDATED_AT, String.valueOf(Instant.now().toEpochMilli()));
         redisTemplate.opsForValue().set(sessionKey(sessionId), username, ttlSeconds, TimeUnit.SECONDS);
-        log.debug("Token validation success for user {} session {} ttl={}s", username, sessionId, ttlSeconds);
+        LOGGER.debug("Token validation success for user {} session {} ttl={}s", username, sessionId, ttlSeconds);
         return true;
     }
 
@@ -78,14 +78,14 @@ public class RedisGateTokenService implements GateTokenService {
                 ops.put(key, FIELD_SESSION, "");
                 ops.put(key, FIELD_UPDATED_AT, String.valueOf(Instant.now().toEpochMilli()));
             }
-            log.debug("Released gate token binding for session {} (user {})", sessionId, username);
+            LOGGER.debug("Released gate token binding for session {} (user {})", sessionId, username);
         }
     }
 
     @Override
     public void invalidateToken(String username) {
         redisTemplate.delete(tokenKey(username));
-        log.debug("Invalidated gate token for user {}", username);
+        LOGGER.debug("Invalidated gate token for user {}", username);
     }
 
     private String tokenKey(String username) {

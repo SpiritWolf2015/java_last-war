@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  */
 public abstract class AbstractProtobufDeserializer<T extends MessageLite> implements MessageDeserializer<T> {
 
-    private static final Logger logger = LoggerFactory.getLogger(AbstractProtobufDeserializer.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(AbstractProtobufDeserializer.class);
 
     private final Class<T> messageClass;
     private final Method parseFromMethod;
@@ -70,7 +70,7 @@ public abstract class AbstractProtobufDeserializer<T extends MessageLite> implem
     @Override
     public T deserialize(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
-            logger.warn("Cannot deserialize null or empty bytes for {}", messageClass.getSimpleName());
+            LOGGER.warn("Cannot deserialize null or empty bytes for {}", messageClass.getSimpleName());
             return null;
         }
 
@@ -91,7 +91,7 @@ public abstract class AbstractProtobufDeserializer<T extends MessageLite> implem
             return parseProtobuf(processedBytes);
 
         } catch (Exception e) {
-            logger.error("Failed to deserialize {} message: {}", messageClass.getSimpleName(), e.getMessage(), e);
+            LOGGER.error("Failed to deserialize {} message: {}", messageClass.getSimpleName(), e.getMessage(), e);
             return null;
         }
     }

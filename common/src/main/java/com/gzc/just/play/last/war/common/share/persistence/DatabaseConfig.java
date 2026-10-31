@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 @org.springframework.context.annotation.Profile("!dev-all-in-one & !test")
 public class DatabaseConfig {
 
-    private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DatabaseConfig.class);
 
     @Value("${spring.datasource.url}")
     private String url;
@@ -81,7 +81,7 @@ public class DatabaseConfig {
         // 开启连接泄漏检测
         config.setLeakDetectionThreshold(60000);
 
-        log.info("Configured HikariCP with URL: {}", url);
+        LOGGER.info("Configured HikariCP with URL: {}", url);
         return new HikariDataSource(config);
     }
 
@@ -135,7 +135,7 @@ public class DatabaseConfig {
 
         em.setJpaProperties(properties);
 
-        log.info("Configured JPA EntityManager Factory");
+        LOGGER.info("Configured JPA EntityManager Factory");
         return em;
     }
 
@@ -155,7 +155,7 @@ public class DatabaseConfig {
 
         transactionManager.setJpaDialect(new org.springframework.orm.jpa.vendor.HibernateJpaDialect());
 
-        log.info("Configured JPA Transaction Manager");
+        LOGGER.info("Configured JPA Transaction Manager");
         return transactionManager;
     }
 }

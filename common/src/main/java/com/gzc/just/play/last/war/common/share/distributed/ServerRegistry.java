@@ -1,7 +1,11 @@
 package com.gzc.just.play.last.war.common.share.distributed;
 
 import java.net.InetAddress;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -31,7 +35,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class ServerRegistry {
 
-    private static final Logger log = LoggerFactory.getLogger(ServerRegistry.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerRegistry.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
 
@@ -70,12 +74,12 @@ public class ServerRegistry {
     public void init() {
         // 如果 redisTemplate 为 null,跳过初始化
         if (redisTemplate == null) {
-            log.info("Redis is not available, skipping ServerRegistry initialization");
+            LOGGER.info("Redis is not available, skipping ServerRegistry initialization");
             return;
         }
 
         try {
-            log.info("Initializing server registry for service: {}", currentServiceName);
+            LOGGER.info("Initializing server registry for service: {}", currentServiceName);
 
             // 创建当前服务器实例
             String host = InetAddress.getLocalHost().getHostAddress();
@@ -97,11 +101,11 @@ public class ServerRegistry {
             refreshTask = scheduler.scheduleAtFixedRate(this::refreshServiceCache, 30_000, 30_000, TimeUnit.MILLISECONDS);
             heartbeatTask = scheduler.scheduleAtFixedRate(this::sendHealthCheck, 10_000, 10_000, TimeUnit.MILLISECONDS);
 
-            log.info("Registered current service: {} - {}:{}",
+            LOGGER.info("Registered current service: {} - {}:{}",
                     currentServiceName, host, currentPort);
 
         } catch (Exception e) {
-            log.error("Error initializing server registry", e);
+            LOGGER.error("Error initializing server registry", e);
         }
     }
 
@@ -146,7 +150,7 @@ public class ServerRegistry {
         redisTemplate.opsForHash().putAll(key, serviceInfo);
         redisTemplate.expire(key, 90, java.util.concurrent.TimeUnit.SECONDS); // TTL 90 秒
 
-        log.info("Registered service instance: {}", instance.getInstanceId());
+        LOGGER.info("Registered service instance: {}", instance.getInstanceId());
     }
 
     /**
@@ -166,7 +170,7 @@ public class ServerRegistry {
             instances.removeIf(instance -> instance.getInstanceId().equals(instanceId));
         }
 
-        log.info("Deregistered service instance: {}", instanceId);
+        LOGGER.info("Deregistered service instance: {}", instanceId);
     }
 
     /**
@@ -214,7 +218,7 @@ public class ServerRegistry {
                         newCache.computeIfAbsent(serviceName, k -> new ArrayList<>()).add(instance);
                     }
                 } catch (Exception e) {
-                    log.error("Error parsing service key: {}", key, e);
+                    LOGGER.error("Error parsing service key: {}", key, e);
                 }
             }
 
@@ -222,9 +226,9 @@ public class ServerRegistry {
             serviceCache.clear();
             serviceCache.putAll(newCache);
 
-            log.debug("Refreshed service cache, total services: {}", newCache.size());
+            LOGGER.debug("Refreshed service cache, total services: {}", newCache.size());
         } catch (Exception e) {
-            log.error("Error refreshing service cache", e);
+            LOGGER.error("Error refreshing service cache", e);
         }
     }
 
@@ -280,9 +284,9 @@ public class ServerRegistry {
             redisTemplate.opsForValue().set(healthKey, System.currentTimeMillis());
             redisTemplate.expire(healthKey, 30, java.util.concurrent.TimeUnit.SECONDS);
 
-            log.debug("Sent health check for: {}:{}", currentInstance.getServiceName(), currentInstance.getPort());
+            LOGGER.debug("Sent health check for: {}:{}", currentInstance.getServiceName(), currentInstance.getPort());
         } catch (Exception e) {
-            log.error("Error sending health check", e);
+            LOGGER.error("Error sending health check", e);
         }
     }
 

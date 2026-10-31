@@ -10,7 +10,7 @@ import org.springframework.core.env.Environment;
  */
 public class EnvironmentUtils {
 
-    private static final Logger logger = LoggerFactory.getLogger(EnvironmentUtils.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnvironmentUtils.class);
 
     /**
      * 检查是否处于开发环境
@@ -91,7 +91,7 @@ public class EnvironmentUtils {
                 // 检查开发环境必要配置
                 String dbPath = environment.getProperty("sqlite.database.path");
                 if (dbPath == null || dbPath.trim().isEmpty()) {
-                    logger.warn("Missing SQLite database path config in dev environment");
+                    LOGGER.warn("Missing SQLite database path config in dev environment");
                     return false;
                 }
             } else if ("prod".equals(activeProfile)) {
@@ -100,19 +100,19 @@ public class EnvironmentUtils {
                 String redisHost = environment.getProperty("spring.redis.host");
 
                 if (dbUrl == null || dbUrl.trim().isEmpty()) {
-                    logger.warn("Missing database URL config in production environment");
+                    LOGGER.warn("Missing database URL config in production environment");
                     return false;
                 }
 
                 if (redisHost == null || redisHost.trim().isEmpty()) {
-                    logger.warn("Missing Redis host config in production environment");
+                    LOGGER.warn("Missing Redis host config in production environment");
                     return false;
                 }
             }
 
             return true;
         } catch (Exception e) {
-            logger.error("Environment config validation failed", e);
+            LOGGER.error("Environment config validation failed", e);
             return false;
         }
     }

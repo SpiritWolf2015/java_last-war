@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 @ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class MessageBus {
 
-    private static final Logger log = LoggerFactory.getLogger(MessageBus.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(MessageBus.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper objectMapper;
@@ -62,7 +62,7 @@ public class MessageBus {
         // 启动消息处理线程
         executorService.submit(this::processLocalMessages);
 
-        log.info("MessageBus initialized");
+        LOGGER.info("MessageBus initialized");
     }
 
     /**
@@ -73,7 +73,7 @@ public class MessageBus {
             try {
                 sendMessage(targetService, messageType, message);
             } catch (Exception e) {
-                log.error("Error sending async message", e);
+                LOGGER.error("Error sending async message", e);
                 throw new RuntimeException(e);
             }
         }, executorService);
@@ -100,17 +100,17 @@ public class MessageBus {
                 String queueName = MESSAGE_BUS_KEY + targetService;
                 BlockingQueue<Message> queue = localQueues.computeIfAbsent(queueName, k -> new LinkedBlockingQueue<>());
                 queue.offer(msg);
-                log.debug("Added message to local queue: {}", queueName);
+                LOGGER.debug("Added message to local queue: {}", queueName);
             } else {
                 // 远程服务，使用Redis发布
                 String channel = MESSAGE_BUS_KEY + targetService;
                 redisTemplate.convertAndSend(channel, messageJson);
-                log.debug("Published message to Redis channel: {}", channel);
+                LOGGER.debug("Published message to Redis channel: {}", channel);
             }
 
-            log.debug("Sent message: {} to service: {}", messageType, targetService);
+            LOGGER.debug("Sent message: {} to service: {}", messageType, targetService);
         } catch (JsonProcessingException e) {
-            log.error("Error serializing message", e);
+            LOGGER.error("Error serializing message", e);
             throw new RuntimeException("Error serializing message", e);
         }
     }
@@ -153,7 +153,7 @@ public class MessageBus {
                 // 等待响应（带超时）
                 return responseFuture.get(30, TimeUnit.SECONDS);
             } catch (Exception e) {
-                log.error("Error sending request", e);
+                LOGGER.error("Error sending request", e);
                 throw new RuntimeException("Error sending request", e);
             }
         }, executorService);
@@ -164,7 +164,7 @@ public class MessageBus {
      */
     public void registerHandler(String messageType, MessageHandler handler) {
         handlers.put(messageType, handler);
-        log.info("Registered handler for message type: {}", messageType);
+        LOGGER.info("Registered handler for message type: {}", messageType);
     }
 
     /**
@@ -172,7 +172,7 @@ public class MessageBus {
      */
     public void unregisterHandler(String messageType) {
         handlers.remove(messageType);
-        log.info("Unregistered handler for message type: {}", messageType);
+        LOGGER.info("Unregistered handler for message type: {}", messageType);
     }
 
     /**
@@ -194,7 +194,7 @@ public class MessageBus {
                 Thread.currentThread().interrupt();
                 break;
             } catch (Exception e) {
-                log.error("Error processing local messages", e);
+                LOGGER.error("Error processing local messages", e);
             }
         }
     }
@@ -222,10 +222,10 @@ public class MessageBus {
             if (handler != null) {
                 handler.handle(message);
             } else {
-                log.warn("No handler found for message type: {}", messageType);
+                LOGGER.warn("No handler found for message type: {}", messageType);
             }
         } catch (Exception e) {
-            log.error("Error processing message", e);
+            LOGGER.error("Error processing message", e);
         }
     }
 
@@ -286,6 +286,6 @@ public class MessageBus {
             Thread.currentThread().interrupt();
         }
 
-        log.info("MessageBus shutdown");
+        LOGGER.info("MessageBus shutdown");
     }
 }

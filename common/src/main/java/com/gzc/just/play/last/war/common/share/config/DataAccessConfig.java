@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService
 @Configuration
 public class DataAccessConfig {
 
-    private static final Logger logger = LoggerFactory.getLogger(DataAccessConfig.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DataAccessConfig.class);
 
     /**
      * 开发环境数据访问服务
@@ -28,7 +28,7 @@ public class DataAccessConfig {
     @Profile("dev-all-in-one")
     @Primary
     public DataAccessService sqliteDataAccessService() {
-        logger.info("Initializing SQLite data access service (development environment)");
+        LOGGER.info("Initializing SQLite data access service (development environment)");
         return new SQLiteDataAccessService();
     }
 
@@ -39,7 +39,7 @@ public class DataAccessConfig {
     @Profile("dev-all-in-one")
     @Primary
     public UnifiedCacheService caffeineCacheService() {
-        logger.info("Initializing Caffeine cache service (development environment)");
+        LOGGER.info("Initializing Caffeine cache service (development environment)");
         return new CaffeineCacheService();
     }
 
@@ -51,10 +51,10 @@ public class DataAccessConfig {
     @Profile("prod")
     @Primary
     public DataAccessService mysqlDataAccessService() {
-        logger.info("Initializing MySQL data access service (production environment)");
+        LOGGER.info("Initializing MySQL data access service (production environment)");
         // TODO: 实现 MySQLDataAccessService
         // return new MySQLDataAccessService();
-        logger.warn("MySQL data access service not yet implemented, using default implementation");
+        LOGGER.warn("MySQL data access service not yet implemented, using default implementation");
         return null;
     }
 
@@ -66,10 +66,10 @@ public class DataAccessConfig {
     @Profile("prod")
     @Primary
     public UnifiedCacheService redisCacheService() {
-        logger.info("Initializing Redis cache service (production environment)");
+        LOGGER.info("Initializing Redis cache service (production environment)");
         // TODO: 实现 RedisCacheService
         // return new RedisCacheService();
-        logger.warn("Redis cache service not yet implemented, using default implementation");
+        LOGGER.warn("Redis cache service not yet implemented, using default implementation");
         return null;
     }
 }

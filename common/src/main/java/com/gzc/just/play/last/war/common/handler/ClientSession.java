@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
  * 每个客户端会话对应一个虚拟线程
  */
 public class ClientSession {
-    private static final Logger logger = LoggerFactory.getLogger(ClientSession.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ClientSession.class);
 
     private final long sessionId;
     private final ChannelHandlerContext ctx;
@@ -87,7 +87,7 @@ public class ClientSession {
      */
     public void start() {
         running.set(true);
-        logger.info("Started client session: {} in thread: {}", sessionId, Thread.currentThread().getName());
+        LOGGER.info("Started client session: {} in thread: {}", sessionId, Thread.currentThread().getName());
     }
 
     /**
@@ -101,12 +101,12 @@ public class ClientSession {
             try {
                 processingThread.join(2000); // 最多等待2秒
             } catch (InterruptedException e) {
-                logger.warn("Interrupted while waiting for session thread to stop: {}", sessionId, e);
+                LOGGER.warn("Interrupted while waiting for session thread to stop: {}", sessionId, e);
                 Thread.currentThread().interrupt();
             }
         }
 
-        logger.info("Stopped client session: {}", sessionId);
+        LOGGER.info("Stopped client session: {}", sessionId);
     }
 
     /**
@@ -117,14 +117,14 @@ public class ClientSession {
      */
     public boolean submitMessage(int messageId, byte[] messageBytes) {
         if (!running.get()) {
-            logger.warn("Session {} is not running, ignoring message: {}", sessionId, messageId);
+            LOGGER.warn("Session {} is not running, ignoring message: {}", sessionId, messageId);
             return false;
         }
 
         // 查找消息处理器
         SimpleMessageHandler handler = messageHandlers.get(messageId);
         if (handler == null) {
-            logger.warn("No handler found for message ID: {} in session: {}", messageId, sessionId);
+            LOGGER.warn("No handler found for message ID: {} in session: {}", messageId, sessionId);
             return false;
         }
 
@@ -132,7 +132,7 @@ public class ClientSession {
         MessageContext messageContext = new MessageContext(messageId, messageBytes);
         messageQueue.offer(messageContext);
 
-        logger.debug("Submitted message {} to session {} queue size: {}",
+        LOGGER.debug("Submitted message {} to session {} queue size: {}",
                     messageId, sessionId, messageQueue.size());
 
         return true;
@@ -143,7 +143,7 @@ public class ClientSession {
      * 在专用的虚拟线程中运行
      */
     private void processMessagesLoop() {
-        logger.info("Started message processing loop for session: {} in thread: {}",
+        LOGGER.info("Started message processing loop for session: {} in thread: {}",
                    sessionId, Thread.currentThread().getName());
 
         try {
@@ -161,10 +161,10 @@ public class ClientSession {
                     processMessage(messageContext);
 
                 } catch (InterruptedException e) {
-                    logger.info("Session {} processing thread interrupted", sessionId);
+                    LOGGER.info("Session {} processing thread interrupted", sessionId);
                     break;
                 } catch (Exception e) {
-                    logger.error("Error in session {} processing loop", sessionId, e);
+                    LOGGER.error("Error in session {} processing loop", sessionId, e);
                 }
             }
         } finally {
@@ -175,12 +175,12 @@ public class ClientSession {
                     try {
                         processMessage(messageContext);
                     } catch (Exception e) {
-                        logger.error("Error processing remaining message in session: {}", sessionId, e);
+                        LOGGER.error("Error processing remaining message in session: {}", sessionId, e);
                     }
                 }
             }
 
-            logger.info("Stopped message processing loop for session: {}", sessionId);
+            LOGGER.info("Stopped message processing loop for session: {}", sessionId);
         }
     }
 
@@ -197,14 +197,14 @@ public class ClientSession {
             // 查找消息处理器
             SimpleMessageHandler messageHandler = messageHandlers.get(messageId);
             if (messageHandler == null) {
-                logger.warn("No handler found for message ID: {} in session: {}", messageId, sessionId);
+                LOGGER.warn("No handler found for message ID: {} in session: {}", messageId, sessionId);
                 return;
             }
 
             // 从统一注册表获取反序列化器
             MessageDeserializer deserializer = AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
             if (deserializer == null) {
-                logger.error("No deserializer registered for message ID: {} in session: {}. " +
+                LOGGER.error("No deserializer registered for message ID: {} in session: {}. " +
                            "Please create a @MessageDeserializer annotated class for this message.",
                            messageId, sessionId);
                 return;
@@ -213,7 +213,7 @@ public class ClientSession {
             // 反序列化消息
             Object message = deserializer.deserialize(messageBytes);
             if (message == null) {
-                logger.error("Failed to deserialize message with ID: {} in session: {}", messageId, sessionId);
+                LOGGER.error("Failed to deserialize message with ID: {} in session: {}", messageId, sessionId);
                 return;
             }
 
@@ -221,7 +221,7 @@ public class ClientSession {
             messageHandler.handle(message, ctx);
 
         } catch (Exception e) {
-            logger.error("Error processing message {} in session: {}", messageId, sessionId, e);
+            LOGGER.error("Error processing message {} in session: {}", messageId, sessionId, e);
         }
     }
 

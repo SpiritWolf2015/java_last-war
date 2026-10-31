@@ -30,7 +30,7 @@ public class ServerSession {
     public static final io.netty.util.AttributeKey<MessageHandler.MessagePeer> REGISTERED_PEER =
             io.netty.util.AttributeKey.valueOf("serverSession.registeredPeer");
 
-    private static final Logger logger = LoggerFactory.getLogger(ServerSession.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(ServerSession.class);
     private static final Map<VirtualThreadServerFramework.ServerType, String> SERVER_MODULE_MAP = Map.of(
         VirtualThreadServerFramework.ServerType.GATE_SERVER, "gate-server",
         VirtualThreadServerFramework.ServerType.LOGIN_SERVER, "login-server",
@@ -189,7 +189,7 @@ public class ServerSession {
      */
     public void start() {
         running.set(true);
-        logger.info("Started server session: {} for server: {} in thread: {}",
+        LOGGER.info("Started server session: {} for server: {} in thread: {}",
                    sessionId, serverType.getName(), Thread.currentThread().getName());
     }
 
@@ -204,13 +204,13 @@ public class ServerSession {
             try {
                 processingThread.join(2000); // 最多等待2秒
             } catch (InterruptedException e) {
-                logger.warn("Interrupted while waiting for session thread to stop: {} for server: {}",
+                LOGGER.warn("Interrupted while waiting for session thread to stop: {} for server: {}",
                           sessionId, serverType.getName(), e);
                 Thread.currentThread().interrupt();
             }
         }
 
-        logger.info("Stopped server session: {} for server: {}", sessionId, serverType.getName());
+        LOGGER.info("Stopped server session: {} for server: {}", sessionId, serverType.getName());
     }
 
     /**
@@ -221,7 +221,7 @@ public class ServerSession {
      */
     public boolean submitMessage(int messageId, byte[] messageBytes) {
         if (!running.get()) {
-            logger.warn("Session {} is not running for server: {}, ignoring message: {}",
+            LOGGER.warn("Session {} is not running for server: {}, ignoring message: {}",
                        sessionId, serverType.getName(), messageId);
             return false;
         }
@@ -230,7 +230,7 @@ public class ServerSession {
         SimpleMessageHandler handler = handlerManager.findHandler(messageId, inboundPeerCandidates());
         if (handler == null) {
             String messageName = handlerManager.getMessageName(messageId, inboundPeer());
-            logger.error("submitMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
+            LOGGER.error("submitMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
                        messageName, messageId, sessionId, serverType.getName());
             return false;
         }
@@ -239,7 +239,7 @@ public class ServerSession {
         MessageContext messageContext = new MessageContext(messageId, messageBytes);
         messageQueue.offer(messageContext);
 
-        logger.debug("Submitted message {} (ID: {}) to session {} for server: {} queue size: {}",
+        LOGGER.debug("Submitted message {} (ID: {}) to session {} for server: {} queue size: {}",
                     handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId,
                     serverType.getName(), messageQueue.size());
 
@@ -251,7 +251,7 @@ public class ServerSession {
      * 在专用的虚拟线程中运行
      */
     private void processMessagesLoop() {
-        logger.info("Started message processing loop for session: {} for server: {} in thread: {}",
+        LOGGER.info("Started message processing loop for session: {} for server: {} in thread: {}",
                    sessionId, serverType.getName(), Thread.currentThread().getName());
 
         try {
@@ -269,11 +269,11 @@ public class ServerSession {
                     processMessage(messageContext);
 
                 } catch (InterruptedException e) {
-                    logger.info("Session {} processing thread interrupted for server: {}",
+                    LOGGER.info("Session {} processing thread interrupted for server: {}",
                                sessionId, serverType.getName());
                     break;
                 } catch (Exception e) {
-                    logger.error("Error in session {} processing loop for server: {}",
+                    LOGGER.error("Error in session {} processing loop for server: {}",
                                sessionId, serverType.getName(), e);
                 }
             }
@@ -285,13 +285,13 @@ public class ServerSession {
                     try {
                         processMessage(messageContext);
                     } catch (Exception e) {
-                        logger.error("Error processing remaining message in session: {} for server: {}",
+                        LOGGER.error("Error processing remaining message in session: {} for server: {}",
                                    sessionId, serverType.getName(), e);
                     }
                 }
             }
 
-            logger.info("Stopped message processing loop for session: {} for server: {}",
+            LOGGER.info("Stopped message processing loop for session: {} for server: {}",
                        sessionId, serverType.getName());
         }
     }
@@ -310,7 +310,7 @@ public class ServerSession {
             SimpleMessageHandler messageHandler = handlerManager.findHandler(messageId, inboundPeerCandidates());
             if (messageHandler == null) {
                 String messageName = handlerManager.getMessageName(messageId, inboundPeer());
-                logger.error("processMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
+                LOGGER.error("processMessage error,No handler found for message: {} (ID: {}) in session: {} for server: {}",
                            messageName, messageId, sessionId, serverType.getName());
                 return;
             }
@@ -320,7 +320,7 @@ public class ServerSession {
                 ? AutoMessageDeserializerFactory.getDeserializerStatic(messageId, moduleName)
                 : AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
             if (deserializer == null) {
-                logger.error("[MISSING_DESERIALIZER] No deserializer registered for message ID: {} (Name: {}). " +
+                LOGGER.error("[MISSING_DESERIALIZER] No deserializer registered for message ID: {} (Name: {}). " +
                            "Message will be DISCARDED! Please ensure @MessageDeserializer is configured in the corresponding DeserializerConfig class.",
                            messageId, handlerManager.getMessageName(messageId, inboundPeer()));
                 return;
@@ -330,7 +330,7 @@ public class ServerSession {
             // 反序列化消息
             Object message = deserializer.deserialize(messageBytes);
             if (message == null) {
-                logger.error("Failed to deserialize message: {} (ID: {}) in session: {} for server: {}",
+                LOGGER.error("Failed to deserialize message: {} (ID: {}) in session: {} for server: {}",
                            handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, serverType.getName());
                 return;
             }
@@ -342,7 +342,7 @@ public class ServerSession {
             messageHandler.handle(message, ctx);
 
         } catch (Exception e) {
-            logger.error("Error processing message {} (ID: {}) in session: {} for server: {}",
+            LOGGER.error("Error processing message {} (ID: {}) in session: {} for server: {}",
                         handlerManager.getMessageName(messageId, inboundPeer()), messageId, sessionId, serverType.getName(), e);
         }
     }

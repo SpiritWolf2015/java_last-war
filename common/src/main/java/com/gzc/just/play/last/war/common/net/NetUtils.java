@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
  * 支持不同的序列化方式（Java序列化、Protobuf等）
  */
 public class NetUtils {
-    private static final Logger logger = LoggerFactory.getLogger(NetUtils.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NetUtils.class);
     private NetUtils() {}
 
     /**
@@ -38,7 +38,7 @@ public class NetUtils {
     private static void sendMessage(Channel channel, int msgId, Object netMsg, MessageSerializer serializer) {
         byte[] msgData = serializer.serializeToBytes(netMsg);
         if (null == msgData) {
-            logger.error("serializeToBytes return null,msgId={}", msgId);
+            LOGGER.error("serializeToBytes return null,msgId={}", msgId);
             throw new RuntimeException("serializeToBytes return null,msgId=" + msgId);
         }
 
@@ -51,7 +51,7 @@ public class NetUtils {
         // 写入消息体
         buffer.writeBytes(msgData);
 
-        logger.debug("send msg id={},dataLen={}", msgId, msgData.length);
+        LOGGER.debug("send msg id={},dataLen={}", msgId, msgData.length);
         // 发送消息
         channel.writeAndFlush(buffer);
     }
@@ -74,7 +74,7 @@ public class NetUtils {
         buffer.order(ByteOrder.LITTLE_ENDIAN);
         buffer.writeIntLE(msgId);
         buffer.writeBytes(payload);
-        logger.debug("sendForwardMsg msg id={},dataLen={}", msgId, payload.length);
+        LOGGER.debug("sendForwardMsg msg id={},dataLen={}", msgId, payload.length);
         clientCtx.writeAndFlush(buffer);
     }
 
@@ -90,7 +90,7 @@ public class NetUtils {
         buffer.order(ByteOrder.LITTLE_ENDIAN);
         buffer.writeIntLE(msgId);
         buffer.writeBytes(payload);
-        logger.debug("sendByteMsg msg id={},dataLen={}", msgId, payload.length);
+        LOGGER.debug("sendByteMsg msg id={},dataLen={}", msgId, payload.length);
         channel.writeAndFlush(buffer);
     }
 

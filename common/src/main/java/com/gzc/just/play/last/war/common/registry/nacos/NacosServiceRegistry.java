@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 @Component("lastWarNacosServiceRegistry")
 public class NacosServiceRegistry implements ServiceRegistry {
 
-    private static final Logger logger = LoggerFactory.getLogger(NacosServiceRegistry.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceRegistry.class);
 
     private NamingService namingService;
 
@@ -52,7 +52,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
                 properties.put("namespace", namespace);
             }
             namingService = NamingFactory.createNamingService(properties);
-            logger.info("Nacos naming service initialized: serverAddr={}, namespace={}", serverAddr, namespace);
+            LOGGER.info("Nacos naming service initialized: serverAddr={}, namespace={}", serverAddr, namespace);
         }
     }
 
@@ -64,7 +64,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
         String serviceName = instance.getServiceName();
 
         namingService.registerInstance(serviceName, group, nacosInstance);
-        logger.info("Registered service instance: serviceName={}, instanceId={}, host={}, port={}",
+        LOGGER.info("Registered service instance: serviceName={}, instanceId={}, host={}, port={}",
                    serviceName, instance.getInstanceId(), instance.getHost(), instance.getPort());
     }
 
@@ -74,7 +74,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
 
         String serviceName = instance.getServiceName();
         namingService.deregisterInstance(serviceName, group, instance.getHost(), instance.getPort());
-        logger.info("Deregistered service instance: serviceName={}, host={}, port={}",
+        LOGGER.info("Deregistered service instance: serviceName={}, host={}, port={}",
                    serviceName, instance.getHost(), instance.getPort());
     }
 
@@ -94,7 +94,7 @@ public class NacosServiceRegistry implements ServiceRegistry {
 
         String serviceName = instance.getServiceName();
         namingService.registerInstance(serviceName, group, nacosInstance);
-        logger.info("Updated service instance status: serviceName={}, instanceId={}, healthy={}",
+        LOGGER.info("Updated service instance status: serviceName={}, instanceId={}, healthy={}",
                    serviceName, instance.getInstanceId(), healthy);
     }
 
@@ -104,9 +104,9 @@ public class NacosServiceRegistry implements ServiceRegistry {
         if (namingService != null) {
             try {
                 namingService.shutDown();
-                logger.info("Nacos naming service closed");
+                LOGGER.info("Nacos naming service closed");
             } catch (Exception e) {
-                logger.error("Error closing Nacos naming service", e);
+                LOGGER.error("Error closing Nacos naming service", e);
             }
         }
     }
