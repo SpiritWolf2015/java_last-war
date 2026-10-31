@@ -11,23 +11,23 @@ public enum UserPlatform {
     WECHAT(4, "WeChat"),
     QQ(5, "QQ"),
     WEIBO(6, "Weibo");
-    
+
     private final int code;
     private final String name;
-    
+
     UserPlatform(int code, String name) {
         this.code = code;
         this.name = name;
     }
-    
+
     public int getCode() {
         return code;
     }
-    
+
     public String getName() {
         return name;
     }
-    
+
     /**
      * 根据代码获取平台枚举
      */
@@ -39,7 +39,7 @@ public enum UserPlatform {
         }
         return PC; // 默认返回PC平台
     }
-    
+
     /**
      * 根据名称获取平台枚举
      */

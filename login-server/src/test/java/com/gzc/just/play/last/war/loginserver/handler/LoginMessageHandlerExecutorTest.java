@@ -1,8 +1,17 @@
 package com.gzc.just.play.last.war.loginserver.handler;
 
-import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
-import com.gzc.just.play.last.war.loginserver.service.AuthService;
-import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.embedded.EmbeddedChannel;
 import org.apache.logging.log4j.LogManager;
@@ -14,18 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.TimeUnit;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.loginserver.service.AuthService;
+import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 
 /**
  * 锁定 LoginMessageHandler 的虚拟线程用法：命名前缀 vt-login-bsaddr-、销毁后拒绝新任务、任务异常进业务日志。

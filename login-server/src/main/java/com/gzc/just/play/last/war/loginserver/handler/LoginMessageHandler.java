@@ -1,5 +1,17 @@
 package com.gzc.just.play.last.war.loginserver.handler;
 
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+
+import io.netty.channel.ChannelHandlerContext;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -9,17 +21,6 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
-import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
 
 /**
  * 登录消息处理器
