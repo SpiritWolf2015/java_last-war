@@ -9,6 +9,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.match.player.CsMatchPlayer;
@@ -466,6 +468,9 @@ public class MatchmakingService implements BattleMatchedHandler {
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector centralServerConnector;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private SceneServerRegistry sceneServerRegistry;
+
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
 
@@ -553,7 +558,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             return false;
         }
 
-        registerBattleSnapshot(battleId, mapId, players, currentSceneSsId());
+        registerBattleSnapshot(battleId, mapId, players, selectedSceneSsId());
 
         // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
         //    移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：非房间类型在向 SceneServer
@@ -712,15 +717,48 @@ public class MatchmakingService implements BattleMatchedHandler {
                 }
             }
 
-            boolean ok = centralServerConnector.getConnectionManager().trySendMsg(
-                com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER,
-                CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
-                builder.build());
+            // 对齐 C++ CCSKernel::GetMiniBattleNumSS()：先选定承载实例，再把建战请求只发给它。
+            // 注册表尚未登记任何实例时（部署未走注册流程）退回按服务类型发送，避免建战直接失败。
+            boolean registryReady = sceneServerRegistry != null && sceneServerRegistry.hasInstances();
+            Integer targetSsid = null;
+            Channel targetChannel = null;
+            if (registryReady) {
+                targetSsid = sceneServerRegistry.selectLeastLoadedSsid();
+                targetChannel = sceneServerRegistry.findChannel(targetSsid);
+                if (targetChannel == null) {
+                    LOGGER.warn("Send CreateBattle failed: no usable SceneServer instance, battleId={}", battleId);
+                    return false;
+                }
+            }
+            if (targetChannel == null) {
+                boolean legacyOk = centralServerConnector.getConnectionManager().trySendMsg(
+                    com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER,
+                    CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
+                    builder.build());
+                if (legacyOk) {
+                    LOGGER.info("Sent CreateBattle to SceneServer (no instance registry yet): battleId={}", battleId);
+                } else {
+                    LOGGER.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}",
+                        battleId);
+                }
+                return legacyOk;
+            }
+
+            boolean ok;
+            try {
+                NetUtils.sendServerMessage(targetChannel, CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
+                    builder.build());
+                ok = true;
+            } catch (Exception e) {
+                LOGGER.error("Send CreateBattle to SceneServer failed: battleId={}, ssId={}", battleId, targetSsid, e);
+                ok = false;
+            }
 
             if (ok) {
-                LOGGER.info("Sent CreateBattle to SceneServer: battleId={}", battleId);
-            } else {
-                LOGGER.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}", battleId);
+                if (sceneServerRegistry != null) {
+                    sceneServerRegistry.addBattleNum(targetSsid, 1);
+                }
+                LOGGER.info("Sent CreateBattle to SceneServer: battleId={}, ssId={}", battleId, targetSsid);
             }
 
             return ok;
@@ -732,11 +770,18 @@ public class MatchmakingService implements BattleMatchedHandler {
     }
 
     /**
-     * 读取当前承载建战的 SceneServer ID（对齐 C++ ICSSSInfo::GetSSID()）。
+     * 选定承载本次建战的 SceneServer 实例（对齐 C++ CCSKernel::GetMiniBattleNumSS()）。
      *
-     * @return 已登记的 ssid；连接不存在或未登记时返回 null
+     * @return 选中的 ssid；无可用实例时返回 null
      */
-    private Integer currentSceneSsId() {
+    private Integer selectedSceneSsId() {
+        if (sceneServerRegistry != null) {
+            Integer selected = sceneServerRegistry.selectLeastLoadedSsid();
+            if (selected != null) {
+                return selected;
+            }
+        }
+        // 注册表不可用时退回「当前连接上的 SS 身份」，保证单实例部署行为不变
         if (centralServerConnector == null || centralServerConnector.getConnectionManager() == null) {
             return null;
         }

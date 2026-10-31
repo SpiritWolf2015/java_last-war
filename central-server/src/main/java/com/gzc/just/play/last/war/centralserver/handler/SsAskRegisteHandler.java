@@ -3,9 +3,11 @@ package com.gzc.just.play.last.war.centralserver.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -22,6 +24,9 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 @MessageHandler(name = "SsAskRegisteHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class SsAskRegisteHandler implements SimpleMessageHandler {
+
+    @Autowired(required = false)
+    private SceneServerRegistry sceneServerRegistry;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsAskRegisteHandler.class);
 
@@ -54,6 +59,10 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
         // 对齐 C++ ICSSSInfo::GetSSID()：把 SS 身份记到连接上，供对账做归属过滤
         SceneServerIdentity.writeSsid(ctx != null ? ctx.channel() : null, ssid);
+        // 对齐 C++ CCSKernel::m_pcSSInfoList：登记实例，供建战按实例选路
+        if (sceneServerRegistry != null) {
+            sceneServerRegistry.register(ssid, ctx != null ? ctx.channel() : null);
+        }
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet)

@@ -53,6 +53,10 @@ public class BattleManager {
     @Autowired(required = false)
     private BattleIdGenerator battleIdGenerator;
 
+    /** SceneServer 实例注册表：战斗销毁时回收该实例的承载计数 */
+    @Autowired(required = false)
+    private com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry sceneServerRegistry;
+
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
     private ScheduledExecutorService scheduler;
@@ -310,6 +314,7 @@ public class BattleManager {
         for (Long playerId : battle.getPlayers()) {
             userToBattleId.remove(playerId);
         }
+        releaseBattleSlot(battle);
         LOGGER.warn("Orphan battle {} removed by SS reconciliation", battleId);
         return true;
     }
@@ -320,9 +325,22 @@ public class BattleManager {
             for (Long playerId : battle.getPlayers()) {
                 userToBattleId.remove(playerId);
             }
+            releaseBattleSlot(battle);
             LOGGER.info("Battle {} destroyed", battleId);
             notifySceneServerDestroyBattle(battleId);
         }
+    }
+
+    /**
+     * 回收实例承载计数（对齐 C++ CCSSSInfo::AddBattleNum 的反向动作；C++ 全库无 -1 调用点，此处刻意补齐）。
+     *
+     * @param battle 被销毁的战斗；归属未登记时不动任何计数
+     */
+    private void releaseBattleSlot(Battle battle) {
+        if (battle == null || battle.getSsId() == null || sceneServerRegistry == null) {
+            return;
+        }
+        sceneServerRegistry.addBattleNum(battle.getSsId(), -1);
     }
 
     public BattleRoom createRoom(long creatorId, String roomName) {

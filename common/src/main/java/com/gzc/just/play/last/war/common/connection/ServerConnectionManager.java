@@ -317,6 +317,15 @@ public class ServerConnectionManager {
             }
         }
 
+        /**
+         * 当前连接的快照（供按实例选路等需要遍历全部连接的场景使用）。
+         *
+         * @return 不可变副本；无连接时返回空列表
+         */
+        public List<Channel> getConnections() {
+            return List.copyOf(connections);
+        }
+
         public boolean addConnection(Channel channel) {
             if (activeConnections.get() >= maxConnections) {
                 return false;
@@ -567,6 +576,20 @@ public class ServerConnectionManager {
      * @param serverType 服务器类型
      * @return 服务器连接
      */
+    /**
+     * 取指定服务类型下的全部当前连接（供按实例选路使用）。
+     *
+     * @param serverType 目标服务类型
+     * @return 连接快照；无连接池或无连接时返回空列表
+     */
+    public List<Channel> getChannels(ServerType serverType) {
+        ConnectionPool pool = connectionPools.get(serverType);
+        if (pool == null) {
+            return List.of();
+        }
+        return pool.getConnections();
+    }
+
     public Channel getConnection(ServerType serverType) {
         ConnectionPool pool = connectionPools.get(serverType);
         if (pool == null) {

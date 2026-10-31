@@ -622,6 +622,21 @@ Java 侧没有这一步：
 
 ### 13.7.3 残余前置依赖：多 SS 建连与按实例下发建战仍未实现（⚠️ 未对齐 · 登记不改码）
 
+> **（2026-10-31 已实现：change `align-cpp-ss-instance-routing`）** —— 本节登记的
+> `① 建战按 SS 实例选路` 已由该 change 补齐：新增 `central-server/.../connection/SceneServerRegistry.java`
+> （`LinkedHashMap<ssid, Entry>` 按注册顺序 + `channel.isActive()` + 严格小于才替换 ⇒ 复刻 C++
+> `GetMiniBattleNumSS()` 的「取承载战斗数最小、平局取先」），`MatchmakingService.currentSceneSsId()`
+> 改为 `selectedSceneSsId()`（`:743-756`，注册表不可用时退回当前连接上的 SS 身份），归属继续写入 `Battle.ssId`。
+> **两处刻意差异**：不做 C++ 的 ping 新鲜判据（改 `channel.isActive()`）、承载计数双向（新增
+> `BattleManager.releaseBattleSlot` 在 `destroyBattle`/`removeOrphanBattle` 时 -1，C++ 全库无 -1 调用点）。
+> 完整考古、C++ 行号对照与【待确认】见 `details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md`。
+> **2026-10-31 复核（已落地）**：定向发送三项已补齐并复测通过——`sendCreateBattleToScene` 改为
+> `selectedSceneSsId()` → `findChannel` → `NetUtils.sendServerMessage` 定向发送，成功后 `addBattleNum(+1)`；
+> 注册表**已登记过实例**但选不出可用实例时显式失败（不退回队首），注册表**尚未登记任何实例**时
+> 退回按服务类型发送，保证未走注册流程的部署与既有单测不受影响。本节 ⚠️ 判定**解除**。
+> 新增 `SceneServerRegistryTest`（7 个用例）覆盖选路与计数；全模块 `mvn test` 通过。
+> 剩余口径：`sceneServerRegistry.unregister` 在 `src/main` 无调用点，SS 断线后条目靠 `isActive()` 跳过。
+
 - `MatchmakingService.currentSceneSsId()`（`MatchmakingService.java:739-745`）取的是
   `ServerConnectionManager.getConnection(ServerType.SCENE_SERVER)` 返回的**那一个** channel：
   `common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java:570-582`
