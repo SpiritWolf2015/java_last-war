@@ -206,11 +206,20 @@ mvn checkstyle:check 2>&1 | grep -aF -f /tmp/changed.txt
 | 模块 | 状态 | Checkstyle warning |
 |---|---|---|
 | `scene-server` | 已清理（2026-10-30） | 0 |
-| `common` | 待清理 | 待统计 |
+| `common` | 已清理（2026-10-31） | 0 |
 | `gate-server` / `login-server` / `central-server` / `balance-server` / `robot-client` / `all-in-one` | 待清理 | 待统计 |
 
 `scene-server` 批次实测：起点约 6900 条 → 0 条，分 4 个 `format-only` commit 提交，
-全量测试 1012 个通过。其余模块按同一模板推进，每批单独 commit。
+全量测试 1012 个通过。
+`common` 批次实测：起点 2387 条 → 0 条，分 4 个 `format-only` commit 提交（另加 1 个泛型参数收敛 commit），
+全模块测试通过（scene-server 1012 + common 67 + 其余模块）。
+其余模块按同一模板推进，每批单独 commit。
+
+可复用脚本（`scripts/`，接受模块 src 路径作为参数）：
+`format-utils-expand-star-imports.py`（展开通配符 import）、
+`format-utils-rename-logger.py`（`static final Logger` → `LOGGER`）、
+`format-utils-fix-braces.py`（单句 `if` 补大括号）、
+`format-utils-shorten-fqn.py`（超长行的内联全限定类名改 import）。
 
 ### 5.4 IDE 配置
 
