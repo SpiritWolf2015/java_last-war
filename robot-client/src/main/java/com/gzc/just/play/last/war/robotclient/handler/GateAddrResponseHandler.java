@@ -31,7 +31,8 @@ public class GateAddrResponseHandler implements SimpleMessageHandler {
         }
 
         if (gateRet != null) {
-            LOGGER.info("Robot {} received Gate address: {}:{} Token: {}", client.getRobotId(), gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
+            LOGGER.info("Robot {} received Gate address: {}:{} Token: {}", client.getRobotId(), gateRet.getIp(),
+                gateRet.getPort(), gateRet.getToken());
 
             client.connectToGateServer(gateRet.getIp(), gateRet.getPort(), gateRet.getToken());
         }

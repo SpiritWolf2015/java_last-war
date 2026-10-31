@@ -36,18 +36,21 @@ public class RobotClientManager {
 
     // 状态
     private final AtomicBoolean running = new AtomicBoolean(false);
+
     private volatile long startTime = 0;
 
     // 机器人客户端列表
     private final Map<Long, RobotClient> robotClients = new ConcurrentHashMap<>();
+
     private final Map<Long, RobotClientConfig> robotConfigs = new ConcurrentHashMap<>();
+
     private final Map<Long, AtomicBoolean> reconnectingRobots = new ConcurrentHashMap<>();
 
     // 线程池（虚拟线程版，禁止创建传统平台线程池）
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("robot-client");
 
-    private final ScheduledExecutorService scheduledExecutor = VirtualExecutors.newVirtualScheduledExecutor("robot-client-scheduler");
-
+    private final ScheduledExecutorService scheduledExecutor =
+        VirtualExecutors.newVirtualScheduledExecutor("robot-client-scheduler");
 
     /**
      * 初始化
@@ -74,7 +77,8 @@ public class RobotClientManager {
             // 更新服务器地址配置
             updateServerAddresses();
         } catch (Exception e) {
-            throw new IllegalStateException("Robot client requires Nacos tcpReady instances, but service discovery is not ready.", e);
+            throw new IllegalStateException(
+                "Robot client requires Nacos tcpReady instances, but service discovery is not ready.", e);
         }
 
         // 启动心跳检查任务
@@ -94,12 +98,11 @@ public class RobotClientManager {
      */
     public RobotClient createRobot(RobotClientConfig config) {
         RobotClient robot = new RobotClient(
-                config.getRobotId(),
-                config.getUsername(),
-                config.getPassword(),
-                config.getNickname(),
-                messageHandlerScanner
-        );
+            config.getRobotId(),
+            config.getUsername(),
+            config.getPassword(),
+            config.getNickname(),
+            messageHandlerScanner);
 
         RobotClientConfig runtimeConfig = prepareConfigForRobot(config);
         if (robot.connect(runtimeConfig)) {
@@ -125,11 +128,10 @@ public class RobotClientManager {
             long robotId = templateConfig.getRobotId() + i;
 
             RobotClientConfig config = new RobotClientConfig(
-                    robotId,
-                    templateConfig.getUsername() + "_" + robotId,
-                    templateConfig.getPassword(),
-                    templateConfig.getNickname() + "_" + robotId
-            );
+                robotId,
+                templateConfig.getUsername() + "_" + robotId,
+                templateConfig.getPassword(),
+                templateConfig.getNickname() + "_" + robotId);
 
             // 复制其他配置
             config.setSex(templateConfig.getSex());
@@ -189,7 +191,6 @@ public class RobotClientManager {
         reconnectingRobots.clear();
         LOGGER.info("All robots disconnected");
     }
-
 
     /**
      * 获取机器人客户端
@@ -251,23 +252,23 @@ public class RobotClientManager {
         }
 
         long totalMessages = robotClients.values().stream()
-                .mapToLong(RobotClient::getMessageCount)
-                .sum();
+            .mapToLong(RobotClient::getMessageCount)
+            .sum();
 
         long totalSent = robotClients.values().stream()
-                .mapToLong(RobotClient::getSendCount)
-                .sum();
+            .mapToLong(RobotClient::getSendCount)
+            .sum();
 
         long totalRecv = robotClients.values().stream()
-                .mapToLong(RobotClient::getRecvCount)
-                .sum();
+            .mapToLong(RobotClient::getRecvCount)
+            .sum();
 
         long connectedCount = robotClients.values().stream()
-                .mapToLong(robot -> robot.isConnected() ? 1 : 0)
-                .sum();
+            .mapToLong(robot -> robot.isConnected() ? 1 : 0)
+            .sum();
 
         LOGGER.info("Robot statistics: total={}, connected={}, messages={}, sent={}, recv={}",
-                robotClients.size(), connectedCount, totalMessages, totalSent, totalRecv);
+            robotClients.size(), connectedCount, totalMessages, totalSent, totalRecv);
     }
 
     private void scheduleReconnect(long robotId, RobotClient robot) {
@@ -325,7 +326,7 @@ public class RobotClientManager {
 
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Updated server addresses from Nacos: login={}:{}, gate={}:{}",
-                        loginHost, loginPort, gateHost, gatePort);
+                    loginHost, loginPort, gateHost, gatePort);
             }
         } catch (Exception e) {
             // 运行中服务可能暂时下线/切换，允许短暂失败；初始化阶段已做 fail-fast

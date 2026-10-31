@@ -23,19 +23,21 @@ public class BattleStateChangeHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             stateChange = GSToGC.BattleStateChange.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("BattleStateChangeHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleStateChangeHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         // 调试日志：打印收到的状态变化
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         Long battleId = (client != null) ? client.getBattleId() : null;
-        Long robotId = (client != null) ? client.getRobotId(): null;
+        Long robotId = (client != null) ? client.getRobotId() : null;
         LOGGER.debug("Robot {} received BattleStateChange: state={}, timeLeftSec={}, clientBattleId={}",
-                robotId != null ? robotId : "unknown", stateChange.getState(), stateChange.getStatetimeleft(), battleId);
+            robotId != null ? robotId : "unknown", stateChange.getState(), stateChange.getStatetimeleft(), battleId);
 
         if (client == null) {
-            LOGGER.error("BattleStateChangeHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.error("BattleStateChangeHandler unable to locate robot client for channel {}",
+                ctx.channel().remoteAddress());
             return;
         }
         client.onBattleStateChanged(stateChange);

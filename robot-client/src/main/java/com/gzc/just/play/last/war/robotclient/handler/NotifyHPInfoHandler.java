@@ -27,7 +27,8 @@ public class NotifyHPInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             hpInfo = GSToGC.NotifyHPInfo.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("NotifyHPInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("NotifyHPInfoHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 

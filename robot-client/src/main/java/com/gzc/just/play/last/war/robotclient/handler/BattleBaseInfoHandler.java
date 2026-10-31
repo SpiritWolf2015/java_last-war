@@ -23,13 +23,15 @@ public class BattleBaseInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             baseInfo = GSToGC.BattleBaseInfo.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("BattleBaseInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleBaseInfoHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            LOGGER.warn("BattleBaseInfoHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("BattleBaseInfoHandler unable to locate robot client for channel {}",
+                ctx.channel().remoteAddress());
             return;
         }
         client.onBattleBaseInfo(baseInfo);

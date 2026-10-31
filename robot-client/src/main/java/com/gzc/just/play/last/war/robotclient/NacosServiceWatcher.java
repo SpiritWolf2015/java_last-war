@@ -25,7 +25,9 @@ public class NacosServiceWatcher {
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceWatcher.class);
 
     public static final String SERVICE_LOGIN = "login-server";
+
     public static final String SERVICE_GATE = "gate-server";
+
     public static final String SERVICE_BALANCE = "balance-server";
 
     @Autowired
@@ -55,7 +57,8 @@ public class NacosServiceWatcher {
             subscribeAndRefresh(SERVICE_LOGIN);
             subscribeAndRefresh(SERVICE_GATE);
             subscribeAndRefresh(SERVICE_BALANCE);
-            LOGGER.info("NacosServiceWatcher started, subscribed to: {}, {}, {}", SERVICE_LOGIN, SERVICE_GATE, SERVICE_BALANCE);
+            LOGGER.info("NacosServiceWatcher started, subscribed to: {}, {}, {}", SERVICE_LOGIN, SERVICE_GATE,
+                SERVICE_BALANCE);
         } catch (Exception e) {
             started = false;
             throw new IllegalStateException("Failed to start NacosServiceWatcher", e);
@@ -98,7 +101,8 @@ public class NacosServiceWatcher {
 
             long remaining = deadline - System.currentTimeMillis();
             if (remaining <= 0) {
-                throw new IllegalStateException("No tcpReady instances found for service: " + serviceName + " within " + timeoutMs + "ms");
+                throw new IllegalStateException(
+                    "No tcpReady instances found for service: " + serviceName + " within " + timeoutMs + "ms");
             }
 
             synchronized (lock) {
@@ -111,7 +115,8 @@ public class NacosServiceWatcher {
                     lock.wait(Math.min(remaining, 1000));
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    throw new IllegalStateException("Interrupted while waiting for tcpReady instances: " + serviceName, e);
+                    throw new IllegalStateException("Interrupted while waiting for tcpReady instances: " + serviceName,
+                        e);
                 }
             }
         }
@@ -161,10 +166,10 @@ public class NacosServiceWatcher {
         }
 
         List<ServiceInstance> ready = (instances == null ? List.<ServiceInstance>of() : instances)
-                .stream()
-                .filter(this::isTcpReady)
-                .sorted(Comparator.comparing(ServiceInstance::getInstanceId, Comparator.nullsLast(String::compareTo)))
-                .toList();
+            .stream()
+            .filter(this::isTcpReady)
+            .sorted(Comparator.comparing(ServiceInstance::getInstanceId, Comparator.nullsLast(String::compareTo)))
+            .toList();
 
         readyInstances.put(serviceName, ready);
 

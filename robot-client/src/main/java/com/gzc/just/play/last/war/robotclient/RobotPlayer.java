@@ -26,30 +26,49 @@ public class RobotPlayer {
 
     // 基础属性
     private final long robotId;
+
     private final RobotClient client;
+
     private int heroId;
+
     private String heroName;
+
     private int level = 1;
+
     private int maxHp = 100;
+
     private int hp = 100;
+
     private int maxMp = 50;
+
     private int mp = 50;
+
     private int attack = 10;
+
     private int defense = 5;
+
     private double posX = 0.0;
+
     private double posY = 0.0;
+
     private double posZ = 0.0;
+
     private PlayerState currentState = PlayerState.IDLE;
 
     // 统计信息
     private final AtomicLong lastStateChangeTime = new AtomicLong(0);
+
     private final AtomicLong deathCount = new AtomicLong(0);
+
     private final AtomicLong killCount = new AtomicLong(0);
+
     private final AtomicLong assistCount = new AtomicLong(0);
 
     // 背包与装备
     private final List<Integer> purchasedGoods = new ArrayList<>();
+
     private final Map<Integer, SkillInfo> skills = new HashMap<>();
+
     private long lockedTargetId = -1;
 
     public RobotPlayer(RobotClient client) {
@@ -276,8 +295,11 @@ public class RobotPlayer {
      */
     public static class SkillInfo {
         public final int skillId;
+
         public final String skillName;
+
         public final int level;
+
         public final int manaCost;
 
         public SkillInfo(int skillId, String skillName, int level, int manaCost) {

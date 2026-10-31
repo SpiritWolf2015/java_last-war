@@ -23,13 +23,15 @@ public class HeartbeatResponseHandler implements SimpleMessageHandler {
             return;
         }
         if (!(message instanceof GSToGC.PingRet)) {
-            LOGGER.warn("HeartbeatResponseHandler: Unexpected message type {}", message == null ? "null" : message.getClass().getName());
+            LOGGER.warn("HeartbeatResponseHandler: Unexpected message type {}",
+                message == null ? "null" : message.getClass().getName());
             return;
         }
 
         GSToGC.PingRet pingRet = (GSToGC.PingRet) message;
         client.onHeartbeatReceived();
-        LOGGER.debug("Robot {} received heartbeat response (time={}, flag={})", client.getRobotId(), pingRet.getTime(), pingRet.getFlag());
+        LOGGER.debug("Robot {} received heartbeat response (time={}, flag={})", client.getRobotId(), pingRet.getTime(),
+            pingRet.getFlag());
     }
 
     @Override

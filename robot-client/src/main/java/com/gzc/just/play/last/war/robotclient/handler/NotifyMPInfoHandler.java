@@ -25,7 +25,8 @@ public class NotifyMPInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             mpInfo = GSToGC.NotifyMPInfo.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("NotifyMPInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("NotifyMPInfoHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 

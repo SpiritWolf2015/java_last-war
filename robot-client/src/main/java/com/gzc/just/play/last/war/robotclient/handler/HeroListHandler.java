@@ -23,7 +23,8 @@ public class HeroListHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             heroList = GSToGC.HeroList.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("HeroListHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("HeroListHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 

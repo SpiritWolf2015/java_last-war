@@ -32,7 +32,8 @@ public class BSAddrResponseHandler implements SimpleMessageHandler {
 
         if (bsAddr != null && bsAddr.getServerinfoCount() > 0) {
             LSToGC.ServerInfo info = bsAddr.getServerinfo(0);
-            LOGGER.info("Robot {} received BS address: {}:{}", client.getRobotId(), info.getServerAddr(), info.getServerPort());
+            LOGGER.info("Robot {} received BS address: {}:{}", client.getRobotId(), info.getServerAddr(),
+                info.getServerPort());
 
             client.connectToBalanceServer(info.getServerAddr(), info.getServerPort());
         }

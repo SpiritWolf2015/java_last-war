@@ -14,6 +14,7 @@ public class SkillUseAI extends RobotAI {
 
     // 技能释放相关参数
     private long lastSkillTime = 0;
+
     private static final long SKILL_INTERVAL = 5000; // 技能释放间隔 5 秒
 
     public SkillUseAI(RobotPlayer player) {

@@ -23,13 +23,15 @@ public class BattleTryHeroHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             tryHero = GSToGC.TryToChooseHero.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("BattleTryHeroHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleTryHeroHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            LOGGER.warn("BattleTryHeroHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("BattleTryHeroHandler unable to locate robot client for channel {}",
+                ctx.channel().remoteAddress());
             return;
         }
         client.onTryChooseHero(tryHero);

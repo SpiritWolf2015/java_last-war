@@ -14,6 +14,7 @@ public class MoveAI extends RobotAI {
 
     // 移动相关参数
     private long lastMoveTime = 0;
+
     private static final long MOVE_INTERVAL = 3000; // 移动间隔 3 秒
 
     public MoveAI(RobotPlayer player) {
@@ -64,6 +65,6 @@ public class MoveAI extends RobotAI {
         getPlayer().updateState(RobotPlayer.PlayerState.MOVING, x, y, z);
 
         logInfo("Robot {} moved to position ({}, {}, {})",
-                getPlayer().getRobotId(), x, y, z);
+            getPlayer().getRobotId(), x, y, z);
     }
 }

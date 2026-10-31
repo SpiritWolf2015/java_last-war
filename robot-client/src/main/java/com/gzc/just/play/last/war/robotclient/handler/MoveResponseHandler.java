@@ -12,7 +12,8 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 机器人移动响应处理器
  */
 @Component
-@MessageHandler(name = "MoveResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT, peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(name = "MoveResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT,
+    peer = MessageHandler.MessagePeer.GS)
 public class MoveResponseHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MoveResponseHandler.class);
@@ -32,6 +33,7 @@ public class MoveResponseHandler implements SimpleMessageHandler {
     public String getName() {
         return "MoveResponseHandler";
     }
+
     @Override
     public Logger getLogger() {
         return LOGGER;

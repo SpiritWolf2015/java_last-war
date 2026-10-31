@@ -23,13 +23,15 @@ public class GameObjectAppearHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             appear = GSToGC.GOAppear.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("GameObjectAppearHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("GameObjectAppearHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            LOGGER.warn("GameObjectAppearHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("GameObjectAppearHandler unable to locate robot client for channel {}",
+                ctx.channel().remoteAddress());
             return;
         }
 

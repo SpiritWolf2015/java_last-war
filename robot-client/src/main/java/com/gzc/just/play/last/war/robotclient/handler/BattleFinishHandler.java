@@ -23,13 +23,15 @@ public class BattleFinishHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             finish = GSToGC.BattleFinish.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("BattleFinishHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleFinishHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            LOGGER.warn("BattleFinishHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("BattleFinishHandler unable to locate robot client for channel {}",
+                ctx.channel().remoteAddress());
             return;
         }
         client.onBattleFinished(finish);

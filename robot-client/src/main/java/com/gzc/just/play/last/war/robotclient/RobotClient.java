@@ -18,8 +18,11 @@ public class RobotClient {
 
     // 基本属性
     private final long robotId;
+
     private final String username;
+
     private final String password;
+
     private final String nickname;
 
     // 网络客户端
@@ -27,17 +30,22 @@ public class RobotClient {
 
     // 状态
     private final AtomicBoolean connected = new AtomicBoolean(false);
+
     private final AtomicLong lastHeartbeatTime = new AtomicLong(0);
+
     private final AtomicLong loginTime = new AtomicLong(0);
 
     // 统计信息
     private final AtomicLong messageCount = new AtomicLong(0);
+
     private final AtomicLong sendCount = new AtomicLong(0);
+
     private final AtomicLong recvCount = new AtomicLong(0);
 
     private final MessageHandlerScanner messageHandlerScanner;
 
-    public RobotClient(long robotId, String username, String password, String nickname, MessageHandlerScanner messageHandlerScanner) {
+    public RobotClient(long robotId, String username, String password, String nickname,
+        MessageHandlerScanner messageHandlerScanner) {
         this.robotId = robotId;
         this.username = username;
         this.password = password;
@@ -56,14 +64,14 @@ public class RobotClient {
                 throw new IllegalArgumentException("RobotClientConfig must not be null");
             }
             RobotClientConfig runtimeConfig = config.copy();
-            LOGGER.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(), runtimeConfig.getLoginServerPort());
+            LOGGER.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(),
+                runtimeConfig.getLoginServerPort());
 
             nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner);
 
             boolean success = nettyClient.connectToLoginServer(
                 runtimeConfig.getLoginServerHost(),
-                runtimeConfig.getLoginServerPort()
-            ).get();
+                runtimeConfig.getLoginServerPort()).get();
 
             if (success) {
                 connected.set(true);
@@ -83,7 +91,6 @@ public class RobotClient {
             return false;
         }
     }
-
 
     /**
      * 断开连接

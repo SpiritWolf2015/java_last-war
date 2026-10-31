@@ -25,12 +25,14 @@ public class NotifyHeroInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             heroInfo = GSToGC.NotifyHeroInfo.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("NotifyHeroInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("NotifyHeroInfoHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("NotifyHeroInfo received: guid={} level={} exp={}", heroInfo.getGuid(), heroInfo.getLevel(), heroInfo.getExp());
+            LOGGER.debug("NotifyHeroInfo received: guid={} level={} exp={}", heroInfo.getGuid(), heroInfo.getLevel(),
+                heroInfo.getExp());
         }
     }
 

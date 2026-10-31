@@ -23,7 +23,8 @@ public class HpChangeHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             hpChange = GSToGC.HPChange.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("HpChangeHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("HpChangeHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 

@@ -147,6 +147,7 @@ public class RobotClientProperties {
      */
     public static class ServerConfig {
         private String host = "127.0.0.1";
+
         private int port = 30001;
 
         public ServerConfig() {
@@ -180,10 +181,15 @@ public class RobotClientProperties {
      */
     public static class RobotDefaultConfig {
         private String usernamePrefix = "test_robot";
+
         private String password = "123456";
+
         private String nicknamePrefix = "TestRobot";
+
         private int sex = 1;
+
         private int headerId = 1;
+
         private int platformId = 0;
 
         // Getter 与 Setter

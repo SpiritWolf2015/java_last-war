@@ -23,7 +23,8 @@ public class AskRetHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             askRet = GSToGC.AskRet.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("AskRetHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("AskRetHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 

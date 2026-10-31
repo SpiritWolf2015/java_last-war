@@ -23,13 +23,15 @@ public class BattleSeatInfoHandler implements SimpleMessageHandler {
         } else if (message instanceof byte[]) {
             seatPosInfo = GSToGC.BattleSeatPosInfo.parseFrom((byte[]) message);
         } else {
-            LOGGER.warn("BattleSeatInfoHandler received unsupported payload: {}", message == null ? "null" : message.getClass());
+            LOGGER.warn("BattleSeatInfoHandler received unsupported payload: {}",
+                message == null ? "null" : message.getClass());
             return;
         }
 
         NettyRobotClient client = ctx.channel().attr(NettyRobotClient.CLIENT_KEY).get();
         if (client == null) {
-            LOGGER.warn("BattleSeatInfoHandler unable to locate robot client for channel {}", ctx.channel().remoteAddress());
+            LOGGER.warn("BattleSeatInfoHandler unable to locate robot client for channel {}",
+                ctx.channel().remoteAddress());
             return;
         }
         client.onBattleSeatInfo(seatPosInfo);

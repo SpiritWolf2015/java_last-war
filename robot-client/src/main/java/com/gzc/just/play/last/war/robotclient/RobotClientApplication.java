@@ -9,7 +9,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 
-
 /**
  * 机器人客户端应用程序
  * 基于C++ RobotConsole应用实现
@@ -81,7 +80,6 @@ public class RobotClientApplication implements CommandLineRunner {
             robotManager.cleanup();
             LOGGER.info("Robot client application shutdown completed");
         }));
-
 
         LOGGER.info("Robot client application initialization completed");
     }

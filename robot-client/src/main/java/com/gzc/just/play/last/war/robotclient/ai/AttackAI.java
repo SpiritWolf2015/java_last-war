@@ -14,6 +14,7 @@ public class AttackAI extends RobotAI {
 
     // 攻击相关参数
     private long lastAttackTime = 0;
+
     private static final long ATTACK_INTERVAL = 2000; // 攻击间隔 2 秒
 
     public AttackAI(RobotPlayer player) {
