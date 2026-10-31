@@ -26,9 +26,9 @@ public class InMemoryGateTokenService implements GateTokenService {
      * 为了保证 Balance 生成的 token 能被 Gate 校验，这里用 JVM 级静态存储共享。
      * 生产/多进程请使用 RedisGateTokenService（@Primary）。
      */
-    private static final ConcurrentHashMap<String, TokenEntry> tokensByUser = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, TokenEntry> TOKENS_BY_USER = new ConcurrentHashMap<>();
 
-    private static final ConcurrentHashMap<Long, String> usernamesBySession = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, String> USERNAMES_BY_SESSION = new ConcurrentHashMap<>();
 
     public InMemoryGateTokenService(@Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
         this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
@@ -42,7 +42,7 @@ public class InMemoryGateTokenService implements GateTokenService {
         Duration effectiveTtl = ttl == null ? defaultTtl : ttl;
         long expireAt = Instant.now().plus(effectiveTtl).toEpochMilli();
 
-        tokensByUser.compute(username, (k, existing) -> {
+        TOKENS_BY_USER.compute(username, (k, existing) -> {
             if (existing == null) {
                 return TokenEntry.withCurrent(token, expireAt);
             }
@@ -56,7 +56,7 @@ public class InMemoryGateTokenService implements GateTokenService {
 
     @Override
     public boolean validateAndBindSession(String username, String token, long sessionId) {
-        TokenEntry entry = tokensByUser.get(username);
+        TokenEntry entry = TOKENS_BY_USER.get(username);
         if (entry == null) {
             return false;
         }
@@ -66,15 +66,15 @@ public class InMemoryGateTokenService implements GateTokenService {
             return false;
         }
 
-        usernamesBySession.put(sessionId, username);
+        USERNAMES_BY_SESSION.put(sessionId, username);
         return true;
     }
 
     @Override
     public void releaseSession(long sessionId) {
-        String username = usernamesBySession.remove(sessionId);
+        String username = USERNAMES_BY_SESSION.remove(sessionId);
         if (username != null) {
-            TokenEntry entry = tokensByUser.get(username);
+            TokenEntry entry = TOKENS_BY_USER.get(username);
             if (entry != null) {
                 // 延长有效期，避免短线重连立刻失效
                 entry.refreshBoth(Instant.now().plus(defaultTtl).toEpochMilli());
@@ -84,7 +84,7 @@ public class InMemoryGateTokenService implements GateTokenService {
 
     @Override
     public void invalidateToken(String username) {
-        tokensByUser.remove(username);
+        TOKENS_BY_USER.remove(username);
     }
 
     private static final class TokenEntry {

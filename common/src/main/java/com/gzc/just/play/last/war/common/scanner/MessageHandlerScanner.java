@@ -60,8 +60,9 @@ public class MessageHandlerScanner {
             // 如果失败，说明没有找到接口类型的处理器，改为查找泛型处理器
             try {
                 Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>> genericHandlerMap =
-                    (Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>>) (Map<?, ?>) applicationContext
-                        .getBeansOfType(com.gzc.just.play.last.war.common.message.MessageHandler.class);
+                    (Map<String, com.gzc.just.play.last.war.common.message.MessageHandler<?>>)
+                        (Map<?, ?>) applicationContext
+                            .getBeansOfType(com.gzc.just.play.last.war.common.message.MessageHandler.class);
                 Collection<com.gzc.just.play.last.war.common.message.MessageHandler<?>> genericHandlers =
                     genericHandlerMap.values();
 

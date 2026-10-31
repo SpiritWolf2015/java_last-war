@@ -107,8 +107,9 @@ public class ServerSession {
      * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 的回调直接调用
      * processMessage(...)，那里使用 SERVER 命名空间。
      */
-    private static final Map<VirtualThreadServerFramework.ServerType, List<MessageHandler.MessagePeer>> INBOUND_PEER_CANDIDATES =
-        Map.of(
+    private static final Map<VirtualThreadServerFramework.ServerType,
+        List<MessageHandler.MessagePeer>> INBOUND_PEER_CANDIDATES =
+            Map.of(
             VirtualThreadServerFramework.ServerType.GATE_SERVER, List.of(MessageHandler.MessagePeer.GC),
             VirtualThreadServerFramework.ServerType.LOGIN_SERVER, List.of(MessageHandler.MessagePeer.GC),
             VirtualThreadServerFramework.ServerType.BALANCE_SERVER, List.of(MessageHandler.MessagePeer.GC),

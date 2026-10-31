@@ -202,19 +202,24 @@ public class ServiceInstance {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
 
         ServiceInstance that = (ServiceInstance) o;
 
-        if (port != that.port)
+        if (port != that.port) {
             return false;
-        if (!getInstanceId().equals(that.getInstanceId()))
+        }
+        if (!getInstanceId().equals(that.getInstanceId())) {
             return false;
-        if (!host.equals(that.host))
+        }
+        if (!host.equals(that.host)) {
             return false;
+        }
         return scheme.equals(that.scheme);
     }
 

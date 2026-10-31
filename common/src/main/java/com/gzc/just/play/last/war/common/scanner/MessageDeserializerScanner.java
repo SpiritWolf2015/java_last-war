@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializers;
 import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
 import com.gzc.just.play.last.war.common.serializer.GenericProtobufDeserializer;
+import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
 /**
  * 消息反序列化器扫描器
@@ -38,7 +39,7 @@ public class MessageDeserializerScanner {
     /**
      * 按模块名称分组的反序列化器
      */
-    private Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>>> deserializersByModule =
+    private Map<String, Map<Integer, MessageDeserializer<?>>> deserializersByModule =
         new HashMap<>();
 
     /**
@@ -241,10 +242,10 @@ public class MessageDeserializerScanner {
     /**
      * 获取所有模块的反序列化器
      */
-    public Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>>> getAllDeserializersByModule() {
+    public Map<String, Map<Integer, MessageDeserializer<?>>> getAllDeserializersByModule() {
         Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>>> result =
             new HashMap<>();
-        for (Map.Entry<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>>> entry : deserializersByModule
+        for (Map.Entry<String, Map<Integer, MessageDeserializer<?>>> entry : deserializersByModule
             .entrySet()) {
             result.put(entry.getKey(), new HashMap<>(entry.getValue()));
         }

@@ -28,8 +28,9 @@ public class MessageHandlerManager {
     private final VirtualThreadServerFramework.ServerType serverType;
 
     // 消息处理器映射表：namespace -> (msgId -> handler)
-    private final ConcurrentHashMap<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> handlersByPeer =
-        new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<MessageHandler.MessagePeer,
+        ConcurrentHashMap<Integer, SimpleMessageHandler>> handlersByPeer =
+            new ConcurrentHashMap<>();
 
     /**
      * 构造函数
@@ -308,8 +309,9 @@ public class MessageHandlerManager {
      */
     public void checkMissingDeserializers(
         com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner scanner) {
-        if (scanner == null)
+        if (scanner == null) {
             return;
+        }
 
         handlersByPeer.forEach((ns, table) -> table.forEach((msgId, handler) -> {
             // msgId < 0 代表连接事件/内部事件等"非业务消息"，不需要反序列化器

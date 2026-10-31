@@ -17,8 +17,9 @@ public class MessageDeserializerRegistry {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerRegistry.class);
 
     // 按模块分组的反序列化器映射
-    private static final Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer>> REGISTRY =
-        new ConcurrentHashMap<>();
+    private static final Map<String,
+        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer>> REGISTRY =
+            new ConcurrentHashMap<>();
 
     // 全局消息ID到模块的映射
     private static final Map<Integer, String> MESSAGE_ID_TO_MODULE = new ConcurrentHashMap<>();

@@ -7,7 +7,7 @@ import java.util.Map;
  * 消息序列化器工厂
  */
 public class SerializerFactory {
-    private static final Map<Class<?>, MessageSerializer<?>> serializers = new HashMap<>();
+    private static final Map<Class<?>, MessageSerializer<?>> SERIALIZERS = new HashMap<>();
 
     /**
      * 注册序列化器
@@ -15,7 +15,7 @@ public class SerializerFactory {
      * @param serializer 序列化器
      */
     public static void register(Class<?> messageType, MessageSerializer<?> serializer) {
-        serializers.put(messageType, serializer);
+        SERIALIZERS.put(messageType, serializer);
     }
 
     /**
@@ -25,6 +25,6 @@ public class SerializerFactory {
      */
     @SuppressWarnings("unchecked")
     public static <T> MessageSerializer<T> get(Class<T> messageType) {
-        return (MessageSerializer<T>) serializers.get(messageType);
+        return (MessageSerializer<T>) SERIALIZERS.get(messageType);
     }
 }

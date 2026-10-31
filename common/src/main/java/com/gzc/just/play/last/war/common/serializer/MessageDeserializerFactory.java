@@ -10,7 +10,7 @@ import java.util.ServiceLoader;
  * 支持注解驱动的自动注册
  */
 public abstract class MessageDeserializerFactory {
-    private static final Map<String, MessageDeserializerFactory> factories = new HashMap<>();
+    private static final Map<String, MessageDeserializerFactory> FACTORIES = new HashMap<>();
 
     /**
      * 注册工厂实例
@@ -18,7 +18,7 @@ public abstract class MessageDeserializerFactory {
      * @param factory 工厂实例
      */
     public static void registerFactory(String moduleName, MessageDeserializerFactory factory) {
-        factories.put(moduleName, factory);
+        FACTORIES.put(moduleName, factory);
     }
 
     /**
@@ -27,7 +27,7 @@ public abstract class MessageDeserializerFactory {
      * @return 工厂实例
      */
     public static MessageDeserializerFactory getFactory(String moduleName) {
-        return factories.get(moduleName);
+        return FACTORIES.get(moduleName);
     }
 
     /**
