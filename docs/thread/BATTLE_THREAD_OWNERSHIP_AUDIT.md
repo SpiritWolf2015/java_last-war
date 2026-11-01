@@ -1,0 +1,184 @@
+# battle 域线程归属与 volatile 审计报告
+
+> 归属 change：openspec/changes/audit-battle-thread-ownership
+> 规范口径：openspec/changes/audit-battle-thread-ownership/specs/battle-thread-ownership/spec.md
+> 审计基准 commit：1cca8d55（2026-11-01，main 与 origin/main 同点；工作区无未提交改动）
+
+## 1. 审计范围与方法
+
+- 范围：battle 域 5 个类的全部 volatile 字段，共 23 个（BattleSession 14、BattleLifecycleCoordinator 4、
+  GuideBattleSession 3、BattleActorRuntime 1、BattleRuntimeContext 1）。
+- 方法：对每个字段定位其写点（全量 grep，未切片）→ 判定写线程 → 定位读点 → 判定读线程 →
+  判断两者之间是否存在发布边。所有行号均为基准 commit 上实测。
+- 线程命名约定：
+  - owner = 该战斗的 battle actor 虚拟线程（BattleSession-<battleId>，BattleActorRuntime.java:50）
+  - 装配线程 = CS 连接虚拟线程（ss-Session-N），执行 CreateBattle 与 runtime 装配
+  - 连接线程 = CS/GS 连接虚拟线程，执行玩家消息处理
+  - 心跳线程 = scene-battle-heartbeat（BattleHeartbeatManager.java:46，1s 周期）
+
+## 2. 判定口径（与 spec 一致）
+
+只看两件事：① 写与读是否落在不同线程；② 两者之间是否已有发布边。
+
+- 装配期（battleSession.start() 之前）由装配线程写入、owner 线程读取 → Thread.start() 已是发布边 → 冗余待删。
+- 读写同在 owner 线程 → 冗余待删。
+- 跨线程读写且无发布边 → 保留（须注明读写线程）或应改为 command 收口。
+- volatile 引用不等于被引用对象线程安全，对象内部字段单独判定（见第 5 节）。
+
+## 3. 逐字段分类清单（23 个）
+
+### 3.1 BattleSession.java（14 个）
+
+| # | 字段（行） | 写线程 / 写点 | 读线程 / 读点 | 发布边 | 判定 |
+|---|---|---|---|---|---|
+| 1 | battleInfo（119） | 装配线程：BattleSessionRuntimeFactory.java:116（createStartedRuntime 内，start() 之前） | owner + 连接线程（BattleSession.java:1840；BattleService 各处经 getBattleInfo()） | Thread.start()（factory:133） | 冗余待删 |
+| 2 | mapId（122） | 装配线程：BattleSessionRuntimeFactory.java:176 | owner + 其它（BattleFinishRulesService.java:72、BattleSpawnSystem.java:311） | Thread.start() | 冗余待删 |
+| 3 | navMap（131） | 装配线程：BattleSessionRuntimeFactory.java:184（BattleMapNpcManager.java:125 所在的 loadMapData 全库无生产调用点） | owner：BattleUnitTickSystem.java:113 | Thread.start() | 冗余待删 |
+| 4 | battleFinishSink（152） | 心跳线程：BattleService.java:865（bootstrapBattleWorldIfNeeded 内运行期注入）；连接线程经 :1167 走同一方法 | owner：BattleSession.java:397 | 无 | 保留 → 改为 command 收口 |
+| 5 | battleMessageProcessor（173） | 装配线程：BattleSessionRuntimeFactory.java:206；容器启动期 BattleProcessorInitializer.java:24（@PostConstruct，此时无战斗，EnhancedBattleSessionManager.java:545 空转） | owner | Thread.start() | 冗余待删 |
+| 6 | battleOutbound（176） | 装配线程：factory:209 | owner（tick 内广播） | Thread.start() | 冗余待删 |
+| 7 | battleUnicastOutbound（179） | 装配线程：factory:212 | owner（视野增量单播） | Thread.start() | 冗余待删 |
+| 8 | playerBattleStatsProvider（182） | 装配线程：factory:214（捕获 BattleInfo::getUserBattleInfo） | owner | Thread.start() | 冗余待删 |
+| 9 | battleRushDelayMillis（185） | 装配线程：CommonWildMonsterConfigManager.java:82（applyToSession ← factory:198） | owner：BattleSession.java:1300 / :1319 | Thread.start() | 冗余待删 |
+| 10 | battleInProgressStartTimeMillis（188） | owner：BattleSession.java:650（startBattle() 有 gateHelper.runVoid 门禁） | owner：BattleSession.java:1303-1311 | 同线程 | 冗余待删 |
+| 11 | battleRushNpcUnlocked（191） | owner：:651；refreshBattleRushTimingState :1303 / :1310 | owner：:1299、:1317 | 同线程 | 冗余待删 |
+| 12 | battleRushNpcTimeMillis（194） | owner：:652、:1304、:1311 | owner（快照下发） | 同线程 | 冗余待删 |
+| 13 | battleState（197） | owner：:649；外部线程：EnhancedBattleSessionManager.java:415（setBattleState(IN_PROGRESS)）、:454（setBattleState(FINISHED)） | owner（VirtualThreadBattleMessageHandler.java:272、BattlePhaseAppService.java:120，均在 command lambda 内） | 无（外部写） | 保留 → 改为 command 收口 |
+| 14 | currentBattleTimeMillis（326） | owner：BattleLifecycleCoordinator.java:104；装配线程：:49（onSessionStarted，在 start() 之后） | owner 与其它（getCurrentBattleTimeMillis） | 部分无 | 保留（低风险）→ 随缺口 1 收口后转冗余待删 |
+
+### 3.2 BattleLifecycleCoordinator.java（4 个）
+
+| # | 字段（行） | 写线程 / 写点 | 读线程 / 读点 | 发布边 | 判定 |
+|---|---|---|---|---|---|
+| 15 | battleState（26） | 装配线程：:45（onSessionStarted，在 owner 线程启动之后）；owner：:63 / :70 / :77 / :90 | 连接线程：BattleSession.java:527 / :532（addPlayer 的同步路径）；owner：:648 | 无 | 保留 → 改为 command 收口 |
+| 16 | tickCount（28） | 装配线程：:46；owner：:95 | 仅本类：:119（debug 日志） | 无外部读 | 冗余待删 |
+| 17 | lastDebugLogMillis（30） | 装配线程：:47；owner：:117 | 仅本类：:116 | 无外部读 | 冗余待删 |
+| 18 | lastTickMillis（32） | 装配线程：:48；owner：:100 | 仅本类：:98 | 无外部读 | 冗余待删 |
+
+### 3.3 GuideBattleSession.java（3 个）
+
+| # | 字段（行） | 写线程 / 写点 | 读线程 / 读点 | 发布边 | 判定 |
+|---|---|---|---|---|---|
+| 19 | lastGuideHeartbeatMillis（13） | owner：:35（processSpecializedHeartbeat，由 lifecycle tick 调用） | 本类 getter :48（仅测试可达） | 同线程 | 冗余待删 |
+| 20 | lastGuideTimeoutCheckMillis（15） | owner：:40（processSpecializedTimeout） | 本类 getter :52 | 同线程 | 冗余待删 |
+| 21 | guideFinishHookInvoked（17） | owner：:45（onBattleFinished ← stopInBattleThread） | 本类 getter :56 | 同线程 | 冗余待删 |
+
+### 3.4 BattleActorRuntime.java（1 个）
+
+| # | 字段（行） | 写线程 / 写点 | 读线程 / 读点 | 发布边 | 判定 |
+|---|---|---|---|---|---|
+| 22 | processingThread（33） | 装配线程：:50，赋值发生在 Thread.ofVirtual().start(...) 返回之后（晚于 owner 线程启动） | owner：:99（isInBattleThread）；任意外部线程：:104（shouldEnqueueToBattleThread）、:152（getProcessingThread） | 无 | 保留（23 个字段中唯一有真实跨线程发布需求者）→ 收口方向见第 6 节 |
+
+### 3.5 BattleRuntimeContext.java（1 个）
+
+| # | 字段（行） | 写线程 / 写点 | 读线程 / 读点 | 发布边 | 判定 |
+|---|---|---|---|---|---|
+| 23 | randomSeed（27） | 装配线程：:72（setRandomSeed ← BattleSession.java:2034 ← factory:181，在 start() 之前） | owner（战斗内序列生成） | Thread.start() | 冗余待删 |
+
+### 3.6 分类汇总
+
+| 分类 | 数量 | 字段编号 |
+|---|---|---|
+| 冗余待删 | 18 | 1、2、3、5、6、7、8、9、10、11、12、16、17、18、19、20、21、23 |
+| 保留（须注明读写线程） | 5 | 4、13、14、15、22 |
+| 其中判「应改为 command 收口」 | 4 | 4、13、14、15 |
+
+## 4. 越界写入缺口清单
+
+### 缺口 1：装配 / 启动期写入（风险：低，已部分收口）
+
+- 入口：EnhancedBattleSessionManager.createBattleWithId（:66）→ BattleSessionRuntimeFactory.createStartedRuntime（:106）
+  → BattleSession.start()（:498）
+- 执行线程：装配线程（ss-Session-N）
+- 被写状态：battleInfo / mapId / navMap / battleMessageProcessor / battleOutbound / battleUnicastOutbound /
+  playerBattleStatsProvider / battleRushDelayMillis / randomSeed（均在 battleSession.start()（factory:133）之前）
+- 已收口部分：原 refreshExistingRuntime（运行期重设 battleInfo / mapId / navMap）已从代码中删除——
+  全库 grep refreshExistingRuntime 在当前代码零命中，仅存于 docs 与归档 change
+  2026-10-31-align-cpp-reject-duplicate-create-battle；createBattleWithId :75-84 对已存在 battleId
+  直接 warn 并返回既有 BattleInfo（对齐 C++ eEc_existBattle）。
+  结论：battleInfo / mapId / navMap 三个 volatile 已退化为纯冗余（见清单 1 / 2 / 3）。
+- 剩余风险（低）：BattleSession.start() 在启动 owner 线程之后仍由装配线程执行
+  lifecycleCoordinator.onSessionStarted()（:503）与 processingThread 赋值（BattleActorRuntime.java:50），
+  这两处无发布边。前者写的是初始化值（与字段初始值一致，语义无差异）；
+  后者的 null 窗口是真实风险——外部线程在赋值可见前读到 null 时，
+  shouldEnqueueToBattleThread()（:104）因 t != null 不成立而返回 false，会走同步路径直写状态。
+
+### 缺口 2：心跳线程阶段推进（风险：高）
+
+- 入口：BattleHeartbeatManager.processHeartbeat()（:72）→ BattleService.processBattleHeartbeat()（:372）
+- 执行线程：scene-battle-heartbeat（BattleHeartbeatManager.java:46-48，1s）
+- 被写状态（BattleInfo 内部字段 + 2 个 session 字段）：
+  - BattleInfo.status / stateStartTime / selectRuneDeadline：BattleService.java:438-440（handleSelectHeroPhase）
+  - BattleInfo.status / stateStartTime / loadingDeadline：:454-456（handleSelectRunePhase）
+  - BattleInfo.status / startTime / inProgressInitialized：enterInProgress :823-824 + bootstrapBattleWorldIfNeeded（:843 起）
+  - BattleInfo.winnerTeamId / endTime / duration：finishBattle :530 起（经 :509 allOffline → :586 endBattle）
+  - BattleSession.battleFinishSink：BattleService.java:865（运行期注入，非装配期）
+  - BattleSession.battleState：经 :586 → EnhancedBattleSessionManager.java:454（setBattleState(FINISHED)）+ session.stop()
+  - 超时清理：EnhancedBattleSessionManager.onHeartbeat()（:558）→ :590 endBattle
+- 风险等级：高。理由：① BattleInfo 内部字段零可见性修饰（见第 5 节）；
+  ② bootstrapBattleWorldIfNeeded 在心跳线程直接创建建筑 / 英雄单位（仅 registerUnit 内部有部分门禁）；
+  ③ 与 owner 线程 tick 并发读写同一批字段。
+- 收口方向：对齐 C++ CSSBattle::OnHeartBeat——阶段推进改为 owner 线程自带定时器
+  （C++ 每 actor 100ms，BattleLogicThreadActor.cpp:13），心跳线程只投递 command。
+
+### 缺口 3：连接线程生命周期终止与状态切换（风险：中高）
+
+- 入口与执行线程：
+  - EnhancedBattleSessionManager.startBattle(battleId)（:415 setBattleState(IN_PROGRESS)）——连接线程
+  - EnhancedBattleSessionManager.endBattle（:430；:454 setBattleState(FINISHED) + session.stop()）
+    ——调用点 :207（removePlayerFromBattle，连接线程）、:590（心跳线程）、BattleService.java:586（心跳线程）
+  - BattleService.trySelectHero :321-323——连接线程，写 BattleInfo.status / stateStartTime / selectRuneDeadline
+  - BattleService.selectRunePage :429-431——连接线程，写 status / stateStartTime / loadingDeadline
+  - BattleService.loadComplete :1165-1167 → enterInProgress——连接线程，写 status / startTime + bootstrap
+- 风险等级：中高。终态写入与 owner 线程 tick 并发；session.stop()（joinProcessingThread）与 tick 并发。
+- 收口方向：全部改为 command 通道投递。
+
+### 4.1 check-then-act 竞态清单（跨线程，不得以加 volatile 修复）
+
+| 位置 | 形态 | 执行线程 |
+|---|---|---|
+| BattleService.java:319-321 | getStatus() == SELECTING_HERO → setStatus(SELECTING_RUNE) | 连接线程 |
+| BattleService.java:536 + 后续 :545 | getStatus() == FINISHED 早退 → 否则置 FINISHED（幂等保护非原子） | 心跳线程 / 连接线程（finishBattleById :527） |
+| BattleService.java:813 + :823 | getStatus() == IN_PROGRESS → 否则 setStatus(IN_PROGRESS) | 心跳线程 / 连接线程 |
+| BattleService.java:1165-1167 | allLoaded && getStatus() == LOADING → enterInProgress | 连接线程 |
+
+（对照：BattleSession.startBattle 中 BattleSession.java:644 的 enteringInProgress 判断落在 owner 线程，安全。）
+
+## 5. volatile 引用对象的内部字段核验
+
+BattleInfo（battle/model/BattleInfo.java）由 BattleSession.battleInfo（清单 1，volatile）引用，
+但其内部字段零 volatile（:14-59 全量核验）：
+
+| 字段（行） | 类型 | 可见性 | 跨线程写入 |
+|---|---|---|---|
+| battleStatus（21） | BattleState | 普通 | 是（心跳线程 :438 / :454 / :823；连接线程 :321 / :431 / :823） |
+| startTime（28）/ endTime（30）/ heartBeatTime（32） | long | 普通 | 是 |
+| selectHeroDeadline（36）/ selectRuneDeadline（38）/ loadingDeadline（40） | long | 普通 | 是 |
+| inProgressInitialized（44） | boolean | 普通 | 是（bootstrapBattleWorldIfNeeded 置位，心跳 / 连接线程） |
+| winnerTeamId（46）/ cancelReason（52） | Integer / String | 普通 | 是 |
+| playerInfos（26） | ConcurrentHashMap | 并发集合 | 是（唯一有并发保护的字段） |
+| team1Players（57）/ team2Players（59） | ArrayList | 普通、非线程安全 | 是 |
+
+结论：外层 volatile 只保证 BattleInfo 引用的发布可见性，其内部字段不因此获得任何可见性或原子性；
+按 spec「volatile 引用不豁免对象内部字段」，上述写入全部判为越界写入（并入缺口 2 / 3）。
+team1Players / team2Players 为非线程安全 ArrayList 且被多线程读写，风险等级不低于中。
+
+## 6. 收口顺序建议（后续 change 输入）
+
+1. 先收口缺口 2（心跳阶段推进）——风险最高，也是 battleFinishSink 与 BattleInfo 全部内部字段的根因。
+   方向：阶段推进搬进 owner 线程（对齐 C++ 每 actor 定时器），心跳线程只发 command。
+2. 再收口缺口 3（连接线程终态与状态切换）——setBattleState / endBattle / 三个 phase 判定全部走 command。
+3. 收口缺口 1 的剩余部分——processingThread 改为 owner 线程自注册（loop 首行写自己的 Thread）
+   或用 unstarted() 句柄先持有再 start()，消除 null 窗口；onSessionStarted 移入 owner 线程首帧。
+4. 最后按第 3 节清单删除 18 个冗余 volatile——必须在 1~3 完成后执行，
+   否则会把「可能读到旧值」变成确定性数据竞争。删除动作单独成 change 并跑定向回归：
+   mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest" test
+
+## 7. 待确认项
+
+- BattleSession.java:527 / :532 的 addPlayer 同步路径是否真会在连接线程执行（取决于 gateHelper 判定结果），
+  若是，则清单 15 的风险等级上调。
+- bootstrapBattleWorldIfNeeded 中的 registerUnit 门禁是否覆盖了心跳线程的全部写入路径
+  （本次只确认门禁存在，未逐条核对）。
+- battle 域之外仍有 34 个文件含 volatile（GameUnit 30、Hero 8、NettyRobotClient 15、SightSystem 3 等），
+  本次按 change 的 Non-Goals 未覆盖，需另开 change 按同一口径再走一轮。

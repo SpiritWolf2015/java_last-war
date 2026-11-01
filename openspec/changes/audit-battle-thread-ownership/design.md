@@ -179,3 +179,18 @@
   收口时 phase-check 用哪个周期（独立 100ms 定时器 vs 并入现有 tick）待定。
 - battle 域之外的 34 个文件（`GameUnit` / `Hero` / `NettyRobotClient` 等）是否按同一口径再走一轮？
   本次按用户确认不覆盖。
+
+## 审计基准订正（2026-11-01，基准 commit 1cca8d55）
+
+实施 tasks 2.x / 3.x / 4.x 时复核发现，本 design 写作时的两条前提已随后续 change 变化，按事实订正：
+
+1. **refreshExistingRuntime 已从代码中删除**（归档 change 2026-10-31-align-cpp-reject-duplicate-create-battle）。
+   当前全库 grep 该符号在 Java 源码零命中；EnhancedBattleSessionManager.createBattleWithId（:75-84）
+   对已存在 battleId 直接 warn 并返回既有 BattleInfo。
+   → Context 第 1 条越界路径与决策 2 中「运行期重装配是 navMap / mapId / battleInfo 唯一站得住脚的理由」
+   已失效；这三个 volatile 因此退化为纯冗余（审计报告清单 1 / 2 / 3）。
+2. **缺口 3.1 的风险等级由「中」下调为「低」**：装配期写入仍存在，但运行期重装配已不存在；
+   剩余风险集中在 processingThread 的 null 窗口（审计报告缺口 1）。
+
+逐字段分类清单与缺口清单的完整结论见 docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md。
+
