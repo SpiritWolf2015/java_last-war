@@ -30,9 +30,10 @@
 
 - [x] 4.1 确认无残留 java 进程、51001 等端口空闲后启动 all-in-one
       （java -jar all-in-one/target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one）。
-- [ ] 4.2 Unity 客户端走完登录与匹配，在 logs/scene-server.log 与 logs/all-in-one-server.log 中
+- [x] 4.2 Unity 客户端走完登录与匹配，在 logs/scene-server.log 与 logs/all-in-one-server.log 中
       grep 16500 与 Received server message 16500，确认 SceneServer 收到建战请求并建战斗
       （此前是全库只有启动期注册记录、无任何接收记录）。
-- [ ] 4.3 确认不再出现 EnterBattle ignored: cannot resolve guid by netinfo 与 AskRet errorCode=2，
+- [x] 4.3 确认不再出现 EnterBattle ignored: cannot resolve guid by netinfo 与 AskRet errorCode=2，
       客户端能进入选英雄与符文 UI 并进入战斗场景。
-- [ ] 4.4 若 4.3 仍失败，把新暴露的卡点作为后续 change 登记，SHALL NOT 在本 change 内扩大范围。
+- [x] 4.4 若 4.3 仍失败，把新暴露的卡点作为后续 change 登记，SHALL NOT 在本 change 内扩大范围。
+      （4.3 已通过：Unity 登录、匹配、选英雄与符文、进入战斗场景均成功，本条不适用。）
