@@ -367,7 +367,11 @@ public class BattleService {
     }
 
     /**
-     * 处理战斗心跳
+     * 处理战斗心跳。
+     *
+     * <p>对齐线程归属规范（capability battle-thread-ownership）：本方法运行在 scene-battle-heartbeat
+     * 调度线程，SHALL NOT 直接读写战斗状态；阶段判定 SHALL 投递 command 由 owner 线程执行，
+     * 对齐 C++ CSSBattle::OnHeartBeat 在 actor 线程内完成状态切换与下发。
      */
     public void processBattleHeartbeat() {
         enhancedBattleSessionManager.onHeartbeat();
@@ -376,15 +380,32 @@ public class BattleService {
             if (battle == null) {
                 continue;
             }
-            switch (battle.getStatus()) {
-                case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
-                case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
-                case LOADING -> handleLoadingPhase(battle, now);
-                case IN_PROGRESS -> handleInProgressPhase(battle, now);
-                default -> {
-                }
+            long battleId = battle.getBattleId();
+            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
+            if (session == null) {
+                continue;
             }
+            session.submitCommand(s -> processBattlePhaseTick(battle, now));
+        }
+    }
 
+    /**
+     * 单场战斗的阶段推进，SHALL 只在 owner 线程执行（由 processBattleHeartbeat 投递 command）。
+     *
+     * @param battle 战斗信息（由心跳遍历时取得的对象引用）
+     * @param now    当前时间戳（毫秒）
+     */
+    private void processBattlePhaseTick(BattleInfo battle, long now) {
+        if (battle == null) {
+            return;
+        }
+        switch (battle.getStatus()) {
+            case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
+            case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
+            case LOADING -> handleLoadingPhase(battle, now);
+            case IN_PROGRESS -> handleInProgressPhase(battle, now);
+            default -> {
+            }
         }
     }
 

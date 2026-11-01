@@ -497,7 +497,19 @@ public class VirtualThreadBattleMessageHandler {
 
         LOGGER.info("[QUICK_END] request: userId={}, battleId={}, winnerCamp={}", userId, battle.getBattleId(),
             winnerCamp);
-        battleService.finishBattleById(battle.getBattleId(), winnerCamp, "quickBattleEnd:userId=" + userId);
+
+        // 对齐线程归属规范：结束流程会写战斗状态与终态，SHALL 投递 command 由 owner 线程执行。
+        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null) {
+            LOGGER.warn("[QUICK_END] battle session missing: userId={}, battleId={}",
+                userId, battle.getBattleId());
+            return;
+        }
+
+        final long battleId = battle.getBattleId();
+        final int camp = winnerCamp;
+        final long uid = userId;
+        session.submitCommand(s -> battleService.finishBattleById(battleId, camp, "quickBattleEnd:userId=" + uid));
     }
 
     private int resolveHeroCamp(long battleId, long userId) {

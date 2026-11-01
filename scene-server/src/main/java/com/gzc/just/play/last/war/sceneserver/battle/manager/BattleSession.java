@@ -808,6 +808,9 @@ public class BattleSession {
      * 对齐 C++ CSSBattle::SetBattleState()：设置战斗业务状态。
      */
     public void setBattleState(BattleState battleState) {
+        if (gateHelper.runVoid(s -> s.setBattleState(battleState))) {
+            return;
+        }
         this.battleState = battleState;
     }
 

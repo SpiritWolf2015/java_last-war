@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -38,6 +41,23 @@ class BattleServiceSelectRunePhaseTest {
         } catch (Exception e) {
             throw new RuntimeException("Failed to set field: " + fieldName, e);
         }
+    }
+
+    /**
+     * 心跳只投递 command、阶段推进由 owner 线程执行；单测里让 command 同步执行以模拟 owner 线程。
+     */
+    private static BattleSession sessionStub() {
+        BattleSession session = mock(BattleSession.class);
+        doAnswer(inv -> {
+            BattleCommand cmd = inv.getArgument(0);
+            try {
+                cmd.execute(session);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        }).when(session).submitCommand(any(BattleCommand.class));
+        return session;
     }
 
     @Test
@@ -116,6 +136,8 @@ class BattleServiceSelectRunePhaseTest {
 
         when(mgr.getAllBattleInfos()).thenReturn(java.util.List.of(battle));
         when(mgr.getUserNetInfo(u1)).thenReturn(null);
+        BattleSession session = sessionStub();
+        when(mgr.getBattleSession(456L)).thenReturn(session);
 
         svc.processBattleHeartbeat();
 
@@ -273,6 +295,8 @@ class BattleServiceSelectRunePhaseTest {
         when(mgr.getAllBattleInfos()).thenReturn(java.util.List.of(battle));
         when(mgr.getUserNetInfo(101L)).thenReturn(null);
         when(mgr.getUserNetInfo(202L)).thenReturn(null);
+        BattleSession session = sessionStub();
+        when(mgr.getBattleSession(790L)).thenReturn(session);
 
         svc.processBattleHeartbeat();
 

@@ -47,9 +47,13 @@ public class BattleActorRuntime {
         }
 
         running.set(true);
-        processingThread = Thread.ofVirtual()
+        // 对齐线程归属规范：先持有线程句柄并完成字段赋值，再启动线程，
+        // 使写点回到 owner 线程启动之前（Thread.start() 自带发布边），消除「已启动但字段仍为 null」的窗口。
+        Thread thread = Thread.ofVirtual()
             .name("BattleSession-" + session.getBattleId())
-            .start(() -> processBattleLogicLoop(messageConsumer, tickConsumer));
+            .unstarted(() -> processBattleLogicLoop(messageConsumer, tickConsumer));
+        processingThread = thread;
+        thread.start();
         return true;
     }
 

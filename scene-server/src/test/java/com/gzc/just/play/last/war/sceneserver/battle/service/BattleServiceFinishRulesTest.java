@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -23,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -55,6 +58,16 @@ class BattleServiceFinishRulesTest {
         svc = new BattleService();
         mgr = mock(EnhancedBattleSessionManager.class);
         session = mock(BattleSession.class);
+        // 心跳只投递 command、阶段推进由 owner 线程执行；单测里让 command 同步执行以模拟 owner 线程
+        lenient().doAnswer(inv -> {
+            BattleCommand cmd = inv.getArgument(0);
+            try {
+                cmd.execute(session);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            return true;
+        }).when(session).submitCommand(any(BattleCommand.class));
         mapNpcManager = mock(BattleMapNpcManager.class);
 
         setField(svc, "enhancedBattleSessionManager", mgr);
@@ -69,6 +82,7 @@ class BattleServiceFinishRulesTest {
     void inProgressLongEnough_shouldNotAutoFinish() {
         BattleInfo battle = battleInProgress(60_000L, false);
         when(mgr.getAllBattleInfos()).thenReturn(List.of(battle));
+        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
         svc.processBattleHeartbeat();
 
@@ -85,6 +99,7 @@ class BattleServiceFinishRulesTest {
             u.setAlive(false);
         }
         when(mgr.getAllBattleInfos()).thenReturn(List.of(battle));
+        when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
         svc.processBattleHeartbeat();
 

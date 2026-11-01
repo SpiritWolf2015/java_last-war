@@ -389,42 +389,6 @@ public class EnhancedBattleSessionManager {
     }
 
     /**
-     * 开始战斗
-     */
-    public boolean startBattle(Long battleId) {
-        BattleInfo battle = getBattleInfo(battleId);
-        BattleSession session = getBattleSession(battleId);
-
-        if (battle == null || session == null) {
-            return false;
-        }
-
-        // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
-        if (battle.getStatus() != BattleState.SELECTING_HERO) {
-            LOGGER.warn("Incorrect battle status: battleId={}, status={}",
-                battleId, battle.getStatus());
-            return false;
-        }
-
-        // 更新BattleInfo状态
-        battle.setStatus(BattleState.IN_PROGRESS);
-        battle.setStartTime(System.currentTimeMillis());
-
-        // 更新BattleSession状态（对齐 C++ CSSBattle::SetBattleState）
-        if (session != null) {
-            session.setBattleState(BattleState.IN_PROGRESS);
-        }
-
-        // 启动BattleSession战斗循环
-        session.startBattle();
-
-        LOGGER.info("Battle started: battleId={}, playerCount={}, thread={}",
-            battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
-
-        return true;
-    }
-
-    /**
      * 结束战斗
      */
     public void endBattle(Long battleId) {
