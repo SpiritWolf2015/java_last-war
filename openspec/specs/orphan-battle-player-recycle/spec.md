@@ -16,7 +16,8 @@ TBD - created by archiving change align-cpp-recreate-match-on-orphan. Update Pur
 - **WHEN** 一场类型匹配的战斗被判为孤儿并清除
 - **AND** 其中某玩家当前离线
 - **THEN** 该玩家的战斗类型与状态 SHALL 被置为「空闲 / 空闲」
-- **AND** 该玩家 SHALL NOT 残留任何匹配队伍归属
+- **AND** 系统 SHALL 尽力把该玩家所属队伍移出匹配列表
+- **AND** 队伍仍处于匹配中而不可移除时，SHALL 以战斗状态已清空为准，SHALL NOT 因此判定清除失败
 
 #### Scenario: 非匹配类型的孤儿战斗不动玩家状态
 - **WHEN** 被清除的孤儿战斗类型不是匹配
