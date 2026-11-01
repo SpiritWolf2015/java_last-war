@@ -348,6 +348,19 @@ public class UnitConfigManager {
 
     }
 
+    /**
+     * 取指定英雄类型 ID 的单位配置。
+     *
+     * @param heroTypeId 英雄类型 ID
+     * @return 配置；未注册返回 null
+     */
+    public UnitConfig getHeroConfigByTypeId(int heroTypeId) {
+        if (heroTypeId <= 0) {
+            return null;
+        }
+        return heroCfgByTypeId.get(heroTypeId);
+    }
+
     public UnitConfig getNpcConfigByTypeId(int npcTypeId) {
         if (npcTypeId <= 0) {
             return null;

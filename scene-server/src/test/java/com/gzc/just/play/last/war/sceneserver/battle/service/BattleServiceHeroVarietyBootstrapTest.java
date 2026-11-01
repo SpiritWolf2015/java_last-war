@@ -91,13 +91,13 @@ class BattleServiceHeroVarietyBootstrapTest {
         private int[] lastResult;
 
         private RecordingAssigner(UnitConfigManager unitConfigManager) {
-            super(unitConfigManager);
+            super(unitConfigManager, new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
         }
 
         @Override
-        public int[] assign(long seed, List<BattleUserInfo> users) {
+        public int[] assign(long seed, List<BattleUserInfo> users, Integer mapId) {
             capturedSeed = seed;
-            lastResult = super.assign(seed, users);
+            lastResult = super.assign(seed, users, mapId);
             return lastResult;
         }
     }
@@ -111,7 +111,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     }
 
     private static BattleHeroTypeAssigner assigner() {
-        return new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)));
+        return new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
     }
 
     private static void setField(Object target, String fieldName, Object value) {

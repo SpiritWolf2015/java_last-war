@@ -891,7 +891,9 @@ public class BattleService {
 
             // 英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取（同一 seed 结果可复现）
             int[] assignedHeroTypeIds = heroTypeAssigner != null
-                ? heroTypeAssigner.assign(session != null ? session.getRandomSeed() : battleId, sortedUsers)
+                ? heroTypeAssigner.assign(session != null ? session.getRandomSeed() : battleId,
+                    sortedUsers,
+                    battle.getMapId())
                 : null;
 
             int idx = 0;

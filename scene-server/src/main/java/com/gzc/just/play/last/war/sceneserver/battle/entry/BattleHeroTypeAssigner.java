@@ -33,7 +33,13 @@ public class BattleHeroTypeAssigner {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 
-    /** 地图默认英雄：池不可用时保持现状行为（对齐 C++ 回退默认英雄）。 */
+    /**
+     * 机器人英雄池不可用时的兜底常量。
+     *
+     * <p>注意：它不是「地图默认英雄」。C++ 的地图默认英雄按 mapId 取自
+     * {@code SS_userHero.xml}（见 {@link UserHeroConfigManager}），且只用于真实玩家未选英雄的场景；
+     * 机器人走 {@code RandomPickHero}，两者不同源。</p>
+     */
     public static final int DEFAULT_HERO_TYPE_ID = 10001;
 
     /** seed 非正时回退的稳定种子：保证同一现场仍可复现，而不是退化成不可回放的随机。 */
@@ -41,8 +47,12 @@ public class BattleHeroTypeAssigner {
 
     private final UnitConfigManager unitConfigManager;
 
-    public BattleHeroTypeAssigner(UnitConfigManager unitConfigManager) {
+    private final com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager userHeroConfigManager;
+
+    public BattleHeroTypeAssigner(UnitConfigManager unitConfigManager,
+        com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager userHeroConfigManager) {
         this.unitConfigManager = unitConfigManager;
+        this.userHeroConfigManager = userHeroConfigManager;
     }
 
     /**
@@ -53,6 +63,18 @@ public class BattleHeroTypeAssigner {
      * @return 与 users 下标一一对应的数组；OB 位（isObserver=true）填 0
      */
     public int[] assign(long seed, List<BattleUserInfo> users) {
+        return assign(seed, users, null);
+    }
+
+    /**
+     * 为一场战斗的所有座位分配 heroTypeId（带地图信息，用于真人未选英雄时的地图默认英雄回退）。
+     *
+     * @param seed  随机源；{@code <= 0} 时内部回退稳定值
+     * @param users 座位列表
+     * @param mapId 地图 ID，可为 null（此时跳过地图默认英雄回退）
+     * @return 与 users 下标一一对应的数组；OB 位填 0
+     */
+    public int[] assign(long seed, List<BattleUserInfo> users, Integer mapId) {
         if (users == null || users.isEmpty()) {
             return new int[0];
         }
@@ -85,7 +107,18 @@ public class BattleHeroTypeAssigner {
             if (chosen != null && chosen > 0) {
                 result[i] = chosen;
                 used.add(chosen);
-            } else if (poolEmpty) {
+                continue;
+            }
+            // 对齐 C++ SSBattle.cpp:339：真实玩家未选英雄时按 mapId 取地图默认英雄（机器人不走这条）
+            if (!Boolean.TRUE.equals(user.getIsAI())) {
+                int mapDefault = resolveMapDefaultHero(mapId);
+                if (mapDefault > 0) {
+                    result[i] = mapDefault;
+                    used.add(mapDefault);
+                    continue;
+                }
+            }
+            if (poolEmpty) {
                 result[i] = DEFAULT_HERO_TYPE_ID;
             } else {
                 result[i] = 0; // 待第二遍随机填充
@@ -125,6 +158,28 @@ public class BattleHeroTypeAssigner {
                 pool.size(), users.size());
         }
         return result;
+    }
+
+    /**
+     * 取地图默认英雄（对齐 C++ {@code GetUserHeroIdByMapId}）；未配置返回 0。
+     *
+     * @param mapId 地图 ID，可为 null
+     * @return 地图默认英雄类型 ID；不可得返回 0
+     */
+    private int resolveMapDefaultHero(Integer mapId) {
+        if (userHeroConfigManager == null || unitConfigManager == null) {
+            return 0;
+        }
+        int heroTypeId = userHeroConfigManager.getUserHeroIdByMapId(mapId);
+        if (heroTypeId <= 0) {
+            return 0;
+        }
+        // 只有该英雄在单位配置表里真的存在时才用：否则英雄建不出来（C++ 侧配置齐全，Java 侧依赖 CS 下发）
+        if (unitConfigManager.getHeroConfigByTypeId(heroTypeId) == null) {
+            LOGGER.warn("[BATTLE_HERO_ASSIGN] map default hero {} has no unit config, fall back to robot pool", heroTypeId);
+            return 0;
+        }
+        return heroTypeId;
     }
 
     private List<Integer> loadPool() {

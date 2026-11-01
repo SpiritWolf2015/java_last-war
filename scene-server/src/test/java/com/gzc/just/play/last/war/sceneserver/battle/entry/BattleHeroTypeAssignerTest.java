@@ -121,7 +121,7 @@ class BattleHeroTypeAssignerTest {
     @Test
     @DisplayName("固定 seed：6 个座位分配出的 heroTypeId 两两不同")
     void assign_fixedSeed_sixSeatsAllDistinct() {
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)));
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
 
         int[] result = assigner.assign(FIXED_SEED, seats(6));
 
@@ -139,7 +139,7 @@ class BattleHeroTypeAssignerTest {
     void assign_playerChosenHeroIsKeptAndNotReused() {
         List<Integer> pool = poolOf(22);
         pool.add(Integer.valueOf(12345));
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(pool));
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(pool), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
 
         List<BattleUserInfo> users = seats(6);
         users.get(0).setCharacterTypeId(12345);
@@ -157,7 +157,7 @@ class BattleHeroTypeAssignerTest {
     @Test
     @DisplayName("同一 seed 两次分配结果一致（可复现）")
     void assign_sameSeedTwice_resultIsStable() {
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)));
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
         List<BattleUserInfo> users = seats(6);
 
         int[] first = assigner.assign(FIXED_SEED, users);
@@ -170,7 +170,7 @@ class BattleHeroTypeAssignerTest {
     @DisplayName("池为空：全部回退 10001、不抛异常且有 warn")
     void assign_emptyPool_fallbackToDefaultWithWarn() {
         BattleHeroTypeAssigner assigner =
-            new BattleHeroTypeAssigner(new StubUnitConfigManager(Collections.emptyList()));
+            new BattleHeroTypeAssigner(new StubUnitConfigManager(Collections.emptyList()), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
         WarnCapture appender = attachWarnCapture();
         try {
             int[] result = assertDoesNotThrow(() -> assigner.assign(FIXED_SEED, seats(6)));
@@ -188,7 +188,7 @@ class BattleHeroTypeAssignerTest {
     @Test
     @DisplayName("池不足 6 个：先不重复取完，剩余允许重复，不抛异常且有 warn")
     void assign_shortPool_degradeWithDuplicatesAndWarn() {
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(3)));
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(3)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
         WarnCapture appender = attachWarnCapture();
         try {
             int[] result = assertDoesNotThrow(() -> assigner.assign(FIXED_SEED, seats(6)));
@@ -209,7 +209,7 @@ class BattleHeroTypeAssignerTest {
     @Test
     @DisplayName("OB 位填 0，调用方按原逻辑 continue 跳过")
     void assign_observerSeat_filledWithZero() {
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)));
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
 
         List<BattleUserInfo> users = seats(3);
         users.get(1).setIsObserver(true);
@@ -223,7 +223,7 @@ class BattleHeroTypeAssignerTest {
     @Test
     @DisplayName("seed<=0：回退稳定种子，不抛异常且结果可复现")
     void assign_nonPositiveSeed_fallsBackToStableSeed() {
-        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)));
+        BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
         List<BattleUserInfo> users = seats(6);
 
         int[] first = assertDoesNotThrow(() -> assigner.assign(0L, users));
