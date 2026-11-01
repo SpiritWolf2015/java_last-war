@@ -1026,6 +1026,7 @@ public class BattleService {
                     heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     heroUnit.setReliveTimeMillis(resolveReliveTimeMillis(heroTypeId));
+                    heroUnit.setAttackDist(resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     heroUnit.setBornPos(x, y, z, angle);
                     heroUnit.resetFuryOnEnterBattle();
@@ -1061,6 +1062,20 @@ public class BattleService {
         } catch (Exception e) {
             LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
         }
+    }
+
+    /**
+     * 取英雄的攻击距离，对齐 C++ SSGUParameterMgr.cpp:64 把 n32AttackDist 写进 eEffectCAte_AttackDist。
+     *
+     * @param heroTypeId 英雄类型 ID
+     * @return 攻击距离；配置缺失时为 0（判定时回退到技能配置的释放距离）
+     */
+    private int resolveAttackDist(int heroTypeId) {
+        if (unitConfig == null) {
+            return 0;
+        }
+        UnitConfigManager.UnitConfig cfg = unitConfig.getHeroConfigByTypeId(heroTypeId);
+        return cfg != null ? cfg.getBaseAttackDist() : 0;
     }
 
     /**

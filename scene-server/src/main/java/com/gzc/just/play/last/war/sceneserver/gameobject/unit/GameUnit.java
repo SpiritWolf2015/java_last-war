@@ -94,6 +94,12 @@ public abstract class GameUnit extends GameObject {
     private long reliveEndTimeMillis;
 
     /**
+     * 攻击距离（对齐 C++ GetFPData(eEffectCAte_AttackDist) / SFightProperty.n32AttackDist）。
+     * 普攻与索敌的距离判定以它为准；0 表示未配置，判定时回退到技能配置的释放距离。
+     */
+    private int attackDist;
+
+    /**
      * 召唤物总寿命（ms）。
      * <p>
      * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleSession 统一回收）。
@@ -1710,6 +1716,24 @@ public abstract class GameUnit extends GameObject {
 
     public boolean isReliving() {
         return reliving;
+    }
+
+    /**
+     * 取攻击距离（对齐 C++ GetFPData(eEffectCAte_AttackDist)）。
+     *
+     * @return 攻击距离；未配置时为 0
+     */
+    public int getAttackDist() {
+        return attackDist;
+    }
+
+    /**
+     * 设置攻击距离，由入场时按单位配置写入。
+     *
+     * @param attackDist 攻击距离
+     */
+    public void setAttackDist(int attackDist) {
+        this.attackDist = Math.max(0, attackDist);
     }
 
     public long getReliveEndTimeMillis() {

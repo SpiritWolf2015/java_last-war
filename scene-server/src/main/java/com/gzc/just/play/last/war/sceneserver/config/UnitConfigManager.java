@@ -66,6 +66,9 @@ public class UnitConfigManager {
 
     private static final int FP_INDEX_MAX_MP = 8;
 
+    /** 对齐 C++ SFightProperty::n32AttackDist 在 struct 里的下标（toFightPropertyArray 下标 6）。 */
+    private static final int FP_INDEX_ATTACK_DIST = 6;
+
     /** 对齐 C++ SFightProperty::n32ReliveSecond 在 struct 里的下标（UnitConfigManager.toFightPropertyArray 下标 11）。 */
     private static final int FP_INDEX_RELIVE_SECOND = 11;
 
@@ -191,6 +194,14 @@ public class UnitConfigManager {
         /** 对齐 C++ `SFightProperty::n32MaxMP`（`baseFp` 下标 8，`SSGUParameterMgr.cpp:52`）。 */
         public int getBaseMaxMp() {
             return fightPropertyAt(FP_INDEX_MAX_MP);
+        }
+
+        /**
+         * 对齐 C++ SFightProperty::n32AttackDist（baseFp 下标 6，SSGUParameterMgr.cpp:64
+         * 把它写进 eEffectCAte_AttackDist）。普攻与索敌的距离判定以它为准。
+         */
+        public int getBaseAttackDist() {
+            return fightPropertyAt(FP_INDEX_ATTACK_DIST);
         }
 
         /**
@@ -520,6 +531,10 @@ public class UnitConfigManager {
             if (cfgMaxMp > 0) {
                 npc.setMaxMana(cfgMaxMp);
                 npc.setCurrentMana(cfgMaxMp);
+            }
+            int cfgAttackDist = cfg.getBaseAttackDist();
+            if (cfgAttackDist > 0) {
+                npc.setAttackDist(cfgAttackDist);
             }
             int cfgMoveSpeed = cfg.getBaseMoveSpeed();
             if (cfgMoveSpeed > 0) {

@@ -811,7 +811,8 @@ public class Skill {
         resolveTargets();
         // 定位「技能起手但没效果」的埋点：效果链相关类原本没有任何日志，
         // 联调时靠这两条判断是配置里就没有效果、还是有效果但没建出来
-        LOGGER.info("[SKILL_EFFECT] create: skillId={} caster={} targetCount={} effectIds={}",
+        LOGGER.info("[SKILL_EFFECT] create: skillId={} caster={} targetCount={} effectIds={} battleId={} "
+                + "normalAttack={} target={} effectTypes={}",
             config != null ? config.getSkillId() : -1,
             caster != null ? caster.getObjectId() : 0L,
             targets != null ? targets.size() : -1,
@@ -820,9 +821,14 @@ public class Skill {
                 ? config.getEffects().stream()
                     .map(e -> String.valueOf(e.getEffectId()))
                     .collect(java.util.stream.Collectors.joining(","))
-                : "null");
+                : "null",
+            caster != null && caster.getSession() != null ? caster.getSession().getBattleId() : -1L,
+            getSkillType() == SkillType.NORMAL_ATTACK,
+            targets != null && !targets.isEmpty() ? targets.get(0).getObjectId() : 0L,
+            describeEffectTypes());
         BattleSession session = caster != null ? caster.getSession() : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
+
         GameUnit masterForEffects = caster;
         if (session != null && caster != null) {
             GameUnit remap = session.resolveMasterAsHeroForEffects(caster);
@@ -1405,6 +1411,21 @@ public class Skill {
 
     public List<GameUnit> getTargets() {
         return new ArrayList<>(targets);
+    }
+
+    /**
+     * 把本次技能的效果类型拼成字符串，供诊断「客户端有没有特效」时用：
+     * 表现类效果（Emit / Range / Leading）是否出现在配置里，一眼可辨。
+     *
+     * @return 效果类型列表；无配置时返回 none
+     */
+    private String describeEffectTypes() {
+        if (config == null || config.getEffects() == null || config.getEffects().isEmpty()) {
+            return "none";
+        }
+        return config.getEffects().stream()
+            .map(e -> e == null ? "null" : String.valueOf(e.getEffectType()))
+            .collect(java.util.stream.Collectors.joining(","));
     }
 
     public SkillState getState() {

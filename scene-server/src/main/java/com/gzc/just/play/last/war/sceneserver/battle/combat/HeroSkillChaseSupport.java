@@ -49,7 +49,7 @@ public final class HeroSkillChaseSupport {
         if (cfg == null || !cfg.isTargetAllowed(attacker, target)) {
             return false;
         }
-        return !isTargetOutOfRange(cfg, attacker, target);
+        return !isTargetOutOfRange(skill, attacker, target);
     }
 
     public static boolean shouldEnterWantUseSkill(Skill skill, GameUnit attacker, GameUnit target) {
@@ -63,7 +63,41 @@ public final class HeroSkillChaseSupport {
         if (!cfg.isRequiresTarget()) {
             return false;
         }
-        return isTargetOutOfRange(cfg, attacker, target);
+        return isTargetOutOfRange(skill, attacker, target);
+    }
+
+    /**
+     * 距离判定（对齐 C++）：普攻用单位 AttackDist，其它技能用技能配置的释放距离。
+     *
+     * <p>C++ 的普攻/索敌距离取 GetFPData(eEffectCAte_AttackDist)（SSAI_Soldier.cpp:139、
+     * SSBTreeCon_SkillInDist.cpp:13），来源是 SFightProperty.n32AttackDist（SSGUParameterMgr.cpp:64）；
+     * 只用技能配置的 castRange 会让普攻距离明显偏大。</p>
+     *
+     * @param skill    本次技能（可为 null，此时按配置距离判定）
+     * @param attacker 施法者
+     * @param target   目标
+     * @return 超出距离返回 true
+     */
+    public static boolean isTargetOutOfRange(Skill skill, GameUnit attacker, GameUnit target) {
+        if (attacker == null || target == null) {
+            return false;
+        }
+        SkillConfig cfg = skill != null ? skill.getConfig() : null;
+        float range = cfg != null ? cfg.getCastRange() : 0f;
+        if (skill != null && skill.getSkillType() == SkillType.NORMAL_ATTACK && attacker.getAttackDist() > 0) {
+            range = attacker.getAttackDist();
+        }
+        if (range <= 0f) {
+            return false;
+        }
+        Position cp = attacker.getPosition();
+        Position tp = target.getPosition();
+        if (cp == null || tp == null) {
+            return false;
+        }
+        double dx = cp.getX() - tp.getX();
+        double dz = cp.getZ() - tp.getZ();
+        return dx * dx + dz * dz > (double) range * (double) range;
     }
 
     public static boolean isTargetOutOfRange(SkillConfig cfg, GameUnit attacker, GameUnit target) {
