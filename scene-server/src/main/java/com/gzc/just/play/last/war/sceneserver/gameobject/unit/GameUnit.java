@@ -915,7 +915,10 @@ public abstract class GameUnit extends GameObject {
      */
     @Override
     public void onHeartBeat(long currentTime, long deltaTime) {
+        // 对齐 C++ CSSGameUnit::OnGameUnitHeartBeat（SSGameUnit.cpp:83-89）：死亡单位也要走死亡分支，
+        // 英雄的「到期自动复活」就挂在这里；直接 return 会让 checkDeadState 永远没有入口。
         if (!isAlive() || !alive) {
+            checkDeadState();
             return;
         }
 

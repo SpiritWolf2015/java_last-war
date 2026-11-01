@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
@@ -1514,6 +1515,18 @@ public class BattleSession {
      */
     public void notifyBuyRebornSuccess(long heroObjGuid) {
         notifyService.notifyBuyRebornSuccess(heroObjGuid);
+    }
+
+    /**
+     * 对齐 C++ CSSBattle::AskRebornHero（SSBattle_AskHandler.cpp:131-150）：死亡满复活时间后的自动复活。
+     *
+     * <p>BattleSession 只做单行委托，复活的编排细节在 BattleRecoveryAppService。</p>
+     *
+     * @param heroObjGuid 英雄 objGuid
+     * @return true=已执行复活
+     */
+    public boolean rebornHero(long heroObjGuid) {
+        return BattleRecoveryAppService.autoRebornHero(this, heroObjGuid);
     }
 
     /**

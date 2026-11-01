@@ -64,7 +64,43 @@ public class BattleRecoveryAppService {
         });
     }
 
-    private Hero resolveHero(BattleSession session, long heroObjGuid) {
+    /**
+     * 自动复活（对齐 C++ CSSHero::CheckDeadState 到 CSSBattle::AskRebornHero 的链路）。
+     *
+     * <p>与买活的区别：不校验金币与可购买次数、不扣费、不改购买档位、不发 BuyRebornSuccess。
+     * 复活动作本身与买活一致（复位出生点与朝向、通知复活、满血、同步位置与状态）。</p>
+     *
+     * @param session      战斗会话
+     * @param heroObjGuid  英雄 objGuid
+     * @return true=已执行复活
+     */
+    public static boolean autoRebornHero(BattleSession session, long heroObjGuid) {
+        Hero hero = resolveHero(session, heroObjGuid);
+        if (hero == null || !hero.isDead()) {
+            return false;
+        }
+
+        HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
+        int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
+        if (heroRuntime != null) {
+            hero.setPosition(new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+            double radians = Math.toRadians(heroRuntime.getBornAngle());
+            hero.setDirection(new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
+        }
+
+        // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
+        session.notifyHeroReborn(heroObjGuid);
+        hero.revive(100);
+
+        int posX = (int) Math.round(hero.getPosX());
+        int posZ = (int) Math.round(hero.getPosZ());
+        session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        session.notifyHeroInfoChanged(heroObjGuid);
+        return true;
+    }
+
+    private static Hero resolveHero(BattleSession session, long heroObjGuid) {
         if (session == null || heroObjGuid <= 0) {
             return null;
         }

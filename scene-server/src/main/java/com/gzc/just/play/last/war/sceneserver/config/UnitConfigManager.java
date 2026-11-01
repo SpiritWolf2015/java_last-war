@@ -66,6 +66,9 @@ public class UnitConfigManager {
 
     private static final int FP_INDEX_MAX_MP = 8;
 
+    /** 对齐 C++ SFightProperty::n32ReliveSecond 在 struct 里的下标（UnitConfigManager.toFightPropertyArray 下标 11）。 */
+    private static final int FP_INDEX_RELIVE_SECOND = 11;
+
     /**
      * 对齐 C++ `ENPCCateChild`：`eNPCChild_BUILD_Base = 11`（`FBAll_Const.h:1101-1113`）。
      *
@@ -188,6 +191,14 @@ public class UnitConfigManager {
         /** 对齐 C++ `SFightProperty::n32MaxMP`（`baseFp` 下标 8，`SSGUParameterMgr.cpp:52`）。 */
         public int getBaseMaxMp() {
             return fightPropertyAt(FP_INDEX_MAX_MP);
+        }
+
+        /**
+         * 对齐 C++ SFightProperty::n32ReliveSecond（baseFp 下标 11，SSGUParameterMgr.cpp:55
+         * 把它写进 eEffectCate_ReliveTime）。该值在 C++ 里按毫秒参与比较，见 CSSHero::CheckDeadState。
+         */
+        public int getBaseReliveSecond() {
+            return fightPropertyAt(FP_INDEX_RELIVE_SECOND);
         }
 
         private int fightPropertyAt(int index) {

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -63,6 +64,10 @@ public class BattleService {
      */
     @Autowired(required = false)
     private BattleHeroTypeAssigner heroTypeAssigner;
+
+    /** 单位配置（英雄战斗属性，用于取复活时长 n32ReliveSecond）。 */
+    @Autowired(required = false)
+    private UnitConfigManager unitConfig;
 
     /**
      * 战斗结束规则判定（对齐 C++ CSSBattle::CheckBattleFinish / CheckPlayTimeout）。
@@ -1019,6 +1024,8 @@ public class BattleService {
                     heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
                     heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
+                    // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
+                    heroUnit.setReliveTimeMillis(resolveReliveTimeMillis(heroTypeId));
                     heroUnit.resetFuryOnEnterBattle();
 
                     if (!session.registerUnit(heroUnit)) {
@@ -1052,6 +1059,20 @@ public class BattleService {
         } catch (Exception e) {
             LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
         }
+    }
+
+    /**
+     * 取英雄的复活时长（毫秒），对齐 C++ SSGUParameterMgr.cpp:55 把 n32ReliveSecond 写进 eEffectCate_ReliveTime。
+     *
+     * @param heroTypeId 英雄类型 ID
+     * @return 复活时长（毫秒）；配置缺失时为 0，SHALL NOT 给硬编码兜底
+     */
+    private long resolveReliveTimeMillis(int heroTypeId) {
+        if (unitConfig == null) {
+            return 0L;
+        }
+        UnitConfigManager.UnitConfig cfg = unitConfig.getHeroConfigByTypeId(heroTypeId);
+        return cfg != null ? cfg.getBaseReliveSecond() : 0L;
     }
 
     /** 英雄绕泉水点散开的半径，对齐 C++ {@code bornMoveVec * 200}（SSBattle.cpp:358）。 */

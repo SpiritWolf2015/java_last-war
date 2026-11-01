@@ -68,6 +68,9 @@ public class Hero extends GameUnit {
 
     private int buyRebornTimes;         // 已处于第几档购买（对齐 C++ m_un8BuyRebornTimes，默认 1）
 
+    /** 复活时长（毫秒），对齐 C++ eEffectCate_ReliveTime / SFightProperty::n32ReliveSecond。 */
+    private long reliveTimeMillis;
+
     // 英雄状态
     private int killStreak;             // 连杀数
 
@@ -232,6 +235,9 @@ public class Hero extends GameUnit {
     @Override
     public void onHeartBeat(long currentTime, long deltaTime) {
         if (!isAlive() || offline) {
+            // 对齐 C++ CSSGameUnit::OnGameUnitHeartBeat（SSGameUnit.cpp:83-89）：死亡态也要走死亡分支，
+            // 英雄「到期自动复活」就挂在 checkDeadState 上，直接 return 会让它永远没有入口。
+            checkDeadState();
             return;
         }
         super.onHeartBeat(currentTime, deltaTime);
@@ -242,9 +248,42 @@ public class Hero extends GameUnit {
      */
     @Override
     protected void checkDeadState() {
-        if (getCurrentHealth() <= 0 && !isDead()) {
-            die();
+        if (!isDead()) {
+            if (getCurrentHealth() <= 0) {
+                die();
+            }
+            return;
         }
+
+        // 对齐 C++ CSSHero::CheckDeadState（SSHero.cpp:1846-1850）：死亡满 ReliveTime 后自动复活。
+        if (!isReliving()) {
+            beginReliving(getDeathTime() + reliveTimeMillis);
+            return;
+        }
+        if (System.currentTimeMillis() >= getReliveEndTimeMillis()) {
+            BattleSession session = getSession();
+            if (session != null) {
+                session.rebornHero(getObjectId());
+            }
+        }
+    }
+
+    /**
+     * 取复活时长（毫秒），对齐 C++ GetFPData(eEffectCate_ReliveTime)。
+     *
+     * @return 复活时长；未配置时为 0
+     */
+    public long getReliveTimeMillis() {
+        return reliveTimeMillis;
+    }
+
+    /**
+     * 设置复活时长（毫秒），由创建英雄的一处按单位配置写入。
+     *
+     * @param reliveTimeMillis 复活时长（毫秒）
+     */
+    public void setReliveTimeMillis(long reliveTimeMillis) {
+        this.reliveTimeMillis = Math.max(0L, reliveTimeMillis);
     }
 
     /**
