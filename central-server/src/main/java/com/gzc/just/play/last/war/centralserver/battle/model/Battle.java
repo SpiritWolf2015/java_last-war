@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
+
 public class Battle {
     private long battleId;
 
@@ -37,6 +39,13 @@ public class Battle {
      */
     private Integer ssId;
 
+    /**
+     * 战斗类型（对齐 C++ {@code CCSBattle::m_Type}，{@code CSBattle.h:31}）。
+     *
+     * null 表示未登记：孤儿清除时 SHALL 跳过玩家状态回收。
+     */
+    private BattleType battleType;
+
     public Battle() {
         this.players = new HashSet<>();
         this.playerGroupIds = new HashMap<>();
@@ -49,6 +58,24 @@ public class Battle {
      *
      * @return 已登记的 ssid；未登记返回 null
      */
+    /**
+     * 取战斗类型。
+     *
+     * @return 战斗类型；未登记返回 null
+     */
+    public BattleType getBattleType() {
+        return battleType;
+    }
+
+    /**
+     * 设置战斗类型。
+     *
+     * @param battleType 战斗类型，可为 null 表示未登记
+     */
+    public void setBattleType(BattleType battleType) {
+        this.battleType = battleType;
+    }
+
     public Integer getSsId() {
         return ssId;
     }

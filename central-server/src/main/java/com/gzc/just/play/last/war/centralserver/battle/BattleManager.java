@@ -57,6 +57,10 @@ public class BattleManager {
     @Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry sceneServerRegistry;
 
+    /** 匹配管理器：孤儿清除时尽力回收玩家在匹配队伍中的归属（缺失时只重置状态） */
+    @Autowired(required = false)
+    private com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr matchMgr;
+
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
     private ScheduledExecutorService scheduler;
@@ -306,17 +310,117 @@ public class BattleManager {
      * @param battleId 待清除的战斗
      * @return 是否真的清除了一场战斗
      */
-    public boolean removeOrphanBattle(long battleId) {
+    /**
+     * 取出并移除一场孤儿战斗。
+     *
+     * @param battleId 战斗 ID
+     * @return 被移除的战斗；不存在返回 null
+     */
+    public Battle takeOrphanBattle(long battleId) {
         Battle battle = battleMap.remove(battleId);
         if (battle == null) {
-            return false;
+            return null;
         }
         for (Long playerId : battle.getPlayers()) {
             userToBattleId.remove(playerId);
         }
         releaseBattleSlot(battle);
+        recycleMatchPlayers(battle);
+        return battle;
+    }
+
+    public boolean removeOrphanBattle(long battleId) {
+        Battle battle = takeOrphanBattle(battleId);
+        if (battle == null) {
+            return false;
+        }
         LOGGER.warn("Orphan battle {} removed by SS reconciliation", battleId);
         return true;
+    }
+
+    /**
+     * 设置战斗类型（对齐 C++ {@code CCSBattle::m_Type}）。
+     *
+     * @param battleId   战斗 ID
+     * @param battleType 战斗类型
+     */
+    public void setBattleType(long battleId, com.gzc.just.play.last.war.centralserver.user.BattleType battleType) {
+        Battle battle = battleMap.get(battleId);
+        if (battle == null) {
+            return;
+        }
+        battle.setBattleType(battleType);
+    }
+
+    /**
+     * 回收孤儿战斗内玩家的战斗状态（对齐 C++ {@code CCSBattle::ReCreateMatch()}，
+     * {@code CSBattle.cpp:451-469}）：仅对匹配类型生效，在线玩家回「匹配/等待」，
+     * 离线玩家回「空闲/空闲」。SHALL NOT 触发结算，SHALL NOT 通知 SceneServer。
+     *
+     * @param battle 被清除的孤儿战斗
+     */
+    private void recycleMatchPlayers(Battle battle) {
+        if (battle == null || battle.getBattleType() != com.gzc.just.play.last.war.centralserver.user.BattleType.Match) {
+            return;
+        }
+        if (userService == null) {
+            return;
+        }
+        int recycled = 0;
+        for (Long playerId : battle.getPlayers()) {
+            if (playerId == null || playerId <= 0) {
+                continue;
+            }
+            com.gzc.just.play.last.war.centralserver.user.UserBattleInfo info = resolveBattleInfo(playerId);
+            if (info == null) {
+                continue;
+            }
+            boolean online = userService.isUserOnline(playerId);
+            com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer player = findMatchPlayer(playerId);
+            if (online) {
+                if (matchMgr != null && player != null) {
+                    matchMgr.userStopTeam(player);
+                }
+                info.changeTypeWithState(com.gzc.just.play.last.war.centralserver.user.BattleType.Match,
+                    com.gzc.just.play.last.war.centralserver.user.BattleState.Wait);
+            } else {
+                if (matchMgr != null && player != null) {
+                    matchMgr.teamStopMatch(player);
+                    matchMgr.userRemoveTeam(player);
+                }
+                // 对齐 C++ OnFinish 的 Clear(2)：Free 类型必须走 clear，changeTypeWithState 拒绝 Free
+                info.clear(2);
+            }
+            recycled++;
+        }
+        LOGGER.info("Recycled match players of orphan battle {}: recycled={}", battle.getBattleId(), recycled);
+    }
+
+    private com.gzc.just.play.last.war.centralserver.user.UserBattleInfo resolveBattleInfo(long playerId) {
+        try {
+            com.gzc.just.play.last.war.centralserver.user.model.User user = userService.getUserInfoObject(playerId);
+            return user == null ? null : user.getBattleInfo();
+        } catch (Exception e) {
+            LOGGER.debug("Resolve battle info failed for user {}: {}", playerId, e.getMessage());
+            return null;
+        }
+    }
+
+    private com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer findMatchPlayer(long playerId) {
+        if (matchMgr == null) {
+            return null;
+        }
+        for (com.gzc.just.play.last.war.centralserver.match.team.MatchTeam team : matchMgr.getAllTeamMap().values()) {
+            if (team == null) {
+                continue;
+            }
+            for (com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer player : team.getPlayers()) {
+                if (player != null && player.getUserId() == playerId) {
+                    return player;
+                }
+            }
+        }
+        return null;
     }
 
     public void destroyBattle(long battleId) {

@@ -720,10 +720,15 @@ Java 侧没有这一步：
 | 项 | 是否补 | 理由 |
 |---|---|---|
 | ① `FinishBattleResponse` 回 SS（`CSBattle.cpp:237-240`） | **暂不补** | 孤儿是 SS 自己上报的差集，**SS 侧已无该战斗**；多发一条可能触发 SS 侧二次处理。收益低、风险非零 |
-| ⑤ `ReCreateMatch()` 离线分支：`TeamStopMatch` + `UserRemoveTeam`（`CSBattle.cpp:458-459`） | **建议补** | 成本低（Java `MatchMgr` 已有同名原语，见 §13.8.6）、收益明确：避免玩家卡在「已在对局中」而无法再匹配 |
-| ⑤ `ReCreateMatch()` 在线分支：`UserStopTeam` + `ChangeTypeWithState(Match, Wait)`（`CSBattle.cpp:464-465`） | **建议补（与上一行同一 change）** | 与离线分支同属一个函数、同一门禁 `:453`；拆开做会留下半套状态机（只退一部分人） |
+| ⑤ `ReCreateMatch()` 离线分支：`TeamStopMatch` + `UserRemoveTeam`（`CSBattle.cpp:458-459`） | **建议补**（原文保留）→ **已实施**（2026-10-31，change `align-cpp-recreate-match-on-orphan`；落点、类型来源决策、`clear(2)` 口径修正与【待确认】见 **§13.9**） | 成本低（Java `MatchMgr` 已有同名原语，见 §13.8.6）、收益明确：避免玩家卡在「已在对局中」而无法再匹配 |
+| ⑤ `ReCreateMatch()` 在线分支：`UserStopTeam` + `ChangeTypeWithState(Match, Wait)`（`CSBattle.cpp:464-465`） | **建议补（与上一行同一 change）**（原文保留）→ **已实施**（同上，change `align-cpp-recreate-match-on-orphan`，见 **§13.9**） | 与离线分支同属一个函数、同一门禁 `:453`；拆开做会留下半套状态机（只退一部分人） |
 | ④ `ReCreateRoom()`（`CSBattle.cpp:436-449`） | **暂不补** | Java 侧房间战「GC → CS → SS」链路本身未实现（`AskCreateRoom` / `AskAddRoom` 上游能力缺失，证据见 §13.8.6），补它需要先有房间战链路；登记为【待确认】 |
 | ⑥ `CheckIfCanRemoveUser`（`CSBattle.cpp:255-257`） | 本次不评 | 属 CS 玩家对象回收，与 Java 的会话/连接生命周期不是同一套模型，需另立主题考古 |
+
+> **（2026-10-31 就地标注，原文不动）** 上表 ⑤ 的两行（离线分支 / 在线分支）已由 change
+> `align-cpp-recreate-match-on-orphan` 实施，实施落点、类型来源决策、`clear(2)` 口径修正、越界发现与
+> 残余【待确认】见 **§13.9**。①（`FinishBattleResponse`）与 ④（`ReCreateRoom()`）维持「暂不补」，
+> 理由与 §13.8.5 的 P2 定级均不变。
 
 ### 13.8.5 触发面评估（决定优先级：P2）
 
@@ -788,6 +793,137 @@ Java 侧没有这一步：
 | Java 匹配原语（补 ⑤ 的落点） | `central-server/.../match/mgr/MatchMgr.java:153` / `:204` / `:217`；`MatchTeam.java:158`；`CsMatchPlayer.java:101` |
 | Java 房间 API（零调用点） | `central-server/.../battle/BattleManager.java:346` `createRoom`、`:362` `createBattleRoom`；`model/BattleRoom.java:15` |
 | 房间协议已定义无 handler | `common/src/main/proto/GCToCS.proto:49`（8260）、`:50`（8261）、message `:209` / `:216` |
-| Java `Battle` 模型无类型字段 | `central-server/.../battle/model/Battle.java:9-38`（字段实测清单，无 battleType） |
+| Java `Battle` 模型无类型字段 | `central-server/.../battle/model/Battle.java:9-38`（字段实测清单，无 battleType；**2026-10-31 已补齐类型字段，见 §13.9**） |
+---
+
+### 13.9 实施记录：孤儿清除的匹配玩家状态回收（2026-10-31，change `align-cpp-recreate-match-on-orphan`）
+
+> **本节性质**：记录 §13.8.4 评估为「建议补」的 ⑤ `ReCreateMatch()` 两个分支**已落地**。
+> 本节**只做文档回写**，不改 Java 代码、不 commit、不动 openspec。
+> C++ 行号 `grep -n` 实测（目录真名 `cpp_lastwar`，检索排除 `CommonCPlus/` 与 `ThirdFunc/`；
+> 唯一例外是 `EUserPlayingStatus` 枚举定义在 `CommonCPlus/Include/FBAll_Const.h:672`，本次**只作取值核对**，
+> 不作为移植依据）。Java 行号为本轮工作区实测值（change 尚未提交，行号可能随后续提交漂移）。
+> **注意**：bash 下 `grep "a\|b"` 的 BRE 交替在本环境静默返回 0 匹配，本节所有交替均用 `grep -E`。
+
+#### 13.9.1 类型来源决策（本轮确定：战斗对象自带 `battleType`）
+
+- **决策**：给 `Battle` 新增 `battleType` 字段，对齐 C++ `CSBattle.h:31` `BattleType m_Type;`；
+  回收分支的判定以**战斗对象自带字段**为准，**不**用玩家的 `UserBattleInfo` 反推。
+- **理由一（C++ 时序证据，最硬）**：`OnFinish` 的步骤顺序是 ③ 先把**所有**玩家的战斗信息清成空闲
+  （`CSBattle.cpp:249` `pUser->GetUserBattleInfoEx().Clear(2);`，循环 `:243-250`），
+  ⑤ `ReCreateMatch()` 才在 `:253` 执行 ⇒ **进入 ⑤ 时每个玩家的 `BattleType` 都已被清成 `eBattleType_Free`**，
+  「按玩家状态反推战斗类型」在 C++ 侧**根本拿不到**「这是一场匹配战」的信息。
+- **理由二（数据所有权）**：`UserBattleInfo` 是每用户状态，会在清理过程中被 `Clear()` 抹掉；
+  战斗对象此时才是唯一活着的真相源。
+- **理由三（门禁位置）**：C++ 的门禁本身长在战斗对象上（`:453` `if (m_Type==eBattleType_Match)`）。
+  房间 / 引导战将来接入时只需在建战入口写一个值，不必修改回收逻辑。
+- **枚举沿用既有移植**：`central-server/.../user/BattleType`（Free / Room / Match / Guide1 / Guide2），
+  对齐 C++ `CentralServer/CSBattleMgr/CSUser.h:9-16`（`enum BattleType` `:9`、`eBattleType_Free` `:11`、
+  `Room` `:12`、`Match` `:13`、`Guide1` `:14`、`Guide2` `:15`、枚举收括号 `:16`）。
+  > 行号勘误：§13.8 系列此前记为 `CSUser.h:8-14`，本轮实测为 `:9-16`，且该文件位于
+  > `CentralServer/CSBattleMgr/`（非 `CSUserMgr/`）⇒ **以本轮实测为准**。
+
+#### 13.9.2 实施落点（Java 行号实测）
+
+| 改动 | 落点 | 语义 |
+|---|---|---|
+| 类型字段 | `central-server/.../battle/model/Battle.java:47`（import `:8`、getter `:66`、setter `:75`、Javadoc `:42-46`） | `null` = 未登记，孤儿回收 SHALL 跳过 |
+| 类型写入 API | `BattleManager.java:347-353` `setBattleType(long, BattleType)`（战斗不存在时静默返回 `:349-351`） | 供建战入口登记类型 |
+| 孤儿取出 | `BattleManager.java:319-330` `takeOrphanBattle(long)`：`battleMap.remove` `:320` → 解 `userToBattleId` `:324-326` → `releaseBattleSlot` `:327` → `recycleMatchPlayers` `:328` | 返回被移除的战斗（新增 API，便于单测直接断言） |
+| 孤儿清除 | `BattleManager.java:332-339` `removeOrphanBattle` 委托 `takeOrphanBattle`（`:333`），warn 日志 `:337` 保留 | 对外行为与返回值**不变** |
+| 回收体 | `BattleManager.java:362-397` `recycleMatchPlayers(Battle)`：门禁 `:363`、`userService` 缺失 `:366-368` 直接返回、逐玩家 `:370-395`、在线 `:380-385`、离线 `:386-393`、info 日志 `:396` | 不结算、不通知 SS（Javadoc `:355-358`） |
+| 玩家句柄 | `BattleManager.java:399-407` `resolveBattleInfo`（异常吞掉返回 null `:403-406`）；`409-424` `findMatchPlayer`（遍历 `matchMgr.getAllTeamMap()` 按 `getUserId()` 命中） | 取不到就跳过该玩家，不让清除失败 |
+| 可选依赖 | `BattleManager.java:61-62` `@Autowired(required=false) MatchMgr matchMgr` | 缺失时只做状态重置 |
+| 匹配原语（既有） | `MatchMgr.java`：`userRemoveTeam` `:153`、`teamStopMatch` `:204`、`userStopTeam` `:217`、`getAllTeamMap` `:87` | 与 §13.8.6 第 1 条一致，本次是「接线」不是新机制 |
+| 在线判据 | `central-server/.../service/UserStatusService.java:746-748` `isUserOnline(Long)`（`onlineUsers.containsKey(userId)`） | 替代 C++ `GetUserPlayingStatus()==eUserPlayingStatus_OffLine`（`CSUser.h:98` / getter `:132`） |
+| 建战入口登记 | **未落地** —— 见 §13.9.5 第 1 条（越界发现） | — |
+| 测试 | 新增 `central-server/src/test/.../battle/BattleManagerMatchRecyclerTest.java`：5 用例 `:31`（在线回 Match/Wait）、`:48`（离线回 Free/Free）、`:65`（非 Match 不动）、`:81`（类型未登记跳过）、`:96`（玩家信息不可得仍清除成功）；辅助 `:107` `managerWith`、`:115` `putBattle`（反射写 `battleMap`、直接 `battle.setBattleType` `:118`） | 全模块 `mvn test` 通过（scene-server 1014、central-server 121） |
+
+#### 13.9.3 实现中发现并修正的口径：回空闲必须走 `clear(2)`
+
+- **现象**：`UserBattleInfo.changeTypeWithState(BattleType.Free, ...)` 会抛 `IllegalStateException`
+  （`central-server/.../user/UserBattleInfo.java:64-68`；类注释 `:10-11` 说明这是把 C++ 的
+  `Assert(type != eBattleType_Free)` 翻成异常）⇒ 「离线玩家回到空闲」**不能**走 `changeTypeWithState`。
+- **修正**：离线分支改为 `info.clear(2)`（`BattleManager.java:392`），与 C++ `OnFinish` 步骤 ③ 的
+  `pUser->GetUserBattleInfoEx().Clear(2)`（`CSBattle.cpp:249`）**同函数、同参数**。
+- `clear(int)` 的语义（`UserBattleInfo.java:50-56`）：`type=Free`、`state=Free`、`battleId=0`、`battleGrpId=0`，并记录原因码。
+- **与 C++ 的等价性（易看漏）**：C++ 是「③ 把所有玩家清成空闲（`:249`）→ ⑤ 在线玩家再改成 Match/Wait（`:465`）」；
+  Java 是「在线分支直接置 Match/Wait（`:384-385`）、离线分支 `clear(2)`（`:392`）」——
+  **两条路径终态一致**：在线 = `Match/Wait`、离线 = `Free/Free`（C++ 离线分支后的两条 `Assert`
+  `:460`/`:461` 断言的就是这个终态）。
+- **残差（越界发现，未处理）**：Java 在线分支不再执行 `clear`，故 `battleId` **不会**被置 0
+  （`changeTypeWithState` 只写 `type` + `state`，`UserBattleInfo.java:69-70`）；
+  C++ 在线玩家的 `battleId` 已在 `:249` 被清零 ⇒ 二者不一致，见 §13.9.6 第 4 条。
+
+#### 13.9.4 C++ 口径核对（行号实测）
+
+| `OnFinish` 步骤 | C++（实测） | Java 对应 | 结论 |
+|---|---|---|---|
+| ① `FinishBattleResponse` | `CSBattle.cpp:237-240` | 不补 | 维持「暂不补」（§13.8.4 理由不变） |
+| ② `CaculateResult` | `:241` 调用 / 函数 `:261` / 首行 `:263` NULL 直接 return | 不结算（`BattleManager.java:303-304`、`:356-358` 的 SHALL NOT） | ✅ 一致 |
+| ③ 遍历清空玩家战斗信息 | `:243-250`，`Clear(2)` `:249` | 折叠进 `recycleMatchPlayers`：离线 `clear(2)`、在线置 Match/Wait | ✅ 终态一致（§13.9.3） |
+| ④ `ReCreateRoom()` | `:252`，函数 `:436-449`，门禁 `:438` | 不补 | 维持「暂不补」（房间战上游缺失，§13.8.6 第 2 条） |
+| ⑤ `ReCreateMatch()` | `:253`，函数 `:451-469`，门禁 `:453`，离线 `:457-462`，在线 `:463-466` | `BattleManager.recycleMatchPlayers` `:362-397` | ✅ **已对齐** |
+| ⑥ `CheckIfCanRemoveUser` | `:255-257` | 不涉及 | 模型不同，另立主题 |
+
+#### 13.9.5 越界发现（本轮查证，**仅报告、未动手改**）
+
+1. **类型登记缺生产调用点（最重要）**：`openspec/changes/align-cpp-recreate-match-on-orphan/tasks.md:9-10`
+   的 2.1 已勾选，但 `MatchmakingService.java` **未改**——
+   `git status --short` 只列出 `BattleManager.java`、`Battle.java` 两个 modified 与新增测试；
+   全库 `grep -rn "setBattleType" --include=*.java` 在 `MatchmakingService.java` **零命中**
+   （`createBattle` `:533` 之后是 `registerBattleSnapshot(...)` `:561`，其内部的
+   `battleManager.registerSceneBattle(...)` `:805-811`；而 `BattleManager.registerSceneBattle`
+   `:132-147` 只写 `battleId`/`battleName`/`mapId`/`maxPlayers`/`status`/`ssId`，**不写 `battleType`**）。
+   ⇒ 运行时 `Battle.battleType` 恒为 `null`，`recycleMatchPlayers` 的门禁 `:363` 恒为假，
+   回收在**生产路径上不会真正执行**；单测通过是因为它绕过生产入口直接改模型字段（测试 `:118`）。
+   **需主 agent 决定是否补这一行（见 §13.9.6 第 1 条）。**
+2. **`tasks.md:17` 措辞与代码不一致**：任务写「离线 → `changeTypeWithState(Free, Free)`」，实现是 `clear(2)`
+   （§13.9.3）。delta spec `specs/orphan-battle-player-recycle/spec.md:12-16` 只要求「置为空闲/空闲 +
+   不残留匹配队伍归属」，**未指定 API** ⇒ spec 文本仍成立；`tasks.md` 措辞需由主 agent 在归档同步时对齐
+   （本轮不动 openspec）。
+3. **注释块与方法错位（无行为影响）**：`BattleManager.java:302-312` 是原 `removeOrphanBattle` 的 Javadoc
+   （`@return 是否真的清除了一场战斗` `:311`），其后紧跟的是 `takeOrphanBattle` 的独立 Javadoc `:313-318`，
+   而 `removeOrphanBattle` 本体 `:332` **反而没有 Javadoc**。
+4. **`clear(2)` 的原因码 2 无语义注释**：`UserBattleInfo.java:44-49` 的 Javadoc 只解释了 11/22/33，
+   并把「1/2/3/5/6」笼统留给后续战斗生命周期，未写明 2 = C++ `OnFinish` 的孤儿/结束清理语义。
+
+#### 13.9.6 【待确认】（不可外推）
+
+1. **建战入口是否补写 `battleType`**：见 §13.9.5 第 1 条。不补则本次实施在**运行时等价于未生效**
+   （单测仍绿，因为单测直连模型字段）。
+2. **建战后 `MatchTeam` 是否仍在 `MatchMgr.getAllTeamMap()` 里** —— 决定 `userStopTeam`（在线）与
+   `teamStopMatch` + `userRemoveTeam`（离线）是否真生效。`findMatchPlayer`（`BattleManager.java:409-424`）
+   完全依赖遍历 team map 命中玩家；若匹配成局后队伍已从 map 移除，这三个调用**全部落空**，只剩状态重置。
+   本轮未查证（`MatchMgr` 建战后对 team 的处置未追）。
+3. **`UserStatusService.isUserOnline` 与 C++ `eUserPlayingStatus_OffLine` 的等价性**：
+   Java 判据是 `onlineUsers.containsKey(userId)`（`UserStatusService.java:746-748`），
+   C++ 判据是玩家对象字段 `m_eUserPlayingStatus`（`CSUser.h:98` / getter `:132`；取值 `OffLine=0`、`Playing=1`，
+   枚举定义在排除范围内的 `CommonCPlus/Include/FBAll_Const.h:672-676`，仅作取值核对）；
+   该字段由 `SetUserNetInfo` 置 `Playing`（`CSUser.cpp:88`）、`CSUser.cpp:95` 置 `OffLine`，
+   **是否含「断线宽限 / 重连中」语义未追**。若二者不等价，在线/离线分支会走反。
+4. **在线分支的 `battleId` 残留**（§13.9.3 末段）：Java 在线玩家回收后 `battleId` 仍是孤儿战斗号，
+   与 C++（`:249` 已清零）不一致，是否需要对齐未定。
+
+#### 13.9.7 源码定位（本节新增）
+
+| 事实 | 位置 |
+|---|---|
+| C++ 战斗类型字段 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.h:31` `BattleType m_Type;` |
+| C++ `BattleType` 枚举 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSUser.h:9-16` |
+| C++ `OnFinish` 步骤 ③ `Clear(2)` | `CSBattle.cpp:249`（循环 `:243-250`） |
+| C++ ⑤ `ReCreateMatch()` | `CSBattle.cpp:451-469`（门禁 `:453`、离线 `:457-462`、在线 `:463-466`、终态 Assert `:460`/`:461`） |
+| C++ 在线判据 | `CSUser.h:98` / getter `:132`；`CSUser.cpp:88`（置 Playing）、`:95`（置 OffLine） |
+| Java 类型字段 | `central-server/.../battle/model/Battle.java:47`（getter `:66`、setter `:75`） |
+| Java 类型写入 API | `central-server/.../battle/BattleManager.java:347-353` |
+| Java 孤儿取出 / 清除 | `central-server/.../battle/BattleManager.java:319-330` / `:332-339` |
+| Java 回收体 | `central-server/.../battle/BattleManager.java:362-397`（`:392` `clear(2)`、`:384-385` Match/Wait） |
+| Java 玩家/队伍句柄解析 | `central-server/.../battle/BattleManager.java:399-407` / `:409-424` |
+| Java 匹配原语（既有） | `central-server/.../match/mgr/MatchMgr.java:153` / `:204` / `:217` / `:87` |
+| Java 在线判据 | `central-server/.../service/UserStatusService.java:746-748` |
+| Java 状态重置原语 | `central-server/.../user/UserBattleInfo.java:50-56`（`clear`）、`:64-71`（`changeTypeWithState`，拒 Free `:66-67`） |
+| Java 建战入口（**未写类型**） | `central-server/.../service/MatchmakingService.java:533` `createBattle` → `:561` `registerBattleSnapshot` → `:805-811` `registerSceneBattle`；`BattleManager.registerSceneBattle` `:132-147` |
+| Java 测试 | `central-server/src/test/java/com/gzc/just/play/last/war/centralserver/battle/BattleManagerMatchRecyclerTest.java:31/48/65/81/96` |
+
 
 

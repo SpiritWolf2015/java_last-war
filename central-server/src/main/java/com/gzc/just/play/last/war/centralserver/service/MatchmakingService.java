@@ -559,6 +559,10 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
 
         registerBattleSnapshot(battleId, mapId, players, selectedSceneSsId());
+        // 对齐 C++ CCSBattle::m_Type：匹配战在建战入口写入类型，供孤儿清除时做玩家状态回收
+        if (battleManager != null) {
+            battleManager.setBattleType(battleId, com.gzc.just.play.last.war.centralserver.user.BattleType.Match);
+        }
 
         // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
         //    移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：非房间类型在向 SceneServer
