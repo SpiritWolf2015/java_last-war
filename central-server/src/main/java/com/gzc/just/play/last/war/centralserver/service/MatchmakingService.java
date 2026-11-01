@@ -721,6 +721,11 @@ public class MatchmakingService implements BattleMatchedHandler {
                 }
             }
 
+            // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：下发建战请求之前先把玩家置为异步中
+            if (battleManager != null) {
+                battleManager.markPlayersAsync(battleId);
+            }
+
             // 对齐 C++ CCSKernel::GetMiniBattleNumSS()：先选定承载实例，再把建战请求只发给它。
             // 注册表尚未登记任何实例时（部署未走注册流程）退回按服务类型发送，避免建战直接失败。
             boolean registryReady = sceneServerRegistry != null && sceneServerRegistry.hasInstances();
@@ -729,10 +734,11 @@ public class MatchmakingService implements BattleMatchedHandler {
             if (registryReady) {
                 targetSsid = sceneServerRegistry.selectLeastLoadedSsid();
                 targetChannel = sceneServerRegistry.findChannel(targetSsid);
-                if (targetChannel == null) {
-                    LOGGER.warn("Send CreateBattle failed: no usable SceneServer instance, battleId={}", battleId);
-                    return false;
-                }
+            if (targetChannel == null) {
+                LOGGER.warn("Send CreateBattle failed: no usable SceneServer instance, battleId={}", battleId);
+                rollbackPlayersToLobby(battleId);
+                return false;
+            }
             }
             if (targetChannel == null) {
                 boolean legacyOk = centralServerConnector.getConnectionManager().trySendMsg(
@@ -744,6 +750,7 @@ public class MatchmakingService implements BattleMatchedHandler {
                 } else {
                     LOGGER.warn("Send CreateBattle to SceneServer failed (scene not connected yet): battleId={}",
                         battleId);
+                    rollbackPlayersToLobby(battleId);
                 }
                 return legacyOk;
             }
@@ -758,6 +765,10 @@ public class MatchmakingService implements BattleMatchedHandler {
                 ok = false;
             }
 
+            if (!ok) {
+                rollbackPlayersToLobby(battleId);
+            }
+
             if (ok) {
                 if (sceneServerRegistry != null) {
                     sceneServerRegistry.addBattleNum(targetSsid, 1);
@@ -770,6 +781,17 @@ public class MatchmakingService implements BattleMatchedHandler {
         } catch (Exception e) {
             LOGGER.error("Failed to send CreateBattle to SceneServer", e);
             return false;
+        }
+    }
+
+    /**
+     * 建战下发失败时把玩家回滚到「匹配 / 等待」，避免卡在异步中。
+     *
+     * @param battleId 战斗 ID
+     */
+    private void rollbackPlayersToLobby(long battleId) {
+        if (battleManager != null) {
+            battleManager.rollbackPlayersToLobby(battleId);
         }
     }
 

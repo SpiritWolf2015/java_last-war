@@ -22,6 +22,9 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleResponseHandler.class);
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         if (!(message instanceof SSToCS.CreateBattleResponse rsp)) {
@@ -37,8 +40,19 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
             ok,
             ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
-        // 目前 Central 侧匹配逻辑已经在创建战斗后直接下发 BattleBaseInfo 给客户端，
-        // 该回包主要用于对齐 C++ 协议与后续扩展（例如失败回滚/统计/告警）。
+        // 对齐 C++ CCSBattleMgr::OnMsgFromSS_CreateBattleResponse（CSBattleMgr_SSMsg.cpp:52-66）：
+        // 成功 → OnCreate() 逐玩家置 Play（CSBattle.cpp:230-231）；
+        // 失败 → Abort() + 从战斗表移除（CSBattleMgr_SSMsg.cpp:66-71）。
+        if (battleManager == null) {
+            return;
+        }
+        if (ok) {
+            battleManager.markPlayersInBattle(battleId);
+        } else {
+            battleManager.rollbackPlayersToLobby(battleId);
+            battleManager.destroyBattle(battleId);
+            LOGGER.warn("[BATTLE_FLOW] CreateBattle rejected by Scene, rolled back: battleId={}", battleId);
+        }
     }
 
     @Override

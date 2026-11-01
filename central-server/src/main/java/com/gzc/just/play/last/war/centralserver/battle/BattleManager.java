@@ -353,6 +353,78 @@ public class BattleManager {
     }
 
     /**
+     * 把战斗内玩家推进为「异步中」并写入战斗 ID（对齐 C++ {@code CCSBattle::Start()}，
+     * {@code CSBattle.cpp:121-130}：下发建战请求之前置 Async + ChangeBattleID）。
+     *
+     * @param battleId 战斗 ID
+     */
+    public void markPlayersAsync(long battleId) {
+        forEachBattleInfo(battleId, (playerId, info) -> {
+            if (info.getBattleState() != com.gzc.just.play.last.war.centralserver.user.BattleState.Wait) {
+                LOGGER.warn("[BATTLE_FLOW] userId={} state={} not Wait before CreateBattle",
+                    playerId,
+                    info.getBattleState());
+            }
+            info.changeState(com.gzc.just.play.last.war.centralserver.user.BattleState.Async);
+            info.changeBattleId(battleId);
+        });
+    }
+
+    /**
+     * 把战斗内玩家推进为「战斗中」（对齐 C++ {@code CCSBattle::OnCreate()}，{@code CSBattle.cpp:230-231}）。
+     *
+     * @param battleId 战斗 ID
+     */
+    public void markPlayersInBattle(long battleId) {
+        forEachBattleInfo(battleId, (playerId, info) -> {
+            if (info.getBattleState() != com.gzc.just.play.last.war.centralserver.user.BattleState.Async) {
+                LOGGER.debug("[BATTLE_FLOW] userId={} state={} not Async when entering battle",
+                    playerId,
+                    info.getBattleState());
+            }
+            info.changeState(com.gzc.just.play.last.war.centralserver.user.BattleState.Play);
+        });
+    }
+
+    /**
+     * 把战斗内玩家回滚到大厅（空闲 / 空闲）并清零战斗 ID（对齐 C++ 建战失败时的 {@code Abort()}，
+     * {@code CSBattle.cpp:212-221} 的 {@code Clear(1)}；调用点 {@code CSBattleMgr_SSMsg.cpp:66-71}）。
+     * <p>刻意不硬编码 {@code Match}：房间战 / 引导战复用同一出口时不应被改成匹配态。</p>
+     *
+     * @param battleId 战斗 ID
+     */
+    public void rollbackPlayersToLobby(long battleId) {
+        forEachBattleInfo(battleId, (playerId, info) -> {
+            // 对齐 C++ CCSBattle::Abort() 的 Clear(1)（CSBattle.cpp:217）：回大厅（Free/Free）且清零 battleId
+            info.clear(1);
+        });
+    }
+
+    /**
+     * 遍历战斗内真实玩家的战斗状态并执行动作；战斗不存在或玩家信息不可得时跳过。
+     *
+     * @param battleId 战斗 ID
+     * @param action   对（玩家 ID、战斗状态）执行的动作
+     */
+    private void forEachBattleInfo(long battleId,
+        java.util.function.BiConsumer<Long, com.gzc.just.play.last.war.centralserver.user.UserBattleInfo> action) {
+        Battle battle = battleMap.get(battleId);
+        if (battle == null || userService == null) {
+            return;
+        }
+        for (Long playerId : battle.getPlayers()) {
+            if (playerId == null || playerId <= 0) {
+                continue;
+            }
+            com.gzc.just.play.last.war.centralserver.user.UserBattleInfo info = resolveBattleInfo(playerId);
+            if (info == null) {
+                continue;
+            }
+            action.accept(playerId, info);
+        }
+    }
+
+    /**
      * 回收孤儿战斗内玩家的战斗状态（对齐 C++ {@code CCSBattle::ReCreateMatch()}，
      * {@code CSBattle.cpp:451-469}）：仅对匹配类型生效，在线玩家回「匹配/等待」，
      * 离线玩家回「空闲/空闲」。SHALL NOT 触发结算，SHALL NOT 通知 SceneServer。

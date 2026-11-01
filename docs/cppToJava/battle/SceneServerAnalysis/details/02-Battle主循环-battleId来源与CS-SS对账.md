@@ -1005,6 +1005,11 @@ Java 侧没有这一步：
 4. **Java 缺 `Wait → Async → Play` 的战斗态推进**（§13.10.2）：C++ 有 `CSBattle.cpp:230-231`
    （`OnCreate` 内 `Assert(Async)` 后置 `Play`），Java 主源码**零写入点**。是否补、在哪里补
    （建战下发前 / SS 回执）属**另一个 change**，本轮只登记。
+   **（2026-11-01 已实施：change `align-cpp-battle-state-progression`）—— 缺口已补齐，**
+   **落点与语义见 `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`：下发前由**
+   **`MatchmakingService.java:726` 调 `BattleManager.markPlayersAsync` 置 `Async` + 写 battleId，SS**
+   **成功回执由 `CreateBattleResponseHandler.java:50` 调 `markPlayersInBattle` 置 `Play`，三条发送**
+   **失败出口与 `rst=false` 出口统一 `rollbackPlayersToWait`。原文结论保留未删。**
 5. **§13.9.6 第 1、3、4 条仍未解除**（建战入口未写 `battleType`；`isUserOnline` 与 C++
    `eUserPlayingStatus_OffLine` 等价性；在线分支 `battleId` 未清零）—— 本 change 未覆盖，继续挂起。
 

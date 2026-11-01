@@ -65,6 +65,10 @@
     （`BattleService.java:168-175`、`EnhancedBattleSessionManager.java:517-520`）。
     细节沉淀见 `details/02-Battle主循环-battleId来源与CS-SS对账.md`。
 
+  - **已补齐（2026-11-01，建战状态推进 `Wait → Async → Play`；change `align-cpp-battle-state-progression`）**：
+    建战状态推进 Wait→Async→Play | C++ `CSBattle.cpp:121-130`（`Assert state==Wait` `:126`、`ChangeState(Async)` `:127`、`ChangeBattleID` `:128`）＋`CSBattle.cpp:227-232`（`Assert state==Async` `:230`、`ChangeState(Play)` `:231`）＋`CSBattleMgr_SSMsg.cpp:66-71`（失败 `Abort()`→`erase`→`delete`，玩家 `Clear(1)` 见 `CSBattle.cpp:217`） | Java `BattleManager.markPlayersAsync:361` / `markPlayersInBattle:378` / `rollbackPlayersToWait:395`（调用点 `MatchmakingService.java:726/739/753/769`、`CreateBattleResponseHandler.java:50/52`） | ✅ 已对齐
+    细节沉淀见 `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`。两处刻意差异（发送失败回滚是 C++ 无对应物的补齐；`Assert` 降级为 warn/debug）与一处**非刻意差异**（Java 回滚到 `Match/Wait` vs C++ `Clear(1)` 打回 `Free/Free`）登记在该文。
+
   - **已补齐（2026-04-09，scene 本地 DB/缓存依赖与配置壳层继续退出）**：本轮进一步把 `scene-server/pom.xml` 中对 `MySQL / JPA / Redis / Hikari / H2 / commons-pool2 / Jedis` 的显式依赖删除，并在 `common` 依赖上新增 `spring-boot-starter-data-jpa / jakarta.persistence-api / spring-boot-starter-data-redis / sqlite-jdbc / hibernate-community-dialects / caffeine` 的排除，避免这些 DB/缓存能力继续通过传递依赖进入场景服；同时 `application.yml` 与 `application-dev-all-in-one.yml` 已去掉本地 `datasource/jpa/redis/cache` 段，`DatabaseConfig / DatabasePoolConfig / RedisConfig / BaseRepository / BattleRepository` 五个只剩持久化含义的壳文件也已删除，`SceneServerApplication` 额外排除了 `RedisGateTokenService` 扫描，确保 scene 进程启动边界不再默认吸纳 Redis Bean。此后 Java `scene-server` 的工程基线已进一步收口为"只承载 battle runtime 与 `Scene <-> Central` 协议，不再自带本地 DB/缓存装配"。
 
   - **已补齐（2026-10-27，战斗结束规则 / `Finish` 结算链对齐 C++）**：
