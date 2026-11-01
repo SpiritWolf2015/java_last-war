@@ -1824,4 +1824,16 @@
 > - **未涉及**：`details` §13.4 的两处 `OnFinish(NULL)` 副作用（`FinishBattleResponse` `:237-240`、
 >   `ReCreateRoom()/ReCreateMatch()` `:252`/`:253`）本 change 未处理，仍为 ⚠️ 未对齐。
 
+---
+
+## 18. 地图默认英雄按 mapId 取（2026-11-01，change `align-default-hero-id-with-cpp`，已实施）
+
+> 完整考古与 Java 落点见 `details/02-Battle主循环-地图默认英雄按mapId配置.md`；本节**只登记一行条目**，
+> 不改代码、不 commit、不动 openspec。C++ 行号均 `grep -n` 实测（绝对路径 `C:/lastWar/Server_2015021/cpp_lastwar/`），
+> 检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`。
+
+| 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
+|---|---|---|---|
+| 地图默认英雄按 mapId 取 | `SSCfgMgrExt.cpp:1019-1080` + `SSBattle.cpp:339` | `UserHeroConfigManager` + `BattleHeroTypeAssigner.assign(..., mapId)` | ✅ 已对齐（需 CS 补发 19999 单位配置才真正生效） |
+
 
