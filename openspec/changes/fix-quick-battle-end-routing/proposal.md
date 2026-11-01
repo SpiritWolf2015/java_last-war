@@ -37,7 +37,7 @@ C++ 原件：`SSBattleMgr_GCMsg.cpp:285-295` 的 `OnMsgFromGC_AskQuickBattleEnd`
 
 ### Modified Capabilities
 
-- `battle-finish-rules`：GM / 客户端快速结束这条结束路径需真正可达（规则本身不变）
+- `battle-finish-rules`：新增「GM / 客户端快速结束 SHALL 从网络入口可达」这条需求（既有结束规则本身不变；原 spec 中没有对应需求，故为 ADDED 而非 MODIFIED）
 
 ## Impact
 

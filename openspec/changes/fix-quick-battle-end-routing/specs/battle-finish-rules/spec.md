@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: GM / 客户端快速结束 SHALL 从网络入口可达
 系统 SHALL 处理来自客户端的快速结束请求，并 SHALL 把它路由到战斗线程中已有的快速结束处理。
