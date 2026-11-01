@@ -80,18 +80,24 @@ public class BattleRecoveryAppService {
             return false;
         }
 
-        HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
         int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
-        if (heroRuntime != null) {
-            hero.setPosition(new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
-            double radians = Math.toRadians(heroRuntime.getBornAngle());
+        // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
+        // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
+        if (hero.isBornPosInitialized()) {
+            hero.setPosition(new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
+            double radians = Math.toRadians(hero.getBornAngle());
             hero.setDirection(new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
-            targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
+            targetAngle = normalizeAngleDeg((int) Math.round(hero.getBornAngle()));
         }
 
         // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
         session.notifyHeroReborn(heroObjGuid);
+        hero.setCurrentHealth(hero.getMaxHealth());
+        hero.setCurrentMana(hero.getMaxMana());
         hero.revive(100);
+        // 对齐 C++ AskRebornHero 的 FullHP/FullMP：revive 只回血，蓝量与血量上限需显式补满。
+        hero.setCurrentHealth(hero.getMaxHealth());
+        hero.setCurrentMana(hero.getMaxMana());
 
         int posX = (int) Math.round(hero.getPosX());
         int posZ = (int) Math.round(hero.getPosZ());

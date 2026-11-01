@@ -424,10 +424,11 @@ public class SkillManager {
             return false;
         }
 
-        // 对齐 C++ CSSAI_Hero::AskUseSkill（SSAI_Hero.cpp:248-266）：请求新技能时先 StopAllSkill()，
-        // 只有遇到不可打断的技能才拒绝本次施放，SHALL NOT 仅因「有别的技能在跑」就拒绝。
-        if (!skill.isRunning() && !stopAllSkillExcept(skillId)) {
-            return false;
+        // 对齐 C++ CSSAI_Hero::AskUseSkill（SSAI_Hero.cpp:248-266）：请求新技能时先 StopAllSkill()。
+        // C++ 在这条施放路径上丢弃 StopAllSkill() 的返回值（只在移动/自动攻击/吸附入口检查），
+        // 因此 Java 也 SHALL NOT 因为「有技能不可打断」就拒绝本次施放。
+        if (!skill.isRunning()) {
+            stopAllSkillExcept(skillId);
         }
 
         // 核心 canCast（冷却/蓝量/血量/死亡等）

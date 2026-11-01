@@ -1026,6 +1026,8 @@ public class BattleService {
                     heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     heroUnit.setReliveTimeMillis(resolveReliveTimeMillis(heroTypeId));
+                    // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
+                    heroUnit.setBornPos(x, y, z, angle);
                     heroUnit.resetFuryOnEnterBattle();
 
                     if (!session.registerUnit(heroUnit)) {

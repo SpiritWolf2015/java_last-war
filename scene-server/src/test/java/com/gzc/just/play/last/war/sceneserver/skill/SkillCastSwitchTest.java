@@ -88,15 +88,16 @@ class SkillCastSwitchTest {
     }
 
     @Test
-    @DisplayName("有其它技能在跑且不可打断时 SHALL 拒绝本次请求")
-    void nonInterruptibleOtherSkillRejectsRequest() {
+    @DisplayName("有其它技能在跑且不可打断时 SHALL 仍尝试施放（对齐 C++ 丢弃 StopAllSkill 返回值）")
+    void nonInterruptibleOtherSkillDoesNotBlockCasting() {
         runningSkill.getConfig().setInterruptible(false);
         runningSkill.startCast(NOW, null, 0f, 0f, 0f);
         assertTrue(runningSkill.isRunning());
 
         boolean started = skillManager.startCastSkill(802, null, 0f, 0f, 0f, NOW + 10L);
 
-        assertFalse(started, "不可打断的技能在跑时 SHALL 拒绝本次施放");
+        assertTrue(started,
+            "施放路径 SHALL NOT 因有技能不可打断而拒绝（SSAI_Hero.cpp:248-266 丢弃 StopAllSkill 返回值）");
         assertTrue(runningSkill.isRunning(), "不可打断的技能 SHALL 继续运行");
     }
 

@@ -168,7 +168,9 @@ public final class HeroAutoAttackSupport {
         if (attacker.isBlinded() || attacker.isDisarmed()) {
             return false;
         }
-        return !skillManager.hasOtherRunningSkill(normalAttackSkill.getSkillId());
+        // 对齐 C++ CSSAI_Hero::AskStartAutoAttack（SSAI_Hero.cpp:135-176）：只有同名技能正在运行才拒绝。
+        // 旧实现用 hasOtherRunningSkill（有别的技术在跑就拒）方向相反，会让英雄放了任意技能后永久打不出普攻。
+        return !skillManager.hasSameRunningSkill(normalAttackSkill.getSkillId());
     }
 
     private static GameUnit resolveCurrentTarget(BattleSession session,

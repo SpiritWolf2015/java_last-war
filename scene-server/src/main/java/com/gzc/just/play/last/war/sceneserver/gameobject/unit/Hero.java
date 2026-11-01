@@ -71,6 +71,21 @@ public class Hero extends GameUnit {
     /** 复活时长（毫秒），对齐 C++ eEffectCate_ReliveTime / SFightProperty::n32ReliveSecond。 */
     private long reliveTimeMillis;
 
+    /** 英雄出生点 X（对齐 C++ CSSHero::GetHeroBornPos，入场时写入）。 */
+    private double bornX;
+
+    /** 英雄出生点 Y（对齐 C++ CSSHero::GetHeroBornPos，入场时写入）。 */
+    private double bornY;
+
+    /** 英雄出生点 Z（对齐 C++ CSSHero::GetHeroBornPos，入场时写入）。 */
+    private double bornZ;
+
+    /** 英雄出生朝向角（对齐 C++ 入场时的 Orientation，入场时写入）。 */
+    private double bornAngle;
+
+    /** 出生点是否已写入，未写入时复活 SHALL NOT 复位到 (0,0)。 */
+    private boolean bornPosInitialized;
+
     // 英雄状态
     private int killStreak;             // 连杀数
 
@@ -284,6 +299,47 @@ public class Hero extends GameUnit {
      */
     public void setReliveTimeMillis(long reliveTimeMillis) {
         this.reliveTimeMillis = Math.max(0L, reliveTimeMillis);
+    }
+
+    /**
+     * 写入英雄出生点与朝向，对齐 C++ CSSHero::GetHeroBornPos（入场时确定，复活时用它复位）。
+     *
+     * @param x     出生点 X
+     * @param y     出生点 Y
+     * @param z     出生点 Z
+     * @param angle 出生朝向角
+     */
+    public void setBornPos(double x, double y, double z, double angle) {
+        this.bornX = x;
+        this.bornY = y;
+        this.bornZ = z;
+        this.bornAngle = angle;
+        this.bornPosInitialized = true;
+    }
+
+    /**
+     * 出生点是否已写入。
+     *
+     * @return 已写入返回 true
+     */
+    public boolean isBornPosInitialized() {
+        return bornPosInitialized;
+    }
+
+    public double getBornX() {
+        return bornX;
+    }
+
+    public double getBornY() {
+        return bornY;
+    }
+
+    public double getBornZ() {
+        return bornZ;
+    }
+
+    public double getBornAngle() {
+        return bornAngle;
     }
 
     /**

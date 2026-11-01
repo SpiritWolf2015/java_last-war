@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,11 +37,12 @@ class HeroAutoReliveTest {
     }
 
     @Test
-    @DisplayName("到期后 SHALL 自动复活并恢复血量")
+    @DisplayName("到期后 SHALL 自动复活：复位到出生点并满血满蓝")
     void revivesAfterReliveTimeElapsed() {
         BattleSession session = new BattleSession(98302L, "auto-relive-done");
         Hero hero = createHero(session, 1302L, 502L);
         hero.setReliveTimeMillis(10L);
+        hero.setBornPos(5000.0, 6000.0, 7000.0, 90.0);
 
         hero.die();
         assertTrue(hero.isDead());
@@ -52,7 +54,10 @@ class HeroAutoReliveTest {
         hero.onHeartBeat(System.currentTimeMillis(), 50L);
 
         assertFalse(hero.isDead(), "到期后 SHALL 自动复活");
-        assertTrue(hero.getCurrentHealth() > 0, "复活 SHALL 恢复血量");
+        assertEquals(hero.getMaxHealth(), hero.getCurrentHealth(), "复活 SHALL 满血（对齐 C++ FullHP）");
+        assertEquals(hero.getMaxMana(), hero.getCurrentMana(), "复活 SHALL 满蓝（对齐 C++ FullMP）");
+        assertEquals(5000.0, hero.getPosX(), "复活 SHALL 复位到出生点 X（对齐 C++ ResetPos）");
+        assertEquals(7000.0, hero.getPosZ(), "复活 SHALL 复位到出生点 Z（对齐 C++ ResetPos）");
     }
 
     @Test
