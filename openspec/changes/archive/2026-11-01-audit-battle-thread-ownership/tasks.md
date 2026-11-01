@@ -1,9 +1,9 @@
 ## 1. 建立 battle 域线程归属 spec
 
-- [ ] 1.1 新建 `openspec/changes/audit-battle-thread-ownership/specs/battle-thread-ownership/spec.md`，
+- [x] 1.1 新建 `openspec/changes/audit-battle-thread-ownership/specs/battle-thread-ownership/spec.md`，
       固化 owner 线程唯一性、外部线程只能走 battle command、`volatile` 使用准则、
       `volatile` 引用不豁免对象内部字段、逐字段分类清单、越界写入登记六条需求（**已完成，待评审确认口径**）
-- [ ] 1.2 在 `design.md` 的 Architecture Principles Compliance 表中逐条核对 1-16 项（**已完成**）
+- [x] 1.2 在 `design.md` 的 Architecture Principles Compliance 表中逐条核对 1-16 项（**已完成**）
 - [x] 1.3 执行 `openspec validate --changes` 确认 spec 格式与场景（4 个 `#`）合规
 
 ## 2. 审计 battle 域 `volatile` 字段并产出逐字段分类清单
