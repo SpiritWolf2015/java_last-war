@@ -24,7 +24,7 @@ public class BattleRuntimeContext {
     private final Random rng;
 
     /** 记录 seed 便于日志与回放。 */
-    private volatile long randomSeed;
+    private long randomSeed;
 
     /**
      * 动态单位 objguid 计数器，起点为 MiniBattleObjNum。

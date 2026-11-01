@@ -30,7 +30,7 @@ public class BattleActorRuntime {
 
     private final AtomicBoolean started = new AtomicBoolean(false);
 
-    private volatile Thread processingThread;
+    private Thread processingThread;
 
     public BattleActorRuntime(BattleSession session) {
         this.session = Objects.requireNonNull(session, "session");

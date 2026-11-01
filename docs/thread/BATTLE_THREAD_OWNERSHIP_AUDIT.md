@@ -187,3 +187,22 @@ team1Players / team2Players 为非线程安全 ArrayList 且被多线程读写�
   （本次只确认门禁存在，未逐条核对）。
 - battle 域之外仍有 34 个文件含 volatile（GameUnit 30、Hero 8、NettyRobotClient 15、SightSystem 3 等），
   本次按 change 的 Non-Goals 未覆盖，需另开 change 按同一口径再走一轮。
+
+## 8. 收口结果（2026-11-01，change align-cpp-battle-thread-ownership）
+
+- **第 3 节 23 个 volatile 已全部删除**：BattleSession 14、BattleLifecycleCoordinator 4、
+  BattleActorRuntime 1、GuideBattleSession 3、BattleRuntimeContext 1；删除动作排在三条越界路径收口之后。
+- **缺口 1（装配/启动期）**：BattleActorRuntime 改为先持有 unstarted 句柄、赋值 processingThread 后再 start()；
+  BattleSession.start() 把 lifecycleCoordinator.onSessionStarted() 移到 owner 线程启动之前，
+  装配期写入回到发布边之前。
+- **缺口 2（心跳阶段推进）**：BattleService.processBattleHeartbeat 改为按战斗投递 command，
+  阶段判定移入 processBattlePhaseTick 由 owner 线程执行；心跳线程不再直改战斗状态，
+  battleFinishSink 注入与 bootstrapBattleWorldIfNeeded 随之落到 owner 线程。
+- **缺口 3（连接线程）**：handleQuickBattleEnd 的 finishBattleById 改 command 投递；
+  BattleSession.setBattleState 加线程门禁（gateHelper.runVoid）；
+  删除零调用点的 EnhancedBattleSessionManager.startBattle(Long)（连带其越界写入）。
+- **验证**：scene-server 全量测试 1033 通过；心跳相关用例补 BattleSession 桩
+  （command 同步执行以模拟 owner 线程）。
+- **仍未覆盖（下轮议题）**：battle 包内另有 6 个类共 13 处 volatile 未纳入本次审计——
+  SightSystem 3、HeroRuntime 3、HeroSkillChaseRuntime 3、BattleHurtRuleService 2、
+  BattlePlayer 1、PassiveSkillInstance 1；battle 域之外 34 个文件同样未覆盖。

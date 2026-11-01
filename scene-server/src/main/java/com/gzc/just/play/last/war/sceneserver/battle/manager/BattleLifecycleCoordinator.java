@@ -23,13 +23,13 @@ public class BattleLifecycleCoordinator {
 
     private final UnitRegistry unitRegistry;
 
-    private volatile SessionLifecycleState battleState = SessionLifecycleState.PREPARING;
+    private SessionLifecycleState battleState = SessionLifecycleState.PREPARING;
 
-    private volatile long tickCount = 0;
+    private long tickCount = 0;
 
-    private volatile long lastDebugLogMillis = 0;
+    private long lastDebugLogMillis = 0;
 
-    private volatile long lastTickMillis = 0;
+    private long lastTickMillis = 0;
 
     public BattleLifecycleCoordinator(BattleSession session,
         BattleActorRuntime actorRuntime,

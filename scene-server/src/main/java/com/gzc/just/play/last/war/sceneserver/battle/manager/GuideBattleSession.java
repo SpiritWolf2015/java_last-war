@@ -10,11 +10,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
  */
 public class GuideBattleSession extends BattleSession {
 
-    private volatile long lastGuideHeartbeatMillis;
+    private long lastGuideHeartbeatMillis;
 
-    private volatile long lastGuideTimeoutCheckMillis;
+    private long lastGuideTimeoutCheckMillis;
 
-    private volatile boolean guideFinishHookInvoked;
+    private boolean guideFinishHookInvoked;
 
     public GuideBattleSession(long battleId, String battleName) {
         this(battleId, battleName, DEFAULT_MINI_BATTLE_OBJ_NUM);

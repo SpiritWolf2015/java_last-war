@@ -116,10 +116,10 @@ public class BattleSession {
     private final String battleName;
 
     /** 战斗信息（对齐 C++ CSSBattle 的战斗元数据）。 */
-    private volatile BattleInfo battleInfo;
+    private BattleInfo battleInfo;
 
     /** battle 地图 ID（用于导航网格/机器人路径等按地图配置的逻辑）。 */
-    private volatile Integer mapId;
+    private Integer mapId;
 
     /** battle actor 运行时：承接 inbox、虚拟线程循环与线程门禁。 */
     private final BattleActorRuntime actorRuntime;
@@ -128,7 +128,7 @@ public class BattleSession {
     private final BattleLifecycleCoordinator lifecycleCoordinator;
 
     /** battle 使用的导航网格（按 mapId 绑定）。 */
-    private volatile GridNavMap navMap;
+    private GridNavMap navMap;
 
     /** battle 运行时上下文：统一承接随机源与战斗内序列生成。 */
     private final BattleRuntimeContext runtimeContext;
@@ -149,7 +149,7 @@ public class BattleSession {
     private BattleFinishRulesService finishRules;
 
     /** 战斗结束出口（由 BattleService 注册）。 */
-    private volatile BattleFinishSink battleFinishSink;
+    private BattleFinishSink battleFinishSink;
 
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 passiveSkillManager 之前。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
@@ -170,31 +170,31 @@ public class BattleSession {
     private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
 
     // 消息处理器
-    private volatile BattleMessageProcessor battleMessageProcessor;
+    private BattleMessageProcessor battleMessageProcessor;
 
     // 出站广播（GS->GC），用于 tick 内同步
-    private volatile BattleOutbound battleOutbound;
+    private BattleOutbound battleOutbound;
 
     // 单播回包（GS->GC），用于视野增量等定向同步
-    private volatile BattleUnicastOutbound battleUnicastOutbound;
+    private BattleUnicastOutbound battleUnicastOutbound;
 
     /** playerGuid -> BattleUserInfo 查询入口（用于重连补包和战斗内统计）。 */
-    private volatile LongFunction<BattleUserInfo> playerBattleStatsProvider = guid -> null;
+    private LongFunction<BattleUserInfo> playerBattleStatsProvider = guid -> null;
 
     /** 对齐 C++ `eDelay_Solder/BatmanDelay`：正式开打后的冲线解锁延时。 */
-    private volatile long battleRushDelayMillis;
+    private long battleRushDelayMillis;
 
     /** 对齐 C++ `GetBattleStateStartTime()`：正式开打时间。 */
-    private volatile long battleInProgressStartTimeMillis;
+    private long battleInProgressStartTimeMillis;
 
     /** 对齐 C++ `m_bIsCanRushNpc`：是否已解锁冲线/出兵。 */
-    private volatile boolean battleRushNpcUnlocked;
+    private boolean battleRushNpcUnlocked;
 
     /** 对齐 C++ `m_BattleRushNpcTime`：解锁瞬间固化给客户端的时间戳。 */
-    private volatile long battleRushNpcTimeMillis;
+    private long battleRushNpcTimeMillis;
 
     /** 对齐 C++ `m_eBattleState`：战斗业务状态，与 C++ `ESSBattleState` 对应。 */
-    private volatile BattleState battleState = BattleState.SELECTING_HERO;
+    private BattleState battleState = BattleState.SELECTING_HERO;
 
     /** 战斗内系统：AOI/视野增量。 */
     private final SightSystem sightSystem = new SightSystem(this);
@@ -323,7 +323,7 @@ public class BattleSession {
     private final long creationTime = System.currentTimeMillis();
 
     /** 当前 battle actor tick 的权威时间；供机器人节点在同一 battle 时钟下做节流/时间窗判断。 */
-    private volatile long currentBattleTimeMillis = 0L;
+    private long currentBattleTimeMillis = 0L;
 
     // 战斗最大玩家数
     private final int maxPlayers = 10; // 默认最大玩家数为10
@@ -496,11 +496,14 @@ public class BattleSession {
      * 启动战斗会话
      */
     public void start() {
+        // 对齐线程归属规范：装配期的状态初始化 SHALL 在 owner 线程启动之前完成，
+        // 使 Thread.start() 成为唯一发布边；原写法在线程启动之后由装配线程回写这批字段。
+        lifecycleCoordinator.onSessionStarted();
+
         if (!actorRuntime.start(this::processBattleMessage, lifecycleCoordinator::processActorTick)) {
             return;
         }
 
-        lifecycleCoordinator.onSessionStarted();
         LOGGER.info("Started battle session: {} ({}) in thread: {}",
             battleId, battleName, Thread.currentThread().getName());
     }
