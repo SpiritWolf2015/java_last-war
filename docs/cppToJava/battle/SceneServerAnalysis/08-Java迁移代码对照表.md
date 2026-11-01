@@ -1837,3 +1837,34 @@
 | 地图默认英雄按 mapId 取 | `SSCfgMgrExt.cpp:1019-1080` + `SSBattle.cpp:339` | `UserHeroConfigManager` + `BattleHeroTypeAssigner.assign(..., mapId)` | ✅ 已对齐（需 CS 补发 19999 单位配置才真正生效） |
 
 
+## 19. 英雄技能施放准入/打断 与 英雄死亡自动复活（2026-11-01，change `port-cpp-hero-skill-cast-switch` + `port-cpp-hero-auto-relive`，均已实施未归档）
+
+> 完整考古与 Java 落点见 `details/05-技能系统-英雄技能施放准入与打断.md` 与
+> `details/03-单位与伤害结算-英雄死亡自动复活链.md`；本节**只按条目登记对齐状态**，
+> 不改代码、不 commit、不动 openspec。C++ 行号均 `grep -n` 实测（绝对路径 `C:/lastWar/Server_2015021/cpp_lastwar/`），
+> 检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`。两个 change 均由 Unity 联调缺陷驱动：
+> ① 英雄打不出普攻/技能（8 次请求全因 `otherRunning=true` 被拒）；② 英雄被打死后不复活（19:23:40.350 `Unit 113 died` 后零 `revived`）。
+
+| 关注点 | C++ 原件（行号） | Java 落点 | 状态 |
+|---|---|---|---|
+| 施放准入只拒「同名 running」 | `SSAI_Hero.cpp:212-215` | `SkillManager#hasSameRunningSkill`（:539）+ `HeroSkillChaseSupport#isSkillRequestAllowed`（:43-46） | ✅ 已对齐（原 `hasOtherRunningSkill` 方向写反，已纠偏；旧方法仅留诊断日志） |
+| 请求新技能先打断其它 running 技能 | `SSAI_Hero.cpp:259`（`StopAllSkill()` 在 `CancleAttack`/`AskStopMoveObjectAll` 之后） | `SkillManager#stopAllSkillExcept`（:499-517）+ `startCastSkill` 闸门（:429-431） | ✅ 已对齐（刻意偏离：C++ 丢弃 `StopAllSkill()` 返回值，Java 在不可打断时拒绝） |
+| 不可打断 -> 拒绝 + 英文日志 | `SSAI_Hero.cpp:63/95/162/316`（移动/自动攻击/吸附入口检查返回值） | `stopAllSkillExcept` 返回 false + `LOGGER.debug("Skill {} is not interruptible, reject casting skillId={}")`（:510-512） | ✅ 已对齐 |
+| 前摇/引导期间排队，结束后消费 | 写 `SSAI_Hero.cpp:217-222`；消费 `:560-561` → `TryUseSkillWithAnyType:568-580` | `BattleCombatAppService#handleSkillAttackInBattle`（:143-152）→ `SkillManager#setNextSkill`（:326）；消费 `SkillManager#heartBeat`（:307-315） | ✅ 已对齐（消费点在每单位 `SkillManager`，非全局结构；排队目标是 Java 扩展） |
+| 死亡单位心跳先 `CheckDeadState` | `SSGameUnit.cpp:85-87`（其后**不 return**，继续 `:89-103`） | `GameUnit#onHeartBeat`（:919-922）/ `Hero#onHeartBeat`（:238-242） | ⚠️ 部分对齐（Java 死亡分支 `return`；已核实 `CheckRecover` 自带 `IsDead` 短路 `SSGameUnit.cpp:107-112`，余下 4 个调用未核实） |
+| 英雄到期自动复活 | `SSHero.cpp:1846-1850`（`span >= GetFPData(eEffectCate_ReliveTime)`） | `Hero#checkDeadState`（:250-267）+ `BattleSession#rebornHero`（:1529）单行委托 | ✅ 已对齐（比 C++ 晚一个 tick；被动回生计时起点口径差见 details【待确认】3） |
+| 复活动作编排（通知/朝向/Free/复位/满血蓝/同步） | `SSBattle_AskHandler.cpp:131-150` | `BattleRecoveryAppService#autoRebornHero`（:77-100） | ⚠️ 部分对齐（**未做** `BeginAction_Free`+`SyncState`；朝向一律用 `HeroRuntime.getBornAngle()`，C++ 只对奇数阵营强设 (1,0,-1)） |
+| 复活时长取单位 FP（baseFp 下标 11） | `SSGUParameterMgr.cpp:55` ← `n32ReliveSecond` ← CS `CSCfgMgr.cpp:274` 读 `n32BaseReliveTime`（`HeroCfg.xml` 真值 **3000 毫秒**） | `UnitConfigManager.FP_INDEX_RELIVE_SECOND=11`（:70）+ `getBaseReliveSecond()`（:200-202）+ `BattleService#resolveReliveTimeMillis`（:1069-1076）+ `Hero.reliveTimeMillis`（:72） | ✅ 已对齐（无硬编码兜底；真值是毫秒，不做 ×1000） |
+| NPC 死亡不复活 | `SSNPC.cpp:454-458`（非建筑 `SetExpire(true)`） | `NPC#checkDeadState`（:411-416）无复活分支 | ✅ 已对齐 |
+| C++「吸附中禁止施放」门 | `SSAI_Hero.cpp:193-196`（`m_ifAbsorb`） | 无对应 | ❌ 未覆盖（越界发现，需单独一轮考古） |
+| 死亡即时 `RebornTimes` 倒计时报文 | `SSHero.cpp:1753-1760`（`remain_times = ReliveTime`，gold = `GetBuyRebornCost()`） | `BattleUnitEventBridgeService:108`（`remainTimes` **恒 0**） | ⚠️ 未对齐（属 buy-reborn 既有链路，不在本轮 change 内；重连补发分支 `BattleSession:1275-1282` 反而算出了真实剩余时间，两处口径不一致） |
+| 引导战复活时长百分比加成 | `SSGuideBattle.cpp:279`（`AddPercentValue(eEffectCate_ReliveTime, cfg.reliveTimeCfg)`） | 无（只读 base） | ❌ 未覆盖 |
+
+**回归测试**：`SkillCastSwitchTest`（4 场景：同名判定 / 可打断则打断施放 / 不可打断则拒绝 / 排队被消费）、
+`HeroAutoReliveTest`（3 场景：未到期保持死亡 / 到期复活并回血 / NPC 不复活）。
+
+**尚未闭环**：`port-cpp-hero-auto-relive` 的 tasks 4.4（Unity 复测英雄被打死后按配置时间自动复活）未勾选，
+表中「✅ 已对齐」均指**源码与单测层面**，不含客户端实测。
+
+
+
