@@ -4,7 +4,6 @@
 战斗结束的触发条件（基地被摧毁 / 全员离线超过保护窗 / GM·客户端主动结束）与结束时的结算报文内容，
 全部对齐 C++ `CSSBattle::Finish` 及其调用点，SHALL NOT 存在 C++ 没有的规则
 （C++ 既没有「全灭即结束」，也没有任何「打满固定时长结束」）。
-
 ## Requirements
 ### Requirement: 战斗结束 SHALL 只由 C++ 的三类事件触发，SHALL NOT 有超时自动结算
 
@@ -86,3 +85,21 @@ deadTimes / assist / totalCp / lastHit / heroId。
 - **WHEN** 战斗结束
 - **THEN** SHALL 广播 `BroadcastBatteleRes`，resinfo 条数等于参战座位数
 - **AND** `BattleFinish.bulidguid` SHALL 为败方基地的 objGUID
+
+### Requirement: GM / 客户端快速结束 SHALL 从网络入口可达
+系统 SHALL 处理来自客户端的快速结束请求，并 SHALL 把它路由到战斗线程中已有的快速结束处理。
+
+#### Scenario: Gate 入口转发快速结束
+- **WHEN** 收到封装了快速结束请求的 Gate 转发消息
+- **THEN** SHALL 解析出发起者身份并提交到其所属战斗
+- **AND** 身份不可解析时 SHALL 忽略并记 warn
+
+#### Scenario: 战斗线程分发到快速结束处理
+- **WHEN** 战斗线程收到该消息
+- **THEN** SHALL 调用快速结束处理（胜方 = 发起者英雄阵营）
+- **AND** SHALL NOT 落入未处理分支
+
+#### Scenario: 未识别的消息不影响其它路由
+- **WHEN** 收到其它战斗消息
+- **THEN** 路由 SHALL 保持既有行为不变
+
