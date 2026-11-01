@@ -67,6 +67,18 @@ public class BattleManager {
 
     private ScheduledFuture<?> cleanupTask;
 
+    /** Async 态超时兜底任务（C++ 无此兜底，属刻意补齐） */
+    private ScheduledFuture<?> asyncGuardTask;
+
+    /** Async 态超时阈值（毫秒）；配置值非法时回退默认 */
+    private static final long DEFAULT_ASYNC_TIMEOUT_MILLIS = 30_000L;
+
+    @org.springframework.beans.factory.annotation.Value("${lastwar.battle.async-timeout-millis:30000}")
+    private long asyncTimeoutMillis = DEFAULT_ASYNC_TIMEOUT_MILLIS;
+
+    /** 兜底扫描周期（毫秒） */
+    private static final long ASYNC_GUARD_INTERVAL_MILLIS = 5_000L;
+
     @PostConstruct
     public void init() {
         scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-battle-manager");
@@ -80,6 +92,10 @@ public class BattleManager {
         if (cleanupTask != null) {
             cleanupTask.cancel(false);
             cleanupTask = null;
+        }
+        if (asyncGuardTask != null) {
+            asyncGuardTask.cancel(false);
+            asyncGuardTask = null;
         }
         if (scheduler != null) {
             scheduler.shutdownNow();
@@ -359,7 +375,28 @@ public class BattleManager {
      * @param battleId 战斗 ID
      */
     public void markPlayersAsync(long battleId) {
-        forEachBattleInfo(battleId, (playerId, info) -> {
+        Battle battle = battleMap.get(battleId);
+        markPlayersAsync(battleId, battle == null ? java.util.List.of() : battle.getPlayers());
+    }
+
+    /**
+     * 把指定玩家推进为「异步中」并写入战斗 ID（下发建战请求**之前**调用，此时战斗可能尚未登记进表）。
+     *
+     * @param battleId  战斗 ID
+     * @param playerIds 需要推进的玩家 ID
+     */
+    public void markPlayersAsync(long battleId, java.util.Collection<Long> playerIds) {
+        if (userService == null || playerIds == null) {
+            return;
+        }
+        for (Long playerId : playerIds) {
+            if (playerId == null || playerId <= 0) {
+                continue;
+            }
+            com.gzc.just.play.last.war.centralserver.user.UserBattleInfo info = resolveBattleInfo(playerId);
+            if (info == null) {
+                continue;
+            }
             if (info.getBattleState() != com.gzc.just.play.last.war.centralserver.user.BattleState.Wait) {
                 LOGGER.warn("[BATTLE_FLOW] userId={} state={} not Wait before CreateBattle",
                     playerId,
@@ -367,7 +404,11 @@ public class BattleManager {
             }
             info.changeState(com.gzc.just.play.last.war.centralserver.user.BattleState.Async);
             info.changeBattleId(battleId);
-        });
+        }
+        Battle battle = battleMap.get(battleId);
+        if (battle != null) {
+            battle.setAsyncSinceMillis(System.currentTimeMillis());
+        }
     }
 
     /**
@@ -384,6 +425,11 @@ public class BattleManager {
             }
             info.changeState(com.gzc.just.play.last.war.centralserver.user.BattleState.Play);
         });
+        Battle battle = battleMap.get(battleId);
+        if (battle != null) {
+            // 进入战斗中即不再是异步态，避免超时兜底误伤
+            battle.setAsyncSinceMillis(null);
+        }
     }
 
     /**
@@ -398,6 +444,34 @@ public class BattleManager {
             // 对齐 C++ CCSBattle::Abort() 的 Clear(1)（CSBattle.cpp:217）：回大厅（Free/Free）且清零 battleId
             info.clear(1);
         });
+    }
+
+    /**
+     * 回滚所有「停留在异步中超过阈值」的战斗（供定时任务与测试调用）。
+     *
+     * <p>C++ 侧无此兜底：`m_ifAsync` 从未被置 true（`CSBattle.cpp:225` 只置 false）、
+     * `IfAsync()` 仅用于统计（`CSBattleMgr_RCMsg.cpp:26`）、CS 侧也没有超时扫描，
+     * 因此这是刻意补齐而非复刻。</p>
+     */
+    public void rollbackExpiredAsyncBattles() {
+        long timeoutMillis = asyncTimeoutMillis > 0 ? asyncTimeoutMillis : DEFAULT_ASYNC_TIMEOUT_MILLIS;
+        long now = System.currentTimeMillis();
+        for (Long battleId : new java.util.ArrayList<>(battleMap.keySet())) {
+            if (battleId == null) {
+                continue;
+            }
+            Battle battle = battleMap.get(battleId);
+            if (battle == null || battle.getAsyncSinceMillis() == null) {
+                continue;
+            }
+            long stayed = now - battle.getAsyncSinceMillis();
+            if (stayed < timeoutMillis) {
+                continue;
+            }
+            LOGGER.warn("[BATTLE_FLOW] Async state timeout, rollback: battleId={}, stayedMillis={}", battleId, stayed);
+            rollbackPlayersToLobby(battleId);
+            destroyBattle(battleId);
+        }
     }
 
     /**

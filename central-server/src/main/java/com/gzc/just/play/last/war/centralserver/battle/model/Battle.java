@@ -46,6 +46,13 @@ public class Battle {
      */
     private BattleType battleType;
 
+    /**
+     * 进入「异步中」的时刻（毫秒）；null 表示不在异步态。
+     *
+     * 供 Async 超时兜底使用：超过阈值仍停留则回滚玩家并清理战斗（C++ 侧无此兜底，属刻意补齐）。
+     */
+    private Long asyncSinceMillis;
+
     public Battle() {
         this.players = new HashSet<>();
         this.playerGroupIds = new HashMap<>();
@@ -72,6 +79,24 @@ public class Battle {
      *
      * @param battleType 战斗类型，可为 null 表示未登记
      */
+    /**
+     * 取进入「异步中」的时刻。
+     *
+     * @return 时刻毫秒；不在异步态返回 null
+     */
+    public Long getAsyncSinceMillis() {
+        return asyncSinceMillis;
+    }
+
+    /**
+     * 设置进入「异步中」的时刻。
+     *
+     * @param asyncSinceMillis 时刻毫秒，可为 null 表示不在异步态
+     */
+    public void setAsyncSinceMillis(Long asyncSinceMillis) {
+        this.asyncSinceMillis = asyncSinceMillis;
+    }
+
     public void setBattleType(BattleType battleType) {
         this.battleType = battleType;
     }

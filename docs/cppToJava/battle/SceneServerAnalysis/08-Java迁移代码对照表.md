@@ -68,6 +68,12 @@
   - **已补齐（2026-11-01，建战状态推进 `Wait → Async → Play`；change `align-cpp-battle-state-progression`）**：
     建战状态推进 Wait→Async→Play | C++ `CSBattle.cpp:121-130`（`Assert state==Wait` `:126`、`ChangeState(Async)` `:127`、`ChangeBattleID` `:128`）＋`CSBattle.cpp:227-232`（`Assert state==Async` `:230`、`ChangeState(Play)` `:231`）＋`CSBattleMgr_SSMsg.cpp:66-71`（失败 `Abort()`→`erase`→`delete`，玩家 `Clear(1)` 见 `CSBattle.cpp:217`） | Java `BattleManager.markPlayersAsync:361` / `markPlayersInBattle:378` / `rollbackPlayersToWait:395`（调用点 `MatchmakingService.java:726/739/753/769`、`CreateBattleResponseHandler.java:50/52`） | ✅ 已对齐
     细节沉淀见 `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`。两处刻意差异（发送失败回滚是 C++ 无对应物的补齐；`Assert` 降级为 warn/debug）与一处**非刻意差异**（Java 回滚到 `Match/Wait` vs C++ `Clear(1)` 打回 `Free/Free`）登记在该文。
+  - **已补齐（2026-11-01，Async 态超时兜底；change `add-async-state-timeout-guard`）**：
+    Async 态超时兜底 | C++ **无对应物**（`m_ifAsync` 从未置 true——`CSBattle.cpp:225` 只置 false；`IfAsync()` 仅用于统计 `CSBattleMgr_RCMsg.cpp:26`；CS 侧无超时扫描，CSBattleMgr 域内 `AddTimer` 仅 `CSBattleMgr.cpp:30` / `CSKernel.cpp:170` / `CSUserMgr.cpp:142` 三处）
+    | Java `BattleManager.rollbackExpiredAsyncBattles():435-454` + `Battle.asyncSinceMillis`（`Battle.java:54`）+ 5 秒周期任务（`ASYNC_GUARD_INTERVAL_MILLIS`，`BattleManager.java:80`；阈值 `lastwar.battle.async-timeout-millis` 默认 30s，`:76-77`）
+    | ✅ 刻意补齐（非复刻）。
+    细节沉淀见 `details/02-Battle主循环-CS侧建战状态机Wait-Async-Play.md`《Async 超时兜底（C++ 无此能力，刻意补齐）》；
+    该节【待确认】第 1 条记录「周期任务在当前工作区尚未注册（`tasks.md` 2.3 已勾选但代码无对应语句）」，属待主 agent 处置的越界发现。
 
   - **已补齐（2026-04-09，scene 本地 DB/缓存依赖与配置壳层继续退出）**：本轮进一步把 `scene-server/pom.xml` 中对 `MySQL / JPA / Redis / Hikari / H2 / commons-pool2 / Jedis` 的显式依赖删除，并在 `common` 依赖上新增 `spring-boot-starter-data-jpa / jakarta.persistence-api / spring-boot-starter-data-redis / sqlite-jdbc / hibernate-community-dialects / caffeine` 的排除，避免这些 DB/缓存能力继续通过传递依赖进入场景服；同时 `application.yml` 与 `application-dev-all-in-one.yml` 已去掉本地 `datasource/jpa/redis/cache` 段，`DatabaseConfig / DatabasePoolConfig / RedisConfig / BaseRepository / BattleRepository` 五个只剩持久化含义的壳文件也已删除，`SceneServerApplication` 额外排除了 `RedisGateTokenService` 扫描，确保 scene 进程启动边界不再默认吸纳 Redis Bean。此后 Java `scene-server` 的工程基线已进一步收口为"只承载 battle runtime 与 `Scene <-> Central` 协议，不再自带本地 DB/缓存装配"。
 

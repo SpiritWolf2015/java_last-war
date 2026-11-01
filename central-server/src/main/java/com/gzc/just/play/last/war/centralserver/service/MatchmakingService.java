@@ -562,6 +562,9 @@ public class MatchmakingService implements BattleMatchedHandler {
         // 对齐 C++ CCSBattle::m_Type：匹配战在建战入口写入类型，供孤儿清除时做玩家状态回收
         if (battleManager != null) {
             battleManager.setBattleType(battleId, com.gzc.just.play.last.war.centralserver.user.BattleType.Match);
+            // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：战斗登记进表后把玩家置为异步中。
+            // 必须在 registerBattleSnapshot 之后——按 battleId 推进需要战斗已在战斗表里。
+            battleManager.markPlayersAsync(battleId);
         }
 
         // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
@@ -721,9 +724,11 @@ public class MatchmakingService implements BattleMatchedHandler {
                 }
             }
 
-            // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：下发建战请求之前先把玩家置为异步中
+            // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：**下发之前**先把玩家置为异步中。
+            // 这里必须传玩家列表——此时战斗尚未登记进 battleMap，按 battleId 推不动。
             if (battleManager != null) {
-                battleManager.markPlayersAsync(battleId);
+                battleManager.markPlayersAsync(battleId,
+                    players.stream().map(PlayerQueueInfo::getPlayerId).toList());
             }
 
             // 对齐 C++ CCSKernel::GetMiniBattleNumSS()：先选定承载实例，再把建战请求只发给它。

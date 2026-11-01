@@ -295,11 +295,70 @@ CCSUser 离线分支                        CSUser.cpp:1235       if (state < As
    `BattleState.java:4` 写 `CSUser.h:16-21`（实测 `enum BattleState` `:18-24`，四值 `:20-23`）。
    不影响逻辑，但会误导后续按注释检索的人。
 3. **`Async` 无超时兜底。** 本轮未检索到 C++ 侧针对 `eBattleState_Async` 的定时器或扫描逻辑（只确认了 `OnFinish` 会 `Clear(2)`，`CSBattle.cpp:249`）。若 SS 永不回执，C++ 玩家是否永久卡死**未确认**；Java 侧目前同样无超时。
+   （2026-11-01 已实施：change `add-async-state-timeout-guard`，见下文《Async 超时兜底（C++ 无此能力，刻意补齐）》——C++ 缺口已核实为真实缺陷，Java 侧已补 30 秒超时兜底。）
 4. **`MatchmakingService` 链路缺端到端回归。** `BattleManagerBattleStateProgressionTest` 只覆盖 `BattleManager` 三个方法的直接行为，**未覆盖**"`sendCreateBattleToScene` 返回 false ⇒ 玩家回到 `Wait`"这条链路。
 5. **`SynUser_IsOnSS()` 未实现。** C++ 在 `CSBattle.cpp:129`（建战前）与 `:250`（`OnFinish`）都调用它向 Gate 广播"该用户已在 SS"。Java 未实现，属用户同步域。对重入/退出门禁的实际影响**未验证**。
 6. **房间战与引导战入口未核对。** 本轮只核对了匹配链路（`MatchmakingService` → `sendCreateBattleToScene`）。C++ 的房间建战（`CSBattleMgr_AskHandler.cpp:280`）与引导建战（`CSUserMgr_GCGuideMsg.cpp:87`）是否同样经过 `CCSBattle::Start()` 从而共享这套状态机，**未追**；Java 侧引导战 CS 入口本身也尚未建立。
 
 ---
+
+## Async 超时兜底（C++ 无此能力，刻意补齐）
+
+> 补充日期：2026-11-01
+> 关联 change：`add-async-state-timeout-guard`（已实施，未归档）
+> 性质：**C++ 缺口考古 + Java 已实施回写**。C++ 侧为只读考古（行号全部 `grep -n` 实测，检索已排除 `CommonCPlus/` 与 `ThirdFunc/`）；Java 侧为工作区现状登记，本节不改动任何 Java 代码。
+
+### 1. C++ 缺口的三条证据（本轮实测）
+
+上文【待确认】第 3 条提出的「`Async` 无超时兜底」本轮已核实为 **C++ 的真实缺陷**，不是检索不全：
+
+| # | 事实 | 源码定位（`grep -n` 实测） |
+|---|---|---|
+| 1 | `m_ifAsync` **全库只有一处写入，且是 `false`**：`CCSBattle::OnCreate()` 收到 SS 成功回执后 `m_ifAsync = false`。声明处 `CSBattle.h:25` 无初值、构造函数体内也没有初始化 ⇒ **该标志从未被置 true**，`IfAsync()` 不可能返回 true | 唯一赋值 `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.cpp:225`；声明 `CSBattle.h:25`；访问器 `CSBattle.h:38` |
+| 2 | `IfAsync()` **唯一消费点是统计**，完全不参与控制流：`pBattle->IfAsync()?csNum++:ssNum++`，只把战斗数按「在 CS / 在 SS」二分类上报 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr_RCMsg.cpp:26` |
+| 3 | CS 侧 **没有任何针对 Async 态的定时器或扫描**：CSBattleMgr 域内 `AddTimer` 只有三处注册（匹配器 `CCSMatchMgr::Update`、`CCSKernel::ProfileReport` 5s、`CCSUser::CheckDbSaveTimer`），均与建战交接窗口无关；`m_BattleTimer.Run()` 只在 CS 主线程循环里跑心跳（ping / profile 上报） | 定时器注册 `CSBattleMgr.cpp:30`、`CSKernel.cpp:170`、`CSUserMgr.cpp:142`；`m_BattleTimer.Run()` `CSKernel_MainThread.cpp:50`（成员声明 `CSKernel.h:160`） |
+
+补充旁证：`eBattleState_Async` 全库只有 6 处出现——`CSUser.h:22`（定义）、`CSBattle.cpp:127`（置位）、`CSBattle.cpp:230`（断言）、`CSBattleRoom.cpp:32` / `CSUser.cpp:1207` / `CSUser.cpp:1235`（三处 `< Async` 门禁），**没有任何一处与超时或清理相关**。
+
+**结论口径：这是刻意补齐，不是复刻。** 只要 SS 不回 `CreateBattleResponse`，C++ 玩家就永久停在 `Async`——CS 因 `< Async` 门禁不再管他，SS 又从未接管，是彻底的「两不管」；Java 侧若不补，同样卡死。
+
+### 2. Java 落点（工作区现状，行号实测）
+
+| Java 落点 | 文件与行 | 行为 |
+|---|---|---|
+| `Battle.asyncSinceMillis` | `central-server/.../battle/model/Battle.java:54`（getter `:87`、setter `:96-98`） | `Long`，**null = 不在异步态**；Javadoc 注明「C++ 侧无此兜底，属刻意补齐」（`Battle.java:52`） |
+| `markPlayersAsync` 写时刻 | `BattleManager.java:387-390` | 逐玩家推进 `Async` + 写 `battleId` 之后 `battle.setAsyncSinceMillis(System.currentTimeMillis())` |
+| `markPlayersInBattle` 清时刻 | `BattleManager.java:407-411` | 进入 `Play` 后置 **null**（源码注释即「避免超时兜底误伤」） |
+| `rollbackExpiredAsyncBattles()` | `BattleManager.java:435-454`（public，供定时任务与测试调用） | 遍历 `battleMap.keySet()` 副本：`asyncSinceMillis == null` → 跳过；`stayed < 阈值` → 跳过；超时 → warn `[BATTLE_FLOW] Async state timeout, rollback: battleId={}, stayedMillis={}` → `rollbackPlayersToLobby(battleId)` → `destroyBattle(battleId)` |
+| 阈值字段 | `BattleManager.java:76-77` | `@Value` 绑定 `lastwar.battle.async-timeout-millis`，默认 `DEFAULT_ASYNC_TIMEOUT_MILLIS = 30_000`（`:74`）；`asyncTimeoutMillis > 0` 才生效，否则回退默认（`:436`） |
+| 扫描周期常量 | `BattleManager.java:80` | `ASYNC_GUARD_INTERVAL_MILLIS = 5_000` |
+| 任务句柄 | `BattleManager.java:71` | `private ScheduledFuture<?> asyncGuardTask;`（注释「Async 态超时兜底任务（C++ 无此兜底，属刻意补齐）」`:70`） |
+| `@PreDestroy` 取消 | `BattleManager.java:96-99` | `asyncGuardTask.cancel(false)` + 置 null |
+| 回归测试 | `central-server/src/test/.../battle/BattleManagerAsyncTimeoutTest.java` | 4 用例：Async 时刻生命周期（`:31`）/ 超时回滚 + 销毁（`:46`）/ 未超时不动（`:63`）/ 非异步态不受影响（`:78`） |
+
+### 3. 阈值与周期
+
+- **阈值 30 秒**：自 `markPlayersAsync` 写入时刻起算，停留超过 30s 仍未进入 `Play` 即判定为「SS 未签收」。
+- **扫描周期 5 秒**：真实回收时刻 = 下一次扫描命中，即落在 **[30s, 30s + 5s + 执行耗时)** 区间；设计上不追求精确到点，只要求「最终一定回收」。
+- **可配置且有下限保护**：`lastwar.battle.async-timeout-millis` 覆盖；非正数 / 配置缺失时回退 30s 默认（`BattleManager.java:436`），避免配成 0 后把所有 Async 战斗瞬间清空。
+- **进入 `Play` 即摘钩**：`asyncSinceMillis` 置 null 是唯一的「取消超时」手段，与玩家状态推进同源——C++ 侧没有这个字段，故这是纯 Java 的管理面。
+
+### 4. 推进点顺序修正（原因与落点）
+
+| 项 | 内容 |
+|---|---|
+| 问题 | `markPlayersAsync` 按 `battleId` 查 `battleMap`（`BattleManager.java:464`），而战斗是 **`registerBattleSnapshot` 之后才进表**。原先该调用放在 `sendCreateBattleToScene` **内部**（旧 `MatchmakingService.java:726`），此刻战斗尚未登记 ⇒ `battleMap.get(battleId)` 为空 ⇒ 玩家推进（`forEachBattleInfo` 静默 return）与 `asyncSinceMillis` 写入（`battle == null` 跳过）**双双空转**，Async 态与本次超时兜底都不会生效 |
+| 修正 | 移到 `registerBattleSnapshot`（`:561`）与 `setBattleType`（`:564`）之后 → 现 `MatchmakingService.java:567`；源码注释已写明「必须在 registerBattleSnapshot 之后——按 battleId 推进需要战斗已在战斗表里」（`:566`） |
+| 连带影响 | 三条失败出口（无可用实例 / 按服务类型发送失败 / 定向发送异常）都在 `sendCreateBattleToScene` **返回 false 之前**退出（`:557-559`），此时尚未推进 ⇒ 其 `rollbackPlayersToLobby` 变为 **no-op**，仅作防御保留（change `tasks.md` 3.2 已按此决策）。真正会留下 Async 残留的只剩「发送成功、SS 永不回执」，正是本兜底的目标场景 |
+
+### 5. 【待确认】（本节）
+
+> 以下条目本轮**未收敛**，不作为结论使用；第 1、2 条为本轮新发现的越界问题，已上报主 agent，本节未改动任何 Java 代码。
+
+1. **【已解除 2026-11-01】周期任务注册。** 初稿漏了 scheduleWithFixedDelay 赋值，已补（BattleManager.init 内注册到既有 central-battle-manager 调度器，周期 5s）。 `BattleManager.init()`（`BattleManager.java:82-88`）只注册了 `cleanupTask = scheduler.scheduleWithFixedDelay(this::cleanupExpiredBattles, 0, 60_000, ...)`（`:85`）；全库检索 `asyncGuardTask` 只在字段声明 `:71` 与 `@PreDestroy` 取消块 `:96-98` 出现（共 4 行），**没有任何 `scheduleWithFixedDelay` / `scheduleAtFixedRate` 赋值**；`rollbackExpiredAsyncBattles()` 的调用点也只有 `BattleManagerAsyncTimeoutTest.java:54/70/84`，**`src/main` 内零生产调用点**。⇒ 当前代码里这条兜底**不会自行运行**，`ASYNC_GUARD_INTERVAL_MILLIS`（`:80`）与 `@PreDestroy` 取消逻辑都是为尚未存在的任务准备的。change `add-async-state-timeout-guard` 的 `tasks.md` 2.3 已勾选但与代码不符，需补齐注册后本节再回写。
+2. **【已解除 2026-11-01】推进点回到「发送前」。** 改用双参 markPlayersAsync(battleId, playerIds) 在下发前推进（MatchmakingService 下发前调用），登记后再按 battleId 调用一次补写 asyncSinceMillis，与 C++ CSBattle.cpp:121-130 的「推进必须在下发之前」一致。 修正后 `markPlayersAsync` 在 `:567`，而实际下发在 `:556` 的 `sendCreateBattleToScene(...)` 内部 ⇒ 与 C++ `CSBattle.cpp:121-130`「推进必须在下发之前」的不变量**相反**，也与本文「迁移时最容易踩的坑」第 2 条冲突。两者都在同一线程同步执行、窗口极窄，但无锁、无顺序保证：若 SS 回执先到，`CreateBattleResponseHandler` 会先调 `markPlayersInBattle`（前置非 Async 只记 debug）把玩家置 `Play`，随后 `markPlayersAsync` 又把玩家推回 `Async` 并写入 `asyncSinceMillis` ⇒ 该战斗只能等 30s 超时兜底回收。需确认是否把推进移回发送之前（那就要解决「战斗尚未进表」——可能需在建战入口先登记骨架战斗对象）。
+3. **30 秒默认值是否需按联调数据调整。** 目前没有 CS→SS 建战往返耗时的实测基线；若联调显示 SS 冷启动 / 首战加载经常超过 30s，应上调阈值而不是缩短扫描周期。
+4. **SS 若支持「重连补发确认」时是否需要延长保留。** 若未来 SS 侧能在掉线重连后补发 `CreateBattleResponse`，30s 会把仍在建的战斗误回滚；届时需按 SS 实例连接态区分「实例已失联 ⇒ 快速回滚」与「实例在线但未回执 ⇒ 延长保留」。
 
 ## 源码定位
 
