@@ -49,7 +49,12 @@ public class PassiveEffectRelive implements PassiveEffect {
 
         triggered = true;
         reliveAtMillis = nowMillis + Math.max(0, cfg.getWaitMillis());
-        o.beginReliving(reliveAtMillis);
+        // 对齐 C++ CSSPassiveEffect_Relive::Trigger（SSPassitiveEffect_Relive.cpp:19-23）：
+        // 只有 NPC 才进入回生动作（TryCastToNPC 非空）。对英雄进入回生态会抢走
+        // CSSHero::CheckDeadState 的死亡计时，导致英雄原地低血复活而不是泉水满血复活。
+        if (o instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
+            o.beginReliving(reliveAtMillis);
+        }
     }
 
     @Override
@@ -72,8 +77,10 @@ public class PassiveEffectRelive implements PassiveEffect {
             return;
         }
 
-        // 到点后回生：若还处于死亡态，则 revive 并把 HP/MP 拉到目标值。
-        if (o.isDead()) {
+        // 到点后回生：只有 NPC 会被这个被动效果复活（对齐 C++ TryCastToNPC 的分支）。
+        // 英雄的死亡复活 SHALL 走 CSSHero::CheckDeadState 到 AskRebornHero（泉水满血满蓝），
+        // 这里对英雄只结束回生态，SHALL NOT 原地低血复活。
+        if (o.isDead() && o instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));

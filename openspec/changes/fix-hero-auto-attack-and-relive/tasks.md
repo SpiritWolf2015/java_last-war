@@ -21,6 +21,12 @@
       autoRebornHero 用英雄出生点复位，并显式满血与满蓝，对齐 C++ ResetPos 加 FullHP 加 FullMP。
 - [x] 3.4 更新 HeroAutoReliveTest：断言复活后满血、满蓝、位置为出生点。
 
+- [x] 3.5 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectRelive.java：
+      trigger 只对 NPC 进入回生态，onHeartBeat 只对 NPC 做复活回补，
+      对齐 C++ CSSPassiveEffect_Relive::Trigger（SSPassitiveEffect_Relive.cpp:19-23）的 TryCastToNPC 分支；
+      同步更新 PassiveSkillSystemTest 与 BattlePassiveTickSystemTickTest 用真正的 NPC 验证被动回生，
+      并新增「英雄不被被动回生复活」的测试。
+
 ## 4. 测试与验证
 
 - [x] 4.1 先导出 JDK 21（export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 且把 bin 加入 PATH）。

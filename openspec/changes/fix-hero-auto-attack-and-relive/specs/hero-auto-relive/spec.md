@@ -39,6 +39,12 @@
 - **WHEN** 英雄自动复活
 - **THEN** 血量 SHALL 回满到最大血量，蓝量 SHALL 回满到最大蓝量，SHALL NOT 只恢复血量
 
+#### Scenario: 英雄 SHALL NOT 被被动回生原地复活
+
+- **WHEN** 英雄死亡且身上存在被动回生效果（C++ SSPassitiveEffect_Relive），到达该效果的等待时间
+- **THEN** 系统 SHALL NOT 用被动回生把它原地低血复活，英雄 SHALL 继续由死亡复活链路在出生点满血满蓝复活
+- **AND** 只有 NPC SHALL 被被动回生进入回生态并复活（对齐 C++ TryCastToNPC 的分支）
+
 #### Scenario: NPC 死亡 SHALL NOT 走英雄复活链路
 
 - **WHEN** 一个 NPC 在战斗中死亡

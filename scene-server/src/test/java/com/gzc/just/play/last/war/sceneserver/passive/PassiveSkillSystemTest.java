@@ -20,6 +20,14 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 @DisplayName("被动技能系统测试")
 class PassiveSkillSystemTest {
 
+    /** 测试用 NPC：被动回生只对 NPC 生效，需要一个真正的 NPC 子类实例。 */
+    static final class TestNpc extends com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC {
+
+        TestNpc(long objectId, BattleSession session) {
+            super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
+        }
+    }
+
     static class TestGameUnit extends GameUnit {
         public TestGameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
             int maxHealth, int maxMana, double attack, double defense, double speed) {
@@ -195,24 +203,63 @@ class PassiveSkillSystemTest {
         cfgMgr.register(cfg);
 
         long now = 1000;
-        pm.addPassiveSkill(owner, passiveId, now);
 
-        // 击杀 owner
+        // 对齐 C++ CSSPassiveEffect_Relive::Trigger（SSPassitiveEffect_Relive.cpp:19-23）：
+        // 只有 NPC 进入回生态并被这个被动效果复活；英雄的复活走 AskRebornHero。
+        GameUnit npcOwner = new TestNpc(3001L, session);
+        npcOwner.initialize();
+
+        pm.addPassiveSkill(npcOwner, passiveId, now);
+
+        // 击杀 npcOwner
+        npcOwner.takeFinalDamage(2000, target);
+        assertTrue(npcOwner.isDead());
+
+        pm.trigger(npcOwner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
+        assertTrue(npcOwner.isReliving(), "NPC SHALL 进入回生态");
+
+        // 未到点：不复活
+        pm.tick(now + 199, 199);
+        assertTrue(npcOwner.isDead());
+
+        // 到点：复活
+        pm.tick(now + 200, 1);
+        assertFalse(npcOwner.isDead());
+        assertEquals(600, npcOwner.getCurrentHealth()); // 100 + 50%*1000
+        assertEquals(100, npcOwner.getCurrentMana());   // 0 + 50%*200
+    }
+
+    @Test
+    @DisplayName("Relive：英雄 SHALL NOT 被被动回生复活（复活走 AskRebornHero）")
+    void reliveShouldNotReviveHero() {
+        int passiveId = 9004;
+
+        PassiveEffectConfig pe = new PassiveEffectConfig();
+        pe.setEffectId(1);
+        pe.setType(PassiveEffectType.RELIVE);
+        pe.setWaitMillis(200);
+        pe.setHpBase(100);
+        pe.setHpPercentPermille(500);
+        pe.setMpBase(0);
+        pe.setMpPercentPermille(500);
+
+        PassiveSkillConfig cfg = new PassiveSkillConfig();
+        cfg.setPassiveSkillId(passiveId);
+        cfg.addTriggerType(PassiveSkillTriggerType.DIE);
+        cfg.setTriggerRatePermille(1000);
+        cfg.setEffectWhenDead(true);
+        cfg.addPassiveEffect(pe);
+        cfgMgr.register(cfg);
+
+        long now = 1000;
+        pm.addPassiveSkill(owner, passiveId, now);
         owner.takeFinalDamage(2000, target);
         assertTrue(owner.isDead());
 
         pm.trigger(owner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
-        assertTrue(owner.isReliving());
-
-        // 未到点：不复活
-        pm.tick(now + 199, 199);
-        assertTrue(owner.isDead());
-
-        // 到点：复活
         pm.tick(now + 200, 1);
-        assertFalse(owner.isDead());
-        assertEquals(600, owner.getCurrentHealth()); // 100 + 50%*1000
-        assertEquals(100, owner.getCurrentMana());   // 0 + 50%*200
+
+        assertTrue(owner.isDead(), "英雄 SHALL NOT 被被动回生原地复活（C++ 只对 NPC 进回生态）");
     }
 
     @Test

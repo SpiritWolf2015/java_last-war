@@ -63,7 +63,8 @@ class BattlePassiveTickSystemTickTest {
             session.getUnitRegistry(),
             actionStateSyncSystem);
 
-        TestGameUnit owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
+        // 对齐 C++：被动回生只对 NPC 生效，这里用 NPC 类型的 owner 验证回生结束后的 FreeState 同步
+        TestNpc owner = new TestNpc(1001L, session);
         owner.initialize();
         owner.setVisible(true);
         owner.setActive(true);
@@ -141,6 +142,14 @@ class BattlePassiveTickSystemTickTest {
 
         private List<String> getCalls() {
             return calls;
+        }
+    }
+
+    /** 测试用 NPC：被动回生只对 NPC 生效，需要一个真正的 NPC 子类实例。 */
+    private static final class TestNpc extends com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC {
+
+        private TestNpc(long objectId, BattleSession session) {
+            super(objectId, 21001, "test-npc", GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
         }
     }
 
