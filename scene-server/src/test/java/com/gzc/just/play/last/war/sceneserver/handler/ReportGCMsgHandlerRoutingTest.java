@@ -182,6 +182,19 @@ class ReportGCMsgHandlerRoutingTest {
             GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE);
     }
 
+    @Test
+    @DisplayName("AskQuickBattleEnd 应从 Gate 入口转发到 battle 会话")
+    void shouldForwardAskQuickBattleEnd() throws Exception {
+        GCToSS.AskQuickBattleEnd msg = GCToSS.AskQuickBattleEnd.newBuilder()
+            .setMsgid(GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd)
+            .setOther(1)
+            .build();
+
+        assertForwarded(msg.toByteArray(),
+            GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd_VALUE,
+            GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd_VALUE);
+    }
+
     private void assertForwarded(byte[] payload, int otherMsgId, int expectedBattleMsgId) throws Exception {
 
         handler.handle(wrapReportGcMsg(otherMsgId, payload), ctx);

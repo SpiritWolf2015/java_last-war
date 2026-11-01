@@ -57,6 +57,23 @@ class VirtualThreadBattleMessageProcessorRoutingTest {
     }
 
     @Test
+    @DisplayName("AskQuickBattleEnd 应路由到 handler.handleQuickBattleEnd")
+    void shouldRouteQuickBattleEndToHandler() throws Exception {
+        GCToSS.AskQuickBattleEnd msg = GCToSS.AskQuickBattleEnd.newBuilder()
+            .setMsgid(GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd)
+            .setOther(1)
+            .build();
+
+        newProcessor().process(
+            1001L,
+            GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd_VALUE,
+            msg.toByteArray(),
+            null);
+
+        verify(battleMessageHandler).handleQuickBattleEnd(1001L);
+    }
+
+    @Test
     @DisplayName("AskMovePos 应路由到 handler.handleMoveToPosition")
     void shouldRouteMovePosToHandler() throws Exception {
         GCToSS.MoveTar moveTar = GCToSS.MoveTar.newBuilder()

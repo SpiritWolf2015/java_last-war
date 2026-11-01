@@ -68,6 +68,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private static final int MSG_ID_ASK_GUIDE_STEP_COMP = 16540;
 
+    /** GM / 客户端快速结束（对齐 C++ OnMsgFromGC_AskQuickBattleEnd，SSBattleMgr_GCMsg.cpp:285-295） */
+    private static final int MSG_ID_ASK_QUICK_BATTLE_END = 16412;
+
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
@@ -131,6 +134,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 break;
             case MSG_ID_ASK_USE_SKILL:
                 handleUseSkill(nsid, otherMsgBytes, ctx);
+                break;
+            case MSG_ID_ASK_QUICK_BATTLE_END:
+                handleQuickBattleEnd(nsid, otherMsgBytes, ctx);
                 break;
             case MSG_ID_ASK_ATTACK:
                 handleAttack(nsid, otherMsgBytes, ctx);
@@ -365,6 +371,31 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         } catch (Exception e) {
 
             LOGGER.error("Failed to handle MovePos", e);
+        }
+    }
+
+    /**
+     * GM / 客户端快速结束：把 16412 转发进战斗线程（对齐 C++ OnMsgFromGC_AskQuickBattleEnd）。
+     */
+    private void handleQuickBattleEnd(int nsid, byte[] msgBytes, ChannelHandlerContext ctx) {
+        try {
+            GCToSS.AskQuickBattleEnd.parseFrom(msgBytes); // 验证
+            Long guid = resolveGuidFromGateForward(nsid, ctx);
+            if (guid == null) {
+                LOGGER.warn("QuickBattleEnd ignored: cannot resolve guid for nsid={}", nsid);
+                return;
+            }
+
+            boolean accepted = enhancedBattleSessionManager.submitPlayerMessageByUser(
+                guid,
+                GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd_VALUE,
+                msgBytes,
+                ctx);
+            if (!accepted) {
+                LOGGER.warn("QuickBattleEnd submit failed for guid={} (nsid={})", guid, nsid);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to handle QuickBattleEnd", e);
         }
     }
 

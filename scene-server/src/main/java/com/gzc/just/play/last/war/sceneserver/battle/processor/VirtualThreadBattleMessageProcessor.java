@@ -67,6 +67,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE -> handleLockTarget(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE -> handleUseSkill(playerId, messageBytes);
+            // 对齐 C++ AskQuickBattleEnd（SSBattleMgr_GCMsg.cpp:285-295）：胜方 = 发起者英雄阵营
+            case GCToSS.MsgNum.eMsgToSSFromGS_AskQuickBattleEnd_VALUE ->
+                virtualThreadBattleMessageHandler.handleQuickBattleEnd(playerId);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE -> handleGuideStepComp(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGasExplosion_VALUE -> handleGasExplosion(playerId, messageBytes);
             case GCToSS.MsgNum.eMsgToGSToSSFromGC_ReportAltarStrawSolder_VALUE ->
