@@ -7,6 +7,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
@@ -25,6 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
 public final class SightNotifyService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
     private final BattleSession session;
 
@@ -81,6 +86,18 @@ public final class SightNotifyService {
         // 使用批量发送方法发送消息
         Set<Long> watcherGuids = new HashSet<>();
         watcherGuids.add(watcherGuid);
+        // 野怪客户端不可见排查用的结构化日志（change fix-wild-monster-client-invisible 第一步）：
+        // 记录每个下发单位的 objguid / objTypeId / camp / masterguid 与目标观察者，用于确认 SS 是否真的发出了 GOAppear
+        for (GameUnit unit : validUnits) {
+            LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
+                watcherGuid,
+                unit.getObjectId(),
+                unit.isHero() ? "Hero" : "NPC",
+                resolveObjTypeId(unit),
+                unit.getCamp() != null ? unit.getCamp().getCode() : 0,
+                unit.getMasterGuid(),
+                msg.getInfoCount());
+        }
         session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
         sendHpMpInfoToWatchers(watcherGuids, validUnits, false);
 
@@ -570,6 +587,17 @@ public final class SightNotifyService {
             session.sendMsgToWatchers(mpBuilder.build(),
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE, watcherGuids);
         }
+    }
+
+    /** 取单位的对外类型 ID（英雄为 heroTypeId，NPC 为 npcTypeId），用于日志与排查。 */
+    private int resolveObjTypeId(GameUnit unit) {
+        if (unit instanceof Hero hero) {
+            return hero.getHeroTypeId();
+        }
+        if (unit instanceof NPC npc) {
+            return npc.getNpcTypeId();
+        }
+        return 0;
     }
 
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
