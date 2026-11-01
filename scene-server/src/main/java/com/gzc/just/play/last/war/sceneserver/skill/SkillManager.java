@@ -58,6 +58,12 @@ public class SkillManager {
 
     private long lastSkillCastTime = 0;
 
+    /** 排队等待当前技能结束后施放的技能 ID（对齐 C++ m_nextSkill），0 表示无排队。 */
+    private int nextSkillId = 0;
+
+    /** 排队技能锁定的目标 objGuid（对齐 C++ m_nextSkill 携带的目标），0 表示无目标。 */
+    private long nextTargetObjGuid = 0L;
+
     public SkillManager(GameUnit owner) {
         this(owner, null, null);
     }
@@ -297,6 +303,60 @@ public class SkillManager {
                 skill.heartBeat(currentTime, tickSpan);
             }
         }
+        // 对齐 C++ m_nextSkill（SSAI_Hero.cpp:219-222）：前摇/引导期间排队的技能，等当前技能结束后自动施放。
+        if (nextSkillId > 0 && getRunningSkill() == null) {
+            GameUnit target = resolveQueuedTarget();
+            int queuedSkillId = nextSkillId;
+            clearNextSkill();
+            startCastSkill(queuedSkillId, target,
+                target != null ? (float) target.getPosX() : (float) getOwnerPosX(),
+                target != null ? (float) target.getPosY() : 0f,
+                target != null ? (float) target.getPosZ() : (float) getOwnerPosZ(),
+                currentTime);
+        }
+    }
+
+    /**
+     * 记录排队技能，对齐 C++ {@code m_nextSkill = pSkill}。
+     *
+     * @param skillId       排队的技能 ID
+     * @param targetObjGuid 排队时锁定的目标 objGuid，可为 0
+     */
+    public void setNextSkill(int skillId, long targetObjGuid) {
+        this.nextSkillId = skillId;
+        this.nextTargetObjGuid = Math.max(0L, targetObjGuid);
+    }
+
+    /**
+     * 清空排队技能。
+     */
+    public void clearNextSkill() {
+        this.nextSkillId = 0;
+        this.nextTargetObjGuid = 0L;
+    }
+
+    /**
+     * 取排队中的技能 ID。
+     *
+     * @return 排队技能 ID；无排队时返回 0
+     */
+    public int getNextSkillId() {
+        return nextSkillId;
+    }
+
+    private GameUnit resolveQueuedTarget() {
+        if (nextTargetObjGuid <= 0 || owner == null || owner.getSession() == null) {
+            return null;
+        }
+        return owner.getSession().getUnit(nextTargetObjGuid);
+    }
+
+    private double getOwnerPosX() {
+        return owner != null ? owner.getPosX() : 0.0;
+    }
+
+    private double getOwnerPosZ() {
+        return owner != null ? owner.getPosZ() : 0.0;
     }
 
     /**
@@ -364,8 +424,9 @@ public class SkillManager {
             return false;
         }
 
-        // 同时只允许一个技能处于 running（对齐 C++：读条/释放互斥）
-        if (isAnySkillRunning() && !skill.isRunning()) {
+        // 对齐 C++ CSSAI_Hero::AskUseSkill（SSAI_Hero.cpp:248-266）：请求新技能时先 StopAllSkill()，
+        // 只有遇到不可打断的技能才拒绝本次施放，SHALL NOT 仅因「有别的技能在跑」就拒绝。
+        if (!skill.isRunning() && !stopAllSkillExcept(skillId)) {
             return false;
         }
 
@@ -426,9 +487,58 @@ public class SkillManager {
         return null;
     }
 
+    /**
+     * 对齐 C++ {@code StopAllSkill()}（SSAI_Hero.cpp:263）：打断除指定技能外的所有 running 技能。
+     *
+     * <p>打断逐个走 {@link Skill#interrupt()}，是否可打断由技能配置与状态决定；
+     * 仍有技能处于 running 说明它不可打断，本次返回 false，调用方 SHALL 放弃本次施放。</p>
+     *
+     * @param exceptSkillId 本次要施放的技能 ID，不打断它自身
+     * @return 全部可打断（或没有其它 running 技能）时返回 true；存在不可打断技能时返回 false
+     */
+    public boolean stopAllSkillExcept(int exceptSkillId) {
+        boolean allStopped = true;
+        for (Skill s : skills.values()) {
+            if (s == null || !s.isRunning() || s.getSkillId() == exceptSkillId) {
+                continue;
+            }
+            s.interrupt();
+            if (!s.isInterrupted()) {
+                LOGGER.debug("Skill {} is not interruptible, reject casting skillId={}",
+                    s.getSkillId(), exceptSkillId);
+                allStopped = false;
+                continue;
+            }
+            // 对齐 C++ StopAllSkill() 的同步语义：置位后立即收尾，不等下一次心跳。
+            s.forceEnd();
+        }
+        return allStopped;
+    }
+
+    /**
+     * 判断当前是否有「别的」技能在运行（与入参技能 ID 不同）。
+     *
+     * <p>仅用于诊断日志，SHALL NOT 作为拒绝施放的条件——C++ 的拒绝条件是同名技能在运行
+     * （{@code CSSAI_Hero::AskUseSkill}，SSAI_Hero.cpp:213-218），见 {@link #hasSameRunningSkill(int)}。</p>
+     *
+     * @param skillId 本次请求的技能 ID
+     * @return 存在与入参不同 ID 的 running 技能时返回 true
+     */
     public boolean hasOtherRunningSkill(int skillId) {
         Skill runningSkill = getRunningSkill();
         return runningSkill != null && runningSkill.getSkillId() != skillId;
+    }
+
+    /**
+     * 判断与入参「同 ID」的技能是否正在运行，对齐 C++ 的唯一拒绝条件
+     * （{@code m_pNowSkill->cpsCfg->un32SkillID == pSkill->cpsCfg->un32SkillID}，SSAI_Hero.cpp:213-218）。
+     *
+     * @param skillId 本次请求的技能 ID
+     * @return 同 ID 技能正在运行时返回 true
+     */
+    public boolean hasSameRunningSkill(int skillId) {
+        Skill runningSkill = getRunningSkill();
+        return runningSkill != null && runningSkill.getSkillId() == skillId;
     }
 
     private java.util.List<GameUnit> resolveTargetsForSkill(Skill skill) {

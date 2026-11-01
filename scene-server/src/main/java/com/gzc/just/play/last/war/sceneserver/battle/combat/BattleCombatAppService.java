@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
@@ -135,6 +136,19 @@ public class BattleCombatAppService {
         SkillRequestResolution resolution = resolveSkillRequestResolution(session, userId, attacker, skill);
         if (!resolution.valid()) {
             session.clearWantUseSkill(userId);
+            return;
+        }
+
+        // 对齐 C++ CSSAI_Hero::AskUseSkill（SSAI_Hero.cpp:219-222）：当前技能处于前摇/引导时排队，
+        // 等它结束后由 SkillManager.heartBeat 自动施放，SHALL NOT 丢弃本次请求。
+        Skill runningSkill = skillManager.getRunningSkill();
+        if (runningSkill != null
+            && (runningSkill.getState() == SkillState.PREPARING || runningSkill.getState() == SkillState.USING)) {
+            skillManager.setNextSkill(skillId, resolution.targetObjGuid());
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("[BATTLE_SKILL] queued: battleId={} userId={} skillId={} target={} runningSkillId={}",
+                    session.getBattleId(), userId, skillId, resolution.targetObjGuid(), runningSkill.getSkillId());
+            }
             return;
         }
 

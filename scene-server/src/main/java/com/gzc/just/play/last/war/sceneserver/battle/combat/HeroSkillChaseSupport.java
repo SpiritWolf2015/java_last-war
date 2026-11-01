@@ -33,7 +33,9 @@ public final class HeroSkillChaseSupport {
         if (attacker.isDisarmed() && skillType == SkillType.NORMAL_ATTACK) {
             return false;
         }
-        if (skillManager.hasOtherRunningSkill(skill.getSkillId())) {
+        // 对齐 C++ CSSAI_Hero::AskUseSkill（SSAI_Hero.cpp:213-218）：只有同名技能正在运行才拒绝。
+        // 旧实现用 hasOtherRunningSkill（有别的技术在跑就拒）方向相反，会让英雄在有技能 running 时永久放不出招。
+        if (skillManager.hasSameRunningSkill(skill.getSkillId())) {
             return false;
         }
         return skill.canCast(nowMillis, attacker.getCurrentMana());
