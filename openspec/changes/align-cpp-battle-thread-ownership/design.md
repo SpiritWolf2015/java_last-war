@@ -43,18 +43,18 @@
 
 ## Decisions
 
-**决策 1：阶段推进并入 battle 现有 tick，不新增调度线程。**
-理由：owner 线程自建战起就在跑（factory:133 battleSession.start()），
-drainOneFrame → lifecycleCoordinator::processActorTick 每 50ms 一帧；
-把 phase 判定接进 tick 即可，无需新增定时器或保留全局 1s 心跳的判定职责。
-C++ 是每 actor 100ms，Java 50ms 只是判定更及时，deadline 判定本身幂等，无语义差异。
-替代方案（新增 100ms 独立定时器）被否决：多一类调度线程就多一处状态所有权边界要维护。
+**决策 1（修订）：阶段推进逻辑保留在 BattleService，但改由心跳线程「只投递 command」、
+在 owner 线程执行；并入 battle 现有 tick 列为后续优化。**
+理由：判定逻辑的输入（BattleInfo 状态与 deadline）与输出（状态写入、广播、bootstrap）
+全部属于战斗状态，按 spec 必须落在 owner 线程；「改投递」是达成这一目标的最小改动——
+判定规则一行不动，只把执行线程换掉，行为等价、回归面最小。
+原计划「并入 50ms tick」需要把 BattleService 的阶段逻辑迁移到 session 可达的 system 层
+（session 与 BattleService 之间存在依赖方向约束，需要新增注入通道），改动面与回归风险显著更大，
+因此降级为后续优化，登记在 Open Questions。
 
-**决策 2：BattleHeartbeatManager 退化为「只投递 / 只巡检」，不再做阶段判定。**
-理由：阶段判定的输入（BattleInfo 状态与 deadline）与输出（状态写入、广播、bootstrap）
-全部属于战斗状态，按 spec 只能由 owner 线程执行。心跳线程保留的意义仅在于
-「没有 owner 线程上下文时发起一次 command 投递」，收口后这层转发也是多余的。
-最终形态待任务 1 实测后确定（若是空壳则保留统计日志，不删除组件以免影响配置与监控）。
+**决策 2（修订）：BattleHeartbeatManager 保留周期触发，但不再直改战斗状态。**
+心跳线程仍每 1s 遍历战斗，但对每场战斗只 submitCommand；判定与写入全部在 owner 线程完成。
+组件不删除（保留巡检与统计日志，避免影响配置与监控入口）。
 
 **决策 3：BattleService 的阶段判定逻辑拆为「纯逻辑 + 线程入口」两层。**
 handleSelectHeroPhase / handleSelectRunePhase / handleLoadingPhase / handleInProgressPhase

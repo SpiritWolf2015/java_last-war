@@ -1,24 +1,26 @@
 ## 1. 收口路径 1：心跳阶段推进搬进 owner 线程
 
-- [ ] 1.1 battle/service/BattleService.java：把 handleSelectHeroPhase / handleSelectRunePhase /
-      handleLoadingPhase / handleInProgressPhase 的判定逻辑从「被心跳遍历调用」改为
-      「可由 owner 线程在自己的 battle 上调用」（逻辑内容不变，只换调用入口）。
-- [ ] 1.2 battle/manager/BattleLifecycleCoordinator.java 或新增 battle/system/*PhaseTickSystem：
-      在 owner 线程 tick 中接入阶段推进（对齐 C++ OnHeartBeat 在 actor 线程内完成），
-      注意 tick 当前只在 IN_PROGRESS 跑 updateBattleState，阶段推进需在 PREPARING/SELECTING 阶段也执行。
-- [ ] 1.3 battle/heartbeat/BattleHeartbeatManager.java：去掉阶段判定职责（只保留巡检/统计），
-      确认不再直改 BattleInfo；如组件变空壳，在 design 的 Open Questions 登记后续去留。
-- [ ] 1.4 battle/service/BattleService.java：enterInProgress 与 bootstrapBattleWorldIfNeeded
-      的调用点改到 owner 线程；battleFinishSink 注入（:865）随之变为 owner 线程写入。
+- [ ] 1.1 battle/service/BattleService.java：processBattleHeartbeat 改为「遍历战斗 → 每场战斗
+      submitCommand」，命令体在 owner 线程内执行原 handleSelectHeroPhase / handleSelectRunePhase /
+      handleLoadingPhase / handleInProgressPhase 判定（判定逻辑不变，只换执行线程）。
+- [ ] 1.2 battle/heartbeat/BattleHeartbeatManager.java：确认周期触发路径不再直改战斗状态
+      （判定已随 1.1 进入 command），保留巡检与统计日志。
+- [ ] 1.3 复核 enterInProgress / bootstrapBattleWorldIfNeeded / battleFinishSink 注入（:865）
+      在 1.1 后是否全部落到 owner 线程；若仍有外部直连调用点，逐个 command 化。
+- [ ] 1.4 manager.onHeartbeat（:558）的超时清理 endBattle（:590）随 2.2 的门禁方案一并收口。
 - [ ] 1.5 定向回归：mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest" test
 
 ## 2. 收口路径 2：连接线程状态切换与生命周期终止
 
-- [ ] 2.1 battle/service/BattleService.java：trySelectHero（:321-323）、selectRunePage（:429-431）、
-      loadComplete（:1165-1167）对 BattleInfo 的写入改为 command 投递。
-- [ ] 2.2 battle/manager/EnhancedBattleSessionManager.java：startBattle(battleId)（:415）、
-      endBattle（:454 + stop()）、removePlayerFromBattle（:207）的 session 状态写入改走 command；
+- [ ] 2.1 battle/handler/VirtualThreadBattleMessageHandler.java：handleQuickBattleEnd（:482-500）
+      直连 battleService.finishBattleById 改为 command 投递，对齐同文件其它 phase 入口的 submitCommand 形态。
+      （复核结论：trySelectHero / selectHero / selectRunePage / selectCharacter / loadBattleComplete
+      已全部 command 化，BattleService :321-323 / :429-431 / :1165-1167 实为 owner 线程写入，无需改动。）
+- [ ] 2.2 battle/manager/EnhancedBattleSessionManager.java：endBattle（:454 setBattleState(FINISHED) + stop()）
+      与 removePlayerFromBattle（:207 触发 endBattle）的 session 状态写入改走 command；
       sessionRegistry 的注册/注销仍保留在外部线程（本次不收口，见 design Open Questions）。
+- [ ] 2.2b 删除零调用点的 EnhancedBattleSessionManager.startBattle(Long)（:394）：
+      全仓库（含测试）无任何调用点，删除后 :415 的越界写入随之消失。
 - [ ] 2.3 battle/manager/BattleSession.java：确认上述入口有统一的线程门禁封装，
       SHALL NOT 新增重复的门禁模板（按 .codebuddy/rules/BattleSession拆分开发规则.md 第 5 节）。
 - [ ] 2.4 定向回归同 1.5，并补跑 EnhancedBattleSessionManagerDuplicateBattleTest。

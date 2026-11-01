@@ -124,12 +124,17 @@
 ### 缺口 3：连接线程生命周期终止与状态切换（风险：中高）
 
 - 入口与执行线程：
-  - EnhancedBattleSessionManager.startBattle(battleId)（:415 setBattleState(IN_PROGRESS)）——连接线程
+  - EnhancedBattleSessionManager.startBattle(battleId)（:394；:415 setBattleState(IN_PROGRESS)）——**全仓库零调用点，
+    写入不可达（死代码）**；若保留则属连接线程越界
   - EnhancedBattleSessionManager.endBattle（:430；:454 setBattleState(FINISHED) + session.stop()）
     ——调用点 :207（removePlayerFromBattle，连接线程）、:590（心跳线程）、BattleService.java:586（心跳线程）
-  - BattleService.trySelectHero :321-323——连接线程，写 BattleInfo.status / stateStartTime / selectRuneDeadline
-  - BattleService.selectRunePage :429-431——连接线程，写 status / stateStartTime / loadingDeadline
-  - BattleService.loadComplete :1165-1167 → enterInProgress——连接线程，写 status / startTime + bootstrap
+  - VirtualThreadBattleMessageHandler.java:482-500 handleQuickBattleEnd → BattleService.finishBattleById（:518）——连接线程直连，
+    写 BattleInfo.winnerTeamId / 终态 / endTime / duration，并经 :586 endBattle 写 session.battleState
+- **订正（2026-11-01 复核）**：以下三处**已 command 化，不属越界**——handler 的 selectCharacter（:148）、
+  handleTrySelectHero（:159）、handleSelectHero（:222）、handleSelectRunePage（:236）、handleLoadBattleComplete（:259）
+  全部走 session.submitCommand，BattlePhaseAppService 走 battleCommandExecutor.executeInBattle（:38/56/74/91/109）；
+  因此 BattleService :321-323 / :429-431 / :1165-1167 对 BattleInfo 的写入实际发生在 **owner 线程**。
+  另：finishBattleById 经 battleFinishSink（BattleService:866 ← BattleSession:397）由 owner 线程调用，也属安全路径。
 - 风险等级：中高。终态写入与 owner 线程 tick 并发；session.stop()（joinProcessingThread）与 tick 并发。
 - 收口方向：全部改为 command 通道投递。
 
@@ -137,10 +142,10 @@
 
 | 位置 | 形态 | 执行线程 |
 |---|---|---|
-| BattleService.java:319-321 | getStatus() == SELECTING_HERO → setStatus(SELECTING_RUNE) | 连接线程 |
+| BattleService.java:319-321 | getStatus() == SELECTING_HERO → setStatus(SELECTING_RUNE) | owner 线程（handler :159 / BattlePhaseAppService :59 已 command 化），安全 |
 | BattleService.java:536 + 后续 :545 | getStatus() == FINISHED 早退 → 否则置 FINISHED（幂等保护非原子） | 心跳线程 / 连接线程（finishBattleById :527） |
 | BattleService.java:813 + :823 | getStatus() == IN_PROGRESS → 否则 setStatus(IN_PROGRESS) | 心跳线程 / 连接线程 |
-| BattleService.java:1165-1167 | allLoaded && getStatus() == LOADING → enterInProgress | 连接线程 |
+| BattleService.java:1165-1167 | allLoaded && getStatus() == LOADING → enterInProgress | owner 线程（handler :259 / BattlePhaseAppService :109 已 command 化），安全 |
 
 （对照：BattleSession.startBattle 中 BattleSession.java:644 的 enteringInProgress 判断落在 owner 线程，安全。）
 
@@ -151,7 +156,7 @@ BattleInfo（battle/model/BattleInfo.java）由 BattleSession.battleInfo（清�
 
 | 字段（行） | 类型 | 可见性 | 跨线程写入 |
 |---|---|---|---|
-| battleStatus（21） | BattleState | 普通 | 是（心跳线程 :438 / :454 / :823；连接线程 :321 / :431 / :823） |
+| battleStatus（21） | BattleState | 普通 | 是（心跳线程 :438 / :454 / :823；:321 / :431 实为 owner 线程，见缺口 3 订正） |
 | startTime（28）/ endTime（30）/ heartBeatTime（32） | long | 普通 | 是 |
 | selectHeroDeadline（36）/ selectRuneDeadline（38）/ loadingDeadline（40） | long | 普通 | 是 |
 | inProgressInitialized（44） | boolean | 普通 | 是（bootstrapBattleWorldIfNeeded 置位，心跳 / 连接线程） |
