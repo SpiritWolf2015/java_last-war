@@ -66,7 +66,9 @@ public class FinishBattleHandler implements SimpleMessageHandler {
             .setRst(ok)
             .build();
         try {
-            NetUtils.sendServerMessage(
+            // ctx.channel() 是 acceptor 侧连接，pipeline 只有 addNettyCodec，
+            // SHALL 走写 ByteBuf 的 sendMsg，否则消息被静默丢弃。
+            NetUtils.sendMsg(
                 ctx.channel(),
                 CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse_VALUE,
                 response);

@@ -762,7 +762,9 @@ public class MatchmakingService implements BattleMatchedHandler {
 
             boolean ok;
             try {
-                NetUtils.sendServerMessage(targetChannel, CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
+                // 目标连接来自 acceptor（SceneServer 注册时登记的那条），pipeline 只有 addNettyCodec，
+                // 没有 ServerToServerMessageEncoder，SHALL 走写 ByteBuf 的 sendMsg，否则消息被静默丢弃。
+                NetUtils.sendMsg(targetChannel, CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
                     builder.build());
                 ok = true;
             } catch (Exception e) {

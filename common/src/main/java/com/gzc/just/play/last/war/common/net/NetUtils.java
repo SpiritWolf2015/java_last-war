@@ -27,7 +27,12 @@ public class NetUtils {
     }
 
     /**
-     * 使用当前配置的序列化方式发送消息
+     * 使用当前配置的序列化方式发送消息（写出 ByteBuf，帧体为 [int32LE msgId][payload]）。
+     *
+     * <p>适用于 pipeline 只装了 {@link #addNettyCodec(ChannelPipeline)} 的连接，也就是
+     * acceptor 侧连接（服务器接受进来的连接）与客户端连接。若目标是装了
+     * {@code ServerToServerMessageEncoder} 的连接，请改用
+     * {@link #sendServerMessage(Channel, int, Object)}。</p>
      */
     public static void sendMsg(Channel channel, int msgId, Object netMsg) {
         MessageSerializer serializer = SerializerFactory.getSerializer();
@@ -55,7 +60,7 @@ public class NetUtils {
 
         LOGGER.debug("send msg id={},dataLen={}", msgId, msgData.length);
         // 发送消息
-        channel.writeAndFlush(buffer);
+        logWriteFailure(channel.writeAndFlush(buffer), msgId, channel);
     }
 
     // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性
@@ -96,6 +101,14 @@ public class NetUtils {
         channel.writeAndFlush(buffer);
     }
 
+    /**
+     * 发送服务器间消息（写出 {@code ServerMessage} 对象，由 {@code ServerToServerMessageEncoder} 编码）。
+     *
+     * <p>只适用于装了 {@code ServerToServerMessageEncoder} 的连接，即
+     * {@code ServerConnectionManager} 主动连出的连接。acceptor 侧连接（服务器接受进来的连接）
+     * 的 pipeline 只有 {@link #addNettyCodec(ChannelPipeline)}，无法编码该对象，
+     * 误用会导致消息被静默丢弃，那种场景 SHALL 改用 {@link #sendMsg(Channel, int, Object)}。</p>
+     */
     public static void sendServerMessage(Channel channel, int msgId, Object msg) throws java.io.IOException {
         MessageSerializer serializer = SerializerFactory.getSerializer();
         byte[] payload = serializer.serializeToBytes(msg);
@@ -104,7 +117,29 @@ public class NetUtils {
         }
         ServerToServerMessageDecoder.ServerMessage serverMessage =
             new ServerToServerMessageDecoder.ServerMessage(msgId, payload);
-        channel.writeAndFlush(serverMessage);
+        logWriteFailure(channel.writeAndFlush(serverMessage), msgId, channel);
+    }
+
+    /**
+     * 记录发送失败：Netty 的写失败只体现在 {@code ChannelFuture} 上，不抛异常，
+     * 不登记就会出现「调用方判定成功、对端从未收到」的静默丢包。
+     *
+     * @param future 写操作返回的 future，可为 null
+     * @param msgId  消息 ID，用于定位是哪条消息丢了
+     * @param channel 目标连接，用于记录对端地址与连接活性
+     */
+    private static void logWriteFailure(io.netty.channel.ChannelFuture future, int msgId, Channel channel) {
+        if (future == null) {
+            return;
+        }
+        future.addListener(listener -> {
+            if (!listener.isSuccess()) {
+                LOGGER.warn("Failed to send msgId={} to {}, channelActive={}, cause={}",
+                    msgId, channel != null ? channel.remoteAddress() : "unknown",
+                    channel != null && channel.isActive(), listener.cause() != null
+                        ? listener.cause().toString() : "unknown");
+            }
+        });
     }
 
     /**

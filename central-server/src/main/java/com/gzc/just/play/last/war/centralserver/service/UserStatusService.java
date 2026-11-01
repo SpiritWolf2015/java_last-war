@@ -370,7 +370,9 @@ public class UserStatusService {
                 .setOthermsg(askRet.toByteString())
                 .build();
 
-            NetUtils.sendServerMessage(gateCtx.channel(), 24581, order);
+            // gateCtx.channel() 是 acceptor 侧连接，pipeline 只有 addNettyCodec，
+            // SHALL 走写 ByteBuf 的 sendMsg，否则消息被静默丢弃。
+            NetUtils.sendMsg(gateCtx.channel(), 24581, order);
         } catch (Exception e) {
             LOGGER.error("Failed to send AskRet", e);
         }
