@@ -384,9 +384,12 @@ public class BattleManager {
                 info.changeTypeWithState(com.gzc.just.play.last.war.centralserver.user.BattleType.Match,
                     com.gzc.just.play.last.war.centralserver.user.BattleState.Wait);
             } else {
+                // 对齐 C++ ReCreateMatch 的离线分支（CSBattle.cpp:457-462）：只做 TeamStopMatch，
+                // 不再调 UserRemoveTeam——它要求 BattleType==Match && BattleState==Wait（CMatchMgr.cpp:57-58），
+                // 而此处玩家要么仍在 Play、要么已被 Clear，必然被拒；C++ 也是先 Clear(2) 再 UserRemoveTeam，
+                // 同样无效（靠 :460/:461 两条 Assert 印证终态是 Free/Free）。
                 if (matchMgr != null && player != null) {
                     matchMgr.teamStopMatch(player);
-                    matchMgr.userRemoveTeam(player);
                 }
                 // 对齐 C++ OnFinish 的 Clear(2)：Free 类型必须走 clear，changeTypeWithState 拒绝 Free
                 info.clear(2);

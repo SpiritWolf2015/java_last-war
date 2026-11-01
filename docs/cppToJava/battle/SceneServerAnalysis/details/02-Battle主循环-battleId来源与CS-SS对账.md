@@ -896,6 +896,16 @@ Java 侧没有这一步：
    `teamStopMatch` + `userRemoveTeam`（离线）是否真生效。`findMatchPlayer`（`BattleManager.java:409-424`）
    完全依赖遍历 team map 命中玩家；若匹配成局后队伍已从 map 移除，这三个调用**全部落空**，只剩状态重置。
    本轮未查证（`MatchMgr` 建战后对 team 的处置未追）。
+   > **（2026-11-01 已验证并处置：change `fix-orphan-recycle-team-detach`）** 结论：**是，仍在** ——
+   > `MatchMgr.java:61` 的 `allTeamMap` 全类只有三处写：`userCreateTeam` 的 `put`（`:109`）、
+   > 其 `addOneUser` 失败回滚 `remove`（`:111`）、`userRemoveTeam` 队长解散后的 `remove`（`:167`），
+   > **建战与对账路径都不触碰它**（`getAllTeamMap` `:87-88` 只做只读暴露）
+   > ⇒ `findMatchPlayer`（本轮实测 `BattleManager.java:412-425`，原记 `:409-424` 因本节新增注释下移）
+   > 能查到玩家所属队伍，「句柄解析」这一环成立。
+   > 但**生效性仍不成立**：`userRemoveTeam` 在本路径上必然无效（`MatchMgr.java:155` 要求
+   > `Match`+`Wait`，C++ `CMatchMgr.cpp:57-58` 同），且 `MatchTeam.removeOneUser`
+   > （`MatchTeam.java:169`）首行还有 `if (inMatch) return false;`。
+   > ⇒ 该调用已由 change `fix-orphan-recycle-team-detach` 从离线分支移除，完整验证见 **§13.10**。
 3. **`UserStatusService.isUserOnline` 与 C++ `eUserPlayingStatus_OffLine` 的等价性**：
    Java 判据是 `onlineUsers.containsKey(userId)`（`UserStatusService.java:746-748`），
    C++ 判据是玩家对象字段 `m_eUserPlayingStatus`（`CSUser.h:98` / getter `:132`；取值 `OffLine=0`、`Playing=1`，
@@ -924,6 +934,100 @@ Java 侧没有这一步：
 | Java 状态重置原语 | `central-server/.../user/UserBattleInfo.java:50-56`（`clear`）、`:64-71`（`changeTypeWithState`，拒 Free `:66-67`） |
 | Java 建战入口（**未写类型**） | `central-server/.../service/MatchmakingService.java:533` `createBattle` → `:561` `registerBattleSnapshot` → `:805-811` `registerSceneBattle`；`BattleManager.registerSceneBattle` `:132-147` |
 | Java 测试 | `central-server/src/test/java/com/gzc/just/play/last/war/centralserver/battle/BattleManagerMatchRecyclerTest.java:31/48/65/81/96` |
+
+### 13.10 离线玩家队伍归属的可行性验证（2026-11-01，change `fix-orphan-recycle-team-detach`）
+
+> **本节性质**：解除 §13.9.6 第 2 条【待确认】——「建战后 `MatchTeam` 是否仍在 `MatchMgr.getAllTeamMap()`」。
+> 本节**只做文档回写**，不改 Java 代码、不 commit、不动 openspec（原文一律保留，结论以追加方式登记）。
+> C++ / Java 行号均为本轮 `grep -n` 实测（目录真名 `cpp_lastwar`，检索排除 `CommonCPlus/` 与 `ThirdFunc/`；
+> 交替一律用 `grep -E`，BRE 的 `\|` 在本环境会静默返回 0 匹配）。
+> Java 行号为 change 未提交状态的工作区实测值，可能随后续提交漂移。
+
+#### 13.10.1 三层验证结论表（结论：**队伍仍在 map，但三个摘队调用都不成立**）
+
+| 层 | 待验证命题 | 结论 | 硬证据（本轮实测） |
+|---|---|---|---|
+| ① | 建战后 `MatchTeam` 是否仍在 `MatchMgr.getAllTeamMap()` | **是，仍在** | `MatchMgr.java:61` `allTeamMap` 声明；全类仅三处写：`put` `:109`、回滚 `remove` `:111`、队长解散 `remove` `:167`；只读暴露 `getAllTeamMap()` `:87-88`。**建战（`MatchmakingService.onBattleMatched` `:487-518`）与对账路径均不触碰** ⇒ `findMatchPlayer` 遍历（`BattleManager.java:412-425`）能命中 |
+| ② | `userRemoveTeam` 在本路径上是否生效 | **否，必然无效** | Java 门禁 `MatchMgr.java:155`：要求 `BattleType==Match && BattleState==Wait`（Javadoc `:150` 已注明对应 C++ `CMatchMgr.cpp:57-58`，实测 C++ `:57` 判 type、`:58` 判 state）；不满足即 `return false` 并打 reject warn（`:156-158`）。**C++ 同样无效**：`OnFinish` 步骤 ③ 已先对所有玩家 `Clear(2)`（`CSBattle.cpp:249`，循环 `:243-250`）⇒ 进入 `ReCreateMatch` 时 type 已是 `Free`，`UserRemoveTeam`（`:459`）被 `:57` 拒掉；C++ 用 `:460`/`:461` 两条 `Assert(type==Free && state==Free)` 把「离线玩家终态就是 Free/Free、队伍没被摘」当作**既定事实**写死 |
+| ③ | `MatchTeam.removeOneUser` 是否可靠 | **否，同样不可靠** | `MatchTeam.java:168-171`：首行 `if (inMatch) return false;`（字段 `:44`，构造置 false `:61`，`switchMatch` `:238-239` 是唯一写入点）；`dissolve` `:202-205` 有同一门禁。匹配中/成局前后 `inMatch` 常为 true ⇒ 非队长路径直接失败 |
+
+- **合成结论**：孤儿清除的离线分支上，「把队伍从匹配域摘干净」在 C++ 与 Java **都做不到**——
+  C++ 自己也只是「先 `TeamStopMatch` 再 `UserRemoveTeam`，两个都大概率空转，靠 `Clear(2)` 收口」。
+  因此「玩家战斗状态清空」才是这一路径上**唯一确定生效**的语义，队伍归属只能按**尽力而为**处理。
+
+#### 13.10.2 复核补充：Java 侧「恒被拒」的机制与 C++ **不同**（越界发现，仅报告未改码）
+
+- **C++ 的拒绝发生在状态层**：`OnFinish` 先 `Clear(2)`（`CSBattle.cpp:249`）把 type 打成 `Free`，
+  `UserRemoveTeam` 才被 `:57` 拦掉；且 C++ 战斗中玩家状态是 `Play`
+  （`CCSBattle::OnCreate` `:223-234`，先 `Assert(state==Async)` `:230` 再 `ChangeState(Play)` `:231`），
+  即便不先 `Clear` 也会被 `:58` 的 `Wait` 判定拦掉。
+- **Java 生产代码没有任何 `Async`/`Play` 写入点**：全库
+  `grep -rn "BattleState.Play|BattleState.Async"` 在主源码中**零命中**
+  （仅测试 `BattleManagerMatchRecyclerTest.java:34/51/68/84`、`UserBattleInfoTest.java:49`、
+  `MatchMgrBattleStateTest.java:89` 手工置过）。玩家状态在 `MatchTeam.addOneUser` 被置为
+  `Match/Wait`（`MatchTeam.java:158`，对应 C++ `CMatchTeam.cpp:80`）后**就停在 Wait**，
+  直到被 `clear` / `changeTypeWithState` 改写。
+- **由此推出的实际后果（比结论 ② 更值得警惕）**：若把 `userRemoveTeam` 放回离线分支，
+  Java 侧 `MatchMgr.java:155` 的门禁**反而会通过**（type=Match、state=Wait 恒成立），
+  而 `dissolve`/`removeOneUser` 的 `inMatch` 门禁在成局回调 `switchMatch(false)`
+  （`MatchmakingService.java:498`，Javadoc `:480-485` 说明对齐 C++ `OnBattleMached` 的 `Switch(false)`）之后
+  也**不拦** ⇒ 调用会**真的解散队伍**：`allTeamMap.remove` `:167` + 全队
+  `clearPlayersOnDestroy()` `:169` → 每位队员 `clear(33)`（`MatchTeam.java:230-232`，`clear(33)` `:231`），
+  **副作用波及同队其他玩家**，且原因码 33（队伍作废）与 C++ 的 2（战斗结束）不同。
+  ⇒ 移除该调用在 **Java 侧比在 C++ 侧更必要**（C++ 只是空转，Java 会误伤队友）。
+- **同源推论（越界发现，未处理）**：`teamStopMatch` 也是尽力而为——Java `MatchMgr.java:209`
+  `if (!team.isInMatch()) return false;` 与 C++ `CMatchMgr.cpp:112`
+  `if (pTeam->mInMatch==false) return false;` 同门禁，而成局回调已把 `inMatch` 置 false
+  ⇒ 该调用在孤儿路径上大概率同样返回 false。这与 spec 改后的「尽力摘出、摘不掉以状态清空为准」口径一致。
+
+#### 13.10.3 本 change 的处置（已落地，本节只登记不改码）
+
+| 项 | 内容 | 落点（工作区实测） |
+|---|---|---|
+| 代码 | 离线分支**移除** `matchMgr.userRemoveTeam(player)`；**保留** `matchMgr.teamStopMatch(player)`（尽力摘出匹配列表）与 `info.clear(2)` | `BattleManager.java:386-396`（`teamStopMatch` `:392`、`clear(2)` `:395`）；分支注释 `:387-390` 写明「恒被 `MatchMgr.java:155` 的 Match/Wait 校验拒绝，C++ 亦为先 `Clear(2)` 再 `UserRemoveTeam`，同样无效」 |
+| spec | `orphan-battle-player-recycle` 离线场景由「SHALL NOT 残留任何匹配队伍归属」改为「**SHALL 尽力把该玩家所属队伍移出匹配列表；队伍仍处于匹配中而不可移除时，SHALL 以战斗状态已清空为准，SHALL NOT 因此判定清除失败**」（MODIFIED） | `openspec/changes/fix-orphan-recycle-team-detach/specs/orphan-battle-player-recycle/spec.md:16-17`（场景 `:12-17`） |
+| 未变项 | 在线分支（回 `Match/Wait`，`BattleManager.java:380-385`）、状态清空语义、`resolveBattleInfo`/`findMatchPlayer` 容错、`MatchMgr` 可选依赖（`:61-62`） | 与 §13.9.2/§13.9.3 一致 |
+| 回归 | 全模块 `mvn test` 通过（scene-server 1014、central-server 121）；`openspec validate` 通过 | change `tasks.md` 3.2/3.3/3.4 已勾选 |
+| 行号漂移 | 因新增 4 行注释：`recycleMatchPlayers` 由 `:362-397` 变为 **`:362-400`**、离线分支由 `:386-393` 变为 **`:386-396`**、`clear(2)` 由 `:392` 变为 **`:395`**、`resolveBattleInfo` `:399-407`→**`:402-410`**、`findMatchPlayer` `:409-424`→**`:412-425`** | §13.9.2 表与索引 ⑧ 中的旧行号**按只增不改原则保留原文**，以本表为准 |
+
+#### 13.10.4 【待确认】（不可外推）
+
+1. **是否要让匹配域提供「强制移除队员（忽略 `inMatch` / 忽略状态门禁）」的能力** —— 当前**不实现**：
+   本 change 只做「移除无效调用 + spec 改口径」。若将来确需「孤儿清干净队伍归属」，应先补
+   C++ 没有的新 API（`MatchMgr` 目前只有 `userRemoveTeam` `:153` / `teamStopMatch` `:204` /
+   `userStopTeam` `:217` 三个 C++ 同名原语），属**超出 C++ 语义的自定义扩展**，需主 agent 决策。
+2. **成局后队伍是否仍留在匹配列表里**（影响 `teamStopMatch` 是否真能摘出）—— 本轮只确认
+   `inMatch` 被置 false（`MatchmakingService.java:498`），**未追** `IMatchList` 在成局时是否移除队伍
+   （`MatchListNomal.removeOneTeam` `:84-86` / `MatchListVsAI.removeOneTeam` `:85-88` 的调用方未查）。
+3. **在线分支 `userStopTeam` 的实际效果**：`MatchMgr.java:217-226` 只在队伍内标记 stopped（`team.stop` `:225`），
+   玩家此时已不在匹配列表 ⇒ 标记本身无实际效果；C++ `CSBattle.cpp:464` 同样调 `UserStopTeam`，
+   **语义一致、暂不改**，是否需要在「队友已散」时跳过未定。
+4. **Java 缺 `Wait → Async → Play` 的战斗态推进**（§13.10.2）：C++ 有 `CSBattle.cpp:230-231`
+   （`OnCreate` 内 `Assert(Async)` 后置 `Play`），Java 主源码**零写入点**。是否补、在哪里补
+   （建战下发前 / SS 回执）属**另一个 change**，本轮只登记。
+5. **§13.9.6 第 1、3、4 条仍未解除**（建战入口未写 `battleType`；`isUserOnline` 与 C++
+   `eUserPlayingStatus_OffLine` 等价性；在线分支 `battleId` 未清零）—— 本 change 未覆盖，继续挂起。
+
+#### 13.10.5 源码定位（本节新增）
+
+| 事实 | 位置 |
+|---|---|
+| C++ 队伍表 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/BattleMatcher/CMatchMgr.h:24` `map<UINT32,CCSMatchTeam*> mAllTeamMap;` |
+| C++ `UserRemoveTeam` 门禁 | `CMatchMgr.cpp:55`（函数）、`:57`（type != Match）、`:58`（state != Wait）、`:59-60` 查表、`:62-68` 队长 `Dissolve`+`delete`+`erase` `:65`、`:69` `RemoveOneUser` |
+| C++ `TeamStopMatch` 同源 `inMatch` 门禁 | `CMatchMgr.cpp:107-116`（`:112` `mInMatch==false` 返回 false、`:113-115` `RemoveOneTeam`） |
+| C++ 战斗中置 `Play` | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattle.cpp:223-234` `OnCreate`（`Assert(state==Async)` `:230`、`ChangeState(Play)` `:231`） |
+| C++ 入队置 `Match/Wait` | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/BattleMatcher/src/CMatchTeam.cpp:80` |
+| C++ `OnFinish` 先 `Clear(2)` | `CSBattle.cpp:249`（循环 `:243-250`），`ReCreateMatch` 调用 `:253` |
+| C++ 离线分支 + 终态 Assert | `CSBattle.cpp:457-462`（`TeamStopMatch` `:458`、`UserRemoveTeam` `:459`、Assert `:460`/`:461`） |
+| Java 队伍表与三处写 | `central-server/.../match/mgr/MatchMgr.java:61`（声明）、`:87-88`（`getAllTeamMap`）、`:109`/`:111`/`:167` |
+| Java `userRemoveTeam` 门禁 | `MatchMgr.java:153-176`（门禁 `:155`、reject warn `:156-158`、解散 `:165-173`、非队长 `:175`） |
+| Java `teamStopMatch` / `userStopTeam` | `MatchMgr.java:204-214`（`inMatch` 门禁 `:209`）/ `:217-226` |
+| Java `MatchTeam` `inMatch` 门禁 | `MatchTeam.java:44`（字段）、`:61`（初始 false）、`:168-171`（`removeOneUser`）、`:202-205`（`dissolve`）、`:238-239`（`switchMatch` 唯一写入点）；`clear(33)` `:230-232` |
+| Java 成局回调关匹配标记 | `central-server/.../service/MatchmakingService.java:487-518` `onBattleMatched`（`switchMatch(false)` `:498`，Javadoc `:480-485`） |
+| Java 战斗中态**无写入点** | 主源码 `grep -rn "BattleState.Play|BattleState.Async"` 零命中；`MatchTeam.java:158` 是生产路径上唯一的 `Wait` 写入点 |
+| Java 回收体（本 change 后） | `central-server/.../battle/BattleManager.java:362-400`（门禁 `:363`、在线 `:380-385`、离线 `:386-396`、`teamStopMatch` `:392`、`clear(2)` `:395`、注释 `:387-390`）；`findMatchPlayer` `:412-425` |
+| Java 状态重置原语 | `central-server/.../user/UserBattleInfo.java:50-56`（`clear`）、`:64-71`（`changeTypeWithState`，拒 Free `:66-67`） |
+| change 的 delta spec | `openspec/changes/fix-orphan-recycle-team-detach/specs/orphan-battle-player-recycle/spec.md:12-17`（离线场景） |
 
 
 
