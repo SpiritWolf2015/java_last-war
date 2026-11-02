@@ -105,10 +105,10 @@ public abstract class GameUnit extends GameObject {
      * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleSession 统一回收）。
      * 0 表示不限制寿命。
      */
-    private volatile int summonTotalLifeTimeMs = 0;
+    private int summonTotalLifeTimeMs = 0;
 
     /** 召唤物到期时间戳（ms；0 表示未设置/不限制）。 */
-    private volatile long summonExpireAtMillis = 0;
+    private long summonExpireAtMillis = 0;
 
     // 移动
 
@@ -126,7 +126,7 @@ public abstract class GameUnit extends GameObject {
      */
     private static final long PATHFIND_FAIL_THROTTLE_MS = 150;
 
-    private volatile long lastPathFailStartTimeMillis = 0;
+    private long lastPathFailStartTimeMillis = 0;
 
     /**
      * 移动边界 SHALL 由导航地图决定（C++ 里越界等价于“区域不存在”= 阻挡），
@@ -155,11 +155,11 @@ public abstract class GameUnit extends GameObject {
 
     private transient MoveMode moveMode = MoveMode.NONE;
 
-    private volatile boolean hasMoveTarget = false;
+    private boolean hasMoveTarget = false;
 
-    private volatile double moveTargetX;
+    private double moveTargetX;
 
-    private volatile double moveTargetZ;
+    private double moveTargetZ;
 
     /**
      * A* 路径点（世界坐标，x/z）。
@@ -174,14 +174,14 @@ public abstract class GameUnit extends GameObject {
     /** waypoint 认为到达的距离阈值（平方），用于推进到下一个路径点。 */
     private static final double PATH_WAYPOINT_REACH_DIST2 = 0.25; // 0.5m
 
-    private volatile long forceMoveEndTimeMillis = 0;
+    private long forceMoveEndTimeMillis = 0;
 
     private transient Vector3 forceMoveDirection = Vector3.ZERO;
 
-    private volatile double forceMoveSpeed = 0;
+    private double forceMoveSpeed = 0;
 
     /** ForceMove 是否做碰撞检测（对齐 C++ AskStartMoveForced 的 ifImpact）。 */
-    private volatile boolean forceMoveImpact = true;
+    private boolean forceMoveImpact = true;
 
     /**
      * 对齐 C++ MoveEffect 的 MoveHolder：用于在强制位移结束/被打断时回调持有者清理状态。
@@ -195,10 +195,10 @@ public abstract class GameUnit extends GameObject {
     private transient MoveHolder moveHolder;
 
     /** 当前 FORCE 位移关联的技能/效果 ID（用于下行 stop 消息）。 */
-    private volatile int forceMoveEffectId = 0;
+    private int forceMoveEffectId = 0;
 
     /** FORCE 位移是否由本次强制位移进入 Controlled（用于结束时回收）。 */
-    private volatile boolean forceMoveAppliedControl = false;
+    private boolean forceMoveAppliedControl = false;
 
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
@@ -211,19 +211,19 @@ public abstract class GameUnit extends GameObject {
      * <p>
      * 默认值为 NaN 表示“未覆盖，走原有默认逻辑”。
      */
-    private volatile double collisionRadiusOverride = Double.NaN;
+    private double collisionRadiusOverride = Double.NaN;
 
     /** 可选覆盖：碰撞类型（null 表示未覆盖）。 */
-    private volatile ImpactType impactTypeOverride;
+    private ImpactType impactTypeOverride;
 
     /** 可选覆盖：碰撞组（null 表示未覆盖）。 */
-    private volatile ImpactGroup impactGroupOverride;
+    private ImpactGroup impactGroupOverride;
 
     /** 可选覆盖：表现层投射物发射偏移（对齐 C++ `GetEmitPos`）。 */
-    private volatile Vector3 emitPosOffsetOverride = Vector3.ZERO;
+    private Vector3 emitPosOffsetOverride = Vector3.ZERO;
 
     /** 可选覆盖：表现层投射物命中偏移（对齐 C++ `GetOnHitPos`）。 */
-    private volatile Vector3 onHitPosOffsetOverride = Vector3.ZERO;
+    private Vector3 onHitPosOffsetOverride = Vector3.ZERO;
 
     /**
      * 对齐 C++ `SSMoveObjectImpactType`：动态碰撞的碰撞类型。
@@ -413,7 +413,7 @@ public abstract class GameUnit extends GameObject {
     /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
     private static final long REPATH_THROTTLE_MS = 200;
 
-    private volatile long lastRepathAttemptTimeMillis = 0;
+    private long lastRepathAttemptTimeMillis = 0;
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
 
@@ -454,36 +454,36 @@ public abstract class GameUnit extends GameObject {
      * <p>
      * 说明：仅在实际扣血 > 0 时更新（护盾完全吸收不更新）。
      */
-    private volatile long currentAttackerObjGuid = 0;
+    private long currentAttackerObjGuid = 0;
 
     /**
      * 对齐 C++ `CurEnemyGUID`：当前敌对目标（最近一次对自己造成有效扣血的攻击者）objGuid。
      */
-    private volatile long currentEnemyObjGuid = 0;
+    private long currentEnemyObjGuid = 0;
 
     /**
      * HP 最近一次变化原因（用于广播 reason）。
      * <p>
      * 默认按 NormalHurt；在实际扣血/恢复/技能消耗等入口处会覆盖。
      */
-    private transient volatile GSToGC.HPMPChangeReason lastHpChangeReason =
+    private transient GSToGC.HPMPChangeReason lastHpChangeReason =
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
 
     /** MP 最近一次变化原因（用于广播 reason）。 */
-    private transient volatile GSToGC.HPMPChangeReason lastMpChangeReason =
+    private transient GSToGC.HPMPChangeReason lastMpChangeReason =
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
     // ==================== 技能态 SyncState（Prepare/Releasing/Using/Lasting） ====================
 
     /** 当前技能态（用于对齐 C++ `SyncState` 的四类技能动作状态消息）。 */
-    private transient volatile com.gzc.just.play.last.war.sceneserver.skill.SkillState skillSyncState =
+    private transient com.gzc.just.play.last.war.sceneserver.skill.SkillState skillSyncState =
         com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
 
     /** 当前技能态对应 skillId。 */
-    private transient volatile int skillSyncSkillId = 0;
+    private transient int skillSyncSkillId = 0;
 
     /** 当前技能态对应 targuid（无目标时为 0）。 */
-    private transient volatile long skillSyncTargetGuid = 0;
+    private transient long skillSyncTargetGuid = 0;
 
     private int totalDamageDealt;       // 总伤害输出
 
@@ -509,9 +509,9 @@ public abstract class GameUnit extends GameObject {
 
     private long manaRecoverDelay = 3000;   // 魔力恢复延迟（ms）：消耗后多久开始恢复
 
-    private volatile long lastDamageTakenTimeMillis = 0;
+    private long lastDamageTakenTimeMillis = 0;
 
-    private volatile long lastManaConsumeTimeMillis = 0;
+    private long lastManaConsumeTimeMillis = 0;
 
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
     // 说明：C++ `CSSHero::GetHurtMeList(windowMs, &map)` 用于 AI 条件判断；Java 侧用一个小 ring buffer 记录最近受击事件。
@@ -535,10 +535,10 @@ public abstract class GameUnit extends GameObject {
     private transient double manaRecoverAccumulator = 0;
 
     // 护盾（吸收伤害）：与 BUFF/DEBUFF 不同，护盾需要接入最终扣血链路。
-    private volatile int shieldValue = 0;
+    private int shieldValue = 0;
 
     /** 0 表示无护盾；>0 表示护盾到期时间戳（ms）。 */
-    private volatile long shieldExpireTimeMillis = 0;
+    private long shieldExpireTimeMillis = 0;
 
     // Getter和Setter方法
 
@@ -3053,10 +3053,10 @@ public abstract class GameUnit extends GameObject {
     private com.gzc.just.play.last.war.sceneserver.buff.BuffManager buffManager;
 
     /** 对齐 C++ `IfInvisible()`：除 BuffType.STEALTH 外，允许其它运行时来源统一叠加“不可见”状态。 */
-    private volatile int sightInvisibleCounter = 0;
+    private int sightInvisibleCounter = 0;
 
     /** 最小反隐落点：当 watcher 自身具备该计数时，可继续对隐身目标走正常距离/Light 判定。 */
-    private volatile int sightRevealCounter = 0;
+    private int sightRevealCounter = 0;
 
     // 扩展属性（用于技能系统）
 

@@ -21,17 +21,23 @@ public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifySSGameSwitchHandler.class);
 
-    private volatile int logSwitch;
+    /** 日志开关：由 CS 连接线程在 handle 中写入，当前无跨线程读点（按线程归属规范不加可见性修饰）。 */
+    private int logSwitch;
 
-    private volatile int gmSwitch;
+    /** GM 开关：同 logSwitch，由 CS 连接线程写入。 */
+    private int gmSwitch;
 
-    private volatile int solderSwitch;
+    /** 小兵开关：同 logSwitch，由 CS 连接线程写入。 */
+    private int solderSwitch;
 
-    private volatile int monsterSwitch;
+    /** 野怪开关：同 logSwitch，由 CS 连接线程写入。 */
+    private int monsterSwitch;
 
-    private volatile int altarSolderSwitch;
+    /** 祭坛小兵开关：同 logSwitch，由 CS 连接线程写入。 */
+    private int altarSolderSwitch;
 
-    private volatile int logRefreshTime;
+    /** 日志刷新周期：同 logSwitch，由 CS 连接线程写入。 */
+    private int logRefreshTime;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

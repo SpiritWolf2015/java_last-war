@@ -16,19 +16,19 @@ public final class RobotSkillMemory {
     }
 
     static final class Memory {
-        private volatile long lastPrepareAtMillis;
+        private long lastPrepareAtMillis;
 
-        private volatile int selectedSkillId;
+        private int selectedSkillId;
 
-        private volatile List<Integer> candidateSkillIds = Collections.emptyList();
+        private List<Integer> candidateSkillIds = Collections.emptyList();
 
         // ==================== BuyItem(90002) 状态（对齐 C++ AI::GetNextBuyItemIndex/OnBoughtOneItem） ====================
-        private volatile int nextBuyItemIndex;
+        private int nextBuyItemIndex;
 
-        private volatile long lastBuyAtMillis;
+        private long lastBuyAtMillis;
 
         // ==================== GameInStartTime(80001) 状态 ====================
-        private volatile int startWaitMillis;
+        private int startWaitMillis;
 
         void setCandidates(List<Integer> ids, long nowMillis) {
             this.candidateSkillIds = (ids == null) ? Collections.emptyList() : new ArrayList<>(ids);

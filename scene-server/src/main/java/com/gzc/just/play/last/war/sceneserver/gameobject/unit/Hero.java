@@ -125,23 +125,23 @@ public class Hero extends GameUnit {
      * - 迁移中间态下，未显式初始化前仍允许沿用 mana 近似值，避免既有最小闭环全部失效；
      * - 一旦进入 battle reset / 显式设置 FuryValue，就切换为独立 Fury runtime。
      */
-    private volatile boolean furyRuntimeInitialized;
+    private boolean furyRuntimeInitialized;
 
-    private volatile int furyValue;
+    private int furyValue;
 
-    private volatile int furyState;
+    private int furyState;
 
-    private volatile long furyRunStartTimeMillis;
+    private long furyRunStartTimeMillis;
 
     /** 对齐 C++ GetAbsorbMonsterID(i)：吸附槽位（0/1）里当前怪物类型（0 表示空）。 */
-    private volatile int absorbMonsterTypeId1;
+    private int absorbMonsterTypeId1;
 
-    private volatile int absorbMonsterTypeId2;
+    private int absorbMonsterTypeId2;
 
     /** 对齐 C++ AbsorbRuntimeInfo::pSkill：吸附槽位对应的技能ID（0 表示无）。 */
-    private volatile int absorbSkillId1;
+    private int absorbSkillId1;
 
-    private volatile int absorbSkillId2;
+    private int absorbSkillId2;
 
     /** 对齐 C++ SGoodsRunTimeData：物品运行态默认空闲。 */
     public static final int GOODS_STATE_FREE = 0;
