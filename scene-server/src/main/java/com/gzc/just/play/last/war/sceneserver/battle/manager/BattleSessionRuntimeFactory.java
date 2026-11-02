@@ -13,7 +13,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
@@ -60,10 +64,16 @@ public class BattleSessionRuntimeFactory {
     private final UnitConfigManager unitConfig;
 
     /**
-     * 战斗结束规则判定（进程级单例）。走 setter 注入而非构造器：构造器参数已被多处测试直接调用，
-     * 加参数会让它们全部跟着改；未注入时 BattleSession 侧为 null，按“不做结束判定”处理。
+     * 移动与回显相关的进程级依赖，用于装配 per-battle service。
+     *
+     * <p>走 setter 注入而非构造器：EnhancedBattleSessionManager 的构造器依赖本 factory，
+     * 构造器互相注入会形成循环；setter 注入由 Spring 在实例化后完成，不受此限。
      */
-    private BattleFinishRulesService finishRules;
+    private NavigationService navigationService;
+
+    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    private BattleFinishProtectConfig protectConfig;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
         GuideHurtBuildConfigManager guideHurtBuildConfig,
@@ -94,8 +104,18 @@ public class BattleSessionRuntimeFactory {
     private MapBaseConfigManager mapBaseConfig;
 
     @Autowired
-    public void setFinishRules(BattleFinishRulesService finishRules) {
-        this.finishRules = finishRules;
+    public void setNavigationService(NavigationService navigationService) {
+        this.navigationService = navigationService;
+    }
+
+    @Autowired
+    public void setEnhancedBattleSessionManager(EnhancedBattleSessionManager enhancedBattleSessionManager) {
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+    }
+
+    @Autowired
+    public void setProtectConfig(BattleFinishProtectConfig protectConfig) {
+        this.protectConfig = protectConfig;
     }
 
     @Autowired
@@ -126,7 +146,10 @@ public class BattleSessionRuntimeFactory {
         battleSession.setSkillConfig(skillConfig);
         battleSession.setUnitConfig(unitConfig);
         battleSession.setMapBaseConfig(mapBaseConfig);
-        battleSession.setFinishRules(finishRules);
+        // per-battle 业务 service：随战斗创建，状态不跨战斗共享（对齐 C++ 里 CSSBattle 的成员语义）
+        battleSession.setFinishRules(new BattleFinishRulesService(mapBaseConfig, protectConfig));
+        battleSession.setMoveRejectStateSyncService(new MoveRejectStateSyncService(enhancedBattleSessionManager));
+        battleSession.setMovementAppService(new BattleMovementAppService(battleSession, navigationService));
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
             battleUnicastOutbound);
         battleSession.start();

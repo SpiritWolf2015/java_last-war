@@ -11,13 +11,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionA
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -79,12 +79,6 @@ public class VirtualThreadBattleMessageHandler {
     private BattleCombatAppService battleCombatAppService;
 
     @Autowired
-    private MoveRejectStateSyncService moveRejectStateSyncService;
-
-    @Autowired
-    private BattleMovementAppService battleMovementAppService;
-
-    @Autowired
     private BattleEntryAppService battleEntryAppService;
 
     @Autowired
@@ -108,7 +102,36 @@ public class VirtualThreadBattleMessageHandler {
      * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskMoveDir -> CSSAI_Hero::AskMoveDir
      */
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
-        return battleMovementAppService.handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+        BattleSession session = resolveBattleSession(userId);
+        if (session == null || session.getMovementAppService() == null) {
+            return BattleMovementAppService.normalizeMoveDir(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+        }
+        return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+    }
+
+    /**
+     * 定位玩家所在战斗的 BattleSession（per-battle service 的获取入口）。
+     *
+     * @param userId 玩家 guid
+     * @return 玩家所在战斗的会话；玩家不在战斗中时返回 null
+     */
+    private BattleSession resolveBattleSession(Long userId) {
+        if (userId == null || userId <= 0) {
+            return null;
+        }
+        BattleInfo battle = battleService.getUserBattle(userId);
+        if (battle == null || battle.getBattleId() <= 0) {
+            return null;
+        }
+        return enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+    }
+
+    /** 回显 Free 状态快照（回生等入口的回调）：先取本场的回显服务，未装配则跳过。 */
+    private void sendFreeStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
+        if (session == null || session.getMoveRejectStateSyncService() == null) {
+            return;
+        }
+        session.getMoveRejectStateSyncService().sendFreeStateSnapshotNow(session, objGuid, unit);
     }
 
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
@@ -386,7 +409,7 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-        battleRecoveryAppService.buyRebornHero(userId, moveRejectStateSyncService::sendFreeStateSnapshotNow);
+        battleRecoveryAppService.buyRebornHero(userId, this::sendFreeStateSnapshotNow);
 
     }
 
@@ -443,14 +466,20 @@ public class VirtualThreadBattleMessageHandler {
         if (userId == null || userId <= 0) {
             return;
         }
-        battleMovementAppService.moveTo(userId, x, z, DEFAULT_MOVE_SPEED);
+        BattleSession session = resolveBattleSession(userId);
+        if (session != null && session.getMovementAppService() != null) {
+            session.getMovementAppService().moveTo(userId, x, z, DEFAULT_MOVE_SPEED);
+        }
     }
 
     public void handleStopMove(Long userId) {
         if (userId == null || userId <= 0) {
             return;
         }
-        battleMovementAppService.stopMove(userId);
+        BattleSession session = resolveBattleSession(userId);
+        if (session != null && session.getMovementAppService() != null) {
+            session.getMovementAppService().stopMove(userId);
+        }
     }
 
     public void handlePlayerDisconnect(Long userId) {
@@ -458,7 +487,6 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
-        battleMovementAppService.clearMovementIntent(userId);
         BattleInfo battle = battleService.getUserBattle(userId);
         if (battle != null && battle.getBattleId() > 0) {
             var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());

@@ -28,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppServi
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -69,23 +68,13 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
 
-        MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
-        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
-        ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
-
-        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
-        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
-
-        BattleMovementAppService battleMovementAppService = new BattleMovementAppService();
-        ReflectionTestUtils.setField(battleMovementAppService, "battleService", battleService);
-        ReflectionTestUtils.setField(battleMovementAppService, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(battleMovementAppService, "navigationService", navigationService);
-        ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService",
-            moveRejectStateSyncService);
-        ReflectionTestUtils.setField(handler, "battleMovementAppService", battleMovementAppService);
+        MoveRejectStateSyncService moveRejectStateSyncService =
+            new MoveRejectStateSyncService(enhancedBattleSessionManager);
+        BattleMovementAppService battleMovementAppService =
+            new BattleMovementAppService(battleSession, navigationService);
+        lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
+        lenient().when(battleSession.getPlayerBattleStatsProvider()).thenReturn(guid -> battleUserInfo);
+        lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
 
@@ -114,7 +103,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     @Test
     @DisplayName("MoveDir：USING 且不可停时应 stopMove(false) 并立即回显 UsingSkillState")
     void moveDirShouldStopAndResyncUsingStateWhenCancelFailed() {
-        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
         when(unit.isInSkillSyncState()).thenReturn(true);
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         when(unit.getSkillSyncSkillId()).thenReturn(9001);
@@ -154,7 +142,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     @Test
     @DisplayName("MoveDir：受控拒绝时应 stopMove(false) 并回显 FreeState")
     void moveDirShouldResyncFreeStateWhenRejectedByControl() {
-        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
         when(unit.isUnderControl()).thenReturn(true);
         when(unit.isInSkillSyncState()).thenReturn(false);
         when(unit.getPosX()).thenReturn(10.0);
@@ -194,7 +181,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     @Test
     @DisplayName("MoveDir：连续拒绝输入在节流窗口内仅回显一次状态")
     void moveDirResyncShouldBeThrottledInWindow() {
-        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
         when(unit.isInSkillSyncState()).thenReturn(true);
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         when(unit.getSkillSyncSkillId()).thenReturn(9001);
@@ -216,7 +202,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     @Test
     @DisplayName("MoveDir：节流窗口内状态从 Using 切到 Free 时应分别回显")
     void moveDirResyncShouldNotDropDifferentStateBucketsInWindow() {
-        when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
         when(unit.isInSkillSyncState()).thenReturn(true, true, false, false);
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         when(unit.getSkillSyncSkillId()).thenReturn(9001);

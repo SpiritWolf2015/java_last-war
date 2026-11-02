@@ -1,12 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.finish;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -31,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  *
  * <p>本类只做判定，不执行结束动作（广播 / 上报 / 收尾由 BattleService 负责）。
  */
-@Component
 public class BattleFinishRulesService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
@@ -40,13 +34,17 @@ public class BattleFinishRulesService {
 
     private final BattleFinishProtectConfig protectConfig;
 
-    /** battleId -> 全员离线保护的到期时刻（对齐 C++ m_BattleFinishProtectTime）。 */
-    private final Map<Long, Long> allOfflineDeadlineByBattle = new ConcurrentHashMap<>();
+    /**
+     * 全员离线保护的到期时刻（对齐 C++ m_BattleFinishProtectTime）。
+     *
+     * <p>per-battle 实例：由 BattleSessionRuntimeFactory 每场 new 并注入 BattleSession，
+     * 状态只被本战斗的 owner 线程读写，因此是普通字段，而不是按 battleId 索引的并发容器。
+     */
+    private long allOfflineDeadlineMillis;
 
-    /** battleId -> 上次做全员离线检查的时刻（对齐 C++ m_tLastCheckPlayTimeout）。 */
-    private final Map<Long, Long> lastOfflineCheckByBattle = new ConcurrentHashMap<>();
+    /** 上次做全员离线检查的时刻（对齐 C++ m_tLastCheckPlayTimeout）；0 表示尚未检查过。 */
+    private long lastOfflineCheckMillis;
 
-    @Autowired
     public BattleFinishRulesService(MapBaseConfigManager mapBaseConfig,
         BattleFinishProtectConfig protectConfig) {
         this.mapBaseConfig = mapBaseConfig;
@@ -123,42 +121,40 @@ public class BattleFinishRulesService {
      *
      * @return true 表示应结束战斗（胜方为 0）
      */
-    public boolean checkAllOfflineTimeout(long battleId, BattleInfo battle, long now) {
-        if (battleId <= 0) {
+    public boolean checkAllOfflineTimeout(BattleInfo battle, long now) {
+        if (battle == null) {
             return false;
         }
-        Long lastCheck = lastOfflineCheckByBattle.get(battleId);
-        if (lastCheck == null) {
-            lastOfflineCheckByBattle.put(battleId, now);
+
+        if (lastOfflineCheckMillis == 0L) {
+            lastOfflineCheckMillis = now;
             return false;
         }
-        if (now - lastCheck < protectConfig.getOfflineCheckIntervalMillis()) {
+        if (now - lastOfflineCheckMillis < protectConfig.getOfflineCheckIntervalMillis()) {
             return false;
         }
-        lastOfflineCheckByBattle.put(battleId, now);
+        lastOfflineCheckMillis = now;
 
         boolean allOffline = isAllUsersOffline(battle);
         if (!allOffline) {
-            allOfflineDeadlineByBattle.remove(battleId);
+            allOfflineDeadlineMillis = 0L;
             return false;
         }
 
-        long deadline = allOfflineDeadlineByBattle.computeIfAbsent(battleId,
-            k -> now + protectConfig.getFinishProtectMillis());
-        boolean expired = now > deadline;
+        if (allOfflineDeadlineMillis == 0L) {
+            allOfflineDeadlineMillis = now + protectConfig.getFinishProtectMillis();
+        }
+        boolean expired = now > allOfflineDeadlineMillis;
         if (expired) {
             LOGGER.info("[BATTLE_FINISH] all users offline beyond protect window: battleId={}, protectMs={}",
-                battleId, protectConfig.getFinishProtectMillis());
+                battle.getBattleId(), protectConfig.getFinishProtectMillis());
         }
         return expired;
     }
 
-    /** 战斗收尾后清理本场的状态（对齐 C++ 里 CSSBattle 析构即释放）。 */
-    public void clear(long battleId) {
-        if (battleId <= 0) {
-            return;
-        }
-        allOfflineDeadlineByBattle.remove(battleId);
-        lastOfflineCheckByBattle.remove(battleId);
+    /** 战斗收尾后重置本场状态（对齐 C++ 里 CSSBattle 析构即释放）。 */
+    public void reset() {
+        allOfflineDeadlineMillis = 0L;
+        lastOfflineCheckMillis = 0L;
     }
 }

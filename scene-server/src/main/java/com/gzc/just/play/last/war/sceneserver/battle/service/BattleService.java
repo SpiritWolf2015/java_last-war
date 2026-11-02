@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
-import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -75,9 +74,6 @@ public class BattleService {
      * C++ 普通战场的结束条件只有三类：推掉基地 / 全员离线超保护窗 / GM·客户端主动结束，
      * 既没有全灭即结束，也没有打满固定时长结束。
      */
-    @Autowired
-    private BattleFinishRulesService finishRules;
-
     @Autowired
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
@@ -523,10 +519,11 @@ public class BattleService {
 
         // 对齐 C++ CSSBattle::CheckPlayTimeout（SSBattle.cpp:442-491）：全员离线超过保护窗则结束，
         // 胜者固定为 0。C++ 没有“全灭即结束”，也没有任何固定时长超时，因此这里不做其它判定。
-        if (finishRules == null) {
+        BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        if (session == null || session.getFinishRules() == null) {
             return;
         }
-        if (finishRules.checkAllOfflineTimeout(battle.getBattleId(), battle, now)) {
+        if (session.getFinishRules().checkAllOfflineTimeout(battle, now)) {
             finishBattle(battle, now, 0, "allOffline");
         }
     }
@@ -599,8 +596,9 @@ public class BattleService {
 
         reportFinishBattleToCentral(battle, now, reason);
 
-        if (finishRules != null) {
-            finishRules.clear(battleId);
+        BattleSession finishingSession = enhancedBattleSessionManager.getBattleSession(battleId);
+        if (finishingSession != null && finishingSession.getFinishRules() != null) {
+            finishingSession.getFinishRules().reset();
         }
 
         // 5) 清理 battle session/映射

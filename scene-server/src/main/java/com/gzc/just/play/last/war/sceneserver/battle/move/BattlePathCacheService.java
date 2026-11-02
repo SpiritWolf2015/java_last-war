@@ -16,6 +16,12 @@ public class BattlePathCacheService {
 
     private static final int PATH_CACHE_MAX_ENTRIES_PER_MAP = 2048;
 
+    /**
+     * 按地图网格共享的路径缓存（进程级单例，多 battle 线程并发访问）。
+     *
+     * <p>Key 是 GridNavMap（由 NavMapManager 按 mapId 缓存、多场战斗共享），缓存内容只依赖地形与
+     * 起终点、与具体战斗无关，因此这里属于真正的跨线程共享结构，保留并发容器。
+     */
     private final ConcurrentHashMap<GridNavMap, LruPathCache> pathCaches = new ConcurrentHashMap<>();
 
     public List<AStarPathResult.Cell> getPath(GridNavMap navMap,

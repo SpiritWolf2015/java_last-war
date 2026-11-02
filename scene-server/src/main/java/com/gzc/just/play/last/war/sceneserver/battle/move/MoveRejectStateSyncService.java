@@ -1,11 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.google.protobuf.Message;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -15,16 +13,21 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 /**
  * 移动拒绝状态回显服务：承接 MoveDir/MoveTar 被拒绝后的节流、状态快照构包与广播。
+ *
+ * <p>per-battle 实例：节流时间戳随战斗生命周期，由 BattleSessionRuntimeFactory 每场 new 并注入
+ * BattleSession，只被本战斗的 owner 线程读写，因此容器用普通 HashMap。
  */
-@Service
 public class MoveRejectStateSyncService {
 
     private static final long MOVE_REJECT_STATE_SYNC_INTERVAL_MS = 100;
 
-    private final Map<String, Long> moveRejectStateSyncAt = new ConcurrentHashMap<>();
+    private final Map<String, Long> moveRejectStateSyncAt = new HashMap<>();
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    private final EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    public MoveRejectStateSyncService(EnhancedBattleSessionManager enhancedBattleSessionManager) {
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+    }
 
     /**
      * 输入被拒绝后，显式做一次状态回显（USING/RELEASING/... 或 Free）并节流，压低客户端表现抖动。

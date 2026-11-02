@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -64,10 +65,9 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
 
-        MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
-        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
-        ReflectionTestUtils.setField(handler, "moveRejectStateSyncService", moveRejectStateSyncService);
+        MoveRejectStateSyncService moveRejectStateSyncService =
+            new MoveRejectStateSyncService(enhancedBattleSessionManager);
+        lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
 

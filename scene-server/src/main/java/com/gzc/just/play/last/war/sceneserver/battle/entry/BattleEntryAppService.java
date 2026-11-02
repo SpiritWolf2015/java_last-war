@@ -11,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 
@@ -40,9 +39,6 @@ public class BattleEntryAppService {
 
     @Autowired
     private BattleReconnectAssembler battleReconnectAssembler;
-
-    @Autowired(required = false)
-    private BattleMovementAppService battleMovementAppService;
 
     public VirtualThreadBattleMessageHandler.EnterBattleResult enterBattle(Long userId,
         Long battleId,
@@ -117,10 +113,6 @@ public class BattleEntryAppService {
     public void handlePlayerDisconnect(Long userId) {
         if (userId == null || userId <= 0) {
             return;
-        }
-
-        if (battleMovementAppService != null) {
-            battleMovementAppService.clearMovementIntent(userId);
         }
 
         BattleInfo battle = battleService.getUserBattle(userId);

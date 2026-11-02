@@ -1,8 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -13,8 +11,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.Map;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
@@ -31,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -69,27 +63,13 @@ class BattleMovementAppServiceTest {
 
     @BeforeEach
     void setUp() {
-        BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
-        ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
-        ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
+        battleMovementAppService = new BattleMovementAppService(battleSession, navigationService);
+        MoveRejectStateSyncService moveRejectStateSyncService =
+            new MoveRejectStateSyncService(enhancedBattleSessionManager);
+        lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
 
-        battleMovementAppService = new BattleMovementAppService();
-        ReflectionTestUtils.setField(battleMovementAppService, "battleService", battleService);
-        ReflectionTestUtils.setField(battleMovementAppService, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(battleMovementAppService, "navigationService", navigationService);
-
-        MoveRejectStateSyncService moveRejectStateSyncService = new MoveRejectStateSyncService();
-        ReflectionTestUtils.setField(moveRejectStateSyncService, "enhancedBattleSessionManager",
-            enhancedBattleSessionManager);
-        ReflectionTestUtils.setField(battleMovementAppService, "moveRejectStateSyncService",
-            moveRejectStateSyncService);
-
-        when(battleInfo.getBattleId()).thenReturn(101L);
-        when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
-        lenient().when(battleService.getPlayerBattleStats(1L)).thenReturn(battleUserInfo);
-
-        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
+        lenient().when(battleSession.getPlayerBattleStatsProvider()).thenReturn(guid -> battleUserInfo);
+        lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getBattleId()).thenReturn(101L);
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(unit);
@@ -110,8 +90,8 @@ class BattleMovementAppServiceTest {
     }
 
     @Test
-    @DisplayName("MoveDir：应记录持续移动意图并驱动单位朝方向起步")
-    void moveByDirectionShouldRememberIntentAndStartMove() {
+    @DisplayName("MoveDir：应驱动单位朝方向起步")
+    void moveByDirectionShouldStartMove() {
         when(skillManager.tryPrepareForMove()).thenReturn(true);
         ArgumentCaptor<Vector3> directionCaptor = ArgumentCaptor.forClass(Vector3.class);
 
@@ -123,7 +103,6 @@ class BattleMovementAppServiceTest {
         Vector3 direction = directionCaptor.getValue();
         assertEquals(0.6, direction.getX(), 1e-6);
         assertEquals(0.8, direction.getZ(), 1e-6);
-        assertTrue(getDirectionalMoveIntents().containsKey(1L), "MoveDir 应在 movement 服务内保留持续移动意图");
     }
 
     @Test
@@ -163,12 +142,8 @@ class BattleMovementAppServiceTest {
     }
 
     @Test
-    @DisplayName("StopMove：应清理移动意图、同步当前位置并回显 FreeState")
-    void stopMoveShouldCleanupIntentAndSyncFreeState() {
-        when(skillManager.tryPrepareForMove()).thenReturn(true);
-        battleMovementAppService.moveByDirection(1L, 1.0, 0.0, 6.0);
-        assertTrue(getDirectionalMoveIntents().containsKey(1L));
-
+    @DisplayName("StopMove：应同步当前位置并回显 FreeState")
+    void stopMoveShouldSyncFreeState() {
         battleMovementAppService.stopMove(1L);
 
         verify(unit).stopMove();
@@ -178,11 +153,5 @@ class BattleMovementAppServiceTest {
                 any(),
                 eq(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE)
         );
-        assertFalse(getDirectionalMoveIntents().containsKey(1L), "StopMove 后应移除持续移动意图");
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<Long, Object> getDirectionalMoveIntents() {
-        return (Map<Long, Object>) ReflectionTestUtils.getField(battleMovementAppService, "directionalMoveIntents");
     }
 }

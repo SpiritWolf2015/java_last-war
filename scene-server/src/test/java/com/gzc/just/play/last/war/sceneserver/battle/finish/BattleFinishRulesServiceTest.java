@@ -91,13 +91,13 @@ class BattleFinishRulesServiceTest {
         long t0 = 1_000_000L;
 
         // 第一次调用只记录检查时刻（对齐 C++ m_tLastCheckPlayTimeout 初始化）
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0));
         // 节流窗口内不做检查
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 1_000L));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0 + 1_000L));
         // 第一次真正检查：全员离线 → 置位 deadline = now + 6s，此刻尚未超窗
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 10_000L));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0 + 10_000L));
         // 再过一个节流周期：now > deadline → 结束（C++ 真实收尾 6~16s）
-        assertTrue(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 20_000L));
+        assertTrue(rules.checkAllOfflineTimeout(battle, t0 + 20_000L));
         assertTrue(rules.isAllUsersOffline(battle));
     }
 
@@ -107,8 +107,8 @@ class BattleFinishRulesServiceTest {
         BattleInfo battle = battleWithOfflineUsers(false);
         long t0 = 1_000_000L;
 
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0));
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 10_000L));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0 + 10_000L));
         assertFalse(rules.isAllUsersOffline(battle));
     }
 
@@ -127,16 +127,16 @@ class BattleFinishRulesServiceTest {
 
     @Test
     @DisplayName("clear 后重新计时：不应沿用上一场的离线 deadline")
-    void clear_shouldResetOfflineState() {
+    void reset_shouldResetOfflineState() {
         BattleInfo battle = battleWithOfflineUsers(true);
         long t0 = 1_000_000L;
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0));
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 10_000L));
-        assertTrue(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 20_000L));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0));
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0 + 10_000L));
+        assertTrue(rules.checkAllOfflineTimeout(battle, t0 + 20_000L));
 
-        // clear 后重新计时：deadline 被清，下一轮又要重新置位
-        rules.clear(BATTLE_ID);
-        assertFalse(rules.checkAllOfflineTimeout(BATTLE_ID, battle, t0 + 30_000L));
+        // reset 后重新计时：deadline 被清，下一轮又要重新置位
+        rules.reset();
+        assertFalse(rules.checkAllOfflineTimeout(battle, t0 + 30_000L));
     }
 
     private static BattleInfo battleWithOfflineUsers(boolean offline) {

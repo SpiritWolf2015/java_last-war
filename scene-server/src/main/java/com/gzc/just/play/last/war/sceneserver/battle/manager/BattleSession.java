@@ -25,6 +25,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
@@ -145,8 +147,14 @@ public class BattleSession {
     /** 进程级单例：单位/英雄配置（UnitConfigManager）。声明在 passiveSkillManager 之前。 */
     private UnitConfigManager unitConfig = new UnitConfigManager();
 
-    /** 战斗结束规则判定（进程级单例，由 factory 注入）。 */
+    /** 战斗结束规则判定（per-battle 实例，由 factory 每场 new 后注入）。 */
     private BattleFinishRulesService finishRules;
+
+    /** 移动拒绝状态回显（per-battle 实例，由 factory 每场 new 后注入）。 */
+    private MoveRejectStateSyncService moveRejectStateSyncService;
+
+    /** 移动入口编排（per-battle 实例，由 factory 每场 new 后注入）。 */
+    private BattleMovementAppService movementAppService;
 
     /** 战斗结束出口（由 BattleService 注册）。 */
     private BattleFinishSink battleFinishSink;
@@ -370,7 +378,7 @@ public class BattleSession {
     /**
      * 战斗结束规则判定（对齐 C++ CSSBattle::CheckBattleFinish / CheckPlayTimeout）。
      *
-     * 由 BattleSessionRuntimeFactory 注入容器里的单例；未装配时（单测直接 new BattleSession）返回 null，
+     * 由 BattleSessionRuntimeFactory 每场 new 后注入；未装配时（单测直接 new BattleSession）返回 null，
      * 调用方按不做结束判定处理。
      */
     public BattleFinishRulesService getFinishRules() {
@@ -381,6 +389,45 @@ public class BattleSession {
         if (finishRules != null) {
             this.finishRules = finishRules;
         }
+    }
+
+    /**
+     * 移动拒绝状态回显服务（per-battle 实例）。
+     *
+     * @return 本场的回显服务；未装配时为 null
+     */
+    public MoveRejectStateSyncService getMoveRejectStateSyncService() {
+        return moveRejectStateSyncService;
+    }
+
+    public void setMoveRejectStateSyncService(MoveRejectStateSyncService moveRejectStateSyncService) {
+        if (moveRejectStateSyncService != null) {
+            this.moveRejectStateSyncService = moveRejectStateSyncService;
+        }
+    }
+
+    /**
+     * 移动入口编排服务（per-battle 实例）。
+     *
+     * @return 本场的移动服务；未装配时为 null
+     */
+    public BattleMovementAppService getMovementAppService() {
+        return movementAppService;
+    }
+
+    public void setMovementAppService(BattleMovementAppService movementAppService) {
+        if (movementAppService != null) {
+            this.movementAppService = movementAppService;
+        }
+    }
+
+    /**
+     * 玩家战斗统计查询入口（装配期由 factory 注入，运行期只读）。
+     *
+     * @return playerGuid -> BattleUserInfo 的函数；未装配时返回 null
+     */
+    public LongFunction<BattleUserInfo> getPlayerBattleStatsProvider() {
+        return playerBattleStatsProvider;
     }
 
     /**

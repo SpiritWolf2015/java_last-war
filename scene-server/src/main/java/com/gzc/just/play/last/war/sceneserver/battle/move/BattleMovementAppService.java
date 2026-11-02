@@ -1,15 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,9 +9,12 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
  * battle movement 应用服务：负责 MoveDir/MoveTar/StopMove 的 battle-command 编排，
- * 并统一收口持续移动意图与移动拒绝状态回显。
+ * 并统一收口移动拒绝状态回显。
+ *
+ * <p>per-battle 实例：本类由 BattleSessionRuntimeFactory 每场 new 并注入 BattleSession，
+ * 不再持有按玩家 guid 索引的进程级状态——调用方先定位本场 BattleSession，再经本类投递 command，
+ * 由 owner 线程执行实际改动。
  */
-@Service
 public class BattleMovementAppService {
 
     private static final int ERR_OK = 0;
@@ -30,21 +25,35 @@ public class BattleMovementAppService {
 
     private static final double EPS = 1e-6;
 
-    @Autowired
-    private BattleService battleService;
+    private final BattleSession session;
 
-    @Autowired
-    private BattleCommandExecutor battleCommandExecutor;
+    private final NavigationService navigationService;
 
-    @Autowired
-    private NavigationService navigationService;
-
-    @Autowired
-    private MoveRejectStateSyncService moveRejectStateSyncService;
-
-    private final Map<Long, DirectionalMoveIntent> directionalMoveIntents = new ConcurrentHashMap<>();
+    public BattleMovementAppService(BattleSession session, NavigationService navigationService) {
+        this.session = session;
+        this.navigationService = navigationService;
+    }
 
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
+        MoveDirResult result = normalizeMoveDir(userId, dirX, dirZ, defaultSpeed);
+        if (result.isSuccess()) {
+            moveByDirection(userId, result.getNormalizedDirX(), result.getNormalizedDirZ(), defaultSpeed);
+        }
+        return result;
+    }
+
+    /**
+     * 纯计算：参数校验与方向归一化（不触碰战斗状态）。
+     *
+     * <p>玩家所在战斗尚未装配时（session 缺失）也可用它产出回包，保持与 battle 内一致的校验口径。
+     *
+     * @param userId       玩家 guid
+     * @param dirX         原始方向 X
+     * @param dirZ         原始方向 Z
+     * @param defaultSpeed 默认移动速度
+     * @return 归一化后的移动结果（含错误码）
+     */
+    public static MoveDirResult normalizeMoveDir(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
         MoveDirResult result = new MoveDirResult();
         result.setErrorCode(ERR_OK);
 
@@ -59,14 +68,9 @@ public class BattleMovementAppService {
         }
 
         double len = Math.sqrt(dirX * dirX + dirZ * dirZ);
-        double nx = dirX / len;
-        double nz = dirZ / len;
-
-        result.setNormalizedDirX(nx);
-        result.setNormalizedDirZ(nz);
+        result.setNormalizedDirX(dirX / len);
+        result.setNormalizedDirZ(dirZ / len);
         result.setSpeed(defaultSpeed);
-
-        moveByDirection(userId, nx, nz, defaultSpeed);
         return result;
     }
 
@@ -75,12 +79,7 @@ public class BattleMovementAppService {
             return;
         }
 
-        if (!battleCommandExecutor.executeInBattle(
-            userId,
-            session -> handleDirectionalMove(session, userId, normalizedDirX, normalizedDirZ, speed))) {
-            rememberDirectionalMoveIntent(userId, normalizedDirX, normalizedDirZ, speed);
-            markUserActive(userId);
-        }
+        session.submitCommand(s -> handleDirectionalMove(s, userId, normalizedDirX, normalizedDirZ, speed));
     }
 
     public void moveTo(long userId, double targetX, double targetZ, double speed) {
@@ -88,38 +87,37 @@ public class BattleMovementAppService {
             return;
         }
 
-        clearMovementIntent(userId);
-        battleCommandExecutor.executeInBattle(userId, session -> {
-            Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        session.submitCommand(s -> {
+            Long heroObjGuid = s.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
             }
 
-            session.clearWantUseSkill(userId);
-            session.clearMoveByPath(userId);
-            session.clearAutoAttack(userId);
-            session.clearStandAttack(userId);
-            updateHeroRuntimeSnapshot(session, heroObjGuid, targetX, targetZ);
+            s.clearWantUseSkill(userId);
+            s.clearMoveByPath(userId);
+            s.clearAutoAttack(userId);
+            s.clearStandAttack(userId);
+            updateHeroRuntimeSnapshot(s, heroObjGuid, targetX, targetZ);
 
-            GameUnit unit = session.getUnit(heroObjGuid);
+            GameUnit unit = s.getUnit(heroObjGuid);
             if (unit == null) {
                 return;
             }
 
             if (isMoveRejectedByControl(unit)) {
                 unit.stopMove(false);
-                moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(session, userId, heroObjGuid, unit);
+                syncRejectedMoveState(s, userId, heroObjGuid, unit);
                 return;
             }
 
-            SkillManager skillManager = session.getSkillManager(heroObjGuid);
+            SkillManager skillManager = s.getSkillManager(heroObjGuid);
             if (skillManager != null && !skillManager.tryPrepareForMove()) {
                 unit.stopMove(false);
-                moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(session, userId, heroObjGuid, unit);
+                syncRejectedMoveState(s, userId, heroObjGuid, unit);
                 return;
             }
 
-            navigationService.moveToPosition(session, userId, unit, targetX, targetZ, speed);
+            navigationService.moveToPosition(s, userId, unit, targetX, targetZ, speed);
         });
     }
 
@@ -128,75 +126,65 @@ public class BattleMovementAppService {
             return;
         }
 
-        clearMovementIntent(userId);
-        battleCommandExecutor.executeInBattle(userId, session -> {
-            session.clearMoveByPath(userId);
-            Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        session.submitCommand(s -> {
+            s.clearMoveByPath(userId);
+            Long heroObjGuid = s.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
             }
 
-            GameUnit unit = session.getUnit(heroObjGuid);
+            GameUnit unit = s.getUnit(heroObjGuid);
             if (unit == null) {
                 return;
             }
 
             unit.stopMove();
-            syncStoppedHeroState(session, heroObjGuid, unit);
+            syncStoppedHeroState(s, heroObjGuid, unit);
         });
     }
 
-    public void clearMovementIntent(long userId) {
-        if (userId > 0) {
-            directionalMoveIntents.remove(userId);
-        }
-    }
-
-    private void handleDirectionalMove(BattleSession session,
+    private void handleDirectionalMove(BattleSession targetSession,
         long userId,
         double normalizedDirX,
         double normalizedDirZ,
         double speed) {
-        markUserActive(userId);
-        session.clearWantUseSkill(userId);
-        session.clearMoveByPath(userId);
-        session.clearAutoAttack(userId);
-        session.clearStandAttack(userId);
+        markUserActive(targetSession, userId);
+        targetSession.clearWantUseSkill(userId);
+        targetSession.clearMoveByPath(userId);
+        targetSession.clearAutoAttack(userId);
+        targetSession.clearStandAttack(userId);
 
-        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        Long heroObjGuid = targetSession.getPlayerHeroObjGuid(userId);
 
         if (heroObjGuid == null || heroObjGuid <= 0) {
-            rememberDirectionalMoveIntent(userId, normalizedDirX, normalizedDirZ, speed);
             return;
         }
 
-        GameUnit unit = session.getUnit(heroObjGuid);
+        GameUnit unit = targetSession.getUnit(heroObjGuid);
         if (unit == null) {
-            rememberDirectionalMoveIntent(userId, normalizedDirX, normalizedDirZ, speed);
             return;
         }
 
         if (isMoveRejectedByControl(unit)) {
-            clearMovementIntent(userId);
             unit.stopMove(false);
-            moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(session, userId, heroObjGuid, unit);
+            syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
-        SkillManager skillManager = session.getSkillManager(heroObjGuid);
+        SkillManager skillManager = targetSession.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            clearMovementIntent(userId);
             unit.stopMove(false);
-            moveRejectStateSyncService.syncRejectedMoveStateIfNeeded(session, userId, heroObjGuid, unit);
+            syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
-        rememberDirectionalMoveIntent(userId, normalizedDirX, normalizedDirZ, speed);
         unit.startMove(new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
     }
 
-    private void markUserActive(long userId) {
-        BattleUserInfo userInfo = battleService.getPlayerBattleStats(userId);
+    private void markUserActive(BattleSession targetSession, long userId) {
+        BattleUserInfo userInfo = targetSession.getPlayerBattleStatsProvider() != null
+            ? targetSession.getPlayerBattleStatsProvider().apply(userId)
+            : null;
         if (userInfo == null) {
             return;
         }
@@ -205,29 +193,31 @@ public class BattleMovementAppService {
         userInfo.setReconnected(false);
     }
 
-    private void rememberDirectionalMoveIntent(long userId, double dirX, double dirZ, double speed) {
-        DirectionalMoveIntent intent =
-            directionalMoveIntents.computeIfAbsent(userId, ignored -> new DirectionalMoveIntent());
-        intent.setDirX(dirX);
-        intent.setDirZ(dirZ);
-        intent.setSpeed(speed);
-        intent.setLastUpdateMillis(System.currentTimeMillis());
+    private void syncRejectedMoveState(BattleSession targetSession, long userId, long heroObjGuid, GameUnit unit) {
+        MoveRejectStateSyncService rejectSync = targetSession.getMoveRejectStateSyncService();
+        if (rejectSync != null) {
+            rejectSync.syncRejectedMoveStateIfNeeded(targetSession, userId, heroObjGuid, unit);
+        }
     }
 
-    private void updateHeroRuntimeSnapshot(BattleSession session, long heroObjGuid, double targetX, double targetZ) {
+    private void updateHeroRuntimeSnapshot(BattleSession targetSession, long heroObjGuid, double targetX, double targetZ) {
         int ix = (int) Math.round(targetX);
         int iz = (int) Math.round(targetZ);
-        HeroRuntime runtime = session.getHeroRuntime(heroObjGuid);
+        HeroRuntime runtime = targetSession.getHeroRuntime(heroObjGuid);
         int angle = runtime != null ? runtime.getAngle() : 0;
-        session.updateHeroPos(heroObjGuid, ix, iz, angle);
+        targetSession.updateHeroPos(heroObjGuid, ix, iz, angle);
     }
 
-    private void syncStoppedHeroState(BattleSession session, long heroObjGuid, GameUnit unit) {
+    private void syncStoppedHeroState(BattleSession targetSession, long heroObjGuid, GameUnit unit) {
         int ix = (int) Math.round(unit.getPosX());
         int iz = (int) Math.round(unit.getPosZ());
         int angle = normalizeAngleDeg(Math.toDegrees(unit.getDirectionAngle()));
-        session.updateHeroPos(heroObjGuid, ix, iz, angle);
-        moveRejectStateSyncService.sendFreeStateSnapshotNow(session, heroObjGuid, unit);
+        targetSession.updateHeroPos(heroObjGuid, ix, iz, angle);
+
+        MoveRejectStateSyncService rejectSync = targetSession.getMoveRejectStateSyncService();
+        if (rejectSync != null) {
+            rejectSync.sendFreeStateSnapshotNow(targetSession, heroObjGuid, unit);
+        }
     }
 
     private static boolean isMoveRejectedByControl(GameUnit unit) {
@@ -240,31 +230,5 @@ public class BattleMovementAppService {
             normalized += 360;
         }
         return normalized;
-    }
-
-    private static class DirectionalMoveIntent {
-        private double dirX;
-
-        private double dirZ;
-
-        private double speed;
-
-        private long lastUpdateMillis;
-
-        public void setDirX(double dirX) {
-            this.dirX = dirX;
-        }
-
-        public void setDirZ(double dirZ) {
-            this.dirZ = dirZ;
-        }
-
-        public void setSpeed(double speed) {
-            this.speed = speed;
-        }
-
-        public void setLastUpdateMillis(long lastUpdateMillis) {
-            this.lastUpdateMillis = lastUpdateMillis;
-        }
     }
 }

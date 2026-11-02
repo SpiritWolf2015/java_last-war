@@ -73,8 +73,9 @@ class BattleServiceFinishRulesTest {
         setField(svc, "enhancedBattleSessionManager", mgr);
         setField(svc, "gateServerManager", mock(GateServerManager.class));
         setField(svc, "serverConnectionManager", mock(ServerConnectionManager.class));
-        setField(svc, "finishRules", new BattleFinishRulesService(
-            new MapBaseConfigManager(), new BattleFinishProtectConfig()));
+        BattleFinishRulesService finishRules =
+            new BattleFinishRulesService(new MapBaseConfigManager(), new BattleFinishProtectConfig());
+        lenient().when(session.getFinishRules()).thenReturn(finishRules);
     }
 
     @Test
