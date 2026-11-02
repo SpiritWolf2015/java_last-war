@@ -1866,5 +1866,50 @@
 **尚未闭环**：`port-cpp-hero-auto-relive` 的 tasks 4.4（Unity 复测英雄被打死后按配置时间自动复活）未勾选，
 表中「✅ 已对齐」均指**源码与单测层面**，不含客户端实测。
 
+## 20. per-battle 业务 service 由 BattleSession 装配（2026-11-02，change `make-battle-services-per-session`，已实施并归档）
+
+> 完整审计见 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 第 11 节；`BattleFinishRulesService` 的逐项改动与
+> C++ 依据见 `details/02-Battle主循环-战斗结束规则与Finish结算链.md` 第 10 节。本节只登记**落点状态**。
+> 本轮**没有 C++ 语义变更**，做的是两件事：① 把 Java 侧三个「名义单例、实际持有 per-battle 状态」的
+> service 改为 `BattleSession` 装配（对齐 C++ `CSSBattle` 的成员语义）；② 删掉一处 C++ 不存在的自造死状态。
+
+### 20.1 落点对照
+
+| 关注点 | C++ 原件（行号，`grep -n` 实测） | Java 落点（本轮之后） | 状态 |
+|---|---|---|---|
+| 全员离线保护 deadline | `CSSBattle::m_BattleFinishProtectTime`（`SSBattle.h:202`；`SSBattle.cpp:38` / `:455` / `:458-460` / `:464`） | `BattleFinishRulesService#allOfflineDeadlineMillis:43`（per-battle 普通 `long`） | ✅ 已对齐（原为 key=battleId 的 `ConcurrentHashMap`，已退化为字段） |
+| 上次离线检查时刻 | `CSSBattle::m_tLastCheckPlayTimeout`（`SSBattle.h:201`；`SSBattle.cpp:37` / `:428` / `:430` / `:434` / `:439`） | `BattleFinishRulesService#lastOfflineCheckMillis:46`；`checkAllOfflineTimeout(BattleInfo, long):124` 去掉 battleId 参数 | ✅ 已对齐 |
+| 结束规则实例装配 | `CheckPlayTimeout` 是 `CSSBattle` 成员函数（`SSBattle.cpp:426-472`），状态随 `CSSBattle` 析构释放 | `BattleSessionRuntimeFactory:150` 每场 `new`；`BattleSession:151/384/388` 只提供存取器 | ✅ 已对齐 |
+| 收尾清理 | C++ 无全局清理表，`CSSBattle` 析构即释放 | `BattleFinishRulesService#reset():156`；`BattleService:600/601` 走 `session.getFinishRules().reset()` | ✅ 已对齐（原 `clear(battleId)` 依赖调用方记得调，漏调即跨战斗残留） |
+| 移动拒绝回显节流（100ms） | C++ 无对应全局表（Java 侧为压低客户端抖动自造的表现层状态） | `MoveRejectStateSyncService#moveRejectStateSyncAt:24` 改 `HashMap`；per-battle 实例（factory:151） | ✅ 归属已修正（不与任何 C++ 原件对齐，仅作用域修正） |
+| 定向移动意图 | `SSMoveObject::m_askMoveDir` 是**单位字段**（`SSMoveObject.h:254` Get / `:258` Set；写 `SSMoveMgr.cpp:85`、读 `:448/451`），C++ 没有按玩家 guid 索引的全局意图表 | `BattleMovementAppService` 删除 `directionalMoveIntents` + `rememberDirectionalMoveIntent` / `clearMovementIntent` / 内部类 `DirectionalMoveIntent` | ✅ 已删除（只写不读的自造死状态，全库零读取点；删除后 main/test 全库 grep 零命中） |
+| 移动 app service 实例 | —— | `BattleMovementAppService` 持有本场 `BattleSession:28` + 构造器注入 `NavigationService:32`（factory:152 每场 new）；`markUserActive:184` 改走 `BattleSession#getPlayerBattleStatsProvider()`，去掉 `BattleService` 依赖 | ✅ 归属已修正 |
+| 路径缓存 | —— | `BattlePathCacheService` 保留 `@Service` 与 `ConcurrentHashMap:25`，补字段注释 `:19-24` | ✅ 保留（key 是 `GridNavMap`，由 `NavMapManager` 按 mapId 缓存、多场战斗共享 ⇒ 真全局，非 per-battle） |
+| 调用点 | —— | `BattleService:523/526` / `:600/601`；`VirtualThreadBattleMessageHandler#resolveBattleSession:118`、`handlePlayerMove:105-109`、`handleMoveToPosition:469-471`、`handleStopMove:479-481`、`sendFreeStateSnapshotNow:130-134`；`BattleEntryAppService` 删除已失效的 `clearMovementIntent` | ✅ 已改造 |
+| 回归测试 | —— | `BattleFinishRulesServiceTest` / `BattleMovementAppServiceTest` / `VirtualThreadBattleMessageHandlerRebornTest` / `VirtualThreadBattleMessageHandlerMoveGateTest` / `BattleServiceFinishRulesTest` | ✅ `mvn -pl scene-server test` 全量通过 |
+
+### 20.2 基线口径（本轮审计的输入）
+
+`scene-server/src/main` 共 **88 个**带 `@Component` / `@Service` 的类，其中 **26 个**持有集合状态字段。
+按「状态归属」而不是「容器是否并发」分类：真全局 21（配置表 / 进程级注册表 / 连接表 / command 队列 / static 全局）、
+**per-battle 改造 3**、地图级缓存 1。
+
+判定标准已写入 spec `battle-thread-ownership`：per-battle 业务 service SHALL 由 `BattleSession` 装配，
+SHALL NOT 注册为 Spring 单例后用 battleId / 玩家 guid 建索引；只有进程级唯一的结构才允许保持单例。
+
+### 20.3 行号勘误（既有引用的实测修正）
+
+`08` §2.1「已补齐（2026-10-27，战斗结束规则 / `Finish` 结算链对齐 C++）」沿用的
+`SSBattle.cpp:442-491` 实测为 **`SSBattle.cpp:426-472`**；其中列出的 `Finish(...)` 调用点
+`SSBattle.cpp:485` 实测为 **`SSBattle.cpp:467`**。勘误只影响行号，不影响该条目的任何语义结论。
+
+### 20.4 越界发现（本轮仅报告，未动手改）
+
+1. 21 个真全局单例只按「是否持有按 battleId / 玩家 guid 索引的集合」筛过一遍，未逐个复查是否混入 per-battle 状态项；
+2. `BattlePathCacheService` 的 LRU 上限 2048 是**按每图**计，多图并存时的总内存占用未评估；
+3. 移动入口的 command 投递仍在 handler 侧（调用线程）执行，per-battle 化未改变投递时机，
+   跨线程边界仍属 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 缺口 2 的收口范围。
+
+
 
 

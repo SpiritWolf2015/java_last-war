@@ -319,3 +319,39 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
   `SSBattle.cpp:1508-1514`（AddHero 失败）实为 **:1503-1509**；野怪 ELOG 实为 `SSBattle_Scene.cpp:298`。
 - **【待确认】**：召唤物 `SkillEffectFactory.java:364` 未判断注册返回值；野怪出生信息登记
   （`BattleSpawnSystem.java:846`）在注册之前、与 C++ 次序相反。均未在本轮改动，仅报告。
+
+## 13. 补充（2026-11-02）：per-battle 业务 service 由 `BattleSession` 装配
+
+> openspec change `2026-11-02-make-battle-services-per-session`（已实施并归档）。
+> 本节只登记与 Battle 生命周期相关的部分：**实例的创建 / 销毁时机对齐 `CSSBattle` 的成员语义**，
+> 判定语义本身未变。完整审计见 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 第 11 节，
+> 落点状态见 `08-Java迁移代码对照表.md` 第 20 节，
+> `BattleFinishRulesService` 的逐项改动见 `details/02-Battle主循环-战斗结束规则与Finish结算链.md` 第 10 节。
+
+- **C++ 侧的事实**：`CSSBattle` 一场战斗一个实例（由 `CSSBattleMgr` 按 battleId 持有），
+  战斗内运行态一律是它的**成员字段**——结束判定用的 `m_BattleFinishProtectTime`（`SSBattle.h:202`）、
+  `m_tLastCheckPlayTimeout`（`SSBattle.h:201`），定向移动意图则是**单位对象**字段
+  `SSMoveObject::m_askMoveDir`（`SSMoveObject.h:254` / `:258`）。
+  C++ 里没有任何「按 battleId 索引的全局状态表」来承载这些量，战斗结束即随 `CSSBattle` 析构释放。
+- **Java 侧此前的偏差**：三个业务 service 注册为 Spring 单例，状态只能按 battleId / 玩家 guid 建索引，
+  并「不得不」用 `ConcurrentHashMap` 兜底 + `clear(battleId)` 手工清理——
+  `BattleFinishRulesService`（两个 key=battleId 的 map）、`MoveRejectStateSyncService`
+  （key = playerGuid + stateBucket）、`BattleMovementAppService`（key = userId 的 `directionalMoveIntents`）。
+- **本轮改动**：三者改为 per-battle 实例，由 `BattleSessionRuntimeFactory:149-152` 每场 `new` 并注入
+  `BattleSession`；容器退化为普通集合 / 普通 `long` 字段；`clear(battleId)` 改为无参 `reset()`。
+  `BattleSession` 只新增三组 getter/setter（`:384/388`、`:399/403`、`:414/418`），不放业务逻辑，
+  符合 `.codebuddy/rules/BattleSession拆分开发规则.md`。
+- **删除项**：`BattleMovementAppService.directionalMoveIntents` 及 `rememberDirectionalMoveIntent` /
+  `clearMovementIntent` / `DirectionalMoveIntent` —— **只写不读**（全库无读取点），
+  且 C++ 对应语义在单位字段上，属 Java 自造死状态，按项目规则删除；
+  删除后 `scene-server/src/main` 与 `src/test` 全库 grep 零命中、单测全量通过。
+- **保留项**：`BattlePathCacheService` 仍是 `@Service` 单例并保留 `ConcurrentHashMap` ——
+  key 是 `GridNavMap`（由 `NavMapManager` 按 mapId 缓存、**多场战斗共享**），
+  属**地图级缓存**而非 per-battle 运行态。
+- **生命周期口径（后续新增代码时先过这一条）**：判断一个 service 是否该是单例，只看一件事——
+  **它的状态是否会随某一场战斗的生命周期结束而失效**。是则随 `BattleSession` 装配，
+  用普通字段 / 普通集合；否则才留在容器里。用 `battleId` 或玩家 guid 去索引「这是哪一场战斗的数据」，
+  本身就是 per-battle 状态的信号，`ConcurrentHashMap` 只是把错误的作用域藏起来。
+- **行号勘误**：§9 表中「全员离线超保护窗 `SSBattle.cpp:485`（`CheckPlayTimeout`）」实测应为
+  `SSBattle.cpp:426-472`（`CheckPlayTimeout` 函数体），其中触发结束的那处 `Finish(eBattleEnd_Normal, 0)` 在
+  `SSBattle.cpp:467`；常量 `MaxBattleTimeout` 在 `SSBattle.cpp:424`。仅行号偏差，语义结论不变。

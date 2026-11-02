@@ -317,3 +317,96 @@ battle 逻辑层零锁、零并发容器；挂在 `BattleSession` / `GameUnit` �
 - 并发保护只保留在真正的跨线程边界（进程级注册表、单例服务、配置表、command 队列、ID 序列）。
 - 越界写入缺口 2 / 3 的收口方向不变——走 command 通道，**不得**用恢复并发容器的方式替代收口。
 
+## 11. per-battle 业务 service 单例 misuse 的审计与改造（2026-11-02）
+
+> 归属 change：`openspec/changes/archive/2026-11-02-make-battle-services-per-session`（已实施并归档）。
+> 承接第 10 节：第 10 节清掉了挂在 `BattleSession` / `GameUnit` 上的并发容器，但**名义上是 Spring 单例、
+> 实际持有 per-battle 状态**的业务 service 仍留在 10.3 的「保留」清单里
+> （`BattleFinishRulesService` / `BattleMovementAppService` / `MoveRejectStateSyncService` /
+> `BattlePathCacheService`）。本节记录对这 4 个对象的复判与处置，**10.3 表中这一行以本节为准**。
+
+### 11.1 基线
+
+改造前 `scene-server/src/main` 共 **88 个**带 `@Component` / `@Service` 的类，其中 **26 个**持有集合状态字段；
+本轮改造后复扫为 **84 / 23**（3 个 per-battle service 摘掉注解，另有 1 个入口类不再持有集合字段）。
+逐类判定的是「状态的生命周期」，而不是「容器是不是并发的」，据此分为三类：
+
+| 类别 | 数量 | 处置 |
+|---|---|---|
+| 真全局（配置表 / 进程级注册表 / 连接表 / command 队列 / static 全局） | 21 | 保留并发容器 |
+| **per-battle 业务 service（本轮改造）** | **3** | 改为 `BattleSession` 装配，容器降级为普通集合 |
+| 地图级缓存（跨 battle 共享，非 per-battle） | 1 | 保留并发容器并补注释 |
+
+
+判定标准沿用第 2 节的线程口径：**状态归属决定实例归属**。状态随战斗生命周期的
+（离线保护窗口、节流时间戳、战斗内运行态索引、移动意图）SHALL 落在战斗内；
+只有进程级唯一的（配置表、进程级注册表、连接表、command 队列、按地图共享的缓存）才允许保持单例。
+反过来说：一旦某个单例需要靠 `battleId` / 玩家 guid 去区分「这是哪一场战斗的数据」，
+它就已经是 per-battle 对象了，`ConcurrentHashMap` 只是单例 misuse 的遮羞布。
+
+### 11.2 三个类的逐项改动与 C++ 依据
+
+| 类 | 改造前（单例） | 改造后（per-battle） | C++ 依据 |
+|---|---|---|---|
+| `battle/finish/BattleFinishRulesService` | `@Component` + 两个 `ConcurrentHashMap<Long,Long>`（key = battleId）+ 手工 `clear(battleId)` | 两个 `long` 字段 `allOfflineDeadlineMillis:43` / `lastOfflineCheckMillis:46`；`checkAllOfflineTimeout(BattleInfo, long):124` 去掉 battleId 参数；`clear(battleId)` → 无参 `reset():156`；由 `BattleSessionRuntimeFactory:150` 每场 new | `m_BattleFinishProtectTime` / `m_tLastCheckPlayTimeout` 是 `CSSBattle` 的成员字段（`SSBattle.h:202` / `:201`，构造初始化 `SSBattle.cpp:38` / `:37`），随 `CSSBattle` 析构释放 |
+| `battle/move/MoveRejectStateSyncService` | `@Service` + `ConcurrentHashMap<String,Long> moveRejectStateSyncAt`（key = playerGuid + stateBucket） | 构造器注入 `EnhancedBattleSessionManager:28`，容器改 `HashMap:24`；由 factory:151 每场 new | C++ 无对应全局表：该 100ms 节流时间戳是 Java 侧为压低客户端表现抖动自造的表现层状态，按归属判为 per-battle，不对齐任何 C++ 结构 |
+| `battle/move/BattleMovementAppService` | `@Service` + `ConcurrentHashMap<Long, DirectionalMoveIntent> directionalMoveIntents`（key = userId）+ `rememberDirectionalMoveIntent` / `clearMovementIntent` / 内部类 `DirectionalMoveIntent` | 持有本场 `BattleSession:28` + 构造器注入 `NavigationService:32`；**删除**上述字段与方法；`markUserActive:184` 改走 `BattleSession#getPlayerBattleStatsProvider()`，去掉 `BattleService` 依赖；由 factory:152 每场 new | C++ 的定向移动意图是**单位对象字段** `SSMoveObject::m_askMoveDir`（`SSMoveObject.h:254` `GetAskMoveDir` / `:258` `SetAskMoveDir`），写入 `SSMoveMgr.cpp:85`、读取 `SSMoveMgr.cpp:448/451`；C++ 没有按玩家 guid 索引的全局意图表 |
+
+**`BattleFinishRulesService` 的 C++ 主链（实测行号）**：`CSSBattle::CheckPlayTimeout`
+（`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.cpp:426-472`）——
+`m_tLastCheckPlayTimeout == 0` 首次只记时间戳（:428-431）、`MaxBattleTimeout = 10 * 1000` 节流（:424/:434）、
+有人在线则 `m_BattleFinishProtectTime = 0`（:455）、全员离线才置 `now + m_BattleFinshProtectTimeSpan`（:458-460）、
+超时 `Finish(eBattleEnd_Normal, 0)`（:467）。Java 的两个 `long` 字段与这三个分支一一对应。
+
+**`directionalMoveIntents` 删除的实证依据**（三重）：
+
+1. **只写不读**：改动前全库只有 `rememberDirectionalMoveIntent` 写入、`clearMovementIntent` 删除，
+   **没有任何读取点**（既没有 getter 也没有业务分支消费）；
+2. **C++ 对应在单位字段上**：见上表 `SSMoveObject.h:254/258`，Java 侧这张表是**自造**的，
+   不在任何 C++ 原件里，按项目「禁止照抄 C++ 死代码」规则应删；
+3. **删除后零残留**：改动完成后 `scene-server/src/main` 与 `src/test` 全库 grep
+   `directionalMoveIntents|rememberDirectionalMoveIntent|clearMovementIntent|DirectionalMoveIntent`
+   均**零命中**，且 `mvn -pl scene-server test` 全量通过 ⇒ 可观测行为未变。
+
+### 11.3 保留：`BattlePathCacheService`（地图级缓存，真全局）
+
+- key 是 `GridNavMap`，由 `NavMapManager` 按 **mapId** 缓存，**多场战斗共享同一份**；
+  缓存内容只依赖地形与起终点，与具体战斗无关 ⇒ 属**真全局**，不是 per-battle 运行态。
+- 因此保留 `@Service` 与 `ConcurrentHashMap`（`BattlePathCacheService.java:25`），
+  并补齐字段注释（:19-24）写明共享范围与原因；每图上限 `PATH_CACHE_MAX_ENTRIES_PER_MAP = 2048`（:17）。
+- 与 spec `battle-thread-ownership` 的判定一致：按地图共享的缓存允许保持单例并保留并发容器，
+  但 SHALL 在字段注释写明共享范围与原因。
+
+### 11.4 调用点改造
+
+- `BattleService`：`handleInProgressPhase:523/526` 与 `finishBattle:600/601` 改走
+  `session.getFinishRules()`（`checkAllOfflineTimeout(battle, now)` / `reset()`），不再持有单例。
+- `VirtualThreadBattleMessageHandler`：新增 `resolveBattleSession(userId):118`（经 `battleService.getUserBattle`
+  → `enhancedBattleSessionManager.getBattleSession`）先定位 session 再取 per-battle service；
+  `handlePlayerMove:105-109`、`handleMoveToPosition:469-471`、`handleStopMove:479-481` 走
+  `session.getMovementAppService()`；`handleBuyRebornHero` 的 Free 状态回显回调改从 session 取（:130-134）。
+- `BattleEntryAppService`：删除已失效的 `clearMovementIntent` 调用（该文件现已无任何 movement app service 引用）。
+- `BattleSession`：新增 `finishRules:151` / `moveRejectStateSyncService:154` / `movementAppService:157`
+  三个成员与 getter/setter（:384/388、:399/403、:414/418）——**只有存取器，不放业务逻辑**，
+  符合 `.codebuddy/rules/BattleSession拆分开发规则.md`。
+- `BattleSessionRuntimeFactory:149-152`：注释「per-battle 业务 service：随战斗创建，状态不跨战斗共享
+  （对齐 C++ 里 CSSBattle 的成员语义）」，每场 new 三件套并注入。
+- 同步更新 5 个测试文件：`BattleFinishRulesServiceTest` / `BattleMovementAppServiceTest` /
+  `VirtualThreadBattleMessageHandlerRebornTest` / `VirtualThreadBattleMessageHandlerMoveGateTest` /
+  `BattleServiceFinishRulesTest`。
+
+### 11.5 结论与越界发现
+
+- **结论**：per-battle 业务 service 已由 `BattleSession` 装配，状态随战斗生命周期、只被 owner 线程读写，
+  因此不需要并发容器。与第 9 节「battle 域零 volatile」+ 第 10 节「per-battle 容器普通化」闭合为同一条口径：
+  **不靠内存可见性修饰或并发容器兜底，靠实例归属 + owner 线程唯一性**。
+- **行为收益**：离线保护 deadline 与移动拒绝节流时间戳不再跨战斗残留
+  （此前依赖 `clear(battleId)` 手工清理，漏调用即串数据）。
+- **越界发现（本轮只报告，未动手改）**：
+  1. 21 个真全局单例只按「是否持有按 battleId / 玩家 guid 索引的集合」筛过一遍，
+     未逐个复查是否混入了 per-battle 状态项；
+  2. `BattlePathCacheService` 的 LRU 上限 2048 是**按每图**计，多图并存时的总内存占用未评估；
+  3. 移动入口的 command 投递仍在 handler 侧（调用线程）执行，per-battle 化未改变投递时机，
+     跨线程边界仍是第 4 节缺口 2 的收口范围。
+
+

@@ -90,7 +90,7 @@
 
 | 类 | 落点 | 职责 |
 | --- | --- | --- |
-| `battle/finish/BattleFinishRulesService` | `checkBaseDestroyed:63` / `isAllUsersOffline:99` / `checkAllOfflineTimeout:125` / `clear:156` | **只判定不执行**：基地判据、全员离线与保护窗状态（两个 `ConcurrentHashMap`） |
+| `battle/finish/BattleFinishRulesService` | `checkBaseDestroyed:62` / `isAllUsersOffline:98` / `checkAllOfflineTimeout(battle, now):124` / `reset():156` | **只判定不执行**：基地判据、全员离线与保护窗状态。**per-battle 实例**（由 `BattleSessionRuntimeFactory:150` 每场 new，见 §10），状态是两个 `long` 字段 `allOfflineDeadlineMillis:43` / `lastOfflineCheckMillis:46`，不再是按 battleId 索引的两个 `ConcurrentHashMap` |
 | `battle/finish/BattleFinishSink` | `requestFinish` | 判定层回灌 `BattleService` 的出口接口，避免 `finish` 包反向依赖 service |
 | `config/MapBaseConfigManager` | `findBasePathId:58` | 对齐 `m_MapSolderBaseInfoCfg`，读 `CSBattleMgr/MapConfig/SS_MapBaseConfig.xml` |
 | `config/BattleFinishProtectConfig` | 默认 `6000` / 节流 `10000` | `lastwar.battle.finish-protect-ms` 可配，非法值回退并 warn |
@@ -144,7 +144,7 @@ CSSBattle::OnHeartBeat
         └─ 全员离线且 now > deadline → Finish(eBattleEnd_Normal, 0)
 ```
 
-Java 对应：`BattleService.handleInProgressPhase:514` → `BattleFinishRulesService.checkAllOfflineTimeout:125`。
+Java 对应：`BattleService.handleInProgressPhase:523/526` → `session.getFinishRules().checkAllOfflineTimeout(battle, now)`（`BattleFinishRulesService:124`）。
 
 ### 4.3 GM / 客户端快速结束
 
@@ -175,7 +175,7 @@ CSSBattle::Finish(ebe, n32WinCampID)                 SSBattle.cpp:635
 
 Java 对应：`BattleService.finishBattle:551` 的顺序为
 `broadcastBattleStateChange(FINISHED)` → `BattleFinish(bulidguid=resolveLoserBaseObjGuid)`
-→ `broadcastBattleResult` → OB 单播 → `reportFinishBattleToCentral` → `finishRules.clear`
+→ `broadcastBattleResult` → OB 单播 → `reportFinishBattleToCentral` → `finishRules.reset()`（`BattleService:600/601`）
 → `endBattle`。
 
 ---
@@ -248,7 +248,7 @@ Java 若照搬裸 objIdx 会撞 `UnitRegistry.UNIT_TO_SESSION`——它是进程
 所以从最后一人掉线到战斗结束，实际墙钟可能到 10~16s 量级。这是照抄原件的结果，不是 bug。
 
 另一个照抄的边界：`CheckPlayTimeout` 首次调用时 `m_tLastCheckPlayTimeout == 0` 会**直接置位并 return false**，
-即第一次心跳永远不做离线判定。Java 的 `checkAllOfflineTimeout:125` 同样用 `lastCheck == null` 分支复刻了这一点。
+即第一次心跳永远不做离线判定。Java 的 `checkAllOfflineTimeout:124` 同样用 `lastOfflineCheckMillis == 0` 分支复刻了这一点（per-battle 化前是 `lastCheck == null`，语义一致）。
 
 ### 5.4 结算报文字段
 
@@ -387,7 +387,7 @@ Java 若照搬裸 objIdx 会撞 `UnitRegistry.UNIT_TO_SESSION`——它是进程
 
 | 关注点 | 位置 |
 | --- | --- |
-| 结束规则判定 | `scene-server/.../battle/finish/BattleFinishRulesService.java:63/99/125/156` |
+| 结束规则判定（per-battle 实例） | `scene-server/.../battle/finish/BattleFinishRulesService.java:62/98/124/156`；由 `battle/manager/BattleSessionRuntimeFactory.java:150` 每场 new |
 | 判定→执行出口 | `scene-server/.../battle/finish/BattleFinishSink.java` |
 | 基地索引 | `scene-server/.../config/MapBaseConfigManager.java:58` |
 | 保护窗配置 | `scene-server/.../config/BattleFinishProtectConfig.java:29/32` |
@@ -402,3 +402,60 @@ Java 若照搬裸 objIdx 会撞 `UnitRegistry.UNIT_TO_SESSION`——它是进程
 ### 参考归档
 
 - `openspec/changes/archive/2026-10-27-port-cpp-battle-finish-rules/`（`proposal.md` / `design.md` / `tasks.md` / `specs/battle-finish-rules/spec.md`）
+- `openspec/changes/archive/2026-11-02-make-battle-services-per-session/`（`proposal.md` / `tasks.md` / `specs/battle-thread-ownership/spec.md`）：本类由单例改为 per-battle 实例，详见 §10。
+
+## 10. 补充（2026-11-02）：`BattleFinishRulesService` 改为 per-battle 实例
+
+> 归属 change：`openspec/changes/archive/2026-11-02-make-battle-services-per-session`（已实施并归档）。
+> 本轮**只改实例化方式，判定语义未变**：推基地 / 全员离线 / GM·客户端三类结束条件不变，
+> 保护窗 + 10s 节流 +「首次心跳不判定」三个边界也不变（见 §5.3）。
+
+### 10.1 改了什么
+
+| 项 | 改造前（Spring 单例） | 改造后（per-battle 实例） |
+|---|---|---|
+| 实例归属 | `@Component` 单例，所有战斗共用同一实例 | `BattleSessionRuntimeFactory:150` 每场 `new BattleFinishRulesService(mapBaseConfig, protectConfig)` |
+| 全员离线 deadline | `ConcurrentHashMap<Long,Long> allOfflineDeadlineByBattle`（key = battleId） | `long allOfflineDeadlineMillis`（:43） |
+| 上次检查时刻 | `ConcurrentHashMap<Long,Long> lastOfflineCheckByBattle`（key = battleId） | `long lastOfflineCheckMillis`（:46，`0` 表示尚未检查过） |
+| 超时判定签名 | `checkAllOfflineTimeout(battleId, battle, now)` | `checkAllOfflineTimeout(BattleInfo battle, long now)`（:124） |
+| 收尾清理 | `clear(battleId)`（依赖调用方记得调用，漏调用即跨战斗残留） | 无参 `reset()`（:156）；`BattleService.finishBattle:600/601` 走 `session.getFinishRules().reset()`，session 生命周期结束即自动释放 |
+
+一句话：**这两个状态本来就是「这一场战斗」的属性，用 battleId 去索引它们，等于把 per-battle 状态硬塞进全局表。**
+
+### 10.2 C++ 依据（行号均为 `grep -n` 实测）
+
+C++ 里这两个量是 `CSSBattle` 的**成员字段**，不是任何全局表：
+
+- `TIME_MILSEC m_BattleFinishProtectTime;`
+  （`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle.h:202`，构造初始化 `SSBattle.cpp:38`）；
+- `TIME_MILSEC m_tLastCheckPlayTimeout;`
+  （`SSBattle.h:201`，构造初始化 `SSBattle.cpp:37`）；
+- 判定体 `CSSBattle::CheckPlayTimeout`（`SSBattle.cpp:426-472`）：首次调用只记时间戳并返回 false（:428-431）
+  → `MaxBattleTimeout = 10 * 1000` 节流（常量在 :424 定义、:434 使用）
+  → 有人在线则 `m_BattleFinishProtectTime = 0`（:455）
+  → 全员离线才置 `now + CSSWorkThreadMgr::GetInstance().m_BattleFinshProtectTimeSpan`（:458-460）
+  → 超时 `Finish(eBattleEnd_Normal, 0)`（:467）。
+
+Java 的两个 `long` 字段与这三个分支一一对应，且不再需要「按 battleId 索引 + 手工 `clear(battleId)`」这层外挂生命周期——
+`CSSBattle` 析构即释放，Java 侧 `BattleSession` 结束即释放。
+
+### 10.3 行号勘误（本文既有引用的实测修正）
+
+| 既有引用 | 实测 | 说明 |
+|---|---|---|
+| `SSBattle.cpp:442-491`（§3.1、§9 C++ 表、类 Javadoc） | **`SSBattle.cpp:426-472`** | `CheckPlayTimeout` 的函数体范围 |
+| `MaxBattleTimeout` 在 `SSBattle.cpp:442` | **`SSBattle.cpp:424`** | 常量定义在函数之外、紧邻其上 |
+| `Finish(...)` 调用点 `SSBattle.cpp:485` | **`SSBattle.cpp:467`** | `CheckPlayTimeout` 内的那处 `Finish(eBattleEnd_Normal, 0)` |
+
+勘误只影响行号，不影响任何语义结论；`SSBattle.cpp:635-646`（`CSSBattle::Finish` 定义）实测无误。
+`08-Java迁移代码对照表.md` §2.1 沿用了同一组旧行号，见其第 20 节的同一条勘误。
+
+### 10.4 迁移提示
+
+- 新增战斗内状态时先问「它属不属于这一场战斗」：属于就放进 per-battle 实例的普通字段 / 普通集合，
+  **不要**为了「多场战斗可能并发」改用 `ConcurrentHashMap`——那只是把错误的作用域藏起来，
+  并发容器是单例 misuse 的遮羞布（完整审计见 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 第 11 节）。
+- 判定层保持「只判定不执行」：本类仍不碰广播 / 上报 / 收尾；
+  `BattleSession` 只提供 `getFinishRules()` / `setFinishRules(...)` 存取器（:384 / :388），
+  执行仍在 `BattleService`，符合 `.codebuddy/rules/BattleSession拆分开发规则.md`。
+
