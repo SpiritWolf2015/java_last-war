@@ -22,10 +22,10 @@ public class BattleHurtRuleService {
      * <p>
      * 默认为 null（允许受击）；若设置，则由该 checker 决定目标是否可受击。
      */
-    private volatile BiPredicate<GameUnit, GameUnit> objCanBeHurtChecker;
+    private BiPredicate<GameUnit, GameUnit> objCanBeHurtChecker;
 
     /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
-    private volatile GuideBattleEventRule guideBattleEventRule;
+    private GuideBattleEventRule guideBattleEventRule;
 
     public BattleHurtRuleService(BattleSession session) {
         this.session = session;

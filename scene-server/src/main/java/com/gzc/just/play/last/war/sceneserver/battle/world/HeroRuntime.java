@@ -18,11 +18,11 @@ public class HeroRuntime {
     private final int bornAngle;
 
     /** 当前运行时位置。 */
-    private volatile int x;
+    private int x;
 
-    private volatile int z;
+    private int z;
 
-    private volatile int angle;
+    private int angle;
 
     public HeroRuntime(long guid, int camp, int heroTypeId, int x, int z, int angle) {
         this.guid = guid;

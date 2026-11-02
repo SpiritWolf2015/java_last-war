@@ -31,7 +31,7 @@ public class PassiveSkillInstance {
 
     private int triggerTimesCounter;
 
-    private volatile boolean expired;
+    private boolean expired;
 
     /** effectId -> effect instance（对齐 C++ Create/Reuse PassiveEffect by effectId）。 */
     private final Map<Integer, PassiveEffect> passiveEffectInstances = new HashMap<>();

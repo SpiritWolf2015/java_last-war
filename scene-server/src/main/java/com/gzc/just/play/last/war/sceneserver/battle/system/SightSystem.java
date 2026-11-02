@@ -125,12 +125,12 @@ public class SightSystem {
 
     private final ConcurrentHashMap<Long, PassiveSightObject> passiveChildObjects = new ConcurrentHashMap<>();
 
-    private volatile long lastSightSyncMillis = 0;
+    private long lastSightSyncMillis = 0;
 
-    private volatile long lastSightFullUpdateMillis = 0;
+    private long lastSightFullUpdateMillis = 0;
 
     /** 最近一次 tick 的时间戳（用于 Appear/Disappear 时发送 buff 剩余时间）。 */
-    private volatile long lastTickNowMillis = 0;
+    private long lastTickNowMillis = 0;
 
     /** 断线 watcher 的临时退订集合；重连前不参与 AOI tick。 */
     private final Set<Long> disconnectedWatchers = ConcurrentHashMap.newKeySet();

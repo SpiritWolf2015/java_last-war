@@ -10,7 +10,7 @@ public class BattlePlayer {
 
     private final long joinTime;
 
-    private volatile boolean ready = false;
+    private boolean ready = false;
 
     public BattlePlayer(long playerId, String playerName) {
         this.playerId = playerId;

@@ -14,11 +14,11 @@ public class HeroSkillChaseRuntime {
 
     private final long targetObjGuid;
 
-    private volatile double targetX;
+    private double targetX;
 
-    private volatile double targetZ;
+    private double targetZ;
 
-    private volatile long lastMoveIssueTimeMillis;
+    private long lastMoveIssueTimeMillis;
 
     public HeroSkillChaseRuntime(long playerGuid,
         int skillId,
