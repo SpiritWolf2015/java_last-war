@@ -37,6 +37,7 @@ public class RobotClientManager {
     // 状态
     private final AtomicBoolean running = new AtomicBoolean(false);
 
+    /** 启动时间：管理线程写、统计任务线程读，属跨线程发布，保留 volatile。 */
     private volatile long startTime = 0;
 
     // 机器人客户端列表

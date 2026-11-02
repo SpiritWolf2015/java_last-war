@@ -58,3 +58,16 @@
 - [x] 5.4 按 .codebuddy/rules/移植文档沉淀规则.md 回写 SceneServerAnalysis
       （details/01 越界写入表更新为已收口、08 对照表补落点、00 索引登记）。
 - [x] 5.5 openspec validate --changes 通过。
+
+## 6. battle 包内其余类与 battle 域外模块的 volatile 清理
+
+- [x] 6.1 删除 battle 包内 13 处：SightSystem 3、HeroRuntime 3、HeroSkillChaseRuntime 3、
+      BattleHurtRuleService 2、BattlePlayer 1、PassiveSkillInstance 1（读写均在 owner 线程）。
+- [x] 6.2 删除 GameUnit 30（含 5 处 transient volatile）、Hero 8、RobotSkillMemory 6、
+      NotifySSGameSwitchHandler 6（写方法无跨模块调用点 / getter 零调用点）。
+- [x] 6.3 common：删除 VirtualThreadNettyServer.started（读写均在 startLock 同步块内）；
+      保留 SerializerFactory（DCL 依赖）、反序列化扫描器、消息处理器运行标志、
+      调度任务 deadlineNanos/cancelled、连接管理 config/scheduled/heartbeatTask 共 8 处并注明读写线程。
+- [x] 6.4 login / balance / central / robot-client 共 26 处判定为真跨线程发布，保留并在 Javadoc 注明读写线程。
+- [x] 6.5 审计报告新增第 9 节（基线修正为全库 98 处 / 24 文件：删除 64、保留 34）；
+      全量 mvn test 通过。

@@ -16,7 +16,7 @@ public class SerializerFactory {
     // 默认使用Protobuf序列化
     private static SerializerType currentSerializerType = SerializerType.PROTOBUF;
 
-    // 序列化器单例实例
+    /** 序列化器单例实例：双重检查锁定（DCL）依赖 volatile 保证安全发布，SHALL NOT 删除 volatile。 */
     private static volatile MessageSerializer protobufSerializer;
 
     /**

@@ -208,14 +208,17 @@ public class ServerManager {
 
         private final int port;
 
+        /** 当前负载：心跳/HTTP 线程写、查询线程读，属跨线程发布，保留 volatile。 */
         private volatile int currentLoad;
 
         private final int maxLoad;
 
+        /** 服务状态：心跳线程写、查询线程读，属跨线程发布，保留 volatile。 */
         private volatile String status;
 
         private final long registerTime;
 
+        /** 最近心跳时间：心跳线程写、巡检线程读，属跨线程发布，保留 volatile。 */
         private volatile long lastHeartbeatTime;
 
         public ServerInfo(long serverId, String serverName, String serverType, String host, int port,

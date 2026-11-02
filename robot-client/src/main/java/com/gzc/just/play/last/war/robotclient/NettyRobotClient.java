@@ -83,6 +83,7 @@ public class NettyRobotClient {
 
     private final AtomicBoolean connected = new AtomicBoolean(false);
 
+    /** 连接建立时间：连接线程写、机器人业务线程读，属跨线程发布，保留 volatile。 */
     private volatile long connectionTime = 0;
 
     // 网络组件
@@ -90,15 +91,19 @@ public class NettyRobotClient {
 
     private final Bootstrap bootstrap;
 
+    /** 当前连接通道：连接线程写、发送线程读，属跨线程发布，保留 volatile。 */
     private volatile Channel channel;
 
+    /** 连接中标志：连接/重连线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile boolean connecting = false;
 
+    /** 运行标志：启停线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile boolean running = false;
 
     // 虚拟线程框架
     private final VirtualThreadServerFramework virtualThreadFramework;
 
+    /** 会话 ID：连接线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile long sessionId = -1;
 
     // 状态机
@@ -120,20 +125,28 @@ public class NettyRobotClient {
     /** 是否已收到 EnterBattle 的服务端回包（HeroList / BattleStateChange 任一即可认为 EnterBattle 已被 Scene 线程处理） */
     private final AtomicBoolean enterBattleAcked = new AtomicBoolean(false);
 
+    /** 最近 EnterBattle 发送时间：业务线程写、巡检线程读，属跨线程发布，保留 volatile。 */
     private volatile long lastEnterBattleSendTime = 0;
 
+    /** Gate 令牌：登录线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile String gateToken = "token_placeholder";
 
+    /** 当前战斗 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
     private volatile long currentBattleId = -1L;
 
+    /** 当前地图 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
     private volatile int currentMapId = DEFAULT_MATCH_MAP;
 
+    /** 玩家 GUID：登录线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile long userGuid = -1L;
 
+    /** 玩家信息补全标志：登录线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile boolean userInfoCompleted;
 
+    /** 已选英雄 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
     private volatile int selectedHeroId = -1;
 
+    /** 尝试选择英雄 ID：业务线程写、巡检/统计线程读，属跨线程发布，保留 volatile。 */
     private volatile int tryHeroId = -1;
 
     /** Battle 场景内已知对象（用于后续 AI/目标选择）。 */
@@ -147,8 +160,10 @@ public class NettyRobotClient {
 
     private final AtomicLong recvCount = new AtomicLong(0);
 
+    /** 最近心跳发送时间：心跳线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile long lastHeartbeatSentTime = 0;
 
+    /** 最近心跳时间：心跳线程写、业务线程读，属跨线程发布，保留 volatile。 */
     private volatile long lastHeartbeatTime = 0;
 
     private final MessageHandlerScanner messageHandlerScanner;

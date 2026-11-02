@@ -360,6 +360,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         // >0 表示 fixed-rate，<0 表示 fixed-delay，0 表示一次性任务
         private final long periodNanos;
 
+        /** 下次到期时间：调度线程推进、取消线程读取，属跨线程发布，保留 volatile。 */
         private volatile long deadlineNanos;
 
         // 仅一次性任务使用
@@ -368,6 +369,7 @@ public final class VirtualScheduledExecutor extends AbstractExecutorService impl
         // 仅周期任务使用
         private final CountDownLatch periodicDone;
 
+        /** 取消标志：调用方线程置位、调度线程读取，属跨线程发布，保留 volatile。 */
         private volatile boolean cancelled;
 
         private ScheduledTask(VirtualScheduledExecutor owner,

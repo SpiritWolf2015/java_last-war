@@ -89,8 +89,8 @@ public abstract class VirtualThreadNettyServer {
     // 服务实例信息
     protected ServiceInstance serviceInstance;
 
-    // 防止重复启动标志
-    private volatile boolean started = false;
+    // 防止重复启动标志（读写均在 startLock 同步块内，锁已保证可见性，无需 volatile）
+    private boolean started = false;
 
     private final Object startLock = new Object();
 

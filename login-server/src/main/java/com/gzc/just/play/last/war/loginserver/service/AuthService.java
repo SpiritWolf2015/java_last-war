@@ -78,8 +78,10 @@ public class AuthService {
 
         private final long createTime;
 
+        /** 最近登录时间：登录请求线程写、会话校验线程读，属跨线程发布，保留 volatile。 */
         private volatile long lastLoginTime;
 
+        /** 登录次数：登录请求线程自增、其它线程读，属跨线程发布，保留 volatile。 */
         private volatile int loginCount;
 
         public UserInfo(Long userId, String username, String password, String email) {
@@ -143,6 +145,7 @@ public class AuthService {
 
         private final long loginTime;
 
+        /** 最近活跃时间：请求线程写、会话清理/校验线程读，属跨线程发布，保留 volatile。 */
         private volatile long lastActiveTime;
 
         private final String sessionId;

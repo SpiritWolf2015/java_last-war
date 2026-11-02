@@ -475,6 +475,7 @@ public class MatchmakingService implements BattleMatchedHandler {
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
 
     // 避免 all-in-one 启动初期重复刷屏
+    /** 场景未就绪日志节流时间戳：匹配调度线程与消息线程均可能读写，保留 volatile。 */
     private volatile long lastSceneNotReadyLogMs = 0L;
 
     /**

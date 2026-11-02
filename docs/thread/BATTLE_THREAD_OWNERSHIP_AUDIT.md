@@ -190,6 +190,8 @@ team1Players / team2Players 为非线程安全 ArrayList 且被多线程读写�
 
 ## 8. 收口结果（2026-11-01，change align-cpp-battle-thread-ownership）
 
+> 本节记录 battle 域 5 个类 23 个字段的收口；battle 包内其余类与 battle 域外模块见第 9 节。
+
 - **第 3 节 23 个 volatile 已全部删除**：BattleSession 14、BattleLifecycleCoordinator 4、
   BattleActorRuntime 1、GuideBattleSession 3、BattleRuntimeContext 1；删除动作排在三条越界路径收口之后。
 - **缺口 1（装配/启动期）**：BattleActorRuntime 改为先持有 unstarted 句柄、赋值 processingThread 后再 start()；
@@ -206,3 +208,55 @@ team1Players / team2Players 为非线程安全 ArrayList 且被多线程读写�
 - **仍未覆盖（下轮议题）**：battle 包内另有 6 个类共 13 处 volatile 未纳入本次审计——
   SightSystem 3、HeroRuntime 3、HeroSkillChaseRuntime 3、BattleHurtRuleService 2、
   BattlePlayer 1、PassiveSkillInstance 1；battle 域之外 34 个文件同样未覆盖。
+  （**2026-11-01 后续**：上述 13 处已按同一口径判定为冗余并删除，见第 9 节。）
+
+## 9. battle 包内其余类与 battle 域外模块的 volatile 审计（2026-11-01）
+
+### 9.1 基线修正
+
+第 7 节「battle 域之外 34 个文件」是早期统计口径，**实测修正为：全库 98 处 / 24 个文件**
+（基准：battle 域 5 个类 23 处已删除之后的工作区）。本轮按同一口径（写线程 / 读线程 / 发布边）
+逐字段复核，结论是**删除 64 处、保留 34 处**。
+
+### 9.2 删除（64 处）
+
+| 文件 | 处数 | 判定依据 |
+|---|---|---|
+| gameobject/unit/GameUnit.java | 30（含 5 处 transient volatile） | 移动目标、强制位移、护盾、当前攻击者、HP/MP 变化原因、技能同步态、路径与视野计数等；写入方法（startForceMove / setCurrentAttackerObjGuid / setSightInvisibleCounter 等）**无跨模块调用点**，读写均在 owner 线程 |
+| gameobject/unit/Hero.java | 8 | 怒气运行时与吸附技能/怪物类型，读写均在 battle 线程 |
+| handler/NotifySSGameSwitchHandler.java | 6 | 只由 CS 连接线程的 handle 写入，getter 全库零调用点，无跨线程读点 |
+| ai/robot/RobotSkillMemory.java | 6 | 写点只在本类，由 RobotAiSystem tick（owner 线程）驱动 |
+| battle/system/SightSystem.java | 3 | 只由 tick 与重连（command）写入 |
+| battle/world/HeroRuntime.java | 3 | 读写都在 owner 线程；VirtualThreadBattleMessageProcessor 由 processBattleMessage 在 owner 线程调用 |
+| battle/world/HeroSkillChaseRuntime.java | 3 | 技能吸附运行时，创建与更新均在 owner 线程 |
+| battle/system/BattleHurtRuleService.java | 2 | 引导事件入口（handler:338）走 submitCommand，manager 侧引导方法无外部调用点 |
+| battle/model/BattlePlayer.java | 1 | setReady 全库无调用点 |
+| passive/PassiveSkillInstance.java | 1 | 被动 tick 内读写 |
+| common/.../handler/VirtualThreadNettyServer.java | 1 | started 的读写**均在 startLock 同步块内**，锁已保证可见性 |
+
+### 9.3 保留（34 处，均已在代码 Javadoc 中注明写/读线程）
+
+| 模块 / 类 | 字段 | 写线程 → 读线程 | 保留理由 |
+|---|---|---|---|
+| common / SerializerFactory | protobufSerializer | 任意线程（双重检查锁定） | **DCL 正确性依赖 volatile**，删除会破坏安全发布 |
+| common / AutoMessageDeserializerFactory | sharedScanner | 容器启动线程 → 业务线程 | 跨线程发布 |
+| common / VirtualThreadMessageProcessor | running | 启停线程 → 处理线程 | 跨线程停止标志 |
+| common / VirtualScheduledExecutor.ScheduledTask | deadlineNanos、cancelled | 调度线程 ↔ 取消线程 | 跨线程发布 |
+| common / ServerConnectionManager | ConnectionFsm.config、ConnectionFsm.scheduled、heartbeatTask | 服务发现/调度线程 → 连接线程 | 跨线程发布 |
+| login / AuthService | UserInfo.lastLoginTime、UserInfo.loginCount、LoginSession.lastActiveTime | 登录请求线程 → 会话校验/清理线程 | 跨线程发布 |
+| balance / ServerManager.ServerInfo | currentLoad、status、lastHeartbeatTime | 心跳/HTTP 线程 → 查询线程 | 跨线程发布 |
+| central / AsyncPersistenceManager | running | @PreDestroy 线程 → 10 个消费线程 | 跨线程停止标志 |
+| central / MatchmakingService | lastSceneNotReadyLogMs | 匹配调度线程 ↔ 消息线程 | 跨线程节流时间戳 |
+| robot-client / NettyRobotClient | 15 个（channel、connecting、running、sessionId、currentBattleId、userGuid 等） | Netty/连接线程 → 业务线程；业务线程 → 巡检/统计线程 | 机器人侧本就是多来源并发访问 |
+| robot-client / RobotStateMachine | battleSubState | 机器人业务线程 → 巡检/统计线程 | 跨线程发布 |
+| robot-client / RobotClientManager | startTime | 管理线程 → 统计线程 | 跨线程发布 |
+| robot-client / NacosServiceWatcher | started | 启动线程 ↔ Nacos 订阅回调线程 | 跨线程发布 |
+
+### 9.4 结论
+
+- **battle 域（scene-server 战斗侧）已做到零 volatile**：战斗状态全部由 owner 线程独占，
+  外部线程只投递 command；与 C++「结构性隔离、战斗逻辑层零同步原语」的结论一致。
+- 保留的 34 处全部位于基础设施（Netty 启停、调度器、服务发现、连接管理）与客户端机器人侧，
+  属于**真正的跨线程发布**，不是「不确定有没有并发就先加上」的防御性写法。
+- 未再发现新的越界写入路径；如需进一步收口，方向是把这些跨线程状态改为
+  AtomicReference / 显式锁 / 单线程所有权，属独立的后续议题。

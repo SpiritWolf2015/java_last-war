@@ -29,7 +29,7 @@ public class VirtualThreadMessageProcessor {
     // 线程计数器，用于命名
     private final AtomicInteger threadCounter = new AtomicInteger(0);
 
-    // 处理器状态
+    /** 处理器状态：启停线程写、处理线程读循环条件，属跨线程发布，保留 volatile。 */
     private volatile boolean running = false;
 
     /**

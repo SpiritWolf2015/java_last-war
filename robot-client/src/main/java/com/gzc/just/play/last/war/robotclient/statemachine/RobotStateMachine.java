@@ -15,6 +15,7 @@ public class RobotStateMachine {
     private final StateMachine<RobotState, RobotEvent> stateMachine;
 
     // 战斗子状态管理（位于 BATTLE_SCENE 内）
+    /** 战斗子状态：机器人业务线程推进、巡检/统计线程可能读取，属跨线程发布，保留 volatile。 */
     private volatile BattleSubState battleSubState = BattleSubState.NONE;
 
     public RobotStateMachine() {

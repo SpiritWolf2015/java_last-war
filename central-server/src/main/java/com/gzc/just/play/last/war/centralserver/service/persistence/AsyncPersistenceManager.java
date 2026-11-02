@@ -31,6 +31,7 @@ public class AsyncPersistenceManager {
     private final ExecutorService executorService =
         VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
 
+    /** 消费循环标志：@PreDestroy 线程置 false、10 个消费线程读循环条件，保留 volatile。 */
     private volatile boolean running = true;
 
     public AsyncPersistenceManager(StatusRepository statusRepository) {

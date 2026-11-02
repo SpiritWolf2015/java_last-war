@@ -44,6 +44,7 @@ public class NacosServiceWatcher {
      */
     private final Map<String, Object> serviceLocks = new ConcurrentHashMap<>();
 
+    /** 启动标志：启动线程与 Nacos 订阅回调线程均可能读写，属跨线程发布，保留 volatile。 */
     private volatile boolean started = false;
 
     public void start() {

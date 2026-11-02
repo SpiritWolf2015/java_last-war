@@ -157,8 +157,10 @@ public class ServerConnectionManager {
 
         private final AtomicInteger failures = new AtomicInteger(0);
 
+        /** 对端配置：服务发现刷新线程写、连接线程读，属跨线程发布，保留 volatile。 */
         private volatile ServerConfig config;
 
+        /** 重连/退避任务句柄：调度线程写、连接线程读，属跨线程发布，保留 volatile。 */
         private volatile ScheduledFuture<?> scheduled;
 
         ConnectionState getState() {
@@ -180,6 +182,7 @@ public class ServerConnectionManager {
 
     private final AtomicBoolean heartbeatStarted = new AtomicBoolean(false);
 
+    /** 心跳任务句柄：启动线程写、关闭线程取消，属跨线程发布，保留 volatile。 */
     private volatile ScheduledFuture<?> heartbeatTask;
 
     // 连接状态监控

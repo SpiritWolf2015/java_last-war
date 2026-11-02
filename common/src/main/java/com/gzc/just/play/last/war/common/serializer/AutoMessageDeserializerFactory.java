@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 public class AutoMessageDeserializerFactory extends MessageDeserializerFactory {
     private static final Logger LOGGER = LoggerFactory.getLogger(AutoMessageDeserializerFactory.class);
 
+    /** 全局反序列化扫描器：容器启动线程注册、业务线程读取，属跨线程发布，保留 volatile。 */
     private static volatile MessageDeserializerScanner sharedScanner;
 
     public static void registerScanner(MessageDeserializerScanner scanner) {
