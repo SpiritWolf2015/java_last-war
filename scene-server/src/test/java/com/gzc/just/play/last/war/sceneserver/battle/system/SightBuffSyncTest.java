@@ -6,8 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -108,7 +109,7 @@ class SightBuffSyncTest {
         long heroGuid = 1001L;
         long targetGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.BuffEffect>> received = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.BuffEffect>> received = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE) {

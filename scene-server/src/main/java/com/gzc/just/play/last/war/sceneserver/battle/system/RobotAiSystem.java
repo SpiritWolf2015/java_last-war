@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import java.util.concurrent.ConcurrentHashMap;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
@@ -18,13 +20,13 @@ public class RobotAiSystem {
     private final BattleSession session;
 
     /** 标记玩家是否为 AI 机器人（由 BattleService/CreateBattle 下发）。 */
-    private final ConcurrentHashMap<Long, Boolean> playerIsAiRobot = new ConcurrentHashMap<>();
+    private final Map<Long, Boolean> playerIsAiRobot = new HashMap<>();
 
     /** AI 玩家 -> 行为树（在 battle 线程内 tick）。 */
-    private final ConcurrentHashMap<Long, BehaviorTree> playerRobotBehaviorTrees = new ConcurrentHashMap<>();
+    private final Map<Long, BehaviorTree> playerRobotBehaviorTrees = new HashMap<>();
 
     /** AI 玩家 -> 上次 tick 时间（避免每 50ms 过度刷输入）。 */
-    private final ConcurrentHashMap<Long, Long> playerRobotLastTickMillis = new ConcurrentHashMap<>();
+    private final Map<Long, Long> playerRobotLastTickMillis = new HashMap<>();
 
     public RobotAiSystem(BattleSession session) {
         this.session = session;

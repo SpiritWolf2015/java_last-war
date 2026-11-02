@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.lang.reflect.Field;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,10 +41,10 @@ class RobotAiSystemTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static ConcurrentHashMap<Long, BehaviorTree> behaviorTrees(RobotAiSystem system) throws Exception {
+    private static Map<Long, BehaviorTree> behaviorTrees(RobotAiSystem system) throws Exception {
         Field field = RobotAiSystem.class.getDeclaredField("playerRobotBehaviorTrees");
         field.setAccessible(true);
-        return (ConcurrentHashMap<Long, BehaviorTree>) field.get(system);
+        return (Map<Long, BehaviorTree>) field.get(system);
     }
 
     private static final class CountingBehaviorTree extends BehaviorTree {

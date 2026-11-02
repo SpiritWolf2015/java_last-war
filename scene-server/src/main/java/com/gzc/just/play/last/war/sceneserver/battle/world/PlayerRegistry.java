@@ -1,27 +1,29 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 玩家与英雄/锁定目标等索引管理。
  * <p>
- * 说明：容器使用并发 Map，但业务语义上仍推荐 battle 线程单写。
+ * 说明：容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 线程；
+ * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
 public class PlayerRegistry {
 
     /** 玩家 guid -> 英雄 objguid 映射（用于把输入消息路由到战斗实体）。 */
-    private final ConcurrentHashMap<Long, Long> playerToHeroObjGuid = new ConcurrentHashMap<>();
+    private final Map<Long, Long> playerToHeroObjGuid = new HashMap<>();
 
     /** 英雄 objguid -> 玩家 guid（便于从单位反查玩家）。 */
-    private final ConcurrentHashMap<Long, Long> heroObjGuidToPlayerGuid = new ConcurrentHashMap<>();
+    private final Map<Long, Long> heroObjGuidToPlayerGuid = new HashMap<>();
 
     /** 玩家 guid -> 锁定目标 objguid（对应 GCToSS.LockTar）。 */
-    private final ConcurrentHashMap<Long, Long> playerLockedTargetObjGuid = new ConcurrentHashMap<>();
+    private final Map<Long, Long> playerLockedTargetObjGuid = new HashMap<>();
 
     /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
-    private final ConcurrentHashMap<Long, Boolean> playerIsObserver = new ConcurrentHashMap<>();
+    private final Map<Long, Boolean> playerIsObserver = new HashMap<>();
 
-    public ConcurrentHashMap<Long, Long> getPlayerToHeroObjGuidMap() {
+    public Map<Long, Long> getPlayerToHeroObjGuidMap() {
         return playerToHeroObjGuid;
     }
 

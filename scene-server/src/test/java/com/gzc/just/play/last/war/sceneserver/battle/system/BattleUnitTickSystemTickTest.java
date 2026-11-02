@@ -8,8 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -122,9 +123,9 @@ class BattleUnitTickSystemTickTest {
         long playerGuid = 901L;
         long heroGuid = 902L;
         int heroTypeId = 13011;
-        ConcurrentHashMap<Long, List<GSToGC.FuryState>> furyStates = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.FuryVal>> furyVals = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.FuryState>> furyStates = new HashMap<>();
+        Map<Long, List<GSToGC.FuryVal>> furyVals = new HashMap<>();
+        Map<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryState_VALUE) {

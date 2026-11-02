@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,7 +23,7 @@ public class BattlePlayerMembershipService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
 
-    private final ConcurrentHashMap<Long, BattlePlayer> players = new ConcurrentHashMap<>();
+    private final Map<Long, BattlePlayer> players = new HashMap<>();
 
     private final BattlePlayerRuntimeService playerRuntimeService;
 

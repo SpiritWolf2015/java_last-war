@@ -17,6 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.HashMap;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -172,8 +173,8 @@ public class SightSystemTest {
         // 验证玩家被绑定到正确的阵营视野（通过 watcherSightOverrides）
         java.lang.reflect.Field field = SightSystem.class.getDeclaredField("watcherSightOverrides");
         field.setAccessible(true);
-        java.util.concurrent.ConcurrentHashMap<Long, CssSight> overrides =
-            (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
+        java.util.Map<Long, CssSight> overrides =
+            (java.util.Map<Long, CssSight>) field.get(sightSystem);
         assertEquals(sight, overrides.get(playerGuid));
 
         // 验证玩家被添加为观察者（通过 CssSight.watchers）
@@ -203,8 +204,8 @@ public class SightSystemTest {
         // 验证玩家被绑定到该视野
         java.lang.reflect.Field field = SightSystem.class.getDeclaredField("watcherSightOverrides");
         field.setAccessible(true);
-        java.util.concurrent.ConcurrentHashMap<Long, CssSight> overrides =
-            (java.util.concurrent.ConcurrentHashMap<Long, CssSight>) field.get(sightSystem);
+        java.util.Map<Long, CssSight> overrides =
+            (java.util.Map<Long, CssSight>) field.get(sightSystem);
         assertEquals(createdSight, overrides.get(playerGuid));
     }
 
@@ -249,8 +250,8 @@ public class SightSystemTest {
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
 
         // 设置 PlayerRegistry 返回混合的玩家列表（OB 和非 OB）
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
-            new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, Long> playerToHeroMap =
+            new HashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         playerToHeroMap.put(200L, 2000L);  // OB 观众
         playerToHeroMap.put(300L, 3000L);  // OB 观众
@@ -282,8 +283,8 @@ public class SightSystemTest {
         PlayerRegistry mockRegistry = mock(PlayerRegistry.class);
 
         // 设置 PlayerRegistry 返回只有非 OB 观众的列表
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
-            new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, Long> playerToHeroMap =
+            new HashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
@@ -307,8 +308,8 @@ public class SightSystemTest {
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
         // 设置 PlayerRegistry 返回混合的玩家列表
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
-            new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, Long> playerToHeroMap =
+            new HashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         playerToHeroMap.put(200L, 2000L);  // OB 观众
         playerToHeroMap.put(300L, 3000L);  // OB 观众
@@ -347,8 +348,8 @@ public class SightSystemTest {
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
         // 设置 PlayerRegistry 返回只有非 OB 观众的列表
-        java.util.concurrent.ConcurrentHashMap<Long, Long> playerToHeroMap =
-            new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, Long> playerToHeroMap =
+            new HashMap<>();
         playerToHeroMap.put(100L, 1000L);  // 非 OB 观众
         when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroMap);
 
@@ -377,7 +378,7 @@ public class SightSystemTest {
         BattleUnicastOutbound mockOutbound = mock(BattleUnicastOutbound.class);
 
         // 设置 PlayerRegistry 返回空地图（没有 OB 观众）
-        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new java.util.concurrent.ConcurrentHashMap<>());
+        when(mockRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new HashMap<>());
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 

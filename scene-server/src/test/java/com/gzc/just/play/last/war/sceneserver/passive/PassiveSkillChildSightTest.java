@@ -7,8 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,8 +73,8 @@ class PassiveSkillChildSightTest {
         long ownerGuid = 2001L;
 
         // 记录收到的协议消息
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
@@ -168,8 +169,8 @@ class PassiveSkillChildSightTest {
         long ownerPlayerGuid = 202L;
         long ownerGuid = 2002L;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {

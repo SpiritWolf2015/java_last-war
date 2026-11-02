@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,9 +31,9 @@ public class HeroAttribute {
 
     private final Map<AttributeType, AttributeValue> attributes = new HashMap<>();
 
-    private final List<AttributeModifier> modifiers = new CopyOnWriteArrayList<>();
+    private final List<AttributeModifier> modifiers = new ArrayList<>();
 
-    private final List<AttributeListener> listeners = new CopyOnWriteArrayList<>();
+    private final List<AttributeListener> listeners = new ArrayList<>();
 
     private long lastUpdateTime;
 

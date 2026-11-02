@@ -5,8 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,12 +40,12 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
         long observerPlayerGuid = 403L;
 
         // 收集所有私有状态消息
-        ConcurrentHashMap<Long, List<GSToGC.Exp>> expMsgs = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.FuryVal>> furyValMsgs = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyGoodsInfo>> goodsInfos = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, Integer> rebornMsgCount = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyKillNPC>> killNpcMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.Exp>> expMsgs = new HashMap<>();
+        Map<Long, List<GSToGC.FuryVal>> furyValMsgs = new HashMap<>();
+        Map<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyGoodsInfo>> goodsInfos = new HashMap<>();
+        Map<Long, Integer> rebornMsgCount = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyKillNPC>> killNpcMsgs = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {

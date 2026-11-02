@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import java.util.concurrent.ConcurrentHashMap;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import com.google.protobuf.Message;
 
@@ -45,7 +47,7 @@ public class SkillStateSyncSystem {
     private final SightSystem sightSystem;
 
     /** objGuid -> 上一次下发的技能快照 */
-    private final ConcurrentHashMap<Long, Snapshot> lastSent = new ConcurrentHashMap<>();
+    private final Map<Long, Snapshot> lastSent = new HashMap<>();
 
     public SkillStateSyncSystem(BattleSession session, SightSystem sightSystem) {
         this.session = session;

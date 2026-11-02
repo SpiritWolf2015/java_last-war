@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +31,7 @@ public class StatusEffectManager {
 
     private final GameUnit owner;
 
-    private final List<StatusEffect> effects = new CopyOnWriteArrayList<>();
+    private final List<StatusEffect> effects = new ArrayList<>();
 
     private final Map<StatusType, StatusEffect> lastEffectMap = new HashMap<>();
 

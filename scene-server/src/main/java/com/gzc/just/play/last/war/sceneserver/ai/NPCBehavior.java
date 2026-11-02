@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -34,7 +34,7 @@ public class NPCBehavior {
     private float maxChaseDistance = 500f;
 
     // 行为监听器
-    private List<NPCBehaviorListener> listeners = new CopyOnWriteArrayList<>();
+    private List<NPCBehaviorListener> listeners = new ArrayList<>();
 
     /**
      * 构造函数

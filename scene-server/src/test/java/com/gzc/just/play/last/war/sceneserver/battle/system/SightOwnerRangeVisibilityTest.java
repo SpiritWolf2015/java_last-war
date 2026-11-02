@@ -4,8 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,8 +47,8 @@ class SightOwnerRangeVisibilityTest {
         int effectId = 70001;
         int uniqueId = 4001;
 
-        ConcurrentHashMap<Long, List<GSToGC.RangeEffect>> ranges = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.RangeEffectEnd>> rangeEnds = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.RangeEffect>> ranges = new HashMap<>();
+        Map<Long, List<GSToGC.RangeEffectEnd>> rangeEnds = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {

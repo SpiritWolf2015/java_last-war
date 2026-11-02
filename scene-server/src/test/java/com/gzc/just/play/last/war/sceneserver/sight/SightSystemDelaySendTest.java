@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -94,8 +95,8 @@ class SightSystemDelaySendTest {
         // 注意：delayedSendMsgQueue 是私有字段，需要通过 tick 来验证
         // 这里我们通过调用 tick 并传入当前时间来验证消息还未到期
         sightSystem.tick(System.currentTimeMillis(),
-            new java.util.concurrent.ConcurrentHashMap<>(),
-            new java.util.concurrent.ConcurrentHashMap<>());
+            new HashMap<>(),
+            new HashMap<>());
         verify(mockUnicastOutbound, never()).sendToUser(anyLong(), anyInt(), any());
     }
 

@@ -2,11 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,22 +42,22 @@ public class BattleSpawnSystem {
     private final PlayerRegistry playerRegistry;
 
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
-    private final ConcurrentHashMap<Integer, GuideBornSoldierState> guideBornSoldierStates = new ConcurrentHashMap<>();
+    private final Map<Integer, GuideBornSoldierState> guideBornSoldierStates = new HashMap<>();
 
-    private final ConcurrentHashMap<Integer, AltarBornSoldierState> altarBornSoldierStates = new ConcurrentHashMap<>();
+    private final Map<Integer, AltarBornSoldierState> altarBornSoldierStates = new HashMap<>();
 
     /** 通用野怪出生统计（对齐 C++ `CSSVMBornMgr::m_CurtMonsterInfo`）。 */
-    private final ConcurrentHashMap<Integer, WildMonsterBornInfo> wildMonsterBornInfos = new ConcurrentHashMap<>();
+    private final Map<Integer, WildMonsterBornInfo> wildMonsterBornInfos = new HashMap<>();
 
     /** 通用野怪刷新点（对齐 C++ `GetWildMonsterCfg` 的运行态）。key=pointId。 */
-    private final ConcurrentHashMap<Integer, CommonWildMonsterSpawnPoint> commonWildMonsterSpawnPoints =
-        new ConcurrentHashMap<>();
+    private final Map<Integer, CommonWildMonsterSpawnPoint> commonWildMonsterSpawnPoints =
+        new HashMap<>();
 
     /** 野怪等级刷新延迟（对齐 C++ `m_WMLevelDelayTimeCfg`）。key=level。 */
-    private final ConcurrentHashMap<Integer, Long> commonWildMonsterLevelDelayUntilMillis = new ConcurrentHashMap<>();
+    private final Map<Integer, Long> commonWildMonsterLevelDelayUntilMillis = new HashMap<>();
 
     /** 超级兵出兵状态（对齐 C++ `SSSolderSev::SetAltarBrokenAboutSuperSolder`）。key=pathId。 */
-    private final ConcurrentHashMap<Integer, SuperSolderState> superSolderStates = new ConcurrentHashMap<>();
+    private final Map<Integer, SuperSolderState> superSolderStates = new HashMap<>();
 
     /**
      * 兵线小兵下一次出生的绝对时间戳（对齐 C++ `SSSolderSev::m_tNPCNextBornCDMilsec`）。
@@ -73,13 +74,13 @@ public class BattleSpawnSystem {
     private boolean solderRushNpcArmed = false;
 
     /** 每条兵线的出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。key=pathId。 */
-    private final ConcurrentHashMap<Integer, SolderBornState> solderBornStates = new ConcurrentHashMap<>();
+    private final Map<Integer, SolderBornState> solderBornStates = new HashMap<>();
 
     /**
      * 已打印过失败日志的兵线（key=pathId）。出兵失败只打一次，之后转 debug，
      * 避免配置问题在 20Hz 的 tick 里刷爆日志（实测 2026-10-28 刷了 9116 条）。
      */
-    private final Set<Integer> solderBornFailureLoggedPaths = ConcurrentHashMap.newKeySet();
+    private final Set<Integer> solderBornFailureLoggedPaths = new HashSet<>();
 
     /** 出兵失败时的最小重试间隔：配置间隔为 0 时兜底，保证不会每 tick 重试。 */
     private static final long SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS = 1000L;

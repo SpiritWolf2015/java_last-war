@@ -3,9 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class SightObserverFullMapTest {
 
         long farNpcGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
                 try {

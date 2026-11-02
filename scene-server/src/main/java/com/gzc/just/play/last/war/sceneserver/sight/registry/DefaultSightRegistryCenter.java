@@ -2,8 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.sight.registry;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -15,9 +16,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
  */
 public class DefaultSightRegistryCenter implements SightObjectRegistry, SightLightRegistry {
 
-    private final ConcurrentHashMap<Long, ISSightObject> objects = new ConcurrentHashMap<>();
+    private final Map<Long, ISSightObject> objects = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, ISSightLight> lights = new ConcurrentHashMap<>();
+    private final Map<Long, ISSightLight> lights = new HashMap<>();
 
     @Override
     public void registerObject(ISSightObject sightObject) {

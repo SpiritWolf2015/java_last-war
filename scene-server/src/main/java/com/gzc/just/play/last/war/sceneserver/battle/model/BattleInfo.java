@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 战斗信息类 - 增强版，包含所有被引用的方法
@@ -23,7 +23,7 @@ public class BattleInfo {
     /**
      * 键：userId
      */
-    private Map<Long, BattleUserInfo> playerInfos = new ConcurrentHashMap<>();
+    private Map<Long, BattleUserInfo> playerInfos = new HashMap<>();
 
     private long startTime;
 
@@ -351,7 +351,7 @@ public class BattleInfo {
 
     public Map<Long, BattleInfo> getAllBattleInfos() {
         // 简化实现
-        return new ConcurrentHashMap<>();
+        return new HashMap<>();
     }
 
     public void setStateStartTime(long time) {

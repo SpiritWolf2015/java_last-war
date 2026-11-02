@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,7 +62,7 @@ public class BattleMapNpcManager {
     private GridNavMap navMap;
 
     /** 静态 NPC 配置（对齐 C++ `SMapObjCfg`） */
-    private final Map<Integer, StaticNpcCfg> staticNpcCfgMap = new ConcurrentHashMap<>();
+    private final Map<Integer, StaticNpcCfg> staticNpcCfgMap = new HashMap<>();
 
     /**
      * 基地建筑集合（对齐 C++ `m_BuildingBaseSet`，`SSBattle.h:237`）：objguid -> 阵营 code。
@@ -71,7 +71,7 @@ public class BattleMapNpcManager {
      * 只在 `PostMsgToGC_BattleResult` 里遍历找败方基地 objGUID（`SSBattle_MsgPoster.cpp:81-95`），
      * 全程没有 erase——基地被打掉后指针仍留在集合里。Java 同样只登记不移除。
      */
-    private final Map<Long, Integer> baseBuildingCampByGuid = new ConcurrentHashMap<>();
+    private final Map<Long, Integer> baseBuildingCampByGuid = new HashMap<>();
 
     public BattleMapNpcManager(BattleSession session,
         BattleWorldLifecycleService worldLifecycleService,

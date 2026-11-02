@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * <p>本注册表只维护「本场战斗内」的索引，不提供任何进程级反查——单位所属战斗由构造注入
  * （对齐 C++ CSSGameObject::m_pcBattle / GetCurBattle()），见 BattleSession / GameUnit#getSession()。
  * <p>
- * 说明：本类内部使用 ConcurrentHashMap，但业务语义上仍推荐“所有写入发生在 battle 虚拟线程”。
+ * 说明：容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 虚拟线程；
+ * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
 public class UnitRegistry {
 
@@ -28,17 +30,17 @@ public class UnitRegistry {
 
     private final BattleSession session;
 
-    private final ConcurrentHashMap<Long, GameUnit> units = new ConcurrentHashMap<>();
+    private final Map<Long, GameUnit> units = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, SkillManager> unitSkillManagers = new ConcurrentHashMap<>();
+    private final Map<Long, SkillManager> unitSkillManagers = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, StatusEffectManager> unitStatusEffectManagers = new ConcurrentHashMap<>();
+    private final Map<Long, StatusEffectManager> unitStatusEffectManagers = new HashMap<>();
 
     public UnitRegistry(BattleSession session) {
         this.session = session;
     }
 
-    public ConcurrentHashMap<Long, GameUnit> getUnitsMap() {
+    public Map<Long, GameUnit> getUnitsMap() {
         return units;
     }
 

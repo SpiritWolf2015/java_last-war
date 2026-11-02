@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,7 +46,7 @@ public class SkillManager {
 
     private final Map<Integer, Skill> skills = new HashMap<>(); // skillId -> Skill
 
-    private final List<SkillListener> listeners = new CopyOnWriteArrayList<>();
+    private final List<SkillListener> listeners = new ArrayList<>();
 
     /**
      * 世界查询：用于 AOE/范围技能在 battle 内扫描单位。

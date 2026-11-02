@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
+import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -21,10 +21,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
 
     /** 当前允许受击的建筑对象（objGuid）。 */
-    private final Set<Long> hurtableBuildingGuids = ConcurrentHashMap.newKeySet();
+    private final Set<Long> hurtableBuildingGuids = new HashSet<>();
 
     /** 当前处于“无敌”状态的英雄对象（objGuid）。 */
-    private final Set<Long> invincibleHeroGuids = ConcurrentHashMap.newKeySet();
+    private final Set<Long> invincibleHeroGuids = new HashSet<>();
 
     /** 对齐 C++ EGuideHurtObjType。 */
     private static final int GUIDE_HURT_OBJ_ARROW = 1;
@@ -41,7 +41,7 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
     private static final int GUIDE_ATK_TYPE_ALL = 3;
 
     /** 当前允许受击的建筑类型约束（npcTypeId + objType + atkType）。 */
-    private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = ConcurrentHashMap.newKeySet();
+    private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = new HashSet<>();
 
     private record BuildingHurtConstraint(int npcTypeId, int objType, int atkType) {
     }

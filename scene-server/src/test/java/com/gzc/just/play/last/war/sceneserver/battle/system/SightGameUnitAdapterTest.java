@@ -5,8 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -64,7 +65,7 @@ class SightGameUnitAdapterTest {
         long watcherGuid = 8202L;
         long enemyGuid = 8203L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appearMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appearMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, msgId, payload) -> {
             if (msgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
                 try {

@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.HashMap;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -145,8 +147,8 @@ public class AddSightLightCallTest {
 
         // 打桩 session.getUnitRegistry() 使 resolveUnit 能找到 unit
         UnitRegistry mockRegistry = mock(UnitRegistry.class);
-        java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap =
-            new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, GameUnit> unitsMap =
+            new HashMap<>();
         unitsMap.put(1001L, mockUnit);
         when(mockRegistry.getUnitsMap()).thenReturn(unitsMap);
         when(mockSession.getUnitRegistry()).thenReturn(mockRegistry);
@@ -175,8 +177,8 @@ public class AddSightLightCallTest {
 
         // 打桩 session.getUnitRegistry()
         UnitRegistry mockRegistry = mock(UnitRegistry.class);
-        java.util.concurrent.ConcurrentHashMap<Long, GameUnit> unitsMap2 =
-            new java.util.concurrent.ConcurrentHashMap<>();
+        java.util.Map<Long, GameUnit> unitsMap2 =
+            new HashMap<>();
         unitsMap2.put(1001L, mockUnit);
         when(mockRegistry.getUnitsMap()).thenReturn(unitsMap2);
         when(mockSession.getUnitRegistry()).thenReturn(mockRegistry);

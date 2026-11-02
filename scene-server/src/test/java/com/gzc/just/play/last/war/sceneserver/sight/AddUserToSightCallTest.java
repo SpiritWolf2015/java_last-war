@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -58,7 +57,7 @@ class AddUserToSightCallTest {
         // 模拟玩家进入战场
         Map<Long, Long> playerToHeroObjGuidMap = new HashMap<>();
         playerToHeroObjGuidMap.put(playerGuid, heroObjGuid);
-        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new ConcurrentHashMap<>(playerToHeroObjGuidMap));
+        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new HashMap<>(playerToHeroObjGuidMap));
 
         when(unitRegistry.getUnit(heroObjGuid)).thenReturn(hero);
         when(hero.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -103,7 +102,7 @@ class AddUserToSightCallTest {
         // 模拟玩家阵营为 null
         Map<Long, Long> playerToHeroObjGuidMap = new HashMap<>();
         playerToHeroObjGuidMap.put(playerGuid, heroObjGuid);
-        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new ConcurrentHashMap<>(playerToHeroObjGuidMap));
+        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new HashMap<>(playerToHeroObjGuidMap));
 
         when(unitRegistry.getUnit(heroObjGuid)).thenReturn(hero);
         when(hero.getCamp()).thenReturn(null); // 阵营为 null
@@ -121,7 +120,7 @@ class AddUserToSightCallTest {
         // 模拟 heroObjGuid 为 0
         Map<Long, Long> playerToHeroObjGuidMap = new HashMap<>();
         playerToHeroObjGuidMap.put(playerGuid, 0L); // heroObjGuid 为 0
-        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new ConcurrentHashMap<>(playerToHeroObjGuidMap));
+        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new HashMap<>(playerToHeroObjGuidMap));
 
         // 调用被测试的逻辑
         callAddAllPlayersToSight(playerRegistry, unitRegistry, sightSystem);
@@ -136,7 +135,7 @@ class AddUserToSightCallTest {
         // 模拟 unit 为 null
         Map<Long, Long> playerToHeroObjGuidMap = new HashMap<>();
         playerToHeroObjGuidMap.put(playerGuid, heroObjGuid);
-        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new ConcurrentHashMap<>(playerToHeroObjGuidMap));
+        when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(new HashMap<>(playerToHeroObjGuidMap));
 
         when(unitRegistry.getUnit(heroObjGuid)).thenReturn(null); // unit 为 null
 

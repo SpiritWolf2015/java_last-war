@@ -6,10 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -121,8 +122,8 @@ class PassiveSkillSightSnapshotTest {
         long unitOwnerGuid = 3002L;
 
         // 收集定向发送的消息
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
@@ -203,8 +204,8 @@ class PassiveSkillSightSnapshotTest {
         long unitOwnerPlayerGuid = 402L;
         long unitOwnerGuid = 4002L;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillUnLoad>> unloads = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
@@ -291,7 +292,7 @@ class PassiveSkillSightSnapshotTest {
         long unitOwnerPlayerGuid = 502L;
         long unitOwnerGuid = 5002L;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
@@ -360,7 +361,7 @@ class PassiveSkillSightSnapshotTest {
         long unitOwnerPlayerGuid = 602L;
         long unitOwnerGuid = 6002L;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyPassitiveSkillLoad>> loads = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {

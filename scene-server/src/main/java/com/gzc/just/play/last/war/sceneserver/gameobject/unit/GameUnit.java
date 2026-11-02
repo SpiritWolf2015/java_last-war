@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -875,7 +874,7 @@ public abstract class GameUnit extends GameObject {
         this.killCount = 0;
         this.deathCount = 0;
 
-        this.listeners = new CopyOnWriteArrayList<>();
+        this.listeners = new ArrayList<>();
 
         // 初始化Buff管理器
         this.buffManager = new com.gzc.just.play.last.war.sceneserver.buff.BuffManager(this);

@@ -6,10 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -86,9 +87,9 @@ class SightRangeLightLifecycleTest {
 
         long enemyGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.DisappearInfo>> disappears = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.RangeEffect>> ranges = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
+        Map<Long, List<GSToGC.DisappearInfo>> disappears = new HashMap<>();
+        Map<Long, List<GSToGC.RangeEffect>> ranges = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {

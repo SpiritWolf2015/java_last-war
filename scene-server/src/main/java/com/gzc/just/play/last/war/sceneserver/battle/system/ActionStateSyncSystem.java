@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import java.util.concurrent.ConcurrentHashMap;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -24,7 +26,7 @@ public class ActionStateSyncSystem {
     private final BattleSession session;
 
     /** objGuid -> 上一次同步过的特殊状态 */
-    private final ConcurrentHashMap<Long, State> lastState = new ConcurrentHashMap<>();
+    private final Map<Long, State> lastState = new HashMap<>();
 
     public ActionStateSyncSystem(BattleSession session, SightSystem sightSystem) {
         this.session = session;

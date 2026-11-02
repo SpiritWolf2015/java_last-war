@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -80,8 +79,8 @@ class BattleNotifyServiceTest {
         long visibleHeroGuid = 5002L;
         long observerPlayerGuid = 303L;
 
-        ConcurrentHashMap<Long, List<GSToGC.FuryVal>> furyVals = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.FuryState>> furyStates = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.FuryVal>> furyVals = new HashMap<>();
+        Map<Long, List<GSToGC.FuryState>> furyStates = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyFuryValue_VALUE) {
@@ -162,7 +161,7 @@ class BattleNotifyServiceTest {
         long observerPlayerGuid = 323L;
         int heroTypeId = 13004;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifySkillInfo>> skillInfos = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillInfo_VALUE) {
@@ -232,8 +231,8 @@ class BattleNotifyServiceTest {
         long visiblePlayerGuid = 312L;
         long observerPlayerGuid = 313L;
 
-        ConcurrentHashMap<Long, List<GSToGC.CurCP>> cpMsgs = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyGoodsInfo>> goodsMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.CurCP>> cpMsgs = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyGoodsInfo>> goodsMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyCurCP_VALUE) {
@@ -440,7 +439,7 @@ class BattleNotifyServiceTest {
         long altarGuid = 7001L;
         int holdNpcType = 22001;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifyAltarBSIco>> altarIcons = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyAltarBSIco>> altarIcons = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyAltarBSIco_VALUE) {
                 try {
@@ -510,7 +509,7 @@ class BattleNotifyServiceTest {
         long visiblePlayerGuid = 332L;
         long observerPlayerGuid = 333L;
 
-        ConcurrentHashMap<Long, List<GSToGC.Exp>> expMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.Exp>> expMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyExpInfo_VALUE) {
@@ -557,7 +556,7 @@ class BattleNotifyServiceTest {
         long visiblePlayerGuid = 342L;
         long observerPlayerGuid = 343L;
 
-        ConcurrentHashMap<Long, List<GSToGC.NotifyKillNPC>> killNpcMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.NotifyKillNPC>> killNpcMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyKillNPC_VALUE) {
@@ -608,7 +607,7 @@ class BattleNotifyServiceTest {
         long visiblePlayerGuid = 352L;
         long observerPlayerGuid = 353L;
 
-        ConcurrentHashMap<Long, Integer> rebornMsgCount = new ConcurrentHashMap<>();
+        Map<Long, Integer> rebornMsgCount = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroReborn_VALUE) {
                 rebornMsgCount.computeIfAbsent(guid, k -> 0);
@@ -649,7 +648,7 @@ class BattleNotifyServiceTest {
         long visiblePlayerGuid = 362L;
         long observerPlayerGuid = 363L;
 
-        ConcurrentHashMap<Long, List<GSToGC.RebornSuccess>> rebornSuccessMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.RebornSuccess>> rebornSuccessMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBuyRebornSuccess_VALUE) {

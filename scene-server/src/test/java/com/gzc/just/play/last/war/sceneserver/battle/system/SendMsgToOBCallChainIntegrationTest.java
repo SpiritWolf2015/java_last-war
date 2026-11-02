@@ -6,8 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class SendMsgToOBCallChainIntegrationTest {
         session.bindPlayerHeroObjGuid(nonObPlayerGuid, 6001L);
 
         // 收集消息
-        ConcurrentHashMap<Long, List<GSToGC.TryToChooseHero>> receivedMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.TryToChooseHero>> receivedMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyTryToChooseHero_VALUE) {
@@ -90,7 +91,7 @@ class SendMsgToOBCallChainIntegrationTest {
         session.bindPlayerHeroObjGuid(nonObPlayerGuid, 7001L);
 
         // 收集消息
-        ConcurrentHashMap<Long, List<GSToGC.BattleFinish>> receivedMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.BattleFinish>> receivedMsgs = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
                 if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish_VALUE) {
@@ -162,7 +163,7 @@ class SendMsgToOBCallChainIntegrationTest {
         session.bindPlayerHeroObjGuid(nonObPlayerGuid, 9001L);
 
         // 收集消息
-        ConcurrentHashMap<Long, Integer> msgCounts = new ConcurrentHashMap<>();
+        Map<Long, Integer> msgCounts = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             msgCounts.computeIfAbsent(guid, k -> 0);
             msgCounts.put(guid, msgCounts.get(guid) + 1);

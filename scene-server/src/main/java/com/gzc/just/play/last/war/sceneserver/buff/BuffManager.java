@@ -2,10 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,13 +32,13 @@ public class BuffManager {
     private final GameUnit owner;
 
     // Buff列表（按类型分组）
-    private final Map<EffectConfig.BuffType, List<BuffInstance>> buffs = new ConcurrentHashMap<>();
+    private final Map<EffectConfig.BuffType, List<BuffInstance>> buffs = new HashMap<>();
 
     // Debuff列表（按类型分组）
-    private final Map<EffectConfig.DebuffType, List<BuffInstance>> debuffs = new ConcurrentHashMap<>();
+    private final Map<EffectConfig.DebuffType, List<BuffInstance>> debuffs = new HashMap<>();
 
     // 所有Buff实例（用于快速遍历）
-    private final Map<Integer, BuffInstance> allBuffs = new ConcurrentHashMap<>();
+    private final Map<Integer, BuffInstance> allBuffs = new HashMap<>();
 
     // Buff ID生成器
     private int nextBuffId = 1;
@@ -142,7 +142,7 @@ public class BuffManager {
         }
 
         // 3) 同 Buff（模型 ID 相同）：仅当“未发生覆盖”时，按 ReplaceType 处理。
-        // 注意：allBuffs 是 ConcurrentHashMap，遍历顺序不稳定；这里必须做确定性选择，避免随机刷新到某个实例。
+        // 注意：allBuffs 遍历顺序不稳定；这里必须做确定性选择，避免随机刷新到某个实例。
         java.util.List<BuffInstance> sameModel = new java.util.ArrayList<>();
         if (modelId > 0) {
             for (BuffInstance b : snapshot) {

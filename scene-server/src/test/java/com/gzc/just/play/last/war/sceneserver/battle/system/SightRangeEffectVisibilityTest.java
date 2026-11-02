@@ -5,8 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class SightRangeEffectVisibilityTest {
 
         long casterGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.RangeEffect>> received = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.RangeEffect>> received = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
@@ -99,7 +100,7 @@ class SightRangeEffectVisibilityTest {
 
         long casterGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.RangeEffect>> received = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.RangeEffect>> received = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE) {
@@ -167,7 +168,7 @@ class SightRangeEffectVisibilityTest {
 
         long casterGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.RangeEffectEnd>> ends = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.RangeEffectEnd>> ends = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE) {
@@ -240,7 +241,7 @@ class SightRangeEffectVisibilityTest {
 
         long enemyGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appearMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appearMsgs = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
@@ -309,7 +310,7 @@ class SightRangeEffectVisibilityTest {
 
         long enemyGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appearMsgs = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appearMsgs = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {

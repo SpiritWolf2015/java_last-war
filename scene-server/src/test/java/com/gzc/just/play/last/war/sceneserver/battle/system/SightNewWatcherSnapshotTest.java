@@ -5,9 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -65,7 +66,7 @@ class SightNewWatcherSnapshotTest {
 
         long npcGuid = 2001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
@@ -153,8 +154,8 @@ class SightNewWatcherSnapshotTest {
         long p2 = 202L;
         long h2 = 3002L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyHeroInfo>> heroInfos = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyHeroInfo>> heroInfos = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
@@ -252,8 +253,8 @@ class SightNewWatcherSnapshotTest {
         long h2 = 4002L;
         long summonGuid = 5001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifySummonLifeTime>> lifeSnapshots = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
+        Map<Long, List<GSToGC.NotifySummonLifeTime>> lifeSnapshots = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {
@@ -363,8 +364,8 @@ class SightNewWatcherSnapshotTest {
         long h2 = 6002L;
         long altarGuid = 7001L;
 
-        ConcurrentHashMap<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
-        ConcurrentHashMap<Long, List<GSToGC.NotifyAltarBSIco>> altarIcons = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
+        Map<Long, List<GSToGC.NotifyAltarBSIco>> altarIcons = new HashMap<>();
 
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             try {

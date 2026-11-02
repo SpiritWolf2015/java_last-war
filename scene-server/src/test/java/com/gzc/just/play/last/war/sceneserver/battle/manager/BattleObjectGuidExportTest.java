@@ -6,11 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class BattleObjectGuidExportTest {
     @DisplayName("GOAppear：建筑原样下发 objIdx、英雄下发战斗内序号，两者不相交且不重复")
     void goAppearShouldExportStaticObjIdxAndDynamicSequence() {
         BattleSession session = new BattleSession(BATTLE_ID, "guid-export");
-        Map<Long, List<GSToGC.GOAppear>> appears = new ConcurrentHashMap<>();
+        Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {
                 try {

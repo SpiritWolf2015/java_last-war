@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import java.util.concurrent.ConcurrentHashMap;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -16,7 +18,7 @@ public class MovementSyncSystem {
 
     private final BattleSession session;
 
-    private final ConcurrentHashMap<Long, UnitMoveSyncState> unitMoveSyncStates = new ConcurrentHashMap<>();
+    private final Map<Long, UnitMoveSyncState> unitMoveSyncStates = new HashMap<>();
 
     public MovementSyncSystem(BattleSession session, SightSystem sightSystem) {
         this.session = session;

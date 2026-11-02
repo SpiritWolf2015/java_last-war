@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +25,7 @@ public class GoodsUseSystem {
 
     private final GoodsManager goodsManager;
 
-    private final List<GoodsUseListener> listeners = new CopyOnWriteArrayList<>();
+    private final List<GoodsUseListener> listeners = new ArrayList<>();
 
     /**
      * 创建物品使用系统

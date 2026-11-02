@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.google.protobuf.Message;
@@ -55,7 +54,7 @@ public class SightSystem {
     private final BattleSession session;
 
     /** playerGuid -> 当前已"出现在客户端"的 objguid 集合（用于增量 diff）。 */
-    private final ConcurrentHashMap<Long, Set<Long>> playerVisibleObjGuids = new ConcurrentHashMap<>();
+    private final Map<Long, Set<Long>> playerVisibleObjGuids = new HashMap<>();
 
     /** 对齐 C++ CSSightMgr 的视野系统（多Sight/child/敏感对象更新骨架）。 */
     private final CssSightMgr cssSightMgr = new CssSightMgr();
@@ -68,12 +67,12 @@ public class SightSystem {
      */
     private final AtomicLong rangeObjGuidSeq = new AtomicLong(Long.MAX_VALUE);
 
-    private final ConcurrentHashMap<RangeKey, Long> rangeKeyToObjGuid = new ConcurrentHashMap<>();
+    private final Map<RangeKey, Long> rangeKeyToObjGuid = new HashMap<>();
 
     /** Link 作为 SightObject（对齐 C++ `CSSSkillEffect_Link`）的注册表。 */
     private final AtomicLong linkObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 500_000_000L);
 
-    private final ConcurrentHashMap<LinkKey, Long> linkKeyToObjGuid = new ConcurrentHashMap<>();
+    private final Map<LinkKey, Long> linkKeyToObjGuid = new HashMap<>();
 
     /**
      * 对齐 C++ `CSSight::m_sightLishtMap`：每个 sight 的额外 Light（除了 watcher 的 observer 之外）。
@@ -84,7 +83,7 @@ public class SightSystem {
     // 已删除 sightExtraLights 字段：CssSight 已经有 lightSet 字段来存储光源集合
 
     /** 非 CAMP/OB 的专用 watcher sight 绑定（例如关卡脚本分组）。 */
-    private final ConcurrentHashMap<Long, CssSight> watcherSightOverrides = new ConcurrentHashMap<>();
+    private final Map<Long, CssSight> watcherSightOverrides = new HashMap<>();
 
     /** 阵营 -> CAMP Sight 映射（对齐 C++ SightGroup.CAMP 的语义） */
     private final Map<Integer, CssSight> campToSight = new HashMap<>();
@@ -96,7 +95,7 @@ public class SightSystem {
     private final Map<Long, GameObjectCamp> unitCampCache = new HashMap<>();
 
     /** SPECIAL 分组 -> 共享 CssSight 映射（同一 specialGroup 的 watcher 共享同一 sight） */
-    private final ConcurrentHashMap<Integer, CssSight> specialGroupToSight = new ConcurrentHashMap<>();
+    private final Map<Integer, CssSight> specialGroupToSight = new HashMap<>();
 
     /** OB 共享 sight 实例（所有 OB watcher 共享） */
     private final CssSight obSight = new CssSight();
@@ -110,20 +109,20 @@ public class SightSystem {
      */
     private final AtomicLong virtualObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_000_000_000L);
 
-    private final ConcurrentHashMap<VirtualKey, Long> virtualKeyToObjGuid = new ConcurrentHashMap<>();
+    private final Map<VirtualKey, Long> virtualKeyToObjGuid = new HashMap<>();
 
     /** 第五阶段 child 对象化：Buff/Passive 作为显式 child sight object 的 guid 分段与注册表。 */
     private final AtomicLong buffChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 1_500_000_000L);
 
     private final AtomicLong passiveChildObjGuidSeq = new AtomicLong(Long.MAX_VALUE - 2_000_000_000L);
 
-    private final ConcurrentHashMap<Integer, Long> buffIdToChildObjGuid = new ConcurrentHashMap<>();
+    private final Map<Integer, Long> buffIdToChildObjGuid = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, BuffSightObject> buffChildObjects = new ConcurrentHashMap<>();
+    private final Map<Long, BuffSightObject> buffChildObjects = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, Long> passiveUniqueIdToChildObjGuid = new ConcurrentHashMap<>();
+    private final Map<Long, Long> passiveUniqueIdToChildObjGuid = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, PassiveSightObject> passiveChildObjects = new ConcurrentHashMap<>();
+    private final Map<Long, PassiveSightObject> passiveChildObjects = new HashMap<>();
 
     private long lastSightSyncMillis = 0;
 
@@ -133,7 +132,7 @@ public class SightSystem {
     private long lastTickNowMillis = 0;
 
     /** 断线 watcher 的临时退订集合；重连前不参与 AOI tick。 */
-    private final Set<Long> disconnectedWatchers = ConcurrentHashMap.newKeySet();
+    private final Set<Long> disconnectedWatchers = new HashSet<>();
 
     /** 延迟消息优先队列：按到期时间排序，由 tick 驱动发送到期消息。 */
     private final PriorityQueue<DelayedSendMsg> delayedSendMsgQueue = new PriorityQueue<>();
@@ -187,9 +186,9 @@ public class SightSystem {
 
     private final List<Long> currentObjectGuids = new ArrayList<>();
 
-    private ConcurrentHashMap<Long, Long> currentPlayerToHeroObjGuid = new ConcurrentHashMap<>();
+    private Map<Long, Long> currentPlayerToHeroObjGuid = new HashMap<>();
 
-    private ConcurrentHashMap<Long, GameUnit> currentUnits = new ConcurrentHashMap<>();
+    private Map<Long, GameUnit> currentUnits = new HashMap<>();
 
     // WatcherSource/ObjectSource/EventSink 作为字段，便于 addUserToSight() 触发立即检查
     private CssSightMgr.WatcherSource watcherSource;
@@ -680,8 +679,8 @@ public class SightSystem {
      * 重连时强制重建指定 watcher 的可见集，并立即补发 GOAppear / HeroInfo / State 等世界快照。
      */
     public void rebuildWatcherVisibilityForReconnect(long watcherGuid,
-        ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
-        ConcurrentHashMap<Long, GameUnit> units) {
+        Map<Long, Long> playerToHeroObjGuid,
+        Map<Long, GameUnit> units) {
         if (watcherGuid <= 0
             || playerToHeroObjGuid == null
             || units == null
@@ -799,8 +798,8 @@ public class SightSystem {
     }
 
     public void tick(long nowMillis,
-        ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
-        ConcurrentHashMap<Long, GameUnit> units) {
+        Map<Long, Long> playerToHeroObjGuid,
+        Map<Long, GameUnit> units) {
         if (session.getBattleUnicastOutboundInternal() == null) {
             return;
         }
@@ -1008,8 +1007,8 @@ public class SightSystem {
     public void onSummonAdded(GameUnit unit,
 
         Set<Long> visibleSeedSnapshot,
-        ConcurrentHashMap<Long, Long> playerToHeroObjGuid,
-        ConcurrentHashMap<Long, GameUnit> units) {
+        Map<Long, Long> playerToHeroObjGuid,
+        Map<Long, GameUnit> units) {
         // 召唤物出生后，向当前在视野内的玩家定向发送 GOAppear（并更新 playerVisibleObjGuids）。
         if (unit == null || session.getBattleUnicastOutboundInternal() == null) {
             return;
@@ -1077,7 +1076,7 @@ public class SightSystem {
         }
     }
 
-    public void bindChildSightObject(long parentObjGuid, long childObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+    public void bindChildSightObject(long parentObjGuid, long childObjGuid, Map<Long, GameUnit> units) {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {
             return;
         }
@@ -1114,7 +1113,7 @@ public class SightSystem {
 
     }
 
-    public void unbindChildSightObject(long parentObjGuid, long childObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+    public void unbindChildSightObject(long parentObjGuid, long childObjGuid, Map<Long, GameUnit> units) {
         if (parentObjGuid <= 0 || childObjGuid <= 0) {
             return;
         }
@@ -1226,7 +1225,7 @@ public class SightSystem {
 
     private GameUnit resolveRegisteredUnitForDispatch(ISSightObject sightObject,
         long objGuid,
-        ConcurrentHashMap<Long, GameUnit> units) {
+        Map<Long, GameUnit> units) {
         if (!(sightObject instanceof GameUnitSightAdapter) || objGuid <= 0) {
             return null;
         }
@@ -1613,7 +1612,7 @@ public class SightSystem {
         return watcherGuid > 0 && !disconnectedWatchers.contains(watcherGuid);
     }
 
-    private double getSightLightRange(long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+    private double getSightLightRange(long lightObjGuid, Map<Long, GameUnit> units) {
         if (lightObjGuid <= 0) {
             return 0.0;
         }
@@ -1624,7 +1623,7 @@ public class SightSystem {
         return lightObject.getLightDistance(sightContext);
     }
 
-    private double getSightLightX(long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+    private double getSightLightX(long lightObjGuid, Map<Long, GameUnit> units) {
         ISSightObject sightObject = sightRegistryCenter.getObject(lightObjGuid);
         if (sightObject == null) {
             return 0.0;
@@ -1632,7 +1631,7 @@ public class SightSystem {
         return sightObject.getSightX(sightContext);
     }
 
-    private double getSightLightZ(long lightObjGuid, ConcurrentHashMap<Long, GameUnit> units) {
+    private double getSightLightZ(long lightObjGuid, Map<Long, GameUnit> units) {
         ISSightObject sightObject = sightRegistryCenter.getObject(lightObjGuid);
         if (sightObject == null) {
             return 0.0;
@@ -1641,7 +1640,7 @@ public class SightSystem {
     }
 
     private boolean isPointCoveredBySightLight(Position pos, long lightObjGuid,
-        ConcurrentHashMap<Long, GameUnit> units) {
+        Map<Long, GameUnit> units) {
         if (pos == null || lightObjGuid <= 0) {
             return false;
         }
@@ -2737,7 +2736,7 @@ public class SightSystem {
         return true;
     }
 
-    private void sendDisappear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
+    private void sendDisappear(long playerGuid, List<Long> objGuids, Map<Long, GameUnit> units) {
         if (objGuids == null || objGuids.isEmpty()) {
             return;
         }
@@ -2768,13 +2767,13 @@ public class SightSystem {
         }
     }
 
-    private void sendAppear(long playerGuid, List<Long> objGuids, ConcurrentHashMap<Long, GameUnit> units) {
+    private void sendAppear(long playerGuid, List<Long> objGuids, Map<Long, GameUnit> units) {
         sendAppear(playerGuid, objGuids, units, /*includeSummonLifeSnapshot=*/true);
     }
 
     private void sendAppear(long playerGuid,
         List<Long> objGuids,
-        ConcurrentHashMap<Long, GameUnit> units,
+        Map<Long, GameUnit> units,
         boolean includeSummonLifeSnapshot) {
         if (objGuids == null || objGuids.isEmpty()) {
             return;

@@ -3,7 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.sight;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.Mockito.lenient;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,12 +54,12 @@ class RemoveUserFromSightTest {
      */
     private void setupSightSystemWithPlayer() {
         // 模拟 PlayerRegistry
-        ConcurrentHashMap<Long, Long> playerToHeroObjGuid = new ConcurrentHashMap<>();
+        Map<Long, Long> playerToHeroObjGuid = new HashMap<>();
         playerToHeroObjGuid.put(playerGuid, heroObjGuid);
         lenient().when(playerRegistry.getPlayerToHeroObjGuidMap()).thenReturn(playerToHeroObjGuid);
 
         // 模拟 UnitRegistry
-        ConcurrentHashMap<Long, GameUnit> units = new ConcurrentHashMap<>();
+        Map<Long, GameUnit> units = new HashMap<>();
         units.put(heroObjGuid, heroUnit);
         lenient().when(unitRegistry.getUnitsMap()).thenReturn(units);
 

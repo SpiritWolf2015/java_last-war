@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Collection;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 玩家运行态 / 英雄运行态服务。
@@ -13,22 +14,22 @@ public class BattlePlayerRuntimeService {
 
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
 
-    private final ConcurrentHashMap<Long, HeroRuntime> heroRuntimes = new ConcurrentHashMap<>();
+    private final Map<Long, HeroRuntime> heroRuntimes = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new ConcurrentHashMap<>();
+    private final Map<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new ConcurrentHashMap<>();
+    private final Map<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, HeroAutoAttackRuntime> heroAutoAttackRuntimes = new ConcurrentHashMap<>();
+    private final Map<Long, HeroAutoAttackRuntime> heroAutoAttackRuntimes = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, HeroStandAttackRuntime> heroStandAttackRuntimes = new ConcurrentHashMap<>();
+    private final Map<Long, HeroStandAttackRuntime> heroStandAttackRuntimes = new HashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
 
         return playerRegistry;
     }
 
-    public ConcurrentHashMap<Long, Long> getPlayerToHeroObjGuidMap() {
+    public Map<Long, Long> getPlayerToHeroObjGuidMap() {
         return playerRegistry.getPlayerToHeroObjGuidMap();
     }
 

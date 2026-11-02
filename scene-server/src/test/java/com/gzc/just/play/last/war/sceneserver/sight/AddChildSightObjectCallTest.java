@@ -7,7 +7,6 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -70,7 +69,7 @@ public class AddChildSightObjectCallTest {
     private Set<Long> getVisibleSet(long watcherGuid) throws Exception {
         Field f = SightSystem.class.getDeclaredField("playerVisibleObjGuids");
         f.setAccessible(true);
-        ConcurrentHashMap<Long, Set<Long>> map = (ConcurrentHashMap<Long, Set<Long>>) f.get(sightSystem);
+        Map<Long, Set<Long>> map = (Map<Long, Set<Long>>) f.get(sightSystem);
         return map.get(watcherGuid);
     }
 
