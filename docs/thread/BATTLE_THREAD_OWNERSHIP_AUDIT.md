@@ -260,3 +260,60 @@ team1Players / team2Players 为非线程安全 ArrayList 且被多线程读写�
   属于**真正的跨线程发布**，不是「不确定有没有并发就先加上」的防御性写法。
 - 未再发现新的越界写入路径；如需进一步收口，方向是把这些跨线程状态改为
   AtomicReference / 显式锁 / 单线程所有权，属独立的后续议题。
+
+## 10. battle 域并发集合审计与清理（2026-11-02）
+
+> 归属 change：openspec/changes/remove-redundant-concurrent-collections
+> 规范口径：本审计与第 2 节一致——只看两件事：① 容器实例是 per-battle 还是进程级全局；
+> ② 是否存在多个 battle actor 线程 / 连接线程并发访问。
+
+### 10.1 基线
+
+`scene-server/src/main` 共 **47 个文件、193 处**并发结构使用
+（`ConcurrentHashMap` / `ConcurrentHashMap.newKeySet()` / `CopyOnWriteArrayList` / `ConcurrentLinkedQueue` /
+`AtomicLong` / `AtomicBoolean`）。按实例作用域逐类判定后：**22 个文件冗余待删**，其余为全局共享结构。
+
+判定依据与 C++ 原件一致：C++ 是 N+1 线程模型（每场战斗固定归属一个 actor 线程），
+battle 逻辑层零锁、零并发容器；挂在 `BattleSession` / `GameUnit` 上的容器与 C++ 的
+`CSSBattle` / `CSSGameUnit` 成员是同一批东西，本就不应有并发保护。
+
+### 10.2 删除（22 个文件，per-battle / per-unit 运行态容器）
+
+| 分组 | 文件 | 实例归属 | 内容 |
+|---|---|---|---|
+| world | `UnitRegistry` | `BattleSession:140` | units / unitSkillManagers / unitStatusEffectManagers；getter 返回类型收敛为 `Map` |
+| world | `PlayerRegistry` | `BattlePlayerRuntimeService:14` | playerToHeroObjGuid / heroObjGuidToPlayerGuid / playerLockedTargetObjGuid / playerIsObserver |
+| world | `BattlePlayerRuntimeService` | `BattleSession:137` | 5 个英雄运行时映射 |
+| world | `BattlePlayerMembershipService` | `BattleSession` | players |
+| system | `SightSystem` | `BattleSession:200` | 36 处：可见集合、视野覆盖、range/link/virtual/buff/passive 子对象索引、`newKeySet`；形参收敛为 `Map` |
+| system | `BattleSpawnSystem` | `BattleSession` | 8 处刷兵状态与刷怪点 |
+| system | `MovementSyncSystem` / `SkillStateSyncSystem` / `ActionStateSyncSystem` / `RobotAiSystem` / `GuideBattleEventRule` | `BattleSession` | 同步快照、AI 行为树、引导事件集合 |
+| manager / model | `BattleMapNpcManager` / `BattleInfo` | `BattleSession:354` | 静态 NPC 索引、基地阵营表、玩家信息表 |
+| 单位与效果 | `BuffManager` / `SkillManager` / `StatusEffectManager` / `GameUnit` / `HeroAttribute` / `GoodsUseSystem` / `MoveManager` / `NPCBehavior` | `GameUnit` 或 per-unit | buff/debuff 表、监听器表（`CopyOnWriteArrayList` → `ArrayList`） |
+| 视野注册表 | `sight/registry/DefaultSightRegistryCenter` | `SightSystem:176` | objects / lights |
+
+同步改动 31 个测试文件（构造实参、反射强转由 `ConcurrentHashMap` 改为 `Map`）。
+
+### 10.3 保留（全局跨 battle 线程共享，26 个文件）
+
+| 保留对象 | 共享范围 | 理由 |
+|---|---|---|
+| `BattleSessionRegistry` / `UserNetRegistry` / `GateServerManager` | 进程级注册表 | 多个 battle actor 线程 + 连接线程并发读写 |
+| `BattleInbox`（ConcurrentLinkedQueue） / `BattleActorRuntime`（AtomicBoolean） | 框架层 | command 通道与生命周期标志，本就是跨线程发布点 |
+| `BattleFinishRulesService` / `BattleMovementAppService` / `MoveRejectStateSyncService` / `BattlePathCacheService` | Spring 单例，按 battleId / 玩家 guid 索引 | 多场战斗并发访问同一实例 |
+| `config/*ConfigManager`（9 个）/ `NavMapManager` / `PassiveSkillConfigManager` / `RobotAiConfigManager` / `SceneCfgSyncService` | 进程级配置表 | 多 battle 线程读，且存在运行期刷新 |
+| `RobotSkillMemory` static map / `DamageCalculator` static AtomicBoolean | static 全局 | 跨 battle 共享 |
+| `BattleRuntimeContext` 与 `SightSystem` 的 `AtomicLong` ID 序列 | per-battle，但缺口 2 未收口 | 见下 |
+
+**ID 序列单列说明**：`objectIdSeq` / `uniqueEffectIdSeq` / `rangeObjGuidSeq` 等是战斗内唯一 ID 生成器。
+在缺口 2（心跳线程 `bootstrapBattleWorldIfNeeded` 直接创建单位）收口为 command 通道之前，
+去掉原子性会直接产生**重复 objGuid**（已有 change `2026-10-30-port-cpp-object-guid-conflict-fail-fast` 会对撞号 fail-fast）。
+因此本轮保留原子实现，并登记为后续收口项：**缺口 2 收口后**再评估降级为普通 `long` 字段。
+
+### 10.4 结论
+
+- battle 域 per-battle / per-unit 运行态容器**已全部改为普通集合**，与 C++「battle 逻辑层零锁」一致；
+  与第 9 节「battle 域零 volatile」共同闭合了同一条口径：不靠内存可见性修饰或并发容器兜底，靠 owner 线程唯一性。
+- 并发保护只保留在真正的跨线程边界（进程级注册表、单例服务、配置表、command 队列、ID 序列）。
+- 越界写入缺口 2 / 3 的收口方向不变——走 command 通道，**不得**用恢复并发容器的方式替代收口。
+
