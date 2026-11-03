@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -28,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,8 +51,12 @@ class BattleMovementAppServiceTest {
     @Mock
     private BattleSession battleSession;
 
+    /** 必须是 Hero：意图状态随英雄 AI 组件存储，非英雄单位不参与清理。 */
     @Mock
-    private GameUnit unit;
+    private Hero unit;
+
+    @Mock
+    private HeroAiController heroAi;
 
     @Mock
     private SkillManager skillManager;
@@ -81,6 +86,7 @@ class BattleMovementAppServiceTest {
         lenient().when(unit.getPosZ()).thenReturn(20.0);
         lenient().when(unit.getDirectionAngle()).thenReturn((float) Math.toRadians(90.0));
         lenient().when(battleSession.getSightSystem()).thenReturn(null);
+        lenient().when(unit.getHeroAi()).thenReturn(heroAi);
 
         doAnswer(invocation -> {
             BattleCommand command = invocation.getArgument(0);
@@ -113,8 +119,9 @@ class BattleMovementAppServiceTest {
 
         battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
 
-        verify(battleSession).clearAutoAttack(1L);
-        verify(battleSession).clearStandAttack(1L);
+        verify(heroAi).stopAutoAttack();
+        verify(heroAi).stopStandAttack();
+        verify(heroAi).stopSkillChase();
         verify(battleSession).updateHeroPos(1001L, 11, 21, 45);
 
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);

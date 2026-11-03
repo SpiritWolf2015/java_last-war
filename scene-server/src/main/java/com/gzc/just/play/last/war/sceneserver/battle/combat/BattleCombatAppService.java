@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -105,15 +106,15 @@ public class BattleCombatAppService {
         }
 
         GameUnit attacker = session.getUnit(attackerObjGuid);
-        session.clearMoveByPath(userId);
+        stopMoveByPath(attacker);
         if (attacker == null || attacker.isDead()) {
-            session.clearWantUseSkill(userId);
-            session.clearAutoAttack(userId);
+            stopSkillChase(attacker);
+            stopAutoAttack(attacker);
             return;
         }
         if (attacker.isUnderControl() || attacker.isStunned()) {
-            session.clearWantUseSkill(userId);
-            session.clearAutoAttack(userId);
+            stopSkillChase(attacker);
+            stopAutoAttack(attacker);
             return;
         }
 
@@ -131,7 +132,7 @@ public class BattleCombatAppService {
         int skillId) {
         SkillManager skillManager = session.getSkillManager(attacker.getObjectId());
         if (skillManager == null) {
-            session.clearWantUseSkill(userId);
+            stopSkillChase(attacker);
             return;
         }
 
@@ -150,18 +151,18 @@ public class BattleCombatAppService {
                     skill != null ? skill.getRemainingCooldown(nowMillis) : -1L,
                     attacker.getCurrentMana(),
                     (skill != null && skill.getConfig() != null) ? skill.getConfig().getManaCost() : -1,
-                    session.getLockedTarget(userId),
+                    attacker.getLockedTargetObjGuid(),
                     attacker.isSilenced(), attacker.isBlinded(), attacker.isDisarmed(),
                     attacker.isStunned(), attacker.isUnderControl(),
                     skillManager.hasOtherRunningSkill(skillId));
             }
-            session.clearWantUseSkill(userId);
+            stopSkillChase(attacker);
             return;
         }
 
         SkillRequestResolution resolution = resolveSkillRequestResolution(session, userId, attacker, skill);
         if (!resolution.valid()) {
-            session.clearWantUseSkill(userId);
+            stopSkillChase(attacker);
             return;
         }
 
@@ -178,16 +179,16 @@ public class BattleCombatAppService {
             return;
         }
 
-        session.clearAutoAttack(userId);
+        stopAutoAttack(attacker);
         if (resolution.targetObjGuid() > 0L) {
-            session.setLockedTarget(userId, resolution.targetObjGuid());
+            attacker.setLockedTargetObjGuid(resolution.targetObjGuid());
         }
 
         if (resolution.enemyTarget()) {
             if (HeroSkillChaseSupport.canStartSkillNow(skill, attacker, resolution.target())) {
                 boolean started = tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId,
                     resolution.target(), nowMillis);
-                session.clearWantUseSkill(userId);
+                stopSkillChase(attacker);
                 if (!started && LOGGER.isDebugEnabled()) {
                     LOGGER.debug(
                         "[BATTLE_SKILL] start failed after enemy target resolved: battleId={} userId={} skillId={} target={}",
@@ -202,14 +203,14 @@ public class BattleCombatAppService {
                 return;
             }
 
-            session.clearWantUseSkill(userId);
+            stopSkillChase(attacker);
             return;
         }
 
-        session.clearStandAttack(userId);
+        stopStandAttack(attacker);
         boolean started =
             tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId, resolution.target(), nowMillis);
-        session.clearWantUseSkill(userId);
+        stopSkillChase(attacker);
 
         if (!started && LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_SKILL] direct start failed: battleId={} userId={} skillId={} target={}",
@@ -229,8 +230,8 @@ public class BattleCombatAppService {
                 LOGGER.debug("[BATTLE_NORMAL_ATK] no attack target: battleId={} userId={} attacker={} lockedTarget={}",
                     session.getBattleId(), userId, attacker.getObjectId(), session.getLockedTarget(userId));
             }
-            session.clearWantUseSkill(userId);
-            session.clearAutoAttack(userId);
+            stopSkillChase(attacker);
+            stopAutoAttack(attacker);
             return;
         }
 
@@ -242,8 +243,8 @@ public class BattleCombatAppService {
                     session.getBattleId(), userId, attacker.getObjectId(), targetObjGuid,
                     target == null, target != null && target.isDead(), target != null && target.isReliving());
             }
-            session.clearWantUseSkill(userId);
-            session.clearAutoAttack(userId);
+            stopSkillChase(attacker);
+            stopAutoAttack(attacker);
             return;
         }
         if (!GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
@@ -253,15 +254,15 @@ public class BattleCombatAppService {
                     session.getBattleId(), userId, attacker.getObjectId(), targetObjGuid,
                     attacker.getCamp(), target.getCamp());
             }
-            session.clearWantUseSkill(userId);
-            session.clearAutoAttack(userId);
+            stopSkillChase(attacker);
+            stopAutoAttack(attacker);
             return;
         }
 
-        session.setLockedTarget(userId, targetObjGuid);
-        session.clearStandAttack(userId);
-        session.setAutoAttack(userId, targetObjGuid, nowMillis);
-        session.clearWantUseSkill(userId);
+        attacker.setLockedTargetObjGuid(targetObjGuid);
+        stopStandAttack(attacker);
+        startAutoAttack(attacker, targetObjGuid, nowMillis);
+        stopSkillChase(attacker);
 
         HeroAutoAttackSupport.processAutoAttack(session, attacker, skillManager, normalAttackSkill, nowMillis);
     }
@@ -371,8 +372,76 @@ public class BattleCombatAppService {
         long targetObjGuid,
         GameUnit target,
         long nowMillis) {
-        session.setWantUseSkill(userId, skillId, targetObjGuid, target.getPosX(), target.getPosZ(), nowMillis);
+        startSkillChase(attacker, skillId, targetObjGuid, target.getPosX(), target.getPosZ(), nowMillis);
         attacker.moveToPosition(target.getPosX(), target.getPosZ(), attacker.getSpeed());
+    }
+
+    /**
+     * 返回单位的英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}）。
+     *
+     * @param unit 战斗单位
+     * @return 英雄 AI 组件；单位不是英雄时为 null
+     */
+    private static HeroAiController heroAiOf(GameUnit unit) {
+        return unit instanceof Hero hero ? hero.getHeroAi() : null;
+    }
+
+    /** 退出追击施法（对齐 C++ {@code StopWantUseSkill}）；单位不是英雄时为 no-op。 */
+    private static void stopSkillChase(GameUnit unit) {
+        HeroAiController heroAi = heroAiOf(unit);
+        if (heroAi != null) {
+            heroAi.stopSkillChase();
+        }
+    }
+
+    /** 退出自动普攻（对齐 C++ {@code m_ifAutoAttack = FALSE}）；单位不是英雄时为 no-op。 */
+    private static void stopAutoAttack(GameUnit unit) {
+        HeroAiController heroAi = heroAiOf(unit);
+        if (heroAi != null) {
+            heroAi.stopAutoAttack();
+        }
+    }
+
+    /** 退出站立普攻尾窗（对齐 C++ {@code m_ifStandAttack = FALSE}）；单位不是英雄时为 no-op。 */
+    private static void stopStandAttack(GameUnit unit) {
+        HeroAiController heroAi = heroAiOf(unit);
+        if (heroAi != null) {
+            heroAi.stopStandAttack();
+        }
+    }
+
+    /**
+     * 退出按路径移动（对齐 C++ {@code m_bIfMoveByPath = FALSE}）。
+     *
+     * <p>按路径移动只挂在机器人 AI 组件上，非机器人英雄为 no-op——这与经由 battle 侧
+     * 清除的效果一致：没有机器人组件就等于没有该状态可清。
+     */
+    private static void stopMoveByPath(GameUnit unit) {
+        HeroAiController heroAi = heroAiOf(unit);
+        if (heroAi instanceof HeroRobotAiController robotAi) {
+            robotAi.stopMoveByPath();
+        }
+    }
+
+    /** 进入自动普攻（对齐 C++ {@code AskStartAutoAttack}）；单位不是英雄时为 no-op。 */
+    private static void startAutoAttack(GameUnit unit, long targetObjGuid, long nowMillis) {
+        HeroAiController heroAi = heroAiOf(unit);
+        if (heroAi != null) {
+            heroAi.startAutoAttack(targetObjGuid, nowMillis);
+        }
+    }
+
+    /** 进入追击施法（对齐 C++ {@code m_pWantUseSkill} 赋值）；单位不是英雄时为 no-op。 */
+    private static void startSkillChase(GameUnit unit,
+        int skillId,
+        long targetObjGuid,
+        double targetX,
+        double targetZ,
+        long nowMillis) {
+        HeroAiController heroAi = heroAiOf(unit);
+        if (heroAi != null) {
+            heroAi.startSkillChase(skillId, targetObjGuid, targetX, targetZ, nowMillis);
+        }
     }
 
     private long resolveBattleNow(BattleSession session) {

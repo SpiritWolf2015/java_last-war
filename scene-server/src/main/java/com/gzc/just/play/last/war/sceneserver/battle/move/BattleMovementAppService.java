@@ -1,10 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
@@ -93,13 +96,10 @@ public class BattleMovementAppService {
                 return;
             }
 
-            s.clearWantUseSkill(userId);
-            s.clearMoveByPath(userId);
-            s.clearAutoAttack(userId);
-            s.clearStandAttack(userId);
+            GameUnit unit = s.getUnit(heroObjGuid);
+            clearHeroIntents(unit);
             updateHeroRuntimeSnapshot(s, heroObjGuid, targetX, targetZ);
 
-            GameUnit unit = s.getUnit(heroObjGuid);
             if (unit == null) {
                 return;
             }
@@ -127,7 +127,6 @@ public class BattleMovementAppService {
         }
 
         session.submitCommand(s -> {
-            s.clearMoveByPath(userId);
             Long heroObjGuid = s.getPlayerHeroObjGuid(userId);
             if (heroObjGuid == null || heroObjGuid <= 0) {
                 return;
@@ -138,9 +137,31 @@ public class BattleMovementAppService {
                 return;
             }
 
+            clearHeroIntents(unit);
             unit.stopMove();
             syncStoppedHeroState(s, heroObjGuid, unit);
         });
+    }
+
+    /**
+     * 清除英雄的意图状态（追击施法 / 按路径移动 / 自动普攻 / 站立普攻尾窗）。
+     *
+     * <p>这些状态随英雄的 AI 组件存储，直接清单位即可；经由 battle 侧按玩家 guid 清除
+     * 需要先反查英雄，且在没有英雄时同样是 no-op，因此两者语义等价。
+     *
+     * @param unit 英雄单位；为 null 或非英雄时为 no-op
+     */
+    private static void clearHeroIntents(GameUnit unit) {
+        if (!(unit instanceof Hero hero)) {
+            return;
+        }
+        HeroAiController heroAi = hero.getHeroAi();
+        heroAi.stopSkillChase();
+        heroAi.stopAutoAttack();
+        heroAi.stopStandAttack();
+        if (heroAi instanceof HeroRobotAiController robotAi) {
+            robotAi.stopMoveByPath();
+        }
     }
 
     private void handleDirectionalMove(BattleSession targetSession,
@@ -149,10 +170,6 @@ public class BattleMovementAppService {
         double normalizedDirZ,
         double speed) {
         markUserActive(targetSession, userId);
-        targetSession.clearWantUseSkill(userId);
-        targetSession.clearMoveByPath(userId);
-        targetSession.clearAutoAttack(userId);
-        targetSession.clearStandAttack(userId);
 
         Long heroObjGuid = targetSession.getPlayerHeroObjGuid(userId);
 
@@ -164,6 +181,8 @@ public class BattleMovementAppService {
         if (unit == null) {
             return;
         }
+
+        clearHeroIntents(unit);
 
         if (isMoveRejectedByControl(unit)) {
             unit.stopMove(false);
