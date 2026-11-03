@@ -531,3 +531,59 @@ if(distMap.size() > 0){ pHero->SetLockedTargetGUID(distMap.begin()->second->GetO
 ## 一句话记忆法
 
 > **`80022(mode=2)` 负责把“还得追才能放的技能”留在候选集合里，`80037` 负责回答“我是不是已经进入自动普攻流程”，而 `90006` 只是把 Hero 扔进这个流程，不负责当场把整套追击/出手都做完。**
+
+---
+
+## 12. 2026-11-03 补充：自动普攻 / 站立普攻的归属回迁（change `align-cpp-hero-intent-state-ownership`）
+
+> 本节只增不改。上文 §8「`HeroAutoAttackRuntime`」、§9 的 runtime 托管口径，以及「Java 迁移提示」第 2 条里
+> 「Java 可以继续把 auto attack runtime 托管在 `BattlePlayerRuntimeService`」这一判断，**已被本轮推翻**；
+> 新的权威落点是 `ai/HeroAiController.java`。完整论证见同目录
+> `06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md`。
+
+### 12.1 C++ 真身与死代码判定（本轮的关键裁决）
+
+- **自动普攻真身在 `CSSAI_Hero`，不在 `CSSHero`。**
+  `CSSAI_Hero::m_ifAutoAttack`（`SSAI_Hero.h:32`）实测有 14 处使用（`SSAI_Hero.cpp:78/117/162/198/268/290/306/371/700/732/741/849` 等）；
+  配套 `m_eAttackState`（基类 `SSAI.h:41`）、`m_tLastCheckMoveTarTime`（`SSAI.h:45`）。
+- **`CSSHero::m_bAutoAttack` 是死代码，不得作为「挂在 Hero 上」的依据。**
+  全库（排除 `CommonCPlus/` 与 `ThirdFunc/`）`grep -rn -E "GetAutoAttack|SetAutoAttack|m_bAutoAttack"` 共 6 处命中：
+  `SSHero.cpp:33`（构造初始化）、`SSHero.h:245`（声明）、`SSHero.h:460/462`（`GetAutoAttack`）、`SSHero.h:496/498`（`SetAutoAttack`），
+  **零读写调用点**。按 A6 不得照抄。
+- **站立普攻真身同为 `CSSAI_Hero::m_ifStandAttack`**（`SSAI_Hero.h:43`，`SSAI_Hero.cpp` 内 16 处使用，
+  尾窗清理条件为 `tUTCMilsec + 100 > m_pAttackSkill->tCooldownMilsec`，见 `SSAI_Hero.cpp:822` / `:831`）。
+
+### 12.2 新的落点（本轮之后）
+
+| 状态 | C++ 归属（实测行号） | Java 新落点 |
+|---|---|---|
+| 自动普攻 | `CSSAI_Hero::m_ifAutoAttack`（`SSAI_Hero.h:32`）+ `m_eAttackState`（`SSAI.h:41`）+ `m_tLastCheckMoveTarTime`（`SSAI.h:45`） | `ai/HeroAiController.java` 扁平字段：`autoAttacking` / `attackState`（`PURSUE|USE_SKILL`）/ `autoAttackTargetObjGuid` / `autoAttackStartedAtMillis` / `autoAttackTargetX|Z` / `autoAttackMoveIssueMillis`；方法 `startAutoAttack` / `retargetAutoAttack` / `enterPursue` / `markAutoAttackMoveIssued` / `enterUseSkill` / `stopAutoAttack` |
+| 站立普攻尾窗 | `CSSAI_Hero::m_ifStandAttack`（`SSAI_Hero.h:43`） | `ai/HeroAiController.java` 扁平字段：`standAttacking` / `standAttackStartedAtMillis`；方法 `enterStandAttack` / `stopStandAttack` |
+
+`battle/world/HeroAutoAttackRuntime.java` 与 `battle/world/HeroStandAttackRuntime.java` 已删除，字段并入 `HeroAiController` 本体；
+`BattlePlayerRuntimeService` 的 `heroAutoAttackRuntimes` / `heroStandAttackRuntimes` 两个 Map 一并删除，
+该类现在只托管 `PlayerRegistry` 与 `heroRuntimes`（出生点 / 位置快照）。
+
+新增 `HeroAiController` 而不是复用既有 `AIController` 的两条证据：
+`AIController` 只在 `BattleWorldLifecycleService.java:90` 的 `if (unit.isNPC() && unit.getAiController() == null)` 分支创建（英雄拿不到），
+且全库 `main` 下没有任何 `extends AIController`——即 Java 缺 `CSSAI_Hero` 这一层，补上它是补层级而非自造结构。
+
+### 12.3 主链上的具体变化
+
+- `HeroAutoAttackSupport#processAutoAttack(...)`：去掉多余的 `playerGuid` 参数，改为经 `unit.getHeroAi()` 读写自动普攻态。
+- `BattleUnitTickSystem#processHeroAutoAttack(...)` / `processHeroStandNormalAttack(...)`：同样改经英雄 AI 组件，
+  微节拍顺序保持 `want-use-skill -> auto-attack -> stand-fallback -> move-by-path -> skill` 不变。
+- `BattleSession` 六个入口（`setAutoAttack` / `isAutoAttacking` / `clearAutoAttack` / `setStandAttack` / `isStandAttacking` / `clearStandAttack`）
+  **保留门禁**，形态为「`gateHelper.guardVoid(...)` + `resolveHeroAi(playerId)` + 单行委托」——按 A1，门禁属 `BattleSession` 线程边界职责，不下沉。
+- 机器人行为树节点（`RobotAutoAttackingCondition` / `RobotAutoAttackAction` 等）改为经单位 AI 组件读写。
+
+### 12.4 保留下来的差异（不要误判为已对齐）
+
+- **站立普攻尾窗的判定基准不同**：C++ 比普攻技能 CD（`SSAI_Hero.cpp:822/831`），Java 用 `standAttackStartedAtMillis` 记时间再比窗口长度。
+  普攻技能被刷新或换普攻技能时二者可能不等价，无联调证据，属未收敛差异。
+- **目标表达不同**：C++ 由技能对象与目标单位指针承载「打谁」，Java 用 `autoAttackTargetObjGuid` + 坐标字段，属必要工程化差异。
+- **`BattleSession` 表面方法数未下降**：本轮只搬状态，入口签名未合并。
+- tasks `2.3b`：`BattleMovementAppService` 的 clear 类调用点仍走 session。
+
+---
+

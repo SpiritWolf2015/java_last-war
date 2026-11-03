@@ -458,3 +458,66 @@ Java battle actor 已经广泛接入，不适合在这一轮为了 Hero 问题�
 ## 一句话记忆法
 
 > **Hero 的“放技能”不是一次判定，而是“围绕锁定目标进入 want-use-skill 追击态、在后续心跳里持续重试、进入距离后自动起手”的连续过程；Java 这轮已经把这条主链和 battle 内额外再入队延迟一起补上了。**
+
+---
+
+## 2026-11-03 补充：锁定目标与追击施法的归属回迁（change `align-cpp-hero-intent-state-ownership`）
+
+> 本节只增不改。上文 §3.3「`HeroSkillChaseRuntime`」、§3.4「`BattlePlayerRuntimeService` 托管 want-use-skill」、
+> 以及「Java 迁移提示」第 2 条中「放进 `BattlePlayerRuntimeService` 也是可以接受的」这一判断，
+> **已被本轮推翻**，失效原因见 §12.1；新的权威落点见 §12.2。
+> 完整论证见同目录 `06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md`。
+
+### 12.1 为什么原判断失效
+
+C++ 里 `LockedTargetGUID` 与 `m_pWantUseSkill` 分别挂在 `CSSGameUnit` 与 `CSSAI_Hero` 上，
+**都不在 `CSSBattle` 里**（实测：`SSAI_Hero.cpp:326` 读 `m_pcHeroGU->GetLockedTargetGUID()`；
+`m_pWantUseSkill` 声明在 `SSAI_Hero.h:35`，`SSAI_Hero.cpp:274` 赋值、`:275` 同时初始化 `m_pcMoveTarPos`、
+`:587` 是 `WantUseSkillHeartBeat` 定义）。Java 把它们放进 battle 级 service 的 `Map<playerGuid, ...>`，
+并让 `HeroSkillChaseRuntime` 自带一个 `playerGuid` 字段，是**用「Map + 自带 key 的运行态类」模拟对象字段**，
+违反 A6（完整复刻 C++，且不照抄死代码 / 不自造结构）。
+
+附带代价有三个，都是后续踩过的坑：
+
+1. 状态生命周期不随单位，必须在单位离场 / 玩家离线 / 战斗结束分别手工 clear；
+2. 单位移除时清理「他人锁定」只能做 O(n) 反查（`PlayerRegistry.clearLockedTargetsReferencing`）；
+3. `BattleSession` 表面被迫增加约 100 处单行委托（`getLockedTarget` / `clearWantUseSkill` 等）。
+
+### 12.2 新的落点（本轮之后）
+
+| 状态 | C++ 归属（实测行号） | Java 新落点 |
+|---|---|---|
+| 锁定目标 | `CSSGameUnit::GetLockedTargetGUID` / `ClearLockedTargetGUID`（`SSAI_Hero.cpp:326`、`SSBattle_AskHandler.cpp:199`） | `gameobject/unit/GameUnit.java:45` `lockedTargetObjGuid` + `get/setLockedTargetObjGuid`（`>0` 才生效，否则归 0） |
+| 追击施法 | `CSSAI_Hero::m_pWantUseSkill`（`SSAI_Hero.h:35`；`SSAI_Hero.cpp:15/:274/:587`）与 `m_pcMoveTarPos`（基类 `SSAI.h:44`，`:275` 初始化） | `ai/HeroAiController.java` 扁平字段：`chasingSkill` / `chaseSkillId` / `chaseTargetObjGuid` / `chaseTargetX|Z` / `chaseMoveIssueMillis`，方法 `startSkillChase` / `refreshSkillChaseMoveTarget` / `stopSkillChase` |
+
+落点是 `GameUnit` 而不是 `Hero`，是因为 C++ 的 `GetLockedTargetGUID()` 声明在**单位基类**上，所有单位类型都能调用。
+落点是新增的 `HeroAiController` 而不是既有 `AIController`，是因为 `AIController` 只给 NPC 创建
+（`BattleWorldLifecycleService.java:90`），且全库 `main` 下**没有任何 `extends AIController`**——
+Java 缺的正是 `CSSAI_Hero` 这一层。
+
+### 12.3 主链上的具体变化
+
+- **写入侧**：`BattleCombatAppService#lockTarget` 与攻击处理改为先 `resolveHero`（对齐 C++ `CSSUser::GetHero`），
+  再经英雄单位 / 英雄 AI 组件读写；`BattleSession#setLockedTarget`（`:2308`）/ `getLockedTarget`（`:2332`）保留门禁，
+  解析不到英雄即 no-op（对齐 C++ `AskLockTar` 的 `eEC_NullHero` 前置校验），对外仍以 `null` 表达「未锁定」以保持既有调用点判定。
+- **心跳侧**：`BattleUnitTickSystem` 的 `processHeroWantUseSkill(...)` 改为经 `Hero.getHeroAi()` 读写，不再经 battle 级 Map。
+- **行为树侧**：`ai/robot/` 下 24 个节点（`RobotAbsorbAction` / `RobotHasTargetCondition` / `RobotUseSkillAction` 等）
+  改为直接读写当前 `unit` 的锁定目标；前提仍是 `RobotAiSystem.tick` 只在 battle 线程驱动。
+- **清理侧**：`BattleWorldLifecycleService.java:119` 时机不变，实现改为遍历 `UnitRegistry` 存活单位
+  （`:145-151`：`unit.getLockedTargetObjGuid() == objGuid` 时置 0），`PlayerRegistry` 的反查表已删除。
+
+### 12.4 本轮未做的部分（不要误判为已完成）
+
+- tasks `1.5b`：`BattleCombatAppService` 的攻击处理分支（`handleAttackInBattle` 等）仍走 session 委托——
+  这些分支里英雄可能缺席或已死，需要 session 侧「解析不到即 no-op」的语义，待评估；
+- tasks `2.3b`：`BattleMovementAppService` 的 clear 类调用点仍走 session。
+
+### 12.5 对上文「源码定位 / Java 对应面」的增删
+
+- 新增：`ai/HeroAiController.java`、`ai/robot/` 下 24 个行为树节点（直读单位锁定目标）；
+- 失效（已删除）：`battle/world/HeroSkillChaseRuntime.java`；
+- 变更：`battle/world/BattlePlayerRuntimeService.java` 不再持有 `heroSkillChaseRuntimes`，
+  类注释已写明「只托管 `PlayerRegistry` 与 `heroRuntimes」，并列出已迁出状态的 C++ 归属。
+
+---
+

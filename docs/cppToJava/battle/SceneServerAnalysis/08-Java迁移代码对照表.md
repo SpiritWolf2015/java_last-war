@@ -1913,3 +1913,62 @@ SHALL NOT 注册为 Spring 单例后用 battleId / 玩家 guid 建索引；只�
 
 
 
+
+---
+
+## 21. 玩家英雄意图状态归属到单位与 AI 组件（2026-11-03，change `align-cpp-hero-intent-state-ownership`，已实施未归档）
+
+commits `f0e2ceee` → `f4c8b440`（2026-11-03），58 个文件，+1820 / -738。
+本节的 C++ 行号均为 `grep -n` 实测（原件路径 `C:/lastWar/Server_2015021/cpp_lastwar/...`，只读）。
+
+### 21.1 落点对照
+
+| 关注点 | C++ 原件（行号，实测） | Java 落点（本轮之后） | 状态 |
+|---|---|---|---|
+| 锁定目标 | `CSSGameUnit::GetLockedTargetGUID` / `ClearLockedTargetGUID`；读 `SSAI_Hero.cpp:326`、清 `SSBattle_AskHandler.cpp:199` | `gameobject/unit/GameUnit.java:45` `lockedTargetObjGuid` + `get/setLockedTargetObjGuid`（`>0` 才生效） | ✅ 已对齐（原为 `PlayerRegistry.playerLockedTargetObjGuid` Map，已删除；`main` 下 28 个读取点） |
+| 自动普攻 | `CSSAI_Hero::m_ifAutoAttack`（`SSAI_Hero.h:32`，14 处使用）+ `m_eAttackState`（`SSAI.h:41`）+ `m_tLastCheckMoveTarTime`（`SSAI.h:45`） | `ai/HeroAiController.java`：`autoAttacking` / `attackState` / `autoAttackTargetObjGuid` / `autoAttackTargetX|Z` / `autoAttackMoveIssueMillis` | ✅ 已对齐（原 `HeroAutoAttackRuntime` + `heroAutoAttackRuntimes` Map 已删除） |
+| 站立普攻尾窗 | `CSSAI_Hero::m_ifStandAttack`（`SSAI_Hero.h:43`，16 处使用）；清理条件 `SSAI_Hero.cpp:822` / `:831` | `ai/HeroAiController.java`：`standAttacking` / `standAttackStartedAtMillis` | ✅ 归属已修正（判定基准仍与 C++ 不同，见 21.3） |
+| 追击施法 | `CSSAI_Hero::m_pWantUseSkill`（`SSAI_Hero.h:35`；`SSAI_Hero.cpp:15` / `:274` / `:587`）+ `m_pcMoveTarPos`（`SSAI.h:44`，`:275` 初始化） | `ai/HeroAiController.java`：`chasingSkill` / `chaseSkillId` / `chaseTargetObjGuid` / `chaseTargetX|Z` / `chaseMoveIssueMillis` | ✅ 已对齐（原 `HeroSkillChaseRuntime` + `heroSkillChaseRuntimes` Map 已删除） |
+| 按路径移动 | `CSSAI_HeroRobot::m_bIfMoveByPath`（`SSAI_HeroRobot.h:31`）+ `m_un8ChoosedPath:33` / `m_un16PathIndex:34` / `m_bIfPathForward:35` | `ai/HeroRobotAiController.java`：`movingByPath` / `pathIndex` / `nodeIndex` / `pathForward` / `pathMoveIssueMillis` | ✅ 已对齐（原 `HeroMoveByPathRuntime` + `heroMoveByPathRuntimes` Map 已删除） |
+| 机器人行为树与心跳节流 | `CSSAI_HeroRobot::m_pBTreeRoot`（`SSAI_HeroRobot.h:30`）+ `m_tActionTime`（`:40`）；`class CSSAI_HeroRobot : public CSSAI_Hero`（`:26`） | `ai/HeroRobotAiController.java`：`behaviorTree` / `lastTickMillis` / `AI_TICK_INTERVAL_MS = 100L` / `tickBehaviorTree(nowMillis)`；`Hero#ensureRobotAi():993` 升级 | ✅ 已对齐（原 `RobotAiSystem.playerRobotBehaviorTrees` / `playerRobotLastTickMillis` 两个 Map 已删除） |
+| 组件层级 | `CSSAI_Hero` / `CSSAI_HeroRobot` 两层继承；Java 此前无对应物（`AIController` 只服务 NPC） | 新增 `ai/HeroAiController.java` 与 `ai/HeroRobotAiController.java`（后者 `extends` 前者） | ✅ 补齐缺失层级（不是自造结构，见 21.2） |
+| 行为树读写锁定目标 | 行为树节点直接操作当前 Hero（`SSBTreeCon_HasTarget` 等） | `ai/robot/` 下 24 个节点改为直读当前 `unit` 的锁定目标 | ✅ 已改造（前提：`RobotAiSystem.tick` 只在 battle 线程驱动） |
+| 单位移除时清理他人锁定 | 无反查表：单位随战斗析构，锁定自然不可达 | `BattleWorldLifecycleService.java:119` 时机不变；`:145-151` 改为遍历 `UnitRegistry` 存活单位 | ✅ 已改造（调用点 1 处，查找方式变化，行为不变） |
+| `BattleSession` 入口 | —— | 保留 `gateHelper.guardVoid(...)` 门禁 + `resolveHero` / `resolveHeroAi` / `resolveRobotAi` + 单行委托 | ✅ 门禁未下沉（A1：门禁属 `BattleSession` 线程边界职责） |
+| service 瘦身 | —— | `BattlePlayerRuntimeService` 只剩 `PlayerRegistry` + `heroRuntimes`，类注释写明已迁出的三类状态及其 C++ 归属 | ✅ 已改造 |
+| 回归测试 | —— | 新增 `ai/HeroAiControllerTest.java`、`ai/HeroRobotAiControllerTest.java`；更新 `GameUnitTest` / `RobotAiSystemTest` / `BattleCombatAppServiceTargetingTest` / `HeroWantUseSkillChaseTest` / `BattleUnitTickSystemTickTest` / `RobotHighFreqNodesSemanticTest` / `RobotSkillSelectionTest` / `TargetSelectionServiceTest`；`BattlePlayerRuntimeServiceTest` 删除已迁出状态用例 | ✅ `mvn -pl scene-server test` 全量通过（1044，实施方验收口径） |
+
+### 21.2 两条在本轮定稿的判定
+
+1. **`CSSHero::m_bAutoAttack` 是死代码，不得作为「自动普攻击在 Hero 上」的依据。**
+   全库（排除 `CommonCPlus/` 与 `ThirdFunc/`）`grep -rn -E "GetAutoAttack|SetAutoAttack|m_bAutoAttack"` 共 6 处命中：
+   `SSHero.cpp:33`（构造初始化）、`SSHero.h:245`（声明）、`SSHero.h:460/462`（`GetAutoAttack`）、`SSHero.h:496/498`（`SetAutoAttack`），
+   **零读写调用点**。真身在 `CSSAI_Hero::m_ifAutoAttack`。
+2. **Java 缺 `CSSAI_Hero` 这一层，是新建 `HeroAiController` 的充分理由。** 证据：
+   `AIController` 只在 `BattleWorldLifecycleService.java:90` 的 `if (unit.isNPC() && unit.getAiController() == null)` 分支创建（英雄拿不到），
+   且全库 `main` 下 `grep -rn "extends AIController"` 零命中。
+
+> 复核提示：`search_scene_server.py` 的 `ai` 模块按 `SSAI` / `SSBTree` 前缀过滤，扫不到 `SSHero.h`；
+> 且其 `--regex` 交替（`A|B`）在部分环境下静默零命中。做「全库是否存在调用点」这类存在性判断时，
+> 必须用 `grep -rn` 全库扫并看全部匹配。
+
+### 21.3 未收敛项（本 change 明确未做）
+
+- tasks `1.5b`：`BattleCombatAppService` 的攻击处理分支（`handleAttackInBattle` 等）仍走 session 委托——
+  这些分支中英雄可能缺席或已死，需要 session 侧「解析不到即 no-op」的语义，待评估；
+- tasks `2.3b`：`BattleMovementAppService` 的 clear 类调用点仍走 session；
+- **站立普攻尾窗判定基准不同**：C++ 比普攻技能 CD（`SSAI_Hero.cpp:822` / `:831`），Java 用 `standAttackStartedAtMillis` 记时间；
+- `BattleSession` 表面方法数未下降（本轮只搬状态，入口签名未合并），proposal 中「减少约 100 处委托」的收益尚未兑现。
+
+### 21.4 越界发现（本轮仅报告，未动手改）
+
+1. **`RobotAiSystem#playerIsAiRobot` 仍是按玩家 guid 索引的 Map，而 C++ 的 `IfAI` 是 Hero 字段**
+   （`CSSHero::m_bIfAI` `SSHero.h:636`、`IfAI()` `:639`、`SetIfAI` `:643`，使用点 `SSAI_Hero.cpp:36/47/416/551`、`SSBattle.cpp:485/678`）。
+   按本轮同一标准，它也应归位到 `Hero`，属后续可再做的一项。
+2. `HeroAiController` 的 `autoAttackStartedAtMillis` / `standAttackStartedAtMillis` 在 C++ 无同名字段
+   （C++ 用技能对象与 CD 时间戳承载），是 Java 侧的必要工程化表达，但对表时会被误读为「C++ 也有」。
+3. 24 个 `ai/robot/` 行为树节点现在同时可见 `unit` 与英雄 AI 组件，未做「只能经 AI 组件访问」的约束；
+   若将来有非 battle 线程路径触发节点，会破坏 battle 线程归属。
+4. `BattlePlayerRuntimeServiceTest` 本轮净减 48 行：删除的是已迁出状态的用例，
+   「迁出后是否有等价覆盖」依赖 `HeroAiControllerTest` / `HeroRobotAiControllerTest`，两处测试是否完全等价未做交叉核对。
+

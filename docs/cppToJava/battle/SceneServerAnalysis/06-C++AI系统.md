@@ -278,3 +278,54 @@ Java 场景服目前出现了两条 AI 路线，其中“机器人战斗 AI”�
 
 
 
+
+---
+
+## 8. 2026-11-03 补充：玩家英雄意图状态的 C++ 归属与 Java 落点对齐
+
+> 本节只增不改，不重编号。对应 openspec change `align-cpp-hero-intent-state-ownership`（已实施，未归档），
+> commits `f0e2ceee` → `f4c8b440`（58 文件，+1820 / -738）。完整论证见
+> `details/06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md`。
+
+### 8.1 C++ 的四层归属（行号均为 `grep -n` 实测）
+
+```
+CSSBattle                        ← 只有单位表 / 玩家表 / 地图状态，没有玩家意图
+  └─ CSSGameUnit                 ← GetLockedTargetGUID / ClearLockedTargetGUID
+       └─ m_pAI : CSSAI          ← SSAI.h:41 m_eAttackState / :44 m_pcMoveTarPos / :45 m_tLastCheckMoveTarTime
+            └─ CSSAI_Hero        ← SSAI_Hero.h:32 m_ifAutoAttack / :35 m_pWantUseSkill / :43 m_ifStandAttack
+                 └─ CSSAI_HeroRobot（SSAI_HeroRobot.h:26）
+                                 ← :30 m_pBTreeRoot / :31 m_bIfMoveByPath / :33 m_un8ChoosedPath
+                                   / :34 m_un16PathIndex / :35 m_bIfPathForward / :40 m_tActionTime
+```
+
+两个容易记错的点：
+
+- `m_eAttackState` / `m_pcMoveTarPos` / `m_tLastCheckMoveTarTime` 在**基类 `SSAI.h`**，不在 `SSAI_Hero.h`；
+- 行为树根节点 `m_pBTreeRoot` 与按路径移动状态 `m_bIfMoveByPath` 是**同一个类**的成员，不要拆成两个组件。
+
+### 8.2 为什么 Java 此前会走偏
+
+Java 曾把这五类状态放进 battle 级 service 的 `Map<playerGuid, ...>`，并让四个 Runtime 类各自带一个 `playerGuid` 字段。
+这不是「选择了集中管理」，而是**缺 `CSSAI_Hero` / `CSSAI_HeroRobot` 两层**：既有 `AIController` 只给 NPC 创建
+（`BattleWorldLifecycleService.java:90`），全库 `main` 下也没有任何 `extends AIController`。
+「用 Map + 自带 key 的运行态类模拟对象字段」正是自造结构的典型指纹（违反 A6）。
+
+另一处易错判断：`CSSHero::m_bAutoAttack`（`SSHero.h:245`）连同 `GetAutoAttack()` / `SetAutoAttack()`
+**全库零读写调用点**（仅 `SSHero.cpp:33` 构造初始化 + 声明/定义），属死代码，不得用作「自动普攻击在 Hero 上」的依据。
+
+### 8.3 Java 补齐后的落点
+
+- `gameobject/unit/GameUnit.java`：`lockedTargetObjGuid`（锁定目标，落在基类而非 `Hero`）
+- `ai/HeroAiController.java`（新增）：自动普攻 / 站立普攻 / 追击施法的扁平字段
+- `ai/HeroRobotAiController.java`（新增，`extends HeroAiController`）：行为树 + 按路径移动
+- 删除：`HeroAutoAttackRuntime` / `HeroStandAttackRuntime` / `HeroSkillChaseRuntime` / `HeroMoveByPathRuntime`
+- `RobotAiSystem` 的两个 battle 级 Map 归位到机器人 AI 组件，只保留 `playerIsAiRobot` 一个玩家级标记
+- `BattleSession` 保留门禁，形态为「门禁 + 解析英雄 + 单行委托」
+
+### 8.4 仍未收敛
+
+- `BattleCombatAppService` 攻击处理分支与 `BattleMovementAppService` 的 clear 类调用点仍走 session（tasks `1.5b` / `2.3b`）；
+- 站立普攻尾窗判定基准：C++ 比普攻技能 CD（`SSAI_Hero.cpp:822` / `:831`），Java 记时间戳；
+- `RobotAiSystem#playerIsAiRobot` 仍是按玩家 guid 索引的 Map，而 C++ `IfAI` 是 Hero 字段（`SSHero.h:636` / `:639`），可再归位。
+
