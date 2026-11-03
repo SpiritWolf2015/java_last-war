@@ -42,15 +42,15 @@
 - [x] 5.2 删除 `HeroSkillChaseRuntime` / `HeroMoveByPathRuntime` / `HeroAutoAttackRuntime` / `HeroStandAttackRuntime`，
       字段并入 `HeroAiController` / `HeroRobotAiController` 本体；
       布尔标记直接对齐 C++ `m_ifAutoAttack` / `m_ifStandAttack` / `m_bIfMoveByPath`
-- [ ] 5.3 同步更新受影响的单元测试
-- [ ] 5.4 回写 `docs/cppToJava/battle/SceneServerAnalysis/`：details 条目、`08-Java迁移代码对照表.md`、`00-索引与写作约定.md`
+- [x] 5.3 同步更新受影响的单元测试
+- [x] 5.4 回写 `docs/cppToJava/battle/SceneServerAnalysis/`：details 条目、`08-Java迁移代码对照表.md`、`00-索引与写作约定.md`
 
 ## 6. 验证
 
-- [ ] 6.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
-- [ ] 6.2 `mvn -pl scene-server -am test-compile` 通过
-- [ ] 6.3 `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest,BattleUnitRegistrationConflictTest" test` 通过
-- [ ] 6.4 `mvn -pl scene-server spotless:apply` -> `spotless:check` 通过
-- [ ] 6.5 `mvn -pl scene-server test` 全量通过
-- [ ] 6.6 `npx openspec validate --changes` 通过
+- [x] 6.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
+- [x] 6.2 `mvn -pl scene-server -am test-compile` 通过
+- [x] 6.3 `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest,BattleUnitRegistrationConflictTest" test` 通过
+- [x] 6.4 `mvn -pl scene-server spotless:apply` -> `spotless:check` 通过
+- [x] 6.5 `mvn -pl scene-server test` 全量通过
+- [x] 6.6 `npx openspec validate --changes` 通过
 
