@@ -2281,7 +2281,12 @@ public class BattleSession {
             return;
         }
 
-        playerRuntimeService.setLockedTarget(playerGuid, targetObjGuid);
+        // 对齐 C++ CSSBattle::AskLockTar：无英雄时直接拒绝（eEC_NullHero），锁定目标落在单位上
+        GameUnit hero = resolveHeroUnit(playerGuid);
+        if (hero == null) {
+            return;
+        }
+        hero.setLockedTargetObjGuid(targetObjGuid);
     }
 
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
@@ -2296,7 +2301,27 @@ public class BattleSession {
     }
 
     public Long getLockedTarget(long playerGuid) {
-        return playerRuntimeService.getLockedTarget(playerGuid);
+        GameUnit hero = resolveHeroUnit(playerGuid);
+        if (hero == null) {
+            return null;
+        }
+        // 对齐 C++ GetLockedTargetGUID() < 1 表示未锁定：对外仍以 null 表达，保持既有调用点判定不变
+        long locked = hero.getLockedTargetObjGuid();
+        return locked > 0 ? locked : null;
+    }
+
+    /**
+     * 解析玩家当前控制的英雄单位（对齐 C++ CSSUser::GetHero）。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 英雄单位；玩家不存在、为 OB 或单位已移除时返回 null
+     */
+    private GameUnit resolveHeroUnit(long playerGuid) {
+        Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(playerGuid);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return null;
+        }
+        return unitRegistry.getUnit(heroObjGuid);
     }
 
     public int getMaxPlayers() {

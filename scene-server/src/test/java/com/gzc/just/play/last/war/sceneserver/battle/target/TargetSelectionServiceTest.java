@@ -85,6 +85,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(attacker);
         session.registerUnit(lockedHero);
         session.registerUnit(nearSoldier);
+        // 锁定目标已随单位存储：需先绑定玩家与英雄，对齐 C++ AskLockTar 的 eEC_NullHero 前置校验
+        session.bindPlayerHeroObjGuid(playerGuid, attacker.getObjectId());
         session.setLockedTarget(playerGuid, lockedHero.getObjectId());
 
         long resolved = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, playerGuid);

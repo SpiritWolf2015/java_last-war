@@ -30,10 +30,6 @@ class BattlePlayerRuntimeServiceTest {
         assertNull(service.resolvePlayerGuidByHeroObjGuid(oldHeroGuid), "旧英雄反查应被移除");
         assertEquals(playerGuid, service.resolvePlayerGuidByHeroObjGuid(newHeroGuid));
 
-        service.setLockedTarget(playerGuid, targetGuid);
-        assertEquals(targetGuid, service.getLockedTarget(playerGuid));
-        service.setLockedTarget(playerGuid, 0L);
-        assertNull(service.getLockedTarget(playerGuid), "传入 0 应清空锁定目标");
 
         service.setWantUseSkill(playerGuid, 7001, targetGuid, 12.5, 34.5, 1234L);
         HeroSkillChaseRuntime chase = service.getWantUseSkill(playerGuid);
@@ -90,7 +86,6 @@ class BattlePlayerRuntimeServiceTest {
         service.removePlayer(playerGuid);
         assertNull(service.getPlayerHeroObjGuid(playerGuid));
         assertNull(service.resolvePlayerGuidByHeroObjGuid(newHeroGuid));
-        assertNull(service.getLockedTarget(playerGuid));
         assertFalse(service.isPlayerObserver(playerGuid));
         assertNull(service.getHeroRuntime(newHeroGuid), "玩家离场时应回收其 HeroRuntime");
 

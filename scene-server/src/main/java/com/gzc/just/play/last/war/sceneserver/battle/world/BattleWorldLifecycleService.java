@@ -116,7 +116,7 @@ public class BattleWorldLifecycleService {
         movementSyncSystem.onUnitRemoved(objGuid);
         actionStateSyncSystem.onUnitRemoved(objGuid);
         skillStateSyncSystem.onUnitRemoved(objGuid);
-        playerRegistry.clearLockedTargetsReferencing(objGuid);
+        clearLockedTargetsReferencing(objGuid);
         sightSystem.onUnitRemoved(objGuid);
 
         GameUnit removed = unitRegistry.unregisterUnit(objGuid);
@@ -132,6 +132,24 @@ public class BattleWorldLifecycleService {
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
                 session.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
+        }
+    }
+
+    /**
+     * 清理所有存活单位中指向 objGuid 的锁定目标（对齐 C++ 单位移除时清除他人锁定的语义）。
+     *
+     * <p>锁定目标已随单位存储，因此清理范围是当前存活单位，不再需要按玩家 guid 建索引反查。
+     *
+     * @param objGuid 被锁定的目标 objguid
+     */
+    private void clearLockedTargetsReferencing(long objGuid) {
+        if (objGuid <= 0) {
+            return;
+        }
+        for (GameUnit unit : unitRegistry.getAllUnits()) {
+            if (unit != null && unit.getLockedTargetObjGuid() == objGuid) {
+                unit.setLockedTargetObjGuid(0L);
+            }
         }
     }
 

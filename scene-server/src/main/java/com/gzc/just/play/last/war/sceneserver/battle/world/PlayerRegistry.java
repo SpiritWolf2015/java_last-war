@@ -17,8 +17,6 @@ public class PlayerRegistry {
     /** 英雄 objguid -> 玩家 guid（便于从单位反查玩家）。 */
     private final Map<Long, Long> heroObjGuidToPlayerGuid = new HashMap<>();
 
-    /** 玩家 guid -> 锁定目标 objguid（对应 GCToSS.LockTar）。 */
-    private final Map<Long, Long> playerLockedTargetObjGuid = new HashMap<>();
 
     /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
     private final Map<Long, Boolean> playerIsObserver = new HashMap<>();
@@ -32,7 +30,6 @@ public class PlayerRegistry {
             return;
         }
         Long heroObjGuid = playerToHeroObjGuid.remove(playerGuid);
-        playerLockedTargetObjGuid.remove(playerGuid);
         playerIsObserver.remove(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroObjGuidToPlayerGuid.remove(heroObjGuid, playerGuid);
@@ -63,20 +60,6 @@ public class PlayerRegistry {
         return heroObjGuidToPlayerGuid.get(heroObjGuid);
     }
 
-    public void setLockedTarget(long playerGuid, long targetObjGuid) {
-        if (playerGuid <= 0) {
-            return;
-        }
-        if (targetObjGuid <= 0) {
-            playerLockedTargetObjGuid.remove(playerGuid);
-        } else {
-            playerLockedTargetObjGuid.put(playerGuid, targetObjGuid);
-        }
-    }
-
-    public Long getLockedTarget(long playerGuid) {
-        return playerLockedTargetObjGuid.get(playerGuid);
-    }
 
     public void setObserver(long playerGuid, boolean isObserver) {
         if (playerGuid <= 0) {
@@ -91,20 +74,5 @@ public class PlayerRegistry {
 
     public boolean isObserver(long playerGuid) {
         return Boolean.TRUE.equals(playerIsObserver.get(playerGuid));
-    }
-
-    /**
-     * 清理所有 "锁定目标 == objGuid" 的记录。
-     */
-    public void clearLockedTargetsReferencing(long objGuid) {
-        if (objGuid <= 0) {
-            return;
-        }
-        for (var e : playerLockedTargetObjGuid.entrySet()) {
-            Long tar = e.getValue();
-            if (tar != null && tar == objGuid) {
-                playerLockedTargetObjGuid.remove(e.getKey(), tar);
-            }
-        }
     }
 }

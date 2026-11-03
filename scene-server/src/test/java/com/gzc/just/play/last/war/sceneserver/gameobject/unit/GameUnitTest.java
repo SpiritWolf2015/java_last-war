@@ -43,6 +43,21 @@ class GameUnitTest {
 
     private TestGameUnit enemy;
 
+    @Test
+    @DisplayName("锁定目标应存储在单位上（对齐 C++ GetLockedTargetGUID / ClearLockedTargetGUID）")
+    void testLockedTargetStoredOnUnit() {
+        assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "初始应未锁定");
+
+        gameUnit.setLockedTargetObjGuid(2001L);
+        assertEquals(2001L, gameUnit.getLockedTargetObjGuid());
+
+        gameUnit.setLockedTargetObjGuid(0L);
+        assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "传入 0 应清空锁定目标");
+
+        gameUnit.setLockedTargetObjGuid(-1L);
+        assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "非法值应归一为未锁定");
+    }
+
     /**
      * 测试用的 GameUnit 实现类
      */

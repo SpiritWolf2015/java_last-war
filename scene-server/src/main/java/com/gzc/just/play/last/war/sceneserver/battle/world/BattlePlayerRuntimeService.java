@@ -59,13 +59,6 @@ public class BattlePlayerRuntimeService {
         return playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
     }
 
-    public void setLockedTarget(long playerGuid, long targetObjGuid) {
-        playerRegistry.setLockedTarget(playerGuid, targetObjGuid);
-    }
-
-    public Long getLockedTarget(long playerGuid) {
-        return playerRegistry.getLockedTarget(playerGuid);
-    }
 
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
         playerRegistry.setObserver(playerGuid, isObserver);

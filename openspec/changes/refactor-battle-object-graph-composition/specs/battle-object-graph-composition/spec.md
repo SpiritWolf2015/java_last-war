@@ -1,0 +1,71 @@
+## ADDED Requirements
+
+### Requirement: 战斗级 service SHALL 显式声明构造依赖，SHALL NOT 持有战斗根对象引用
+
+战斗级 service SHALL 通过构造器声明它实际使用的其它战斗级 service 与进程级单例，
+SHALL NOT 接收或持有战斗根对象的引用并从中反向取依赖。战斗根对象 SHALL NOT 承担装配职责。
+
+#### Scenario: service 需要另一个 service 的能力
+
+- **WHEN** 某战斗级 service 需要调用另一个战斗级 service 的能力
+- **THEN** SHALL 在构造器中声明该依赖
+- **AND** SHALL NOT 通过持有战斗根对象间接获取
+
+#### Scenario: service 需要进程级配置
+
+- **WHEN** 某战斗级 service 需要进程级配置单例
+- **THEN** SHALL 在构造器中声明该依赖
+- **AND** SHALL NOT 用「字段默认值 + 事后 setter 覆盖」的方式获取
+- **AND** 依赖缺失 SHALL 导致装配失败，SHALL NOT 静默使用未加载的配置实例
+
+### Requirement: 战斗对象图的装配完整性 SHALL 在编译期校验
+
+战斗对象图中缺失的依赖与循环依赖 SHALL 在编译期被检出并使构建失败，
+SHALL NOT 等到运行时才暴露。
+
+#### Scenario: 新增战斗级 service 但未提供依赖
+
+- **WHEN** 战斗图中新增一个类而其依赖在图中无提供者
+- **THEN** 构建 SHALL 失败并指出缺失的依赖
+
+#### Scenario: 引入循环依赖
+
+- **WHEN** 战斗图中两个类互相声明为构造依赖
+- **THEN** 构建 SHALL 失败并指出循环路径
+- **AND** SHALL NOT 用延迟注入掩盖循环
+
+### Requirement: 每场战斗 SHALL 拥有独立的对象图，跨战斗 SHALL NOT 共享战斗级实例
+
+每场战斗 SHALL 构造一套独立的战斗级对象；两场战斗之间 SHALL NOT 共享任何持有战斗内状态的实例。
+战斗结束时丢弃整张图，随 GC 回收。
+
+#### Scenario: 两场战斗同时运行
+
+- **WHEN** 同一进程内同时存在两场战斗
+- **THEN** 两场战斗各自的战斗级 service SHALL 是不同实例
+- **AND** 任一场战斗内状态的变更 SHALL NOT 影响另一场
+
+#### Scenario: 战斗结束
+
+- **WHEN** 一场战斗结束且不再有引用指向其对象图
+- **THEN** 图内对象 SHALL 可被 GC 回收
+- **AND** SHALL NOT 在任何进程级结构中残留注册
+
+### Requirement: 运行时创建的战斗对象 SHALL 由战斗级工厂创建，其持有的战斗级引用 SHALL 收窄
+
+在运行时带参数创建的单位、AI 组件、技能与效果对象 SHALL 由战斗级工厂创建，
+工厂的依赖由战斗对象图提供。这些对象持有的战斗级引用 SHALL 限于它们实际需要的那组能力，
+SHALL NOT 是完整的战斗根对象。
+
+#### Scenario: 创建单位
+
+- **WHEN** 战斗中创建一个单位（英雄 / 小兵 / 野怪）
+- **THEN** SHALL 经由战斗级工厂创建，运行时参数由调用方传入
+- **AND** 该单位持有的战斗级引用 SHALL 是它实际需要的窄接口
+
+#### Scenario: 单位读取战斗能力
+
+- **WHEN** 单位需要发通知、查空间、查单位表或查被动
+- **THEN** SHALL 经由其持有的窄接口
+- **AND** SHALL NOT 访问与自身无关战斗能力
+

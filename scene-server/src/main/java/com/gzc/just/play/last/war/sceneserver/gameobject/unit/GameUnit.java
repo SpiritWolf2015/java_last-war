@@ -41,6 +41,9 @@ public abstract class GameUnit extends GameObject {
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleSession battleSession;
 
+    /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
+    private long lockedTargetObjGuid;
+
     /**
      * 返回本单位的所属战斗（对齐 C++ GetCurBattle()）。
      *
@@ -48,6 +51,24 @@ public abstract class GameUnit extends GameObject {
      */
     public BattleSession getSession() {
         return battleSession;
+    }
+
+    /**
+     * 返回本单位的锁定目标 objguid（对齐 C++ GetLockedTargetGUID）。
+     *
+     * @return 锁定目标的 objguid；未锁定时返回 0
+     */
+    public long getLockedTargetObjGuid() {
+        return lockedTargetObjGuid;
+    }
+
+    /**
+     * 设置本单位的锁定目标 objguid（对齐 C++ AskLockTar 的赋值分支与 ClearLockedTargetGUID）。
+     *
+     * @param targetObjGuid 目标 objguid；小于等于 0 表示清除锁定
+     */
+    public void setLockedTargetObjGuid(long targetObjGuid) {
+        this.lockedTargetObjGuid = targetObjGuid > 0 ? targetObjGuid : 0L;
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GameUnit.class);
