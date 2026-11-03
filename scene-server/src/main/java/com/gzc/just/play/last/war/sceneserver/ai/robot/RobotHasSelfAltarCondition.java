@@ -78,7 +78,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        session.setLockedTarget(playerGuid, best.getObjectId());
+        unit.setLockedTargetObjGuid(best.getObjectId());
         return Result.SUCCESS;
     }
 

@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -16,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -46,22 +48,48 @@ public class BattleCombatAppService {
     public void lockTarget(long userId, long targetObjGuid) {
         final long tid = Math.max(0L, targetObjGuid);
         battleCommandExecutor.executeInBattle(userId, s -> {
-            HeroSkillChaseRuntime chase = s.getWantUseSkill(userId);
-            HeroAutoAttackRuntime autoAttack = s.getAutoAttack(userId);
-            s.setLockedTarget(userId, tid);
+            // 对齐 C++ AskLockTar：先取英雄（取不到按 eEC_NullHero 直接拒绝），
+            // 锁定目标与自动普攻运行态都随该英雄的 AI 组件读写
+            Hero hero = resolveHero(s, userId);
+            if (hero == null) {
+                return;
+            }
+            HeroAiController heroAi = hero.getHeroAi();
+            HeroSkillChaseRuntime chase = heroAi.getSkillChase();
+            HeroAutoAttackRuntime autoAttack = heroAi.getAutoAttack();
+            hero.setLockedTargetObjGuid(tid);
             if (chase != null && (tid <= 0 || chase.getTargetObjGuid() != tid)) {
-                s.clearWantUseSkill(userId);
+                heroAi.clearSkillChase();
             }
             if (tid <= 0) {
-                s.clearAutoAttack(userId);
+                heroAi.clearAutoAttack();
             } else if (autoAttack != null && autoAttack.getTargetObjGuid() != tid) {
-                s.setAutoAttack(userId, tid, resolveBattleNow(s));
+                heroAi.setAutoAttack(tid, resolveBattleNow(s));
             }
         });
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_TARGET] userId={} lockTarget={}", userId, tid);
         }
+    }
+
+    /**
+     * 解析玩家当前控制的英雄单位（对齐 C++ {@code CSSUser::GetHero}）。
+     *
+     * @param session 战斗
+     * @param userId  玩家 guid
+     * @return 英雄单位；玩家无英雄、单位非英雄或已移除时返回 null
+     */
+    private static Hero resolveHero(BattleSession session, long userId) {
+        if (session == null || userId <= 0) {
+            return null;
+        }
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return null;
+        }
+        GameUnit unit = session.getUnit(heroObjGuid);
+        return unit instanceof Hero hero ? hero : null;
     }
 
     private void handleAttackInBattle(BattleSession session, long userId, int skillId) {
@@ -237,7 +265,7 @@ public class BattleCombatAppService {
         session.setAutoAttack(userId, targetObjGuid, nowMillis);
         session.clearWantUseSkill(userId);
 
-        HeroAutoAttackSupport.processAutoAttack(session, userId, attacker, skillManager, normalAttackSkill, nowMillis);
+        HeroAutoAttackSupport.processAutoAttack(session, attacker, skillManager, normalAttackSkill, nowMillis);
     }
 
     private SkillRequestResolution resolveSkillRequestResolution(BattleSession session,

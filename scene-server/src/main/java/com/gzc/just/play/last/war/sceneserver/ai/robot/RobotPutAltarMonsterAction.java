@@ -46,12 +46,12 @@ public class RobotPutAltarMonsterAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Long lockedTarget = session.getLockedTarget(playerGuid);
-        if (lockedTarget == null || lockedTarget <= 0 || lockedTarget > Integer.MAX_VALUE) {
+        long lockedTarget = unit.getLockedTargetObjGuid();
+        if (lockedTarget <= 0 || lockedTarget > Integer.MAX_VALUE) {
             return Result.FAILURE;
         }
 
-        int altarId = lockedTarget.intValue();
+        int altarId = (int) lockedTarget;
         GCToSS.ReportAltarStrawSolder msg = GCToSS.ReportAltarStrawSolder.newBuilder()
             .setIndex(altarId)
             .setType(monsterTypeId)

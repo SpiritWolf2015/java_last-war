@@ -76,7 +76,7 @@ public class RobotHasTargetCondition extends ConditionNode {
         }
 
         // 对齐 C++：直接更新锁定目标（不依赖输入消息被消费）。
-        session.setLockedTarget(playerGuid, best.getObjectId());
+        unit.setLockedTargetObjGuid(best.getObjectId());
         return Result.SUCCESS;
     }
 

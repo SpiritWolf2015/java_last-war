@@ -27,8 +27,8 @@ public class RobotEnemyTargetHpLowerThanHitCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        Long locked = session.getLockedTarget(playerGuid);
-        if (locked == null || locked <= 0) {
+        long locked = unit.getLockedTargetObjGuid();
+        if (locked <= 0) {
             return Result.FAILURE;
         }
 

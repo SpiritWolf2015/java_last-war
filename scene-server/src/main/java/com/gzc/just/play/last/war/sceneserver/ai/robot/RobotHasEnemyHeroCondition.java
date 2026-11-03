@@ -33,8 +33,8 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         }
 
         // 已有锁定目标且有效，则认为满足
-        Long locked = session.getLockedTarget(playerGuid);
-        GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        long locked = unit.getLockedTargetObjGuid();
+        GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead() && lockedUnit.isHero()
             && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
@@ -71,7 +71,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         }
 
         // 对齐 C++：条件节点命中时立即写入 LockedTargetGUID。
-        session.setLockedTarget(playerGuid, best.getObjectId());
+        unit.setLockedTargetObjGuid(best.getObjectId());
         return Result.SUCCESS;
 
     }

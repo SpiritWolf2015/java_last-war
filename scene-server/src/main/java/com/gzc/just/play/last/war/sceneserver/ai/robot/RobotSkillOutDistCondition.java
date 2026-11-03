@@ -35,8 +35,8 @@ public class RobotSkillOutDistCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        Long locked = session.getLockedTarget(playerGuid);
-        GameUnit target = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        long locked = unit.getLockedTargetObjGuid();
+        GameUnit target = (locked > 0) ? session.getUnit(locked) : null;
         boolean hasValidTarget = target != null && !target.isDead();
 
         // self/no-target：没有锁定目标时，不驱动“追击/走位”。

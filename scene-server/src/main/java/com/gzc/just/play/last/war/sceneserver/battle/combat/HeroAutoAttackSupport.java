@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -97,16 +98,17 @@ public final class HeroAutoAttackSupport {
     }
 
     public static void processAutoAttack(BattleSession session,
-        long playerGuid,
         GameUnit attacker,
         SkillManager skillManager,
         Skill normalAttackSkill,
         long nowMillis) {
-        if (session == null || playerGuid <= 0 || attacker == null) {
+        if (session == null || attacker == null) {
             return;
         }
 
-        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
+        // 自动普攻运行态已随英雄 AI 组件存储，直接读单位，不再经 battle 级索引反查
+        HeroAiController heroAi = heroAiOf(attacker);
+        HeroAutoAttackRuntime runtime = heroAi == null ? null : heroAi.getAutoAttack();
         if (runtime == null) {
             return;
         }
@@ -121,13 +123,13 @@ public final class HeroAutoAttackSupport {
                 : null);
         if (effectiveSkillManager == null || effectiveNormalAttackSkill == null
             || !isAutoAttackAllowed(attacker, effectiveSkillManager, effectiveNormalAttackSkill)) {
-            clearAutoAttack(session, playerGuid, attacker);
+            clearAutoAttack(attacker);
             return;
         }
 
-        GameUnit target = resolveCurrentTarget(session, playerGuid, attacker, runtime, nowMillis);
+        GameUnit target = resolveCurrentTarget(session, attacker, runtime, nowMillis);
         if (target == null) {
-            clearAutoAttack(session, playerGuid, attacker);
+            clearAutoAttack(attacker);
             return;
         }
 
@@ -174,7 +176,6 @@ public final class HeroAutoAttackSupport {
     }
 
     private static GameUnit resolveCurrentTarget(BattleSession session,
-        long playerGuid,
         GameUnit attacker,
         HeroAutoAttackRuntime runtime,
         long nowMillis) {
@@ -182,9 +183,9 @@ public final class HeroAutoAttackSupport {
             return null;
         }
 
-        Long lockedTargetObjGuid = session.getLockedTarget(playerGuid);
+        long lockedTargetObjGuid = attacker.getLockedTargetObjGuid();
         long desiredTargetObjGuid = runtime.getTargetObjGuid();
-        if (lockedTargetObjGuid != null && lockedTargetObjGuid > 0L) {
+        if (lockedTargetObjGuid > 0L) {
             desiredTargetObjGuid = lockedTargetObjGuid;
         }
 
@@ -221,8 +222,21 @@ public final class HeroAutoAttackSupport {
             || Double.compare(target.getPosZ(), runtime.getTargetZ()) != 0;
     }
 
-    private static void clearAutoAttack(BattleSession session, long playerGuid, GameUnit attacker) {
-        session.clearAutoAttack(playerGuid);
+    /**
+     * 返回单位的英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}）。
+     *
+     * @param unit 战斗单位
+     * @return 英雄 AI 组件；单位不是英雄时返回 null
+     */
+    private static HeroAiController heroAiOf(GameUnit unit) {
+        return unit instanceof Hero hero ? hero.getHeroAi() : null;
+    }
+
+    private static void clearAutoAttack(GameUnit attacker) {
+        HeroAiController heroAi = heroAiOf(attacker);
+        if (heroAi != null) {
+            heroAi.clearAutoAttack();
+        }
         if (attacker != null && attacker.isMoving()) {
             attacker.stopMove(false);
         }

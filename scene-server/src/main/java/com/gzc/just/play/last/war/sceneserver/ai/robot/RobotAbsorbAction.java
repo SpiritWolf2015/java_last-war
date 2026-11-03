@@ -38,9 +38,9 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Long locked = session.getLockedTarget(playerGuid);
+        long locked = unit.getLockedTargetObjGuid();
 
-        if (locked == null || locked <= 0) {
+        if (locked <= 0) {
             return Result.FAILURE;
         }
 

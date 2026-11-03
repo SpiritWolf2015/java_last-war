@@ -30,8 +30,8 @@ public class RobotSkillInDistCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        Long locked = session.getLockedTarget(playerGuid);
-        GameUnit target = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        long locked = unit.getLockedTargetObjGuid();
+        GameUnit target = (locked > 0) ? session.getUnit(locked) : null;
         boolean hasValidTarget = target != null && !target.isDead();
 
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());

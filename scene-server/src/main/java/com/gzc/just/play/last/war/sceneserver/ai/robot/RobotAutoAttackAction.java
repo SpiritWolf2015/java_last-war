@@ -27,8 +27,8 @@ public class RobotAutoAttackAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Long lockedTarget = session.getLockedTarget(playerGuid);
-        if (lockedTarget != null && lockedTarget > 0L) {
+        long lockedTarget = unit.getLockedTargetObjGuid();
+        if (lockedTarget > 0) {
             session.setAutoAttack(playerGuid, lockedTarget, RobotBtUtil.nowMillis(session, unit));
         }
 

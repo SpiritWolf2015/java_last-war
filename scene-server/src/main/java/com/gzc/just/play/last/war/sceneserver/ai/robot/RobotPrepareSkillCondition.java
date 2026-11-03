@@ -53,9 +53,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         // - 现在 SkillInDist/UseSkill 已补齐 self/no-target 的最小链路，因此这里放开过滤：允许 enemy/ally/self/no-target。
 
         // 选择偏好：根据当前 lockedTarget 的阵营关系做弱排序偏好，避免“无意义候选”抢占优先级。
-        final Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
-        final Long locked = (playerGuid != null && playerGuid > 0) ? session.getLockedTarget(playerGuid) : null;
-        final GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        final long locked = unit.getLockedTargetObjGuid();
+        final GameUnit lockedUnit = locked > 0 ? session.getUnit(locked) : null;
 
         final boolean hasTarget;
         final long lockedObjGuid;

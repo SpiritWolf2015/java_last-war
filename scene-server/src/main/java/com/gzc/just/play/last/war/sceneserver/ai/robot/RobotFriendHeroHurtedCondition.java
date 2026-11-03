@@ -54,7 +54,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
 
             Set<Long> heroAttackers = around.getRecentHeroAttackerObjGuidsForRobotAi(HURT_WINDOW_MS, now);
             for (Long attackerGuid : heroAttackers) {
-                if (attackerGuid == null || attackerGuid <= 0) {
+                if (attackerGuid <= 0) {
                     continue;
                 }
                 GameUnit enemy = session.getUnit(attackerGuid);
@@ -64,7 +64,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
                 if (!GameObjectCamp.isEnemy(unit.getCamp(), enemy.getCamp())) {
                     continue;
                 }
-                session.setLockedTarget(playerGuid, enemy.getObjectId());
+                unit.setLockedTargetObjGuid(enemy.getObjectId());
                 return Result.SUCCESS;
             }
         }

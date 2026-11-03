@@ -55,7 +55,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
         }
 
         for (Long attackerGuid : enemyHeroAttackers) {
-            if (attackerGuid == null || attackerGuid <= 0) {
+            if (attackerGuid <= 0) {
                 continue;
             }
             GameUnit enemy = session.getUnit(attackerGuid);

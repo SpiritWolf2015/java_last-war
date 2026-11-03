@@ -47,8 +47,8 @@ public class RobotAcquireTargetAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Long locked = session.getLockedTarget(playerGuid);
-        GameUnit lockedUnit = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+        long locked = unit.getLockedTargetObjGuid();
+        GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead()
             && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
@@ -57,7 +57,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(session, unit, ACQUIRE_SCAN_RANGE);
         GameUnit best = bestTargetObjGuid > 0 ? session.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
-            if (locked != null && locked > 0) {
+            if (locked > 0) {
                 session.submitMessage(playerGuid,
                     GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
                     GCToSS.LockTar.newBuilder().setGuid(0L).build().toByteArray());

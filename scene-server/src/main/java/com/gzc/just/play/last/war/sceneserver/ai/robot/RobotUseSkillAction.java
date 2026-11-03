@@ -55,7 +55,7 @@ public class RobotUseSkillAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Long oldLocked = session.getLockedTarget(playerGuid);
+        long oldLocked = unit.getLockedTargetObjGuid();
 
         SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(skillId);
         if (cfg == null) {
@@ -66,7 +66,7 @@ public class RobotUseSkillAction extends ActionNode {
         switch (targetMode) {
             case 1 -> {
                 // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
-                session.setLockedTarget(playerGuid, unit.getObjectId());
+                unit.setLockedTargetObjGuid(unit.getObjectId());
                 okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
             }
             case 4 -> {
@@ -74,20 +74,20 @@ public class RobotUseSkillAction extends ActionNode {
                 if (!cfg.isRequiresTarget()) {
                     okToUse = true;
                 } else {
-                    Long locked = session.getLockedTarget(playerGuid);
-                    GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+                    long locked = unit.getLockedTargetObjGuid();
+                    GameUnit t = (locked > 0) ? session.getUnit(locked) : null;
                     okToUse = t != null && !t.isDead();
                 }
             }
             case 2 -> {
-                Long locked = session.getLockedTarget(playerGuid);
-                GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+                long locked = unit.getLockedTargetObjGuid();
+                GameUnit t = (locked > 0) ? session.getUnit(locked) : null;
                 okToUse = (t != null && !t.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
                     && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
             }
             case 3 -> {
-                Long locked = session.getLockedTarget(playerGuid);
-                GameUnit t = (locked != null && locked > 0) ? session.getUnit(locked) : null;
+                long locked = unit.getLockedTargetObjGuid();
+                GameUnit t = (locked > 0) ? session.getUnit(locked) : null;
                 okToUse = (t != null && !t.isDead() && !GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
                     && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
             }
@@ -108,11 +108,9 @@ public class RobotUseSkillAction extends ActionNode {
         }
 
         // 对齐 C++：如果临时改过锁定目标，释放后恢复到原状；无原锁定时则清空。
-        Long curLocked = session.getLockedTarget(playerGuid);
-        long oldLockedGuid = oldLocked != null ? oldLocked : 0L;
-        long curLockedGuid = curLocked != null ? curLocked : 0L;
-        if (oldLockedGuid != curLockedGuid) {
-            session.setLockedTarget(playerGuid, oldLockedGuid);
+        long curLocked = unit.getLockedTargetObjGuid();
+        if (oldLocked != curLocked) {
+            unit.setLockedTargetObjGuid(oldLocked);
         }
 
         return Result.RUNNING;
