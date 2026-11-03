@@ -56,24 +56,6 @@ class BattlePlayerRuntimeServiceTest {
         service.clearMoveByPath(playerGuid);
         assertNull(service.getMoveByPath(playerGuid));
 
-        service.setAutoAttack(playerGuid, targetGuid, 4234L);
-        HeroAutoAttackRuntime autoAttack = service.getAutoAttack(playerGuid);
-        assertNotNull(autoAttack);
-        assertEquals(targetGuid, autoAttack.getTargetObjGuid());
-        assertEquals(4234L, autoAttack.getStartedAtMillis());
-        service.clearAutoAttack(playerGuid);
-        assertNull(service.getAutoAttack(playerGuid));
-
-        service.setStandAttack(playerGuid, 5234L);
-        HeroStandAttackRuntime standAttack = service.getStandAttack(playerGuid);
-        assertNotNull(standAttack);
-        assertEquals(playerGuid, standAttack.getPlayerGuid());
-        assertEquals(5234L, standAttack.getStartedAtMillis());
-        service.setStandAttack(playerGuid, 6234L);
-        assertEquals(6234L, standAttack.getStartedAtMillis(), "重复进入站立普攻尾态时应刷新时间戳");
-        service.clearStandAttack(playerGuid);
-        assertNull(service.getStandAttack(playerGuid));
-
         service.setPlayerObserver(playerGuid, true);
 
         assertTrue(service.isPlayerObserver(playerGuid));

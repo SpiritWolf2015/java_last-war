@@ -9,17 +9,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
  */
 public class HeroStandAttackRuntime {
 
-    private final long playerGuid;
-
     private long startedAtMillis;
 
-    public HeroStandAttackRuntime(long playerGuid, long startedAtMillis) {
-        this.playerGuid = playerGuid;
+    public HeroStandAttackRuntime(long startedAtMillis) {
         this.startedAtMillis = Math.max(0L, startedAtMillis);
-    }
-
-    public long getPlayerGuid() {
-        return playerGuid;
     }
 
     public long getStartedAtMillis() {

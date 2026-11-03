@@ -7,7 +7,9 @@ import java.util.Map;
 /**
  * 玩家运行态 / 英雄运行态服务。
  * <p>
- * 集中托管玩家与英雄绑定、锁定目标、observer 状态，以及 HeroRuntime 位置快照。
+ * 集中托管玩家与英雄绑定、observer 状态，以及 HeroRuntime 位置快照。
+ * <p>
+ * 自动普攻与站立普攻运行态已归属到英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}），不再由本类集中托管。
  * BattleSession 仅保留线程边界和 facade。
  */
 public class BattlePlayerRuntimeService {
@@ -19,10 +21,6 @@ public class BattlePlayerRuntimeService {
     private final Map<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new HashMap<>();
 
     private final Map<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new HashMap<>();
-
-    private final Map<Long, HeroAutoAttackRuntime> heroAutoAttackRuntimes = new HashMap<>();
-
-    private final Map<Long, HeroStandAttackRuntime> heroStandAttackRuntimes = new HashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
 
@@ -38,8 +36,6 @@ public class BattlePlayerRuntimeService {
         playerRegistry.removePlayer(playerGuid);
         heroSkillChaseRuntimes.remove(playerGuid);
         heroMoveByPathRuntimes.remove(playerGuid);
-        heroAutoAttackRuntimes.remove(playerGuid);
-        heroStandAttackRuntimes.remove(playerGuid);
 
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroRuntimes.remove(heroObjGuid);
@@ -153,51 +149,4 @@ public class BattlePlayerRuntimeService {
         }
     }
 
-    public void setAutoAttack(long playerGuid, long targetObjGuid, long nowMillis) {
-        if (playerGuid <= 0 || targetObjGuid <= 0) {
-            clearAutoAttack(playerGuid);
-            return;
-        }
-        heroAutoAttackRuntimes.put(playerGuid, new HeroAutoAttackRuntime(playerGuid, targetObjGuid, nowMillis));
-    }
-
-    public HeroAutoAttackRuntime getAutoAttack(long playerGuid) {
-        if (playerGuid <= 0) {
-            return null;
-        }
-        return heroAutoAttackRuntimes.get(playerGuid);
-    }
-
-    public void clearAutoAttack(long playerGuid) {
-        if (playerGuid > 0) {
-            heroAutoAttackRuntimes.remove(playerGuid);
-        }
-    }
-
-    public void setStandAttack(long playerGuid, long nowMillis) {
-        if (playerGuid <= 0) {
-            clearStandAttack(playerGuid);
-            return;
-        }
-        heroStandAttackRuntimes.compute(playerGuid, (ignored, runtime) -> {
-            if (runtime == null) {
-                return new HeroStandAttackRuntime(playerGuid, nowMillis);
-            }
-            runtime.refresh(nowMillis);
-            return runtime;
-        });
-    }
-
-    public HeroStandAttackRuntime getStandAttack(long playerGuid) {
-        if (playerGuid <= 0) {
-            return null;
-        }
-        return heroStandAttackRuntimes.get(playerGuid);
-    }
-
-    public void clearStandAttack(long playerGuid) {
-        if (playerGuid > 0) {
-            heroStandAttackRuntimes.remove(playerGuid);
-        }
-    }
 }

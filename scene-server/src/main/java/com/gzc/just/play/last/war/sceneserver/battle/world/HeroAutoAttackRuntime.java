@@ -13,8 +13,6 @@ public class HeroAutoAttackRuntime {
         PURSUE, USE_SKILL
     }
 
-    private final long playerGuid;
-
     private long targetObjGuid;
 
     private long startedAtMillis;
@@ -27,18 +25,13 @@ public class HeroAutoAttackRuntime {
 
     private long lastMoveIssueTimeMillis;
 
-    public HeroAutoAttackRuntime(long playerGuid, long targetObjGuid, long startedAtMillis) {
-        this.playerGuid = playerGuid;
+    public HeroAutoAttackRuntime(long targetObjGuid, long startedAtMillis) {
         this.targetObjGuid = targetObjGuid;
         this.startedAtMillis = Math.max(0L, startedAtMillis);
         this.attackState = AttackState.PURSUE;
         this.targetX = 0d;
         this.targetZ = 0d;
         this.lastMoveIssueTimeMillis = 0L;
-    }
-
-    public long getPlayerGuid() {
-        return playerGuid;
     }
 
     public long getTargetObjGuid() {

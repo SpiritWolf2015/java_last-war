@@ -4,6 +4,7 @@ import lombok.Data;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -36,8 +37,14 @@ public class Hero extends GameUnit {
 
     public static final int VIP_FIRST_BUY_REBORN_COST = 3;
 
-    // 英雄属性
+    /**
+     * 英雄 AI 组件：对齐 C++ {@code CSSAI_Hero}，承载自动普攻与站立普攻运行态。
+     *
+     * <p>与 {@code AIController} 一致标为 transient：它只服务于战斗内运行态，不参与序列化。
+     */
+    private final transient HeroAiController heroAi = new HeroAiController(this);
 
+    // 英雄属性
     private long userId;                // 用户ID
 
     private int heroTypeId;             // 英雄类型ID

@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
@@ -1719,36 +1720,50 @@ public class BattleSession {
             s -> s.setAutoAttack(playerId, targetObjGuid, nowMillis))) {
             return;
         }
-        playerRuntimeService.setAutoAttack(playerId, targetObjGuid, nowMillis);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.setAutoAttack(targetObjGuid, nowMillis);
+        }
     }
 
     public HeroAutoAttackRuntime getAutoAttack(long playerId) {
-        return playerRuntimeService.getAutoAttack(playerId);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        return heroAi == null ? null : heroAi.getAutoAttack();
     }
 
     public void clearAutoAttack(long playerId) {
         if (gateHelper.guardVoid(playerId <= 0, s -> s.clearAutoAttack(playerId))) {
             return;
         }
-        playerRuntimeService.clearAutoAttack(playerId);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.clearAutoAttack();
+        }
     }
 
     public void setStandAttack(long playerId, long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0, s -> s.setStandAttack(playerId, nowMillis))) {
             return;
         }
-        playerRuntimeService.setStandAttack(playerId, nowMillis);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.setStandAttack(nowMillis);
+        }
     }
 
     public HeroStandAttackRuntime getStandAttack(long playerId) {
-        return playerRuntimeService.getStandAttack(playerId);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        return heroAi == null ? null : heroAi.getStandAttack();
     }
 
     public void clearStandAttack(long playerId) {
         if (gateHelper.guardVoid(playerId <= 0, s -> s.clearStandAttack(playerId))) {
             return;
         }
-        playerRuntimeService.clearStandAttack(playerId);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.clearStandAttack();
+        }
     }
 
     public int getPlayerCount() {
@@ -2322,6 +2337,17 @@ public class BattleSession {
             return null;
         }
         return unitRegistry.getUnit(heroObjGuid);
+    }
+
+    /**
+     * 解析玩家当前控制英雄的 AI 组件（对齐 C++ {@code CSSAI_Hero}）。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 英雄 AI 组件；玩家不存在、为 OB、单位非英雄或已移除时返回 null
+     */
+    private HeroAiController resolveHeroAi(long playerGuid) {
+        GameUnit hero = resolveHeroUnit(playerGuid);
+        return hero instanceof Hero heroUnit ? heroUnit.getHeroAi() : null;
     }
 
     public int getMaxPlayers() {

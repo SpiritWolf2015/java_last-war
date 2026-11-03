@@ -9,10 +9,10 @@
 
 ## 2. 自动攻击 / 站立攻击归属到 AIController
 
-- [ ] 2.1 `ai/AIController.java`：新增自动攻击 / 站立攻击运行态字段（对齐 C++ `CSSAI_Hero::m_ifAutoAttack` / `m_ifStandAttack`）
-- [ ] 2.2 `battle/world/BattlePlayerRuntimeService.java`：删除 `heroAutoAttackRuntimes` / `heroStandAttackRuntimes` 两个 Map 及相关方法
+- [x] 2.1 新增 `ai/HeroAiController.java`（移植 C++ `CSSAI_Hero`）并挂到 `Hero`：承接自动攻击 / 站立攻击运行态
+- [x] 2.2 `battle/world/BattlePlayerRuntimeService.java`：删除 `heroAutoAttackRuntimes` / `heroStandAttackRuntimes` 两个 Map 及相关方法；两个 Runtime 类去掉冗余的 `playerGuid` 字段
 - [ ] 2.3 `battle/combat/`（`BattleCombatAppService`、`HeroAutoAttackSupport`）、`battle/move/BattleMovementAppService.java` 调用点改为走单位 AI
-- [ ] 2.4 `battle/manager/BattleSession.java`：`setAutoAttack` / `getAutoAttack` / `clearAutoAttack` / `setStandAttack` / `getStandAttack` / `clearStandAttack` 保留门禁，改单行委托
+- [x] 2.4 `battle/manager/BattleSession.java`：六个入口保留门禁，改为经英雄 AI 组件读写（新增 `resolveHeroAi`）
 
 ## 3. 按路径移动归属到机器人 AI
 

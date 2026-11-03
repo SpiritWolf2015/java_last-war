@@ -24,11 +24,21 @@ C++ 的 `GetLockedTargetGUID()` / `ClearLockedTargetGUID()` 声明在 `CSSGameUn
 见 `SSAI_Hero.cpp:326` 与 `SSBattle_AskHandler.cpp:199`）。Java 的 `GameUnit` 是 `Hero` 与其它单位类型的
 共同基类，因此落点是 `GameUnit`，不是 `Hero`。
 
-### D2 · 技能追击 / 自动攻击 / 站立攻击归 `AIController`
+### D2 · 自动攻击 / 站立攻击 / 技能追击归新增的 `HeroAiController`
 
-`AIController` 已持有 `owner`（`GameUnit`）、`currentTarget`、`AIState currentState`、`lastActionTime`
-等 per-unit 运行态（`scene-server/.../ai/AIController.java:56-95`），与 C++ `CSSAI_Hero` 的
-`m_ifAutoAttack` / `m_ifStandAttack` / `m_pWantUseSkill` 同构。落点是 `AIController`。
+**初版判定有误，已修正。** 初版认为落点是既有的 `AIController`，实测两条反证：
+
+1. `AIController` 只给 NPC 创建（`BattleWorldLifecycleService`：
+   `if (unit.isNPC() && unit.getAiController() == null)`），英雄拿不到它；
+   且 Java 没有任何 `extends AIController` 的子类，即 Java 缺 `CSSAI_Hero` 这一层。
+2. C++ 真身在 `CSSAI_Hero`：`m_ifAutoAttack`（`SSAI_Hero.h:32`，cpp 侧 15+ 使用点）、
+   `m_ifStandAttack`（`SSAI_Hero.h:43`，14 处）、`m_pWantUseSkill`（`SSAI_Hero.cpp:15`）。
+   而 `CSSHero::m_bAutoAttack`（`SSHero.h:245`）与它的 `GetAutoAttack()` / `SetAutoAttack()`
+   **全库零调用点**，属死代码，按 A6 不得作为「挂在 Hero 上」的依据。
+
+因此本 change 新增 `ai/HeroAiController`（移植 C++ `CSSAI_Hero`），挂在 `Hero` 上，
+承接自动普攻与站立普攻运行态；技能追击（1.4）随后归位到同一组件。
+这不是自造结构，而是补上 Java 侧缺失的 C++ 层级。
 
 ### D3 · 按路径移动归机器人 AI 专用状态
 
@@ -75,7 +85,7 @@ Java 侧对应 robot AI 分支，落点是机器人 AI 的运行态，不进入�
 | 目标 | 目录 | 依据 |
 |---|---|---|
 | 锁定目标字段 | `gameobject/unit/GameUnit.java` | C++ `CSSGameUnit`；属「运行态与数据模型」，但 C++ 原件在单位基类上，故落 gameobject 体系而非 `battle/model` |
-| 技能追击 / 自动攻击 / 站立攻击字段 | `ai/AIController.java` | C++ `CSSAI_Hero`；同上，落 AI 组件 |
+| 自动攻击 / 站立攻击 / 技能追击字段 | `ai/HeroAiController.java`（新增，挂在 `Hero` 上） | C++ `CSSAI_Hero`；Java 此前无该层，`AIController` 只服务 NPC |
 | 按路径移动字段 | robot AI 运行态（`ai/robot/`） | C++ `CSSAI_HeroRobot` |
 | `BattlePlayerRuntimeService` 瘦身 | `battle/world/` | 属「非 tick 的业务服务 / 运行态」，原目录不变 |
 | 锁定清理 | `battle/world/UnitRegistry.java` 或 `battle/world/BattleWorldLifecycleService.java` | 属「非 tick 的业务服务」 |
