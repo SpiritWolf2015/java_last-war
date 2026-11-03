@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -15,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -24,8 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -97,10 +97,10 @@ class BattleCombatAppServiceTargetingTest {
 
         battleCombatAppService.attack(playerGuid, skillId);
 
-        HeroSkillChaseRuntime chaseRuntime = session.getWantUseSkill(playerGuid);
-        assertNotNull(chaseRuntime, "距离不足时应进入追击施法运行态");
-        assertEquals(skillId, chaseRuntime.getSkillId());
-        assertEquals(enemyGuid, chaseRuntime.getTargetObjGuid());
+        HeroAiController heroAi = session.getHeroAi(playerGuid);
+        assertTrue(heroAi.isChasingSkill(), "距离不足时应进入追击施法运行态");
+        assertEquals(skillId, heroAi.getChaseSkillId());
+        assertEquals(enemyGuid, heroAi.getChaseTargetObjGuid());
         assertTrue(hero.isMoving(), "进入追击施法后应开始朝目标移动");
     }
 
@@ -134,7 +134,7 @@ class BattleCombatAppServiceTargetingTest {
         Skill skill = mustGetSkill(session, heroGuid, skillId);
         assertTrue(skill.getLastCastTime() > 0L, "self 技能应直接起手");
         assertSame(hero, skill.getTarget(), "目标应自动落到施法者自己");
-        assertNull(session.getWantUseSkill(playerGuid), "direct start 后不应残留追击施法运行态");
+        assertFalse(session.isChasingSkill(playerGuid), "direct start 后不应残留追击施法运行态");
     }
 
     @Test
@@ -205,7 +205,7 @@ class BattleCombatAppServiceTargetingTest {
         Skill skill = mustGetSkill(session, heroGuid, transHomeSkillId);
         assertTrue(skill.getLastCastTime() > 0L, "回城技能应在无敌方目标时直接起手");
         assertNull(skill.getTarget(), "显式 no-target 技能不应再被 battle 入口强行塞入敌方目标");
-        assertNull(session.getWantUseSkill(playerGuid), "回城直接起手后不应残留追击施法运行态");
+        assertFalse(session.isChasingSkill(playerGuid), "回城直接起手后不应残留追击施法运行态");
     }
 
     @Test
@@ -225,10 +225,10 @@ class BattleCombatAppServiceTargetingTest {
 
         battleCombatAppService.attack(playerGuid, 1001);
 
-        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
-        assertNotNull(runtime, "普通攻击起手后应建立自动普攻运行态");
-        assertEquals(enemyGuid, runtime.getTargetObjGuid());
-        assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState());
+        HeroAiController autoAi = session.getHeroAi(playerGuid);
+        assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
+        assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
+        assertEquals(HeroAiController.AttackState.PURSUE, autoAi.getAttackState());
         assertTrue(hero.isMoving(), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
@@ -253,10 +253,10 @@ class BattleCombatAppServiceTargetingTest {
 
         battleCombatAppService.lockTarget(playerGuid, enemyTwoGuid);
 
-        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
-        assertNotNull(runtime);
-        assertEquals(enemyTwoGuid, runtime.getTargetObjGuid(), "切锁敌后自动普攻运行态应重绑到新目标");
-        assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState(), "重绑后应回到追击态重新评估距离");
+        HeroAiController autoAi = session.getHeroAi(playerGuid);
+        assertTrue(autoAi.isAutoAttacking());
+        assertEquals(enemyTwoGuid, autoAi.getAutoAttackTargetObjGuid(), "切锁敌后自动普攻运行态应重绑到新目标");
+        assertEquals(HeroAiController.AttackState.PURSUE, autoAi.getAttackState(), "重绑后应回到追击态重新评估距离");
     }
 
     @Test
@@ -289,7 +289,7 @@ class BattleCombatAppServiceTargetingTest {
         Skill skill = mustGetSkill(session, heroGuid, skillId);
         assertTrue(skill.getLastCastTime() > 0L, "AUTO 技能无锁定目标时应按朝向空放");
         assertNull(skill.getTarget(), "AUTO 无目标释放时不应被塞入目标");
-        assertNull(session.getWantUseSkill(playerGuid), "按朝向空放不应残留追击施法运行态");
+        assertFalse(session.isChasingSkill(playerGuid), "按朝向空放不应残留追击施法运行态");
     }
 
     @Test
@@ -357,7 +357,7 @@ class BattleCombatAppServiceTargetingTest {
 
         Skill skill = mustGetSkill(session, heroGuid, skillId);
         assertEquals(0L, skill.getLastCastTime(), "NEED_TARGET 技能无锁定目标时不应起手");
-        assertNull(session.getWantUseSkill(playerGuid), "判失败后不应残留追击施法运行态");
+        assertFalse(session.isChasingSkill(playerGuid), "判失败后不应残留追击施法运行态");
     }
 
     private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {

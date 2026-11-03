@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -30,8 +29,7 @@ public class RobotAutoAttackingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
-        if (runtime == null) {
+        if (!session.isAutoAttacking(playerGuid)) {
             return Result.FAILURE;
         }
 

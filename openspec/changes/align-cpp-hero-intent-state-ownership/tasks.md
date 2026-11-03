@@ -37,8 +37,11 @@
 
 ## 5. 收尾
 
-- [ ] 5.1 `battle/world/BattlePlayerRuntimeService.java` 只剩 `heroRuntimes` 与 `PlayerRegistry` 映射，补类注释说明职责收敛
-- [ ] 5.2 删除已无引用的 `HeroSkillChaseRuntime` / `HeroMoveByPathRuntime` / `HeroAutoAttackRuntime` / `HeroStandAttackRuntime`（若字段已并入单位与 AI）
+- [x] 5.1 `battle/world/BattlePlayerRuntimeService.java` 补类注释：写明只托管 PlayerRegistry 与 heroRuntimes，
+      列出已迁出的三类状态及其 C++ 归属
+- [x] 5.2 删除 `HeroSkillChaseRuntime` / `HeroMoveByPathRuntime` / `HeroAutoAttackRuntime` / `HeroStandAttackRuntime`，
+      字段并入 `HeroAiController` / `HeroRobotAiController` 本体；
+      布尔标记直接对齐 C++ `m_ifAutoAttack` / `m_ifStandAttack` / `m_bIfMoveByPath`
 - [ ] 5.3 同步更新受影响的单元测试
 - [ ] 5.4 回写 `docs/cppToJava/battle/SceneServerAnalysis/`：details 条目、`08-Java迁移代码对照表.md`、`00-索引与写作约定.md`
 

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -108,8 +107,7 @@ public final class HeroAutoAttackSupport {
 
         // 自动普攻运行态已随英雄 AI 组件存储，直接读单位，不再经 battle 级索引反查
         HeroAiController heroAi = heroAiOf(attacker);
-        HeroAutoAttackRuntime runtime = heroAi == null ? null : heroAi.getAutoAttack();
-        if (runtime == null) {
+        if (heroAi == null || !heroAi.isAutoAttacking()) {
             return;
         }
 
@@ -127,14 +125,14 @@ public final class HeroAutoAttackSupport {
             return;
         }
 
-        GameUnit target = resolveCurrentTarget(session, attacker, runtime, nowMillis);
+        GameUnit target = resolveCurrentTarget(session, attacker, heroAi, nowMillis);
         if (target == null) {
             clearAutoAttack(attacker);
             return;
         }
 
         if (HeroSkillChaseSupport.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
-            runtime.enterUseSkill();
+            heroAi.enterUseSkill();
             if (attacker.isMoving()) {
                 attacker.stopMove(false);
             }
@@ -151,10 +149,10 @@ public final class HeroAutoAttackSupport {
             return;
         }
 
-        runtime.enterPursue(target.getPosX(), target.getPosZ());
-        if (shouldRefreshPursueMove(attacker, runtime, target, nowMillis)) {
+        heroAi.enterPursue(target.getPosX(), target.getPosZ());
+        if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
             attacker.moveToPosition(target.getPosX(), target.getPosZ(), attacker.getSpeed());
-            runtime.markMoveIssued(target.getPosX(), target.getPosZ(), nowMillis);
+            heroAi.markAutoAttackMoveIssued(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
@@ -177,14 +175,14 @@ public final class HeroAutoAttackSupport {
 
     private static GameUnit resolveCurrentTarget(BattleSession session,
         GameUnit attacker,
-        HeroAutoAttackRuntime runtime,
+        HeroAiController heroAi,
         long nowMillis) {
-        if (session == null || attacker == null || runtime == null) {
+        if (session == null || attacker == null || heroAi == null) {
             return null;
         }
 
         long lockedTargetObjGuid = attacker.getLockedTargetObjGuid();
-        long desiredTargetObjGuid = runtime.getTargetObjGuid();
+        long desiredTargetObjGuid = heroAi.getAutoAttackTargetObjGuid();
         if (lockedTargetObjGuid > 0L) {
             desiredTargetObjGuid = lockedTargetObjGuid;
         }
@@ -199,27 +197,27 @@ public final class HeroAutoAttackSupport {
             return null;
         }
 
-        if (desiredTargetObjGuid != runtime.getTargetObjGuid()) {
-            runtime.retarget(desiredTargetObjGuid, nowMillis);
+        if (desiredTargetObjGuid != heroAi.getAutoAttackTargetObjGuid()) {
+            heroAi.retargetAutoAttack(desiredTargetObjGuid, nowMillis);
         }
         return target;
     }
 
     private static boolean shouldRefreshPursueMove(GameUnit attacker,
-        HeroAutoAttackRuntime runtime,
+        HeroAiController heroAi,
         GameUnit target,
         long nowMillis) {
-        if (attacker == null || runtime == null || target == null) {
+        if (attacker == null || heroAi == null || target == null) {
             return false;
         }
         if (!attacker.isMoving()) {
             return true;
         }
-        if (nowMillis - runtime.getLastMoveIssueTimeMillis() <= AUTO_ATTACK_MOVE_REFRESH_MS) {
+        if (nowMillis - heroAi.getAutoAttackMoveIssueMillis() <= AUTO_ATTACK_MOVE_REFRESH_MS) {
             return false;
         }
-        return Double.compare(target.getPosX(), runtime.getTargetX()) != 0
-            || Double.compare(target.getPosZ(), runtime.getTargetZ()) != 0;
+        return Double.compare(target.getPosX(), heroAi.getAutoAttackTargetX()) != 0
+            || Double.compare(target.getPosZ(), heroAi.getAutoAttackTargetZ()) != 0;
     }
 
     /**
@@ -235,7 +233,7 @@ public final class HeroAutoAttackSupport {
     private static void clearAutoAttack(GameUnit attacker) {
         HeroAiController heroAi = heroAiOf(attacker);
         if (heroAi != null) {
-            heroAi.clearAutoAttack();
+            heroAi.stopAutoAttack();
         }
         if (attacker != null && attacker.isMoving()) {
             attacker.stopMove(false);

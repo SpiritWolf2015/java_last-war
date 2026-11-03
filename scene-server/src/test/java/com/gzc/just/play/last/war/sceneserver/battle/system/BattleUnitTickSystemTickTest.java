@@ -16,9 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -250,9 +250,9 @@ class BattleUnitTickSystemTickTest {
 
         system.tick(1000L, 50L);
 
-        HeroAutoAttackRuntime runtime = session.getAutoAttack(playerGuid);
-        assertNotNull(runtime);
-        assertEquals(HeroAutoAttackRuntime.AttackState.PURSUE, runtime.getAttackState());
+        HeroAiController heroAi = session.getHeroAi(playerGuid);
+        assertNotNull(heroAi);
+        assertEquals(HeroAiController.AttackState.PURSUE, heroAi.getAttackState());
         assertTrue(hero.isMoving(), "超距时自动普攻应驱动 Hero 进入追击移动");
 
         enemy.setPosX(40);
@@ -261,7 +261,7 @@ class BattleUnitTickSystemTickTest {
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertNotNull(normalAttack, "自动普攻 heartbeat 应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "进入普攻距离后应自动起手普通攻击技能");
-        assertEquals(HeroAutoAttackRuntime.AttackState.USE_SKILL, runtime.getAttackState());
+        assertEquals(HeroAiController.AttackState.USE_SKILL, heroAi.getAttackState());
         assertFalse(hero.isMoving(), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
     }
 
@@ -300,8 +300,8 @@ class BattleUnitTickSystemTickTest {
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertNotNull(normalAttack, "站立普攻兜底应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "非 AI Hero 静止且目标在射程内时应直接起手普通攻击");
-        assertNotNull(session.getStandAttack(playerGuid), "起手后应建立 stand-attack 运行态");
-        assertNull(session.getAutoAttack(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
+        assertTrue(session.isStandAttacking(playerGuid), "起手后应建立 stand-attack 运行态");
+        assertFalse(session.isAutoAttacking(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
         assertFalse(hero.isMoving(), "站立普攻兜底不应驱动 Hero 进入追击移动");
     }
 
@@ -341,7 +341,7 @@ class BattleUnitTickSystemTickTest {
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertTrue(normalAttack == null || normalAttack.getLastCastTime() == 0L,
             "AI Hero 仍应由机器人 BT/auto-attack 主链驱动，不走 stand fallback");
-        assertNull(session.getStandAttack(playerGuid), "AI Hero 不应残留 stand-attack runtime");
+        assertFalse(session.isStandAttacking(playerGuid), "AI Hero 不应残留 stand-attack runtime");
 
     }
 
@@ -370,7 +370,7 @@ class BattleUnitTickSystemTickTest {
         BattleUnitTickSystem system = createUnitTickSystem(session);
         system.tick(1901L, 50L);
 
-        assertNull(session.getStandAttack(playerGuid), "冷却尾窗进入 100ms 内后应清理 stand-attack 运行态");
+        assertFalse(session.isStandAttacking(playerGuid), "冷却尾窗进入 100ms 内后应清理 stand-attack 运行态");
     }
 
     @Test

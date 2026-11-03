@@ -20,8 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSuppor
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -133,25 +131,24 @@ public class BattleUnitTickSystem {
         }
 
         HeroAiController heroAi = hero.getHeroAi();
-        HeroSkillChaseRuntime chase = heroAi.getSkillChase();
-        if (chase == null) {
+        if (!heroAi.isChasingSkill()) {
             return;
         }
 
         SkillManager skillManager = session.getSkillManager(hero.getObjectId());
-        Skill skill = skillManager != null ? skillManager.ensureSkill(chase.getSkillId()) : null;
+        Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
         if (!HeroSkillChaseSupport.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
-            heroAi.clearSkillChase();
+            heroAi.stopSkillChase();
             return;
         }
-        if (skillManager == null || skillManager.hasOtherRunningSkill(chase.getSkillId())) {
-            heroAi.clearSkillChase();
+        if (skillManager == null || skillManager.hasOtherRunningSkill(heroAi.getChaseSkillId())) {
+            heroAi.stopSkillChase();
             return;
         }
 
-        GameUnit target = session.getUnit(chase.getTargetObjGuid());
+        GameUnit target = session.getUnit(heroAi.getChaseTargetObjGuid());
         if (target == null || target.isDead() || target.isReliving()) {
-            heroAi.clearSkillChase();
+            heroAi.stopSkillChase();
             return;
         }
 
@@ -160,41 +157,41 @@ public class BattleUnitTickSystem {
                 hero.stopMove(false);
             }
             boolean started = skillManager.startCastSkill(
-                chase.getSkillId(),
+                heroAi.getChaseSkillId(),
                 target,
                 (float) target.getPosX(),
                 (float) target.getPosY(),
                 (float) target.getPosZ(),
                 nowMillis);
             if (started) {
-                heroAi.clearSkillChase();
+                heroAi.stopSkillChase();
                 return;
             }
         }
 
         if (!HeroSkillChaseSupport.shouldEnterWantUseSkill(skill, hero, target)) {
-            heroAi.clearSkillChase();
+            heroAi.stopSkillChase();
             return;
         }
 
-        if (shouldRefreshWantUseSkillMove(hero, chase, target, nowMillis)) {
+        if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
             hero.moveToPosition(target.getPosX(), target.getPosZ(), hero.getSpeed());
             heroAi.refreshSkillChaseMoveTarget(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
     private static boolean shouldRefreshWantUseSkillMove(Hero hero,
-        HeroSkillChaseRuntime chase,
+        HeroAiController heroAi,
         GameUnit target,
         long nowMillis) {
         if (!hero.isMoving()) {
             return true;
         }
-        if (nowMillis - chase.getLastMoveIssueTimeMillis() <= WANT_USE_SKILL_MOVE_REFRESH_MS) {
+        if (nowMillis - heroAi.getChaseMoveIssueMillis() <= WANT_USE_SKILL_MOVE_REFRESH_MS) {
             return false;
         }
-        return Double.compare(target.getPosX(), chase.getTargetX()) != 0
-            || Double.compare(target.getPosZ(), chase.getTargetZ()) != 0;
+        return Double.compare(target.getPosX(), heroAi.getChaseTargetX()) != 0
+            || Double.compare(target.getPosZ(), heroAi.getChaseTargetZ()) != 0;
     }
 
     protected void processHeroAutoAttack(GameUnit unit, long nowMillis) {
@@ -202,7 +199,7 @@ public class BattleUnitTickSystem {
             return;
         }
 
-        if (hero.getHeroAi().getAutoAttack() == null) {
+        if (!hero.getHeroAi().isAutoAttacking()) {
             return;
         }
 
@@ -216,11 +213,11 @@ public class BattleUnitTickSystem {
 
         HeroAiController heroAi = hero.getHeroAi();
         if (session.isPlayerAi(hero.getUserId())) {
-            heroAi.clearStandAttack();
+            heroAi.stopStandAttack();
             return;
         }
-        if (heroAi.getAutoAttack() != null || heroAi.getSkillChase() != null) {
-            heroAi.clearStandAttack();
+        if (heroAi.isAutoAttacking() || heroAi.isChasingSkill()) {
+            heroAi.stopStandAttack();
             return;
         }
         if (hero.isMoving()) {
@@ -233,12 +230,12 @@ public class BattleUnitTickSystem {
             ? skillManager.ensureSkill(normalAttackSkillId)
             : null;
         if (skillManager == null || normalAttackSkill == null) {
-            heroAi.clearStandAttack();
+            heroAi.stopStandAttack();
             return;
         }
         if (normalAttackSkill.isRunning()) {
-            if (heroAi.getStandAttack() == null) {
-                heroAi.setStandAttack(nowMillis);
+            if (!heroAi.isStandAttacking()) {
+                heroAi.enterStandAttack(nowMillis);
             }
             return;
         }
@@ -270,7 +267,7 @@ public class BattleUnitTickSystem {
             (float) target.getPosZ(),
             nowMillis);
         if (started) {
-            heroAi.setStandAttack(nowMillis);
+            heroAi.enterStandAttack(nowMillis);
             return;
         }
 
@@ -280,14 +277,14 @@ public class BattleUnitTickSystem {
     private void clearStandAttackOnCooldownTail(HeroAiController heroAi,
         Skill normalAttackSkill,
         long nowMillis) {
-        if (heroAi == null || normalAttackSkill == null || heroAi.getStandAttack() == null) {
+        if (heroAi == null || normalAttackSkill == null || !heroAi.isStandAttacking()) {
             return;
         }
         if (normalAttackSkill.isRunning()) {
             return;
         }
         if (normalAttackSkill.getRemainingCooldown(nowMillis) <= STAND_ATTACK_COOLDOWN_TAIL_MS) {
-            heroAi.clearStandAttack();
+            heroAi.stopStandAttack();
         }
     }
 
@@ -302,20 +299,19 @@ public class BattleUnitTickSystem {
             return;
         }
 
-        HeroMoveByPathRuntime runtime = robotAi.getMoveByPath();
-        if (runtime == null) {
+        if (!robotAi.isMovingByPath()) {
             return;
         }
 
         if (hero.isInSkillSyncState() && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
-            robotAi.clearMoveByPath();
+            robotAi.stopMoveByPath();
             return;
         }
 
         Position nodePos =
-            RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), runtime.getNodeIndex());
+            RobotPathRuntimeSupport.resolveNodePosition(session, hero, robotAi.getPathIndex(), robotAi.getNodeIndex());
         if (nodePos == null) {
-            robotAi.clearMoveByPath();
+            robotAi.stopMoveByPath();
             return;
         }
 
@@ -324,17 +320,17 @@ public class BattleUnitTickSystem {
                 Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
                     session,
                     hero,
-                    runtime.getPathIndex(),
-                    runtime.getNodeIndex(),
-                    runtime.isForward());
+                    robotAi.getPathIndex(),
+                    robotAi.getNodeIndex(),
+                    robotAi.isPathForward());
                 if (nextNodeIndex == null) {
-                    robotAi.clearMoveByPath();
+                    robotAi.stopMoveByPath();
                     return;
                 }
-                issueMoveByPath(robotAi, runtime, nextNodeIndex, nowMillis, hero);
+                issueMoveByPath(robotAi, nextNodeIndex, nowMillis, hero);
                 return;
             }
-            issueMoveByPath(robotAi, runtime, runtime.getNodeIndex(), nowMillis, hero);
+            issueMoveByPath(robotAi, robotAi.getNodeIndex(), nowMillis, hero);
             return;
         }
 
@@ -345,37 +341,36 @@ public class BattleUnitTickSystem {
         Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
             session,
             hero,
-            runtime.getPathIndex(),
-            runtime.getNodeIndex(),
-            runtime.isForward());
+            robotAi.getPathIndex(),
+            robotAi.getNodeIndex(),
+            robotAi.isPathForward());
         if (nextNodeIndex != null) {
-            issueMoveByPath(robotAi, runtime, nextNodeIndex, nowMillis, hero);
+            issueMoveByPath(robotAi, nextNodeIndex, nowMillis, hero);
             return;
         }
 
-        robotAi.clearMoveByPath();
+        robotAi.stopMoveByPath();
         session.submitMessage(hero.getUserId(), GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
     }
 
     private void issueMoveByPath(HeroRobotAiController robotAi,
-        HeroMoveByPathRuntime runtime,
         int nodeIndex,
         long nowMillis,
         Hero hero) {
-        if (runtime == null || hero == null) {
+        if (hero == null) {
             return;
         }
 
         Position nextNode =
-            RobotPathRuntimeSupport.resolveNodePosition(session, hero, runtime.getPathIndex(), nodeIndex);
+            RobotPathRuntimeSupport.resolveNodePosition(session, hero, robotAi.getPathIndex(), nodeIndex);
         if (nextNode == null) {
-            robotAi.clearMoveByPath();
+            robotAi.stopMoveByPath();
             return;
         }
 
-        robotAi.setMoveByPath(runtime.getPathIndex(), nodeIndex, runtime.isForward(), nowMillis);
+        robotAi.startMoveByPath(robotAi.getPathIndex(), nodeIndex, robotAi.isPathForward(), nowMillis);
         if (!RobotMoveByPathAction.submitMove(session, hero.getUserId(), nextNode)) {
-            robotAi.clearMoveByPath();
+            robotAi.stopMoveByPath();
         }
     }
 

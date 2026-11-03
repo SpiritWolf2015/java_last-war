@@ -17,8 +17,9 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -188,9 +189,9 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
         assertEquals(1, session.submitCount);
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId);
-        HeroAutoAttackRuntime autoAttack = session.getAutoAttack(playerGuid);
-        assertNotNull(autoAttack, "90006 起手后应建立自动普攻运行态");
-        assertEquals(enemyGuid, autoAttack.getTargetObjGuid());
+        HeroAiController autoAi = session.getHeroAi(playerGuid);
+        assertTrue(autoAi.isAutoAttacking(), "90006 起手后应建立自动普攻运行态");
+        assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
 
         assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
         assertEquals(2, session.submitCount, "同一短时间窗口内再次 tick 也应继续提交 AskAttack");
@@ -1233,9 +1234,10 @@ class RobotHighFreqNodesSemanticTest {
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(20f, move.getPos().getX());
         assertEquals(0f, move.getPos().getZ());
-        assertNotNull(session.getMoveByPath(playerGuid), "推进后应保留新的 MoveByPath 运行态");
-        assertEquals(1, session.getMoveByPath(playerGuid).getNodeIndex(), "运行态应推进到下一路点");
-        assertEquals(200L, session.getMoveByPath(playerGuid).getLastMoveIssueTimeMillis());
+HeroRobotAiController robotAi = (HeroRobotAiController) session.getHeroAi(playerGuid);
+        assertTrue(robotAi.isMovingByPath(), "推进后应保留新的 MoveByPath 运行态");
+        assertEquals(1, robotAi.getNodeIndex(), "运行态应推进到下一路点");
+        assertEquals(200L, robotAi.getPathMoveIssueMillis());
 
         session.unregisterUnit(heroGuid, "end");
     }

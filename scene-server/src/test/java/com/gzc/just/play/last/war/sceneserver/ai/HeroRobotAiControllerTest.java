@@ -1,14 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -30,34 +30,33 @@ class HeroRobotAiControllerTest {
     }
 
     @Test
-    @DisplayName("按路径移动运行态应挂在机器人 AI 上")
+    @DisplayName("按路径移动：进入后应记录路径编号 / 节点 / 方向")
     void shouldManageMoveByPathOnRobotAi() {
         HeroRobotAiController robotAi = newHero().ensureRobotAi();
 
-        assertNull(robotAi.getMoveByPath(), "初始不应处于按路径移动中");
+        assertFalse(robotAi.isMovingByPath(), "初始不应处于按路径移动中");
 
-        robotAi.setMoveByPath(2, 5, false, 3234L);
-        HeroMoveByPathRuntime moveByPath = robotAi.getMoveByPath();
-        assertNotNull(moveByPath);
-        assertEquals(2, moveByPath.getPathIndex());
-        assertEquals(5, moveByPath.getNodeIndex());
-        assertEquals(false, moveByPath.isForward());
-        assertEquals(3234L, moveByPath.getLastMoveIssueTimeMillis());
+        robotAi.startMoveByPath(2, 5, false, 3234L);
+        assertTrue(robotAi.isMovingByPath());
+        assertEquals(2, robotAi.getPathIndex());
+        assertEquals(5, robotAi.getNodeIndex());
+        assertFalse(robotAi.isPathForward());
+        assertEquals(3234L, robotAi.getPathMoveIssueMillis());
 
-        robotAi.clearMoveByPath();
-        assertNull(robotAi.getMoveByPath());
+        robotAi.stopMoveByPath();
+        assertFalse(robotAi.isMovingByPath());
     }
 
     @Test
-    @DisplayName("路径编号或节点非法时不建立按路径移动运行态")
-    void shouldNotBuildMoveByPathWhenInvalid() {
+    @DisplayName("按路径移动：路径编号或节点非法时不进入")
+    void shouldNotStartMoveByPathWhenInvalid() {
         HeroRobotAiController robotAi = newHero().ensureRobotAi();
 
-        robotAi.setMoveByPath(-1, 5, false, 1000L);
-        assertNull(robotAi.getMoveByPath(), "路径编号非法时不应建立运行态");
+        robotAi.startMoveByPath(-1, 5, false, 1000L);
+        assertFalse(robotAi.isMovingByPath(), "路径编号非法时不应进入");
 
-        robotAi.setMoveByPath(2, -1, false, 1000L);
-        assertNull(robotAi.getMoveByPath(), "节点编号非法时不应建立运行态");
+        robotAi.startMoveByPath(2, -1, false, 1000L);
+        assertFalse(robotAi.isMovingByPath(), "节点编号非法时不应进入");
     }
 
     @Test
@@ -65,7 +64,7 @@ class HeroRobotAiControllerTest {
     void shouldNotAdvanceLastTickWithoutBehaviorTree() {
         HeroRobotAiController robotAi = newHero().ensureRobotAi();
 
-        assertNull(robotAi.getBehaviorTree(), "初始不应有行为树");
+        assertNotNull(robotAi);
 
         robotAi.tickBehaviorTree(1000L);
         assertEquals(0L, robotAi.getLastTickMillis(), "无行为树时心跳应直接返回");

@@ -187,7 +187,7 @@ class RobotSkillSelectionTest {
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "低血且附近有敌时应优先路径撤退");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(10f, move.getPos().getX(), 1e-3, "mode=2 应沿回撤路径退向上一节点");
-        assertNotNull(session.getMoveByPath(playerGuid), "应建立持续 MoveByPath 运行态");
+        assertTrue(session.isMovingByPath(playerGuid), "应建立持续 MoveByPath 运行态");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "撤退优先级应高于继续施法");
 
         session.unregisterUnit(heroGuid, "end");

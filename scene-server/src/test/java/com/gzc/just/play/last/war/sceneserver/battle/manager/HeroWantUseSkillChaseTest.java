@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
@@ -62,7 +62,7 @@ class HeroWantUseSkillChaseTest {
 
         session.getLifecycleCoordinator().processActorTick(1050L);
         assertTrue(hero.isMoving(), "距离不足时应进入持续追击移动");
-        assertNotNull(session.getWantUseSkill(playerGuid), "追击施法运行态应保留");
+        assertTrue(session.isChasingSkill(playerGuid), "追击施法运行态应保留");
 
         hero.setPosition(new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
         hero.stopMove(false);
@@ -72,6 +72,6 @@ class HeroWantUseSkillChaseTest {
         Skill skill = skillManager.getSkill(cfg.getSkillId());
         assertNotNull(skill);
         assertTrue(skill.getLastCastTime() > 0, "进入施法距离后应自动起手技能");
-        assertNull(session.getWantUseSkill(playerGuid), "技能成功起手后应清空追击施法运行态");
+        assertFalse(session.isChasingSkill(playerGuid), "技能成功起手后应清空追击施法运行态");
     }
 }

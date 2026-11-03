@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroMoveByPathRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -24,13 +23,22 @@ public class HeroRobotAiController extends HeroAiController {
     /** 行为树根节点：对齐 C++ {@code CSSAI_HeroRobot::m_pBTreeRoot}。 */
     private BehaviorTree behaviorTree;
 
-    /**
-     * 按路径移动运行态。
-     *
-     * <p>对齐 C++ {@code m_bIfMoveByPath} 与 {@code m_un8ChoosedPath} / {@code m_un16PathIndex} /
-     * {@code m_bIfPathForward}；为 null 表示不在按路径移动中。
-     */
-    private HeroMoveByPathRuntime moveByPath;
+    // ---- 按路径移动：对齐 C++ m_bIfMoveByPath / m_un8ChoosedPath / m_un16PathIndex / m_bIfPathForward ----
+
+    /** 是否正在按路径移动：对齐 C++ {@code m_bIfMoveByPath}。 */
+    private boolean movingByPath;
+
+    /** 已选路径编号：对齐 C++ {@code m_un8ChoosedPath}。 */
+    private int pathIndex;
+
+    /** 当前路径节点：对齐 C++ {@code m_un16PathIndex}。 */
+    private int nodeIndex;
+
+    /** 路径方向是否为向前：对齐 C++ {@code m_bIfPathForward}。 */
+    private boolean pathForward;
+
+    /** 最近一次发起路径移动的时刻（毫秒）。 */
+    private long pathMoveIssueMillis;
 
     /** 上次行为树 tick 时间：对齐 C++ {@code CSSAI_HeroRobot::m_tActionTime}。 */
     private long lastTickMillis;
@@ -70,37 +78,77 @@ public class HeroRobotAiController extends HeroAiController {
     }
 
     /**
-     * 返回按路径移动运行态。
+     * 返回是否正在按路径移动。
      *
-     * @return 运行态；不在按路径移动中时返回 null
+     * @return 正在按路径移动时返回 true
      */
-    public HeroMoveByPathRuntime getMoveByPath() {
-        return moveByPath;
+    public boolean isMovingByPath() {
+        return movingByPath;
+    }
+
+    /**
+     * 返回已选路径编号。
+     *
+     * @return 路径编号
+     */
+    public int getPathIndex() {
+        return pathIndex;
+    }
+
+    /**
+     * 返回当前路径节点。
+     *
+     * @return 节点下标
+     */
+    public int getNodeIndex() {
+        return nodeIndex;
+    }
+
+    /**
+     * 返回路径方向是否为向前。
+     *
+     * @return 向前时返回 true
+     */
+    public boolean isPathForward() {
+        return pathForward;
+    }
+
+    /**
+     * 返回最近一次发起路径移动的时刻。
+     *
+     * @return 毫秒时间戳
+     */
+    public long getPathMoveIssueMillis() {
+        return pathMoveIssueMillis;
     }
 
     /**
      * 进入按路径移动（对齐 C++ {@code CSSAI_HeroRobot::MoveByPath}）。
-     *
-     * <p>每次调用都重建运行态，与 C++ 重新设置路径编号 / 节点 / 方向一致。
      *
      * @param pathIndex 已选路径编号
      * @param nodeIndex 当前路径节点
      * @param forward   路径方向是否为向前
      * @param nowMillis 本次发起移动的时刻（毫秒）
      */
-    public void setMoveByPath(int pathIndex, int nodeIndex, boolean forward, long nowMillis) {
+    public void startMoveByPath(int pathIndex, int nodeIndex, boolean forward, long nowMillis) {
         if (pathIndex < 0 || nodeIndex < 0) {
-            clearMoveByPath();
+            stopMoveByPath();
             return;
         }
-        this.moveByPath = new HeroMoveByPathRuntime(pathIndex, nodeIndex, forward, nowMillis);
+        this.movingByPath = true;
+        this.pathIndex = pathIndex;
+        this.nodeIndex = nodeIndex;
+        this.pathForward = forward;
+        this.pathMoveIssueMillis = Math.max(0L, nowMillis);
     }
 
-    /**
-     * 退出按路径移动（对齐 C++ {@code m_bIfMoveByPath = FALSE}）。
-     */
-    public void clearMoveByPath() {
-        this.moveByPath = null;
+    /** 退出按路径移动（对齐 C++ {@code m_bIfMoveByPath = FALSE}）。 */
+    public void stopMoveByPath() {
+        this.movingByPath = false;
+        this.pathIndex = 0;
+        this.nodeIndex = 0;
+        this.pathForward = false;
+        this.pathMoveIssueMillis = 0L;
     }
 
     /**

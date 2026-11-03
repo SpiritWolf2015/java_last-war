@@ -12,8 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
-import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -55,16 +53,16 @@ public class BattleCombatAppService {
                 return;
             }
             HeroAiController heroAi = hero.getHeroAi();
-            HeroSkillChaseRuntime chase = heroAi.getSkillChase();
-            HeroAutoAttackRuntime autoAttack = heroAi.getAutoAttack();
+            boolean chasingSkill = heroAi.isChasingSkill();
+            boolean autoAttacking = heroAi.isAutoAttacking();
             hero.setLockedTargetObjGuid(tid);
-            if (chase != null && (tid <= 0 || chase.getTargetObjGuid() != tid)) {
-                heroAi.clearSkillChase();
+            if (chasingSkill && (tid <= 0 || heroAi.getChaseTargetObjGuid() != tid)) {
+                heroAi.stopSkillChase();
             }
             if (tid <= 0) {
-                heroAi.clearAutoAttack();
-            } else if (autoAttack != null && autoAttack.getTargetObjGuid() != tid) {
-                heroAi.setAutoAttack(tid, resolveBattleNow(s));
+                heroAi.stopAutoAttack();
+            } else if (autoAttacking && heroAi.getAutoAttackTargetObjGuid() != tid) {
+                heroAi.startAutoAttack(tid, resolveBattleNow(s));
             }
         });
 
