@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -41,8 +42,10 @@ public class Hero extends GameUnit {
      * 英雄 AI 组件：对齐 C++ {@code CSSAI_Hero}，承载自动普攻与站立普攻运行态。
      *
      * <p>与 {@code AIController} 一致标为 transient：它只服务于战斗内运行态，不参与序列化。
+     * <p>非 final：机器人英雄会在标记为 AI 时升级为 {@link HeroRobotAiController}
+     * （对齐 C++ {@code CSSAI_HeroRobot : public CSSAI_Hero}）。
      */
-    private final transient HeroAiController heroAi = new HeroAiController(this);
+    private transient HeroAiController heroAi = new HeroAiController(this);
 
     // 英雄属性
     private long userId;                // 用户ID
@@ -977,6 +980,21 @@ public class Hero extends GameUnit {
     @Override
     public boolean isHero() {
         return true;
+    }
+
+    /**
+     * 将英雄 AI 组件升级为机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot}）。
+     *
+     * <p>只在玩家被标记为 AI 机器人时调用；升级发生在英雄注册阶段或标记 AI 时，
+     * 此时战斗尚未开始、AI 运行态为空，因此不会丢失已建立的自动攻击 / 追击施法状态。
+     *
+     * @return 机器人 AI 组件（已是机器人组件时直接返回原实例）
+     */
+    public HeroRobotAiController ensureRobotAi() {
+        if (!(heroAi instanceof HeroRobotAiController)) {
+            heroAi = new HeroRobotAiController(this);
+        }
+        return (HeroRobotAiController) heroAi;
     }
 
     @Override

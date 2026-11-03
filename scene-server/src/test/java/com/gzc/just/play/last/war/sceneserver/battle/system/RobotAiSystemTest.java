@@ -2,9 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.lang.reflect.Field;
-import java.util.Map;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +25,7 @@ class RobotAiSystemTest {
         session.registerUnit(hero);
 
         CountingBehaviorTree tree = new CountingBehaviorTree(hero);
-        behaviorTrees(system).put(901L, tree);
+        hero.ensureRobotAi().setBehaviorTree(tree);
 
         system.tick(1000L);
         system.tick(1050L);
@@ -40,12 +37,6 @@ class RobotAiSystemTest {
         assertEquals(3, tree.getTickCount());
     }
 
-    @SuppressWarnings("unchecked")
-    private static Map<Long, BehaviorTree> behaviorTrees(RobotAiSystem system) throws Exception {
-        Field field = RobotAiSystem.class.getDeclaredField("playerRobotBehaviorTrees");
-        field.setAccessible(true);
-        return (Map<Long, BehaviorTree>) field.get(system);
-    }
 
     private static final class CountingBehaviorTree extends BehaviorTree {
         private int tickCount;

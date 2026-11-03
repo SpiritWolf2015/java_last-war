@@ -16,9 +16,11 @@
 
 ## 3. 按路径移动归属到机器人 AI
 
-- [ ] 3.1 robot AI 运行态：承接按路径移动状态（对齐 C++ `CSSAI_HeroRobot::m_bIfMoveByPath`）
-- [ ] 3.2 `battle/world/BattlePlayerRuntimeService.java`：删除 `heroMoveByPathRuntimes` 及相关方法
-- [ ] 3.3 `battle/manager/BattleSession.java`：`setMoveByPath` / `getMoveByPath` / `clearMoveByPath` 保留门禁，改单行委托
+- [x] 3.1 新增 `ai/HeroRobotAiController extends HeroAiController`（移植 C++ `CSSAI_HeroRobot`）：承接按路径移动运行态与行为树根节点
+- [x] 3.2 `battle/world/BattlePlayerRuntimeService.java`：删除 `heroMoveByPathRuntimes` 及相关方法；`HeroMoveByPathRuntime` 去掉冗余的 `playerGuid` 字段
+- [x] 3.3 `battle/manager/BattleSession.java`：`setMoveByPath` / `getMoveByPath` / `clearMoveByPath` 保留门禁，改为经机器人 AI 组件读写（新增 `resolveRobotAi`）
+- [x] 3.4 `battle/system/RobotAiSystem.java`：删除 `playerRobotBehaviorTrees` / `playerRobotLastTickMillis` 两个 Map；行为树与心跳节流归位到机器人 AI 组件；只保留 `playerIsAiRobot` 玩家级标记
+- [x] 3.5 `gameobject/unit/Hero.java`：`heroAi` 改非 final 并新增 `ensureRobotAi()`（对齐 C++ `CSSAI_HeroRobot : public CSSAI_Hero` 的升级语义）
 
 ## 4. 技能追击归属到 AIController
 

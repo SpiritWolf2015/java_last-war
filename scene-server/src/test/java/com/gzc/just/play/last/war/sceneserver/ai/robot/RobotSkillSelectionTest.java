@@ -178,6 +178,8 @@ class RobotSkillSelectionTest {
         session.registerUnit(enemy);
         hero.setCurrentHealth(200);
         ensureEnemySkill(session, heroGuid, skillId, 40f);
+        // 按路径移动是机器人 AI 状态：需先标记玩家为 AI，英雄才会升级为机器人 AI 组件
+        session.setPlayerIsAi(playerGuid, true);
         session.setLockedTarget(playerGuid, enemyGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);

@@ -1221,6 +1221,8 @@ class RobotHighFreqNodesSemanticTest {
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         session.initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
+        // 按路径移动是机器人 AI 状态：需先标记玩家为 AI，英雄才会升级为机器人 AI 组件
+        session.setPlayerIsAi(playerGuid, true);
         session.setMoveByPath(playerGuid, 0, 0, true, 100L);
 
         var processTick = BattleSession.class.getDeclaredMethod("processUnitTick", long.class, long.class);

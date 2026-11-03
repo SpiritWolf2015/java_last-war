@@ -31,16 +31,6 @@ class BattlePlayerRuntimeServiceTest {
         assertEquals(playerGuid, service.resolvePlayerGuidByHeroObjGuid(newHeroGuid));
 
 
-        service.setMoveByPath(playerGuid, 2, 5, false, 3234L);
-        HeroMoveByPathRuntime moveByPath = service.getMoveByPath(playerGuid);
-        assertNotNull(moveByPath);
-        assertEquals(2, moveByPath.getPathIndex());
-        assertEquals(5, moveByPath.getNodeIndex());
-        assertFalse(moveByPath.isForward());
-        assertEquals(3234L, moveByPath.getLastMoveIssueTimeMillis());
-        service.clearMoveByPath(playerGuid);
-        assertNull(service.getMoveByPath(playerGuid));
-
         service.setPlayerObserver(playerGuid, true);
 
         assertTrue(service.isPlayerObserver(playerGuid));

@@ -40,10 +40,19 @@ C++ 的 `GetLockedTargetGUID()` / `ClearLockedTargetGUID()` 声明在 `CSSGameUn
 承接自动普攻与站立普攻运行态；技能追击（1.4）随后归位到同一组件。
 这不是自造结构，而是补上 Java 侧缺失的 C++ 层级。
 
-### D3 · 按路径移动归机器人 AI 专用状态
+### D3 · 按路径移动与机器人行为树归新增的 `HeroRobotAiController`
 
-C++ 的 `m_bIfMoveByPath` 在 `CSSAI_HeroRobot`（仅机器人使用，`SSAI_HeroRobot.h:31`）。
-Java 侧对应 robot AI 分支，落点是机器人 AI 的运行态，不进入通用 `AIController`。
+**初版判定有误，已修正。** 初版只说「机器人 AI 专用状态」，未定位到具体类。实测 C++：
+`class CSSAI_HeroRobot : public CSSAI_Hero`（`SSAI_HeroRobot.h:26`）**同时**持有
+`m_pBTreeRoot`（行为树根节点，`:30`）与 `m_bIfMoveByPath`（`:31`）及
+`m_un8ChoosedPath` / `m_un16PathIndex` / `m_bIfPathForward`（`:33`/`:34`/`:35`）。
+
+因此 Java 侧新增 `ai/HeroRobotAiController extends HeroAiController`，承接这两组状态。
+同时把 `RobotAiSystem` 的 `playerRobotBehaviorTrees` / `playerRobotLastTickMillis`
+两个 battle 级 Map 一并归位（它们同样是因缺失 `CSSAI_HeroRobot` 层而产生的自造结构）。
+
+`RobotAiSystem` 只保留 `playerIsAiRobot` 一个玩家级标记（对应 C++ `IfAI()`），
+行为树心跳改为遍历存活单位并驱动各自的机器人 AI 组件。
 
 ### D4 · 单位移除时的锁定清理改为遍历存活单位
 

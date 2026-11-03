@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
@@ -1711,18 +1712,25 @@ public class BattleSession {
             s -> s.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
             return;
         }
-        playerRuntimeService.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis);
+        HeroRobotAiController robotAi = resolveRobotAi(playerId);
+        if (robotAi != null) {
+            robotAi.setMoveByPath(pathIndex, nodeIndex, forward, nowMillis);
+        }
     }
 
     public HeroMoveByPathRuntime getMoveByPath(long playerId) {
-        return playerRuntimeService.getMoveByPath(playerId);
+        HeroRobotAiController robotAi = resolveRobotAi(playerId);
+        return robotAi == null ? null : robotAi.getMoveByPath();
     }
 
     public void clearMoveByPath(long playerId) {
         if (gateHelper.guardVoid(playerId <= 0, s -> s.clearMoveByPath(playerId))) {
             return;
         }
-        playerRuntimeService.clearMoveByPath(playerId);
+        HeroRobotAiController robotAi = resolveRobotAi(playerId);
+        if (robotAi != null) {
+            robotAi.clearMoveByPath();
+        }
     }
 
     public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
@@ -2358,6 +2366,17 @@ public class BattleSession {
     private HeroAiController resolveHeroAi(long playerGuid) {
         GameUnit hero = resolveHeroUnit(playerGuid);
         return hero instanceof Hero heroUnit ? heroUnit.getHeroAi() : null;
+    }
+
+    /**
+     * 解析玩家当前控制英雄的机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot}）。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 机器人 AI 组件；玩家不是 AI 机器人、无英雄或单位已移除时返回 null
+     */
+    private HeroRobotAiController resolveRobotAi(long playerGuid) {
+        HeroAiController heroAi = resolveHeroAi(playerGuid);
+        return heroAi instanceof HeroRobotAiController robotAi ? robotAi : null;
     }
 
     public int getMaxPlayers() {

@@ -9,8 +9,9 @@ import java.util.Map;
  * <p>
  * 集中托管玩家与英雄绑定、observer 状态，以及 HeroRuntime 位置快照。
  * <p>
- * 自动普攻、站立普攻与追击施法运行态已归属到英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}），
- * 不再由本类集中托管。
+ * 自动普攻、站立普攻与追击施法运行态已归属到英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}）；
+ * 按路径移动运行态与机器人行为树已归属到机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot}），
+ * 均不再由本类集中托管。
  * BattleSession 仅保留线程边界和 facade。
  */
 public class BattlePlayerRuntimeService {
@@ -18,8 +19,6 @@ public class BattlePlayerRuntimeService {
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
 
     private final Map<Long, HeroRuntime> heroRuntimes = new HashMap<>();
-
-    private final Map<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new HashMap<>();
 
     public PlayerRegistry getPlayerRegistry() {
 
@@ -33,7 +32,6 @@ public class BattlePlayerRuntimeService {
     public void removePlayer(long playerGuid) {
         Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         playerRegistry.removePlayer(playerGuid);
-        heroMoveByPathRuntimes.remove(playerGuid);
 
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroRuntimes.remove(heroObjGuid);
@@ -85,32 +83,6 @@ public class BattlePlayerRuntimeService {
 
     public Collection<HeroRuntime> getAllHeroRuntimes() {
         return heroRuntimes.values();
-    }
-
-    public void setMoveByPath(long playerGuid,
-        int pathIndex,
-        int nodeIndex,
-        boolean forward,
-        long nowMillis) {
-        if (playerGuid <= 0 || pathIndex < 0 || nodeIndex < 0) {
-            clearMoveByPath(playerGuid);
-            return;
-        }
-        heroMoveByPathRuntimes.put(playerGuid,
-            new HeroMoveByPathRuntime(playerGuid, pathIndex, nodeIndex, forward, nowMillis));
-    }
-
-    public HeroMoveByPathRuntime getMoveByPath(long playerGuid) {
-        if (playerGuid <= 0) {
-            return null;
-        }
-        return heroMoveByPathRuntimes.get(playerGuid);
-    }
-
-    public void clearMoveByPath(long playerGuid) {
-        if (playerGuid > 0) {
-            heroMoveByPathRuntimes.remove(playerGuid);
-        }
     }
 
 }

@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * <p>生命周期随英雄单位：单位移除后本组件及其运行态一并不可达，
  * 不再需要 battle 级 service 手工清理。
  */
-public final class HeroAiController {
+public class HeroAiController {
 
     /** 本组件的所属英雄（对齐 C++ CSSAI::m_pcGU）。 */
     private final Hero owner;
