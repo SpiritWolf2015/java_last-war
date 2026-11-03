@@ -23,6 +23,9 @@
         <mockito.version>5.3.1</mockito.version>
         <assertj.version>3.24.1</assertj.version>
         <lombok.version>1.18.30</lombok.version>
+        <!-- Dagger 2：编译期 DI，用于每场战斗的战斗级对象图（javax.inject 是它依赖的注解包） -->
+        <dagger.version>2.51.1</dagger.version>
+        <javax.inject.version>1</javax.inject.version>
         <jackson.version>2.15.3</jackson.version>
         <!-- msgpack 版本与 jackson 版本强耦合，升 jackson 时必须同步实测（见 dependencyManagement 注释） -->
         <msgpack.version>0.9.8</msgpack.version>
@@ -51,6 +54,25 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Dagger 2：编译期 DI，用于每场战斗的战斗级对象图。
+                 dagger-compiler 是注解处理器，必须在 maven-compiler-plugin 的
+                 annotationProcessorPaths 中登记（且排在 lombok 之后），否则 APT 顺序会错。 -->
+            <dependency>
+                <groupId>com.google.dagger</groupId>
+                <artifactId>dagger</artifactId>
+                <version>${dagger.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.dagger</groupId>
+                <artifactId>dagger-compiler</artifactId>
+                <version>${dagger.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>javax.inject</groupId>
+                <artifactId>javax.inject</artifactId>
+                <version>${javax.inject.version}</version>
+            </dependency>
+
             <!-- Spring Boot依赖管理 -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>

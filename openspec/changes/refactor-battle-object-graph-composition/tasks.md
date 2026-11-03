@@ -20,7 +20,12 @@
 
 ## 2. 依赖引入与骨架
 
-- [ ] 2.1 `scene-server/pom.xml`：引入编译期 DI 依赖与注解处理器，在 `annotationProcessorPaths` 显式登记
+- [x] 2.1 `scene-server/pom.xml`：引入编译期 DI 依赖与注解处理器，在 `annotationProcessorPaths` 显式登记
+      （dagger 2.51.1 + javax.inject 1；`dagger.version` / `javax.inject.version` 集中在根 pom，
+      dependencyManagement 统一管版本）
+- [x] 2.1a APT 顺序已实测：lombok 必须排在 dagger-compiler 之前；
+      新增 `di/AnnotationProcessorOrderTest` 作为构建配置回归守卫，并已反向验证
+      （颠倒顺序时报 `[Dagger/MissingBinding] ... without an @Inject constructor`）
 - [ ] 2.2 定义战斗作用域注解
 - [ ] 2.3 定义根组件与战斗子组件；战斗子组件暴露战斗根对象为唯一出口
 - [ ] 2.4 定义桥接模块：接收 Spring 的 10 个配置管理器 + `NavigationService` + `EnhancedBattleSessionManager` + `BattleFinishProtectConfig`
