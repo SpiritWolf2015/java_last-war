@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.BiPredicate;
@@ -48,6 +49,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -83,7 +85,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 战斗会话类，封装一个战斗的游戏逻辑处理
  * 每个战斗会话对应一个虚拟线程
  */
-public class BattleSession implements BattleUnitLookup {
+public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
 
     /** 战斗消息处理器，运行在战斗虚拟线程内 */
     @FunctionalInterface
@@ -2166,6 +2168,15 @@ public class BattleSession implements BattleUnitLookup {
 
     public PlayerRegistry getPlayerRegistry() {
         return playerRuntimeService.getPlayerRegistry();
+    }
+
+    /**
+     * 返回「玩家 guid → 英雄 objguid」映射（{@link BattlePlayerLookup} 门面转发）。
+     *
+     * @return 玩家到英雄的映射；只读视图
+     */
+    public Map<Long, Long> getPlayerToHeroObjGuidMap() {
+        return playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap();
     }
 
     /**

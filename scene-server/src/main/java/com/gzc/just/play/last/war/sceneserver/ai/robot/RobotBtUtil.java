@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 final class RobotBtUtil {
 
@@ -34,15 +35,29 @@ final class RobotBtUtil {
         return session != null ? session.getSkillConfig() : new SkillConfigManager();
     }
 
-    static Long playerGuidOf(BattleSession session, GameUnit unit) {
-        if (session == null || unit == null) {
+    /**
+     * 返回单位所属玩家的 guid。
+     *
+     * <p>优先直接读英雄自身的 userId（对齐 C++ {@code CSSHero} 持有所属玩家），
+     * 只有当单位不是英雄或 userId 缺失时才回退到玩家映射表反查——
+     * 这样调用方不必为了拿玩家 guid 而持有整个战斗根对象。
+     *
+     * @param unit 战斗单位
+     * @return 玩家 guid；取不到时返回 null
+     */
+    static Long playerGuidOf(GameUnit unit) {
+        if (unit == null) {
             return null;
+        }
+        if (unit instanceof Hero hero && hero.getUserId() > 0) {
+            return hero.getUserId();
         }
         long objGuid = unit.getObjectId();
         if (objGuid <= 0) {
             return null;
         }
-        return session.resolvePlayerGuidByHeroObjGuid(objGuid);
+        BattleSession session = sessionOf(unit);
+        return session == null ? null : session.resolvePlayerGuidByHeroObjGuid(objGuid);
     }
 
     static long nowMillis(BattleSession session, GameUnit unit) {

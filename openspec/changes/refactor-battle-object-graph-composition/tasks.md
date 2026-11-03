@@ -7,8 +7,14 @@
 - [x] 1.2a `BattleUnitTickSystem` 已持有 `unitRegistry`，4 处单位查询改为不再绕道 session
 - [x] 1.2b 3 个只依赖单位表的行为树条件节点（`RobotHeroNumLowerCondition` /
       `RobotNoEnemyCondition` / `RobotNoEnemyHeroCondition`）局部变量类型收窄为 `BattleUnitLookup`
-- [ ] 1.2c 其余 16 个行为树节点仍持有 `BattleSession`：它们还要 `RobotBtUtil.playerGuidOf(session, unit)`
-      这类玩家映射能力，不在 `BattleUnitLookup` 内（需先落地玩家映射窄接口）
+- [x] 1.2c 定义 `battle/world/BattlePlayerLookup.java`（只读：`getPlayerHeroObjGuid` /
+      `resolvePlayerGuidByHeroObjGuid` / `isPlayerObserver` / `getPlayerToHeroObjGuidMap`），
+      由 `PlayerRegistry`（权威实现）与 `BattleSession`（门面转发）共同实现
+- [x] 1.2d `RobotBtUtil.playerGuidOf` 改为优先直读 `hero.getUserId()`（对齐 C++ `CSSHero` 持有所属玩家），
+      签名去掉 session 参数；26 处调用点随之简化
+- [x] 1.2e 行为树节点累计 17 个收窄为 `BattleUnitLookup`
+- [ ] 1.2f `SightSystem` / `BattleNotifyService` / `BattleSpawnSystem` 等图内 service 仍用
+      `session.getPlayerRegistry()` 拿句柄（22 处），待构造注入 `BattlePlayerLookup` 后收敛
 - [ ] 1.3 `gameobject/unit/GameUnit.java`、`ai/AIController.java` 持有的战斗根对象类型改为窄接口
 - [ ] 1.4 `skill/` 与 `effect/` 下持有战斗根对象的类改为窄接口
 

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -20,12 +20,12 @@ public class RobotSkillInDistCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleSession session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
-        Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
+        Long playerGuid = RobotBtUtil.playerGuidOf(unit);
         if (playerGuid == null || playerGuid <= 0) {
             return Result.FAILURE;
         }

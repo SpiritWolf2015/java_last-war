@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -27,7 +27,7 @@ public class RobotSkillHasCostCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleSession session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -43,8 +43,7 @@ public class RobotSkillHasCostCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillManager sm =
-            session.getUnitRegistry() != null ? session.getUnitRegistry().getSkillManager(unit.getObjectId()) : null;
+        SkillManager sm = session.getSkillManager(unit.getObjectId());
         if (sm == null) {
             mem.clearSelected();
             return Result.FAILURE;

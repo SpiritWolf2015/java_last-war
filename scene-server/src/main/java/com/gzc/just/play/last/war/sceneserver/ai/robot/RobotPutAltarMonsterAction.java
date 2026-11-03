@@ -28,7 +28,7 @@ public class RobotPutAltarMonsterAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        Long playerGuid = RobotBtUtil.playerGuidOf(session, hero);
+        Long playerGuid = RobotBtUtil.playerGuidOf(hero);
         if (playerGuid == null || playerGuid <= 0) {
             return Result.FAILURE;
         }

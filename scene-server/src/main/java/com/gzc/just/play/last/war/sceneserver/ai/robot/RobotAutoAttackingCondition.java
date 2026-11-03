@@ -24,7 +24,7 @@ public class RobotAutoAttackingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        Long playerGuid = RobotBtUtil.playerGuidOf(session, unit);
+        Long playerGuid = RobotBtUtil.playerGuidOf(unit);
         if (playerGuid == null || playerGuid <= 0) {
             return Result.FAILURE;
         }

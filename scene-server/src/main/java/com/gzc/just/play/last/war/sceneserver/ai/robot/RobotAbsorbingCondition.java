@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -20,7 +20,7 @@ public class RobotAbsorbingCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleSession session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
         if (session == null || !(unit instanceof Hero hero) || hero.isDead()) {
             return Result.FAILURE;
         }
@@ -29,7 +29,7 @@ public class RobotAbsorbingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        Long playerGuid = RobotBtUtil.playerGuidOf(session, hero);
+        Long playerGuid = RobotBtUtil.playerGuidOf(hero);
         if (playerGuid == null || playerGuid <= 0) {
             return Result.FAILURE;
         }
