@@ -135,7 +135,7 @@ public class BattleUnitTickSystem {
             return;
         }
 
-        SkillManager skillManager = session.getSkillManager(hero.getObjectId());
+        SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
         if (!HeroSkillChaseSupport.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
             heroAi.stopSkillChase();
@@ -146,7 +146,7 @@ public class BattleUnitTickSystem {
             return;
         }
 
-        GameUnit target = session.getUnit(heroAi.getChaseTargetObjGuid());
+        GameUnit target = unitRegistry.getUnit(heroAi.getChaseTargetObjGuid());
         if (target == null || target.isDead() || target.isReliving()) {
             heroAi.stopSkillChase();
             return;
@@ -224,7 +224,7 @@ public class BattleUnitTickSystem {
             return;
         }
 
-        SkillManager skillManager = session.getSkillManager(hero.getObjectId());
+        SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(session, hero);
         Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
             ? skillManager.ensureSkill(normalAttackSkillId)
@@ -244,7 +244,7 @@ public class BattleUnitTickSystem {
         }
 
         long lockedTargetObjGuid = hero.getLockedTargetObjGuid();
-        GameUnit target = lockedTargetObjGuid > 0L ? session.getUnit(lockedTargetObjGuid) : null;
+        GameUnit target = lockedTargetObjGuid > 0L ? unitRegistry.getUnit(lockedTargetObjGuid) : null;
         if (target == null || target.isDead() || target.isReliving()
             || !GameObjectCamp.isEnemy(hero.getCamp(), target.getCamp())) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);

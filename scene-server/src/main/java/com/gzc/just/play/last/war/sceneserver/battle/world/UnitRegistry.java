@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 说明：容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 虚拟线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
-public class UnitRegistry {
+public class UnitRegistry implements BattleUnitLookup {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitRegistry.class);
 

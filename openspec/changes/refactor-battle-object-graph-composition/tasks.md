@@ -1,7 +1,14 @@
 ## 1. 窄接口收窄（前置）
 
-- [ ] 1.1 统计运行时对象（单位 / AI / 技能 / 效果 / buff / 被动）实际用到的战斗能力，按用途分组
-- [ ] 1.2 在 `gameobject/api/` 或 `battle/world/` 定义窄接口，由 `BattleSession` 实现
+- [x] 1.1 统计运行时对象用到的战斗能力并分组（实测 191 处：单位表 51、通知 26、效果链 25、
+      随机与 ID 18、玩家意图 13、门禁 13、空间 12、被动 9、身份 7、配置 5、视野 5、受击 3）
+- [x] 1.2 定义 `battle/world/BattleUnitLookup.java`（只读：getUnit / getAllUnits / getSkillManager /
+      getStatusEffectManager），由 `UnitRegistry`（权威实现）与 `BattleSession`（门面转发）共同实现
+- [x] 1.2a `BattleUnitTickSystem` 已持有 `unitRegistry`，4 处单位查询改为不再绕道 session
+- [x] 1.2b 3 个只依赖单位表的行为树条件节点（`RobotHeroNumLowerCondition` /
+      `RobotNoEnemyCondition` / `RobotNoEnemyHeroCondition`）局部变量类型收窄为 `BattleUnitLookup`
+- [ ] 1.2c 其余 16 个行为树节点仍持有 `BattleSession`：它们还要 `RobotBtUtil.playerGuidOf(session, unit)`
+      这类玩家映射能力，不在 `BattleUnitLookup` 内（需先落地玩家映射窄接口）
 - [ ] 1.3 `gameobject/unit/GameUnit.java`、`ai/AIController.java` 持有的战斗根对象类型改为窄接口
 - [ ] 1.4 `skill/` 与 `effect/` 下持有战斗根对象的类改为窄接口
 
