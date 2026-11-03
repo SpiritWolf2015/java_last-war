@@ -31,21 +31,6 @@ class BattlePlayerRuntimeServiceTest {
         assertEquals(playerGuid, service.resolvePlayerGuidByHeroObjGuid(newHeroGuid));
 
 
-        service.setWantUseSkill(playerGuid, 7001, targetGuid, 12.5, 34.5, 1234L);
-        HeroSkillChaseRuntime chase = service.getWantUseSkill(playerGuid);
-        assertNotNull(chase);
-        assertEquals(7001, chase.getSkillId());
-        assertEquals(targetGuid, chase.getTargetObjGuid());
-        assertEquals(12.5, chase.getTargetX());
-        assertEquals(34.5, chase.getTargetZ());
-        assertEquals(1234L, chase.getLastMoveIssueTimeMillis());
-        service.refreshWantUseSkillMoveTarget(playerGuid, 18.5, 40.5, 2234L);
-        assertEquals(18.5, chase.getTargetX());
-        assertEquals(40.5, chase.getTargetZ());
-        assertEquals(2234L, chase.getLastMoveIssueTimeMillis());
-        service.clearWantUseSkill(playerGuid);
-        assertNull(service.getWantUseSkill(playerGuid));
-
         service.setMoveByPath(playerGuid, 2, 5, false, 3234L);
         HeroMoveByPathRuntime moveByPath = service.getMoveByPath(playerGuid);
         assertNotNull(moveByPath);

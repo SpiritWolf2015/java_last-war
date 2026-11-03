@@ -22,9 +22,9 @@
 
 ## 4. 技能追击归属到 AIController
 
-- [ ] 4.1 `ai/AIController.java`：承接技能追击运行态（对齐 C++ `CSSAI_Hero::m_pWantUseSkill` 与 `m_pcMoveTarPos`）
-- [ ] 4.2 `battle/world/BattlePlayerRuntimeService.java`：删除 `heroSkillChaseRuntimes` 及相关方法
-- [ ] 4.3 `battle/manager/BattleSession.java`：`setWantUseSkill` / `getWantUseSkill` / `refreshWantUseSkillMoveTarget` / `clearWantUseSkill` 保留门禁，改单行委托
+- [x] 4.1 `ai/HeroAiController.java`：承接技能追击运行态（对齐 C++ `CSSAI_Hero::m_pWantUseSkill` 与 `m_pcMoveTarPos`）
+- [x] 4.2 `battle/world/BattlePlayerRuntimeService.java`：删除 `heroSkillChaseRuntimes` 及相关方法；`HeroSkillChaseRuntime` 去掉冗余的 `playerGuid` 字段
+- [x] 4.3 `battle/manager/BattleSession.java`：`setWantUseSkill` / `getWantUseSkill` / `refreshWantUseSkillMoveTarget` / `clearWantUseSkill` 保留门禁，改为经英雄 AI 组件读写
 
 ## 5. 收尾
 

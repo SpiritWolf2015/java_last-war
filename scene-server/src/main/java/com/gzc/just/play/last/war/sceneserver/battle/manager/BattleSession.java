@@ -1670,11 +1670,15 @@ public class BattleSession {
             s -> s.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
             return;
         }
-        playerRuntimeService.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.setSkillChase(skillId, targetObjGuid, targetX, targetZ, nowMillis);
+        }
     }
 
     public HeroSkillChaseRuntime getWantUseSkill(long playerId) {
-        return playerRuntimeService.getWantUseSkill(playerId);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        return heroAi == null ? null : heroAi.getSkillChase();
     }
 
     public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
@@ -1682,14 +1686,20 @@ public class BattleSession {
             s -> s.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis))) {
             return;
         }
-        playerRuntimeService.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.refreshSkillChaseMoveTarget(targetX, targetZ, nowMillis);
+        }
     }
 
     public void clearWantUseSkill(long playerId) {
         if (gateHelper.guardVoid(playerId <= 0, s -> s.clearWantUseSkill(playerId))) {
             return;
         }
-        playerRuntimeService.clearWantUseSkill(playerId);
+        HeroAiController heroAi = resolveHeroAi(playerId);
+        if (heroAi != null) {
+            heroAi.clearSkillChase();
+        }
     }
 
     public void setMoveByPath(long playerId,

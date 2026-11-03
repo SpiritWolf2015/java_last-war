@@ -8,8 +8,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
  */
 public class HeroSkillChaseRuntime {
 
-    private final long playerGuid;
-
     private final int skillId;
 
     private final long targetObjGuid;
@@ -20,22 +18,16 @@ public class HeroSkillChaseRuntime {
 
     private long lastMoveIssueTimeMillis;
 
-    public HeroSkillChaseRuntime(long playerGuid,
-        int skillId,
+    public HeroSkillChaseRuntime(int skillId,
         long targetObjGuid,
         double targetX,
         double targetZ,
         long lastMoveIssueTimeMillis) {
-        this.playerGuid = playerGuid;
         this.skillId = skillId;
         this.targetObjGuid = targetObjGuid;
         this.targetX = targetX;
         this.targetZ = targetZ;
         this.lastMoveIssueTimeMillis = Math.max(0L, lastMoveIssueTimeMillis);
-    }
-
-    public long getPlayerGuid() {
-        return playerGuid;
     }
 
     public int getSkillId() {

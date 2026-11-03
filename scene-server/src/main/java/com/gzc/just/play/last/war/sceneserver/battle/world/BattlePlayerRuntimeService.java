@@ -9,7 +9,8 @@ import java.util.Map;
  * <p>
  * 集中托管玩家与英雄绑定、observer 状态，以及 HeroRuntime 位置快照。
  * <p>
- * 自动普攻与站立普攻运行态已归属到英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}），不再由本类集中托管。
+ * 自动普攻、站立普攻与追击施法运行态已归属到英雄 AI 组件（对齐 C++ {@code CSSAI_Hero}），
+ * 不再由本类集中托管。
  * BattleSession 仅保留线程边界和 facade。
  */
 public class BattlePlayerRuntimeService {
@@ -17,8 +18,6 @@ public class BattlePlayerRuntimeService {
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
 
     private final Map<Long, HeroRuntime> heroRuntimes = new HashMap<>();
-
-    private final Map<Long, HeroSkillChaseRuntime> heroSkillChaseRuntimes = new HashMap<>();
 
     private final Map<Long, HeroMoveByPathRuntime> heroMoveByPathRuntimes = new HashMap<>();
 
@@ -34,7 +33,6 @@ public class BattlePlayerRuntimeService {
     public void removePlayer(long playerGuid) {
         Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         playerRegistry.removePlayer(playerGuid);
-        heroSkillChaseRuntimes.remove(playerGuid);
         heroMoveByPathRuntimes.remove(playerGuid);
 
         if (heroObjGuid != null && heroObjGuid > 0) {
@@ -87,40 +85,6 @@ public class BattlePlayerRuntimeService {
 
     public Collection<HeroRuntime> getAllHeroRuntimes() {
         return heroRuntimes.values();
-    }
-
-    public void setWantUseSkill(long playerGuid,
-        int skillId,
-        long targetObjGuid,
-        double targetX,
-        double targetZ,
-        long nowMillis) {
-        if (playerGuid <= 0 || skillId <= 0 || targetObjGuid <= 0) {
-            clearWantUseSkill(playerGuid);
-            return;
-        }
-        heroSkillChaseRuntimes.put(playerGuid,
-            new HeroSkillChaseRuntime(playerGuid, skillId, targetObjGuid, targetX, targetZ, nowMillis));
-    }
-
-    public HeroSkillChaseRuntime getWantUseSkill(long playerGuid) {
-        if (playerGuid <= 0) {
-            return null;
-        }
-        return heroSkillChaseRuntimes.get(playerGuid);
-    }
-
-    public void refreshWantUseSkillMoveTarget(long playerGuid, double targetX, double targetZ, long nowMillis) {
-        HeroSkillChaseRuntime runtime = getWantUseSkill(playerGuid);
-        if (runtime != null) {
-            runtime.updateMoveTarget(targetX, targetZ, nowMillis);
-        }
-    }
-
-    public void clearWantUseSkill(long playerGuid) {
-        if (playerGuid > 0) {
-            heroSkillChaseRuntimes.remove(playerGuid);
-        }
     }
 
     public void setMoveByPath(long playerGuid,

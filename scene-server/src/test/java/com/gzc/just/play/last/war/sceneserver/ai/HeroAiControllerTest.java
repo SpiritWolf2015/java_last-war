@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroAutoAttackRuntime;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroSkillChaseRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroStandAttackRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -50,6 +51,44 @@ class HeroAiControllerTest {
 
         ai.setAutoAttack(0L, 2000L);
         assertNull(ai.getAutoAttack(), "目标 objguid 非正时应退出自动普攻");
+    }
+
+    @Test
+    @DisplayName("追击施法运行态应挂在英雄 AI 上（对齐 C++ m_pWantUseSkill / m_pcMoveTarPos）")
+    void shouldManageSkillChaseRuntimeOnHeroAi() {
+        HeroAiController ai = newController();
+        long targetGuid = 2001L;
+
+        assertNull(ai.getSkillChase(), "初始不应有待追击施放的技能");
+
+        ai.setSkillChase(7001, targetGuid, 12.5, 34.5, 1234L);
+        HeroSkillChaseRuntime chase = ai.getSkillChase();
+        assertNotNull(chase);
+        assertEquals(7001, chase.getSkillId());
+        assertEquals(targetGuid, chase.getTargetObjGuid());
+        assertEquals(12.5, chase.getTargetX());
+        assertEquals(34.5, chase.getTargetZ());
+        assertEquals(1234L, chase.getLastMoveIssueTimeMillis());
+
+        ai.refreshSkillChaseMoveTarget(18.5, 40.5, 2234L);
+        assertEquals(18.5, chase.getTargetX());
+        assertEquals(40.5, chase.getTargetZ());
+        assertEquals(2234L, chase.getLastMoveIssueTimeMillis());
+
+        ai.clearSkillChase();
+        assertNull(ai.getSkillChase());
+    }
+
+    @Test
+    @DisplayName("技能或目标非法时不建立追击施法运行态")
+    void shouldNotBuildSkillChaseWhenInvalid() {
+        HeroAiController ai = newController();
+
+        ai.setSkillChase(0, 2001L, 1.0, 2.0, 1000L);
+        assertNull(ai.getSkillChase(), "技能 ID 非正时不应建立追击态");
+
+        ai.setSkillChase(7001, 0L, 1.0, 2.0, 1000L);
+        assertNull(ai.getSkillChase(), "目标 objguid 非正时不应建立追击态");
     }
 
     @Test
