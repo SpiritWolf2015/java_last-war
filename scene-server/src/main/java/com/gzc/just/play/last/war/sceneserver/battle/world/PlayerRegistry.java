@@ -21,6 +21,16 @@ public class PlayerRegistry {
     /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
     private final Map<Long, Boolean> playerIsObserver = new HashMap<>();
 
+    /**
+     * 玩家 guid -> 是否为 AI 机器人。
+     *
+     * <p>与 {@code playerIsObserver} 同属玩家级属性：在英雄单位创建之前就已由建战流程确定，
+     * 且 OB 玩家根本没有英雄，无法挂在单位上。英雄创建后的等价判定是
+     * {@link com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero#isAiControlled()}
+     * （对齐 C++ {@code CSSHero::IfAI()}）。
+     */
+    private final Map<Long, Boolean> playerIsAiRobot = new HashMap<>();
+
     public Map<Long, Long> getPlayerToHeroObjGuidMap() {
         return playerToHeroObjGuid;
     }
@@ -31,6 +41,7 @@ public class PlayerRegistry {
         }
         Long heroObjGuid = playerToHeroObjGuid.remove(playerGuid);
         playerIsObserver.remove(playerGuid);
+        playerIsAiRobot.remove(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             heroObjGuidToPlayerGuid.remove(heroObjGuid, playerGuid);
         }
@@ -74,5 +85,32 @@ public class PlayerRegistry {
 
     public boolean isObserver(long playerGuid) {
         return Boolean.TRUE.equals(playerIsObserver.get(playerGuid));
+    }
+
+    /**
+     * 标记玩家是否为 AI 机器人。
+     *
+     * @param playerGuid 玩家 guid
+     * @param isAiRobot  是否为 AI 机器人
+     */
+    public void setAiRobot(long playerGuid, boolean isAiRobot) {
+        if (playerGuid <= 0) {
+            return;
+        }
+        if (isAiRobot) {
+            playerIsAiRobot.put(playerGuid, Boolean.TRUE);
+            return;
+        }
+        playerIsAiRobot.remove(playerGuid);
+    }
+
+    /**
+     * 返回玩家是否被标记为 AI 机器人。
+     *
+     * @param playerGuid 玩家 guid
+     * @return 被标记为 AI 机器人时返回 true
+     */
+    public boolean isAiRobot(long playerGuid) {
+        return playerGuid > 0 && Boolean.TRUE.equals(playerIsAiRobot.get(playerGuid));
     }
 }

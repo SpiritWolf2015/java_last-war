@@ -212,7 +212,7 @@ public class BattleUnitTickSystem {
         }
 
         HeroAiController heroAi = hero.getHeroAi();
-        if (session.isPlayerAi(hero.getUserId())) {
+        if (hero.isAiControlled()) {
             heroAi.stopStandAttack();
             return;
         }

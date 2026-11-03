@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
  * Hero 机器人行为树工厂：优先复用配置树，缺失时退回 Java 侧兜底战斗决策树。
@@ -34,8 +35,7 @@ public final class RobotHeroBehaviorTreeFactory {
         // 配置驱动仅对 AI 玩家生效，避免单测或普通玩家被外部 RobotAICfg 污染。
         var session = RobotBtUtil.sessionOf(heroUnit);
         if (session != null) {
-            Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(heroUnit.getObjectId());
-            if (playerGuid != null && playerGuid > 0 && session.isPlayerAi(playerGuid)) {
+            if (heroUnit instanceof Hero hero && hero.isAiControlled()) {
                 // 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
                 int aiType = resolveAiTypeFromBattle(session);
                 BehaviorTree cfgTree = session.getRobotAiConfig().tryBuildBehaviorTreeForHero(heroUnit, aiType);

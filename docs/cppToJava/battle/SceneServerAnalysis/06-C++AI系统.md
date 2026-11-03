@@ -327,5 +327,58 @@ Java 曾把这五类状态放进 battle 级 service 的 `Map<playerGuid, ...>`�
 
 - `BattleCombatAppService` 攻击处理分支与 `BattleMovementAppService` 的 clear 类调用点仍走 session（tasks `1.5b` / `2.3b`）；
 - 站立普攻尾窗判定基准：C++ 比普攻技能 CD（`SSAI_Hero.cpp:822` / `:831`），Java 记时间戳；
-- `RobotAiSystem#playerIsAiRobot` 仍是按玩家 guid 索引的 Map，而 C++ `IfAI` 是 Hero 字段（`SSHero.h:636` / `:639`），可再归位。
+- `RobotAiSystem#playerIsAiRobot` 仍是按玩家 guid 索引的 Map，而 C++ `IfAI` 是 Hero 字段（`SSHero.h:636` / `:639`），可再归位。（已于 2026-11-03 由 change `align-cpp-hero-ifai-ownership` 闭环，见第 9 节。）
+
+---
+
+## 9. 2026-11-03 追加：`CSSHero::IfAI` 的 C++ 归属与 Java 落点（change `align-cpp-hero-ifai-ownership`）
+
+> 本节只增不改，不重编号。对应 openspec change `align-cpp-hero-ifai-ownership`（已实施未归档）。
+> 完整论证见 `details/06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md` 第 13 节、
+> `08-Java迁移代码对照表.md` 第 22 节。本节同时闭合 8.4 的最后一条「`playerIsAiRobot` 可再归位」。
+
+### 9.1 C++ 的两份真值与传递链（行号均为 `grep -n` 实测）
+
+```
+SSBattleUserInfo.ifAI（SSBattle.h:88，玩家级；:96 构造初始化 FALSE、:103 参与空座位判定）
+   └─ SSBattle.cpp:356  if (m_asBattleUserInfo[i].ifAI)
+        └─ AddHero(..., TRUE)（:358-359；形参 SSBattle.cpp:1487 / 声明 SSBattle.h:339）
+             └─ new CSSHero(..., ifAI)（:1500）
+                  └─ m_bIfAI(IfAI)（SSHero.cpp:31，形参 :29）
+```
+
+英雄字段三件套：`bool m_bIfAI`（`SSHero.h:636`）、`bool IfAI()`（`:639`）、`void SetIfAI(bool)`（`:643`）。
+
+### 9.2 `IfAI` 在 C++ 到底干什么
+
+1. **AI 英雄吞掉外部操作指令**：`SSHero.h:589/595/601/607/613/619/628` 七处 ask handler
+   （`AskMoveDir` / `AskStopMove` / `AskUseSkill` / `AskMoveTar` / `AskStartAutoAttack` / `AskAbsorbMonster` / `AskGasExpersion`）
+   一律 `if (IfAI()) return eNormal;`——由 AI 驱动的英雄不接受来自上层的操作命令。
+2. **区分真人与机器人，用于发消息 / 记日志 / 走不同分支**：`SSBattleMgr_GCMsg.cpp:150/177/230/238/272/365`、
+   `SSBattleMgr_GCGuideMsg.cpp:58`、`SSBattle_Log.cpp:19/45`、`SSAI_Hero.cpp:36/47/416/551`、
+   `SSGameUnit.cpp:546/1124/1145/1164/1179`、`SSGuideBattle.cpp:57/119/498`、`SSNPC.cpp:411`、
+   `SSHero.cpp:439/884/1996/2295`、`SSBattle.cpp:485/678/937`。
+3. **运行期可切换，不只是构造期常量**：掉线超 30 秒且未加载完成 → `ResetAIAtOnUserOffline`
+   （`SSBattle.cpp:481-489` → `:702-708`）执行 `SetIfAI(TRUE)` + `ResetAI()`；重连进入 Playing 时
+   `SSBattle_MsgPoster.cpp:311-314` 若 `IfAI()` 则 `SetIfAI(FALSE)` + `ResetAI()`，把英雄交还玩家。
+
+存在性判定：全库排除 `CommonCPlus/` 与 `ThirdFunc/` 后 `grep -rn "IfAI"` 共 **49 处**命中、散布 11 个文件，
+**不是死代码**，可以作为移植依据（对照 `m_bAutoAttack` 那种零调用点的反例）。
+
+### 9.3 Java 归位后的落点
+
+- **英雄级**：`Hero#isAiControlled()`（`gameobject/unit/Hero.java:1000`），实现为 `getHeroAi() instanceof HeroRobotAiController`；
+  另有 `demoteRobotAi()`（`:1009`，降级回基类并丢弃行为树 / 按路径移动运行态）与既有的 `ensureRobotAi()`（`:1015`）
+- **玩家级**：`PlayerRegistry#playerIsAiRobot`（`battle/world/PlayerRegistry.java:32`），与 `playerIsObserver`（`:22`）同类——
+  因为它在英雄创建之前就要有值，且 OB 玩家没有英雄
+- **`RobotAiSystem`**：零 Map，只驱动行为树（三个按玩家 guid 索引的 Map 至此全部归位）
+- **两条硬约束**：升级触发条件读玩家级（`RobotAiSystem.java:120`，用英雄级会死锁）；
+  对外判定为「英雄级 OR 玩家级」（`:93` / `:97`）
+
+### 9.4 仍未收敛
+
+- C++ ask handler 的「AI 英雄吞掉外部指令」语义，Java 侧是否有等价门禁未核实（本 change 未涉及）；
+- 掉线 30 秒托管 / 重连回收在 Java 是否有对应入口未核实，且 C++ 改 `IfAI` 后必调 `ResetAI()`，
+  Java 的 `ensureRobotAi()` / `demoteRobotAi()` 只换组件，等价性未比对。
+
 

@@ -1972,3 +1972,58 @@ commits `f0e2ceee` → `f4c8b440`（2026-11-03），58 个文件，+1820 / -738�
 4. `BattlePlayerRuntimeServiceTest` 本轮净减 48 行：删除的是已迁出状态的用例，
    「迁出后是否有等价覆盖」依赖 `HeroAiControllerTest` / `HeroRobotAiControllerTest`，两处测试是否完全等价未做交叉核对。
 
+## 22. `CSSHero::IfAI` 归属回迁（2026-11-03，change `align-cpp-hero-ifai-ownership`，已实施未归档）
+
+> 本节只增不改，不重编号。对应 openspec change `align-cpp-hero-ifai-ownership`；
+> 完整论证见 `details/06-AI-CSSAI_Hero与CSSAI_HeroRobot的Java落点.md` 第 13 节。
+> 本节同时闭合 `21.4` 越界发现第 1 条（`playerIsAiRobot` 可再归位）。
+
+### 22.1 落点对照
+
+| 能力 | C++ 原件（`grep -n` 实测） | Java 落点 | 状态 |
+|---|---|---|---|
+| 英雄级「是否由 AI 驱动」 | `CSSHero::m_bIfAI`（`SSHero.h:636`）/ `IfAI()`（`:639`）/ `SetIfAI()`（`:643`）；构造时传入（`SSHero.cpp:29`、`:31` 的 `m_bIfAI(IfAI)`） | `Hero#isAiControlled()`（`gameobject/unit/Hero.java:1000`），实现为 `getHeroAi() instanceof HeroRobotAiController` | ✅ 已对齐（原由 `RobotAiSystem.playerIsAiRobot` Map 按玩家 guid 反查） |
+| AI 组件升级 / 降级 | `SetIfAI(TRUE)` + `ResetAI()`（`SSBattle.cpp:706-707`）、`SetIfAI(FALSE)` + `ResetAI()`（`SSBattle_MsgPoster.cpp:313-314`） | `Hero#ensureRobotAi()`（`Hero.java:1015`）/ `Hero#demoteRobotAi()`（`:1009`，本轮新增） | ✅ 升级已对齐、降级本轮补齐（`ResetAI()` 等价性见 22.3） |
+| 玩家级标记 | `SSBattleUserInfo.ifAI`（`SSBattle.h:88`；`:96` 初始化、`:103` 空座位判定）→ `AddHero(bool ifAI)`（`SSBattle.h:339`、`SSBattle.cpp:1487`）→ `new CSSHero(..., ifAI)`（`SSBattle.cpp:1500`） | `battle/world/PlayerRegistry.java`：`playerIsAiRobot:32` / `setAiRobot:96` / `isAiRobot:113`，与 `playerIsObserver:22` 同类 | ✅ 已归位（不再由驱动行为树的 system 持有） |
+| 行为树升级触发 | `SSBattle.cpp:356` 读玩家级 `ifAI` → `AddHero(..., TRUE)`（`:358-359`） | `RobotAiSystem#ensureRobotBehaviorTreeForHeroIfNeeded`（`battle/system/RobotAiSystem.java:108`），触发条件 `:120` 读 `PlayerRegistry.isAiRobot` | ✅ 已对齐（触发条件 SHALL NOT 用英雄级，见 22.2） |
+| 对外判定 | 各读取点 `pHero->IfAI()`（`SSAI_Hero.cpp:36/47/416/551`、`SSBattle.cpp:485/678/937`、`SSBattleMgr_GCMsg.cpp:150/177/230/238/272/365` 等） | `RobotAiSystem#isPlayerAi`（`:86`）= 英雄级 `:93` **OR** 玩家级 `:97` | ✅ 已归位 |
+| 站立普攻的 AI 判定 | `SSAI_Hero.cpp:36` / `:47` | `battle/system/BattleUnitTickSystem.java:215` 改读 `hero.isAiControlled()` | ✅ 已改（原经 `isPlayerAi` 反查） |
+| 配置驱动行为树判定 | `CSSAI_HeroRobot` 只给 AI 英雄建树 | `ai/robot/RobotHeroBehaviorTreeFactory.java:38`：`heroUnit instanceof Hero hero && hero.isAiControlled()` | ✅ 已改 |
+| `RobotAiSystem` 形态 | —— | 零 Map，只驱动行为树（三个按玩家 guid 索引的 Map 至此全部归位） | ✅ 已完成 |
+| 回归测试 | —— | `mvn -pl scene-server test` 全量通过（实施方验收口径；tasks `4.3` / `4.5` / `4.6` 已勾选） | ✅ |
+
+### 22.2 两条在本轮定稿的约束
+
+1. **升级触发条件 SHALL 用玩家级，SHALL NOT 用英雄级。** `ensureRobotBehaviorTreeForHeroIfNeeded`（`RobotAiSystem.java:120`）
+   读 `PlayerRegistry.isAiRobot(playerGuid)`；若改用 `Hero#isAiControlled()` 会死锁：
+   没有触发 → 不升级 AI 组件 → 判定永远为 false → 永不触发。C++ 同理：升级的输入来自玩家级 `ifAI`，不来自英雄自身。
+2. **对外判定 SHALL 为「英雄级 OR 玩家级」，不能只取英雄级。** `RobotBuyItemAbsorbPrepareSkillTest` 等测试在
+   `registerUnit` 之前就调用 `setPlayerIsAi`，此时英雄未注册、AI 组件未升级，只取英雄级会让这些机器人失去行为树；
+   语义上 C++ 的 `ifAI` 同样先于英雄存在。
+
+> 复核提示：`search_scene_server.py` 的 `ai` 模块按 `SSAI` / `SSBTree` 前缀过滤，**扫不到 `SSHero.h` / `SSBattle.cpp` /
+> `SSBattle_MsgPoster.cpp`**；做 `IfAI` 的存在性判断必须 `grep -rn` 全库（排除 `CommonCPlus/` 与 `ThirdFunc/`）并看完所有匹配。
+
+### 22.3 【待确认】
+
+1. **C++ ask handler 的「AI 英雄吞掉外部指令」语义在 Java 是否已有落点，未核实。** `SSHero.h:589/595/601/607/613/619/628`
+   七处 `if (IfAI()) return eNormal;`（`AskMoveDir` / `AskStopMove` / `AskUseSkill` / `AskMoveTar` / `AskStartAutoAttack` /
+   `AskAbsorbMonster` / `AskGasExpersion`）。本 change 未涉及该语义，不得据此认为已对齐。
+2. **C++ 掉线托管 / 重连回收与 `ResetAI()` 的等价性未比对。** `SSBattle.cpp:481-489`（掉线超 30 秒且未加载完成 →
+   `SetIfAI(TRUE)` + `ResetAI()`，`:702-708`）与 `SSBattle_MsgPoster.cpp:311-314`（进 Playing → `SetIfAI(FALSE)` + `ResetAI()`）；
+   Java 的 `ensureRobotAi()` / `demoteRobotAi()` 只换组件，是否需要等价复位动作未做比对。
+3. **全量测试结果由实施方提供，本文档未重跑**：tasks `4.1`（文档同步）/ `4.2` / `4.4`（定向测试）/ `4.7`（openspec validate）
+   在同步时点仍未勾选。
+4. **`git status` 未见测试文件改动，而 tasks `3.3`（同步更新受影响的单元测试）已勾选**，未交叉核对。
+
+### 22.4 越界发现（本轮仅报告，未动手改）
+
+1. **openspec change 内部不一致**：`proposal.md` 的 What Changes 与 `tasks.md` 第 2 节仍写「玩家级真值取自 `BattleUserInfo.isAI`、
+   完全不要 Map」，而 `design.md` 决策 D1 已明确该初版设想被实测推翻，最终实现用的是 `PlayerRegistry#playerIsAiRobot`。
+   本轮只同步 SceneServerAnalysis，未改 openspec；是否把 proposal / tasks 对齐到 D1 需主 agent 决定。
+2. **`08-Java迁移代码对照表.md` 存在重复章节**：`## 4. 移动与寻路` 至 `## 12. 配置二进制布局` 在文件内出现两次
+   （第二次约自第 974 行起），疑为历史合并重复，未处理。
+3. **`21.4` 越界发现第 1 条已闭环，但归位方式与原文表述不同**：不是「全部挂到 Hero」，而是拆成英雄级
+   `Hero#isAiControlled()` + 玩家级 `PlayerRegistry#playerIsAiRobot`——与 C++「玩家级 `ifAI` + 英雄级 `m_bIfAI`」同构。
+
+

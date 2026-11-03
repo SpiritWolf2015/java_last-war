@@ -990,6 +990,28 @@ public class Hero extends GameUnit {
      *
      * @return 机器人 AI 组件（已是机器人组件时直接返回原实例）
      */
+    /**
+     * 返回本英雄是否由 AI 驱动（对齐 C++ {@code CSSHero::IfAI()}，{@code SSHero.h:636/639}）。
+     *
+     * <p>「是否由 AI 驱动」等价于「AI 组件是不是机器人那一种」，因此不额外存一份可变状态。
+     *
+     * @return AI 组件为机器人 AI 组件时返回 true
+     */
+    public boolean isAiControlled() {
+        return heroAi instanceof HeroRobotAiController;
+    }
+
+    /**
+     * 取消 AI 驱动：把 AI 组件降级回基类，丢弃机器人专属状态（行为树 / 按路径移动运行态）。
+     *
+     * <p>对齐 C++ {@code SetIfAI(FALSE)}：不再是 AI 英雄时，机器人专属状态一并失效。
+     */
+    public void demoteRobotAi() {
+        if (heroAi instanceof HeroRobotAiController) {
+            heroAi = new HeroAiController(this);
+        }
+    }
+
     public HeroRobotAiController ensureRobotAi() {
         if (!(heroAi instanceof HeroRobotAiController)) {
             heroAi = new HeroRobotAiController(this);
