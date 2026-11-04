@@ -6,7 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -23,7 +23,7 @@ public class BattleEffectManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectManager.class);
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     /** waiting 队列：到点后 begin 并进入 active 队列（对齐 C++ m_WaitingEffectMap）。 */
     private final List<WaitingEntry> waitingEffects = new ArrayList<>();
@@ -42,7 +42,7 @@ public class BattleEffectManager {
         }
     }
 
-    public BattleEffectManager(BattleSession session) {
+    public BattleEffectManager(BattleUnitContext session) {
         this.session = session;
     }
 

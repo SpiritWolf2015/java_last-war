@@ -5,7 +5,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
@@ -24,7 +23,7 @@ public class BattleWorldLifecycleService {
 
     private static final long SUMMON_DESPAWN_DELAY_MS = 800;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final UnitRegistry unitRegistry;
 
@@ -42,7 +41,7 @@ public class BattleWorldLifecycleService {
 
     private final SkillStateSyncSystem skillStateSyncSystem;
 
-    public BattleWorldLifecycleService(BattleSession session,
+    public BattleWorldLifecycleService(BattleUnitContext session,
         UnitRegistry unitRegistry,
         PlayerRegistry playerRegistry,
         PassiveSkillManager passiveSkillManager,

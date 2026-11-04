@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -35,7 +36,7 @@ public class BattleSpawnSystem {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSpawnSystem.class);
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final UnitRegistry unitRegistry;
 
@@ -85,7 +86,7 @@ public class BattleSpawnSystem {
     /** 出兵失败时的最小重试间隔：配置间隔为 0 时兜底，保证不会每 tick 重试。 */
     private static final long SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS = 1000L;
 
-    public BattleSpawnSystem(BattleSession session) {
+    public BattleSpawnSystem(BattleUnitContext session) {
         this.session = session;
         this.unitRegistry = session.getUnitRegistry();
         this.playerRegistry = session.getPlayerRegistry();

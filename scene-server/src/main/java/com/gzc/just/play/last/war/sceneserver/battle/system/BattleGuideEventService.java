@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 
 /**
@@ -9,9 +9,9 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager
  */
 public class BattleGuideEventService {
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
-    public BattleGuideEventService(BattleSession session) {
+    public BattleGuideEventService(BattleUnitContext session) {
         this.session = session;
     }
 

@@ -3,9 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.finish;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -59,7 +59,7 @@ public class BattleFinishRulesService {
      * @param killer  击杀者（C++ pcReasonGO）
      * @return 胜方阵营（>0 表示应结束战斗）；0 表示不满足结束条件
      */
-    public int checkBaseDestroyed(BattleSession session, NPC deadNpc, GameUnit killer) {
+    public int checkBaseDestroyed(BattleUnitContext session, NPC deadNpc, GameUnit killer) {
         if (session == null || deadNpc == null) {
             return 0;
         }

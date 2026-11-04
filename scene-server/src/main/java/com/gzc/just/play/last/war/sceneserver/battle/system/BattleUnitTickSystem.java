@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
@@ -40,7 +40,7 @@ public class BattleUnitTickSystem {
 
     private static final long STAND_ATTACK_COOLDOWN_TAIL_MS = 100L;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final UnitRegistry unitRegistry;
 
@@ -55,7 +55,7 @@ public class BattleUnitTickSystem {
     /** 上一 tick 仍处于冷却中的技能：objGuid -> skillId 集合，用于检测「剩余 CD 由 >0 变为 0」的边沿。 */
     private final Map<Long, Set<Integer>> coolingSkillIdsByUnit = new HashMap<>();
 
-    public BattleUnitTickSystem(BattleSession session,
+    public BattleUnitTickSystem(BattleUnitContext session,
         UnitRegistry unitRegistry,
         BattleWorldLifecycleService worldLifecycleService,
         SkillStateSyncSystem skillStateSyncSystem,

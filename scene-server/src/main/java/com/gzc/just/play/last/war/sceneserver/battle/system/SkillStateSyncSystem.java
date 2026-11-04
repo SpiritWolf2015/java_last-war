@@ -1,14 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-
 import java.util.HashMap;
 import java.util.Map;
 
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
@@ -42,14 +41,14 @@ public class SkillStateSyncSystem {
         }
     }
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final SightSystem sightSystem;
 
     /** objGuid -> 上一次下发的技能快照 */
     private final Map<Long, Snapshot> lastSent = new HashMap<>();
 
-    public SkillStateSyncSystem(BattleSession session, SightSystem sightSystem) {
+    public SkillStateSyncSystem(BattleUnitContext session, SightSystem sightSystem) {
         this.session = session;
         this.sightSystem = sightSystem;
     }

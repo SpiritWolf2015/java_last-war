@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 import java.util.Collections;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -23,9 +23,9 @@ public class BattleEffectChainService {
 
     private static final int MAX_MASTER_HOPS = 8;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
-    public BattleEffectChainService(BattleSession session) {
+    public BattleEffectChainService(BattleUnitContext session) {
         this.session = session;
     }
 

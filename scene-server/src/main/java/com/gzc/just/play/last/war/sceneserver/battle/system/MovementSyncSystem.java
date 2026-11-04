@@ -1,12 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-
 import java.util.HashMap;
 import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -16,11 +15,11 @@ public class MovementSyncSystem {
 
     private static final long MOVE_SYNC_INTERVAL_MS = 100;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final Map<Long, UnitMoveSyncState> unitMoveSyncStates = new HashMap<>();
 
-    public MovementSyncSystem(BattleSession session, SightSystem sightSystem) {
+    public MovementSyncSystem(BattleUnitContext session, SightSystem sightSystem) {
         this.session = session;
     }
 

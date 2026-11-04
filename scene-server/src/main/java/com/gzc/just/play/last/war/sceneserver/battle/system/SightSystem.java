@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -51,7 +52,7 @@ public class SightSystem {
 
     private static final double MAX_SIGHT_RANGE = 3000.0;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     /** playerGuid -> 当前已"出现在客户端"的 objguid 集合（用于增量 diff）。 */
     private final Map<Long, Set<Long>> playerVisibleObjGuids = new HashMap<>();
@@ -199,7 +200,7 @@ public class SightSystem {
 
     private CssSightSourceAdapter sourceAdapter;
 
-    public SightSystem(BattleSession session) {
+    public SightSystem(BattleUnitContext session) {
 
         this.session = session;
         this.sightContext =

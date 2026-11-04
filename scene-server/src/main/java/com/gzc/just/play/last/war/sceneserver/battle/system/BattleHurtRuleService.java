@@ -5,7 +5,7 @@ import java.util.function.BiPredicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -15,7 +15,7 @@ public class BattleHurtRuleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHurtRuleService.class);
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     /**
      * 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：受击合法性检查（新手引导等特殊 battle 会用到）。
@@ -27,7 +27,7 @@ public class BattleHurtRuleService {
     /** 引导战斗事件规则（对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt` 的脚本化阶段开关）。 */
     private GuideBattleEventRule guideBattleEventRule;
 
-    public BattleHurtRuleService(BattleSession session) {
+    public BattleHurtRuleService(BattleUnitContext session) {
         this.session = session;
     }
 

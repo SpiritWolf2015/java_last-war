@@ -4,7 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -13,9 +13,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class BattleGoodsRuleService {
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
-    public BattleGoodsRuleService(BattleSession session) {
+    public BattleGoodsRuleService(BattleUnitContext session) {
         this.session = session;
     }
 

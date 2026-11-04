@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem.CommonWildMonsterSpawnPoint;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider;
@@ -49,7 +50,7 @@ public class BattleMapNpcManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final BattleWorldLifecycleService worldLifecycleService;
 
@@ -73,7 +74,7 @@ public class BattleMapNpcManager {
      */
     private final Map<Long, Integer> baseBuildingCampByGuid = new HashMap<>();
 
-    public BattleMapNpcManager(BattleSession session,
+    public BattleMapNpcManager(BattleUnitContext session,
         BattleWorldLifecycleService worldLifecycleService,
         BattleSpawnSystem spawnSystem) {
         this.session = session;

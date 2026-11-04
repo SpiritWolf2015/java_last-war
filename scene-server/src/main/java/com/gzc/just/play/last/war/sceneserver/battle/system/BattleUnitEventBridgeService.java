@@ -7,8 +7,8 @@ import java.util.function.LongFunction;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -31,7 +31,7 @@ public class BattleUnitEventBridgeService {
 
     private static final long ASSIST_WINDOW_MILLIS = 10_000L;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final BattleNotifyService notifyService;
 
@@ -41,7 +41,7 @@ public class BattleUnitEventBridgeService {
 
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
 
-    public BattleUnitEventBridgeService(BattleSession session,
+    public BattleUnitEventBridgeService(BattleUnitContext session,
         BattleNotifyService notifyService,
         BattleSpawnSystem spawnSystem) {
         this.session = session;

@@ -156,3 +156,11 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **WHEN** 运行时对象（effect / Buff / Passive / Skill / NPC / AI）需要创建
 - **THEN** SHALL 经对应的 Battle*Factory 实例方法
 - **AND** SHALL NOT 直接 new 或调用静态工厂入口，SHALL NOT 传入战斗根对象
+
+### Requirement: 战斗级 service SHALL 依赖窄接口而非战斗根对象
+战斗级 service 的字段与构造参数 SHALL 声明为 BattleUnitContext 等窄接口，SHALL NOT 声明为 BattleSession 具体类型；BattleSession 实现这些契约并提供统一能力入口。
+
+#### Scenario: service 取用战斗能力
+- **WHEN** 战斗级 service 需要读写战斗状态或对外下发
+- **THEN** SHALL 经窄接口契约完成
+- **AND** SHALL NOT 以字段形式持有 BattleSession
