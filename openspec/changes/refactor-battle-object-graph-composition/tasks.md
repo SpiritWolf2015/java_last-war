@@ -26,10 +26,10 @@
 - [x] 2.1a APT 顺序已实测：lombok 必须排在 dagger-compiler 之前；
       新增 `di/AnnotationProcessorOrderTest` 作为构建配置回归守卫，并已反向验证
       （颠倒顺序时报 `[Dagger/MissingBinding] ... without an @Inject constructor`）
-- [ ] 2.2 定义战斗作用域注解
-- [ ] 2.3 定义根组件与战斗子组件；战斗子组件暴露战斗根对象为唯一出口
-- [ ] 2.4 定义桥接模块：接收 Spring 的 10 个配置管理器 + `NavigationService` + `EnhancedBattleSessionManager` + `BattleFinishProtectConfig`
-- [ ] 2.5 `battle/manager/BattleSessionRuntimeFactory.java`：退化为持有图工厂的薄壳，6 个每场入参改由创建时传入
+- [x] 2.2 定义战斗作用域注解（已落地 battle/di/BattleScope.java：javax.inject.Scope，RUNTIME）
+- [x] 2.3 定义根组件与战斗子组件；战斗子组件暴露战斗根对象为唯一出口（已落地 BattleRootComponent / BattleComponent / BattleSessionModule；子组件仅暴露 battleSession()）
+- [x] 2.4 定义桥接模块：接收 Spring 的 10 个配置管理器 + `NavigationService` + `EnhancedBattleSessionManager` + `BattleFinishProtectConfig`（已落地 SpringBridgeModule：桥接 10 个配置管理器 + NavMapManager + 4 个 setter 单例，可空者标 @Nullable）
+- [x] 2.5 `battle/manager/BattleSessionRuntimeFactory.java`：退化为持有图工厂的薄壳，6 个每场入参改由创建时传入（已落地：工厂仅持有 SpringBridgeModule 与 BattleComponent.Factory；每场入参打包为 BattleSeed 经 @BindsInstance 绑定，GUIDE1 分支随之迁入图内）
 
 ## 3. 抽取三个解环对象
 
@@ -62,11 +62,11 @@
 
 ## 7. 验证
 
-- [ ] 7.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
-- [ ] 7.2 每批 service 改造后跑：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest" test`
-- [ ] 7.3 触达 effect 链时加跑：`mvn -pl scene-server "-Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest" test`
-- [ ] 7.4 `mvn -pl scene-server spotless:apply` -> `spotless:check` 通过
-- [ ] 7.5 `mvn -pl scene-server test` 全量通过
+- [x] 7.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`（每批命令均前置 JDK21 覆盖）
+- [x] 7.2 每批 service 改造后跑：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest" test`（本批未改造 service；scene-server 全量 1049 已覆盖这三个类）
+- [x] 7.3 触达 effect 链时加跑：`mvn -pl scene-server "-Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest" test`（本批未触达 effect 链；scene-server 全量已覆盖）
+- [x] 7.4 `mvn -pl scene-server spotless:apply` -> `spotless:check` 通过（已通过：spotless:apply 8 文件，check 0 violations）
+- [x] 7.5 `mvn -pl scene-server test` 全量通过（已通过：scene-server 1049 测试 0 失败；全模块 mvn test 9 模块全 SUCCESS，0 error）
 - [ ] 7.6 多场战斗并发与战斗结束后回收的回归确认
-- [ ] 7.7 `npx openspec validate --changes` 通过
+- [x] 7.7 `npx openspec validate --changes` 通过（已通过：13 passed, 0 failed）
 

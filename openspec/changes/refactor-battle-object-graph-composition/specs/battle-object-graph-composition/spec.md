@@ -69,3 +69,21 @@ SHALL NOT 是完整的战斗根对象。
 - **THEN** SHALL 经由其持有的窄接口
 - **AND** SHALL NOT 访问与自身无关战斗能力
 
+
+### Requirement: 战斗对象图 SHALL 由编译期 DI 组件按每场战斗装配
+进程级单例 SHALL 经显式桥接模块进入根组件；每场战斗 SHALL 由子组件工厂用本场入参派生独立组件，战斗根对象 SHALL 是该子组件的唯一出口；战斗级工厂 SHALL 退化为持有图工厂的薄壳，SHALL NOT 持有进程级单例字段。
+
+#### Scenario: Spring 单例进入战斗图
+- **WHEN** 进程级根组件构建
+- **THEN** SHALL 从桥接模块取得 Spring 持有的进程级单例
+- **AND** SHALL NOT 出现第二套单例入口
+
+#### Scenario: 每场战斗派生独立组件
+- **WHEN** 工厂为两场战斗分别调用子组件工厂
+- **THEN** SHALL 得到两个独立的战斗根对象
+- **AND** SHALL NOT 跨战斗共享战斗级实例
+
+#### Scenario: 每场入参由创建时绑定
+- **WHEN** 创建一场战斗
+- **THEN** SHALL 把本场入参打包为每场入参对象，一次性绑定到子组件
+- **AND** 战斗根对象 SHALL 由子组件按入参创建

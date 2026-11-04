@@ -7,6 +7,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.di.SpringBridgeModule;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
@@ -29,7 +33,12 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
 /**
- * 负责 battle runtime 的装配：BattleInfo + BattleSession + runtime 依赖注入。
+ * 每场战斗 runtime 的创建入口：持有编译期 DI 的图工厂，退化成薄壳。
+ *
+ * <p>进程级单例经 {@link SpringBridgeModule} 一次性进入根组件；每场战斗由
+ * {@link BattleComponent.Factory} 用本场入参派生独立子组件，战斗根对象是子组件的唯一出口。
+ * 战斗级 service 后续阶段逐个迁入对象图后，本工厂仅剩
+ * 「组装 BattleInfo + 从图取根对象 + 配置 + 启动」这一条主线。
  */
 @Component
 public class BattleSessionRuntimeFactory {
@@ -43,37 +52,11 @@ public class BattleSessionRuntimeFactory {
     @Value("${lastwar.battle.mini-battle-obj-num:112}")
     private long miniBattleObjNum;
 
-    private final NavMapManager navMapManager;
+    /** Spring 进程级单例的桥接模块，Dagger 根组件在构造期一次性读取。 */
+    private final SpringBridgeModule bridge;
 
-    private final GuideHurtBuildConfigManager guideHurtBuildConfig;
-
-    private final MapObjConfigManager mapObjConfig;
-
-    private final AltarBornNpcConfigManager altarBornNpcConfig;
-
-    private final CommonWildMonsterConfigManager commonWildMonsterConfig;
-
-    private final GuideBornNpcConfigManager guideBornNpcConfig;
-
-    private final RobotAiConfigManager robotAiConfig;
-
-    private final PassiveSkillConfigManager passiveSkillConfig;
-
-    private final SkillConfigManager skillConfig;
-
-    private final UnitConfigManager unitConfig;
-
-    /**
-     * 移动与回显相关的进程级依赖，用于装配 per-battle service。
-     *
-     * <p>走 setter 注入而非构造器：EnhancedBattleSessionManager 的构造器依赖本 factory，
-     * 构造器互相注入会形成循环；setter 注入由 Spring 在实例化后完成，不受此限。
-     */
-    private NavigationService navigationService;
-
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
-
-    private BattleFinishProtectConfig protectConfig;
+    /** 每场战斗组件工厂，由进程级根组件提供。 */
+    private final BattleComponent.Factory battleComponentFactory;
 
     public BattleSessionRuntimeFactory(NavMapManager navMapManager,
         GuideHurtBuildConfigManager guideHurtBuildConfig,
@@ -85,42 +68,39 @@ public class BattleSessionRuntimeFactory {
         PassiveSkillConfigManager passiveSkillConfig,
         SkillConfigManager skillConfig,
         UnitConfigManager unitConfig) {
-        this.navMapManager = navMapManager;
-        this.guideHurtBuildConfig = guideHurtBuildConfig;
-        this.mapObjConfig = mapObjConfig;
-        this.altarBornNpcConfig = altarBornNpcConfig;
-        this.commonWildMonsterConfig = commonWildMonsterConfig;
-        this.guideBornNpcConfig = guideBornNpcConfig;
-        this.robotAiConfig = robotAiConfig;
-        this.passiveSkillConfig = passiveSkillConfig;
-        this.skillConfig = skillConfig;
-        this.unitConfig = unitConfig;
+        this.bridge = new SpringBridgeModule(navMapManager, guideHurtBuildConfig, mapObjConfig,
+            altarBornNpcConfig, commonWildMonsterConfig, guideBornNpcConfig, robotAiConfig,
+            passiveSkillConfig, skillConfig, unitConfig);
+        this.battleComponentFactory = DaggerBattleRootComponent.builder()
+            .springBridgeModule(bridge)
+            .build()
+            .battleComponentFactory();
     }
 
     /**
-     * 兵线/基地配置（进程级单例）。同样走 setter 注入而非构造器：构造器参数已被多处测试直接调用，
-     * 加参数会让它们全部跟着改；未注入时 BattleSession 侧用自己的实例兜底。
+     * 移动与回显相关的进程级依赖，用于装配 per-battle service。
+     *
+     * <p>走 setter 注入而非构造器：EnhancedBattleSessionManager 的构造器依赖本 factory，
+     * 构造器互相注入会形成循环；setter 注入由 Spring 在实例化后完成，不受此限。
      */
-    private MapBaseConfigManager mapBaseConfig;
-
     @Autowired
     public void setNavigationService(NavigationService navigationService) {
-        this.navigationService = navigationService;
+        bridge.setNavigationService(navigationService);
     }
 
     @Autowired
     public void setEnhancedBattleSessionManager(EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        bridge.setEnhancedBattleSessionManager(enhancedBattleSessionManager);
     }
 
     @Autowired
     public void setProtectConfig(BattleFinishProtectConfig protectConfig) {
-        this.protectConfig = protectConfig;
+        bridge.setProtectConfig(protectConfig);
     }
 
     @Autowired
     public void setMapBaseConfig(MapBaseConfigManager mapBaseConfig) {
-        this.mapBaseConfig = mapBaseConfig;
+        bridge.setMapBaseConfig(mapBaseConfig);
     }
 
     public BattleRuntime createStartedRuntime(long battleId,
@@ -132,39 +112,32 @@ public class BattleSessionRuntimeFactory {
         BattleUnicastOutbound battleUnicastOutbound) {
         BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
-        BattleSession battleSession = createBattleSession(battleId, battleName, battleType);
+        BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum, battleType,
+            battleMessageProcessor, battleOutbound, battleUnicastOutbound);
+        BattleSession battleSession = battleComponentFactory.create(seed).battleSession();
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
-        // 进程级单例由容器注入（BattleSession 是每战斗一份的运行时对象，不走容器，
-        // 因此由 factory 把容器里的单例传进去，不自己 new 出第二份）
-        battleSession.setGuideHurtBuildConfig(guideHurtBuildConfig);
-        battleSession.setMapObjConfig(mapObjConfig);
-        battleSession.setAltarBornNpcConfig(altarBornNpcConfig);
-        battleSession.setCommonWildMonsterConfig(commonWildMonsterConfig);
-        battleSession.setGuideBornNpcConfig(guideBornNpcConfig);
-        battleSession.setRobotAiConfig(robotAiConfig);
-        battleSession.setPassiveSkillConfig(passiveSkillConfig);
-        battleSession.setSkillConfig(skillConfig);
-        battleSession.setUnitConfig(unitConfig);
-        battleSession.setMapBaseConfig(mapBaseConfig);
+        // 进程级单例由桥接模块提供（BattleSession 是每战斗一份的运行时对象，不走容器）
+        battleSession.setGuideHurtBuildConfig(bridge.provideGuideHurtBuildConfig());
+        battleSession.setMapObjConfig(bridge.provideMapObjConfig());
+        battleSession.setAltarBornNpcConfig(bridge.provideAltarBornNpcConfig());
+        battleSession.setCommonWildMonsterConfig(bridge.provideCommonWildMonsterConfig());
+        battleSession.setGuideBornNpcConfig(bridge.provideGuideBornNpcConfig());
+        battleSession.setRobotAiConfig(bridge.provideRobotAiConfig());
+        battleSession.setPassiveSkillConfig(bridge.providePassiveSkillConfig());
+        battleSession.setSkillConfig(bridge.provideSkillConfig());
+        battleSession.setUnitConfig(bridge.provideUnitConfig());
+        battleSession.setMapBaseConfig(bridge.provideMapBaseConfig());
         // per-battle 业务 service：随战斗创建，状态不跨战斗共享（对齐 C++ 里 CSSBattle 的成员语义）
-        battleSession.setFinishRules(new BattleFinishRulesService(mapBaseConfig, protectConfig));
-        battleSession.setMoveRejectStateSyncService(new MoveRejectStateSyncService(enhancedBattleSessionManager));
-        battleSession.setMovementAppService(new BattleMovementAppService(battleSession, navigationService));
+        battleSession.setFinishRules(new BattleFinishRulesService(bridge.provideMapBaseConfig(),
+            bridge.provideProtectConfig()));
+        battleSession.setMoveRejectStateSyncService(
+            new MoveRejectStateSyncService(bridge.provideEnhancedBattleSessionManager()));
+        battleSession.setMovementAppService(
+            new BattleMovementAppService(battleSession, bridge.provideNavigationService()));
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
             battleUnicastOutbound);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
-    }
-
-    private BattleSession createBattleSession(long battleId, String battleName, BattleInfo.BattleType battleType) {
-        if (isGuideBattleRuntimeType(battleType)) {
-            return new GuideBattleSession(battleId, battleName, miniBattleObjNum);
-        }
-        return new BattleSession(battleId, battleName, miniBattleObjNum);
-    }
-
-    private boolean isGuideBattleRuntimeType(BattleInfo.BattleType battleType) {
-        return battleType == BattleInfo.BattleType.GUIDE1;
     }
 
     private BattleInfo createBattleInfo(long battleId,
@@ -203,18 +176,19 @@ public class BattleSessionRuntimeFactory {
         }
         battleSession.setRandomSeed(seed);
 
+        NavMapManager navMapManager = bridge.provideNavMapManager();
         if (navMapManager != null) {
             battleSession.setNavMap(navMapManager.getNavMap(mapId));
         }
 
-        // 对齐 C++ `LoadMapData()` + `LoadMapConfigNpc()` + `InitBattleParamCfg()`
+        // 对齐 C++ LoadMapData() + LoadMapConfigNpc() + InitBattleParamCfg()
         int effectiveMapId = mapId == null ? 0 : mapId;
         if (effectiveMapId > 0) {
             BattleMapNpcManager mapNpcMgr = battleSession.getMapNpcManager();
             if (mapNpcMgr != null) {
                 mapNpcMgr.ensureNavMapLoaded(effectiveMapId, battleSession.getNavMap());
             }
-            commonWildMonsterConfig.applyToSession(effectiveMapId, battleSession);
+            bridge.provideCommonWildMonsterConfig().applyToSession(effectiveMapId, battleSession);
             // 对齐 C++ InitBattleParamCfg()：设置兵线小兵首次出兵 CD（BatmanDelay）。
             // 兵线出兵只是战斗的一项可选能力，任何异常都不能中断战斗装配（否则英雄/建筑都建不出来）。
             try {
