@@ -72,6 +72,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -152,6 +153,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
 
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
+
+    /** 单位运行时工厂：承接 Hero / NPC 的创建，依赖由本场战斗注入。 */
+    private final BattleUnitFactory unitFactory = new BattleUnitFactory(this);
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
     private final UnitRegistry unitRegistry = new UnitRegistry(skillConfig, this::getBattleId);
@@ -2176,6 +2180,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
 
     public SightSystem getSightSystem() {
         return sightSystem;
+    }
+
+    /** 单位运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
+    public BattleUnitFactory getUnitFactory() {
+        return unitFactory;
     }
 
     public UnitRegistry getUnitRegistry() {

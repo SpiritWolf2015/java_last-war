@@ -281,7 +281,7 @@ public class BattleMapNpcManager {
         if (cfg == null || cfg.objTypeId() <= 0) {
             return null;
         }
-        return new NPC(
+        return session.getUnitFactory().createNpc(
             objGuid,
             cfg.objTypeId(),
             "static-npc-" + cfg.objIdx(),
@@ -290,8 +290,7 @@ public class BattleMapNpcManager {
             0,
             30,
             10,
-            4, session) {
-        };
+            4);
     }
 
     // ------------------------------------------------------------------------

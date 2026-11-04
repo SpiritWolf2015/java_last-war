@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -36,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -111,7 +113,8 @@ class BattleServiceHeroVarietyBootstrapTest {
     }
 
     private static BattleHeroTypeAssigner assigner() {
-        return new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)), new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
+        return new BattleHeroTypeAssigner(new StubUnitConfigManager(poolOf(22)),
+            new com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager());
     }
 
     private static void setField(Object target, String fieldName, Object value) {
@@ -204,6 +207,7 @@ class BattleServiceHeroVarietyBootstrapTest {
 
     private static BattleSession mockSession() {
         BattleSession session = mock(BattleSession.class);
+        lenient().when(session.getUnitFactory()).thenReturn(new BattleUnitFactory(session));
         when(session.getRandomSeed()).thenReturn(SESSION_SEED);
         return session;
     }

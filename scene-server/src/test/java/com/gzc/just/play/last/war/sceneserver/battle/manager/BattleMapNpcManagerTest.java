@@ -36,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -61,6 +62,7 @@ class BattleMapNpcManagerTest {
     @BeforeEach
     void setUp() {
         mockSession = mock(BattleSession.class);
+        lenient().when(mockSession.getUnitFactory()).thenReturn(new BattleUnitFactory(mockSession));
         mockWorldLifecycleService = mock(BattleWorldLifecycleService.class);
         mockSpawnSystem = mock(BattleSpawnSystem.class);
         mockNotifyService = mock(BattleNotifyService.class);

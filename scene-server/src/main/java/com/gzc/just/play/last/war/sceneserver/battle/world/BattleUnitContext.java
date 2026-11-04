@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -180,4 +181,5 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
     void notifyBlastHurt(long objGuid, int blastHp);
     void notifySkillModelStopLink(long anchorGuid, int uniqueId);
     void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid);
+    BattleUnitFactory getUnitFactory();
 }

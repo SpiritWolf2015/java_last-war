@@ -66,7 +66,12 @@
       25 个运行时对象文件、ai/robot 行为树节点、索敌/仇恨策略同步改为依赖接口，BattleSession 实现该接口
       （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
 
-- [ ] 5.1 单位工厂：承接 `Hero` / 小兵 / 野怪的创建，依赖由图提供
+- [x] 5.1 单位工厂：新增 BattleUnitFactory（per-battle，构造注入 BattleUnitContext），
+      承接 Hero / NPC 的创建；BattleSession 持有并在 BattleUnitContext 暴露 getUnitFactory()；
+      主代码 7 处 new NPC + 1 处 new ...Hero 全部改为走工厂，不再直接传战斗根对象
+      （NPC 保留匿名子类语义；Hero 保持 9 参构造以不改变上下文绑定语义；
+      3 个 mock-session 测试补 getUnitFactory stub；工厂暂由 BattleSession 持有，4.5 迁入 Dagger 图）
+      （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
 - [ ] 5.2 AI 工厂：承接 `AIController` 的创建
 - [ ] 5.3 技能工厂与效果工厂：承接 `Skill` 与各 effect 的创建
 - [ ] 5.4 调用点改为走工厂，不再直接 new 并把战斗根对象传入

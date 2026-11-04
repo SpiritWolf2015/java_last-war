@@ -1025,7 +1025,7 @@ public class BattleService {
                             : com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.CAMP_1;
 
                     com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero heroUnit =
-                        new com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero(
+                        session.getUnitFactory().createHero(
                             objGuid,
                             playerGuid,
                             heroTypeId,

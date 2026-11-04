@@ -323,7 +323,7 @@ public class SkillEffectFactory {
                                     continue;
                                 }
 
-                                NPC npc = new NPC(
+                                NPC npc = session.getUnitFactory().createNpc(
                                     objGuid,
                                     npcTypeId,
                                     (config.getEffectName() != null ? config.getEffectName() : "Summon") + "_"
@@ -333,9 +333,7 @@ public class SkillEffectFactory {
                                     0,
                                     20,
                                     5,
-                                    4,
-                                    session) {
-                                };
+                                    4);
 
                                 npc.setMasterGuid(caster.getObjectId());
                                 if (cdir != null) {

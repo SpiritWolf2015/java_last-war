@@ -438,7 +438,7 @@ public class BattleSpawnSystem {
         Position bornPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
         Vector3 bornDir = cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, -0.1);
 
-        NPC npc = new NPC(
+        NPC npc = session.getUnitFactory().createNpc(
             objGuid,
             npcTypeId,
             "solder-born-" + npcTypeId,
@@ -447,8 +447,7 @@ public class BattleSpawnSystem {
             0,
             30,
             10,
-            4, session) {
-        };
+            4);
         npc.setOccupyPath(pathPoints);
 
         Position fixed =
@@ -753,7 +752,7 @@ public class BattleSpawnSystem {
 
         Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
         Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
-        NPC npc = new NPC(
+        NPC npc = session.getUnitFactory().createNpc(
             objGuid,
             state.monsterTypeId,
             "altar-born-" + state.monsterTypeId,
@@ -762,8 +761,7 @@ public class BattleSpawnSystem {
             0,
             30,
             10,
-            4, session) {
-        };
+            4);
         npc.setBelongAltar(state.altarId);
         npc.setOccupyPath(state.cfg.pathPoints());
 
@@ -798,7 +796,7 @@ public class BattleSpawnSystem {
             return;
         }
 
-        NPC npc = new NPC(
+        NPC npc = session.getUnitFactory().createNpc(
             objGuid,
             npcTypeId,
             "guide-born-" + npcTypeId,
@@ -807,8 +805,7 @@ public class BattleSpawnSystem {
             0,
             30,
             10,
-            4, session) {
-        };
+            4);
         npc.setOccupyPath(state.cfg.pathPoints());
 
         Position fixed =
@@ -834,7 +831,7 @@ public class BattleSpawnSystem {
         Position spawnBornPos = bornPos != null ? bornPos : new Position(0, 0, 0);
         Vector3 spawnBornDir = bornDir != null ? bornDir : new Vector3(1, 0, -0.1);
 
-        NPC npc = new NPC(
+        NPC npc = session.getUnitFactory().createNpc(
             objGuid,
             npcTypeId,
             npcName,
@@ -843,8 +840,7 @@ public class BattleSpawnSystem {
             0,
             30,
             10,
-            4, session) {
-        };
+            4);
         npc.setObjectType(GameObjectType.MONSTER);
 
         Position fixed = session.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),

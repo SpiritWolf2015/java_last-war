@@ -131,3 +131,16 @@ SHALL NOT 是完整的战斗根对象。
 - **WHEN** BattleSession 装配
 - **THEN** SHALL 实现 BattleUnitContext 并满足其全部方法
 - **AND** 每场战斗 SHALL 使用同一份实例
+
+### Requirement: 运行时动态对象 SHALL 由战斗级工厂创建
+GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHALL 由按领域划分的 per-battle 工厂创建；工厂依赖 SHALL 由装配方注入，调用方 SHALL NOT 直接 new 并把战斗根对象传入。
+
+#### Scenario: 创建单位
+- **WHEN** 创建 Hero / NPC 单位
+- **THEN** SHALL 经 BattleUnitFactory 的创建方法
+- **AND** SHALL NOT 由调用方直接 new 单位并传入战斗根对象
+
+#### Scenario: 每场战斗独立工厂
+- **WHEN** 创建一场战斗
+- **THEN** SHALL 为它装配一份独立的 BattleUnitFactory
+- **AND** SHALL NOT 跨战斗共享工厂实例
