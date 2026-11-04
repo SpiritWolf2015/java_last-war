@@ -87,7 +87,14 @@
       BuffManager 1 处 new BuffInstance、测试 3 处静态调用留 5.4 收口；
       工厂暂由 BattleSession 持有，4.5 迁入 Dagger 图）
       （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
-- [ ] 5.4 调用点改为走工厂，不再直接 new 并把战斗根对象传入
+- [x] 5.4 调用点改为走工厂：SkillEffectFactory 的 5 个 static 方法改实例方法，
+      BattleEffectFactory 成为唯一效果工厂入口（委托实例 + 新增 createBuffInstance）；
+      Skill.java 2 处 effect 创建经 Skill 注入的 effectFactory（Skill 加 3 参构造、2 参构造委托供 46 处测试）；
+      BuffManager 1 处 new BuffInstance 改走工厂（GameUnit 按上下文装配，英雄无上下文时临时实例）；
+      测试 3 处静态调用改实例工厂；BattleSkillFactory 构造注入 effectFactory 并传给 Skill
+      （Hero 的 HeroAiController / HeroRobotAiController 由 Hero 内部持有、创建只传 Hero 自身，
+      不涉及战斗根对象传入，保留现状；主代码已无直接 new 运行时对象并传战斗根对象）
+      （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
 
 ## 6. 测试与收尾
 

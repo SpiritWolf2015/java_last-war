@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -54,7 +55,7 @@ class MoveEffectInstantPathLandingTest {
             cfg.setMoveSpeed(0);
 
             SkillEffect effect =
-                SkillEffectFactory.createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
+                new BattleEffectFactory().createEffect(cfg, caster, Collections.singletonList(target), 1_000L);
             assertNotNull(effect);
             effect.begin();
 

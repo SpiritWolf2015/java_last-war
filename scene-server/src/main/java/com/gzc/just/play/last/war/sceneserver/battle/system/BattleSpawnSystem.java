@@ -427,7 +427,7 @@ public class BattleSpawnSystem {
 
     /**
      * 兵线小兵落盘：复用 `spawnAltarBornNpc` 的骨架
-     * （nextSummonObjGuid → new NPC(阵营取兵线 Camp) → setOccupyPath → resetPos → registerUnit → 巡线）。
+     * （nextSummonObjGuid → BattleUnitFactory.createNpc(阵营取兵线 Camp) → setOccupyPath → resetPos → registerUnit → 巡线）。
      */
     private NPC spawnSolderNpc(long objGuid, int mapId, int pathId, int npcTypeId,
         MapBaseConfigManager.SolderBornCfg cfg, List<Position> pathPoints) {

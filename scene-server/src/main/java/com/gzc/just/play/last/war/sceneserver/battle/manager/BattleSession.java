@@ -157,11 +157,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
 
-    /** 技能运行时工厂：承接 Skill 的创建。 */
-    private final BattleSkillFactory skillFactory = new BattleSkillFactory();
-
     /** 效果运行时工厂：承接各 effect 与 PassiveSkillInstance 的创建。 */
     private final BattleEffectFactory effectFactory = new BattleEffectFactory();
+
+    /** 技能运行时工厂：承接 Skill 的创建。 */
+    private final BattleSkillFactory skillFactory = new BattleSkillFactory(effectFactory);
 
     /** AI 运行时工厂：承接 AIController 的创建。 */
     private final BattleAiFactory aiFactory = new BattleAiFactory();

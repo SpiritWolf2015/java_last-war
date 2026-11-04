@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -37,7 +38,7 @@ class RemoveUserFromSightCallTest {
         // 通过 addUserToSight 注册
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(), session::getBattleId,
-            new BattleSkillFactory());
+            new BattleSkillFactory(new BattleEffectFactory()));
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry();
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
@@ -67,7 +68,7 @@ class RemoveUserFromSightCallTest {
 
         Hero hero = new Hero(2001L, playerGuid, 10001, "hero", "test", camp, 1000, 100);
         UnitRegistry unitRegistry = new UnitRegistry(new SkillConfigManager(), session::getBattleId,
-            new BattleSkillFactory());
+            new BattleSkillFactory(new BattleEffectFactory()));
         unitRegistry.registerUnit(hero, null);
         PlayerRegistry playerRegistry = new PlayerRegistry();
         playerRegistry.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());

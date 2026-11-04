@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -66,12 +67,12 @@ public class SkillManager {
     private long nextTargetObjGuid = 0L;
 
     public SkillManager(GameUnit owner) {
-        this(owner, null, null, new BattleSkillFactory());
+        this(owner, null, null, new BattleSkillFactory(new BattleEffectFactory()));
     }
 
     /** 由 UnitRegistry 创建：直接传入 session 持有的进程级单例。 */
     public SkillManager(GameUnit owner, SkillConfigManager skillConfig) {
-        this(owner, null, skillConfig, new BattleSkillFactory());
+        this(owner, null, skillConfig, new BattleSkillFactory(new BattleEffectFactory()));
     }
 
     /**

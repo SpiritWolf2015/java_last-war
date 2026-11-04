@@ -3,25 +3,27 @@ package com.gzc.just.play.last.war.sceneserver.effect.factory;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 
 /**
- * 效果运行时工厂：承接各 effect / PassiveSkillInstance 的创建。
+ * 效果运行时工厂：承接各 effect / BuffInstance / PassiveSkillInstance 的创建。
  *
- * <p>对齐 design D4：effect 与被动实例带运行时参数（config、caster、targets、时间）创建，
- * 构造器注入不适用；由本工厂对外暴露带运行时参数的创建方法。
- *
- * <p>阶段性说明：各 effect 的按配置分支创建逻辑仍由 {@link SkillEffectFactory} 静态实现承载，
- * 本工厂先统一创建入口，5.4 再把该实现整体迁入 per-battle 实例。
+ * <p>对齐 design D4 与 5.4：调用方 SHALL 经本工厂创建运行时对象，
+ * SHALL NOT 再直接 new 或调用静态工厂入口。各 effect 的按配置分支创建逻辑由
+ * {@link SkillEffectFactory} 实例承载（本工厂委托），后续 change 可整体迁入本类。
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有。
  */
 public class BattleEffectFactory {
+
+    private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
 
     /**
      * 按效果配置创建效果实例。
@@ -33,7 +35,24 @@ public class BattleEffectFactory {
      * @return 效果实例；配置不支持时返回 null
      */
     public SkillEffect createEffect(EffectConfig config, GameUnit caster, List<GameUnit> targets, long currentTime) {
-        return SkillEffectFactory.createEffect(config, caster, targets, currentTime);
+        return effectFactoryDelegate.createEffect(config, caster, targets, currentTime);
+    }
+
+    /**
+     * 创建 Buff / Debuff 实例。
+     *
+     * @param buffId buff 实例 ID
+     * @param effectConfig 效果配置
+     * @param caster 施加者
+     * @param target 受击者
+     * @param startTime 开始时间
+     * @param startSkillUnit 起始技能单位
+     * @param sourceSkill 来源技能
+     * @return Buff 实例
+     */
+    public BuffInstance createBuffInstance(int buffId, EffectConfig effectConfig, GameUnit caster, GameUnit target,
+        long startTime, GameUnit startSkillUnit, Skill sourceSkill) {
+        return new BuffInstance(buffId, effectConfig, caster, target, startTime, startSkillUnit, sourceSkill);
     }
 
     /**

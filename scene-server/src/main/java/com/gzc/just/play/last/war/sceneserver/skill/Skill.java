@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -32,6 +33,7 @@ public class Skill {
     private SkillConfig config;         // 技能配置
 
     private GameUnit caster;            // 施法者
+    private final BattleEffectFactory effectFactory;
 
     private GameUnit target;            // 目标单位
 
@@ -103,6 +105,10 @@ public class Skill {
      * 构造函数
      */
     public Skill(SkillConfig config, GameUnit caster) {
+        this(config, caster, new BattleEffectFactory());
+    }
+
+    public Skill(SkillConfig config, GameUnit caster, BattleEffectFactory effectFactory) {
         if (config == null) {
             throw new IllegalArgumentException("SkillConfig cannot be null");
         }
@@ -112,6 +118,7 @@ public class Skill {
 
         this.config = config;
         this.caster = caster;
+        this.effectFactory = effectFactory;
         this.state = SkillState.FREE;
         this.running = false;
         this.interrupted = false;
@@ -854,7 +861,7 @@ public class Skill {
 
         // 为每个效果配置创建效果实例（先创建，再统一做依赖挂接，最后交给 EffectMgr 调度）。
         for (EffectConfig effectConfig : config.getEffects()) {
-            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, masterForEffects, targets, currentTime);
+            SkillEffect effect = effectFactory.createEffect(effectConfig, masterForEffects, targets, currentTime);
             if (effect == null) {
                 continue;
             }
@@ -922,7 +929,7 @@ public class Skill {
         }
 
         for (EffectConfig effectConfig : config.getIntervalEffects()) {
-            SkillEffect effect = SkillEffectFactory.createEffect(effectConfig, masterForEffects, targets, currentTime);
+            SkillEffect effect = effectFactory.createEffect(effectConfig, masterForEffects, targets, currentTime);
             if (effect == null) {
                 continue;
             }

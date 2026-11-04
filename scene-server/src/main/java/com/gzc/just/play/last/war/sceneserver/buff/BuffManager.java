@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -30,6 +31,7 @@ public class BuffManager {
 
     // 所属单位
     private final GameUnit owner;
+    private final BattleEffectFactory effectFactory;
 
     // Buff列表（按类型分组）
     private final Map<EffectConfig.BuffType, List<BuffInstance>> buffs = new HashMap<>();
@@ -44,7 +46,12 @@ public class BuffManager {
     private int nextBuffId = 1;
 
     public BuffManager(GameUnit owner) {
+        this(owner, new BattleEffectFactory());
+    }
+
+    public BuffManager(GameUnit owner, BattleEffectFactory effectFactory) {
         this.owner = owner;
+        this.effectFactory = effectFactory;
     }
 
     /**
@@ -233,7 +240,8 @@ public class BuffManager {
 
         // 创建 Buff 实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
         BuffInstance buffInstance =
-            new BuffInstance(instId, effectConfig, caster, owner, currentTime, startSkillUnit, sourceSkill);
+            effectFactory.createBuffInstance(instId, effectConfig, caster, owner, currentTime,
+                startSkillUnit, sourceSkill);
 
         // 添加到管理器
         allBuffs.put(buffInstance.getBuffId(), buffInstance);

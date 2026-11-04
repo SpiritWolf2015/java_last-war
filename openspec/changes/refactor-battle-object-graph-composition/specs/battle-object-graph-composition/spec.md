@@ -152,3 +152,7 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **WHEN** 创建 Skill / 各 effect / PassiveSkillInstance
 - **THEN** SHALL 经 BattleSkillFactory 或 BattleEffectFactory 的创建方法
 - **AND** SHALL NOT 由调用方直接 new（剩余调用点由 5.4 收口）
+#### Scenario: 调用点统一经工厂
+- **WHEN** 运行时对象（effect / Buff / Passive / Skill / NPC / AI）需要创建
+- **THEN** SHALL 经对应的 Battle*Factory 实例方法
+- **AND** SHALL NOT 直接 new 或调用静态工厂入口，SHALL NOT 传入战斗根对象

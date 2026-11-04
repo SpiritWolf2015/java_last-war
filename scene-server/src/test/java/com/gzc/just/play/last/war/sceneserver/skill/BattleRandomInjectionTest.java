@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -32,7 +33,8 @@ class BattleRandomInjectionTest {
         long seed = 12345L;
         session.setRandomSeed(seed);
 
-        SkillEffect effect = SkillEffectFactory.createEffect(cfg, caster, Collections.singletonList(caster), 1000);
+        SkillEffect effect =
+            new BattleEffectFactory().createEffect(cfg, caster, Collections.singletonList(caster), 1000);
 
         Random r = new Random(seed);
         boolean expectedCreated = !(cfg.getTriggerChance() < 1.0f && r.nextFloat() > cfg.getTriggerChance());

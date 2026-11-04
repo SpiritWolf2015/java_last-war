@@ -34,7 +34,7 @@ public class SkillEffectFactory {
     /**
      * 创建技能效果
      */
-    public static SkillEffect createEffect(EffectConfig config, GameUnit caster,
+    public SkillEffect createEffect(EffectConfig config, GameUnit caster,
         List<GameUnit> targets, long currentTime) {
         if (config == null || caster == null || targets == null) {
             return null;
@@ -67,7 +67,7 @@ public class SkillEffectFactory {
     /**
      * 创建“立即触发”的效果实例（不处理 triggerDelay）。
      */
-    private static SkillEffect createEffectInternal(EffectConfig config, GameUnit caster,
+    private SkillEffect createEffectInternal(EffectConfig config, GameUnit caster,
         List<GameUnit> targets, long currentTime) {
         switch (config.getEffectType()) {
             case DAMAGE:
@@ -1081,11 +1081,11 @@ public class SkillEffectFactory {
         }
     }
 
-    private static boolean isTargetAllowed(EffectConfig cfg, GameUnit caster, GameUnit target) {
+    private boolean isTargetAllowed(EffectConfig cfg, GameUnit caster, GameUnit target) {
         return cfg != null && cfg.isTargetAllowed(caster, target);
     }
 
-    private static int computeShieldAmount(EffectConfig cfg, GameUnit caster, GameUnit target) {
+    private int computeShieldAmount(EffectConfig cfg, GameUnit caster, GameUnit target) {
         if (cfg == null || target == null) {
             return 0;
         }
@@ -1109,7 +1109,7 @@ public class SkillEffectFactory {
         return Math.max(0, Math.round(v));
     }
 
-    private static List<AttributeCalculator.AttributeModifier> toAttributeModifiers(
+    private List<AttributeCalculator.AttributeModifier> toAttributeModifiers(
         List<EffectConfig.AttributeModifier> source) {
         if (source == null || source.isEmpty()) {
             return java.util.Collections.emptyList();

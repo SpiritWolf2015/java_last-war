@@ -898,7 +898,9 @@ public abstract class GameUnit extends GameObject {
         this.listeners = new ArrayList<>();
 
         // 初始化Buff管理器
-        this.buffManager = new com.gzc.just.play.last.war.sceneserver.buff.BuffManager(this);
+        this.buffManager = new com.gzc.just.play.last.war.sceneserver.buff.BuffManager(this,
+            battleSession != null ? battleSession.getEffectFactory()
+                : new com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory());
 
         long now = System.currentTimeMillis();
         this.lastHealthRecoverTime = now;
