@@ -10,6 +10,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 /**
  * battle 生命周期总编排器：统一承接状态机、主 tick 顺序与停机清理语义。
+ *
+ * <p>运行态由 {@link BattleLifecycleState} 持有，本类只保留流程决策；
+ * phase 系统调用经 {@link BattleSession} 的 facade 委托到 {@link BattleTickDispatcher}。
  */
 public class BattleLifecycleCoordinator {
 
@@ -23,34 +26,27 @@ public class BattleLifecycleCoordinator {
 
     private final UnitRegistry unitRegistry;
 
-    private SessionLifecycleState battleState = SessionLifecycleState.PREPARING;
-
-    private long tickCount = 0;
-
-    private long lastDebugLogMillis = 0;
-
-    private long lastTickMillis = 0;
+    private final BattleLifecycleState state;
 
     public BattleLifecycleCoordinator(BattleSession session,
         BattleActorRuntime actorRuntime,
         BattlePlayerMembershipService playerMembershipService,
-        UnitRegistry unitRegistry) {
+        UnitRegistry unitRegistry,
+        BattleLifecycleState state) {
         this.session = Objects.requireNonNull(session, "session");
         this.actorRuntime = Objects.requireNonNull(actorRuntime, "actorRuntime");
         this.playerMembershipService = Objects.requireNonNull(playerMembershipService, "playerMembershipService");
         this.unitRegistry = Objects.requireNonNull(unitRegistry, "unitRegistry");
+        this.state = Objects.requireNonNull(state, "state");
     }
 
     public void onSessionStarted() {
-        battleState = SessionLifecycleState.PREPARING;
-        tickCount = 0;
-        lastDebugLogMillis = 0;
-        lastTickMillis = 0;
+        state.reset();
         session.setCurrentBattleTimeMillis(0L);
     }
 
     public SessionLifecycleState getBattleState() {
-        return battleState;
+        return state.getBattleState();
     }
 
     public void startBattle() {
@@ -60,47 +56,39 @@ public class BattleLifecycleCoordinator {
             return;
         }
 
-        battleState = SessionLifecycleState.IN_PROGRESS;
+        state.setBattleState(SessionLifecycleState.IN_PROGRESS);
         LOGGER.info("Battle {} ({}) started with {} players", session.getBattleId(), session.getBattleName(),
             playerCount);
     }
 
     public void pauseBattle() {
-        if (battleState == SessionLifecycleState.IN_PROGRESS) {
-            battleState = SessionLifecycleState.PAUSED;
+        if (state.isInProgress()) {
+            state.setBattleState(SessionLifecycleState.PAUSED);
             LOGGER.info("Battle {} ({}) paused", session.getBattleId(), session.getBattleName());
         }
     }
 
     public void resumeBattle() {
-        if (battleState == SessionLifecycleState.PAUSED) {
-            battleState = SessionLifecycleState.IN_PROGRESS;
+        if (state.getBattleState() == SessionLifecycleState.PAUSED) {
+            state.setBattleState(SessionLifecycleState.IN_PROGRESS);
             LOGGER.info("Battle {} ({}) resumed", session.getBattleId(), session.getBattleName());
         }
     }
 
     public void processActorTick(long nowMillis) {
-        if (battleState == SessionLifecycleState.IN_PROGRESS) {
+        if (state.isInProgress()) {
             updateBattleState(nowMillis);
         }
     }
 
     public void stopInBattleThread() {
         actorRuntime.markStoppedInBattleThread();
-        battleState = SessionLifecycleState.FINISHED;
+        state.markFinished();
         session.onBattleFinished();
     }
 
     private void updateBattleState(long nowMillis) {
-        tickCount++;
-
-        long deltaMillis;
-        if (lastTickMillis <= 0) {
-            deltaMillis = 0;
-        } else {
-            deltaMillis = Math.max(0, nowMillis - lastTickMillis);
-        }
-        lastTickMillis = nowMillis;
+        long deltaMillis = state.beginTick(nowMillis);
         session.setCurrentBattleTimeMillis(nowMillis);
         session.processSpecializedHeartbeat(nowMillis, deltaMillis);
         session.processSpecializedTimeout(nowMillis);
@@ -112,11 +100,11 @@ public class BattleLifecycleCoordinator {
         session.processSpawnTick(nowMillis);
         session.processSightTick(nowMillis);
 
-        if (LOGGER.isDebugEnabled() && (nowMillis - lastDebugLogMillis) >= 5000) {
-            lastDebugLogMillis = nowMillis;
+        if (LOGGER.isDebugEnabled() && (nowMillis - state.getLastDebugLogMillis()) >= 5000) {
+            state.setLastDebugLogMillis(nowMillis);
             LOGGER.debug("[BATTLE_TICK] battleId={} ticks={} queueSize={} players={} units={}",
                 session.getBattleId(),
-                tickCount,
+                state.getTickCount(),
                 actorRuntime.getQueueSize(),
                 playerMembershipService.getPlayerCount(),
                 unitRegistry.getUnitCount());

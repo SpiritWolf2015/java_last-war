@@ -27,7 +27,9 @@ class BattleActorRuntimeTest {
         when(session.getBattleId()).thenReturn(9101L);
         when(session.getBattleName()).thenReturn("actor-order");
 
-        BattleActorRuntime runtime = new BattleActorRuntime(session);
+        BattleThreadContext context = new BattleThreadContext(session.getBattleId(), session.getBattleName());
+        context.bindCommandExecutor(cmd -> cmd.execute(session));
+        BattleActorRuntime runtime = new BattleActorRuntime(context, mock(BattleTickDispatcher.class));
         List<String> events = new ArrayList<>();
 
         assertTrue(runtime.offerMessage(new BattleInbox.NetMessage(101L, 2001, new byte[0], null)));
@@ -47,7 +49,9 @@ class BattleActorRuntimeTest {
         when(session.getBattleId()).thenReturn(9102L);
         when(session.getBattleName()).thenReturn("actor-limit");
 
-        BattleActorRuntime runtime = new BattleActorRuntime(session);
+        BattleThreadContext context = new BattleThreadContext(session.getBattleId(), session.getBattleName());
+        context.bindCommandExecutor(cmd -> cmd.execute(session));
+        BattleActorRuntime runtime = new BattleActorRuntime(context, mock(BattleTickDispatcher.class));
         AtomicInteger commandCount = new AtomicInteger();
         AtomicInteger messageCount = new AtomicInteger();
         AtomicInteger tickCount = new AtomicInteger();

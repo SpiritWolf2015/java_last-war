@@ -33,11 +33,11 @@
 
 ## 3. 抽取三个解环对象
 
-- [ ] 3.1 `battle/manager/`：抽取战斗级线程上下文对象，`BattleThreadGateHelper` 与 `BattleSession` 都改为依赖它
-- [ ] 3.2 `battle/manager/`：抽取 tick 分发对象（持有各 phase 系统），`BattleActorRuntime` 与 `BattleSession` 都改为依赖它
-- [ ] 3.3 `battle/manager/`：抽取战斗生命周期状态对象，`BattleLifecycleCoordinator` 改为依赖它
-- [ ] 3.4 `battle/move/BattleMovementAppService.java`：改为注入线程上下文 + 玩家运行态 + `NavigationService`，不再持有战斗根对象
-- [ ] 3.5 `battle/effect/BattleEffectChainFacade.java`：改为注入线程上下文 + 效果链服务
+- [x] 3.1 `battle/manager/`：抽取战斗级线程上下文对象，`BattleThreadGateHelper` 与 `BattleSession` 都改为依赖它（已落地 BattleThreadContext：inbox/线程/运行状态/统一写入入口；actor 与 gateHelper 都改为依赖它，actor 去掉 BattleSession 字段）
+- [x] 3.2 `battle/manager/`：抽取 tick 分发对象（持有各 phase 系统），`BattleActorRuntime` 与 `BattleSession` 都改为依赖它（已落地 BattleTickDispatcher：持有 6 个 phase 系统，actor 以其为 tick 入口，BattleSession 的 6 个 phase facade 委托它）
+- [x] 3.3 `battle/manager/`：抽取战斗生命周期状态对象，`BattleLifecycleCoordinator` 改为依赖它（已落地 BattleLifecycleState：状态机/tick 计数/调试节流；coordinator 改为依赖它）
+- [x] 3.4 `battle/move/BattleMovementAppService.java`：改为注入线程上下文 + 玩家运行态 + `NavigationService`，不再持有战斗根对象（已落地：service 字段改为线程上下文 + 单位表窄接口 + 玩家运行态 + 回显 + NavigationService + 玩家统计，不再持有战斗根对象字段）
+- [x] 3.5 `battle/effect/BattleEffectChainFacade.java`：改为注入线程上下文 + 效果链服务（已落地：facade 只依赖线程上下文 + 效果链服务；4 参覆写兼容反射回迁 BattleSession 对外入口）
 
 ## 4. 战斗级 service 逐个改造为构造器声明依赖
 
@@ -63,8 +63,8 @@
 ## 7. 验证
 
 - [x] 7.1 先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`（每批命令均前置 JDK21 覆盖）
-- [x] 7.2 每批 service 改造后跑：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest" test`（本批未改造 service；scene-server 全量 1049 已覆盖这三个类）
-- [x] 7.3 触达 effect 链时加跑：`mvn -pl scene-server "-Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest" test`（本批未触达 effect 链；scene-server 全量已覆盖）
+- [x] 7.2 每批 service 改造后跑：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest" test`（本批已跑 actor/lifecycle/movement/effect 定向 48 个，scene-server 全量 1049 通过）
+- [x] 7.3 触达 effect 链时加跑：`mvn -pl scene-server "-Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest" test`（本批已跑 BattleEffectChainServiceTest/RangeEffectTest/PassiveSkillSystemTest 定向）
 - [x] 7.4 `mvn -pl scene-server spotless:apply` -> `spotless:check` 通过（已通过：spotless:apply 8 文件，check 0 violations）
 - [x] 7.5 `mvn -pl scene-server test` 全量通过（已通过：scene-server 1049 测试 0 失败；全模块 mvn test 9 模块全 SUCCESS，0 error）
 - [ ] 7.6 多场战斗并发与战斗结束后回收的回归确认

@@ -130,10 +130,16 @@ public class BattleSessionRuntimeFactory {
         // per-battle 业务 service：随战斗创建，状态不跨战斗共享（对齐 C++ 里 CSSBattle 的成员语义）
         battleSession.setFinishRules(new BattleFinishRulesService(bridge.provideMapBaseConfig(),
             bridge.provideProtectConfig()));
-        battleSession.setMoveRejectStateSyncService(
-            new MoveRejectStateSyncService(bridge.provideEnhancedBattleSessionManager()));
-        battleSession.setMovementAppService(
-            new BattleMovementAppService(battleSession, bridge.provideNavigationService()));
+        MoveRejectStateSyncService rejectSync =
+            new MoveRejectStateSyncService(bridge.provideEnhancedBattleSessionManager());
+        battleSession.setMoveRejectStateSyncService(rejectSync);
+        battleSession.setMovementAppService(new BattleMovementAppService(
+            battleSession.getThreadContext(),
+            battleSession,
+            battleSession.getPlayerRuntimeService(),
+            rejectSync,
+            bridge.provideNavigationService(),
+            battleInfo::getUserBattleInfo));
         configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
             battleUnicastOutbound);
         battleSession.start();

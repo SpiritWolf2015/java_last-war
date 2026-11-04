@@ -21,6 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -28,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppServi
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -52,6 +54,12 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     private BattleSession battleSession;
 
     @Mock
+    private BattleThreadContext threadContext;
+
+    @Mock
+    private BattlePlayerRuntimeService playerRuntimeService;
+
+    @Mock
     private GameUnit unit;
 
     @Mock
@@ -70,10 +78,9 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        BattleMovementAppService battleMovementAppService =
-            new BattleMovementAppService(battleSession, navigationService);
-        lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
-        lenient().when(battleSession.getPlayerBattleStatsProvider()).thenReturn(guid -> battleUserInfo);
+        BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
+            threadContext, battleSession, playerRuntimeService, moveRejectStateSyncService,
+            navigationService, guid -> battleUserInfo);
         lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
@@ -83,7 +90,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         lenient().when(battleSession.getBattleId()).thenReturn(101L);
 
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(playerRuntimeService.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(unit);
         lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
 
@@ -97,7 +104,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
             BattleCommand cmd = invocation.getArgument(0);
             cmd.execute(battleSession);
             return true;
-        }).when(battleSession).submitCommand(any(BattleCommand.class));
+        }).when(threadContext).submitCommand(any(BattleCommand.class));
     }
 
     @Test

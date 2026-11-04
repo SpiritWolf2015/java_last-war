@@ -29,7 +29,8 @@ class BattleLifecycleCoordinatorTest {
         when(session.getBattleName()).thenReturn("lifecycle-start");
 
         BattleLifecycleCoordinator coordinator =
-            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
+            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry,
+                new BattleLifecycleState());
 
         when(membershipService.getPlayerCount()).thenReturn(1);
         coordinator.startBattle();
@@ -84,7 +85,8 @@ class BattleLifecycleCoordinatorTest {
         UnitRegistry unitRegistry = mock(UnitRegistry.class);
 
         BattleLifecycleCoordinator coordinator =
-            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry);
+            new BattleLifecycleCoordinator(session, actorRuntime, membershipService, unitRegistry,
+                new BattleLifecycleState());
         coordinator.stopInBattleThread();
 
         assertEquals(SessionLifecycleState.FINISHED, coordinator.getBattleState());

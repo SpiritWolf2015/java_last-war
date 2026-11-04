@@ -1,0 +1,88 @@
+package com.gzc.just.play.last.war.sceneserver.battle.manager;
+
+import java.util.Objects;
+import java.util.function.LongConsumer;
+
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+
+/**
+ * tick 分发对象：持有各 phase 系统，统一收口 battle 主循环的阶段调用。
+ *
+ * <p>{@link BattleActorRuntime} 以本对象作为 tick 入口驱动主循环；
+ * {@link BattleSession} 的 6 个 phase facade 委托到本对象，
+ * 使 phase 系统只有一处持有者，且子类仍可经 facade 覆写扩展。
+ */
+public final class BattleTickDispatcher implements LongConsumer {
+
+    private final BattleRobotAiTickSystem robotAiTickSystem;
+
+    private final BattleUnitTickSystem unitTickSystem;
+
+    private final BattleEffectTickSystem effectTickSystem;
+
+    private final BattlePassiveTickSystem passiveTickSystem;
+
+    private final BattleSpawnSystem spawnSystem;
+
+    private final BattleSightTickSystem sightTickSystem;
+
+    private LongConsumer actorTickDelegate = nowMillis -> {
+    };
+
+    public BattleTickDispatcher(BattleRobotAiTickSystem robotAiTickSystem,
+        BattleUnitTickSystem unitTickSystem,
+        BattleEffectTickSystem effectTickSystem,
+        BattlePassiveTickSystem passiveTickSystem,
+        BattleSpawnSystem spawnSystem,
+        BattleSightTickSystem sightTickSystem) {
+        this.robotAiTickSystem = Objects.requireNonNull(robotAiTickSystem, "robotAiTickSystem");
+        this.unitTickSystem = Objects.requireNonNull(unitTickSystem, "unitTickSystem");
+        this.effectTickSystem = Objects.requireNonNull(effectTickSystem, "effectTickSystem");
+        this.passiveTickSystem = Objects.requireNonNull(passiveTickSystem, "passiveTickSystem");
+        this.spawnSystem = Objects.requireNonNull(spawnSystem, "spawnSystem");
+        this.sightTickSystem = Objects.requireNonNull(sightTickSystem, "sightTickSystem");
+    }
+
+    /**
+     * 绑定 actor 主循环的 tick 编排入口（由 BattleSession 在装配期设置）。
+     *
+     * @param actorTickDelegate 主循环 tick 编排入口
+     */
+    public void bindActorTickDelegate(LongConsumer actorTickDelegate) {
+        this.actorTickDelegate = Objects.requireNonNull(actorTickDelegate, "actorTickDelegate");
+    }
+
+    @Override
+    public void accept(long nowMillis) {
+        actorTickDelegate.accept(nowMillis);
+    }
+
+    public void dispatchRobotAiTick(long nowMillis) {
+        robotAiTickSystem.tick(nowMillis);
+    }
+
+    public void dispatchUnitTick(long nowMillis, long deltaMillis) {
+        unitTickSystem.tick(nowMillis, deltaMillis);
+    }
+
+    public void dispatchEffectTick(long nowMillis, int deltaMillis) {
+        effectTickSystem.tick(nowMillis, deltaMillis);
+    }
+
+    public void dispatchPassiveTick(long nowMillis, int deltaMillis) {
+        passiveTickSystem.tick(nowMillis, deltaMillis);
+    }
+
+    public void dispatchSpawnTick(long nowMillis) {
+        spawnSystem.tick(nowMillis);
+    }
+
+    public void dispatchSightTick(long nowMillis) {
+        sightTickSystem.tick(nowMillis);
+    }
+}

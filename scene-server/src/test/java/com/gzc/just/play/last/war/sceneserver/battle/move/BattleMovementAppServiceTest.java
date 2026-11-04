@@ -23,10 +23,13 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -51,6 +54,15 @@ class BattleMovementAppServiceTest {
     @Mock
     private BattleSession battleSession;
 
+    @Mock
+    private BattleThreadContext threadContext;
+
+    @Mock
+    private BattleUnitLookup unitLookup;
+
+    @Mock
+    private BattlePlayerRuntimeService playerRuntimeService;
+
     /** 必须是 Hero：意图状态随英雄 AI 组件存储，非英雄单位不参与清理。 */
     @Mock
     private Hero unit;
@@ -68,17 +80,16 @@ class BattleMovementAppServiceTest {
 
     @BeforeEach
     void setUp() {
-        battleMovementAppService = new BattleMovementAppService(battleSession, navigationService);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        lenient().when(battleSession.getMoveRejectStateSyncService()).thenReturn(moveRejectStateSyncService);
+        battleMovementAppService = new BattleMovementAppService(threadContext, unitLookup, playerRuntimeService,
+            moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
 
-        lenient().when(battleSession.getPlayerBattleStatsProvider()).thenReturn(guid -> battleUserInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getBattleId()).thenReturn(101L);
-        when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
-        when(battleSession.getUnit(1001L)).thenReturn(unit);
-        lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
+        when(playerRuntimeService.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
+        when(unitLookup.getUnit(1001L)).thenReturn(unit);
+        lenient().when(unitLookup.getSkillManager(1001L)).thenReturn(skillManager);
         lenient().when(unit.isUnderControl()).thenReturn(false);
         lenient().when(unit.isStunned()).thenReturn(false);
         lenient().when(unit.isRooted()).thenReturn(false);
@@ -92,7 +103,7 @@ class BattleMovementAppServiceTest {
             BattleCommand command = invocation.getArgument(0);
             command.execute(battleSession);
             return true;
-        }).when(battleSession).submitCommand(any(BattleCommand.class));
+        }).when(threadContext).submitCommand(any(BattleCommand.class));
     }
 
     @Test
@@ -114,7 +125,7 @@ class BattleMovementAppServiceTest {
     @Test
     @DisplayName("MoveTar：通过门禁后应更新 heroRuntime 并委托 NavigationService")
     void moveToShouldUpdateHeroRuntimeAndDelegateNavigation() {
-        when(battleSession.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, 1, 13001, 3, 4, 45));
+        when(playerRuntimeService.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, 1, 13001, 3, 4, 45));
         when(skillManager.tryPrepareForMove()).thenReturn(true);
 
         battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
@@ -122,7 +133,7 @@ class BattleMovementAppServiceTest {
         verify(heroAi).stopAutoAttack();
         verify(heroAi).stopStandAttack();
         verify(heroAi).stopSkillChase();
-        verify(battleSession).updateHeroPos(1001L, 11, 21, 45);
+        verify(playerRuntimeService).updateHeroPos(1001L, 11, 21, 45);
 
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);
 
@@ -154,7 +165,7 @@ class BattleMovementAppServiceTest {
         battleMovementAppService.stopMove(1L);
 
         verify(unit).stopMove();
-        verify(battleSession).updateHeroPos(1001L, 10, 20, 90);
+        verify(playerRuntimeService).updateHeroPos(1001L, 10, 20, 90);
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
                 any(),

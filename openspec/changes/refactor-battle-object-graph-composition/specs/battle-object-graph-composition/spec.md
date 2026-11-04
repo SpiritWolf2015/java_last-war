@@ -87,3 +87,21 @@ SHALL NOT 是完整的战斗根对象。
 - **WHEN** 创建一场战斗
 - **THEN** SHALL 把本场入参打包为每场入参对象，一次性绑定到子组件
 - **AND** 战斗根对象 SHALL 由子组件按入参创建
+
+### Requirement: 战斗级线程上下文 / tick 分发 / 生命周期状态 SHALL 由独立对象承接
+这三个对象 SHALL 由每场战斗各持一份；battle 线程门禁、主循环 tick 分发与生命周期运行态 SHALL 经这些对象收口，回调战斗根对象的类 SHALL NOT 再自行复制线程判定逻辑或以字段形式持有战斗根对象。
+
+#### Scenario: 线程门禁共享同一上下文
+- **WHEN** 门禁模板与战斗根对象判定是否入队
+- **THEN** SHALL 读取同一个 BattleThreadContext 的状态
+- **AND** SHALL NOT 各自复制判定逻辑
+
+#### Scenario: 每场战斗独立 tick 分发
+- **WHEN** 主循环驱动一帧 tick
+- **THEN** SHALL 经 BattleTickDispatcher 按固定顺序调用各 phase 系统
+- **AND** 生命周期运行态 SHALL 由 BattleLifecycleState 持有
+
+#### Scenario: 运行时编排对象不再持有战斗根对象字段
+- **WHEN** 移动编排服务或效果链 facade 处理一次写入
+- **THEN** SHALL 经线程上下文投递命令
+- **AND** SHALL NOT 以字段形式持有 BattleSession

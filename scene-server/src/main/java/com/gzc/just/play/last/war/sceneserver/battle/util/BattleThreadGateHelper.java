@@ -1,32 +1,37 @@
 package com.gzc.just.play.last.war.sceneserver.battle.util;
 
-import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 
 /**
  * battle 线程门禁统一模板：收口 "线程判定 + 命令投递 + 同步/异步分支" 三步重复样板。
  * <p>
+ * 线程归属判定统一来自 {@link BattleThreadContext}，与战斗根对象共享同一份状态；
+ * 本类 SHALL NOT 自行判定线程、SHALL NOT 持有战斗根对象引用。
+ * <p>
  * 提供三种 facade 模式，覆盖 BattleSession 中所有线程门禁调用：
  * <ul>
  *   <li>{@link #runVoid} — void 无返回值，异步时直接 return</li>
- *   <li>{@link #runBoolean} — 布尔返回值，异步时直接 return 投递结果</li>
  *   <li>{@link #runBooleanWithResult} — 布尔返回值，异步时 return submitCommand 结果（null 表示同步）</li>
+ *   <li>{@link #guardVoid} / {@link #guardBoolean} — 参数校验 + 门禁投递合一</li>
  * </ul>
  */
 public final class BattleThreadGateHelper {
 
-    private final BooleanSupplier shouldEnqueue;
+    private final BattleThreadContext context;
 
-    private final java.util.function.Predicate<BattleCommand> enqueueWrite;
+    private final Predicate<BattleCommand> enqueueWrite;
 
-    private final java.util.function.Function<BattleCommand, Boolean> enqueueWriteWithResult;
+    private final Function<BattleCommand, Boolean> enqueueWriteWithResult;
 
-    public BattleThreadGateHelper(BooleanSupplier shouldEnqueue,
-        java.util.function.Predicate<BattleCommand> enqueueWrite,
-        java.util.function.Function<BattleCommand, Boolean> enqueueWriteWithResult) {
-        this.shouldEnqueue = shouldEnqueue;
+    public BattleThreadGateHelper(BattleThreadContext context,
+        Predicate<BattleCommand> enqueueWrite,
+        Function<BattleCommand, Boolean> enqueueWriteWithResult) {
+        this.context = context;
         this.enqueueWrite = enqueueWrite;
         this.enqueueWriteWithResult = enqueueWriteWithResult;
     }
@@ -37,7 +42,7 @@ public final class BattleThreadGateHelper {
      * @return true 表示已走异步投递路径；false 表示调用方应继续同步执行
      */
     public boolean runVoid(BattleCommand command) {
-        if (!shouldEnqueue.getAsBoolean()) {
+        if (!context.shouldEnqueueToBattleThread()) {
             return false;
         }
         return enqueueWrite.test(command);
@@ -49,7 +54,7 @@ public final class BattleThreadGateHelper {
      * @return null 表示调用方应继续同步执行；非 null 表示已走异步投递路径
      */
     public Boolean runBooleanWithResult(BattleCommand command) {
-        if (!shouldEnqueue.getAsBoolean()) {
+        if (!context.shouldEnqueueToBattleThread()) {
             return null;
         }
         return enqueueWriteWithResult.apply(command);
@@ -60,7 +65,7 @@ public final class BattleThreadGateHelper {
      * <p>
      * 使用示例：
      * <pre>
-     *   if (gate.guardVoid(heroObjGuid <= 0, () -> bindPlayerHeroObjGuid(playerId, heroObjGuid))) return;
+     *   if (gate.guardVoid(heroObjGuid &lt;= 0, s -&gt; s.bindPlayerHeroObjGuid(playerId, heroObjGuid))) return;
      *   playerRuntimeService.bindPlayerHeroObjGuid(playerId, heroObjGuid);
      * </pre>
      *
@@ -80,9 +85,9 @@ public final class BattleThreadGateHelper {
      * <p>
      * 使用示例：
      * <pre>
-     *   Boolean async = gate.guardBoolean(playerId <= 0,
-     *       () -> addPlayer(playerId, playerName),
-     *       () -> playerMembershipService.addPlayer(battleId, state, playerId, playerName));
+     *   Boolean async = gate.guardBoolean(playerId &lt;= 0,
+     *       s -&gt; s.addPlayer(playerId, playerName),
+     *       () -&gt; playerMembershipService.addPlayer(battleId, state, playerId, playerName));
      *   if (async != null) return async;
      * </pre>
      *

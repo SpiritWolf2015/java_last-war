@@ -124,6 +124,15 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     /** battle 地图 ID（用于导航网格/机器人路径等按地图配置的逻辑）。 */
     private Integer mapId;
 
+    /** battle 线程上下文：承接 inbox、owner 线程与运行状态，门禁与 actor 共享。 */
+    private final BattleThreadContext threadContext;
+
+    /** battle 生命周期运行态：状态机、tick 计数与调试节流。 */
+    private final BattleLifecycleState lifecycleState;
+
+    /** tick 分发对象：持有各 phase 系统，作为 actor 主循环的 tick 入口。 */
+    private final BattleTickDispatcher tickDispatcher;
+
     /** battle actor 运行时：承接 inbox、虚拟线程循环与线程门禁。 */
     private final BattleActorRuntime actorRuntime;
 
@@ -315,18 +324,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     /** 效果链展开服务。 */
     private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
 
-    /** 效果链 facade：收敛线程门禁/深度控制/覆写兼容。 */
-    private final BattleEffectChainFacade effectChainFacade = new BattleEffectChainFacade(
-        this,
-        effectChainService,
-        this::shouldEnqueueToBattleThread,
-        this::enqueueWriteIfNeeded);
+    /** 效果链 facade：收敛线程门禁与递归深度控制。 */
+    private final BattleEffectChainFacade effectChainFacade;
+
+    /** 兼容：缓存子类是否覆写了 4 参 addEffectsFromCfg。 */
+    private transient Boolean overrideAddEffectsFromCfg4Args;
 
     /** 线程门禁统一模板：收口 shouldEnqueue+submitCommand 的重复样板。 */
-    private final BattleThreadGateHelper gateHelper = new BattleThreadGateHelper(
-        this::shouldEnqueueToBattleThread,
-        this::enqueueWriteIfNeeded,
-        this::enqueueWriteIfNeededWithResult);
+    private final BattleThreadGateHelper gateHelper;
 
     /** 战斗创建时间（毫秒），用于超时判定与生命周期统计。 */
     private final long creationTime = System.currentTimeMillis();
@@ -356,9 +361,18 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     public BattleSession(long battleId, String battleName, long miniBattleObjNum) {
         this.battleId = battleId;
         this.battleName = battleName;
-        this.actorRuntime = new BattleActorRuntime(this);
+        this.threadContext = new BattleThreadContext(battleId, battleName);
+        threadContext.bindCommandExecutor(cmd -> cmd.execute(this));
+        this.lifecycleState = new BattleLifecycleState();
+        this.tickDispatcher = new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
+            passiveTickSystem, spawnSystem, sightTickSystem);
+        this.actorRuntime = new BattleActorRuntime(threadContext, tickDispatcher);
+        this.gateHelper = new BattleThreadGateHelper(threadContext,
+            this::enqueueWriteIfNeeded, this::enqueueWriteIfNeededWithResult);
+        this.effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
         this.lifecycleCoordinator =
-            new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry);
+            new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry, lifecycleState);
+        tickDispatcher.bindActorTickDelegate(lifecycleCoordinator::processActorTick);
         this.runtimeContext = new BattleRuntimeContext(battleId, miniBattleObjNum);
         this.mapNpcManager = new BattleMapNpcManager(this, worldLifecycleService, spawnSystem);
     }
@@ -397,6 +411,16 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
      *
      * @return 本场的回显服务；未装配时为 null
      */
+    /** 战斗级线程上下文（供装配期注入 per-battle service）。 */
+    public BattleThreadContext getThreadContext() {
+        return threadContext;
+    }
+
+    /** 玩家运行态服务（供装配期注入 per-battle service）。 */
+    public BattlePlayerRuntimeService getPlayerRuntimeService() {
+        return playerRuntimeService;
+    }
+
     public MoveRejectStateSyncService getMoveRejectStateSyncService() {
         return moveRejectStateSyncService;
     }
@@ -548,7 +572,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
         // 使 Thread.start() 成为唯一发布边；原写法在线程启动之后由装配线程回写这批字段。
         lifecycleCoordinator.onSessionStarted();
 
-        if (!actorRuntime.start(this::processBattleMessage, lifecycleCoordinator::processActorTick)) {
+        if (!actorRuntime.start(this::processBattleMessage)) {
             return;
         }
 
@@ -634,26 +658,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
      * 提交战斗内命令（用于 battle 外线程的写入操作）。
      */
     public boolean submitCommand(BattleCommand cmd) {
-        if (cmd == null) {
-            return false;
-        }
-        if (actorRuntime.isRunning() && actorRuntime.isInBattleThread()) {
-            try {
-                cmd.execute(this);
-                return true;
-            } catch (Exception e) {
-                LOGGER.error("Error executing inline battle command: battleId={}", battleId, e);
-                return false;
-            }
-        }
-        return actorRuntime.submitCommand(cmd);
+        return threadContext.submitCommand(cmd);
     }
 
     /**
      * 方案A：当 battle 已启动且当前线程不是 battle 虚拟线程时，写操作应入队到 battle 线程执行。
      */
     private boolean shouldEnqueueToBattleThread() {
-        return actorRuntime.shouldEnqueueToBattleThread();
+        return threadContext.shouldEnqueueToBattleThread();
     }
 
     /**
@@ -1973,27 +1985,27 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     }
 
     void processUnitTick(long nowMillis, long deltaMillis) {
-        unitTickSystem.tick(nowMillis, deltaMillis);
+        tickDispatcher.dispatchUnitTick(nowMillis, deltaMillis);
     }
 
     void processPassiveTick(long nowMillis, int deltaMillis) {
-        passiveTickSystem.tick(nowMillis, deltaMillis);
+        tickDispatcher.dispatchPassiveTick(nowMillis, deltaMillis);
     }
 
     void processEffectTick(long nowMillis, int deltaMillis) {
-        effectTickSystem.tick(nowMillis, deltaMillis);
+        tickDispatcher.dispatchEffectTick(nowMillis, deltaMillis);
     }
 
     void processSpawnTick(long nowMillis) {
-        spawnSystem.tick(nowMillis);
+        tickDispatcher.dispatchSpawnTick(nowMillis);
     }
 
     void processSightTick(long nowMillis) {
-        sightTickSystem.tick(nowMillis);
+        tickDispatcher.dispatchSightTick(nowMillis);
     }
 
     void processRobotAiTick(long nowMillis) {
-        robotAiTickSystem.tick(nowMillis);
+        tickDispatcher.dispatchRobotAiTick(nowMillis);
     }
 
     BattleLifecycleCoordinator getLifecycleCoordinator() {
@@ -2239,6 +2251,10 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
         Skill sourceSkill,
         Position chainPos,
         Vector3 chainDir) {
+        if (isAddEffectsFromCfg4ArgsOverridden()) {
+            addEffectsFromCfg(effectIds, caster, targets, nowMillis);
+            return;
+        }
         effectChainFacade.addEffectsFromCfg(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill,
             chainPos, chainDir);
     }
@@ -2293,6 +2309,32 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
      * <p>
      * 说明：该方法仅做对象链路解析，不修改战斗状态。
      */
+    /**
+     * 兼容历史测试/扩展：判断子类是否覆写了 4 参 addEffectsFromCfg。
+     *
+     * @return 子类覆写时返回 true
+     */
+    private boolean isAddEffectsFromCfg4ArgsOverridden() {
+        Boolean v = overrideAddEffectsFromCfg4Args;
+        if (v != null) {
+            return v;
+        }
+        boolean overridden;
+        try {
+            java.lang.reflect.Method m = getClass().getMethod(
+                "addEffectsFromCfg",
+                java.util.List.class,
+                com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.class,
+                java.util.List.class,
+                long.class);
+            overridden = m.getDeclaringClass() != BattleSession.class;
+        } catch (NoSuchMethodException ignore) {
+            overridden = false;
+        }
+        overrideAddEffectsFromCfg4Args = overridden;
+        return overridden;
+    }
+
     public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
         return effectChainFacade.resolveMasterAsHero(master);
     }
