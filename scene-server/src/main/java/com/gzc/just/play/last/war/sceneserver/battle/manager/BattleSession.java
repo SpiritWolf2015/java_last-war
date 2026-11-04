@@ -148,8 +148,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     /** 玩家运行态 / 英雄运行态服务。 */
     private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
 
+    /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
+    private SkillConfigManager skillConfig = new SkillConfigManager();
+
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
-    private final UnitRegistry unitRegistry = new UnitRegistry(this);
+    private final UnitRegistry unitRegistry = new UnitRegistry(skillConfig, this::getBattleId);
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
@@ -169,9 +172,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     /** 战斗结束出口（由 BattleService 注册）。 */
     private BattleFinishSink battleFinishSink;
 
-    /** 进程级单例：技能配置（SkillConfigManager）。声明在 passiveSkillManager 之前。 */
-    private SkillConfigManager skillConfig = new SkillConfigManager();
-
     /**
      * 进程级单例：Robot AI 配置。声明在 passiveSkillManager 之前，
      * 保证 PassiveSkillManager 构造时就能拿到（字段按声明顺序初始化）。
@@ -185,7 +185,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     private final PassiveSkillManager passiveSkillManager = new PassiveSkillManager(this);
 
     /** 战斗内系统：机器人 AI 行为树 tick。 */
-    private final RobotAiSystem robotAiSystem = new RobotAiSystem(this);
+    private final RobotAiSystem robotAiSystem =
+        new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
 
     // 消息处理器
     private BattleMessageProcessor battleMessageProcessor;

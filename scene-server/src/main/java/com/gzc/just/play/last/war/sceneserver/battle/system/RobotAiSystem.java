@@ -2,8 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -14,18 +14,22 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 放在 {@link PlayerRegistry}（玩家还没英雄时就要有值）；英雄创建后的等价判定是
  * {@link Hero#isAiControlled()}（对齐 C++ {@code CSSHero::IfAI()}）。
  * 行为树本身随机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot::m_pBTreeRoot}）挂在英雄单位上。
+ *
+ * <p>依赖经构造器显式声明：玩家注册表与单位注册表由装配方注入，本类 SHALL NOT 持有战斗根对象。
  */
 public class RobotAiSystem {
 
-    private final BattleSession session;
+    private final PlayerRegistry playerRegistry;
+
+    private final UnitRegistry unitRegistry;
 
     /**
-     * 构造机器人 AI 系统。
-     *
-     * @param session 所属战斗
+     * @param playerRegistry 玩家注册表
+     * @param unitRegistry 单位注册表
      */
-    public RobotAiSystem(BattleSession session) {
-        this.session = session;
+    public RobotAiSystem(PlayerRegistry playerRegistry, UnitRegistry unitRegistry) {
+        this.playerRegistry = playerRegistry;
+        this.unitRegistry = unitRegistry;
     }
 
     /**
@@ -37,12 +41,12 @@ public class RobotAiSystem {
         if (playerGuid <= 0) {
             return;
         }
-        session.getPlayerRegistry().setAiRobot(playerGuid, false);
+        playerRegistry.setAiRobot(playerGuid, false);
         demoteRobotAiForPlayer(playerGuid);
     }
 
     private void demoteRobotAiForPlayer(long playerGuid) {
-        for (GameUnit unit : session.getUnitRegistry().getAllUnits()) {
+        for (GameUnit unit : unitRegistry.getAllUnits()) {
             if (!(unit instanceof Hero hero) || hero.getUserId() != playerGuid) {
                 continue;
             }
@@ -63,14 +67,14 @@ public class RobotAiSystem {
         if (playerGuid <= 0) {
             return;
         }
-        session.getPlayerRegistry().setAiRobot(playerGuid, isAi);
+        playerRegistry.setAiRobot(playerGuid, isAi);
         if (!isAi) {
             demoteRobotAiForPlayer(playerGuid);
             return;
         }
-        Long heroObjGuid = session.getPlayerHeroObjGuid(playerGuid);
+        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
-            ensureRobotBehaviorTreeForHeroIfNeeded(session.getUnit(heroObjGuid));
+            ensureRobotBehaviorTreeForHeroIfNeeded(unitRegistry.getUnit(heroObjGuid));
         }
     }
 
@@ -87,14 +91,14 @@ public class RobotAiSystem {
         if (playerGuid <= 0) {
             return false;
         }
-        Long heroObjGuid = session.getPlayerHeroObjGuid(playerGuid);
+        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
-            GameUnit unit = session.getUnit(heroObjGuid);
+            GameUnit unit = unitRegistry.getUnit(heroObjGuid);
             if (unit instanceof Hero hero && hero.isAiControlled()) {
                 return true;
             }
         }
-        return session.getPlayerRegistry().isAiRobot(playerGuid);
+        return playerRegistry.isAiRobot(playerGuid);
     }
 
     /**
@@ -113,11 +117,11 @@ public class RobotAiSystem {
         if (heroObjGuid <= 0) {
             return;
         }
-        Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        Long playerGuid = playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
         if (playerGuid == null || playerGuid <= 0) {
             return;
         }
-        if (!session.getPlayerRegistry().isAiRobot(playerGuid)) {
+        if (!playerRegistry.isAiRobot(playerGuid)) {
             return;
         }
         HeroRobotAiController robotAi = hero.ensureRobotAi();
@@ -132,7 +136,7 @@ public class RobotAiSystem {
      * @param nowMillis 当前毫秒时间戳
      */
     public void tick(long nowMillis) {
-        for (GameUnit unit : session.getUnitRegistry().getAllUnits()) {
+        for (GameUnit unit : unitRegistry.getAllUnits()) {
             if (!(unit instanceof Hero hero)) {
                 continue;
             }

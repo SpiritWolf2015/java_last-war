@@ -41,7 +41,16 @@
 
 ## 4. 战斗级 service 逐个改造为构造器声明依赖
 
+> 按 design R4 分阶段推进：每完成一批 service 的构造器改造即跑定向测试，禁止一次性全量改造后统一验证。
+> 全库 session.* 调用实测 656 处 / 134 个方法 / 106 个文件；运行时动态对象（effect / passive）与第 5 章工厂耦合。
+
 - [ ] 4.1 叶子层：`UnitRegistry`、`BattleEffectManager`、`PassiveSkillManager`、`RobotAiSystem`、`SightSystem`
+  - [x] 4.1a 首批：UnitRegistry 注入 SkillConfigManager + battleId 供应器、RobotAiSystem 注入
+        PlayerRegistry + UnitRegistry，两者不再以字段持有 BattleSession；BattleSession 装配改为显式传依赖
+        （18 个定向测试 + scene-server 全量 1049 + 全模块 mvn test 通过）
+  - [ ] 4.1b 剩余：BattleEffectManager / PassiveSkillManager 的运行时对象绑定（SkillEffect /
+        PassiveSkillInstance 持有 session）、SightSystem 的出站/通知能力与 SightContext / SightNotifyService
+        子服务，需新增能力窄接口并与第 5 章工厂协同
 - [ ] 4.2 同步层：`ActionStateSyncSystem`、`SkillStateSyncSystem`、`MovementSyncSystem`、`BattleNotifyService`
 - [ ] 4.3 编排层：`BattleWorldLifecycleService`、`BattleUnitTickSystem`、`BattleMapNpcManager`、`BattleUnitEventBridgeService`
 - [ ] 4.4 其余 tick 系统与 service：`BattlePassiveTickSystem`、`BattleSightTickSystem`、`BattleEffectTickSystem`、`BattleRobotAiTickSystem`、`BattleSpawnSystem`、`BattleSpaceService`、`BattleGoodsRuleService`、`BattleHurtRuleService`、`BattleGuideEventService`、`BattleEffectChainService`

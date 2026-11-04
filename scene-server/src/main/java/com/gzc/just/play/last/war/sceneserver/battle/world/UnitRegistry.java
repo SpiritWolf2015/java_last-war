@@ -5,11 +5,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.LongSupplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
@@ -23,12 +24,16 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * <p>
  * 说明：容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 虚拟线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
+ *
+ * <p>依赖经构造器显式声明：技能配置与 battleId 供应器由装配方传入，本类 SHALL NOT 持有战斗根对象。
  */
 public class UnitRegistry implements BattleUnitLookup {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitRegistry.class);
 
-    private final BattleSession session;
+    private final SkillConfigManager skillConfig;
+
+    private final LongSupplier battleIdSupplier;
 
     private final Map<Long, GameUnit> units = new HashMap<>();
 
@@ -36,8 +41,13 @@ public class UnitRegistry implements BattleUnitLookup {
 
     private final Map<Long, StatusEffectManager> unitStatusEffectManagers = new HashMap<>();
 
-    public UnitRegistry(BattleSession session) {
-        this.session = session;
+    /**
+     * @param skillConfig 技能配置（进程级单例，装配期注入）
+     * @param battleIdSupplier battleId 延迟取值（构造期 battleId 尚未赋值）
+     */
+    public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier) {
+        this.skillConfig = skillConfig;
+        this.battleIdSupplier = battleIdSupplier;
     }
 
     public Map<Long, GameUnit> getUnitsMap() {
@@ -108,7 +118,7 @@ public class UnitRegistry implements BattleUnitLookup {
         units.put(objGuid, unit);
 
         unitSkillManagers.computeIfAbsent(objGuid,
-            k -> new SkillManager(unit, this::getAllUnits, session.getSkillConfig()));
+            k -> new SkillManager(unit, this::getAllUnits, skillConfig));
         unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
 
         if (listener != null) {
@@ -118,7 +128,8 @@ public class UnitRegistry implements BattleUnitLookup {
         try {
             unit.initialize();
         } catch (Exception e) {
-            LOGGER.error("registerUnit initialize failed: battleId={} unitId={}", session.getBattleId(), objGuid, e);
+            LOGGER.error("registerUnit initialize failed: battleId={} unitId={}", battleIdSupplier.getAsLong(),
+                objGuid, e);
         }
         return true;
     }

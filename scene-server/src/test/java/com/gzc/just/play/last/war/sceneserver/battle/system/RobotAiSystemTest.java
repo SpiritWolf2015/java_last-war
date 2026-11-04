@@ -19,7 +19,8 @@ class RobotAiSystemTest {
     @DisplayName("tick 应按 100ms battle 节拍节流")
     void tickShouldThrottleByHundredMillis() throws Exception {
         BattleSession session = new BattleSession(8821L, "robot-ai-system");
-        RobotAiSystem system = new RobotAiSystem(session);
+        RobotAiSystem system =
+            new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry());
 
         Hero hero = new Hero(18001L, 901L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         session.registerUnit(hero);
@@ -36,7 +37,6 @@ class RobotAiSystemTest {
 
         assertEquals(3, tree.getTickCount());
     }
-
 
     private static final class CountingBehaviorTree extends BehaviorTree {
         private int tickCount;
