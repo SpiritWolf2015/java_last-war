@@ -204,7 +204,7 @@ public class SightSystem {
         this.session = session;
         this.sightContext =
             new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
-        this.sightNotifyService = new SightNotifyService(session);
+        this.sightNotifyService = new SightNotifyService(session, this);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例
         this.obSight.setSightType(SightType.OB);

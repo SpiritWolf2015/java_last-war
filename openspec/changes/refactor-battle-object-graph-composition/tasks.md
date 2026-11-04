@@ -48,10 +48,13 @@
   - [x] 4.1a 首批：UnitRegistry 注入 SkillConfigManager + battleId 供应器、RobotAiSystem 注入
         PlayerRegistry + UnitRegistry，两者不再以字段持有 BattleSession；BattleSession 装配改为显式传依赖
         （18 个定向测试 + scene-server 全量 1049 + 全模块 mvn test 通过）
-  - [ ] 4.1b 剩余：BattleEffectManager / PassiveSkillManager 的运行时对象绑定（SkillEffect /
-        PassiveSkillInstance 持有 session）、SightSystem 的出站/通知能力与 SightContext / SightNotifyService
-        子服务，需新增能力窄接口并与第 5 章工厂协同
+  - [ ] 4.1b 剩余：BattleEffectManager / PassiveSkillManager 经 GameUnit.getSession() 持有 session、
+        SightSystem 经 SightContext.getSession() 传递 session，需与第 5 章运行时工厂/窄接口协同
+  - [x] 4.1c 建成出站/通知能力窄接口 BattleOutboundGateway（BattleSession 实现，声明出站原语与通知方法）；
+        SightNotifyService 去掉 BattleSession 字段，改注入窄接口 + SightSystem（25 处调用收窄）
 - [ ] 4.2 同步层：`ActionStateSyncSystem`、`SkillStateSyncSystem`、`MovementSyncSystem`、`BattleNotifyService`
+  - [x] 4.2a BattleNotifyService 去掉 BattleSession 字段，改注入 BattleOutboundGateway +
+        UnitRegistry + UnitConfigManager + PlayerRegistry（46 处调用收窄，13 处测试构造同步）
 - [ ] 4.3 编排层：`BattleWorldLifecycleService`、`BattleUnitTickSystem`、`BattleMapNpcManager`、`BattleUnitEventBridgeService`
 - [ ] 4.4 其余 tick 系统与 service：`BattlePassiveTickSystem`、`BattleSightTickSystem`、`BattleEffectTickSystem`、`BattleRobotAiTickSystem`、`BattleSpawnSystem`、`BattleSpaceService`、`BattleGoodsRuleService`、`BattleHurtRuleService`、`BattleGuideEventService`、`BattleEffectChainService`
 - [ ] 4.5 `battle/manager/BattleSession.java`：删除全部 `new XxxService(this)` 字段初始化与 10 个配置兜底字段

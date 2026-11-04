@@ -105,3 +105,16 @@ SHALL NOT 是完整的战斗根对象。
 - **WHEN** 移动编排服务或效果链 facade 处理一次写入
 - **THEN** SHALL 经线程上下文投递命令
 - **AND** SHALL NOT 以字段形式持有 BattleSession
+
+### Requirement: 出站/通知能力 SHALL 经窄接口注入
+战斗级通知服务 SHALL 依赖 BattleOutboundGateway 窄接口完成对外下发，SHALL NOT 以字段形式持有战斗根对象；出站回调 SHALL 由装配方在战斗创建时注入，跨战斗 SHALL NOT 共享。
+
+#### Scenario: 通知服务下发消息
+- **WHEN** 视野通知服务或战斗协议通知服务构造
+- **THEN** SHALL 接收 BattleOutboundGateway 与其所需的独立对象作为构造参数
+- **AND** SHALL NOT 声明 BattleSession 类型字段
+
+#### Scenario: 出站回调按战斗隔离
+- **WHEN** 为两场战斗分别装配通知服务
+- **THEN** SHALL 各自使用本场注入的出站回调
+- **AND** SHALL NOT 复用另一场战斗的回调实例

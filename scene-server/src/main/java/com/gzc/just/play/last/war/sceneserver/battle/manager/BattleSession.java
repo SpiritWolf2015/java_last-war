@@ -49,6 +49,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
@@ -85,7 +86,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 战斗会话类，封装一个战斗的游戏逻辑处理
  * 每个战斗会话对应一个虚拟线程
  */
-public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
+public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, BattleOutboundGateway {
 
     /** 战斗消息处理器，运行在战斗虚拟线程内 */
     @FunctionalInterface
@@ -287,7 +288,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup {
     private final BattleRobotAiTickSystem robotAiTickSystem = new BattleRobotAiTickSystem(this, robotAiSystem);
 
     /** 战斗协议通知服务。 */
-    private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem);
+    private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem,
+        unitRegistry, unitConfig, playerRuntimeService.getPlayerRegistry());
 
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
     private final BattleHurtRuleService hurtRuleService = new BattleHurtRuleService(this);

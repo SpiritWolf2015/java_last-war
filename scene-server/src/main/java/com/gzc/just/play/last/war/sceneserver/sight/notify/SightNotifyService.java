@@ -11,8 +11,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -31,10 +32,13 @@ public final class SightNotifyService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 
-    private final BattleSession session;
+    private final BattleOutboundGateway outbound;
 
-    public SightNotifyService(BattleSession session) {
-        this.session = Objects.requireNonNull(session, "session");
+    private final SightSystem sightSystem;
+
+    public SightNotifyService(BattleOutboundGateway outbound, SightSystem sightSystem) {
+        this.outbound = Objects.requireNonNull(outbound, "outbound");
+        this.sightSystem = sightSystem;
     }
 
     public void sendUnitAppear(long watcherGuid, GameUnit unit, long nowMillis, boolean includeSummonLifeSnapshot) {
@@ -98,25 +102,25 @@ public final class SightNotifyService {
                 unit.getMasterGuid(),
                 msg.getInfoCount());
         }
-        session.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
+        outbound.sendMsgToWatchers(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids);
         sendHpMpInfoToWatchers(watcherGuids, validUnits, false);
 
         for (GameUnit unit : validUnits) {
-            session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
+            outbound.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
         }
         if (includeSummonLifeSnapshot) {
             for (GameUnit unit : validUnits) {
-                session.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
+                outbound.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
             }
         }
         for (GameUnit unit : validUnits) {
-            session.sendStateSnapshotToWatcher(watcherGuid, unit);
+            outbound.sendStateSnapshotToWatcher(watcherGuid, unit);
         }
         for (GameUnit unit : validUnits) {
-            session.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
+            outbound.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
         }
         for (GameUnit unit : validUnits) {
-            session.getSightSystem().notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
+            sightSystem.notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
         }
 
     }
@@ -156,7 +160,7 @@ public final class SightNotifyService {
         }
 
         // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE, watcherGuids, 0L);
         sendHpMpInfoToWatchers(watcherGuids, validUnits, true);
 
@@ -166,21 +170,21 @@ public final class SightNotifyService {
                 continue;
             }
             for (GameUnit unit : validUnits) {
-                session.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
+                outbound.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
             }
             if (includeSummonLifeSnapshot) {
                 for (GameUnit unit : validUnits) {
-                    session.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
+                    outbound.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
                 }
             }
             for (GameUnit unit : validUnits) {
-                session.sendStateSnapshotToWatcher(watcherGuid, unit);
+                outbound.sendStateSnapshotToWatcher(watcherGuid, unit);
             }
             for (GameUnit unit : validUnits) {
-                session.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
+                outbound.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
             }
             for (GameUnit unit : validUnits) {
-                session.getSightSystem().notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
+                sightSystem.notifyBoundChildAppearForWatcher(watcherGuid, unit.getObjectId());
             }
         }
     }
@@ -204,7 +208,7 @@ public final class SightNotifyService {
         }
 
         for (GameUnit unit : validUnits) {
-            session.getSightSystem().notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
+            sightSystem.notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
         }
         sendDisappearInfo(watcherGuid, objGuids);
 
@@ -244,7 +248,7 @@ public final class SightNotifyService {
                 continue;
             }
             for (GameUnit unit : validUnits) {
-                session.getSightSystem().notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
+                sightSystem.notifyBoundChildDisappearForWatcher(watcherGuid, unit.getObjectId());
             }
         }
 
@@ -279,7 +283,7 @@ public final class SightNotifyService {
         }
 
         // 使用批量发送方法发送消息（对齐 C++ SendMsgToWatchersByType）
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE, watcherGuids, delayTimeMs);
     }
 
@@ -301,7 +305,7 @@ public final class SightNotifyService {
             return;
         }
 
-        session.getBattleUnicastOutboundInternal().sendToUser(
+        outbound.getBattleUnicastOutboundInternal().sendToUser(
             watcherGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDisappear_VALUE,
             msg.toByteArray());
@@ -330,7 +334,7 @@ public final class SightNotifyService {
         }
         GSToGC.RangeEffect msg = buildRangeMsg(sightObject);
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRange_VALUE, watcherGuids, 0L);
     }
 
@@ -357,7 +361,7 @@ public final class SightNotifyService {
         }
         GSToGC.RangeEffectEnd msg = buildRangeEndMsg(sightObject.getCasterGuid(), sightObject.getUniqueId());
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelRangeEnd_VALUE, watcherGuids, 0L);
     }
 
@@ -384,7 +388,7 @@ public final class SightNotifyService {
         }
         GSToGC.NotifySkillModelStartLink msg = buildLinkStartMsg(sightObject);
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStartLink_VALUE, watcherGuids, 0L);
     }
 
@@ -411,7 +415,7 @@ public final class SightNotifyService {
         }
         GSToGC.NotifySkillModelStopLink msg = buildLinkStopMsg(sightObject.getUniqueId());
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelStopLink_VALUE, watcherGuids, 0L);
     }
 
@@ -442,7 +446,7 @@ public final class SightNotifyService {
             return;
         }
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE, watcherGuids, 0L);
     }
 
@@ -472,7 +476,7 @@ public final class SightNotifyService {
             return;
         }
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelBufEffect_VALUE, watcherGuids, 0L);
     }
 
@@ -502,7 +506,7 @@ public final class SightNotifyService {
             return;
         }
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillLoad_VALUE, watcherGuids, 0L);
     }
 
@@ -532,12 +536,12 @@ public final class SightNotifyService {
             return;
         }
         // 对齐 C++ SendMsgToWatchersByType
-        session.sendMsgToWatchersByType(SightMsgType.ALL, msg,
+        outbound.sendMsgToWatchersByType(SightMsgType.ALL, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyPassitiveSkillUnload_VALUE, watcherGuids, 0L);
     }
 
     private boolean canSendToWatcher(long watcherGuid) {
-        return watcherGuid > 0 && session.getBattleUnicastOutboundInternal() != null;
+        return watcherGuid > 0 && outbound.getBattleUnicastOutboundInternal() != null;
     }
 
     /**
@@ -577,14 +581,14 @@ public final class SightNotifyService {
         }
 
         if (broadcastByType) {
-            session.sendMsgToWatchersByType(SightMsgType.ALL, hpBuilder.build(),
+            outbound.sendMsgToWatchersByType(SightMsgType.ALL, hpBuilder.build(),
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE, watcherGuids, 0L);
-            session.sendMsgToWatchersByType(SightMsgType.ALL, mpBuilder.build(),
+            outbound.sendMsgToWatchersByType(SightMsgType.ALL, mpBuilder.build(),
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE, watcherGuids, 0L);
         } else {
-            session.sendMsgToWatchers(hpBuilder.build(),
+            outbound.sendMsgToWatchers(hpBuilder.build(),
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyHPInfo_VALUE, watcherGuids);
-            session.sendMsgToWatchers(mpBuilder.build(),
+            outbound.sendMsgToWatchers(mpBuilder.build(),
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyMPInfo_VALUE, watcherGuids);
         }
     }

@@ -52,7 +52,8 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, null);
+        BattleNotifyService notifyService = new BattleNotifyService(session, null,
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.die();
         hero.setGems(20);
@@ -127,7 +128,8 @@ class BattleNotifyServiceTest {
         furyVals.clear();
         furyStates.clear();
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyFuryStateChanged(ownerHeroGuid);
         notifyService.notifyFuryValueChanged(ownerHeroGuid);
 
@@ -256,7 +258,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyCurCp(ownerHeroGuid, 23, 45);
         notifyService.notifyGoodsInfoChanged(ownerHeroGuid);
 
@@ -302,7 +305,8 @@ class BattleNotifyServiceTest {
         hero.setCurrentFuryValue(77);
         hero.setFuryState(Hero.FURY_STATE_FULL);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.sendFuryValueSnapshotToWatcher(playerGuid, hero);
         notifyService.sendFuryStateSnapshotToWatcher(playerGuid, hero);
 
@@ -381,7 +385,8 @@ class BattleNotifyServiceTest {
         goodsInfos.clear();
         absorbInfos.clear();
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
 
         notifyService.sendSkillInfoSnapshotToWatcher(playerGuid, hero);
         notifyService.sendGoodsInfoSnapshotToWatcher(playerGuid, hero);
@@ -531,7 +536,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyExpChanged(ownerHeroGuid);
 
         List<GSToGC.Exp> ownerMsgs = expMsgs.get(ownerPlayerGuid);
@@ -581,7 +587,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyKillNPCChanged(ownerHeroGuid);
 
         List<GSToGC.NotifyKillNPC> ownerMsgs = killNpcMsgs.get(ownerPlayerGuid);
@@ -626,7 +633,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyHeroReborn(ownerHeroGuid);
 
         assertTrue(rebornMsgCount.containsKey(ownerPlayerGuid), "英雄本人应收到复活消息");
@@ -670,7 +678,8 @@ class BattleNotifyServiceTest {
         session.setPlayerObserver(observerPlayerGuid, true);
         session.registerUnit(hero);
 
-        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem());
+        BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
+                session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         notifyService.notifyBuyRebornSuccess(ownerHeroGuid);
 
         List<GSToGC.RebornSuccess> ownerMsgs = rebornSuccessMsgs.get(ownerPlayerGuid);

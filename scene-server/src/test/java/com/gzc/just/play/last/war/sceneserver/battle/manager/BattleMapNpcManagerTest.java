@@ -484,7 +484,8 @@ class BattleMapNpcManagerTest {
     void broadcastGameTips_superNpcBorn_sendsCorrectProto() {
         // 直接测试 BattleNotifyService.broadcastGameTips()
         // 需要创建真实的 BattleNotifyService（或 mock session.sendMsgToAllWatcher）
-        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null);
+        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null,
+                mockSession.getUnitRegistry(), mockSession.getUnitConfig(), mockSession.getPlayerRegistry());
 
         // mock sendMsgToAllWatcher 以捕获发送的消息
         doAnswer(inv -> {
@@ -510,7 +511,8 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("broadcastGameTips: 发送 TIPS_NPC_BORN 应构造正确 proto 消息")
     void broadcastGameTips_npcBorn_sendsCorrectProto() {
-        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null);
+        BattleNotifyService notifyService = new BattleNotifyService(mockSession, null,
+                mockSession.getUnitRegistry(), mockSession.getUnitConfig(), mockSession.getPlayerRegistry());
 
         doAnswer(inv -> {
             com.google.protobuf.Message msg = inv.getArgument(0);
