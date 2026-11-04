@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -174,11 +174,11 @@ public abstract class NPC extends GameUnit {
 
     /**
      * 取本 NPC 类型配置。
-     * unitConfig 是进程级单例（Spring bean），经由 BattleSession 持有；
+     * unitConfig 是进程级单例（Spring bean），经由 BattleUnitContext 持有；
      * 未挂载到 session 时（单测/离线构造）返回 null，调用方按“无配置”处理。
      */
     private UnitConfigManager.UnitConfig resolveNpcTypeConfig() {
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }
@@ -267,7 +267,7 @@ public abstract class NPC extends GameUnit {
 
     public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed,
-        BattleSession battleSession) {
+        BattleUnitContext battleSession) {
         super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed,
             battleSession);
 
@@ -430,7 +430,7 @@ public abstract class NPC extends GameUnit {
             return dropGoldMin;
         }
         int range = dropGoldMax - dropGoldMin;
-        BattleSession session =
+        BattleUnitContext session =
             getSession();
         java.util.Random rng =
             (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
@@ -446,7 +446,7 @@ public abstract class NPC extends GameUnit {
             return dropExpMin;
         }
         int range = dropExpMax - dropExpMin;
-        BattleSession session =
+        BattleUnitContext session =
             getSession();
         java.util.Random rng =
             (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();

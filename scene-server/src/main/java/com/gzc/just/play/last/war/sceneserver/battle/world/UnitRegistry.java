@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 战斗世界对象注册表：集中管理 unit 与其关联的技能/状态管理器。
  *
  * <p>本注册表只维护「本场战斗内」的索引，不提供任何进程级反查——单位所属战斗由构造注入
- * （对齐 C++ CSSGameObject::m_pcBattle / GetCurBattle()），见 BattleSession / GameUnit#getSession()。
+ * （对齐 C++ CSSGameObject::m_pcBattle / GetCurBattle()），见 BattleUnitContext / GameUnit#getSession()。
  * <p>
  * 说明：容器为普通 HashMap（对齐 C++ battle 逻辑层无锁），所有读写 SHALL 发生在 battle 虚拟线程；
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。

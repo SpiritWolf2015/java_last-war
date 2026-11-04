@@ -8,7 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
@@ -47,7 +47,7 @@ public class SkillEffectFactory {
             if (chance <= 0f) {
                 return null;
             }
-            BattleSession session = caster.getSession();
+            BattleUnitContext session = caster.getSession();
             java.util.Random rng =
                 (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
             if (chance < 1.0f && rng.nextFloat() > chance) {
@@ -81,7 +81,7 @@ public class SkillEffectFactory {
             case CONTROL:
 
                 // 统一走 BuffManager，确保：叠层/唯一性/驱散(PURIFY) 等语义在同一套实现里闭环。
-                // 注意：BuffManager 的心跳由 BattleSession tick 驱动（见 BattleSession.updateBattleState）。
+                // 注意：BuffManager 的心跳由 BattleUnitContext tick 驱动（见 BattleUnitContext.updateBattleState）。
                 //
                 // 关键差异：
                 // - C++ `SSSkillEffect_Buf` 的 `asSkillEndModelList/asSkillIntervalModelList` 是跟随 Buff 实例生命周期触发。
@@ -105,7 +105,7 @@ public class SkillEffectFactory {
                         if (config == null || caster == null || targets == null) {
                             return;
                         }
-                        BattleSession session = caster.getSession();
+                        BattleUnitContext session = caster.getSession();
                         if (session == null) {
                             return;
                         }
@@ -214,7 +214,7 @@ public class SkillEffectFactory {
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        BattleSession session = caster != null ? caster.getSession() : null;
+                        BattleUnitContext session = caster != null ? caster.getSession() : null;
                         for (GameUnit t : targets) {
                             if (t == null || t.isDead()) {
                                 continue;
@@ -254,11 +254,11 @@ public class SkillEffectFactory {
                 };
 
             case SUMMON:
-                // Summon/召唤：在同一 BattleSession 内创建 NPC 并注册到战斗世界。
+                // Summon/召唤：在同一 BattleUnitContext 内创建 NPC 并注册到战斗世界。
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        BattleSession session = caster.getSession();
+                        BattleUnitContext session = caster.getSession();
                         if (session == null) {
                             LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
                                 caster.getObjectId(), config.getEffectId(), config.getEffectName());
@@ -468,7 +468,7 @@ public class SkillEffectFactory {
                                 suppressEndNextEffects = true;
                                 return;
                             }
-                            BattleSession session = movedUnit.getSession();
+                            BattleUnitContext session = movedUnit.getSession();
                             Position begin = movedUnit.getPosition();
                             Position beginCopy =
                                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
@@ -649,7 +649,7 @@ public class SkillEffectFactory {
 
                                 // 对齐 C++：dist <= canMoveDist/2 或发生过冲（dot<=0）则认为到达
                                 if ((canMoveDist > 0 && dist <= canMoveDist * 0.5) || dot <= 0.0) {
-                                    BattleSession session = movedUnit.getSession();
+                                    BattleUnitContext session = movedUnit.getSession();
                                     Position finalPos = absoluteTargetPos;
                                     if (session != null) {
                                         finalPos =
@@ -702,7 +702,7 @@ public class SkillEffectFactory {
                         }
                     }
 
-                    private Position resolveInstantMoveLanding(BattleSession session, Position targetPos) {
+                    private Position resolveInstantMoveLanding(BattleUnitContext session, Position targetPos) {
                         if (session == null || targetPos == null) {
                             return targetPos;
                         }
@@ -759,7 +759,7 @@ public class SkillEffectFactory {
                         return tar != null ? tar.getPosition() : null;
                     }
 
-                    private Vector3 computeOppositeDir(BattleSession session) {
+                    private Vector3 computeOppositeDir(BattleUnitContext session) {
                         int t = config.getMoveToTargetType();
                         Vector3 base;
 
@@ -807,7 +807,7 @@ public class SkillEffectFactory {
                         return out;
                     }
 
-                    private void triggerMoveEndChainInBegin(BattleSession session, long nowMillis) {
+                    private void triggerMoveEndChainInBegin(BattleUnitContext session, long nowMillis) {
                         // MoveCfg 的 asSkillModelList 语义对应“结束链”，这里在 Begin 内显式触发并抑制 end() 重复触发。
                         if (config != null && config.getEndNextEffects() != null
                             && !config.getEndNextEffects().isEmpty()) {
@@ -852,7 +852,7 @@ public class SkillEffectFactory {
                                         d = new Vector3(1, 0, 0);
                                     }
                                     d.normalize();
-                                    BattleSession s = caster.getSession();
+                                    BattleUnitContext s = caster.getSession();
                                     boolean started = caster.tryStartForceMove(config.getEffectId(), d, speed,
                                         durationMs, true, null);
                                     if (started && s != null) {
@@ -878,7 +878,7 @@ public class SkillEffectFactory {
                                             d = new Vector3(1, 0, 0);
                                         }
                                         d.normalize();
-                                        BattleSession s = target.getSession();
+                                        BattleUnitContext s = target.getSession();
                                         boolean started = target.tryStartForceMove(config.getEffectId(), d, speed,
                                             durationMs, true, null);
                                         if (started && s != null) {
@@ -931,7 +931,7 @@ public class SkillEffectFactory {
                         Position finalPos = adjustTeleportDestination(unit, dst);
 
                         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
-                        BattleSession s = unit.getSession();
+                        BattleUnitContext s = unit.getSession();
                         if (s != null && config.getEffectId() > 0) {
                             Position begin = unit.getPosition();
                             Position beginCopy =
@@ -947,7 +947,7 @@ public class SkillEffectFactory {
 
                     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
                         // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
-                        BattleSession s = unit.getSession();
+                        BattleUnitContext s = unit.getSession();
                         if (s != null) {
                             // TELEPORT 不做动态阻挡修正（避免“瞬移到敌人身边”被推开），仅修正静态阻挡。
                             return s.resetPos(desired, unit.getObjectId(), true, false, 8);

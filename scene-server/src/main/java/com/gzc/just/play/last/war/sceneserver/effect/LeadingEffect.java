@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -26,7 +26,7 @@ public class LeadingEffect extends SkillEffect {
 
     private long endAtMillis;
 
-    private transient BattleSession session;
+    private transient BattleUnitContext session;
 
     private transient GameUnit leadingTarget;
 

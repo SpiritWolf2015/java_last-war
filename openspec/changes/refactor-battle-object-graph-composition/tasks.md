@@ -61,6 +61,11 @@
 
 ## 5. 战斗级工厂（运行时动态对象）
 
+- [x] 5.0 前置：GameUnit.getSession() 返回类型由 BattleSession 收窄为 BattleUnitContext
+      （继承 BattleUnitLookup / BattlePlayerLookup / BattleOutboundGateway，声明运行时对象实际需要的方法集合）；
+      25 个运行时对象文件、ai/robot 行为树节点、索敌/仇恨策略同步改为依赖接口，BattleSession 实现该接口
+      （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
+
 - [ ] 5.1 单位工厂：承接 `Hero` / 小兵 / 野怪的创建，依赖由图提供
 - [ ] 5.2 AI 工厂：承接 `AIController` 的创建
 - [ ] 5.3 技能工厂与效果工厂：承接 `Skill` 与各 effect 的创建

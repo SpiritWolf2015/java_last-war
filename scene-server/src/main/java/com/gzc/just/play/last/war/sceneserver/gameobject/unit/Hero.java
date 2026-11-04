@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -191,7 +191,7 @@ public class Hero extends GameUnit {
     }
 
     public Hero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
-        GameObjectCamp camp, int maxHealth, int maxMana, BattleSession battleSession) {
+        GameObjectCamp camp, int maxHealth, int maxMana, BattleUnitContext battleSession) {
         // speed 对齐 C++ HeroCfg.xml 的 n32BaseMoveSpeed=720（世界单位/秒）；
         // 早先是占位值 5，会让 moveSpeed=min(speed, 5) 恒为 5，英雄等于走不动。
         super(objectId, GameObjectType.HERO, camp, maxHealth, maxMana, 50, 10, 720, battleSession);
@@ -286,7 +286,7 @@ public class Hero extends GameUnit {
             return;
         }
         if (System.currentTimeMillis() >= getReliveEndTimeMillis()) {
-            BattleSession session = getSession();
+            BattleUnitContext session = getSession();
             if (session != null) {
                 session.rebornHero(getObjectId());
             }
@@ -871,7 +871,7 @@ public class Hero extends GameUnit {
     }
 
     private void resetSelfSkillCooldowns() {
-        BattleSession session =
+        BattleUnitContext session =
             getSession();
         if (session == null) {
             return;

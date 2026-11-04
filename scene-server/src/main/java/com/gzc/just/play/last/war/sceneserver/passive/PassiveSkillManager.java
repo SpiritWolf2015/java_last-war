@@ -11,7 +11,7 @@ import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -26,7 +26,7 @@ public class PassiveSkillManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private final PassiveSkillConfigManager cfgMgr;
 
@@ -46,9 +46,9 @@ public class PassiveSkillManager {
         return session != null ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
-    public PassiveSkillManager(BattleSession session) {
+    public PassiveSkillManager(BattleUnitContext session) {
         this.session = session;
-        // 进程级单例由 BattleSessionRuntimeFactory 注入到 session（PassiveSkillManager 是每战斗一份，
+        // 进程级单例由 BattleUnitContextRuntimeFactory 注入到 session（PassiveSkillManager 是每战斗一份，
         // 不是进程级单例，靠 session 传入）；无容器场景（例如单测 mock session）显式 new 一份。
         PassiveSkillConfigManager injected = session != null ? session.getPassiveSkillConfig() : null;
         this.cfgMgr = injected != null ? injected : new PassiveSkillConfigManager();
@@ -264,7 +264,7 @@ public class PassiveSkillManager {
     }
 
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
-        BattleSession battleSession = session;
+        BattleUnitContext battleSession = session;
         if (battleSession == null && owner != null) {
             battleSession = owner.getSession();
         }

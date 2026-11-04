@@ -6,7 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -347,7 +347,7 @@ public class Skill {
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
-        BattleSession session = hero.getSession();
+        BattleUnitContext session = hero.getSession();
         if (session == null) {
             return false;
         }
@@ -826,7 +826,7 @@ public class Skill {
             getSkillType() == SkillType.NORMAL_ATTACK,
             targets != null && !targets.isEmpty() ? targets.get(0).getObjectId() : 0L,
             describeEffectTypes());
-        BattleSession session = caster != null ? caster.getSession() : null;
+        BattleUnitContext session = caster != null ? caster.getSession() : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
 
         GameUnit masterForEffects = caster;
@@ -912,7 +912,7 @@ public class Skill {
      * 触发间隔效果
      */
     private void triggerIntervalEffects(long currentTime) {
-        BattleSession session = caster != null ? caster.getSession() : null;
+        BattleUnitContext session = caster != null ? caster.getSession() : null;
         GameUnit masterForEffects = caster;
         if (session != null && caster != null) {
             GameUnit remap = session.resolveMasterAsHeroForEffects(caster);
@@ -1163,7 +1163,7 @@ public class Skill {
         }
 
         if (caster instanceof Hero hero) {
-            BattleSession session = hero.getSession();
+            BattleUnitContext session = hero.getSession();
             if (session != null) {
                 session.notifySkillInfoChanged(hero.getObjectId());
             }
@@ -1255,7 +1255,7 @@ public class Skill {
         if (!(caster instanceof Hero hero)) {
             return;
         }
-        BattleSession session = hero.getSession();
+        BattleUnitContext session = hero.getSession();
         if (session != null) {
             session.notifySkillInfoChanged(hero.getObjectId());
         }
@@ -1301,7 +1301,7 @@ public class Skill {
             if (!caster.changePersonalCp(-consumeCp)) {
                 return false;
             }
-            BattleSession session = caster.getSession();
+            BattleUnitContext session = caster.getSession();
             if (session != null) {
                 session.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
             }

@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import java.util.Collections;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -29,7 +29,7 @@ public class LinkEffect extends SkillEffect {
         BEGIN, FINISH, BREAK
     }
 
-    private transient BattleSession session;
+    private transient BattleUnitContext session;
 
     private transient GameUnit linkTarget;
 
@@ -142,7 +142,7 @@ public class LinkEffect extends SkillEffect {
     protected void onEnd() {
         // stopLink：即使后续链无法触发，也要先把表现闭环
         if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
-            BattleSession s = session != null ? session : (caster != null ? caster.getSession() : null);
+            BattleUnitContext s = session != null ? session : (caster != null ? caster.getSession() : null);
             if (s != null) {
                 s.notifySkillModelStopLink(casterGuid, modelUniqueId);
             }

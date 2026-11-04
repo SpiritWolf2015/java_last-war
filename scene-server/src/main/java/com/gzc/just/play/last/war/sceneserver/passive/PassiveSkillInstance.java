@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
@@ -21,7 +21,7 @@ public class PassiveSkillInstance {
 
     private final PassiveSkillConfig cfg;
 
-    private final BattleSession session;
+    private final BattleUnitContext session;
 
     private long uniqueId;
 
@@ -39,7 +39,7 @@ public class PassiveSkillInstance {
     /** keeped long-time effects（对齐 C++ m_lKeepedEffects[]）。 */
     private final List<PassiveEffect> keepedEffects = new ArrayList<>();
 
-    public PassiveSkillInstance(PassiveSkillConfig cfg, BattleSession session) {
+    public PassiveSkillInstance(PassiveSkillConfig cfg, BattleUnitContext session) {
         this.cfg = cfg;
         this.session = session;
         this.lastEffectTimeMillis = 0;

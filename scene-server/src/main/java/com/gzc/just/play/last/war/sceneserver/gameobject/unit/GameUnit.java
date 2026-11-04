@@ -11,8 +11,8 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -39,7 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 public abstract class GameUnit extends GameObject {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
-    private final BattleSession battleSession;
+    private final BattleUnitContext battleSession;
 
     /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
     private long lockedTargetObjGuid;
@@ -49,7 +49,7 @@ public abstract class GameUnit extends GameObject {
      *
      * <p>构造时未注入战斗上下文时返回 null（当前仅测试直接 new 单位时出现）。
      */
-    public BattleSession getSession() {
+    public BattleUnitContext getSession() {
         return battleSession;
     }
 
@@ -122,7 +122,7 @@ public abstract class GameUnit extends GameObject {
     /**
      * 召唤物总寿命（ms）。
      * <p>
-     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleSession 统一回收）。
+     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleUnitContext 统一回收）。
      * 0 表示不限制寿命。
      */
     private int summonTotalLifeTimeMs = 0;
@@ -865,7 +865,7 @@ public abstract class GameUnit extends GameObject {
 
     public GameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed,
-        BattleSession battleSession) {
+        BattleUnitContext battleSession) {
         super(objectId, objectType, camp);
         this.battleSession = battleSession;
         this.maxHealth = maxHealth;
@@ -1176,7 +1176,7 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleSession s = getSession();
+            BattleUnitContext s = getSession();
             if (s == null && attacker != null) {
                 s = attacker.getSession();
             }
@@ -1194,7 +1194,7 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）
-        BattleSession session = attacker != null ? attacker.getSession() : getSession();
+        BattleUnitContext session = attacker != null ? attacker.getSession() : getSession();
         if (session == null) {
             session = getSession();
         }
@@ -1654,7 +1654,7 @@ public abstract class GameUnit extends GameObject {
         this.currentMana = maxMana;
 
         // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         if (session != null) {
             Position desired = getPosition();
             Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
@@ -1715,7 +1715,7 @@ public abstract class GameUnit extends GameObject {
         this.currentMana = mp;
 
         // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         if (session != null) {
             Position desired = getPosition();
             Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
@@ -1811,7 +1811,7 @@ public abstract class GameUnit extends GameObject {
         LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", getObjectId(), normalized, moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         boolean checkStatic = navMap != null;
         boolean checkDynamic = session != null;
 
@@ -1867,7 +1867,7 @@ public abstract class GameUnit extends GameObject {
             moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         boolean checkStatic = navMap != null;
         boolean checkDynamic = session != null;
 
@@ -1932,7 +1932,7 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         boolean checkStatic = navMap != null;
         boolean checkDynamic = session != null;
 
@@ -2035,7 +2035,7 @@ public abstract class GameUnit extends GameObject {
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && navMap != null) {
-            BattleSession session = getSession();
+            BattleUnitContext session = getSession();
             if (predictStepBlocked(dir, forceMoveSpeed, session, true, true)) {
 
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
@@ -2087,7 +2087,7 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
         if (prevMode == MoveMode.FORCE) {
-            BattleSession session = getSession();
+            BattleUnitContext session = getSession();
             if (session != null) {
 
                 com.gzc.just.play.last.war.sceneserver.gameobject.base.Position desired =
@@ -2114,7 +2114,7 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
         if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
-            BattleSession session = getSession();
+            BattleUnitContext session = getSession();
             if (session != null) {
 
                 session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
@@ -2152,7 +2152,7 @@ public abstract class GameUnit extends GameObject {
 
         // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
         Position finalPos = dst;
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         if (session != null) {
             finalPos = session.resetPos(dst, getObjectId(), true, true, 8);
         }
@@ -2460,7 +2460,7 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         boolean allowImpact = (moveMode != MoveMode.FORCE) || forceMoveImpact;
 
         boolean checkStatic = allowImpact && navMap != null;
@@ -2595,7 +2595,7 @@ public abstract class GameUnit extends GameObject {
      */
     private boolean predictStepBlocked(Vector3 dir,
         double speed,
-        BattleSession session,
+        BattleUnitContext session,
         boolean checkStatic,
         boolean checkDynamic) {
         if (dir == null) {
@@ -2618,7 +2618,7 @@ public abstract class GameUnit extends GameObject {
     /**
      * 对齐 C++ `TryTurnDir`：在 DIR 移动遇到阻挡时，尝试把方向对齐到 45 度栅格并做少量候选转向。
      */
-    private boolean tryTurnDirForBlocked(double speed, BattleSession session, boolean checkStatic,
+    private boolean tryTurnDirForBlocked(double speed, BattleUnitContext session, boolean checkStatic,
         boolean checkDynamic) {
         Vector3 cur = getDirection();
         if (cur == null) {
@@ -2714,7 +2714,7 @@ public abstract class GameUnit extends GameObject {
      * <p>
      * 说明：这里只做最小闭环的“点 vs 圆”判定；移动阶段再叠加 segment 采样逼近，近似防穿模。
      */
-    private boolean isDynamicBlockedAt(double worldX, double worldZ, BattleSession session) {
+    private boolean isDynamicBlockedAt(double worldX, double worldZ, BattleUnitContext session) {
         if (session == null) {
             return false;
         }
@@ -2775,7 +2775,7 @@ public abstract class GameUnit extends GameObject {
     /**
      * Tar 模式遇阻时的重寻路（对齐 C++ `ReFindPath` 的最小闭环）。
      */
-    private boolean repathToMoveTarget(BattleSession session, long nowMillis) {
+    private boolean repathToMoveTarget(BattleUnitContext session, long nowMillis) {
         if (session == null || !hasMoveTarget) {
             return false;
         }
@@ -2795,7 +2795,7 @@ public abstract class GameUnit extends GameObject {
         int ty = map.toCellY(moveTargetZ);
 
         // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
-        // 注意：这里必须与 BattleSession.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
+        // 注意：这里必须与 BattleUnitContext.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
         ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getUnitRegistry().getUnitsMap();
         if (units != null && !units.isEmpty() && getImpactType() != ImpactType.NO_IMPACT) {
@@ -3289,7 +3289,7 @@ public abstract class GameUnit extends GameObject {
         if (oldAttackSpeed == newAttackSpeed) {
             return;
         }
-        BattleSession session = getSession();
+        BattleUnitContext session = getSession();
         if (session == null) {
             return;
         }

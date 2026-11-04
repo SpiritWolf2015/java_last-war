@@ -5,7 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
@@ -92,7 +92,7 @@ public class DamageEffect extends SkillEffect {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        BattleSession session = caster != null ? caster.getSession() : null;
+        BattleUnitContext session = caster != null ? caster.getSession() : null;
         PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
 

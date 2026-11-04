@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -160,7 +160,7 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
 
     @Override
     public double getLightDistance(SightContext ctx) {
-        BattleSession session = ctx.getSession();
+        BattleUnitContext session = ctx.getSession();
         if (session == null) {
             return 0.0;
         }

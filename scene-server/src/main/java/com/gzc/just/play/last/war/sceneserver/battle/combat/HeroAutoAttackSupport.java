@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -45,7 +45,7 @@ public final class HeroAutoAttackSupport {
      *
      * @return 普攻技能 ID；解析不到返回 0（调用方按「无普攻技能」处理）
      */
-    public static int resolveNormalAttackSkillId(BattleSession session, GameUnit unit) {
+    public static int resolveNormalAttackSkillId(BattleUnitContext session, GameUnit unit) {
         if (session == null || unit == null) {
             return 0;
         }
@@ -96,7 +96,7 @@ public final class HeroAutoAttackSupport {
         return 0;
     }
 
-    public static void processAutoAttack(BattleSession session,
+    public static void processAutoAttack(BattleUnitContext session,
         GameUnit attacker,
         SkillManager skillManager,
         Skill normalAttackSkill,
@@ -173,7 +173,7 @@ public final class HeroAutoAttackSupport {
         return !skillManager.hasSameRunningSkill(normalAttackSkill.getSkillId());
     }
 
-    private static GameUnit resolveCurrentTarget(BattleSession session,
+    private static GameUnit resolveCurrentTarget(BattleUnitContext session,
         GameUnit attacker,
         HeroAiController heroAi,
         long nowMillis) {

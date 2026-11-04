@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -183,7 +183,7 @@ public class AIController {
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleSession session = owner.getSession();
+        BattleUnitContext session = owner.getSession();
         if (session == null) {
             return;
         }
@@ -335,7 +335,7 @@ public class AIController {
             clearCombatIntent(true);
             return;
         }
-        BattleSession session = owner.getSession();
+        BattleUnitContext session = owner.getSession();
         long enemyGuid = owner.getCurrentEnemyObjGuid();
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
@@ -613,7 +613,7 @@ public class AIController {
     }
 
     private java.util.Random getBattleRandom() {
-        BattleSession session =
+        BattleUnitContext session =
             owner != null ? owner.getSession() : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
@@ -891,7 +891,7 @@ public class AIController {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-        BattleSession session = owner.getSession();
+        BattleUnitContext session = owner.getSession();
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return false;
@@ -1043,7 +1043,7 @@ public class AIController {
         if (!GameObjectCamp.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
-        BattleSession session = owner.getSession();
+        BattleUnitContext session = owner.getSession();
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return;

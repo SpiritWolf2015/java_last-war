@@ -5,7 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -43,7 +43,7 @@ public class SwitchEffect extends SkillEffect {
         if (passiveIds == null || passiveIds.isEmpty()) {
             return;
         }
-        BattleSession session = caster.getSession();
+        BattleUnitContext session = caster.getSession();
         if (session == null) {
             return;
         }

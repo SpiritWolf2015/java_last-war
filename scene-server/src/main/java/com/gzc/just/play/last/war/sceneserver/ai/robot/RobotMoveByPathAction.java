@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -20,7 +20,7 @@ public class RobotMoveByPathAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleSession session = RobotBtUtil.sessionOf(unit);
+        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -51,7 +51,7 @@ public class RobotMoveByPathAction extends ActionNode {
         return Result.RUNNING;
     }
 
-    public static boolean submitMove(BattleSession session, long playerGuid, Position target) {
+    public static boolean submitMove(BattleUnitContext session, long playerGuid, Position target) {
 
         if (session == null || playerGuid <= 0 || target == null) {
             return false;

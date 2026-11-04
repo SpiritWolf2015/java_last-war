@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import java.util.concurrent.ThreadLocalRandom;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -25,7 +25,7 @@ public class RobotRandomCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        BattleSession session = RobotBtUtil.sessionOf(unit);
+        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
         int roll = session != null ? session.nextRandomInt(101) : ThreadLocalRandom.current().nextInt(101);
         return threshold <= roll ? Result.SUCCESS : Result.FAILURE;
     }

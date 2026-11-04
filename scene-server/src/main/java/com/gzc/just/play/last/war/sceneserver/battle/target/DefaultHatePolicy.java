@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.target;
 
 import org.springframework.stereotype.Component;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class DefaultHatePolicy implements HatePolicy {
 
     @Override
-    public int getHateLevel(BattleSession session, GameUnit self, GameUnit enemy) {
+    public int getHateLevel(BattleUnitContext session, GameUnit self, GameUnit enemy) {
         if (session == null || self == null || enemy == null) {
             return Integer.MAX_VALUE;
         }

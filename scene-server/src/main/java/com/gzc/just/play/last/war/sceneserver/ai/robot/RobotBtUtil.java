@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -11,7 +11,7 @@ final class RobotBtUtil {
     private RobotBtUtil() {
     }
 
-    static BattleSession sessionOf(GameUnit unit) {
+    static BattleUnitContext sessionOf(GameUnit unit) {
         if (unit == null) {
             return null;
         }
@@ -26,12 +26,12 @@ final class RobotBtUtil {
      * 取进程级单例（单位/英雄配置）。同 {@link #skillConfigOf(GameUnit)}。
      */
     static UnitConfigManager unitConfigOf(GameUnit unit) {
-        BattleSession session = sessionOf(unit);
+        BattleUnitContext session = sessionOf(unit);
         return session != null ? session.getUnitConfig() : new UnitConfigManager();
     }
 
     static SkillConfigManager skillConfigOf(GameUnit unit) {
-        BattleSession session = sessionOf(unit);
+        BattleUnitContext session = sessionOf(unit);
         return session != null ? session.getSkillConfig() : new SkillConfigManager();
     }
 
@@ -56,11 +56,11 @@ final class RobotBtUtil {
         if (objGuid <= 0) {
             return null;
         }
-        BattleSession session = sessionOf(unit);
+        BattleUnitContext session = sessionOf(unit);
         return session == null ? null : session.resolvePlayerGuidByHeroObjGuid(objGuid);
     }
 
-    static long nowMillis(BattleSession session, GameUnit unit) {
+    static long nowMillis(BattleUnitContext session, GameUnit unit) {
         long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
         if (battleNow > 0L) {
             return battleNow;

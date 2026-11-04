@@ -4,7 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BiPredicate;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -151,14 +151,14 @@ public class GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit> {
     }
 
     /**
-     * 取 NPC 类型配置。unitConfig 是进程级单例（Spring bean），经 BattleSession 持有；
+     * 取 NPC 类型配置。unitConfig 是进程级单例（Spring bean），经 BattleUnitContext 持有；
      * 未挂载 session 时返回 null，调用方按“无配置”处理。
      */
     private static UnitConfigManager.UnitConfig npcTypeConfigOf(NPC npc) {
         if (npc == null) {
             return null;
         }
-        BattleSession session = npc.getSession();
+        BattleUnitContext session = npc.getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }

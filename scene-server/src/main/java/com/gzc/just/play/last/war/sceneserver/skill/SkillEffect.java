@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -57,7 +57,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
     protected transient Vector3 chainDir;
 
     /** 显式绑定的 battle session：优先于 `unitId -> session` 静态反查。 */
-    protected transient BattleSession boundSession;
+    protected transient BattleUnitContext boundSession;
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
     protected long uniqueId;
@@ -135,11 +135,11 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         return onUpdate(currentTime, tickSpan);
     }
 
-    public void bindBattleSession(BattleSession battleSession) {
+    public void bindBattleSession(BattleUnitContext battleSession) {
         this.boundSession = battleSession;
     }
 
-    protected BattleSession resolveBattleSession() {
+    protected BattleUnitContext resolveBattleSession() {
         if (boundSession != null) {
             return boundSession;
         }
@@ -200,7 +200,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-        BattleSession session = resolveBattleSession();
+        BattleUnitContext session = resolveBattleSession();
         if (session == null) {
             return;
         }
@@ -253,7 +253,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-        BattleSession session = resolveBattleSession();
+        BattleUnitContext session = resolveBattleSession();
         if (session == null) {
             return;
         }
@@ -281,7 +281,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
         if (caster == null) {
             return;
         }
-        BattleSession session =
+        BattleUnitContext session =
             caster.getSession();
         if (session == null) {
             return;
@@ -302,7 +302,7 @@ public abstract class SkillEffect implements GameUnit.MoveHolder {
             return;
         }
 
-        BattleSession session = resolveBattleSession();
+        BattleUnitContext session = resolveBattleSession();
         if (session == null) {
             return;
         }

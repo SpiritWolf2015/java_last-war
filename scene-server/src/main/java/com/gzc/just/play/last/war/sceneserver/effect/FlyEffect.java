@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -79,7 +79,7 @@ public class FlyEffect extends SkillEffect {
         }
     }
 
-    private transient BattleSession session;
+    private transient BattleUnitContext session;
 
     private final List<Projectile> projectiles = new ArrayList<>();
 
@@ -767,7 +767,7 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        BattleSession s = session != null ? session : resolveBattleSession();
+        BattleUnitContext s = session != null ? session : resolveBattleSession();
 
         if (s != null) {
             s.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(), hitTarget.getObjectId());

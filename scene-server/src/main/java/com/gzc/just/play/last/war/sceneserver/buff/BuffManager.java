@@ -10,7 +10,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -94,7 +94,7 @@ public class BuffManager {
         if (!canAddBuff(effectConfig)) {
             return false;
         }
-        BattleSession session = owner.getSession();
+        BattleUnitContext session = owner.getSession();
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
@@ -296,7 +296,7 @@ public class BuffManager {
         }
 
         // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
-        BattleSession session = owner != null ? owner.getSession() : null;
+        BattleUnitContext session = owner != null ? owner.getSession() : null;
         int modelId = (config != null) ? config.getEffectId() : 0;
         if (session != null && modelId > 0) {
             session.getSightSystem().unregisterBuffSightObject(buff);
