@@ -1,0 +1,188 @@
+package com.gzc.just.play.last.war.sceneserver.battle.di;
+
+import org.springframework.lang.Nullable;
+
+import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
+
+/**
+ * 每场战斗的集中装配器：承接原 BattleSession 字段初始化器与构造器体里的全部对象创建。
+ *
+ * <p>对齐 4.5：装配逻辑由 {@link BattleComponent} 的 provider 驱动，
+ * {@link BattleSession} 只接收装配结果（attachServices），不再自行 new 战斗级 service，
+ * 也不再为进程级配置提供 new 兜底。进程级单例由 SpringBridgeModule 注入，
+ * 战斗级依赖按声明顺序在此构造。
+ */
+public class BattleAssembler {
+
+    public BattlePlayerRuntimeService playerRuntimeService;
+    public SkillConfigManager skillConfig;
+    public UnitConfigManager unitConfig;
+    public RobotAiConfigManager robotAiConfig;
+    public PassiveSkillConfigManager passiveSkillConfig;
+    public GuideHurtBuildConfigManager guideHurtBuildConfig;
+    public MapObjConfigManager mapObjConfig;
+    public AltarBornNpcConfigManager altarBornNpcConfig;
+    public CommonWildMonsterConfigManager commonWildMonsterConfig;
+    public GuideBornNpcConfigManager guideBornNpcConfig;
+    public MapBaseConfigManager mapBaseConfig;
+
+    public BattleEffectFactory effectFactory;
+    public BattleSkillFactory skillFactory;
+    public BattleAiFactory aiFactory;
+    public BattleUnitFactory unitFactory;
+    public UnitRegistry unitRegistry;
+    public BattleRuntimeContext runtimeContext;
+    public BattleThreadContext threadContext;
+    public BattleLifecycleState lifecycleState;
+
+    public BattleEffectManager effectManager;
+    public PassiveSkillManager passiveSkillManager;
+    public RobotAiSystem robotAiSystem;
+    public SightSystem sightSystem;
+    public BattlePlayerMembershipService playerMembershipService;
+    public ActionStateSyncSystem actionStateSyncSystem;
+    public BattlePassiveTickSystem passiveTickSystem;
+    public SkillStateSyncSystem skillStateSyncSystem;
+    public MovementSyncSystem movementSyncSystem;
+    public BattleSpawnSystem spawnSystem;
+    public BattleSpaceService spaceService;
+    public BattleGoodsRuleService goodsRuleService;
+    public BattleWorldLifecycleService worldLifecycleService;
+    public BattleUnitTickSystem unitTickSystem;
+    public BattleEffectTickSystem effectTickSystem;
+    public BattleSightTickSystem sightTickSystem;
+    public BattleRobotAiTickSystem robotAiTickSystem;
+    public BattleNotifyService notifyService;
+    public BattleHurtRuleService hurtRuleService;
+    public BattleUnitEventBridgeService unitEventBridgeService;
+    public BattleGuideEventService guideEventService;
+    public BattleEffectChainService effectChainService;
+    public BattleMapNpcManager mapNpcManager;
+
+    public BattleTickDispatcher tickDispatcher;
+    public BattleActorRuntime actorRuntime;
+    public BattleEffectChainFacade effectChainFacade;
+    public BattleLifecycleCoordinator lifecycleCoordinator;
+
+    /** 无 Spring 容器场景（单测直接 new BattleSession）的默认装配：进程级配置用未加载的默认实例。 */
+    public static BattleAssembler forStandalone(BattleSession session, BattleSeed seed) {
+        return new BattleAssembler(session, seed, new SkillConfigManager(), new UnitConfigManager(),
+            new RobotAiConfigManager(), new PassiveSkillConfigManager(), new GuideHurtBuildConfigManager(),
+            new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
+            new GuideBornNpcConfigManager(), new MapBaseConfigManager());
+    }
+
+    public BattleAssembler(BattleSession session, BattleSeed seed,
+        SkillConfigManager skillConfig, UnitConfigManager unitConfig,
+        RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
+        GuideHurtBuildConfigManager guideHurtBuildConfig, MapObjConfigManager mapObjConfig,
+        AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
+        GuideBornNpcConfigManager guideBornNpcConfig, @Nullable MapBaseConfigManager mapBaseConfig) {
+        this.skillConfig = skillConfig;
+        this.unitConfig = unitConfig;
+        this.robotAiConfig = robotAiConfig;
+        this.passiveSkillConfig = passiveSkillConfig;
+        this.guideHurtBuildConfig = guideHurtBuildConfig;
+        this.mapObjConfig = mapObjConfig;
+        this.altarBornNpcConfig = altarBornNpcConfig;
+        this.commonWildMonsterConfig = commonWildMonsterConfig;
+        this.guideBornNpcConfig = guideBornNpcConfig;
+        this.mapBaseConfig = mapBaseConfig;
+
+        playerRuntimeService = new BattlePlayerRuntimeService();
+        effectFactory = new BattleEffectFactory();
+        skillFactory = new BattleSkillFactory(effectFactory);
+        aiFactory = new BattleAiFactory();
+        unitFactory = new BattleUnitFactory(session);
+        unitRegistry = new UnitRegistry(skillConfig, session::getBattleId, skillFactory);
+        runtimeContext = new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
+        threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());
+        lifecycleState = new BattleLifecycleState();
+        session.attachServices(this);
+
+        effectManager = new BattleEffectManager(session);
+        passiveSkillManager = new PassiveSkillManager(session);
+        robotAiSystem = new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
+        sightSystem = new SightSystem(session);
+        playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
+        actionStateSyncSystem = new ActionStateSyncSystem(session, sightSystem);
+        passiveTickSystem = new BattlePassiveTickSystem(session, passiveSkillManager, unitRegistry,
+            actionStateSyncSystem);
+        skillStateSyncSystem = new SkillStateSyncSystem(session, sightSystem);
+        movementSyncSystem = new MovementSyncSystem(session, sightSystem);
+        spawnSystem = new BattleSpawnSystem(session);
+        spaceService = new BattleSpaceService(session);
+        goodsRuleService = new BattleGoodsRuleService(session);
+        worldLifecycleService = new BattleWorldLifecycleService(session, unitRegistry,
+            playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,
+            movementSyncSystem, actionStateSyncSystem, skillStateSyncSystem);
+        unitTickSystem = new BattleUnitTickSystem(session, unitRegistry, worldLifecycleService, skillStateSyncSystem,
+            actionStateSyncSystem, movementSyncSystem);
+        effectTickSystem = new BattleEffectTickSystem(session, effectManager);
+        sightTickSystem = new BattleSightTickSystem(session, sightSystem, playerRuntimeService, unitRegistry);
+        robotAiTickSystem = new BattleRobotAiTickSystem(session, robotAiSystem);
+        notifyService = new BattleNotifyService(session, sightSystem, unitRegistry, unitConfig,
+            playerRuntimeService.getPlayerRegistry());
+        hurtRuleService = new BattleHurtRuleService(session);
+        unitEventBridgeService = new BattleUnitEventBridgeService(session, notifyService, spawnSystem);
+        guideEventService = new BattleGuideEventService(session);
+        effectChainService = new BattleEffectChainService(session);
+        mapNpcManager = new BattleMapNpcManager(session, worldLifecycleService, spawnSystem);
+
+        tickDispatcher = new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
+            passiveTickSystem, spawnSystem, sightTickSystem);
+        actorRuntime = new BattleActorRuntime(threadContext, tickDispatcher);
+        effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
+        lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
+            unitRegistry, lifecycleState);
+        tickDispatcher.bindActorTickDelegate(lifecycleCoordinator::processActorTick);
+        session.attachServices(this);
+
+    }
+}

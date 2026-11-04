@@ -8,8 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 /**
  * 每场战斗的业务对象图。
  *
- * <p>战斗根对象是本组件的唯一出口：战斗级 service 在后续阶段逐个迁入本组件后，
- * 由编译期校验装配完整性；跨战斗 SHALL NOT 共享本组件实例。
+ * <p>战斗根对象是本组件的唯一出口：战斗级 service 与进程级配置由 BattleSessionModule 集中装配，
+ * 由编译期校验注入参数；跨战斗 SHALL NOT 共享本组件实例。
  */
 @BattleScope
 @Subcomponent(modules = BattleSessionModule.class)

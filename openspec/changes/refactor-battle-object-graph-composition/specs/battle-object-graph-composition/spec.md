@@ -164,3 +164,16 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **WHEN** 战斗级 service 需要读写战斗状态或对外下发
 - **THEN** SHALL 经窄接口契约完成
 - **AND** SHALL NOT 以字段形式持有 BattleSession
+
+### Requirement: 战斗级对象装配 SHALL 由 BattleComponent 的 provider 驱动
+战斗级 service 与进程级配置的创建 SHALL 集中在 BattleComponent 的装配模块内，由 Dagger 编译期校验注入参数；BattleSession SHALL 只接收装配结果，SHALL NOT 自行 new 战斗级 service 或为进程级配置提供 new 兜底。
+
+#### Scenario: 每场战斗组件装配
+- **WHEN** BattleComponent 创建一场战斗
+- **THEN** SHALL 由装配模块按声明顺序创建全部战斗级对象并注入战斗根对象
+- **AND** SHALL NOT 在 BattleSession 字段初始化器中出现 new 战斗级 service
+
+#### Scenario: 配置由容器注入
+- **WHEN** 装配模块需要进程级配置
+- **THEN** SHALL 经 SpringBridgeModule 的绑定注入
+- **AND** SHALL NOT 在 BattleSession 中以 new XxxConfigManager() 兜底

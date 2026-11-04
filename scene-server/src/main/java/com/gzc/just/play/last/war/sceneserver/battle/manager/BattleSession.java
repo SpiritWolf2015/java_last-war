@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleAssembler;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
@@ -131,52 +133,52 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
     private Integer mapId;
 
     /** battle 线程上下文：承接 inbox、owner 线程与运行状态，门禁与 actor 共享。 */
-    private final BattleThreadContext threadContext;
+    private BattleThreadContext threadContext;
 
     /** battle 生命周期运行态：状态机、tick 计数与调试节流。 */
-    private final BattleLifecycleState lifecycleState;
+    private BattleLifecycleState lifecycleState;
 
     /** tick 分发对象：持有各 phase 系统，作为 actor 主循环的 tick 入口。 */
-    private final BattleTickDispatcher tickDispatcher;
+    private BattleTickDispatcher tickDispatcher;
 
     /** battle actor 运行时：承接 inbox、虚拟线程循环与线程门禁。 */
-    private final BattleActorRuntime actorRuntime;
+    private BattleActorRuntime actorRuntime;
 
     /** battle 生命周期总编排器：统一承接状态机、总 tick 顺序与停机清理。 */
-    private final BattleLifecycleCoordinator lifecycleCoordinator;
+    private BattleLifecycleCoordinator lifecycleCoordinator;
 
     /** battle 使用的导航网格（按 mapId 绑定）。 */
     private GridNavMap navMap;
 
     /** battle 运行时上下文：统一承接随机源与战斗内序列生成。 */
-    private final BattleRuntimeContext runtimeContext;
+    private BattleRuntimeContext runtimeContext;
 
     /** 玩家运行态 / 英雄运行态服务。 */
-    private final BattlePlayerRuntimeService playerRuntimeService = new BattlePlayerRuntimeService();
+    private BattlePlayerRuntimeService playerRuntimeService;
 
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
-    private SkillConfigManager skillConfig = new SkillConfigManager();
+    private SkillConfigManager skillConfig;
 
     /** 效果运行时工厂：承接各 effect 与 PassiveSkillInstance 的创建。 */
-    private final BattleEffectFactory effectFactory = new BattleEffectFactory();
+    private BattleEffectFactory effectFactory;
 
     /** 技能运行时工厂：承接 Skill 的创建。 */
-    private final BattleSkillFactory skillFactory = new BattleSkillFactory(effectFactory);
+    private BattleSkillFactory skillFactory;
 
     /** AI 运行时工厂：承接 AIController 的创建。 */
-    private final BattleAiFactory aiFactory = new BattleAiFactory();
+    private BattleAiFactory aiFactory;
 
     /** 单位运行时工厂：承接 Hero / NPC 的创建，依赖由本场战斗注入。 */
-    private final BattleUnitFactory unitFactory = new BattleUnitFactory(this);
+    private BattleUnitFactory unitFactory;
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
-    private final UnitRegistry unitRegistry = new UnitRegistry(skillConfig, this::getBattleId, skillFactory);
+    private UnitRegistry unitRegistry;
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
-    private final BattleEffectManager effectManager = new BattleEffectManager(this);
+    private BattleEffectManager effectManager;
 
     /** 进程级单例：单位/英雄配置（UnitConfigManager）。声明在 passiveSkillManager 之前。 */
-    private UnitConfigManager unitConfig = new UnitConfigManager();
+    private UnitConfigManager unitConfig;
 
     /** 战斗结束规则判定（per-battle 实例，由 factory 每场 new 后注入）。 */
     private BattleFinishRulesService finishRules;
@@ -194,17 +196,16 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
      * 进程级单例：Robot AI 配置。声明在 passiveSkillManager 之前，
      * 保证 PassiveSkillManager 构造时就能拿到（字段按声明顺序初始化）。
      */
-    private RobotAiConfigManager robotAiConfig = new RobotAiConfigManager();
+    private RobotAiConfigManager robotAiConfig;
 
     /** 进程级单例：被动技能配置。 */
-    private PassiveSkillConfigManager passiveSkillConfig = new PassiveSkillConfigManager();
+    private PassiveSkillConfigManager passiveSkillConfig;
 
     /** 战斗内系统：被动技能管理器（对齐 C++ CSSPassiveSkillMgr）。 */
-    private final PassiveSkillManager passiveSkillManager = new PassiveSkillManager(this);
+    private PassiveSkillManager passiveSkillManager;
 
     /** 战斗内系统：机器人 AI 行为树 tick。 */
-    private final RobotAiSystem robotAiSystem =
-        new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
+    private RobotAiSystem robotAiSystem;
 
     // 消息处理器
     private BattleMessageProcessor battleMessageProcessor;
@@ -234,86 +235,58 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
     private BattleState battleState = BattleState.SELECTING_HERO;
 
     /** 战斗内系统：AOI/视野增量。 */
-    private final SightSystem sightSystem = new SightSystem(this);
+    private SightSystem sightSystem;
 
     /** 玩家成员与离场联动清理服务。 */
-    private final BattlePlayerMembershipService playerMembershipService = new BattlePlayerMembershipService(
-        playerRuntimeService,
-        sightSystem,
-        robotAiSystem);
+    private BattlePlayerMembershipService playerMembershipService;
 
     /** 战斗内系统：动作状态同步（Dead/Reliving 等）。 */
-    private final ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(this, sightSystem);
+    private ActionStateSyncSystem actionStateSyncSystem;
 
     /** 被动 tick 阶段系统：统一驱动被动心跳与被动后的动作态补同步。 */
-    private final BattlePassiveTickSystem passiveTickSystem = new BattlePassiveTickSystem(
-        this,
-        passiveSkillManager,
-        unitRegistry,
-        actionStateSyncSystem);
+    private BattlePassiveTickSystem passiveTickSystem;
 
     /** 战斗内系统：技能态同步（Prepare/Releasing/Using/Lasting）。 */
-    private final SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(this, sightSystem);
+    private SkillStateSyncSystem skillStateSyncSystem;
 
     /** 战斗内系统：移动同步。 */
-    private final MovementSyncSystem movementSyncSystem = new MovementSyncSystem(this, sightSystem);
+    private MovementSyncSystem movementSyncSystem;
 
     /** 出生/刷新系统。 */
-    private final BattleSpawnSystem spawnSystem = new BattleSpawnSystem(this);
+    private BattleSpawnSystem spawnSystem;
 
     /** 地图与 NPC 管理器（对齐 C++ 5.9 节）。 */
-    private final BattleMapNpcManager mapNpcManager;
+    private BattleMapNpcManager mapNpcManager;
 
     /** battle 级空间放置与碰撞服务。 */
-    private final BattleSpaceService spaceService = new BattleSpaceService(this);
+    private BattleSpaceService spaceService;
 
     /** battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行与 runtime 变化。 */
-    private final BattleGoodsRuleService goodsRuleService = new BattleGoodsRuleService(this);
+    private BattleGoodsRuleService goodsRuleService;
 
     /** 战斗世界生命周期服务。 */
-    private final BattleWorldLifecycleService worldLifecycleService = new BattleWorldLifecycleService(
-        this,
-        unitRegistry,
-        playerRuntimeService.getPlayerRegistry(),
-        passiveSkillManager,
-        robotAiSystem,
-        sightSystem,
-        movementSyncSystem,
-        actionStateSyncSystem,
-        skillStateSyncSystem);
+    private BattleWorldLifecycleService worldLifecycleService;
 
     /** 单位主流水线系统：统一驱动 unit heartbeat、技能、状态同步、移动同步与生命周期扫尾。 */
-    private final BattleUnitTickSystem unitTickSystem = new BattleUnitTickSystem(
-        this,
-        unitRegistry,
-        worldLifecycleService,
-        skillStateSyncSystem,
-        actionStateSyncSystem,
-        movementSyncSystem);
+    private BattleUnitTickSystem unitTickSystem;
 
     /** 效果 tick 阶段系统：统一驱动 battle 级效果心跳。 */
-    private final BattleEffectTickSystem effectTickSystem = new BattleEffectTickSystem(this, effectManager);
+    private BattleEffectTickSystem effectTickSystem;
 
     /** 视野 tick 阶段系统：统一驱动 AOI/视野增量心跳。 */
-    private final BattleSightTickSystem sightTickSystem = new BattleSightTickSystem(
-        this,
-        sightSystem,
-        playerRuntimeService,
-        unitRegistry);
+    private BattleSightTickSystem sightTickSystem;
 
     /** 机器人 AI tick 阶段系统：统一驱动 battle 内 AI 行为树心跳。 */
-    private final BattleRobotAiTickSystem robotAiTickSystem = new BattleRobotAiTickSystem(this, robotAiSystem);
+    private BattleRobotAiTickSystem robotAiTickSystem;
 
     /** 战斗协议通知服务。 */
-    private final BattleNotifyService notifyService = new BattleNotifyService(this, sightSystem,
-        unitRegistry, unitConfig, playerRuntimeService.getPlayerRegistry());
+    private BattleNotifyService notifyService;
 
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
-    private final BattleHurtRuleService hurtRuleService = new BattleHurtRuleService(this);
+    private BattleHurtRuleService hurtRuleService;
 
     /** 单位事件桥：承接 unit listener 与死亡回写。 */
-    private final BattleUnitEventBridgeService unitEventBridgeService =
-        new BattleUnitEventBridgeService(this, notifyService, spawnSystem);
+    private BattleUnitEventBridgeService unitEventBridgeService;
 
     /**
      * 进程级单例（Guide 建筑可受击配置）：由 BattleSessionRuntimeFactory 注入容器里的 bean。
@@ -321,37 +294,37 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
      * 缺省值是 new，只用于无 Spring 上下文的场景（单测直接 new BattleSession）；
      * 容器场景一定是 factory 通过 setGuideHurtBuildConfig 覆盖进来的那一份。
      */
-    private GuideHurtBuildConfigManager guideHurtBuildConfig = new GuideHurtBuildConfigManager();
+    private GuideHurtBuildConfigManager guideHurtBuildConfig;
 
     /** 进程级单例：地图静态 NPC 配置（MapObjCfg）。 */
-    private MapObjConfigManager mapObjConfig = new MapObjConfigManager();
+    private MapObjConfigManager mapObjConfig;
 
     /** 进程级单例：祭坛出兵配置。 */
-    private AltarBornNpcConfigManager altarBornNpcConfig = new AltarBornNpcConfigManager();
+    private AltarBornNpcConfigManager altarBornNpcConfig;
 
     /** 进程级单例：通用野怪配置。 */
-    private CommonWildMonsterConfigManager commonWildMonsterConfig = new CommonWildMonsterConfigManager();
+    private CommonWildMonsterConfigManager commonWildMonsterConfig;
 
     /** 进程级单例：Guide 出兵配置。 */
-    private GuideBornNpcConfigManager guideBornNpcConfig = new GuideBornNpcConfigManager();
+    private GuideBornNpcConfigManager guideBornNpcConfig;
 
     /** 进程级单例：基地/兵线出兵配置（MapBaseConfig）。 */
-    private MapBaseConfigManager mapBaseConfig = new MapBaseConfigManager();
+    private MapBaseConfigManager mapBaseConfig;
 
     /** 引导事件服务：承接 guide step -> rule/spawn 的事件编排。 */
-    private final BattleGuideEventService guideEventService = new BattleGuideEventService(this);
+    private BattleGuideEventService guideEventService;
 
     /** 效果链展开服务。 */
-    private final BattleEffectChainService effectChainService = new BattleEffectChainService(this);
+    private BattleEffectChainService effectChainService;
 
     /** 效果链 facade：收敛线程门禁与递归深度控制。 */
-    private final BattleEffectChainFacade effectChainFacade;
+    private BattleEffectChainFacade effectChainFacade;
 
     /** 兼容：缓存子类是否覆写了 4 参 addEffectsFromCfg。 */
     private transient Boolean overrideAddEffectsFromCfg4Args;
 
     /** 线程门禁统一模板：收口 shouldEnqueue+submitCommand 的重复样板。 */
-    private final BattleThreadGateHelper gateHelper;
+    private BattleThreadGateHelper gateHelper;
 
     /** 战斗创建时间（毫秒），用于超时判定与生命周期统计。 */
     private final long creationTime = System.currentTimeMillis();
@@ -381,20 +354,61 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
     public BattleSession(long battleId, String battleName, long miniBattleObjNum) {
         this.battleId = battleId;
         this.battleName = battleName;
-        this.threadContext = new BattleThreadContext(battleId, battleName);
+        BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum,
+            BattleInfo.BattleType.MATCH, null, null, null);
+        attachServices(BattleAssembler.forStandalone(this, seed));
+    }
+    /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
+    public void attachServices(BattleAssembler assembler) {
+        this.playerRuntimeService = assembler.playerRuntimeService;
+        this.skillConfig = assembler.skillConfig;
+        this.unitConfig = assembler.unitConfig;
+        this.robotAiConfig = assembler.robotAiConfig;
+        this.passiveSkillConfig = assembler.passiveSkillConfig;
+        this.guideHurtBuildConfig = assembler.guideHurtBuildConfig;
+        this.mapObjConfig = assembler.mapObjConfig;
+        this.altarBornNpcConfig = assembler.altarBornNpcConfig;
+        this.commonWildMonsterConfig = assembler.commonWildMonsterConfig;
+        this.guideBornNpcConfig = assembler.guideBornNpcConfig;
+        this.mapBaseConfig = assembler.mapBaseConfig;
+        this.effectFactory = assembler.effectFactory;
+        this.skillFactory = assembler.skillFactory;
+        this.aiFactory = assembler.aiFactory;
+        this.unitFactory = assembler.unitFactory;
+        this.unitRegistry = assembler.unitRegistry;
+        this.runtimeContext = assembler.runtimeContext;
+        this.threadContext = assembler.threadContext;
+        this.lifecycleState = assembler.lifecycleState;
+        this.effectManager = assembler.effectManager;
+        this.passiveSkillManager = assembler.passiveSkillManager;
+        this.robotAiSystem = assembler.robotAiSystem;
+        this.sightSystem = assembler.sightSystem;
+        this.playerMembershipService = assembler.playerMembershipService;
+        this.actionStateSyncSystem = assembler.actionStateSyncSystem;
+        this.passiveTickSystem = assembler.passiveTickSystem;
+        this.skillStateSyncSystem = assembler.skillStateSyncSystem;
+        this.movementSyncSystem = assembler.movementSyncSystem;
+        this.spawnSystem = assembler.spawnSystem;
+        this.spaceService = assembler.spaceService;
+        this.goodsRuleService = assembler.goodsRuleService;
+        this.worldLifecycleService = assembler.worldLifecycleService;
+        this.unitTickSystem = assembler.unitTickSystem;
+        this.effectTickSystem = assembler.effectTickSystem;
+        this.sightTickSystem = assembler.sightTickSystem;
+        this.robotAiTickSystem = assembler.robotAiTickSystem;
+        this.notifyService = assembler.notifyService;
+        this.hurtRuleService = assembler.hurtRuleService;
+        this.unitEventBridgeService = assembler.unitEventBridgeService;
+        this.guideEventService = assembler.guideEventService;
+        this.effectChainService = assembler.effectChainService;
+        this.mapNpcManager = assembler.mapNpcManager;
+        this.tickDispatcher = assembler.tickDispatcher;
+        this.actorRuntime = assembler.actorRuntime;
+        this.effectChainFacade = assembler.effectChainFacade;
+        this.lifecycleCoordinator = assembler.lifecycleCoordinator;
         threadContext.bindCommandExecutor(cmd -> cmd.execute(this));
-        this.lifecycleState = new BattleLifecycleState();
-        this.tickDispatcher = new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
-            passiveTickSystem, spawnSystem, sightTickSystem);
-        this.actorRuntime = new BattleActorRuntime(threadContext, tickDispatcher);
-        this.gateHelper = new BattleThreadGateHelper(threadContext,
+        gateHelper = new BattleThreadGateHelper(threadContext,
             this::enqueueWriteIfNeeded, this::enqueueWriteIfNeededWithResult);
-        this.effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
-        this.lifecycleCoordinator =
-            new BattleLifecycleCoordinator(this, actorRuntime, playerMembershipService, unitRegistry, lifecycleState);
-        tickDispatcher.bindActorTickDelegate(lifecycleCoordinator::processActorTick);
-        this.runtimeContext = new BattleRuntimeContext(battleId, miniBattleObjNum);
-        this.mapNpcManager = new BattleMapNpcManager(this, worldLifecycleService, spawnSystem);
     }
 
     public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {

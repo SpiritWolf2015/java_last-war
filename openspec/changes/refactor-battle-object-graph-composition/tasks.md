@@ -57,7 +57,13 @@
         UnitRegistry + UnitConfigManager + PlayerRegistry（46 处调用收窄，13 处测试构造同步）
 - [x] 4.3 编排层：`BattleWorldLifecycleService`、`BattleUnitTickSystem`、`BattleMapNpcManager`、`BattleUnitEventBridgeService`
 - [x] 4.4 其余 tick 系统与 service：`BattlePassiveTickSystem`、`BattleSightTickSystem`、`BattleEffectTickSystem`、`BattleRobotAiTickSystem`、`BattleSpawnSystem`、`BattleSpaceService`、`BattleGoodsRuleService`、`BattleHurtRuleService`、`BattleGuideEventService`、`BattleEffectChainService`
-- [ ] 4.5 `battle/manager/BattleSession.java`：删除全部 `new XxxService(this)` 字段初始化与 10 个配置兜底字段
+- [x] 4.5 BattleSession.java：删除全部 new XxxService(this) 字段初始化与 10 个配置兜底字段
+  - [x] 4.5a 装配迁入 BattleComponent：新增 BattleAssembler（集中承接 45 个对象创建）与
+        BattleSessionModule provider（注入 BattleSeed + 10 个进程级配置，Dagger 编译期校验），
+        BattleSession 字段改非 final、经 attachServices 接收；构造器保留 forStandalone 默认装配
+        以兼容 203 处单测直接 new BattleSession（6.1 测试侧统一入口待收口）；GuideBattleSession 的
+        guide rule 在组件装配后重触发，避免被第二次装配覆盖
+        （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
 
 ## 5. 战斗级工厂（运行时动态对象）
 
