@@ -72,7 +72,12 @@
       （NPC 保留匿名子类语义；Hero 保持 9 参构造以不改变上下文绑定语义；
       3 个 mock-session 测试补 getUnitFactory stub；工厂暂由 BattleSession 持有，4.5 迁入 Dagger 图）
       （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
-- [ ] 5.2 AI 工厂：承接 `AIController` 的创建
+- [x] 5.2 AI 工厂：新增 ai/factory/BattleAiFactory（per-battle），把 AIController.createForUnit
+      与按 NPC 类型装配 AIConfig 的 buildNpcConfig 逻辑迁入工厂；BattleSession 持有并在
+      BattleUnitContext 暴露 getAiFactory()；BattleWorldLifecycleService 改走工厂，
+      AIController 静态入口删除（Hero 的 HeroAiController / HeroRobotAiController 由 Hero 内部持有、
+      构造时无战斗上下文，暂不收口；工厂暂由 BattleSession 持有，4.5 迁入 Dagger 图）
+      （scene-server 全量 1049 + 全模块 mvn test 9 模块全 SUCCESS）
 - [ ] 5.3 技能工厂与效果工厂：承接 `Skill` 与各 effect 的创建
 - [ ] 5.4 调用点改为走工厂，不再直接 new 并把战斗根对象传入
 

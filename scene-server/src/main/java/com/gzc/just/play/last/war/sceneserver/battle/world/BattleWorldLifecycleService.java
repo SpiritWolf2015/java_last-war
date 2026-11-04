@@ -5,7 +5,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
@@ -88,7 +87,7 @@ public class BattleWorldLifecycleService {
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
         if (unit.isNPC() && unit.getAiController() == null) {
-            unit.setAiController(AIController.createForUnit(unit));
+            unit.setAiController(session.getAiFactory().createForUnit(unit));
         }
 
         if (isSummon) {

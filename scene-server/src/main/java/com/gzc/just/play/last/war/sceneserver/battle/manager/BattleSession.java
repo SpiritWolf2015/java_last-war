@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
@@ -153,6 +154,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
 
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
+
+    /** AI 运行时工厂：承接 AIController 的创建。 */
+    private final BattleAiFactory aiFactory = new BattleAiFactory();
 
     /** 单位运行时工厂：承接 Hero / NPC 的创建，依赖由本场战斗注入。 */
     private final BattleUnitFactory unitFactory = new BattleUnitFactory(this);
@@ -2180,6 +2184,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
 
     public SightSystem getSightSystem() {
         return sightSystem;
+    }
+
+    /** AI 运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
+    public BattleAiFactory getAiFactory() {
+        return aiFactory;
     }
 
     /** 单位运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */

@@ -6,6 +6,7 @@ import java.util.Random;
 import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 
+import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
@@ -182,4 +183,5 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
     void notifySkillModelStopLink(long anchorGuid, int uniqueId);
     void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid);
     BattleUnitFactory getUnitFactory();
+    BattleAiFactory getAiFactory();
 }

@@ -117,25 +117,6 @@ public class AIController {
         this.combatAnchorZ = this.patrolCenterZ;
     }
 
-    public static AIController createForUnit(GameUnit owner) {
-        if (owner instanceof NPC npc) {
-            return new AIController(owner, buildNpcConfig(npc));
-        }
-        return new AIController(owner, AIConfig.createDefault());
-    }
-
-    private static AIConfig buildNpcConfig(NPC npc) {
-        if (npc == null) {
-            return AIConfig.createDefault();
-        }
-        return switch (npc.resolveAiKind()) {
-            case SOLDIER -> AIConfig.createSoldierDefault();
-            case WILD -> AIConfig.createWildDefault();
-            case BUILDING -> AIConfig.createBuildingDefault();
-            case DEFAULT -> AIConfig.createDefault();
-        };
-    }
-
     private static NpcStrategyType resolveNpcStrategyType(GameUnit owner) {
         if (!(owner instanceof NPC npc)) {
             return NpcStrategyType.DEFAULT;

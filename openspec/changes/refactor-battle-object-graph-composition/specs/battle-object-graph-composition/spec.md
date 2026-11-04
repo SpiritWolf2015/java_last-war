@@ -144,3 +144,7 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **WHEN** 创建一场战斗
 - **THEN** SHALL 为它装配一份独立的 BattleUnitFactory
 - **AND** SHALL NOT 跨战斗共享工厂实例
+#### Scenario: 创建 AI 控制器
+- **WHEN** 为 NPC 单位装配 AI 控制器
+- **THEN** SHALL 经 BattleAiFactory 按 NPC 类型选择 AIConfig 完成创建
+- **AND** SHALL NOT 由 AIController 静态入口直接创建
