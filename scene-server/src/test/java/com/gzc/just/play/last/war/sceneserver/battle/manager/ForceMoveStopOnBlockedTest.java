@@ -40,7 +40,7 @@ class ForceMoveStopOnBlockedTest {
         blocked[1] = true;
         GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, null);
 
-        BattleSession session = new BattleSession(8001L, "force-move-stop-blocked");
+        BattleSession session = BattleSessions.create(8001L, "force-move-stop-blocked");
         session.setNavMap(map);
 
         List<GSToGC.NotifySkillModelStartForceMoveStop> stopMsgs = new ArrayList<>();

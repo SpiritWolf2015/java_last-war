@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
@@ -45,7 +46,7 @@ class GuideBattleEventRuleTest {
     }
 
     private static BattleSession newConfiguredSession(long battleId, String name) {
-        BattleSession session = new BattleSession(battleId, name);
+        BattleSession session = BattleSessions.create(battleId, name);
         session.setUnitConfig(NPC_CFG);
         return session;
     }
@@ -68,7 +69,7 @@ class GuideBattleEventRuleTest {
     @Test
     @DisplayName("建筑受击开关：未放开前拦截，放开后允许")
     void buildingHurtSwitchShouldWork() {
-        BattleSession session = new BattleSession(1L, "guide-event-rule");
+        BattleSession session = BattleSessions.create(1L, "guide-event-rule");
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         GameUnit building = mock(GameUnit.class);
@@ -141,7 +142,7 @@ class GuideBattleEventRuleTest {
     @Test
     @DisplayName("英雄死亡后应清理引导无敌状态（复活后可重新受击）")
     void heroDeathShouldClearGuideInvincible() {
-        BattleSession session = new BattleSession(42L, "guide-rule-death-clear");
+        BattleSession session = BattleSessions.create(42L, "guide-rule-death-clear");
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();
 
         Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
@@ -169,7 +170,7 @@ class GuideBattleEventRuleTest {
     @DisplayName("英雄无敌开关：开启后阻止伤害，关闭后恢复")
     void heroInvincibleShouldBlockDamageInSession() {
 
-        BattleSession session = new BattleSession(41L, "guide-rule-session");
+        BattleSession session = BattleSessions.create(41L, "guide-rule-session");
 
         GuideBattleEventRule rule = session.enableGuideBattleEventRule();
 

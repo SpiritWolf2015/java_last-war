@@ -23,7 +23,7 @@ class GuideBornSoldierSpawnTest {
     @Test
     @DisplayName("启用出兵后应按 bornSpaceTime 周期产出，并带占位路径")
     void shouldSpawnByBornSpaceTime() {
-        BattleSession session = new BattleSession(7701L, "guide-born-cycle");
+        BattleSession session = BattleSessions.create(7701L, "guide-born-cycle");
         session.setMapId(1000);
         session.enableGuideBornSoldierByStep(1000, 15002);
 
@@ -46,7 +46,7 @@ class GuideBornSoldierSpawnTest {
     @Test
     @DisplayName("野怪出兵应设置 WMBornPos/BelongPoint")
     void wildMonsterShouldSetBornPointAndBelongPoint() {
-        BattleSession session = new BattleSession(7703L, "guide-born-wild");
+        BattleSession session = BattleSessions.create(7703L, "guide-born-wild");
         session.setMapId(1000);
         session.enableGuideBornSoldierByStep(1000, 15001);
 
@@ -84,7 +84,7 @@ class GuideBornSoldierSpawnTest {
     @Test
     @DisplayName("通用野怪刷新应复用同一统计与调度闭环")
     void commonWildMonsterShouldReuseUnifiedRuntime() {
-        BattleSession session = new BattleSession(7704L, "common-wild");
+        BattleSession session = BattleSessions.create(7704L, "common-wild");
         session.setMapId(1000);
         session.registerCommonWildMonsterSpawnPoint(
             31001,
@@ -125,7 +125,7 @@ class GuideBornSoldierSpawnTest {
     @DisplayName("nextstep/ecomptask 触发 closeborn 后应停止对应 step 出兵")
     void shouldStopSpawnWhenCloseStepTriggered() {
 
-        BattleSession session = new BattleSession(7702L, "guide-born-stop");
+        BattleSession session = BattleSessions.create(7702L, "guide-born-stop");
         session.setMapId(1000);
         session.enableGuideBornSoldierByStep(1000, 15001);
 

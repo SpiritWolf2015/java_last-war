@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 
 /**
  * 集成测试：SendMsgToOB 调用链
@@ -33,7 +34,7 @@ class SendMsgToOBCallChainIntegrationTest {
     @Test
     @DisplayName("场景1：英雄选择阶段 -> sendMsgToOB 只通知 OB 观众")
     void trySelectHeroShouldOnlyNotifyObWatchers() throws Exception {
-        BattleSession session = new BattleSession(41L, "integration-try-select-hero");
+        BattleSession session = BattleSessions.create(41L, "integration-try-select-hero");
 
         long obPlayerGuid = 501L;
         long nonObPlayerGuid = 502L;
@@ -78,7 +79,7 @@ class SendMsgToOBCallChainIntegrationTest {
     @Test
     @DisplayName("场景2：战斗结果通知 -> sendMsgToOB 只通知 OB 观众")
     void finishBattleShouldOnlyNotifyObWatchers() throws Exception {
-        BattleSession session = new BattleSession(42L, "integration-finish-battle");
+        BattleSession session = BattleSessions.create(42L, "integration-finish-battle");
 
         long obPlayerGuid = 601L;
         long nonObPlayerGuid = 602L;
@@ -122,7 +123,7 @@ class SendMsgToOBCallChainIntegrationTest {
     @Test
     @DisplayName("场景3：无 OB 观众时 sendMsgToOB 不发送任何消息")
     void sendMsgToOBShouldNotSendWhenNoObWatchers() throws Exception {
-        BattleSession session = new BattleSession(43L, "integration-no-ob");
+        BattleSession session = BattleSessions.create(43L, "integration-no-ob");
 
         long nonObPlayerGuid = 701L;
 
@@ -150,7 +151,7 @@ class SendMsgToOBCallChainIntegrationTest {
     @Test
     @DisplayName("场景4：多次调用 sendMsgToOB 都只通知 OB 观众")
     void multipleSendMsgToOBShouldOnlyNotifyObWatchers() throws Exception {
-        BattleSession session = new BattleSession(44L, "integration-multiple-ob");
+        BattleSession session = BattleSessions.create(44L, "integration-multiple-ob");
 
         long obPlayerGuid = 801L;
         long nonObPlayerGuid = 802L;

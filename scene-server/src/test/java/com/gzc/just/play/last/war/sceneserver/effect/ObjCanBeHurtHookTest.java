@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -44,7 +45,7 @@ class ObjCanBeHurtHookTest {
     @Test
     @DisplayName("伤害结算前会调用 BattleSession.checkObjCanBeHurt：不允许则不扣血")
     void damageShouldRespectObjCanBeHurtChecker() {
-        BattleSession session = new BattleSession(31L, "obj-can-be-hurt-dmg");
+        BattleSession session = BattleSessions.create(31L, "obj-can-be-hurt-dmg");
         session.setObjCanBeHurtChecker((beHurt, atk) -> false);
 
         Hero attacker = new Hero(310001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
@@ -68,7 +69,7 @@ class ObjCanBeHurtHookTest {
     @Test
     @DisplayName("治疗结算前会调用 BattleSession.checkObjCanBeHurt：不允许则不加血")
     void healShouldRespectObjCanBeHurtChecker() {
-        BattleSession session = new BattleSession(32L, "obj-can-be-hurt-heal");
+        BattleSession session = BattleSessions.create(32L, "obj-can-be-hurt-heal");
         session.setObjCanBeHurtChecker((beHurt, atk) -> false);
 
         Hero healer = new Hero(320001L, 1L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100, session);
@@ -93,7 +94,7 @@ class ObjCanBeHurtHookTest {
     @Test
     @DisplayName("GameUnit.setLifeSteal/setSpellVamp 支持比例输入自动转千分比")
     void lifeStealRatioShouldBeConvertedToPermille() {
-        BattleSession session = new BattleSession(1L, "unit-session");
+        BattleSession session = BattleSessions.create(1L, "unit-session");
         Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.CAMP_1, 1000, 100, session);
 
         u.setLifeSteal(0.15f);

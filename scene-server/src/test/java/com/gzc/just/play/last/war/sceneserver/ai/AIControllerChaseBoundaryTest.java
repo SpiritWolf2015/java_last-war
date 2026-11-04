@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -17,7 +18,7 @@ class AIControllerChaseBoundaryTest {
     @Test
     @DisplayName("canChase=false 时，不应锁定 attackRange 外目标，也不应追击移动")
     void shouldNotSelectOrChaseWhenCanChaseFalse() {
-        BattleSession session = new BattleSession(1999L, "ai-chase-boundary");
+        BattleSession session = BattleSessions.create(1999L, "ai-chase-boundary");
 
         long ownerGuid = 3001L;
         long enemyGuid = 3002L;

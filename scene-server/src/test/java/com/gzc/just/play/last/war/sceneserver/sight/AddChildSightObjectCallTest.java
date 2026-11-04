@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
@@ -39,7 +40,7 @@ public class AddChildSightObjectCallTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        session = new BattleSession(1L, UUID.randomUUID().toString());
+        session = BattleSessions.create(1L, UUID.randomUUID().toString());
         // 使用反射获取 SightSystem 实例（假设 BattleSession 中有 getSightSystem()）
         // 如果无法直接获取，则直接构造 SightSystem
         try {

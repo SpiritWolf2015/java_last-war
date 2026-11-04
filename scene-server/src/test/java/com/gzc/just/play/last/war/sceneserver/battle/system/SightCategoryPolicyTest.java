@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -44,7 +45,7 @@ class SightCategoryPolicyTest {
     @Test
     @DisplayName("TRAP：仅 owner 可见（且对 owner 恒可见），对非 owner 即使在范围内也不可见")
     void trapShouldBeVisibleOnlyToOwner() {
-        BattleSession session = new BattleSession(41L, "sight-trap-policy");
+        BattleSession session = BattleSessions.create(41L, "sight-trap-policy");
 
         long pOwner = 101L;
         long hOwner = 1001L;
@@ -126,7 +127,7 @@ class SightCategoryPolicyTest {
     @Test
     @DisplayName("PRIVATE_EFFECT：仅 owner 可见（且对 owner 恒可见）")
     void privateEffectShouldBeVisibleOnlyToOwner() {
-        BattleSession session = new BattleSession(42L, "sight-private-effect-policy");
+        BattleSession session = BattleSessions.create(42L, "sight-private-effect-policy");
 
         long pOwner = 201L;
         long hOwner = 2001L;
@@ -190,7 +191,7 @@ class SightCategoryPolicyTest {
     @Test
     @DisplayName("LEVEL_OBJECT：对所有 watcher 恒可见")
     void levelObjectShouldBeVisibleToAllWatchers() {
-        BattleSession session = new BattleSession(43L, "sight-level-object-policy");
+        BattleSession session = BattleSessions.create(43L, "sight-level-object-policy");
 
         long p1 = 301L;
         long h1 = 3001L;

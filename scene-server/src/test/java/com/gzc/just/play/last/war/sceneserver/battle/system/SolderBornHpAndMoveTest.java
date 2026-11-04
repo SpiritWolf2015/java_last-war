@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -41,7 +42,7 @@ class SolderBornHpAndMoveTest {
     private static final int NPC_MAX_HP = 340;
 
     private static BattleSession newSession(long battleId) {
-        BattleSession session = new BattleSession(battleId, "solder-hp-move-test");
+        BattleSession session = BattleSessions.create(battleId, "solder-hp-move-test");
         session.setMapId(MAP_ID);
         session.setMapBaseConfig(new MapBaseConfigManager());
         session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());

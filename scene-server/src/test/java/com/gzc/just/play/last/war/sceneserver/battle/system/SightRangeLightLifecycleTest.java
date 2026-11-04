@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -76,7 +77,7 @@ class SightRangeLightLifecycleTest {
     @Test
     @DisplayName("Range：作为 camp sight 的 Light，能让同阵营看到远处敌人；RangeEnd 后敌人应消失")
     void rangeLightShouldRevealEnemyAndBeRemovedOnEnd() throws Exception {
-        BattleSession session = new BattleSession(16L, "range-light-lifecycle");
+        BattleSession session = BattleSessions.create(16L, "range-light-lifecycle");
 
         // 两个同阵营 watcher
         long p1 = 101L;
@@ -219,7 +220,7 @@ class SightRangeLightLifecycleTest {
     @Test
     @DisplayName("Range 即时 seed 也应遵守最多 3 个 sight 容器限制")
     void rangeSeedShouldRespectMaxSightContainers() {
-        BattleSession session = new BattleSession(17L, "range-seed-sight-limit");
+        BattleSession session = BattleSessions.create(17L, "range-seed-sight-limit");
 
         int effectId = 99002;
         EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectConfig.EffectType.RANGE);

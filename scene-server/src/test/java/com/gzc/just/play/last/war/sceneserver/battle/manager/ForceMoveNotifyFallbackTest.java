@@ -18,7 +18,7 @@ class ForceMoveNotifyFallbackTest {
     @Test
     @DisplayName("Start/Stop/Teleport：在 sightSystem 为空时仍可通过 battleOutbound 广播")
     void shouldFallbackToBattleBroadcastWhenNoSightSystem() {
-        BattleSession session = new BattleSession(1L, "force-move-notify-test");
+        BattleSession session = BattleSessions.create(1L, "force-move-notify-test");
 
         List<GSToGC.NotifySkillModelStartForceMove> startMsgs = new ArrayList<>();
         List<GSToGC.NotifySkillModelStartForceMoveStop> stopMsgs = new ArrayList<>();

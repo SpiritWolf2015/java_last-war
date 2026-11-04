@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -23,7 +24,7 @@ class EffectChainExpansionTest {
     @DisplayName("Begin触发startNextEffectIds: 创建第一段效果时自动展开下一段")
     void startNextEffectsAreExpandedOnBegin() {
         // 准备 battle/session + caster（用于 unit->session 反查）
-        BattleSession session = new BattleSession(1L, "chain-test");
+        BattleSession session = BattleSessions.create(1L, "chain-test");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getSession()).thenReturn(session);

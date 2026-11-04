@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -62,7 +63,7 @@ class BattleWorldLifecycleServiceTest {
     @Test
     @DisplayName("registerUnit 应保留 unit->session 绑定并为 NPC 补齐 AIController")
     void registerUnitShouldPreserveSessionBindingAndNpcAiController() {
-        BattleSession session = new BattleSession(7901L, "lifecycle-register");
+        BattleSession session = BattleSessions.create(7901L, "lifecycle-register");
         NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {
             // 匿名内部类
         };
@@ -79,7 +80,7 @@ class BattleWorldLifecycleServiceTest {
     @Test
     @DisplayName("unregisterUnit 应清理锁定目标与战斗内注册表")
     void unregisterUnitShouldClearLockedTargetAndSessionBinding() {
-        BattleSession session = new BattleSession(7902L, "lifecycle-unregister");
+        BattleSession session = BattleSessions.create(7902L, "lifecycle-unregister");
         long playerGuid = 501L;
 
         Hero hero = new Hero(7902001L, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
@@ -105,7 +106,7 @@ class BattleWorldLifecycleServiceTest {
     @Test
     @DisplayName("unregisterUnit 应清理 owner 派生视野对象与额外 Light")
     void unregisterUnitShouldCleanupOwnedSightObjectsAndExtraLights() throws Exception {
-        BattleSession session = new BattleSession(7903L, "lifecycle-owned-sight-cleanup");
+        BattleSession session = BattleSessions.create(7903L, "lifecycle-owned-sight-cleanup");
 
         long p1 = 601L;
         long h1 = 7903001L;

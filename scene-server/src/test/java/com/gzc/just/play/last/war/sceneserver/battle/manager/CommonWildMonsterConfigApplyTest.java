@@ -15,7 +15,7 @@ class CommonWildMonsterConfigApplyTest {
     @Test
     @DisplayName("Map 延迟参数应对 level1 刷新生效")
     void applyToSessionShouldInitDelayAndSpawnPoint() {
-        BattleSession session = new BattleSession(7801L, "common-wild-config-apply");
+        BattleSession session = BattleSessions.create(7801L, "common-wild-config-apply");
         session.setMapId(1001);
 
         new CommonWildMonsterConfigManager().applyToSession(1001, session);

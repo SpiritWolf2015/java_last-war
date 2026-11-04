@@ -38,7 +38,7 @@ class BattleObjectGuidExportTest {
     @Test
     @DisplayName("GOAppear：建筑原样下发 objIdx、英雄下发战斗内序号，两者不相交且不重复")
     void goAppearShouldExportStaticObjIdxAndDynamicSequence() {
-        BattleSession session = new BattleSession(BATTLE_ID, "guid-export");
+        BattleSession session = BattleSessions.create(BATTLE_ID, "guid-export");
         Map<Long, List<GSToGC.GOAppear>> appears = new HashMap<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectAppear_VALUE) {

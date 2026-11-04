@@ -25,6 +25,7 @@ import org.mockito.quality.Strictness;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -55,7 +56,7 @@ class SkillManagerTest {
 
     @BeforeEach
     void setUp() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         when(mockOwner.getCurrentMana()).thenReturn(200);
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
 
@@ -248,7 +249,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("测试技能释放与魔力消耗")
     void testSkillCastingConsumesMana() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         skillManager.learnSkill(testSkill1);
 
         long initialCastTime = skillManager.getLastSkillCastTime();
@@ -566,7 +567,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.ALL_OBJECT：允许敌方目标")
     void testAllObjectAllowsEnemyTarget() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         SkillConfig cfg = new SkillConfig(209, "全体目标技能");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
@@ -639,7 +640,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("SkillTargetCate.NONE + NO_TARGET：应强制无目标（忽略传入target）")
     void testNoneTargetCateWithNoTargetReleaseWayForcesNullTarget() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         SkillConfig cfg = new SkillConfig(212, "无目标地面技能");
         cfg.setSkillType(SkillType.AOE);
         cfg.setCooldownTime(0);
@@ -669,7 +670,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("CheckTargetTypeCamp：AffectHero=false 时应拒绝英雄目标")
     void testTargetTypeFilterRejectsHeroWhenAffectHeroFalse() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         SkillConfig cfg = new SkillConfig(213, "禁英雄目标技能");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
@@ -695,7 +696,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("CheckTargetTypeCamp：AffectMonster=false 时应拒绝怪物/NPC目标")
     void testTargetTypeFilterRejectsMonsterWhenAffectMonsterFalse() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         SkillConfig cfg = new SkillConfig(214, "禁怪物目标技能");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
@@ -721,7 +722,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("CheckTargetTypeCamp：AffectBuilding=false 时应拒绝建筑目标")
     void testTargetTypeFilterRejectsBuildingWhenAffectBuildingFalse() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         SkillConfig cfg = new SkillConfig(215, "禁建筑目标技能");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
         cfg.setCooldownTime(0);
@@ -746,7 +747,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("特殊技能分支：怒气槽位技能在非 fury state 下应拒绝起手")
     void testGasSkillRejectsWhenHeroNotInFuryRunState() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         UnitConfigManager unitCfg = new UnitConfigManager();
         session.setUnitConfig(unitCfg);
 
@@ -782,7 +783,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("特殊技能分支：怒气槽位技能在 fury state 下允许起手")
     void testGasSkillAllowsWhenHeroInFuryRunState() {
-        BattleSession session = new BattleSession(98202L, "gas-skill-in-fury");
+        BattleSession session = BattleSessions.create(98202L, "gas-skill-in-fury");
         UnitConfigManager unitCfg = new UnitConfigManager();
         session.setUnitConfig(unitCfg);
 
@@ -818,7 +819,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("读条/前摇阶段：目标超出施法距离(含1000容差)时应取消技能")
     void testCastStateCancelsWhenTargetMovesOutOfRange() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
 
         SkillConfig cfg = new SkillConfig(206, "距离约束技能");
         cfg.setSkillType(SkillType.SINGLE_TARGET);
@@ -898,7 +899,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("release 结束前不应提前创建 effect，结束后才 begin")
     void testEffectCreationWaitsUntilReleaseFinishes() {
-        BattleSession session = new BattleSession(98001L, "skill-release-timing");
+        BattleSession session = BattleSessions.create(98001L, "skill-release-timing");
         Hero hero = createBattleHero(98002L, 18002L, session);
         session.registerUnit(hero);
 
@@ -934,7 +935,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("Leading 运行中目标死亡后：技能应退出 USING，RobotUsingSkillCondition 也应失败")
     void testLeadingTargetDeathClearsSkillSyncStateForRobotUsingSkillCondition() {
-        BattleSession session = new BattleSession(98101L, "leading-target-death");
+        BattleSession session = BattleSessions.create(98101L, "leading-target-death");
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.initialize();
@@ -997,7 +998,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("Leading 运行中锁定目标变化后：技能应退出 USING，RobotUsingSkillCondition 也应失败")
     void testLeadingLockedTargetChangeClearsSkillSyncStateForRobotUsingSkillCondition() {
-        BattleSession session = new BattleSession(98104L, "leading-locked-target-change");
+        BattleSession session = BattleSessions.create(98104L, "leading-locked-target-change");
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
         hero.initialize();
@@ -1069,7 +1070,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("startCastSkill：资源应在 release 完成时才扣除")
     void testStartCastSkillConsumesResourcesWhenReleaseCompletes() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         Hero hero = createBattleHero(98202L, 18202L, session);
         hero.setCurrentHealth(1000);
 
@@ -1108,7 +1109,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("Skill HP 成本：currentHealth 等于 healthCost 时也应允许起手并在 release 完成后扣到 0")
     void testHealthCostEqualCurrentHealthIsAllowed() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         Hero hero = createBattleHero(98212L, 18212L, session);
         hero.setCurrentHealth(40);
 
@@ -1185,7 +1186,7 @@ class SkillManagerTest {
     @Test
     @DisplayName("startCastSkill：个人 CP 不足时应拒绝起手")
     void testStartCastSkillRejectsWhenPersonalCpInsufficient() {
-        BattleSession session = new BattleSession(98201L, "gas-skill-not-fury");
+        BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         Hero hero = createBattleHero(98224L, 18224L, session);
         hero.setPersonalCp(9);
 
@@ -1281,7 +1282,7 @@ class SkillManagerTest {
 
     void testUsingStateIsDrivenByActiveUsingEffect() {
 
-        BattleSession session = new BattleSession(98101L, "skill-using-effect-driven");
+        BattleSession session = BattleSessions.create(98101L, "skill-using-effect-driven");
         Hero hero = createBattleHero(98102L, 18102L, session);
         session.registerUnit(hero);
 

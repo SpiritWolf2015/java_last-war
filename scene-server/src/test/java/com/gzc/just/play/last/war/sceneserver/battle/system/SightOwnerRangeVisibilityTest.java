@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -36,7 +37,7 @@ class SightOwnerRangeVisibilityTest {
     @Test
     @DisplayName("RangeEffect：不在视野范围内时，只有施法者(owner)仍应看到")
     void rangeShouldBeAlwaysVisibleToCasterOnly() throws Exception {
-        BattleSession session = new BattleSession(31L, "sight-owner-range");
+        BattleSession session = BattleSessions.create(31L, "sight-owner-range");
 
         long pRed = 101L;
         long hRed = 1001L;

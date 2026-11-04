@@ -26,7 +26,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         long playerGuid = 2001L;
         long heroObjGuid = 3001L;
 
-        BattleSession session = new BattleSession(battleId, "reconnect-world");
+        BattleSession session = BattleSessions.create(battleId, "reconnect-world");
         List<Integer> unicastMsgIds = new ArrayList<>();
         List<Integer> broadcastMsgIds = new ArrayList<>();
         List<GSToGC.BroadcastBattleHeroInfo> heroBroadcasts = new ArrayList<>();
@@ -92,7 +92,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         long playerGuid = 2101L;
         long heroObjGuid = 3101L;
 
-        BattleSession session = new BattleSession(battleId, "reconnect-delay");
+        BattleSession session = BattleSessions.create(battleId, "reconnect-delay");
         List<Integer> unicastMsgIds = new ArrayList<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (guid == playerGuid) {

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -44,7 +45,7 @@ class SightSpecialKeyScopedVisibilityTest {
     @Test
     @DisplayName("SPECIAL sightKey：仅分组 watcher 可见，动态绑定/解绑后可见性应立即收敛")
     void specialSightKeyShouldControlScopedLevelObjectVisibility() {
-        BattleSession session = new BattleSession(61L, "sight-special-key-scoped");
+        BattleSession session = BattleSessions.create(61L, "sight-special-key-scoped");
 
         long p1 = 501L;
         long h1 = 5001L;
@@ -149,7 +150,7 @@ class SightSpecialKeyScopedVisibilityTest {
     @Test
     @DisplayName("LEVEL_OBJECT + SPECIAL sightKey：仅绑定分组的 watcher 可见")
     void testLevelObjectSpecialSightKeyVisibility() {
-        BattleSession session = new BattleSession(62L, "sight-level-object-special-key");
+        BattleSession session = BattleSessions.create(62L, "sight-level-object-special-key");
 
         long p1 = 601L;
         long h1 = 6001L;

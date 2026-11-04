@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -26,7 +27,7 @@ class SolderWaveSpawnTest {
     private static final int MAP_ID = 1001;
 
     private static BattleSession newSession(long battleId) {
-        BattleSession session = new BattleSession(battleId, "solder-wave-test");
+        BattleSession session = BattleSessions.create(battleId, "solder-wave-test");
         session.setMapId(MAP_ID);
         session.setMapBaseConfig(new MapBaseConfigManager());
         session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
@@ -186,7 +187,7 @@ class SolderWaveSpawnTest {
     @Test
     @DisplayName("引导战斗走 CSSGuideBattle::OnBornNPCFunc 覆盖版本，不自动出兵线小兵")
     void guideBattleShouldNotSpawnLaneSolders() {
-        GuideBattleSession session = new GuideBattleSession(9104L, "guide-solder-wave");
+        GuideBattleSession session = BattleSessions.createGuide(9104L, "guide-solder-wave");
         session.setMapId(MAP_ID);
         session.setMapBaseConfig(new MapBaseConfigManager());
         session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());

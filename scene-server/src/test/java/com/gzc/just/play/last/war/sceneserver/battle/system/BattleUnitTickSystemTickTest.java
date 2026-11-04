@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -34,7 +35,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("tick 应按单位流水线顺序执行并在 loop 后统一 auto-remove")
     void tickShouldRunUnitPipelineInOrderAndDrainAutoRemoveAfterLoop() {
-        BattleSession session = new BattleSession(8803L, "unit-tick-order");
+        BattleSession session = BattleSessions.create(8803L, "unit-tick-order");
         TestGameUnit first = new TestGameUnit(101L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         TestGameUnit second = new TestGameUnit(102L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         session.registerUnit(first);
@@ -68,7 +69,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("tick 应隔离单个单位异常并继续后续单位")
     void tickShouldIsolateUnitFailureAndContinueNextUnit() {
-        BattleSession session = new BattleSession(8804L, "unit-tick-failure");
+        BattleSession session = BattleSessions.create(8804L, "unit-tick-failure");
         TestGameUnit first = new TestGameUnit(201L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         TestGameUnit second = new TestGameUnit(202L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
         session.registerUnit(first);
@@ -98,7 +99,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("tick 应在 Fury 运行态超时后发送 FuryState 与实时 SkillInfo 并退出怒气态")
     void tickShouldNotifyFuryStateAndSkillInfoWhenFuryRunTimesOut() throws Exception {
-        BattleSession session = new BattleSession(8806L, "unit-tick-fury-timeout");
+        BattleSession session = BattleSessions.create(8806L, "unit-tick-fury-timeout");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
@@ -204,7 +205,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("tick 应驱动自动普攻从 Pursue 进入 UseSkill")
     void tickShouldDriveAutoAttackFromPursueToUseSkill() {
-        BattleSession session = new BattleSession(8807L, "unit-tick-auto-attack");
+        BattleSession session = BattleSessions.create(8807L, "unit-tick-auto-attack");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
@@ -268,7 +269,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("非 AI Hero 静止且有锁敌时：tick 应走站立普攻兜底")
     void tickShouldFallbackToStandNormalAttackForNonAiHero() {
-        BattleSession session = new BattleSession(8808L, "unit-tick-stand-attack");
+        BattleSession session = BattleSessions.create(8808L, "unit-tick-stand-attack");
         long playerGuid = 991L;
         long heroGuid = 992L;
         long enemyGuid = 993L;
@@ -308,7 +309,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("AI Hero 静止且有锁敌时：tick 不应走站立普攻兜底")
     void tickShouldSkipStandNormalAttackForAiHero() {
-        BattleSession session = new BattleSession(8809L, "unit-tick-stand-attack-ai");
+        BattleSession session = BattleSessions.create(8809L, "unit-tick-stand-attack-ai");
         long playerGuid = 995L;
         long heroGuid = 996L;
         long enemyGuid = 997L;
@@ -348,7 +349,7 @@ class BattleUnitTickSystemTickTest {
     @Test
     @DisplayName("stand-attack 尾窗到点后：tick 应清理站立普攻运行态")
     void tickShouldClearStandAttackOnCooldownTail() {
-        BattleSession session = new BattleSession(8810L, "unit-tick-stand-tail");
+        BattleSession session = BattleSessions.create(8810L, "unit-tick-stand-tail");
         long playerGuid = 999L;
         long heroGuid = 1000L;
         session.addPlayer(playerGuid, "P999");
@@ -377,7 +378,7 @@ class BattleUnitTickSystemTickTest {
     @DisplayName("tick 应按生命周期规则自动移除死亡超时召唤物")
     void tickShouldAutoRemoveDeadSummonByLifecycleRule() {
 
-        BattleSession session = new BattleSession(8805L, "unit-tick-lifecycle");
+        BattleSession session = BattleSessions.create(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
         SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());

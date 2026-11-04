@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -31,7 +32,7 @@ class MoveEffectInstantPathLandingTest {
         blocked[2] = true;
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
 
-        BattleSession session = new BattleSession(94001L, "move-instant-path");
+        BattleSession session = BattleSessions.create(94001L, "move-instant-path");
         session.setNavMap(map);
 
         Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.CAMP_1, 1000, 100, session);

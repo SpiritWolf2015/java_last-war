@@ -74,7 +74,7 @@ class BattleActorRuntimeTest {
     @Test
     @DisplayName("BattleSession facade 应通过 BattleActorRuntime 驱动消息处理与 stop")
     void battleSessionFacadeShouldDelegateToActorRuntime() throws Exception {
-        BattleSession session = new BattleSession(9103L, "actor-facade");
+        BattleSession session = BattleSessions.create(9103L, "actor-facade");
         CountDownLatch messageHandled = new CountDownLatch(1);
         AtomicInteger processedMessages = new AtomicInteger();
 
@@ -102,7 +102,7 @@ class BattleActorRuntimeTest {
     @Test
     @DisplayName("battle 线程内 submitCommand 应直接执行而非下一帧再入队")
     void submitCommandInsideBattleThreadShouldExecuteImmediately() throws Exception {
-        BattleSession session = new BattleSession(9104L, "actor-inline-command");
+        BattleSession session = BattleSessions.create(9104L, "actor-inline-command");
         CountDownLatch handled = new CountDownLatch(1);
         List<Integer> events = new CopyOnWriteArrayList<>();
         AtomicInteger queueSizeAfterInlineCommand = new AtomicInteger(-1);
@@ -130,7 +130,7 @@ class BattleActorRuntimeTest {
     @Test
     @DisplayName("battle 线程内 submitMessage 应直接处理而非等下一帧 drain")
     void submitMessageInsideBattleThreadShouldProcessImmediately() throws Exception {
-        BattleSession session = new BattleSession(9105L, "actor-inline-message");
+        BattleSession session = BattleSessions.create(9105L, "actor-inline-message");
         CountDownLatch handled = new CountDownLatch(1);
         List<Integer> events = new CopyOnWriteArrayList<>();
         AtomicInteger queueSizeAfterInlineMessage = new AtomicInteger(-1);

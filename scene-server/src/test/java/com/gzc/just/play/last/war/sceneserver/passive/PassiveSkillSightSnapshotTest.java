@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -112,7 +113,7 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("新 watcher 进入视野时，应收到 unit 身上已有 hasStartEffect=true 被动的 Load 补发")
     void newWatcherShouldReceivePassiveSkillLoadSnapshot() throws Exception {
-        BattleSession session = new BattleSession(10L, "passive-snapshot-appear");
+        BattleSession session = BattleSessions.create(10L, "passive-snapshot-appear");
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 
@@ -195,7 +196,7 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("unit 离开 watcher 视野时，应收到被动技能 UnLoad 补发")
     void unitLeavingSightShouldSendPassiveSkillUnloadToWatcher() throws Exception {
-        BattleSession session = new BattleSession(11L, "passive-snapshot-disappear");
+        BattleSession session = BattleSessions.create(11L, "passive-snapshot-disappear");
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 
@@ -283,7 +284,7 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("hasStartEffect=false 的被动技能不参与视野快照补发")
     void noStartEffectPassiveShouldNotBeSentInSnapshot() throws Exception {
-        BattleSession session = new BattleSession(12L, "passive-snapshot-noeffect");
+        BattleSession session = BattleSessions.create(12L, "passive-snapshot-noeffect");
 
         registerPassiveConfig(session, PASSIVE_ID_WITHOUT_START_EFFECT, false);
 
@@ -351,7 +352,7 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("同一 unit 身上多个 hasStartEffect=true 被动，新 watcher 应全部收到 Load 补发")
     void multiplePassivesShouldAllBeSentInSnapshot() throws Exception {
-        BattleSession session = new BattleSession(13L, "passive-snapshot-multi");
+        BattleSession session = BattleSessions.create(13L, "passive-snapshot-multi");
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT_2, true);
@@ -433,7 +434,7 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("snapshotPassiveSightObjects：只返回 owner 身上 hasStartEffect=true 的 PassiveSightObject")
     void snapshotPassiveSightObjectsShouldFilterByOwnerAndStartEffect() {
-        BattleSession session = new BattleSession(14L, "passive-query-test");
+        BattleSession session = BattleSessions.create(14L, "passive-query-test");
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 
         registerPassiveConfig(session, PASSIVE_ID_WITHOUT_START_EFFECT, false);
@@ -475,7 +476,7 @@ class PassiveSkillSightSnapshotTest {
     @Test
     @DisplayName("snapshotPassiveSightObjects：被动被删除后不再返回对应 PassiveSightObject")
     void removedPassiveShouldNotAppearInRegistrySnapshot() {
-        BattleSession session = new BattleSession(15L, "passive-remove-query");
+        BattleSession session = BattleSessions.create(15L, "passive-remove-query");
 
         registerPassiveConfig(session, PASSIVE_ID_WITH_START_EFFECT, true);
 

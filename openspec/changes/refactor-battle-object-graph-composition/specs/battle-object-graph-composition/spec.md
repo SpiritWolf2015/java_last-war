@@ -177,3 +177,11 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **WHEN** 装配模块需要进程级配置
 - **THEN** SHALL 经 SpringBridgeModule 的绑定注入
 - **AND** SHALL NOT 在 BattleSession 中以 new XxxConfigManager() 兜底
+
+### Requirement: 测试侧 SHALL 经统一入口创建战斗根对象
+单元测试 SHALL 经 BattleSessions 统一入口创建战斗根对象，入口 SHALL 由 BattleComponent 装配，SHALL NOT 在各测试文件里直接 new BattleSession。
+
+#### Scenario: 测试创建战斗根对象
+- **WHEN** 单元测试需要一场战斗的战斗根对象
+- **THEN** SHALL 调用 BattleSessions.create 或 createGuide
+- **AND** 返回对象 SHALL 与生产路径一样由组件装配

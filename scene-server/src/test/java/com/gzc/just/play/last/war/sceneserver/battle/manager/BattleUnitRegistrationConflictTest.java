@@ -22,7 +22,7 @@ class BattleUnitRegistrationConflictTest {
     @Test
     @DisplayName("撞号时 SHALL 拒绝注册，原有单位保留")
     void duplicateObjGuidShouldBeRejectedAndKeepPreviousUnit() {
-        BattleSession session = new BattleSession(9901L, "register-conflict");
+        BattleSession session = BattleSessions.create(9901L, "register-conflict");
 
         NPC first = newNpc(session, 1L, 21006);
         assertTrue(session.registerUnit(first), "首次注册应成功");
@@ -36,7 +36,7 @@ class BattleUnitRegistrationConflictTest {
     @Test
     @DisplayName("同一对象重复注册 SHALL 视为幂等成功")
     void sameUnitRegisteredTwiceShouldBeIdempotent() {
-        BattleSession session = new BattleSession(9902L, "register-idempotent");
+        BattleSession session = BattleSessions.create(9902L, "register-idempotent");
 
         NPC npc = newNpc(session, 2L, 21006);
         assertTrue(session.registerUnit(npc));

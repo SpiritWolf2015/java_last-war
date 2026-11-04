@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
@@ -45,7 +46,7 @@ class NpcBaseBuildingTest {
     @Test
     @DisplayName("非建筑（野怪）即使 child=11 也不是基地")
     void nonBuilding_shouldNotBeBaseBuilding() {
-        BattleSession session = new BattleSession(BATTLE_ID, "npc-base-test");
+        BattleSession session = BattleSessions.create(BATTLE_ID, "npc-base-test");
         UnitConfigManager cfgMgr = new UnitConfigManager();
         NPC monster = newNpc(20001, GameObjectCamp.CAMP_3, session);
         UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
@@ -67,7 +68,7 @@ class NpcBaseBuildingTest {
     }
 
     private static NPC registerNpc(int npcTypeId, int npcCate, int npcCateChild) {
-        BattleSession session = new BattleSession(BATTLE_ID, "npc-base-test");
+        BattleSession session = BattleSessions.create(BATTLE_ID, "npc-base-test");
         UnitConfigManager cfgMgr = new UnitConfigManager();
         UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
         cfg.npcCate = npcCate;

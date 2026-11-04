@@ -14,7 +14,7 @@ class BattleStateIntegrationTest {
     @DisplayName("BattleSession 应正确维护 battleState 字段，支持完整状态转换")
     void shouldSupportCompleteStateTransition() {
         long battleId = 9601L;
-        BattleSession session = new BattleSession(battleId, "integration-test");
+        BattleSession session = BattleSessions.create(battleId, "integration-test");
 
         // 验证初始状态：SELECTING_HERO
         assertEquals(BattleState.SELECTING_HERO, session.getBattleState(),
@@ -45,7 +45,7 @@ class BattleStateIntegrationTest {
     @DisplayName("BattleSession.startBattle() 应将状态转换为 IN_PROGRESS")
     void startBattleShouldTransitionToInProgress() {
         long battleId = 9602L;
-        BattleSession session = new BattleSession(battleId, "startBattle-test");
+        BattleSession session = BattleSessions.create(battleId, "startBattle-test");
 
         // 添加玩家并启动战斗
         session.addPlayer(2001L, "alice");

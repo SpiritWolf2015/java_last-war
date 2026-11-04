@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
 /**
@@ -23,7 +24,7 @@ class HeroAutoReliveTest {
     @Test
     @DisplayName("未到复活时间 SHALL 保持死亡与回生态")
     void staysDeadBeforeReliveTime() {
-        BattleSession session = new BattleSession(98301L, "auto-relive-wait");
+        BattleSession session = BattleSessions.create(98301L, "auto-relive-wait");
         Hero hero = createHero(session, 1301L, 501L);
         hero.setReliveTimeMillis(60_000L);
 
@@ -39,7 +40,7 @@ class HeroAutoReliveTest {
     @Test
     @DisplayName("到期后 SHALL 自动复活：复位到出生点并满血满蓝")
     void revivesAfterReliveTimeElapsed() {
-        BattleSession session = new BattleSession(98302L, "auto-relive-done");
+        BattleSession session = BattleSessions.create(98302L, "auto-relive-done");
         Hero hero = createHero(session, 1302L, 502L);
         hero.setReliveTimeMillis(10L);
         hero.setBornPos(5000.0, 6000.0, 7000.0, 90.0);
@@ -63,7 +64,7 @@ class HeroAutoReliveTest {
     @Test
     @DisplayName("NPC 死亡 SHALL NOT 走英雄复活链路")
     void npcDoesNotAutoRelive() {
-        BattleSession session = new BattleSession(98303L, "auto-relive-npc");
+        BattleSession session = BattleSessions.create(98303L, "auto-relive-npc");
         TestNpc npc = new TestNpc(2301L, 21001, GameObjectCamp.CAMP_1, session);
         npc.initialize();
         session.registerUnit(npc);

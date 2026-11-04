@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -35,7 +36,7 @@ class SightObserverFullMapTest {
     @Test
     @DisplayName("OB watcher：即使距离很远也应收到 GOAppear")
     void obWatcherShouldSeeFarObjects() throws Exception {
-        BattleSession session = new BattleSession(11L, "ob-full-map");
+        BattleSession session = BattleSessions.create(11L, "ob-full-map");
 
         long obPlayer = 901L;
 

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -35,7 +36,7 @@ class SightReliveStateSyncTest {
     @Test
     @DisplayName("对象进入视野时，如果处于 Reliving，应补发 NotifyGameObjectReliveState")
     void shouldSendReliveStateSnapshotOnAppear() {
-        BattleSession session = new BattleSession(1L, "test");
+        BattleSession session = BattleSessions.create(1L, "test");
 
         long playerGuid = 101L;
         long heroGuid = 1001L;

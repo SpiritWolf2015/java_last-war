@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -36,7 +37,7 @@ class SightSkillStateSyncTest {
     @Test
     @DisplayName("对象进入视野时，如果处于 PREPARING，应补发 PrepareSkillState")
     void shouldSendPrepareSkillStateSnapshotOnAppear() {
-        BattleSession session = new BattleSession(1L, "test");
+        BattleSession session = BattleSessions.create(1L, "test");
 
         long playerGuid = 101L;
         long heroGuid = 1001L;
@@ -98,7 +99,7 @@ class SightSkillStateSyncTest {
     @Test
     @DisplayName("技能态快照：Prepare/Releasing/Using/Lasting 四种消息都能按 watcher 定向下发")
     void shouldSendAllSkillStateSnapshotsToWatcher() {
-        BattleSession session = new BattleSession(1L, "test");
+        BattleSession session = BattleSessions.create(1L, "test");
 
         long playerGuid = 101L;
         long casterGuid = 2001L;

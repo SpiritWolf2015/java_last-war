@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -18,7 +19,7 @@ class RobotAiSystemTest {
     @Test
     @DisplayName("tick 应按 100ms battle 节拍节流")
     void tickShouldThrottleByHundredMillis() throws Exception {
-        BattleSession session = new BattleSession(8821L, "robot-ai-system");
+        BattleSession session = BattleSessions.create(8821L, "robot-ai-system");
         RobotAiSystem system =
             new RobotAiSystem(session.getPlayerRegistry(), session.getUnitRegistry());
 

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -33,7 +34,7 @@ class LifeStealEffectTest {
     @Test
     @DisplayName("护盾完全吸收(actualDamage=0)时不应触发吸血")
     void lifeStealShouldUseActualDamage_notFinalDamage_whenShieldAbsorbsAll() {
-        BattleSession session = new BattleSession(41L, "lifesteal-shield");
+        BattleSession session = BattleSessions.create(41L, "lifesteal-shield");
 
         Hero attacker = new Hero(410001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(410002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
@@ -71,7 +72,7 @@ class LifeStealEffectTest {
     @Test
     @DisplayName("吸血按实际扣血×千分比并向0截断")
     void lifeStealShouldTruncToIntByActualDamage() {
-        BattleSession session = new BattleSession(42L, "lifesteal-trunc");
+        BattleSession session = BattleSessions.create(42L, "lifesteal-trunc");
 
         Hero attacker = new Hero(420001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(420002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);
@@ -115,7 +116,7 @@ class LifeStealEffectTest {
     @Test
     @DisplayName("法术吸血按实际扣血×千分比并向0截断")
     void spellVampShouldTruncToIntByActualDamage() {
-        BattleSession session = new BattleSession(43L, "spellvamp-trunc");
+        BattleSession session = BattleSessions.create(43L, "spellvamp-trunc");
 
         Hero attacker = new Hero(430001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100);
         Hero defender = new Hero(430002L, 2L, 1, "D", "D", GameObjectCamp.CAMP_2, 1000, 100);

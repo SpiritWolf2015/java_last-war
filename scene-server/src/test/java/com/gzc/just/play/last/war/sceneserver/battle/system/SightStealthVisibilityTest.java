@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -48,7 +49,7 @@ class SightStealthVisibilityTest {
     @Test
     @DisplayName("STEALTH：同阵营可见，敌方不可见；OB 仍可见")
     void stealthShouldHideOnlyFromEnemies() throws Exception {
-        BattleSession session = new BattleSession(21L, "sight-stealth");
+        BattleSession session = BattleSessions.create(21L, "sight-stealth");
 
         long pRed = 101L;
         long hRed = 1001L;
@@ -137,7 +138,7 @@ class SightStealthVisibilityTest {
     @Test
     @DisplayName("统一隐身入口 + 反隐钩子：敌方默认不可见，开启反隐后恢复可见，关闭后再次消失")
     void invisibleCounterAndRevealHookShouldToggleEnemyVisibility() throws Exception {
-        BattleSession session = new BattleSession(22L, "sight-reveal-hook");
+        BattleSession session = BattleSessions.create(22L, "sight-reveal-hook");
 
         long pRed = 201L;
         long hRed = 3001L;

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -56,7 +57,7 @@ class SightNewWatcherSnapshotTest {
     @Test
     @DisplayName("非 fullUpdate tick：新 watcher 也应立即做一次全量检查并收到非敏感对象 Appear")
     void newWatcherShouldSeeNonSensitiveObjectsEvenWhenNotFullUpdate() throws Exception {
-        BattleSession session = new BattleSession(11L, "new-watcher-snapshot");
+        BattleSession session = BattleSessions.create(11L, "new-watcher-snapshot");
 
         long p1 = 101L;
         long h1 = 1001L;
@@ -146,7 +147,7 @@ class SightNewWatcherSnapshotTest {
     @Test
     @DisplayName("新 watcher 进入视野时：Hero 应补发当前 NotifyHeroInfo 快照")
     void newWatcherShouldReceiveHeroInfoSnapshotForExistingHero() throws Exception {
-        BattleSession session = new BattleSession(12L, "new-watcher-hero-info");
+        BattleSession session = BattleSessions.create(12L, "new-watcher-hero-info");
 
         long p1 = 201L;
         long h1 = 3001L;
@@ -245,7 +246,7 @@ class SightNewWatcherSnapshotTest {
     @Test
     @DisplayName("新 watcher 进入视野时：召唤物应补发当前 NotifySummonLifeTime 快照")
     void newWatcherShouldReceiveSummonLifeSnapshotForExistingSummon() throws Exception {
-        BattleSession session = new BattleSession(13L, "new-watcher-summon-life");
+        BattleSession session = BattleSessions.create(13L, "new-watcher-summon-life");
 
         long p1 = 301L;
         long h1 = 4001L;
@@ -351,7 +352,7 @@ class SightNewWatcherSnapshotTest {
     @Test
     @DisplayName("新 watcher 进入视野时：祭坛建筑应补发当前 NotifyAltarBSIco 快照")
     void newWatcherShouldReceiveAltarIconSnapshotForExistingBuilding() throws Exception {
-        BattleSession session = new BattleSession(14L, "new-watcher-altar-icon");
+        BattleSession session = BattleSessions.create(14L, "new-watcher-altar-icon");
 
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;

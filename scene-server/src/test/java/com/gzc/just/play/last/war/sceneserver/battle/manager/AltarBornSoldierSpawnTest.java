@@ -51,7 +51,7 @@ class AltarBornSoldierSpawnTest {
     @Test
     @DisplayName("16397 上报后应消费英雄吸附槽、登记祭坛运行态并广播 icon")
     void reportShouldConsumeAbsorbAndRegisterAltarState() {
-        BattleSession session = new BattleSession(7801L, "altar-report");
+        BattleSession session = BattleSessions.create(7801L, "altar-report");
         session.setUnitConfig(NPC_CFG);
         session.setMapId(1000);
 
@@ -105,7 +105,7 @@ class AltarBornSoldierSpawnTest {
     @Test
     @DisplayName("祭坛到时应正式出兵、广播 BornSoler，并在死亡时回写存活数")
     void processShouldSpawnBornSolerAndDecreaseAliveCountOnDeath() {
-        BattleSession session = new BattleSession(7802L, "altar-born");
+        BattleSession session = BattleSessions.create(7802L, "altar-born");
         session.setUnitConfig(NPC_CFG);
         session.setMapId(1000);
 

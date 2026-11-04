@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -48,7 +49,7 @@ class BattlePassiveTickSystemTickTest {
     @Test
     @DisplayName("被动回生结束后应当帧补发 FreeState")
     void tickShouldSyncFreeStateImmediatelyAfterReliveEnds() {
-        BattleSession session = new BattleSession(9901L, "passive-phase-test");
+        BattleSession session = BattleSessions.create(9901L, "passive-phase-test");
         List<GSToGC.FreeState> freeStates = new ArrayList<>();
         session.setBattleOutbound((battleId, msg, otherMsgId) -> {
             if (otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
@@ -123,7 +124,7 @@ class BattlePassiveTickSystemTickTest {
         private final boolean failPassiveStage;
 
         private RecordingBattlePassiveTickSystem(boolean failPassiveStage) {
-            super(new BattleSession(8802L, "passive-tick-test"), null, null, null);
+            super(BattleSessions.create(8802L, "passive-tick-test"), null, null, null);
             this.failPassiveStage = failPassiveStage;
         }
 

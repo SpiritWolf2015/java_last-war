@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -25,7 +26,7 @@ class LegacyCalculateDamageDelegationTest {
 
     @Test
     void legacyCalculateDamage_shouldDelegateToEffectDamage() {
-        BattleSession session = new BattleSession(9100L, "legacy");
+        BattleSession session = BattleSessions.create(9100L, "legacy");
 
         TestUnit atk = new TestUnit(9100011, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.CAMP_2);

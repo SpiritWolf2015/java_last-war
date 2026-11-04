@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -31,7 +32,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @Test
     @DisplayName("完整流程：私有状态消息应只发送给英雄主人和OB观众")
     void completePrivateStateMessageFlowShouldOnlySendToOwnerAndObservers() throws Exception {
-        BattleSession session = new BattleSession(31L, "integration-self-ob");
+        BattleSession session = BattleSessions.create(31L, "integration-self-ob");
 
         long ownerPlayerGuid = 401L;
         long ownerHeroGuid = 5701L;
@@ -120,7 +121,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @Test
     @DisplayName("边界情况：无效的英雄GUID应被静默忽略")
     void invalidHeroGuidShouldBeSilentlyIgnored() throws Exception {
-        BattleSession session = new BattleSession(32L, "integration-invalid-guid");
+        BattleSession session = BattleSessions.create(32L, "integration-invalid-guid");
         BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
 
@@ -145,7 +146,7 @@ class SendMsgToSelfAndOBCallChainIntegrationTest {
     @Test
     @DisplayName("边界情况：非Hero单位的GUID应被静默忽略")
     void nonHeroUnitGuidShouldBeSilentlyIgnored() throws Exception {
-        BattleSession session = new BattleSession(33L, "integration-non-hero");
+        BattleSession session = BattleSessions.create(33L, "integration-non-hero");
         BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
 

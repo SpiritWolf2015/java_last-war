@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -35,7 +36,7 @@ class SightHpChangeSyncTest {
     @Test
     @DisplayName("HPChange：目标在视野内时应收到；离开视野后不应收到")
     void shouldSendHpChangeOnlyToVisibleWatchers() throws Exception {
-        BattleSession session = new BattleSession(1L, "test");
+        BattleSession session = BattleSessions.create(1L, "test");
 
         long playerGuid = 101L;
         long heroGuid = 1001L;
@@ -112,7 +113,7 @@ class SightHpChangeSyncTest {
     @Test
     @DisplayName("多 Light 并集：同阵营 watcher 应共享视野（队友看到的敌人你也能收到同步）")
     void campSightShouldShareEnemyVisibilityAcrossAlliedWatchers() throws Exception {
-        BattleSession session = new BattleSession(3L, "camp");
+        BattleSession session = BattleSessions.create(3L, "camp");
 
         long player1 = 101L;
         long hero1Guid = 1101L;
@@ -193,7 +194,7 @@ class SightHpChangeSyncTest {
     @DisplayName("OB：无英雄 watcher 也应收到全图对象的 HPChange")
     void obWatcherShouldReceiveHpChangeWithoutHero() throws Exception {
 
-        BattleSession session = new BattleSession(2L, "ob");
+        BattleSession session = BattleSessions.create(2L, "ob");
 
         long obPlayerGuid = 901L;
 

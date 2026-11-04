@@ -33,7 +33,7 @@ class StaticBuildingSpawnTest {
     @Test
     @DisplayName("loadMapConfigNpc：应创建静态建筑，且只有基地被登记进基地集合")
     void loadMapConfigNpc_shouldCreateBuildingsAndRegisterBasesOnly() {
-        BattleSession session = new BattleSession(BATTLE_ID, "static-building");
+        BattleSession session = BattleSessions.create(BATTLE_ID, "static-building");
         session.setMapId(MAP_ID);
         session.setUnitConfig(npcConfigWithBuildingCates());
         session.setMapObjConfig(new MapObjConfigManager());
@@ -59,7 +59,7 @@ class StaticBuildingSpawnTest {
     @Test
     @DisplayName("findLoserBaseObjGuid：按阵营奇偶取败方基地（对齐 C++ PostMsgToGC_BattleResult）")
     void findLoserBaseObjGuid_shouldPickOppositeCampBase() {
-        BattleSession session = new BattleSession(BATTLE_ID, "static-building-loser");
+        BattleSession session = BattleSessions.create(BATTLE_ID, "static-building-loser");
         session.setMapId(MAP_ID);
         session.setUnitConfig(npcConfigWithBuildingCates());
         session.setMapObjConfig(new MapObjConfigManager());

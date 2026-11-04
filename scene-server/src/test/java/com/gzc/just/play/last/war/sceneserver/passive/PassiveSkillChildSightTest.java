@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -67,7 +68,7 @@ class PassiveSkillChildSightTest {
     @Test
     @DisplayName("hasStartEffect=true：挂载时应发 NotifyPassitiveSkillLoad，卸载时应发 NotifyPassitiveSkillUnLoad")
     void hasStartEffectShouldSendLoadAndUnloadOnAddRemove() throws Exception {
-        BattleSession session = new BattleSession(1L, "passive-child-sight");
+        BattleSession session = BattleSessions.create(1L, "passive-child-sight");
 
         long ownerPlayerGuid = 201L;
         long ownerGuid = 2001L;
@@ -164,7 +165,7 @@ class PassiveSkillChildSightTest {
     @Test
     @DisplayName("hasStartEffect=false：挂载/卸载时不应发送 Load/UnLoad 通知")
     void hasStartEffectFalseShouldNotSendNotifications() throws Exception {
-        BattleSession session = new BattleSession(2L, "passive-child-sight-noeffect");
+        BattleSession session = BattleSessions.create(2L, "passive-child-sight-noeffect");
 
         long ownerPlayerGuid = 202L;
         long ownerGuid = 2002L;

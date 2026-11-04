@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -22,7 +23,7 @@ class EffectDependentStopOrderTest {
     @Test
     @DisplayName("依赖关系按顺序：依赖者在被依赖者之后才会被挂接并随 owner 结束强停")
     void dependentAfterOwner_shouldBeStoppedWhenOwnerEnds() {
-        BattleSession session = new BattleSession(1L, "dep-order-test-1");
+        BattleSession session = BattleSessions.create(1L, "dep-order-test-1");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(20001L);
@@ -71,7 +72,7 @@ class EffectDependentStopOrderTest {
     @Test
     @DisplayName("依赖关系按顺序：依赖者在前不会被挂接（owner 结束不联动停止依赖者）")
     void dependentBeforeOwner_shouldNotBeLinked() {
-        BattleSession session = new BattleSession(1L, "dep-order-test-2");
+        BattleSession session = BattleSessions.create(1L, "dep-order-test-2");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(20002L);

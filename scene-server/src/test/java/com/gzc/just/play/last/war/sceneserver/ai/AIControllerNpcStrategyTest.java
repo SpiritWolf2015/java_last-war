@@ -11,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -60,7 +61,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("registerUnit 应按 NPCCfg 与 belongAltar 自动分配 Soldier/Wild/Building 策略")
     void shouldResolveNpcStrategyFromConfigAndBelongAltar() {
-        BattleSession session = new BattleSession(21001L, "npc-strategy");
+        BattleSession session = BattleSessions.create(21001L, "npc-strategy");
         UnitConfigManager configManager = session.getUnitConfig();
 
         UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
@@ -102,7 +103,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("Soldier 应沿 occupyPath 巡逻，而不是随机围绕中心点游走")
     void soldierShouldPatrolAlongOccupyPath() {
-        BattleSession session = new BattleSession(21002L, "soldier-patrol");
+        BattleSession session = BattleSessions.create(21002L, "soldier-patrol");
 
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
@@ -133,7 +134,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("Wild 应受击后唤醒，并在超出追击半径后回出生点且清空 CurEnemyGUID")
     void wildShouldWakeOnHurtAndClearEnemyAfterReturningHome() {
-        BattleSession session = new BattleSession(21003L, "wild-return-home");
+        BattleSession session = BattleSessions.create(21003L, "wild-return-home");
 
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
@@ -179,7 +180,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("Wild 被非 Hero 攻击时不应保留唤醒目标")
     void wildShouldClearEnemyGuidWhenAttackerIsNotHero() {
-        BattleSession session = new BattleSession(21004L, "wild-hero-only-target");
+        BattleSession session = BattleSessions.create(21004L, "wild-hero-only-target");
 
         NPC wild = newNpc(54001L, 94011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
@@ -213,7 +214,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("Building 即使配置允许追击/巡逻也不应发起移动")
     void buildingShouldNeverMoveEvenIfConfigAllowsChaseOrPatrol() {
-        BattleSession session = new BattleSession(21005L, "building-no-move-guard");
+        BattleSession session = BattleSessions.create(21005L, "building-no-move-guard");
 
         NPC building = newNpc(55001L, 95011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
@@ -250,7 +251,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("非召唤 Building 即使有外部威胁也不应锁定 Wild 目标")
     void nonSummonedBuildingShouldIgnoreWildEvenWithThreatEntry() {
-        BattleSession session = new BattleSession(21006L, "building-ignore-wild-threat");
+        BattleSession session = BattleSessions.create(21006L, "building-ignore-wild-threat");
 
         NPC building = newNpc(56001L, 96011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
@@ -280,7 +281,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("召唤 Building 应允许锁定 Wild 目标")
     void summonedBuildingShouldAllowWildTarget() {
-        BattleSession session = new BattleSession(21007L, "summoned-building-can-target-wild");
+        BattleSession session = BattleSessions.create(21007L, "summoned-building-can-target-wild");
 
         Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500, session);
         ownerHero.setPosition(new Position(0, 0, -5));
@@ -314,7 +315,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("可见目标应保留 threat 基线，离场旧 threat 应自然衰减并清表")
     void threatDecayShouldKeepVisibleTargetAndClearStaleEntry() {
-        BattleSession session = new BattleSession(21008L, "npc-threat-decay");
+        BattleSession session = BattleSessions.create(21008L, "npc-threat-decay");
 
         NPC owner = newNpc(58001L, 98011, GameObjectCamp.CAMP_1, session);
         owner.setPosition(new Position(0, 0, 0));
@@ -354,7 +355,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("NPC 技能选择应优先 self/no-target 特殊技能，而不是依赖 HashMap 顺序")
     void npcShouldPrioritizeSpecialSelfSkillOverPlainEnemySkill() {
-        BattleSession session = new BattleSession(21009L, "npc-special-skill-priority");
+        BattleSession session = BattleSessions.create(21009L, "npc-special-skill-priority");
 
         NPC owner = newNpc(59001L, 99011, GameObjectCamp.CAMP_1, session);
         owner.setPosition(new Position(0, 0, 0));
@@ -393,7 +394,7 @@ class AIControllerNpcStrategyTest {
     @Test
     @DisplayName("CASTING/STUNNED 应覆盖运行态，并在恢复后回到 COMBAT")
     void castingAndStunnedShouldTemporarilyOverrideCombatState() {
-        BattleSession session = new BattleSession(21010L, "npc-state-boundary");
+        BattleSession session = BattleSessions.create(21010L, "npc-state-boundary");
 
         StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.CAMP_1, session);
         owner.setPosition(new Position(0, 0, 0));

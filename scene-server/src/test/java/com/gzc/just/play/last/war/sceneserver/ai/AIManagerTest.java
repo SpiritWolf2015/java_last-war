@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -17,7 +18,7 @@ class AIManagerTest {
     @Test
     @DisplayName("AIController：同一 BattleSession 内能发现敌人并发起追击移动")
     void testAiControllerDetectEnemyAndChase() {
-        BattleSession session = new BattleSession(1L, "ai-test");
+        BattleSession session = BattleSessions.create(1L, "ai-test");
 
         NPC owner = new NPC(1001L, 1, "owner", GameObjectCamp.CAMP_3, 200, 0, 20, 5, 4, session) {
             // 匿名内部类，NPC不再是抽象类，无需实现processAI

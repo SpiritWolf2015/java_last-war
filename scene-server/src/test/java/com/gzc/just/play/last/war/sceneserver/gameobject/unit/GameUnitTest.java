@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -125,7 +126,7 @@ class GameUnitTest {
     @BeforeEach
 
     void setUp() {
-        BattleSession session = new BattleSession(1L, "unit-setup");
+        BattleSession session = BattleSessions.create(1L, "unit-setup");
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
 
@@ -588,7 +589,7 @@ class GameUnitTest {
         // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
         unit.initialize();
-        BattleSession staleSession = new BattleSession(1001L, "stale-session");
+        BattleSession staleSession = BattleSessions.create(1001L, "stale-session");
         TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000,
             500, 100, 50, 100, staleSession);
         staleUnit.initialize();
@@ -616,7 +617,7 @@ class GameUnitTest {
     @Test
     @DisplayName("测试AI: AIController 可在范围内自动普攻敌人")
     void testAIControllerAutoAttackInBattleSession() {
-        BattleSession session = new BattleSession(999L, "ai-test");
+        BattleSession session = BattleSessions.create(999L, "ai-test");
 
         TestGameUnit ai =
             new TestGameUnit(100L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
@@ -687,7 +688,7 @@ class GameUnitTest {
     @Test
     @DisplayName("攻速属性入口：setAttackSpeed 应派发到 SkillManager 并回写普攻 release/CD")
     void testSetAttackSpeedShouldRewriteNormalAttackTimingThroughSkillManager() {
-        BattleSession session = new BattleSession(1002L, "attack-speed-dispatch");
+        BattleSession session = BattleSessions.create(1002L, "attack-speed-dispatch");
         TestGameUnit unit =
             new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         unit.initialize();

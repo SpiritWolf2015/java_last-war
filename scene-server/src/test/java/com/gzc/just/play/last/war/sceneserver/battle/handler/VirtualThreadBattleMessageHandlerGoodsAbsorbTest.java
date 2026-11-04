@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleServic
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -136,7 +137,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         hero.setPersonalCp(5);
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
-        BattleSession realSession = new BattleSession(5001L, "goods-passive");
+        BattleSession realSession = BattleSessions.create(5001L, "goods-passive");
         lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(realSession.getPassiveSkillConfig());
 
         int passiveSkillId = 98501;
@@ -233,7 +234,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         hero.setPersonalCp(10);
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
-        BattleSession realSession = new BattleSession(5002L, "goods-passive-dedupe");
+        BattleSession realSession = BattleSessions.create(5002L, "goods-passive-dedupe");
         lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(realSession.getPassiveSkillConfig());
 
         int passiveSkillId = 98502;

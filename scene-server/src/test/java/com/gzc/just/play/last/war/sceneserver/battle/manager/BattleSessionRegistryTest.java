@@ -18,7 +18,7 @@ class BattleSessionRegistryTest {
         BattleSessionRegistry registry = new BattleSessionRegistry();
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9301L);
-        BattleSession session = new BattleSession(9301L, "registry-battle");
+        BattleSession session = BattleSessions.create(9301L, "registry-battle");
 
         registry.registerBattle(9301L, battleInfo, session);
         registry.bindUserToBattle(101L, 9301L);

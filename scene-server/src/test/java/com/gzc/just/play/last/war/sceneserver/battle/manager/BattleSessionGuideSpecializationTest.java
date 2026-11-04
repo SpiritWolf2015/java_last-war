@@ -23,7 +23,7 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("普通 BattleSession 应拒绝 guide step 且不初始化 guide rule")
     void normalSessionShouldRejectGuideStepAndKeepGuideRuleDisabled() {
-        BattleSession session = new BattleSession(9601L, "normal");
+        BattleSession session = BattleSessions.create(9601L, "normal");
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9601L);
         battleInfo.setBattleType(BattleInfo.BattleType.MATCH);
@@ -39,7 +39,7 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("GUIDE1 GuideBattleSession 应接受 guide step 并驱动 guide rule")
     void guideSessionShouldAcceptGuideStepAndApplyGuideRule() {
-        GuideBattleSession session = new GuideBattleSession(9602L, "guide");
+        GuideBattleSession session = BattleSessions.createGuide(9602L, "guide");
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9602L);
         battleInfo.setBattleType(BattleInfo.BattleType.GUIDE1);
@@ -58,7 +58,7 @@ class BattleSessionGuideSpecializationTest {
     @Test
     @DisplayName("Guide lifecycle hook 不应改变 BattleState 契约")
     void guideLifecycleHooksShouldKeepBattleStateContract() {
-        GuideBattleSession session = new GuideBattleSession(9603L, "guide-lifecycle");
+        GuideBattleSession session = BattleSessions.createGuide(9603L, "guide-lifecycle");
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9603L);
         battleInfo.setBattleType(BattleInfo.BattleType.GUIDE1);

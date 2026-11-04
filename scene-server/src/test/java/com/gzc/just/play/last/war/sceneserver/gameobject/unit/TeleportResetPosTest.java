@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -41,7 +42,7 @@ class TeleportResetPosTest {
 
         GridNavMap map = new GridNavMap(0.0, 0.0, 1.0, w, h, blocked, null);
 
-        BattleSession session = new BattleSession(7001L, "teleport");
+        BattleSession session = BattleSessions.create(7001L, "teleport");
         session.setNavMap(map);
 
         TestGameUnit u = new TestGameUnit(7001001L, session);

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -44,7 +45,7 @@ class SightVirtualObjectNewWatcherTest {
     @Test
     @DisplayName("LEVEL_OBJECT：先创建后加入新 watcher，新 watcher 也应能通过 AOI 定向收到")
     void levelObjectShouldBeVisibleToNewWatcherAfterJoin() {
-        BattleSession session = new BattleSession(51L, "sight-virtual-level-object-new-watcher");
+        BattleSession session = BattleSessions.create(51L, "sight-virtual-level-object-new-watcher");
 
         long p1 = 401L;
         long h1 = 4001L;
@@ -125,7 +126,7 @@ class SightVirtualObjectNewWatcherTest {
     @Test
     @DisplayName("TRAP：只对 owner 可见，同阵营其他玩家不可见")
     void testTrapOwnerOnlyVisibility() {
-        BattleSession session = new BattleSession(52L, "sight-trap-owner-only");
+        BattleSession session = BattleSessions.create(52L, "sight-trap-owner-only");
 
         long ownerPlayer = 501L;
         long ownerHero = 5001L;
@@ -196,7 +197,7 @@ class SightVirtualObjectNewWatcherTest {
     @Test
     @DisplayName("TRAP：不同阵营玩家不可见")
     void testTrapCampVisibility() {
-        BattleSession session = new BattleSession(53L, "sight-trap-camp-visibility");
+        BattleSession session = BattleSessions.create(53L, "sight-trap-camp-visibility");
 
         long ownerPlayer = 501L;
         long ownerHero = 5001L;
@@ -266,7 +267,7 @@ class SightVirtualObjectNewWatcherTest {
     @Test
     @DisplayName("PRIVATE_EFFECT：只对 owner 可见")
     void testPrivateEffectOwnerOnlyVisibility() {
-        BattleSession session = new BattleSession(54L, "sight-private-effect-owner-only");
+        BattleSession session = BattleSessions.create(54L, "sight-private-effect-owner-only");
 
         long ownerPlayer = 501L;
         long ownerHero = 5001L;

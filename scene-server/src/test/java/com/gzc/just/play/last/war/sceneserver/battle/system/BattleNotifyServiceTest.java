@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -39,7 +40,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("notifyHeroRebornTimes：应向用户单播当前复活价格与剩余次数")
     void notifyHeroRebornTimesShouldUnicastCurrentCostAndRemainingCount() throws Exception {
-        BattleSession session = new BattleSession(22L, "notify-reborn-times");
+        BattleSession session = BattleSessions.create(22L, "notify-reborn-times");
         List<GSToGC.RebornTimes> rebornMsgs = new ArrayList<>();
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> {
             if (guid == 501L && otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyHeroRebornTimes_VALUE) {
@@ -72,7 +73,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("notifyFuryValueChanged/notifyFuryStateChanged：应区分 self+OB 私有路由与可见 watcher 广播")
     void notifyFuryProtocolsShouldSeparateSelfObAndVisibleWatcherRoutes() throws Exception {
-        BattleSession session = new BattleSession(20L, "notify-fury");
+        BattleSession session = BattleSessions.create(20L, "notify-fury");
 
         long ownerPlayerGuid = 301L;
         long ownerHeroGuid = 5001L;
@@ -155,7 +156,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("castSkill/notifySkillInfoChanged：应仅向英雄本人和 OB watcher 实时同步 SkillInfo")
     void castSkillShouldSyncSkillInfoToSelfAndObserversOnly() throws Exception {
-        BattleSession session = new BattleSession(26L, "notify-skill-self-ob");
+        BattleSession session = BattleSessions.create(26L, "notify-skill-self-ob");
 
         long ownerPlayerGuid = 321L;
         long ownerHeroGuid = 5201L;
@@ -226,7 +227,7 @@ class BattleNotifyServiceTest {
     @DisplayName("notifyCurCp/notifyGoodsInfoChanged：应仅发给英雄本人和 OB watcher")
     void notifyPrivateHeroRuntimeShouldSendToSelfAndObserversOnly() throws Exception {
 
-        BattleSession session = new BattleSession(25L, "notify-private-self-ob");
+        BattleSession session = BattleSessions.create(25L, "notify-private-self-ob");
 
         long ownerPlayerGuid = 311L;
         long ownerHeroGuid = 5101L;
@@ -281,7 +282,7 @@ class BattleNotifyServiceTest {
     @DisplayName("sendFuryValueSnapshotToWatcher/sendFuryStateSnapshotToWatcher：应向重连玩家单播自己英雄怒气快照")
     void sendFurySnapshotsToWatcherShouldUnicastHeroFuryStateAndValue() throws Exception {
 
-        BattleSession session = new BattleSession(23L, "notify-fury-reconnect");
+        BattleSession session = BattleSessions.create(23L, "notify-fury-reconnect");
 
         long playerGuid = 302L;
         long heroGuid = 5002L;
@@ -322,7 +323,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("sendSkillInfoSnapshotToWatcher/sendGoodsInfoSnapshotToWatcher/sendAbsorbInfoSnapshotToWatcher：应向重连玩家单播私有快照")
     void sendReconnectPrivateSnapshotsShouldUnicastSkillGoodsAndAbsorbInfo() throws Exception {
-        BattleSession session = new BattleSession(24L, "notify-reconnect-private");
+        BattleSession session = BattleSessions.create(24L, "notify-reconnect-private");
 
         long playerGuid = 303L;
         long heroGuid = 5003L;
@@ -432,7 +433,7 @@ class BattleNotifyServiceTest {
     @DisplayName("updateAltarHeldNpcIcon：应更新运行态并向可见 watcher 广播 add/del")
     void updateAltarHeldNpcIconShouldBroadcastAddAndDel() throws Exception {
 
-        BattleSession session = new BattleSession(21L, "notify-altar-icon");
+        BattleSession session = BattleSessions.create(21L, "notify-altar-icon");
 
         UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
         altarCfg.npcCate = 3;
@@ -507,7 +508,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("notifyExpChanged：应仅向英雄本人和 OB watcher 发送经验消息")
     void notifyExpChangedShouldSendToSelfAndObserversOnly() throws Exception {
-        BattleSession session = new BattleSession(27L, "notify-exp");
+        BattleSession session = BattleSessions.create(27L, "notify-exp");
 
         long ownerPlayerGuid = 331L;
         long ownerHeroGuid = 5301L;
@@ -555,7 +556,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("notifyKillNPCChanged：应仅向英雄本人和 OB watcher 发送击杀NPC计数消息")
     void notifyKillNPCChangedShouldSendToSelfAndObserversOnly() throws Exception {
-        BattleSession session = new BattleSession(28L, "notify-kill-npc");
+        BattleSession session = BattleSessions.create(28L, "notify-kill-npc");
 
         long ownerPlayerGuid = 341L;
         long ownerHeroGuid = 5401L;
@@ -607,7 +608,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("notifyHeroReborn：应仅向英雄本人和 OB watcher 发送复活消息")
     void notifyHeroRebornShouldSendToSelfAndObserversOnly() throws Exception {
-        BattleSession session = new BattleSession(29L, "notify-reborn");
+        BattleSession session = BattleSessions.create(29L, "notify-reborn");
 
         long ownerPlayerGuid = 351L;
         long ownerHeroGuid = 5501L;
@@ -649,7 +650,7 @@ class BattleNotifyServiceTest {
     @Test
     @DisplayName("notifyBuyRebornSuccess：应仅向英雄本人和 OB watcher 发送购买复活成功消息")
     void notifyBuyRebornSuccessShouldSendToSelfAndObserversOnly() throws Exception {
-        BattleSession session = new BattleSession(30L, "notify-buy-reborn-success");
+        BattleSession session = BattleSessions.create(30L, "notify-buy-reborn-success");
 
         long ownerPlayerGuid = 361L;
         long ownerHeroGuid = 5601L;

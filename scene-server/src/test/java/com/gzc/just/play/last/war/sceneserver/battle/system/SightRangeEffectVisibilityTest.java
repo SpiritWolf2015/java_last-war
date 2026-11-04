@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -38,7 +39,7 @@ class SightRangeEffectVisibilityTest {
     @Test
     @DisplayName("RangeEffect：施法者不可见但场域在视野内时，仍应收到 RangeEffect")
     void rangeEffectShouldBeSentByAreaPositionNotCasterVisibility() throws Exception {
-        BattleSession session = new BattleSession(11L, "range-aoi");
+        BattleSession session = BattleSessions.create(11L, "range-aoi");
 
         long playerGuid = 101L;
         long watcherHeroGuid = 1001L;
@@ -93,7 +94,7 @@ class SightRangeEffectVisibilityTest {
     @Test
     @DisplayName("RangeEffect：后来进入视野也应补发 RangeEffect（Range 作为 SightObject）")
     void rangeEffectShouldAppearForLateJoinWatcherBySightTick() throws Exception {
-        BattleSession session = new BattleSession(14L, "range-aoi-late");
+        BattleSession session = BattleSessions.create(14L, "range-aoi-late");
 
         long playerGuid = 101L;
         long watcherHeroGuid = 1001L;
@@ -158,7 +159,7 @@ class SightRangeEffectVisibilityTest {
     @Test
     @DisplayName("RangeEffectEnd：仅对当前可见 watcher 发送（不再全战斗兜底）")
     void rangeEffectEndShouldOnlyBeSentToVisibleWatchers() throws Exception {
-        BattleSession session = new BattleSession(15L, "range-aoi-end");
+        BattleSession session = BattleSessions.create(15L, "range-aoi-end");
 
         long nearPlayer = 101L;
         long nearHeroGuid = 1001L;
@@ -232,7 +233,7 @@ class SightRangeEffectVisibilityTest {
     @Test
     @DisplayName("OB：无可控英雄也应具备全图视野")
     void obWatcherShouldSeeAllObjectsEvenWithoutHero() throws Exception {
-        BattleSession session = new BattleSession(12L, "ob-aoi");
+        BattleSession session = BattleSessions.create(12L, "ob-aoi");
 
         long normalPlayer = 101L;
         long normalHeroGuid = 1001L;
@@ -301,7 +302,7 @@ class SightRangeEffectVisibilityTest {
     @Test
     @DisplayName("CAMP sight：同阵营多 light 并集应扩展可见敌人")
     void campSightUnionLightsShouldWork() throws Exception {
-        BattleSession session = new BattleSession(13L, "camp-aoi");
+        BattleSession session = BattleSessions.create(13L, "camp-aoi");
 
         long p1 = 101L;
         long hero1Guid = 1001L;

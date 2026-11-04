@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -49,7 +50,7 @@ class SightDisconnectWatcherCleanupTest {
     @Test
     @DisplayName("断线 watcher 不应在下一帧被 tick 自动补回，重连重建后才恢复可见集")
     void disconnectedWatcherShouldStayOutOfAoiUntilReconnectRebuild() throws Exception {
-        BattleSession session = new BattleSession(15L, "disconnect-watcher-cleanup");
+        BattleSession session = BattleSessions.create(15L, "disconnect-watcher-cleanup");
 
         long p1 = 501L;
         long h1 = 8001L;
@@ -144,7 +145,7 @@ class SightDisconnectWatcherCleanupTest {
     @Test
     @DisplayName("断线 SPECIAL watcher 不应被即时 seed 回专用 sight 容器，重连后才恢复")
     void disconnectedSpecialWatcherShouldNotBeSeededBackBySpecialObjects() {
-        BattleSession session = new BattleSession(16L, "disconnect-special-seed");
+        BattleSession session = BattleSessions.create(16L, "disconnect-special-seed");
 
         long p1 = 601L;
         long h1 = 9001L;
@@ -234,7 +235,7 @@ class SightDisconnectWatcherCleanupTest {
     @Test
     @DisplayName("watcher 断线后，应清理其可见集和 SPECIAL 绑定")
     void testWatcherCleanupOnOffline() {
-        BattleSession session = new BattleSession(17L, "watcher-offline-cleanup");
+        BattleSession session = BattleSessions.create(17L, "watcher-offline-cleanup");
 
         long p1 = 701L;
         long h1 = 7001L;

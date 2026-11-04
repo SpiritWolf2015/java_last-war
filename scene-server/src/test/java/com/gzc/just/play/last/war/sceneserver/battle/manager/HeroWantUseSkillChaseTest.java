@@ -21,7 +21,7 @@ class HeroWantUseSkillChaseTest {
     @Test
     @DisplayName("距离不足时应进入持续追击，进入施法距离后自动起手")
     void shouldChaseLockedTargetUntilSkillCanStart() {
-        BattleSession session = new BattleSession(9301L, "hero-want-use-skill");
+        BattleSession session = BattleSessions.create(9301L, "hero-want-use-skill");
         long playerGuid = 801L;
         long enemyPlayerGuid = 802L;
         long heroGuid = 1801L;

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -36,7 +37,7 @@ class SightGameUnitAdapterTest {
     @Test
     @DisplayName("registerUnit/unregisterUnit：应同步维护 GameUnit 的 sight object/light registry")
     void registerAndUnregisterUnitShouldMaintainSightRegistries() {
-        BattleSession session = new BattleSession(81L, "sight-gameunit-registry");
+        BattleSession session = BattleSessions.create(81L, "sight-gameunit-registry");
 
         long heroGuid = 8101L;
         TestGameUnit hero =
@@ -59,7 +60,7 @@ class SightGameUnitAdapterTest {
     @Test
     @DisplayName("GameUnit 走 adapter 后，tick 仍应通过对象回调下发 GOAppear")
     void gameUnitAdapterShouldStillSendGoAppear() throws Exception {
-        BattleSession session = new BattleSession(82L, "sight-gameunit-appear");
+        BattleSession session = BattleSessions.create(82L, "sight-gameunit-appear");
 
         long playerGuid = 8201L;
         long watcherGuid = 8202L;
@@ -114,7 +115,7 @@ class SightGameUnitAdapterTest {
     @Test
     @DisplayName("单位死亡/注销时，sight 对象应按正确顺序清理")
     void testUnitDeathCleanupOrder() {
-        BattleSession session = new BattleSession(83L, "sight-unit-death-cleanup");
+        BattleSession session = BattleSessions.create(83L, "sight-unit-death-cleanup");
 
         long heroGuid = 8301L;
         TestGameUnit hero =

@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 
 @DisplayName("BattleSpawnSystem tick 编排拆分回归")
 class BattleSpawnSystemTickTest {
@@ -39,7 +39,7 @@ class BattleSpawnSystemTickTest {
         private final boolean failGuideStage;
 
         private RecordingBattleSpawnSystem(boolean failGuideStage) {
-            super(new BattleSession(8801L, "spawn-tick-test"));
+            super(BattleSessions.create(8801L, "spawn-tick-test"));
             this.failGuideStage = failGuideStage;
         }
 

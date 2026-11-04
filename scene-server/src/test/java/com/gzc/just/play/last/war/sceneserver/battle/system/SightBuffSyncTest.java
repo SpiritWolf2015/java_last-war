@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -57,7 +58,7 @@ class SightBuffSyncTest {
     @Test
     @DisplayName("Buff 应注册为显式 child sight object，并在移除后同步清理")
     void buffShouldRegisterAsSightChildObjectAndCleanupOnRemove() {
-        BattleSession session = new BattleSession(0L, "buff-child-object");
+        BattleSession session = BattleSessions.create(0L, "buff-child-object");
         session.setBattleUnicastOutbound((guid, otherMsgId, payload) -> true);
 
         long ownerGuid = 9001L;
@@ -103,7 +104,7 @@ class SightBuffSyncTest {
     @Test
     @DisplayName("目标进入视野时，应补发其当前 buff 列表；离开视野时应发送移除")
     void shouldSyncBuffSnapshotOnAppearAndDisappear() throws Exception {
-        BattleSession session = new BattleSession(1L, "test");
+        BattleSession session = BattleSessions.create(1L, "test");
 
         long playerGuid = 101L;
         long heroGuid = 1001L;

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -43,7 +44,7 @@ class TriBlockResetPosPrecisionTest {
         // Java 的 GridNavMap.isStaticBlocked(x,y) 当前同样不会因为 tri-block 把整格判为不可走。
         assertFalse(map.isStaticBlocked(0, 0));
 
-        BattleSession session = new BattleSession(7002L, "tri-block-reset");
+        BattleSession session = BattleSessions.create(7002L, "tri-block-reset");
         session.setNavMap(map);
 
         TestGameUnit u = new TestGameUnit(7002001L);

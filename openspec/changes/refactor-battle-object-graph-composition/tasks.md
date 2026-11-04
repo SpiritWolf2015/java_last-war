@@ -104,7 +104,9 @@
 
 ## 6. 测试与收尾
 
-- [ ] 6.1 提供测试侧统一入口，收口现有约 203 处 `new BattleSession(battleId, name)`（74 个测试文件）
+- [x] 6.1 提供测试侧统一入口：新增 BattleSessions（走 BattleComponent 组件装配，与生产路径一致），
+      收口 203 处 new BattleSession(id, name) 与 3 处 new GuideBattleSession(id, name) 共 206 处 / 74 文件；
+      Guide 走 GUIDE1 种子、普通战斗走 MATCH 种子；测试全量 1049 通过
 - [ ] 6.2 同步更新受影响的单元测试
 - [ ] 6.3 确认无 `getInstance()`、无手写单例、无新增裸虚拟线程
 

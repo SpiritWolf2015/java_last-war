@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -41,7 +42,7 @@ class SightBlastHurtSyncTest {
     @Test
     @DisplayName("NotifyBlastHurt：暴击且目标在视野内时应收到；离开视野后不应收到")
     void shouldSendBlastHurtOnlyToVisibleWatchers() throws Exception {
-        BattleSession session = new BattleSession(11L, "blast");
+        BattleSession session = BattleSessions.create(11L, "blast");
 
         long playerGuid = 101L;
         long heroGuid = 1001L;

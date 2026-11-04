@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -27,7 +28,7 @@ class EffectDependentStopNoCascadeTest {
     @Test
     @DisplayName("只停一层：A 结束强停 B，但 B 的依赖者 C 不应被联动强停")
     void stopDependentEffects_shouldNotCascade() throws Exception {
-        BattleSession session = new BattleSession(1L, "dep-no-cascade");
+        BattleSession session = BattleSessions.create(1L, "dep-no-cascade");
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(30001L);

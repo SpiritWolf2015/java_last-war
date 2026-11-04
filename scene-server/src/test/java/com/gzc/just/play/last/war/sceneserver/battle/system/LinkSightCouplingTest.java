@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -42,7 +43,7 @@ class LinkSightCouplingTest {
     @Test
     @DisplayName("Link 作为 child-sight 对象：目标进入/离开 watcher 视野时应触发 StartLink/StopLink")
     void linkShouldAppearAndDisappearWithTargetVisibility() {
-        BattleSession session = new BattleSession(63L, "link-sight-coupling");
+        BattleSession session = BattleSessions.create(63L, "link-sight-coupling");
 
         long p1 = 701L;
         long h1 = 7001L;
@@ -129,7 +130,7 @@ class LinkSightCouplingTest {
     @Test
     @DisplayName("Link 目标被 unregisterUnit 时：watcher 应收到 StopLink 并清理链路可见性")
     void unregisterTargetShouldStopVisibleLink() {
-        BattleSession session = new BattleSession(64L, "link-sight-unregister");
+        BattleSession session = BattleSessions.create(64L, "link-sight-unregister");
 
         long p1 = 801L;
         long h1 = 8001L;

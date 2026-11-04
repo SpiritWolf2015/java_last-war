@@ -29,7 +29,7 @@ class DynamicCollisionConfigDrivenTest {
     @Test
     @DisplayName("GROUP 碰撞：不同组不碰撞，同组/ALL 组才碰撞")
     void groupCollision_obeysGroupAndAllRules() {
-        BattleSession session = new BattleSession(1L, "dyn-collision-1");
+        BattleSession session = BattleSessions.create(1L, "dyn-collision-1");
 
         TestUnit mover = new TestUnit(10001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
@@ -70,7 +70,7 @@ class DynamicCollisionConfigDrivenTest {
     @Test
     @DisplayName("ALL 碰撞：应与任意组碰撞")
     void allCollision_hitsAnyGroup() {
-        BattleSession session = new BattleSession(1L, "dyn-collision-2");
+        BattleSession session = BattleSessions.create(1L, "dyn-collision-2");
 
         TestUnit mover = new TestUnit(11001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
@@ -98,7 +98,7 @@ class DynamicCollisionConfigDrivenTest {
     @Test
     @DisplayName("碰撞半径：使用配置覆盖半径参与判定")
     void collisionRadius_usesConfiguredRadius() {
-        BattleSession session = new BattleSession(1L, "dyn-collision-3");
+        BattleSession session = BattleSessions.create(1L, "dyn-collision-3");
 
         TestUnit mover = new TestUnit(12001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);

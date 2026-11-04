@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -31,7 +32,7 @@ class GameUnitMovementStabilityTest {
     @DisplayName("DIR：遇到站立单位动态阻挡时不穿模并停止")
     void testDirMoveStopsBeforeDynamicOverlap() {
         GridNavMap map = createEmptySmallMap();
-        BattleSession session = new BattleSession(1, "t");
+        BattleSession session = BattleSessions.create(1, "t");
         session.setNavMap(map);
 
         Hero mover = new Hero(1001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
@@ -71,7 +72,7 @@ class GameUnitMovementStabilityTest {
     @DisplayName("TARGET：直线追目标遇到动态阻挡时尝试重寻路")
     void testTargetMoveRepathOnDynamicBlock() {
         GridNavMap map = createEmptySmallMap();
-        BattleSession session = new BattleSession(2, "t2");
+        BattleSession session = BattleSessions.create(2, "t2");
         session.setNavMap(map);
 
         Hero mover = new Hero(2001, 11, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
@@ -116,7 +117,7 @@ class GameUnitMovementStabilityTest {
         blocked[5 + 5 * w] = true;
 
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
-        BattleSession session = new BattleSession(3, "t3");
+        BattleSession session = BattleSessions.create(3, "t3");
         session.setNavMap(map);
 
         Position desired = new Position(5.5, 0, 5.5);
@@ -131,7 +132,7 @@ class GameUnitMovementStabilityTest {
     @DisplayName("ResetPos：动态阻挡点会被修正到附近非重叠点")
     void testResetPosDynamicBlockedMovesToNearest() {
         GridNavMap map = createEmptySmallMap();
-        BattleSession session = new BattleSession(4, "t4");
+        BattleSession session = BattleSessions.create(4, "t4");
         session.setNavMap(map);
 
         Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
@@ -156,7 +157,7 @@ class GameUnitMovementStabilityTest {
         boolean[] blocked = new boolean[w * h];
         blocked[2] = true;
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
-        BattleSession session = new BattleSession(43, "last-free");
+        BattleSession session = BattleSessions.create(43, "last-free");
         session.setNavMap(map);
 
         Position start = new Position(0.5, 0, 0.5);
@@ -178,7 +179,7 @@ class GameUnitMovementStabilityTest {
         boolean[] blocked = new boolean[w * h];
         blocked[2] = true;
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
-        BattleSession session = new BattleSession(44, "first-free");
+        BattleSession session = BattleSessions.create(44, "first-free");
         session.setNavMap(map);
 
         Position blockedTarget = new Position(2.5, 0, 0.5);
@@ -204,7 +205,7 @@ class GameUnitMovementStabilityTest {
         blocked[5 + 5 * w] = true;
 
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
-        BattleSession session = new BattleSession(41, "tp");
+        BattleSession session = BattleSessions.create(41, "tp");
         session.setNavMap(map);
 
         Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
@@ -230,7 +231,7 @@ class GameUnitMovementStabilityTest {
         blocked[5 + 2 * w] = true;
 
         GridNavMap map = new GridNavMap(0, 0, 1.0, w, h, blocked, null);
-        BattleSession session = new BattleSession(42, "fm");
+        BattleSession session = BattleSessions.create(42, "fm");
         session.setNavMap(map);
 
         Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
@@ -283,7 +284,7 @@ class GameUnitMovementStabilityTest {
     @DisplayName("DynamicBlock：Group 仅与同组/ALL组碰撞")
     void testDynamicBlockGroupOnlyCollidesWithSameGroupOrAll() {
         GridNavMap map = createEmptySmallMap();
-        BattleSession session = new BattleSession(5, "grp");
+        BattleSession session = BattleSessions.create(5, "grp");
         session.setNavMap(map);
 
         Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
@@ -313,7 +314,7 @@ class GameUnitMovementStabilityTest {
     @DisplayName("DynamicBlock：NoImpact 不产生动态碰撞")
     void testDynamicBlockNoImpactSkipsCollision() {
         GridNavMap map = createEmptySmallMap();
-        BattleSession session = new BattleSession(6, "noimpact");
+        BattleSession session = BattleSessions.create(6, "noimpact");
         session.setNavMap(map);
 
         NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.CAMP_1);
@@ -334,7 +335,7 @@ class GameUnitMovementStabilityTest {
     @DisplayName("DIR：不同碰撞组的单位不应阻挡移动")
     void testDirMoveIgnoresDifferentImpactGroup() {
         GridNavMap map = createEmptySmallMap();
-        BattleSession session = new BattleSession(7, "grp-move");
+        BattleSession session = BattleSessions.create(7, "grp-move");
         session.setNavMap(map);
 
         Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);

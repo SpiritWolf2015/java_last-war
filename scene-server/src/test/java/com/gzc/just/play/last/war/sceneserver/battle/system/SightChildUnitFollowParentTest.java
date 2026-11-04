@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -37,7 +38,7 @@ class SightChildUnitFollowParentTest {
     @Test
     @DisplayName("child：绑定后应随 parent 立即 Appear；不做独立距离 diff；解绑后应立即 Disappear")
     void childShouldFollowParentVisibilityAndUnbindImmediatelyDisappear() throws Exception {
-        BattleSession session = new BattleSession(1L, "child-sight");
+        BattleSession session = BattleSessions.create(1L, "child-sight");
 
         long playerGuid = 101L;
         long watcherHeroGuid = 1001L;

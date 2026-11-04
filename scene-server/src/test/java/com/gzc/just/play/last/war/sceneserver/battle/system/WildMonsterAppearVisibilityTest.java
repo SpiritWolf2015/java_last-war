@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -48,7 +49,7 @@ class WildMonsterAppearVisibilityTest {
     @Test
     @DisplayName("野怪注册后应进入 GOAppear 下发（objTypeId 正确，masterguid 已知为 0）")
     void wildMonsterShouldBeIncludedInGoAppear() throws Exception {
-        BattleSession session = new BattleSession(31L, "wild-monster-appear");
+        BattleSession session = BattleSessions.create(31L, "wild-monster-appear");
 
         long playerGuid = 301L;
         long heroGuid = 3001L;

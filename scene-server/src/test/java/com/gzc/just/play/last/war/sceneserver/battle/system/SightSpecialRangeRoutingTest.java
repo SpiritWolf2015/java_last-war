@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -35,7 +36,7 @@ class SightSpecialRangeRoutingTest {
     @Test
     @DisplayName("SPECIAL Range：RangeEffect/Leading 广播都应按专用 sightKey 路由")
     void specialRangeShouldRouteBroadcastsBySpecialSightKey() {
-        BattleSession session = new BattleSession(62L, "sight-special-range-routing");
+        BattleSession session = BattleSessions.create(62L, "sight-special-range-routing");
 
         long p1 = 601L;
         long h1 = 6001L;
