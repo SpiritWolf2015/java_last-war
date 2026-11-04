@@ -13,10 +13,18 @@
 - [x] 1.2d `RobotBtUtil.playerGuidOf` 改为优先直读 `hero.getUserId()`（对齐 C++ `CSSHero` 持有所属玩家），
       签名去掉 session 参数；26 处调用点随之简化
 - [x] 1.2e 行为树节点累计 17 个收窄为 `BattleUnitLookup`
-- [ ] 1.2f `SightSystem` / `BattleNotifyService` / `BattleSpawnSystem` 等图内 service 仍用
-      `session.getPlayerRegistry()` 拿句柄（22 处），待构造注入 `BattlePlayerLookup` 后收敛
-- [ ] 1.3 `gameobject/unit/GameUnit.java`、`ai/AIController.java` 持有的战斗根对象类型改为窄接口
-- [ ] 1.4 `skill/` 与 `effect/` 下持有战斗根对象的类改为窄接口
+- [ ] 1.2f 【已转出，本 change 不实施】图内 service 收敛玩家查找句柄：实证复核确认
+      `SightSystem` / `BattleSpawnSystem` / `sight/object/*` 仍有 23 处 `session.getPlayerRegistry()` /
+      `ctx.getPlayerRegistry()` 拿句柄，且全库 0 处把 `BattlePlayerLookup` 作为构造参数注入；
+      根因是 5.0 把 `BattleUnitContext` 扩成含 `getPlayerRegistry()` 的大接口，service 依赖它反而保留了句柄形态。
+      缺口另开 change `align-battle-service-player-lookup` 跟踪，本条保持未勾选、不静默放过。
+- [x] 1.3 `gameobject/unit/GameUnit.java`、`ai/AIController.java` 持有的战斗根对象类型改为窄接口
+      （由 5.0 落地：`GameUnit.getSession()` 返回 `BattleUnitContext`、`battleSession` 字段同类型；
+      `AIController` 不持有根对象字段，6 处局部 `BattleUnitContext session = owner.getSession()`，无 `BattleSession` 字样）
+- [x] 1.4 `skill/` 与 `effect/` 下持有战斗根对象的类改为窄接口
+      （由 5.3/5.4 落地：两目录下 `BattleSession` 类型引用清零，仅剩 2 处过时 Javadoc；
+      `Skill` / `SkillEffect` / `SkillManager` / 7 个 `Effect` 子类均引用 `BattleUnitContext`；
+      `buff/` / `passive/` 同步收窄）
 
 ## 2. 依赖引入与骨架
 
