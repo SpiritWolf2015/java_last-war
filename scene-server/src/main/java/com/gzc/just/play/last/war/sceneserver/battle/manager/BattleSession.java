@@ -70,6 +70,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -84,6 +85,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 战斗会话类，封装一个战斗的游戏逻辑处理
@@ -155,6 +157,12 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
     /** 进程级单例：技能配置（SkillConfigManager）。声明在 unitRegistry 之前，供装配期注入。 */
     private SkillConfigManager skillConfig = new SkillConfigManager();
 
+    /** 技能运行时工厂：承接 Skill 的创建。 */
+    private final BattleSkillFactory skillFactory = new BattleSkillFactory();
+
+    /** 效果运行时工厂：承接各 effect 与 PassiveSkillInstance 的创建。 */
+    private final BattleEffectFactory effectFactory = new BattleEffectFactory();
+
     /** AI 运行时工厂：承接 AIController 的创建。 */
     private final BattleAiFactory aiFactory = new BattleAiFactory();
 
@@ -162,7 +170,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
     private final BattleUnitFactory unitFactory = new BattleUnitFactory(this);
 
     /** 战斗世界对象注册表（units + 关联 manager + unit->session 反查）。 */
-    private final UnitRegistry unitRegistry = new UnitRegistry(skillConfig, this::getBattleId);
+    private final UnitRegistry unitRegistry = new UnitRegistry(skillConfig, this::getBattleId, skillFactory);
 
     /** 战斗内系统：效果调度器（EffectMgr）。 */
     private final BattleEffectManager effectManager = new BattleEffectManager(this);
@@ -2184,6 +2192,16 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup, Batt
 
     public SightSystem getSightSystem() {
         return sightSystem;
+    }
+
+    /** 技能运行时工厂（由 BattleUnitContext 契约暴露）。 */
+    public BattleSkillFactory getSkillFactory() {
+        return skillFactory;
+    }
+
+    /** 效果运行时工厂（由 BattleUnitContext 契约暴露）。 */
+    public BattleEffectFactory getEffectFactory() {
+        return effectFactory;
     }
 
     /** AI 运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */

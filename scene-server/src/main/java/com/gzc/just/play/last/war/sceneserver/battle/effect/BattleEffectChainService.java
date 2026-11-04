@@ -12,7 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 
 /**
  * 战斗效果链展开服务。
@@ -64,7 +63,7 @@ public class BattleEffectChainService {
                 continue;
             }
 
-            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, resolvedTargets, nowMillis);
+            SkillEffect effect = session.getEffectFactory().createEffect(cfg, master, resolvedTargets, nowMillis);
             if (effect == null) {
                 continue;
             }
@@ -124,7 +123,7 @@ public class BattleEffectChainService {
                 continue;
             }
 
-            SkillEffect effect = SkillEffectFactory.createEffect(cfg, master, resolvedTargets, nowMillis);
+            SkillEffect effect = session.getEffectFactory().createEffect(cfg, master, resolvedTargets, nowMillis);
             if (effect == null) {
                 continue;
             }

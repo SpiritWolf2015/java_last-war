@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 战斗世界对象注册表：集中管理 unit 与其关联的技能/状态管理器。
@@ -34,6 +35,7 @@ public class UnitRegistry implements BattleUnitLookup {
     private final SkillConfigManager skillConfig;
 
     private final LongSupplier battleIdSupplier;
+    private final BattleSkillFactory skillFactory;
 
     private final Map<Long, GameUnit> units = new HashMap<>();
 
@@ -45,9 +47,11 @@ public class UnitRegistry implements BattleUnitLookup {
      * @param skillConfig 技能配置（进程级单例，装配期注入）
      * @param battleIdSupplier battleId 延迟取值（构造期 battleId 尚未赋值）
      */
-    public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier) {
+    public UnitRegistry(SkillConfigManager skillConfig, LongSupplier battleIdSupplier,
+        BattleSkillFactory skillFactory) {
         this.skillConfig = skillConfig;
         this.battleIdSupplier = battleIdSupplier;
+        this.skillFactory = skillFactory;
     }
 
     public Map<Long, GameUnit> getUnitsMap() {
@@ -118,7 +122,7 @@ public class UnitRegistry implements BattleUnitLookup {
         units.put(objGuid, unit);
 
         unitSkillManagers.computeIfAbsent(objGuid,
-            k -> new SkillManager(unit, this::getAllUnits, skillConfig));
+            k -> new SkillManager(unit, this::getAllUnits, skillConfig, skillFactory));
         unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
 
         if (listener != null) {

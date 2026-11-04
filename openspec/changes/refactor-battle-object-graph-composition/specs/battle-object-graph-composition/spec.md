@@ -148,3 +148,7 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **WHEN** 为 NPC 单位装配 AI 控制器
 - **THEN** SHALL 经 BattleAiFactory 按 NPC 类型选择 AIConfig 完成创建
 - **AND** SHALL NOT 由 AIController 静态入口直接创建
+#### Scenario: 创建技能与效果
+- **WHEN** 创建 Skill / 各 effect / PassiveSkillInstance
+- **THEN** SHALL 经 BattleSkillFactory 或 BattleEffectFactory 的创建方法
+- **AND** SHALL NOT 由调用方直接 new（剩余调用点由 5.4 收口）

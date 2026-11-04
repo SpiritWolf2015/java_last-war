@@ -79,7 +79,7 @@ public class PassiveSkillManager {
         }
 
         long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
-        PassiveSkillInstance inst = new PassiveSkillInstance(cfg, session);
+        PassiveSkillInstance inst = session.getEffectFactory().createPassiveSkillInstance(cfg, session);
         inst.setUniqueId(uid);
         inst.setOwner(owner);
 

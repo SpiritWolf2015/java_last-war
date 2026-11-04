@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 技能管理器 - 管理单位的所有技能
@@ -43,6 +44,7 @@ public class SkillManager {
      * 无容器场景（例如单测直接 new）显式 new 一份。
      */
     private final SkillConfigManager skillConfig;
+    private final BattleSkillFactory skillFactory;
 
     private final Map<Integer, Skill> skills = new HashMap<>(); // skillId -> Skill
 
@@ -64,12 +66,12 @@ public class SkillManager {
     private long nextTargetObjGuid = 0L;
 
     public SkillManager(GameUnit owner) {
-        this(owner, null, null);
+        this(owner, null, null, new BattleSkillFactory());
     }
 
     /** 由 UnitRegistry 创建：直接传入 session 持有的进程级单例。 */
     public SkillManager(GameUnit owner, SkillConfigManager skillConfig) {
-        this(owner, null, skillConfig);
+        this(owner, null, skillConfig, new BattleSkillFactory());
     }
 
     /**
@@ -80,10 +82,11 @@ public class SkillManager {
      */
     public SkillManager(GameUnit owner,
         java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier,
-        SkillConfigManager skillConfig) {
+        SkillConfigManager skillConfig, BattleSkillFactory skillFactory) {
         this.owner = owner;
         this.worldUnitsSupplier = worldUnitsSupplier;
         this.skillConfig = skillConfig != null ? skillConfig : new SkillConfigManager();
+        this.skillFactory = skillFactory;
     }
 
     /**
@@ -389,7 +392,7 @@ public class SkillManager {
             return null;
         }
 
-        Skill skill = new Skill(cfg, owner);
+        Skill skill = skillFactory.createSkill(cfg, owner);
         skill.setTargetResolver(this::resolveTargetsForSkill);
         learnSkill(skill);
         return skill;

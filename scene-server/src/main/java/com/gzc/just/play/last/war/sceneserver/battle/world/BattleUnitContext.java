@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
@@ -22,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
+import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 战斗单位上下文：运行时动态对象经 GameUnit.getSession() 持有的一组能力契约。
@@ -184,4 +186,6 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
     void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid);
     BattleUnitFactory getUnitFactory();
     BattleAiFactory getAiFactory();
+    BattleSkillFactory getSkillFactory();
+    BattleEffectFactory getEffectFactory();
 }
