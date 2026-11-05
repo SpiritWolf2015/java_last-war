@@ -1,6 +1,10 @@
 ## 1. 调研与决策定稿
 
-- [ ] 1.1 全量固化 52 个残留文件的能力域清单（按跨组数 0/1/2/3/4/5/6/7 分组），写入 `design.md`
+- [x] 1.1 全量固化 52 个残留文件的能力域清单（按跨组数 0/1/2/3/4/5/6/7 分组），
+      写入 `design.md` 的「1.1 调研定稿」，脚本 `target/refine_1_1_full.py` 可重跑；
+      分类结论：7 个契约提供方 / 实现类 / 纯声明、2 个单组
+      （`BattleEffectManager` identity / `SkillEffect` effect，D2/D3 目标）、
+      43 个跨组消费方（D1 分批收窄对象）
 - [ ] 1.2 复核 `getSkillFactory` 的四维引用（生产调用 / 测试 / 全限定名 / 反射），给出删 / 留结论
 - [ ] 1.3 统计 `submitMessage` 20 处调用点按文件分布，评估独立成第 9 组后跨组文件组数变化，定稿写入 `design.md`
 - [ ] 1.4 复核 `SkillEffect` 8 个子类对 `resolveBattleSession()` 的依赖，确定 `BattleEffectManager` 回补的最小改法

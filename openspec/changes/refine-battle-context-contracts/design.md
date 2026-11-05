@@ -121,3 +121,137 @@
 - `submitMessage` 独立成组后，46 个跨组文件的组数分布是否明显恶化？（1.x 用数据回答）
 - `SkillEffect` 8 个子类的彻底拆分是否值得单开后续 change？（4.x 结束时评估）
 - `getSkillFactory` 若测试侧有依赖，是改测试还是保留方法？（2.x 结论）
+
+## 1.1 调研定稿（实施记录，2026-11-05）
+
+### 统计口径
+
+- 范围：`scene-server/src/main/java` 下含 `BattleUnitContext` 字样的全部源码文件。
+- 能力域：按 8 组方法名映射统计 `.方法名(` 调用（排除注释行、接口声明行）；
+  `notify` 组含 `BattleOutboundGateway` 的只读/出站方法，`space` 组含
+  `BattleUnitLookup` 的 4 个方法，`intent` 组含 `BattlePlayerLookup` 方法。
+- 「跨组数」= 该文件实际调用到的能力域组个数；0 组表示只声明/提供契约、不调用方法。
+- 脚本 `target/refine_1_1_full.py` 可重跑，输出与本节一致。
+
+### 按跨组数分组（共 52 文件）
+
+| 跨组数 | 文件数 |
+|---|---|
+| 0 | 4 |
+| 1 | 2 |
+| 2 | 24 |
+| 3 | 10 |
+| 4 | 4 |
+| 5 | 5 |
+| 6 | 1 |
+| 7 | 2 |
+
+#### 跨 0 组（4 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `battle/world/BattleUnitContext.java` | - | 0 |
+| `battle/world/UnitRegistry.java` | - | 0 |
+| `effect/factory/BattleEffectFactory.java` | - | 0 |
+| `gameobject/factory/BattleUnitFactory.java` | - | 0 |
+
+#### 跨 1 组（2 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `battle/effect/BattleEffectManager.java` | identity | 2 |
+| `skill/SkillEffect.java` | effect | 3 |
+
+#### 跨 2 组（24 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `ai/AIController.java` | identity,space | 4 |
+| `ai/robot/RobotAbsorbAction.java` | identity,space | 2 |
+| `ai/robot/RobotAcquireTargetAction.java` | identity,space | 2 |
+| `ai/robot/RobotAutoAttackAction.java` | identity,intent | 2 |
+| `ai/robot/RobotAutoAttackingCondition.java` | intent,space | 3 |
+| `ai/robot/RobotHeroBehaviorTreeFactory.java` | cfg,identity | 2 |
+| `ai/robot/RobotMoveByPathAction.java` | identity,intent | 4 |
+| `ai/robot/RobotMoveToLockedTargetAction.java` | identity,space | 2 |
+| `ai/robot/RobotPrepareSkillCondition.java` | cfg,space | 3 |
+| `ai/robot/RobotTransHomeAction.java` | identity,intent | 3 |
+| `battle/system/BattlePassiveTickSystem.java` | identity,space | 2 |
+| `battle/system/BattleSightTickSystem.java` | identity,intent | 2 |
+| `battle/system/MovementSyncSystem.java` | notify,space | 4 |
+| `battle/system/SkillStateSyncSystem.java` | identity,notify | 3 |
+| `buff/BuffManager.java` | effect,identity | 2 |
+| `damage/DamageCalculator.java` | identity,space | 2 |
+| `effect/DamageEffect.java` | effect,space | 2 |
+| `effect/LeadingEffect.java` | intent,notify | 4 |
+| `effect/LinkEffect.java` | effect,notify | 4 |
+| `gameobject/unit/Hero.java` | lifecycle,space | 2 |
+| `gameobject/unit/NPC.java` | cfg,identity | 2 |
+| `passive/PassiveSkillInstance.java` | effect,notify | 4 |
+| `sight/api/SightContext.java` | effect,intent | 3 |
+| `sight/object/RangeSightObject.java` | cfg,intent | 2 |
+
+#### 跨 3 组（10 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `ai/robot/RobotBtUtil.java` | cfg,identity,intent | 4 |
+| `ai/robot/RobotPathRuntimeSupport.java` | cfg,identity,intent | 4 |
+| `ai/robot/RobotUseSkillAction.java` | cfg,identity,space | 3 |
+| `battle/combat/HeroAutoAttackSupport.java` | cfg,intent,space | 5 |
+| `battle/effect/BattleEffectChainService.java` | cfg,effect,space | 4 |
+| `battle/goods/BattleGoodsRuleService.java` | cfg,effect,space | 3 |
+| `battle/target/TargetSelectionService.java` | identity,intent,space | 4 |
+| `effect/FlyEffect.java` | identity,notify,space | 5 |
+| `passive/PassiveSkillManager.java` | cfg,effect,identity | 5 |
+| `skill/SkillManager.java` | cfg,identity,space | 3 |
+
+#### 跨 4 组（4 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `battle/system/BattleGuideEventService.java` | cfg,guide,identity,intent | 8 |
+| `battle/system/SightSystem.java` | identity,intent,notify,space | 8 |
+| `effect/RangeEffect.java` | effect,identity,notify,space | 7 |
+| `gameobject/unit/GameUnit.java` | effect,identity,notify,space | 9 |
+
+#### 跨 5 组（5 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `battle/manager/BattleMapNpcManager.java` | cfg,effect,identity,notify,space | 11 |
+| `battle/system/BattleUnitEventBridgeService.java` | guide,intent,lifecycle,notify,space | 8 |
+| `battle/system/BattleUnitTickSystem.java` | effect,identity,intent,notify,space | 12 |
+| `skill/Skill.java` | cfg,effect,identity,notify,space | 7 |
+| `skill/SkillEffectFactory.java` | effect,identity,intent,notify,space | 15 |
+
+#### 跨 6 组（1 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `battle/world/BattleWorldLifecycleService.java` | cfg,effect,identity,intent,notify,space | 7 |
+
+#### 跨 7 组（2 文件）
+
+| 文件 | 能力域 | 方法数 |
+|---|---|---|
+| `battle/manager/BattleSession.java` | effect,guide,identity,intent,lifecycle,notify,space | 66 |
+| `battle/system/BattleSpawnSystem.java` | cfg,effect,guide,identity,intent,notify,space | 18 |
+
+### 分类结论
+
+- **契约提供方 / 实现类 / 纯声明（7 个，不可收窄）**：`BattleUnitContext`（契约本身）、
+  `UnitRegistry`（仅 Javadoc 引用）、`BattleEffectFactory`（传参给跨组 `PassiveSkillInstance`）、
+  `BattleUnitFactory`（注入给 `GameUnit` 构造）、`GameUnit`（`getSession()` 返回类型）、
+  `SightContext`（`getSession()` 返回类型）、`BattleSession`（唯一实现类，66 处方法）。
+- **单组文件（2 个）**：`BattleEffectManager`（identity）与 `SkillEffect`（effect）——
+  正是 D2 / D3 的目标。二者确实只调用一个能力域，卡在间接依赖：
+  `BattleEffectManager` 经 `SkillEffect.bindBattleSession(BattleUnitContext)` 传参，
+  `SkillEffect` 的 `resolveBattleSession()` 返回类型须覆盖 8 个子类的多组需求。
+- **跨 ≥2 组消费方（43 个 = 46 - 3 个跨组提供方）**：D1 的分批收窄对象，
+  按跨组数从少到多推进（2 组 24 → 3 组 10 → 4 组 4 → 5 组 5 → 6 组 1 → 7 组 1）。
+- 高频组组合：`identity,space` 与 `identity,intent` 在 ai 行为树节点最常见，
+  说明 D1 的「两个字段分别注入」在 ai 目录收益最大。
+- 与归档 change 的登记一致：52 个残留引用无漏改、无新增，
+  `submitMessage` 独立成第 9 组的组数影响由 1.3 单独评估。
+
