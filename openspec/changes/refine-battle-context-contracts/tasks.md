@@ -45,9 +45,16 @@
 
 ## 4. 继承体系回补（落点 `battle/effect/`、`skill/`）
 
-- [ ] 4.1 按 1.4 结论调整 `SkillEffect.bindBattleSession` 与 `BattleEffectManager` 的依赖，解除 3.2 回退
-- [ ] 4.2 复核 `FlyEffect` 等子类编译与行为不变，跑 effect / skill 定向测试集
-- [ ] 4.3 若子类体系需彻底拆分，登记为后续候选 change，不在本 change 静默放过
+- [x] 4.1 `BattleEffectManager` 收窄为 `BattleIdentityAccess`（import / 字段 / 构造），
+      删除 `addEffect` 里的绑定调用；绑定职责上移到 `BattleSession.addEffect`
+      （`effect.bindBattleSession(this)`，行为严格等价、不依赖 caster 有 session）；
+      `BattleAssembler` 无需改；`SkillEffect` 基类与 8 个子类不变；3.2 回退解除
+- [x] 4.2 定向 80/80（`FlyEffectTest` 13/13 证明 `resolveBattleSession` 回退链行为不变）；
+      全模块 `mvn test` BUILD SUCCESS（1058、0 error）；checkstyle 无新增 WARN；
+      `BattleEffectManagerTest` 传 null 仍兼容
+- [x] 4.3 登记后续候选：`SkillEffect.resolveBattleSession()` 返回 `BattleUnitContext`，
+      `FlyEffect` / `LeadingEffect` / `LinkEffect` / `RangeEffect` 各持有该字段，共 5 处
+      全能力视图依赖；按 D2 不在本 change 重写子类体系，结论写入 `design.md`
 
 ## 5. 跨组消费方分批收窄（落点跟随被改类，每批跑定向测试）
 

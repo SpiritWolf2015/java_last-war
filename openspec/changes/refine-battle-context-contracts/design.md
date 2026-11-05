@@ -441,3 +441,59 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
 - `spotless:check` 通过；删除 import / 方法留下的连续空行已压缩，
   `checkstyle` 本次文件无新增 WARN（`[WARN]` 总数 12，为存量）；
   `openspec validate --strict` valid + `--changes` 13/13
+
+
+## 4.x 实施记录（2026-11-05，继承体系回补）
+
+### 4.1 改法：绑定职责上移，而非删除（对 1.4 定稿的偏离说明）
+
+1.4 的推荐最小改法是「删除 `BattleEffectManager.addEffect` 里的 `bindBattleSession(session)`，
+生产效果改走 `SkillEffect.resolveBattleSession()` 的 `caster.getSession()` 回退」。
+实证调研后改为**绑定职责上移**，理由：
+
+- 「不改任何战斗语义」是本 change 的硬约束；删除绑定是行为改动，会让效果是否拿到全能力视图
+  依赖「caster 一定有 session」这一未经验证的假设（`resolveBattleSession()` 在 caster 为 null
+  或 caster.getSession() 为 null 时返回 null，`FlyEffect` 会直接放弃更新）。
+- `effect.bindBattleSession(this)` 上移到 `BattleSession.addEffect` 后，绑定目标仍是同一个
+  `BattleSession` 实例（原 `BattleEffectManager.session` 也就是它），行为严格等价；
+  `BattleSession` 天然实现 `BattleUnitContext`，是全能力视图的合法提供方。
+- 该位置在门禁 `guardVoid` 之后、`effectManager.addEffect(...)` 之前，且以 `effect != null`
+  兜底，不改变非 battle 线程入队重放时的语义。
+
+具体改动（2 个文件，8 增 / 6 删）：
+
+- `BattleEffectManager.java`：import / 字段 / 构造参数由 `BattleUnitContext` 收窄为
+  `BattleIdentityAccess`；删除 `addEffect` 里的 `bindBattleSession` 三行。
+  复核该类对 `session` 的调用只有 `getBattleId()`（4 处日志）与 `nextUniqueEffectId()`（1 处），
+  均属 identity 组，收窄后编译通过、零新增实现。
+- `BattleSession.addEffect(SkillEffect, long, int)`：在委托 `effectManager.addEffect` 前增加
+  `effect.bindBattleSession(this)`（含中文注释说明上移原因）。属「对外 API facade 的参数准备」，
+  不是业务算法，符合 `BattleSession拆分开发规则` 的职责白名单。
+- `BattleAssembler` **无需改**：`effectManager = new BattleEffectManager(session)` 传入的
+  `BattleSession` 是 `BattleIdentityAccess` 子类型。
+- `SkillEffect.bindBattleSession(BattleUnitContext)` / `boundSession` / `resolveBattleSession()`
+  **保持不变**，`FlyEffectTest` 的 `bindBattleSession(this)` 与 8 个子类均不受影响。
+
+**3.2 回退解除**：`BattleEffectManager` 不再是 `BattleUnitContext` 残留引用；
+它从「因间接依赖聚合契约而回退」变为「只依赖 identity 窄接口」。
+
+### 4.2 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS（首次因残留的 `bindBattleSession(session)`
+  把 `BattleIdentityAccess` 传给 `BattleUnitContext` 参数失败，精确删除后通过）。
+- 定向：`mvn -pl scene-server "-Dtest=BattleEffectManagerTest,FlyEffectTest,SkillManagerTest,
+  RangeEffectTest,PassiveSkillSystemTest,BattleEffectChainServiceTest,
+  BattleUnitContextContractTest" test` **80/80**，其中 `FlyEffectTest` 13/13 证明
+  `resolveBattleSession()` 回退链与继承体系行为不变。
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）。
+- `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 总数 12 为存量）；
+  `openspec validate --strict` valid + `--changes` 13/13。
+- 测试 `BattleEffectManagerTest` 用 `new BattleEffectManager(null)` 直接调度，
+  收窄后 null 仍兼容（日志用 0、跳过 `nextUniqueEffectId`）。
+
+### 4.3 后续候选登记（不静默放过）
+
+`SkillEffect` 基类的 `resolveBattleSession()` 返回类型仍是 `BattleUnitContext`，
+`FlyEffect` / `LeadingEffect` / `LinkEffect` / `RangeEffect` 各自持有该类型字段，
+共 5 处全能力视图依赖。按 D2，本 change 只回补 `BattleEffectManager`，
+**子类继承体系的彻底拆分登记为后续候选 change**，不在本 change 一次性重写 8 个子类 + 基类。

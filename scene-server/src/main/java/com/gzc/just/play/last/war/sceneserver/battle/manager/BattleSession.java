@@ -2262,6 +2262,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(effect == null, s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs))) {
             return;
         }
+        // 显式绑定战斗根对象：效果链式展开需经它取全能力视图，优先于 caster.getSession() 回退。
+        // 绑定职责上移到此处，使 BattleEffectManager 只需依赖 BattleIdentityAccess。
+        if (effect != null) {
+            effect.bindBattleSession(this);
+        }
         effectManager.addEffect(effect, nowMillis, triggerDelayOverrideMs);
     }
 
