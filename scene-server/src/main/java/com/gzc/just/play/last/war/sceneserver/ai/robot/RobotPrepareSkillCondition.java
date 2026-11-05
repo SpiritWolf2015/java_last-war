@@ -5,7 +5,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -29,12 +29,12 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
+        BattleUnitSpaceLookup session = RobotBtUtil.sessionOf(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(session, unit);
+        long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
 
         RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
         if (mem == null) {

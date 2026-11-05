@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -15,7 +15,7 @@ public class BattlePassiveTickSystem {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePassiveTickSystem.class);
 
-    private final BattleUnitContext session;
+    private final BattleIdentityAccess session;
 
     private final PassiveSkillManager passiveSkillManager;
 
@@ -23,7 +23,7 @@ public class BattlePassiveTickSystem {
 
     private final ActionStateSyncSystem actionStateSyncSystem;
 
-    public BattlePassiveTickSystem(BattleUnitContext session,
+    public BattlePassiveTickSystem(BattleIdentityAccess session,
         PassiveSkillManager passiveSkillManager,
         UnitRegistry unitRegistry,
         ActionStateSyncSystem actionStateSyncSystem) {

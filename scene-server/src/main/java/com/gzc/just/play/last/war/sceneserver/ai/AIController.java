@@ -14,7 +14,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -164,7 +165,7 @@ public class AIController {
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleUnitContext session = owner.getSession();
+        BattleUnitSpaceLookup session = owner.getSession();
         if (session == null) {
             return;
         }
@@ -316,7 +317,7 @@ public class AIController {
             clearCombatIntent(true);
             return;
         }
-        BattleUnitContext session = owner.getSession();
+        BattleUnitSpaceLookup session = owner.getSession();
         long enemyGuid = owner.getCurrentEnemyObjGuid();
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
@@ -594,7 +595,7 @@ public class AIController {
     }
 
     private java.util.Random getBattleRandom() {
-        BattleUnitContext session =
+        BattleIdentityAccess session =
             owner != null ? owner.getSession() : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
@@ -872,7 +873,7 @@ public class AIController {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-        BattleUnitContext session = owner.getSession();
+        BattleUnitSpaceLookup session = owner.getSession();
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return false;
@@ -1024,7 +1025,7 @@ public class AIController {
         if (!GameObjectCamp.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
-        BattleUnitContext session = owner.getSession();
+        BattleUnitSpaceLookup session = owner.getSession();
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return;
@@ -1033,7 +1034,7 @@ public class AIController {
         // 对齐 AskAttack：走“普攻技能”入口，避免旁路写伤害。
         // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
         // 不是全局常量 1001。
-        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(session, owner);
+        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(owner.getSession(), owner);
         if (normalAttackSkillId <= 0) {
             return;
         }

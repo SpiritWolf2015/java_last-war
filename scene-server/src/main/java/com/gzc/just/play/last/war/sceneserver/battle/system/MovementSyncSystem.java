@@ -5,7 +5,8 @@ import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -15,12 +16,16 @@ public class MovementSyncSystem {
 
     private static final long MOVE_SYNC_INTERVAL_MS = 100;
 
-    private final BattleUnitContext session;
+    private final BattleNotifyGateway notifyGateway;
+
+    private final BattleUnitSpaceLookup unitSpace;
 
     private final Map<Long, UnitMoveSyncState> unitMoveSyncStates = new HashMap<>();
 
-    public MovementSyncSystem(BattleUnitContext session, SightSystem sightSystem) {
-        this.session = session;
+    public MovementSyncSystem(BattleNotifyGateway notifyGateway,
+        BattleUnitSpaceLookup unitSpace, SightSystem sightSystem) {
+        this.notifyGateway = notifyGateway;
+        this.unitSpace = unitSpace;
     }
 
     public void onUnitRemoved(long objGuid) {
@@ -46,7 +51,8 @@ public class MovementSyncSystem {
         }
 
         // 需要有发送能力
-        if (session.getBattleOutboundInternal() == null && session.getBattleUnicastOutboundInternal() == null) {
+        if (notifyGateway.getBattleOutboundInternal() == null
+            && notifyGateway.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -74,10 +80,11 @@ public class MovementSyncSystem {
                     .setMovespeed(moveSpeed)
                     .build();
                 // 对齐 C++ SSSkillEffect_Move.cpp: NotifyMoveToGC -> GetBattle()->SendMsgToAllWatcher
-                session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE);
+                notifyGateway.sendMsgToAllWatcher(objGuid, msg,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState_VALUE);
 
                 // 同步 HeroRuntime（如果是英雄）
-                session.updateHeroPos(objGuid, x, z, angle);
+                unitSpace.updateHeroPos(objGuid, x, z, angle);
 
                 st.sentInitialized = true;
                 st.sentMoving = true;
@@ -97,10 +104,11 @@ public class MovementSyncSystem {
                     .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                     .build();
                 // 对齐 C++ SSSkillEffect_Move.cpp: NotifyStopMoveToGC -> GetBattle()->SendMsgToAllWatcher
-                session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
+                notifyGateway.sendMsgToAllWatcher(objGuid, msg,
+                    GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
 
                 // 同步 HeroRuntime（如果是英雄）
-                session.updateHeroPos(objGuid, x, z, angle);
+                unitSpace.updateHeroPos(objGuid, x, z, angle);
 
                 st.sentInitialized = true;
                 st.sentMoving = false;

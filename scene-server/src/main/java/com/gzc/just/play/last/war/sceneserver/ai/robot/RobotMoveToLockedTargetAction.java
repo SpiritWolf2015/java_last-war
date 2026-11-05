@@ -2,7 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -17,8 +18,9 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead()) {
+        BattleUnitSpaceLookup spaceSession = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -32,7 +34,7 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        GameUnit target = session.getUnit(locked);
+        GameUnit target = spaceSession.getUnit(locked);
         if (target == null || target.isDead()) {
             return Result.FAILURE;
         }
@@ -42,7 +44,7 @@ public class RobotMoveToLockedTargetAction extends ActionNode {
             .setPos(GCToSS.Pos.newBuilder().setX((float) target.getPosX()).setZ((float) target.getPosZ()).build())
             .build();
 
-        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
+        messageSession.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, move.toByteArray());
         return Result.RUNNING;
 
     }

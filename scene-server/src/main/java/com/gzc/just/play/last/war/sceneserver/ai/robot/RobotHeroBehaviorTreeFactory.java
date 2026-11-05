@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -75,7 +75,7 @@ public final class RobotHeroBehaviorTreeFactory {
      * - Match 模式 → eRobotAIType_Match (2)
      * - Guide 模式 → eRobotAIType_Guide (0)
      */
-    private static int resolveAiTypeFromBattle(BattleUnitContext session) {
+    private static int resolveAiTypeFromBattle(BattleIdentityAccess session) {
         if (session == null) {
             return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
         }

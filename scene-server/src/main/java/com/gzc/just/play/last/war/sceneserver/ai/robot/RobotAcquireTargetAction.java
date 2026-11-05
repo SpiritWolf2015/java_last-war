@@ -6,7 +6,8 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -37,8 +38,9 @@ public class RobotAcquireTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead()) {
+        BattleUnitSpaceLookup spaceSession = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -48,17 +50,18 @@ public class RobotAcquireTargetAction extends ActionNode {
         }
 
         long locked = unit.getLockedTargetObjGuid();
-        GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
+        GameUnit lockedUnit = (locked > 0) ? spaceSession.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead()
             && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 
-        long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(session, unit, ACQUIRE_SCAN_RANGE);
-        GameUnit best = bestTargetObjGuid > 0 ? session.getUnit(bestTargetObjGuid) : null;
+        long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(
+            RobotBtUtil.sessionOf(unit), unit, ACQUIRE_SCAN_RANGE);
+        GameUnit best = bestTargetObjGuid > 0 ? spaceSession.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
             if (locked > 0) {
-                session.submitMessage(playerGuid,
+                messageSession.submitMessage(playerGuid,
                     GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE,
                     GCToSS.LockTar.newBuilder().setGuid(0L).build().toByteArray());
             }
@@ -66,7 +69,8 @@ public class RobotAcquireTargetAction extends ActionNode {
         }
 
         GCToSS.LockTar lock = GCToSS.LockTar.newBuilder().setGuid(best.getObjectId()).build();
-        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, lock.toByteArray());
+        messageSession.submitMessage(playerGuid,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, lock.toByteArray());
         return Result.SUCCESS;
 
     }

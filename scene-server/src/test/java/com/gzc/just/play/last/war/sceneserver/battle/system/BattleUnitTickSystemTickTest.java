@@ -101,8 +101,9 @@ class BattleUnitTickSystemTickTest {
     void tickShouldNotifyFuryStateAndSkillInfoWhenFuryRunTimesOut() throws Exception {
         BattleSession session = BattleSessions.create(8806L, "unit-tick-fury-timeout");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+            session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session,
             session.getUnitRegistry(),
@@ -207,8 +208,9 @@ class BattleUnitTickSystemTickTest {
     void tickShouldDriveAutoAttackFromPursueToUseSkill() {
         BattleSession session = BattleSessions.create(8807L, "unit-tick-auto-attack");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+            session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session,
             session.getUnitRegistry(),
@@ -380,8 +382,9 @@ class BattleUnitTickSystemTickTest {
 
         BattleSession session = BattleSessions.create(8805L, "unit-tick-lifecycle");
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+            session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session,
             session.getUnitRegistry(),
@@ -418,8 +421,9 @@ class BattleUnitTickSystemTickTest {
 
     private static BattleUnitTickSystem createUnitTickSystem(BattleSession session) {
         ActionStateSyncSystem actionStateSyncSystem = new ActionStateSyncSystem(session, session.getSightSystem());
-        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session.getSightSystem());
-        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session.getSightSystem());
+        SkillStateSyncSystem skillStateSyncSystem = new SkillStateSyncSystem(session, session,
+            session.getSightSystem());
+        MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session,
             session.getUnitRegistry(),

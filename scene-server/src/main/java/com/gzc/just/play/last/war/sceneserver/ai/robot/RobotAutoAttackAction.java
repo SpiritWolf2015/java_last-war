@@ -2,7 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -17,8 +18,9 @@ public class RobotAutoAttackAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead()) {
+        BattlePlayerIntentLookup intentSession = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -29,11 +31,12 @@ public class RobotAutoAttackAction extends ActionNode {
 
         long lockedTarget = unit.getLockedTargetObjGuid();
         if (lockedTarget > 0) {
-            session.setAutoAttack(playerGuid, lockedTarget, RobotBtUtil.nowMillis(session, unit));
+            intentSession.setAutoAttack(playerGuid, lockedTarget,
+                RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit));
         }
 
         // 普攻入口：对齐 C++ `AskStartAutoAttack()` 的“启动自动普攻流程”意图。
-        session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, new byte[0]);
+        messageSession.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, new byte[0]);
         return Result.RUNNING;
 
     }

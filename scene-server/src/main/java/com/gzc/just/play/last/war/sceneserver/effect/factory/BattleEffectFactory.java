@@ -63,6 +63,6 @@ public class BattleEffectFactory {
      * @return 被动技能实例
      */
     public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg, BattleUnitContext session) {
-        return new PassiveSkillInstance(cfg, session);
+        return new PassiveSkillInstance(cfg, session, session);
     }
 }

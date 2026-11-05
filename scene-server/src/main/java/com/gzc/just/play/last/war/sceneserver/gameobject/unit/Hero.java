@@ -6,7 +6,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -286,7 +288,7 @@ public class Hero extends GameUnit {
             return;
         }
         if (System.currentTimeMillis() >= getReliveEndTimeMillis()) {
-            BattleUnitContext session = getSession();
+            BattleLifecycleAccess session = getSession();
             if (session != null) {
                 session.rebornHero(getObjectId());
             }
@@ -871,7 +873,7 @@ public class Hero extends GameUnit {
     }
 
     private void resetSelfSkillCooldowns() {
-        BattleUnitContext session =
+        BattleUnitSpaceLookup session =
             getSession();
         if (session == null) {
             return;

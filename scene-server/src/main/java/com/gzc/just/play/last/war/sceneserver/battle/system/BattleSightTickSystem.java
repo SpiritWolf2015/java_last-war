@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 /**
@@ -14,7 +14,7 @@ public class BattleSightTickSystem {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSightTickSystem.class);
 
-    private final BattleUnitContext session;
+    private final BattleIdentityAccess session;
 
     private final SightSystem sightSystem;
 
@@ -22,7 +22,7 @@ public class BattleSightTickSystem {
 
     private final UnitRegistry unitRegistry;
 
-    public BattleSightTickSystem(BattleUnitContext session,
+    public BattleSightTickSystem(BattleIdentityAccess session,
         SightSystem sightSystem,
         BattlePlayerRuntimeService playerRuntimeService,
         UnitRegistry unitRegistry) {

@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -19,8 +20,9 @@ public class RobotAutoAttackingCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead()) {
+        BattlePlayerIntentLookup intentSession = RobotBtUtil.sessionOf(unit);
+        BattleUnitSpaceLookup spaceSession = RobotBtUtil.sessionOf(unit);
+        if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -29,20 +31,20 @@ public class RobotAutoAttackingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        if (!session.isAutoAttacking(playerGuid)) {
+        if (!intentSession.isAutoAttacking(playerGuid)) {
             return Result.FAILURE;
         }
 
         long lockedTarget = unit.getLockedTargetObjGuid();
-        GameUnit target = (lockedTarget > 0) ? session.getUnit(lockedTarget) : null;
+        GameUnit target = (lockedTarget > 0) ? spaceSession.getUnit(lockedTarget) : null;
         if (target == null || target.isDead() || target.isReliving()
             || !GameObjectCamp.isEnemy(unit.getCamp(), target.getCamp())) {
-            session.clearAutoAttack(playerGuid);
+            intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }
 
         if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
-            session.clearAutoAttack(playerGuid);
+            intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }
 

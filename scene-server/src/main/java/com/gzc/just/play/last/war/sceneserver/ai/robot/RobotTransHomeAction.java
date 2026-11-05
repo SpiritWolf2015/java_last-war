@@ -2,7 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -16,8 +17,9 @@ public class RobotTransHomeAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead()) {
+        BattlePlayerIntentLookup intentSession = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -26,13 +28,14 @@ public class RobotTransHomeAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        session.clearWantUseSkill(playerGuid);
-        session.clearMoveByPath(playerGuid);
+        intentSession.clearWantUseSkill(playerGuid);
+        intentSession.clearMoveByPath(playerGuid);
 
         GCToSS.UseSkill msg = GCToSS.UseSkill.newBuilder()
             .setSkillid(RobotAiConstants.TRANS_HOME_SKILL_ID)
             .build();
-        return session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray())
+        return messageSession.submitMessage(playerGuid,
+            GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray())
             ? Result.SUCCESS
             : Result.FAILURE;
     }

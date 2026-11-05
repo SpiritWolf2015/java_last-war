@@ -497,3 +497,97 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
 `FlyEffect` / `LeadingEffect` / `LinkEffect` / `RangeEffect` 各自持有该类型字段，
 共 5 处全能力视图依赖。按 D2，本 change 只回补 `BattleEffectManager`，
 **子类继承体系的彻底拆分登记为后续候选 change**，不在本 change 一次性重写 8 个子类 + 基类。
+
+
+## 5.1 实施记录（2026-11-05，2 组消费方收窄）
+
+### 口径修正（两处，实施前必须先纠正）
+
+1. **分组从 8 组变 9 组**：3.x 已把 `submitMessage` 独立为 `BattleMessageGateway`，
+   1.1 定稿的 8 组口径不再适用。本批按 9 组重新统计 `scene-server/src/main/java`，
+   仍是 24 个「跨 2 组」文件，但组合分布变化（`message,space` / `intent,message` 等出现）。
+2. **「跨组数」统计口径过宽**：1.1 的脚本统计「整个文件里所有 `.方法名(`」，
+   未区分调用对象是不是持有 `BattleUnitContext` 的变量。本批改为「只统计 `session.`
+   前缀的能力域方法」，用 `target/refine_5_1_calls.py` 输出每个文件的实际调用行，
+   纠正了若干误判：`RobotPrepareSkillCondition` 的 `cfgMgr.getSkillConfig`、
+   `BattlePassiveTickSystem` 的 `unitRegistry.getAllUnits`、
+   `BattleSightTickSystem` 的 `playerRuntimeService.getPlayerToHeroObjGuidMap` 等
+   调用对象是别的对象，不构成 session 的第二组依赖。
+
+### 分 3 个子批（每批编译验证）
+
+**子批 1 · 单组收窄（9 文件，零扩散）**：把误判为 2 组、实际 session 只用一组的
+局部变量 / 字段 / 参数收窄为单个窄接口。
+
+- `AIController`：5 处局部变量按各自方法分别收窄为 `BattleUnitSpaceLookup`(4) /
+  `BattleIdentityAccess`(1)
+- `RobotPrepareSkillCondition` → `BattleUnitSpaceLookup`；`RangeSightObject` →
+  `BattleConfigLookup`
+- `BattlePassiveTickSystem` / `BattleSightTickSystem` 字段 + 构造 → `BattleIdentityAccess`
+- `RobotHeroBehaviorTreeFactory.resolveAiTypeFromBattle` 参数 → `BattleIdentityAccess`
+- `RobotMoveByPathAction.submitMove` 参数 → `BattleMessageGateway`
+- `Hero`(2 处) / `NPC`(3 处) 局部变量分别收窄（构造参数 `battleSession` 属 GameUnit
+  注入链，保持不变）
+
+**子批 2 · D1 多字段 / 多构造参数（3 文件）**：字段持有者真跨组，按 D1 拆为两个
+窄接口字段 + 两个构造参数，装配层传同一个 `BattleSession` 两次。
+
+- `MovementSyncSystem`：`BattleNotifyGateway` + `BattleUnitSpaceLookup`
+- `SkillStateSyncSystem`：`BattleNotifyGateway` + `BattleIdentityAccess`
+- `PassiveSkillInstance`：`BattleEffectChainAccess` + `BattleNotifyGateway`
+- 同步 `BattleAssembler`(2 处) / `BattleEffectFactory.createPassiveSkillInstance` /
+  `BattleUnitTickSystemTickTest`(8 处构造)
+
+**子批 3 · 多局部变量（6 文件）**：ai/robot 里局部变量真跨组，按「多个窄接口局部
+变量指向同一 session」收窄（D1 多字段思路在方法内的延伸）。
+
+- `RobotAbsorbAction` / `RobotAcquireTargetAction` / `RobotMoveToLockedTargetAction`：
+  `spaceSession` + `messageSession`
+- `RobotAutoAttackAction` / `RobotTransHomeAction`：`intentSession` + `messageSession`
+- `RobotAutoAttackingCondition`：`intentSession` + `spaceSession`
+
+### 间接依赖处理（3.1 / 3.x 教训的延续）
+
+下列工具方法参数仍是聚合契约或 identity 窄接口，收窄后的局部变量不能直接传：
+
+- `AIController` 的 `HeroAutoAttackSupport.resolveNormalAttackSkillId(session, owner)`
+  → 改传 `owner.getSession()`
+- `RobotPrepareSkillCondition` / `RobotAutoAttackAction` 的 `RobotBtUtil.nowMillis(session, unit)`
+  → 改传 `RobotBtUtil.sessionOf(unit)`
+- `RobotAcquireTargetAction` 的 `findNearestEnemyByHate(session, unit, ...)`
+  → 改传 `RobotBtUtil.sessionOf(unit)`
+
+均不改工具方法签名、不改行为（`sessionOf` / `getSession` 是同一实例的幂等 getter）。
+首次编译因前两处失败，修复后 3 个子批全部 BUILD SUCCESS。
+
+### 登记保留（6 个，不静默放过）
+
+- `SightContext`：**契约提供方**（`getSession()` 返回类型，被 `sight/object/*` 消费），
+  1.1 已登记不可收窄。
+- `LeadingEffect` / `LinkEffect`：**继承体系**（`SkillEffect` 子类持有全能力视图字段），
+  4.3 已登记为后续候选 change。
+- `BuffManager` / `DamageCalculator` / `DamageEffect`：**局部变量跨组且有多作用域 /
+  多行声明**（如 `DamageCalculator` 两个方法各有一个同名 `session` 局部变量，
+  其中一个同时用 space + identity）；D1 只覆盖字段 / 构造参数，此形态硬拆会显著降低
+  可读性，登记为后续候选。
+- `RobotMoveByPathAction` 的 23 行局部变量：牵连 `RobotPathRuntimeSupport.
+  selectInitialPathTarget` / `nowMillis` / `submitMove` 三处工具方法参数，本批只收窄了
+  `submitMove` 参数，局部变量保留并登记。
+
+以上 6 个连同 4.3 的子类体系，**登记为后续候选 change**，在 5.4 复核清单中一并列出。
+
+### 折行修复
+
+窄接口变量名（`messageSession` / `notifyGateway` 等）比 `session` 长，导致 13 行
+超过 120 字符（LineLength WARN）。按项目规则断在 `, ` 之后 / 运算符之前折行，
+`checkstyle` WARN 总数回到存量 12，本次改动文件无新增 WARN。
+
+### 验证
+
+- 3 个子批各自 `mvn -pl scene-server test-compile` BUILD SUCCESS；折行后复编译通过
+- 定向 201/201（13 个测试类，含 `BattleUnitTickSystemTickTest` / `RobotHighFreqNodesSemanticTest` /
+  `SkillManagerTest` / `SightSystemTest` / 契约测试等）
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 12 为存量）
+- `openspec validate --strict` valid + `--changes` 13/13
+- 全库 `BattleUnitContext` 残留文件 **51 → 36**（本批消解 15 个）

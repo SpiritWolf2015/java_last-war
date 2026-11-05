@@ -154,8 +154,8 @@ public class BattleAssembler {
         actionStateSyncSystem = new ActionStateSyncSystem(session, sightSystem);
         passiveTickSystem = new BattlePassiveTickSystem(session, passiveSkillManager, unitRegistry,
             actionStateSyncSystem);
-        skillStateSyncSystem = new SkillStateSyncSystem(session, sightSystem);
-        movementSyncSystem = new MovementSyncSystem(session, sightSystem);
+        skillStateSyncSystem = new SkillStateSyncSystem(session, session, sightSystem);
+        movementSyncSystem = new MovementSyncSystem(session, session, sightSystem);
         spawnSystem = new BattleSpawnSystem(session, playerRuntimeService.getPlayerRegistry(), unitRegistry);
         spaceService = new BattleSpaceService(session, unitRegistry);
         goodsRuleService = new BattleGoodsRuleService(session);

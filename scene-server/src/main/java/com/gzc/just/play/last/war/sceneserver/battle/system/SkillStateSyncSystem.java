@@ -7,7 +7,8 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
@@ -41,15 +42,19 @@ public class SkillStateSyncSystem {
         }
     }
 
-    private final BattleUnitContext session;
+    private final BattleNotifyGateway notifyGateway;
+
+    private final BattleIdentityAccess identity;
 
     private final SightSystem sightSystem;
 
     /** objGuid -> 上一次下发的技能快照 */
     private final Map<Long, Snapshot> lastSent = new HashMap<>();
 
-    public SkillStateSyncSystem(BattleUnitContext session, SightSystem sightSystem) {
-        this.session = session;
+    public SkillStateSyncSystem(BattleNotifyGateway notifyGateway,
+        BattleIdentityAccess identity, SightSystem sightSystem) {
+        this.notifyGateway = notifyGateway;
+        this.identity = identity;
         this.sightSystem = sightSystem;
     }
 
@@ -69,7 +74,8 @@ public class SkillStateSyncSystem {
         }
 
         // 需要有发送能力
-        if (session.getBattleOutboundInternal() == null && session.getBattleUnicastOutboundInternal() == null) {
+        if (notifyGateway.getBattleOutboundInternal() == null
+            && notifyGateway.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -111,7 +117,7 @@ public class SkillStateSyncSystem {
         if (watcherGuid <= 0 || unit == null) {
             return;
         }
-        if (session.getBattleUnicastOutboundInternal() == null) {
+        if (notifyGateway.getBattleUnicastOutboundInternal() == null) {
             return;
         }
         if (unit.isDead() || unit.isReliving()) {
@@ -128,7 +134,7 @@ public class SkillStateSyncSystem {
         if (msg == null || msgIdValue <= 0) {
             return;
         }
-        session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msgIdValue, msg.toByteArray());
+        notifyGateway.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msgIdValue, msg.toByteArray());
     }
 
     private Snapshot normalize(SkillState state, int skillId, long tar) {
@@ -155,8 +161,8 @@ public class SkillStateSyncSystem {
         }
 
         // fallback：战斗广播（理论上不会发生：battle 内系统已接入 sightSystem）
-        if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, msgIdValue);
+        if (notifyGateway.getBattleOutboundInternal() != null) {
+            notifyGateway.getBattleOutboundInternal().broadcast(identity.getBattleId(), msg, msgIdValue);
         }
     }
 
@@ -247,8 +253,8 @@ public class SkillStateSyncSystem {
         if (sightSystem != null) {
             sightSystem.aoiSendToVisibleWatchers(objGuid, GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE,
                 msg);
-        } else if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg,
+        } else if (notifyGateway.getBattleOutboundInternal() != null) {
+            notifyGateway.getBattleOutboundInternal().broadcast(identity.getBattleId(), msg,
                 GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE);
         }
     }

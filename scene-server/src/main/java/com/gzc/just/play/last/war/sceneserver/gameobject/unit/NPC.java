@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -178,7 +180,7 @@ public abstract class NPC extends GameUnit {
      * 未挂载到 session 时（单测/离线构造）返回 null，调用方按“无配置”处理。
      */
     private UnitConfigManager.UnitConfig resolveNpcTypeConfig() {
-        BattleUnitContext session = getSession();
+        BattleConfigLookup session = getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }
@@ -430,7 +432,7 @@ public abstract class NPC extends GameUnit {
             return dropGoldMin;
         }
         int range = dropGoldMax - dropGoldMin;
-        BattleUnitContext session =
+        BattleIdentityAccess session =
             getSession();
         java.util.Random rng =
             (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
@@ -446,7 +448,7 @@ public abstract class NPC extends GameUnit {
             return dropExpMin;
         }
         int range = dropExpMax - dropExpMin;
-        BattleUnitContext session =
+        BattleIdentityAccess session =
             getSession();
         java.util.Random rng =
             (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();

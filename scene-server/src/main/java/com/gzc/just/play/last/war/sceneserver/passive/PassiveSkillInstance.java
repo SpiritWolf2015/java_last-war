@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
@@ -21,7 +22,9 @@ public class PassiveSkillInstance {
 
     private final PassiveSkillConfig cfg;
 
-    private final BattleUnitContext session;
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleNotifyGateway notifyGateway;
 
     private long uniqueId;
 
@@ -39,9 +42,11 @@ public class PassiveSkillInstance {
     /** keeped long-time effects（对齐 C++ m_lKeepedEffects[]）。 */
     private final List<PassiveEffect> keepedEffects = new ArrayList<>();
 
-    public PassiveSkillInstance(PassiveSkillConfig cfg, BattleUnitContext session) {
+    public PassiveSkillInstance(PassiveSkillConfig cfg,
+        BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
         this.cfg = cfg;
-        this.session = session;
+        this.effectChain = effectChain;
+        this.notifyGateway = notifyGateway;
         this.lastEffectTimeMillis = 0;
         this.triggerTimesCounter = 0;
         this.expired = false;
@@ -76,18 +81,18 @@ public class PassiveSkillInstance {
     }
 
     public void onAdd(long nowMillis) {
-        if (session == null || owner == null || cfg == null) {
+        if (effectChain == null || notifyGateway == null || owner == null || cfg == null) {
             return;
         }
 
         // 第五阶段 child 对象化：被动挂载后作为显式 `PassiveSightObject` 注册并跟随 owner 视野。
         if (cfg.isHasStartEffect() && uniqueId > 0) {
-            session.getSightSystem().registerPassiveSightObject(this);
+            effectChain.getSightSystem().registerPassiveSightObject(this);
         }
 
         List<Integer> start = cfg.getStartNextEffectIds();
         if (start != null && !start.isEmpty()) {
-            session.addEffectsFromCfg(start, owner, Collections.singletonList(owner), nowMillis);
+            effectChain.addEffectsFromCfg(start, owner, Collections.singletonList(owner), nowMillis);
         }
 
         // 对齐 C++：初始 lastEffectTime = now - cd（允许立刻触发）
@@ -96,18 +101,18 @@ public class PassiveSkillInstance {
     }
 
     public void onRemove(long nowMillis) {
-        if (session == null || owner == null || cfg == null) {
+        if (effectChain == null || notifyGateway == null || owner == null || cfg == null) {
             return;
         }
 
         // 第五阶段 child 对象化：被动卸载时通过 `PassiveSightObject` 统一对 watcher Disappear。
         if (cfg.isHasStartEffect() && uniqueId > 0) {
-            session.getSightSystem().unregisterPassiveSightObject(this);
+            effectChain.getSightSystem().unregisterPassiveSightObject(this);
         }
 
         List<Integer> end = cfg.getEndNextEffectIds();
         if (end != null && !end.isEmpty()) {
-            session.addEffectsFromCfg(end, owner, Collections.singletonList(owner), nowMillis);
+            effectChain.addEffectsFromCfg(end, owner, Collections.singletonList(owner), nowMillis);
         }
 
         // 清理长时被动效果
@@ -153,7 +158,7 @@ public class PassiveSkillInstance {
         if (expired) {
             return;
         }
-        if (cfg == null || owner == null || session == null) {
+        if (cfg == null || owner == null || effectChain == null || notifyGateway == null) {
             return;
         }
         if (type == null || type == PassiveSkillTriggerType.NONE) {
@@ -218,7 +223,7 @@ public class PassiveSkillInstance {
         if (owner.isHero()) {
             if (consumeCp > 0) {
                 owner.changePersonalCp(-consumeCp);
-                session.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
+                notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {
                 owner.restoreMana(-consumeMp);
@@ -235,7 +240,7 @@ public class PassiveSkillInstance {
 
         if (cfg.isHasReleaseEffect() || cfg.isSendCooldown()) {
             int timeLeft = Math.max(0, (int) ((lastEffectTimeMillis + Math.max(0, cd)) - nowMillis));
-            session.notifyPassitiveSkillRelease(owner.getObjectId(), cfg.getPassiveSkillId(), timeLeft);
+            notifyGateway.notifyPassitiveSkillRelease(owner.getObjectId(), cfg.getPassiveSkillId(), timeLeft);
         }
 
         // 选择目标
@@ -266,7 +271,7 @@ public class PassiveSkillInstance {
                 if (t == null) {
                     continue;
                 }
-                session.addEffectsFromCfg(next, owner, Collections.singletonList(t), nowMillis);
+                effectChain.addEffectsFromCfg(next, owner, Collections.singletonList(t), nowMillis);
             }
         }
 
