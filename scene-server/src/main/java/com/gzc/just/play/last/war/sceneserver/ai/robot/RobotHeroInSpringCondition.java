@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -19,7 +19,7 @@ public class RobotHeroInSpringCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
+        BattlePlayerIntentLookup session = RobotBtUtil.sessionOf(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

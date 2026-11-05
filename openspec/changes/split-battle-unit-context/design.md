@@ -257,3 +257,47 @@
   `registerCommonWildMonsterSpawnPoint`（组 8，与 `setCommonWildMonsterLevelDelay` 同属野怪刷新运行态）。
 - 生成脚本 `target/ch2_1_gen_v2.py` 从 `BattleUnitContext.java` 提取完整声明文本按组生成，
   保证 7 组重载（含 `addEffectsFromCfg`×4、`addEffectsFromNextCfgs`×4）不丢失。
+
+## 3.1 实施记录（2026-11-05）
+
+### 前置：聚合契约提前退化为纯继承组合
+
+`ai/` 下的 `BattleUnitContext` 值来自 `GameUnit.getSession()` / `RobotBtUtil.sessionOf(unit)`；
+要让收窄后的窄接口变量能从该赋值链取值，聚合契约必须先成为 8 个窄接口的父类型。
+因此 3.1 把 `BattleUnitContext.java` 改为 `extends` 8 个能力域窄接口、**零自有声明**
+（原 89 个声明全部由窄接口提供），并修正类级 Javadoc 的笔误
+（原文「由 BattleUnitContext 实现」应为 `BattleSession`）。
+这一步提前完成了 4.1 的核心；4.1 相应调整为「复核残留调用点」。
+编译与 2.3 契约测试均通过，证明方法未丢失、无重复声明。
+
+### 调研与收窄范围
+
+按「完整声明」调研 23 个引用文件：10 个单组、13 个跨组（identity 17 / space 10 /
+intent 7 / cfg 5）。Java 的字段 / 构造参数无法表达「同时是 A 与 B」的交集类型，
+且 D1 已决定不按调用方新建组合接口，故 **13 个跨组文件本批保留 `BattleUnitContext`**，
+登记为后续批次（4.x）处理，不记为已收窄。
+
+10 个单组文件的收窄映射：
+
+- `BattleIdentityAccess`（6）：`RobotBuyItemAction`、`RobotFuryExpersionAction`、
+  `RobotGameInStartTimeCondition`、`RobotPutAltarMonsterAction`、`RobotRandomCondition`、
+  `RobotStopMoveAction`
+- `BattleUnitSpaceLookup`（3）：`RobotEnemyHeroAttackFriendHeroCondition`、
+  `RobotFriendHeroHurtedCondition`、`RobotSkillNotCdCondition`
+- `BattlePlayerIntentLookup`（1）：`RobotHeroInSpringCondition`
+
+### 工具方法参数收窄
+
+`RobotBtUtil.nowMillis(BattleUnitContext, GameUnit)` 的 `unit` 参数原本未使用，
+且只调用 `session.getCurrentBattleTimeMillis()`（identity 组）；参数改为 `BattleIdentityAccess`。
+3 个 space 文件改用 `RobotBtUtil.sessionOf(unit)` 单独传参（返回 `BattleUnitContext`，
+是 `BattleIdentityAccess` 的子类型），其余调用点天然兼容。
+这也说明「单组」判定需考虑工具方法的间接依赖，后续批次调研时应一并计入。
+
+### 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS
+- 定向：`mvn -pl scene-server "-Dtest=AIControllerChaseBoundaryTest,AIControllerNpcStrategyTest,
+  AIManagerTest,BattleUnitContextContractTest" test` 17/17
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid

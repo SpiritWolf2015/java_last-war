@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -60,7 +61,7 @@ final class RobotBtUtil {
         return session == null ? null : session.resolvePlayerGuidByHeroObjGuid(objGuid);
     }
 
-    static long nowMillis(BattleUnitContext session, GameUnit unit) {
+    static long nowMillis(BattleIdentityAccess session, GameUnit unit) {
         long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
         if (battleNow > 0L) {
             return battleNow;

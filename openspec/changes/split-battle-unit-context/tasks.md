@@ -30,8 +30,12 @@
 
 ## 3. 分批收窄调用方（落点跟随被改类，每批跑定向测试）
 
-- [ ] 3.1 `ai/` 与 `ai/robot/`（23 文件）：字段 / 构造参数由 `BattleUnitContext` 改为实际用到的
-      能力域窄接口；跑 `mvn -pl scene-server "-Dtest=AIControllerChaseBoundaryTest,AIControllerNpcStrategyTest,AIManagerTest" test`
+- [x] 3.1 `ai/` 与 `ai/robot/`：调研 23 个引用文件，10 个单组收窄为
+      `BattleIdentityAccess`(6) / `BattleUnitSpaceLookup`(3) / `BattlePlayerIntentLookup`(1)；
+      13 个跨组因 Java 无交集类型暂留聚合契约（已登记，后续批次处理）；
+      `RobotBtUtil.nowMillis` 参数收窄为 `BattleIdentityAccess`；
+      前置让 `BattleUnitContext` 退化为纯继承组合（extends 8 个窄接口、零自有声明）；
+      定向 17/17（含契约测试 5）、全模块 `mvn test` BUILD SUCCESS（1058、0 error）
 - [ ] 3.2 `battle/`（28 文件）：同上，重点 `battle/system/` 与 `battle/manager/BattleMapNpcManager.java`；
       跑 `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,SightSystemTest" test`
 - [ ] 3.3 `effect/` `skill/` `buff/` `passive/` `gameobject/`（20 文件）：同上；
@@ -42,8 +46,9 @@
 
 ## 4. 聚合契约收敛
 
-- [ ] 4.1 全量 grep `BattleUnitContext` 残留调用点，评估聚合契约是删除还是保留为纯组合标记，
-      结论写入 `design.md`（不把「已分组」误记为「已全部收窄」）
+- [ ] 4.1 全量 grep `BattleUnitContext` 残留调用点（聚合契约已在 3.1 前置退化为
+      纯组合标记，本步不再评估删 / 留），重点评估 13 个 ai 跨组调用方与后续批次
+      是否进一步拆分，结论写入 `design.md`
 - [ ] 4.2 复核无循环依赖、无新增 `getInstance()` / 手写单例 / 裸虚拟线程
 
 ## 5. 验证
