@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.sight.api;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 
@@ -20,9 +20,17 @@ public final class SightContext {
 
     private final LongSupplier nowMillisSupplier;
 
+    private final UnitRegistry unitRegistry;
+
     public SightContext(BattleUnitContext session, LongSupplier nowMillisSupplier) {
+        this(session, nowMillisSupplier, null);
+    }
+
+    public SightContext(BattleUnitContext session, LongSupplier nowMillisSupplier,
+        UnitRegistry unitRegistry) {
         this.session = session; // 允许 null，测试场景可传入 null
         this.nowMillisSupplier = Objects.requireNonNull(nowMillisSupplier, "nowMillisSupplier");
+        this.unitRegistry = unitRegistry;
     }
 
     public BattleUnitContext getSession() {
@@ -30,11 +38,11 @@ public final class SightContext {
     }
 
     public UnitRegistry getUnitRegistry() {
-        return session != null ? session.getUnitRegistry() : null;
+        return unitRegistry;
     }
 
-    public PlayerRegistry getPlayerRegistry() {
-        return session != null ? session.getPlayerRegistry() : null;
+    public BattlePlayerLookup getPlayerLookup() {
+        return session;
     }
 
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {

@@ -48,7 +48,8 @@ public class AddChildSightObjectCallTest {
             sightSystem = (SightSystem) m.invoke(session);
         } catch (NoSuchMethodException e) {
             // 直接构造
-            sightSystem = new SightSystem(session);
+            sightSystem = new SightSystem(session, session.getPlayerRegistry(),
+                session.getUnitRegistry());
         }
     }
 

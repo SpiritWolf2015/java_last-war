@@ -106,8 +106,8 @@ public final class VirtualSightObject implements ISSightObject {
             return false;
         }
         long observerObjGuid = 0L;
-        if (ctx.getPlayerRegistry() != null) {
-            Long heroObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);
+        if (ctx.getPlayerLookup() != null) {
+            Long heroObjGuid = ctx.getPlayerLookup().getPlayerToHeroObjGuidMap().get(watcherGuid);
             observerObjGuid = heroObjGuid != null ? heroObjGuid : 0L;
         }
         return observerObjGuid <= 0 || observerObjGuid != ownerObjGuid;
@@ -124,10 +124,10 @@ public final class VirtualSightObject implements ISSightObject {
         if (category == Category.LEVEL_OBJECT) {
             return true;
         }
-        if (watcherGuid <= 0 || ctx.getPlayerRegistry() == null) {
+        if (watcherGuid <= 0 || ctx.getPlayerLookup() == null) {
             return false;
         }
-        Long observerObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);
+        Long observerObjGuid = ctx.getPlayerLookup().getPlayerToHeroObjGuidMap().get(watcherGuid);
         return observerObjGuid != null && observerObjGuid > 0 && observerObjGuid == ownerObjGuid;
     }
 

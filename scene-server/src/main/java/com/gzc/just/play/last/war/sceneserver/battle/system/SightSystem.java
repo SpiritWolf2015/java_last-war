@@ -15,7 +15,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -53,6 +55,10 @@ public class SightSystem {
     private static final double MAX_SIGHT_RANGE = 3000.0;
 
     private final BattleUnitContext session;
+
+    private final BattlePlayerLookup playerLookup;
+
+    private final UnitRegistry unitRegistry;
 
     /** playerGuid -> 当前已"出现在客户端"的 objguid 集合（用于增量 diff）。 */
     private final Map<Long, Set<Long>> playerVisibleObjGuids = new HashMap<>();
@@ -200,11 +206,15 @@ public class SightSystem {
 
     private CssSightSourceAdapter sourceAdapter;
 
-    public SightSystem(BattleUnitContext session) {
+    public SightSystem(BattleUnitContext session,
+        BattlePlayerLookup playerLookup, UnitRegistry unitRegistry) {
 
         this.session = session;
+        this.playerLookup = playerLookup;
+        this.unitRegistry = unitRegistry;
         this.sightContext =
-            new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(session, () -> lastTickNowMillis);
+            new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(
+                session, () -> lastTickNowMillis, unitRegistry);
         this.sightNotifyService = new SightNotifyService(session, this);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例
@@ -954,7 +964,7 @@ public class SightSystem {
             if (!toSend.isEmpty()) {
                 sendDisappear(playerGuid,
                     toSend,
-                    session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null);
+                    unitRegistry != null ? unitRegistry.getUnitsMap() : null);
             }
 
         }
@@ -1234,7 +1244,7 @@ public class SightSystem {
         if (unit != null) {
             return unit;
         }
-        return session.getUnitRegistry() != null ? session.getUnitRegistry().getUnit(objGuid) : null;
+        return unitRegistry != null ? unitRegistry.getUnit(objGuid) : null;
     }
 
     private long resolveSightNowMillis(long preferredNowMillis) {
@@ -1505,12 +1515,12 @@ public class SightSystem {
      */
     public Set<Long> getObWatchers() {
         Set<Long> obWatchers = new HashSet<>();
-        if (session == null || session.getPlayerRegistry() == null) {
+        if (session == null || playerLookup == null) {
             return obWatchers;
         }
         // 直接从 PlayerRegistry 获取 OB 观众，不依赖 currentWatcherGuids（tick 时序）
         // 对齐 C++：OB 观众无论是否在 AOI watcher 列表里，都应收到 SendMsgToSelfAndOB 消息
-        for (Long playerGuid : session.getPlayerRegistry().getPlayerToHeroObjGuidMap().keySet()) {
+        for (Long playerGuid : playerLookup.getPlayerToHeroObjGuidMap().keySet()) {
             if (playerGuid != null && playerGuid > 0 && session.isPlayerObserver(playerGuid)) {
                 obWatchers.add(playerGuid);
             }
@@ -1668,8 +1678,8 @@ public class SightSystem {
         }
 
         var playerToHero =
-            session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
-        var units = session.getUnitRegistry() != null ? session.getUnitRegistry().getUnitsMap() : null;
+            playerLookup != null ? playerLookup.getPlayerToHeroObjGuidMap() : null;
+        var units = unitRegistry != null ? unitRegistry.getUnitsMap() : null;
         if (playerToHero == null || playerToHero.isEmpty() || units == null || units.isEmpty()) {
             return Collections.emptySet();
         }
@@ -1835,8 +1845,8 @@ public class SightSystem {
         // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
         // SPECIAL 分组 Range 不挂载 CAMP Light，避免跨容器泄漏。
         int campGroup = 0;
-        if (specialGroup == 0 && session != null && session.getUnitRegistry() != null) {
-            GameUnit caster = session.getUnitRegistry().getUnitsMap().get(casterGuid);
+        if (specialGroup == 0 && session != null && unitRegistry != null) {
+            GameUnit caster = unitRegistry.getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
                 campGroup = camp.getCode();
@@ -1991,7 +2001,7 @@ public class SightSystem {
             return Collections.emptySet();
         }
         var playerToHero =
-            session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+            playerLookup != null ? playerLookup.getPlayerToHeroObjGuidMap() : null;
         if (playerToHero == null || playerToHero.isEmpty()) {
             return Collections.emptySet();
         }
@@ -2023,8 +2033,8 @@ public class SightSystem {
         if (sightObject.getSpecialGroup() > 0) {
             watchers.addAll(getWatchersBySpecialGroup(sightObject.getSpecialGroup()));
         } else {
-            var playerToHero = session.getPlayerRegistry() != null
-                ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
+            var playerToHero = playerLookup != null
+                ? playerLookup.getPlayerToHeroObjGuidMap()
                 : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
                 for (Long w : playerToHero.keySet()) {
@@ -2100,12 +2110,12 @@ public class SightSystem {
             return specialSight;
         }
 
-        Long heroObjGuid = session.getPlayerRegistry() != null
-            ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid)
+        Long heroObjGuid = playerLookup != null
+            ? playerLookup.getPlayerToHeroObjGuidMap().get(watcherGuid)
             : null;
         if (heroObjGuid != null && heroObjGuid > 0) {
-            GameUnit hero = session.getUnitRegistry() != null
-                ? session.getUnitRegistry().getUnitsMap().get(heroObjGuid)
+            GameUnit hero = unitRegistry != null
+                ? unitRegistry.getUnitsMap().get(heroObjGuid)
                 : null;
             if (hero != null) {
                 GameObjectCamp camp = hero.getCamp();
@@ -2248,11 +2258,11 @@ public class SightSystem {
         }
 
         // 获取当前的 playerToHeroObjGuid 和 units
-        var playerToHeroObjGuid = session.getPlayerRegistry() != null
-            ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap()
+        var playerToHeroObjGuid = playerLookup != null
+            ? playerLookup.getPlayerToHeroObjGuidMap()
             : null;
-        var units = session.getUnitRegistry() != null
-            ? session.getUnitRegistry().getUnitsMap()
+        var units = unitRegistry != null
+            ? unitRegistry.getUnitsMap()
             : null;
 
         if (playerToHeroObjGuid == null || units == null) {
@@ -2672,7 +2682,7 @@ public class SightSystem {
         // - SPECIAL 分组对象：仅对匹配专用 sight 的 watcher 可见
         if (sightObject.getCategory() == VirtualSightObject.Category.LEVEL_OBJECT) {
             var playerToHero =
-                session.getPlayerRegistry() != null ? session.getPlayerRegistry().getPlayerToHeroObjGuidMap() : null;
+                playerLookup != null ? playerLookup.getPlayerToHeroObjGuidMap() : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
                 for (Long wg : playerToHero.keySet()) {
                     long watcherGuid = (wg != null) ? wg : 0L;

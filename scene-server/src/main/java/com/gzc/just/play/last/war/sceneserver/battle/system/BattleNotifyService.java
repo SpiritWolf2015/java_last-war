@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -36,18 +36,18 @@ public class BattleNotifyService {
 
     private final UnitConfigManager unitConfig;
 
-    private final PlayerRegistry playerRegistry;
+    private final BattlePlayerLookup playerLookup;
 
     public BattleNotifyService(BattleOutboundGateway outbound,
         SightSystem sightSystem,
         UnitRegistry unitRegistry,
         UnitConfigManager unitConfig,
-        PlayerRegistry playerRegistry) {
+        BattlePlayerLookup playerLookup) {
         this.outbound = outbound;
         this.sightSystem = sightSystem;
         this.unitRegistry = unitRegistry;
         this.unitConfig = unitConfig;
-        this.playerRegistry = playerRegistry;
+        this.playerLookup = playerLookup;
     }
 
     public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
@@ -1105,8 +1105,8 @@ public class BattleNotifyService {
     // ------------------------------------------------------------------------
 
     private long resolveHeroOwnerPlayerGuid(long heroObjGuid) {
-        if (playerRegistry != null) {
-            Long playerGuid = playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        if (playerLookup != null) {
+            Long playerGuid = playerLookup.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
             if (playerGuid != null && playerGuid > 0) {
                 return playerGuid;
             }

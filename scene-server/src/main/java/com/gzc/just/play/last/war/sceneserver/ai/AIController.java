@@ -169,7 +169,7 @@ public class AIController {
             return;
         }
 
-        var units = session.getUnitRegistry().getUnitsMap();
+        var units = session.getAllUnits();
         if (units == null || units.isEmpty()) {
             return;
         }
@@ -180,7 +180,7 @@ public class AIController {
         float range = Math.max(0f, config.getDetectionRange());
         double r2 = (double) range * (double) range;
 
-        for (GameUnit unit : units.values()) {
+        for (GameUnit unit : units) {
             if (unit == null || unit == owner || unit.isDead()) {
                 continue;
             }

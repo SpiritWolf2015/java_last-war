@@ -136,10 +136,10 @@ public final class RangeSightObject implements ISSightObject, ISSightLight {
 
     @Override
     public boolean isAlwaysVisibleTo(long watcherGuid, SightContext ctx) {
-        if (watcherGuid <= 0 || ctx.getPlayerRegistry() == null) {
+        if (watcherGuid <= 0 || ctx.getPlayerLookup() == null) {
             return false;
         }
-        Long observerObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);
+        Long observerObjGuid = ctx.getPlayerLookup().getPlayerToHeroObjGuidMap().get(watcherGuid);
         return observerObjGuid != null && observerObjGuid > 0 && observerObjGuid == casterGuid;
     }
 

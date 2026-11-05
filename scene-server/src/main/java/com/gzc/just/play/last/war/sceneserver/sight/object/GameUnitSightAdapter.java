@@ -66,11 +66,11 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
         if (ctx.isPlayerObserver(watcherGuid)) {
             return false;
         }
-        if (ctx.getPlayerRegistry() == null || ctx.getUnitRegistry() == null) {
+        if (ctx.getPlayerLookup() == null || ctx.getUnitRegistry() == null) {
             return true;
         }
 
-        Long heroObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);
+        Long heroObjGuid = ctx.getPlayerLookup().getPlayerToHeroObjGuidMap().get(watcherGuid);
         GameUnit observer = (heroObjGuid != null && heroObjGuid > 0)
             ? ctx.getUnitRegistry().getUnitsMap().get(heroObjGuid)
             : null;
@@ -106,14 +106,14 @@ public final class GameUnitSightAdapter implements ISSightObject, ISSightLight {
 
     @Override
     public boolean isAlwaysVisibleTo(long watcherGuid, SightContext ctx) {
-        if (watcherGuid <= 0 || ctx.getPlayerRegistry() == null) {
+        if (watcherGuid <= 0 || ctx.getPlayerLookup() == null) {
             return false;
         }
         GameUnit unit = resolveUnit(ctx);
         if (unit == null) {
             return false;
         }
-        Long observerObjGuid = ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap().get(watcherGuid);
+        Long observerObjGuid = ctx.getPlayerLookup().getPlayerToHeroObjGuidMap().get(watcherGuid);
         return observerObjGuid != null && observerObjGuid > 0 && observerObjGuid == unit.getMasterGuid();
     }
 

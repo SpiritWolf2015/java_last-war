@@ -2724,7 +2724,7 @@ public abstract class GameUnit extends GameObject {
             return false;
         }
 
-        var units = session.getUnitRegistry().getUnitsMap();
+        var units = session.getAllUnits();
         if (units == null || units.isEmpty()) {
             return false;
         }
@@ -2734,7 +2734,7 @@ public abstract class GameUnit extends GameObject {
             moverRadius = DEFAULT_UNIT_RADIUS;
         }
 
-        for (GameUnit u : units.values()) {
+        for (GameUnit u : units) {
             if (u == null) {
                 continue;
             }
@@ -2799,14 +2799,14 @@ public abstract class GameUnit extends GameObject {
         // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
         // 注意：这里必须与 BattleUnitContext.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
         ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
-        var units = session.getUnitRegistry().getUnitsMap();
+        var units = session.getAllUnits();
         if (units != null && !units.isEmpty() && getImpactType() != ImpactType.NO_IMPACT) {
             double moverRadius = getCollisionRadius();
             if (moverRadius <= 0) {
                 moverRadius = DEFAULT_UNIT_RADIUS;
             }
 
-            for (GameUnit u : units.values()) {
+            for (GameUnit u : units) {
                 if (u == null) {
                     continue;
                 }

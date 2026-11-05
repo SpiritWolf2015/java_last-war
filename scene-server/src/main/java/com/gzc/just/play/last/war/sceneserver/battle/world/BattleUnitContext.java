@@ -149,10 +149,6 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
 
     SightSystem getSightSystem();
 
-    UnitRegistry getUnitRegistry();
-
-    PlayerRegistry getPlayerRegistry();
-
     void addEffect(SkillEffect effect, long nowMillis);
 
     void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs);

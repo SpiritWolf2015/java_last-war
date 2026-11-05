@@ -38,8 +38,7 @@ public class RobotSkillNotCdCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        SkillManager sm =
-            session.getUnitRegistry() != null ? session.getUnitRegistry().getSkillManager(unit.getObjectId()) : null;
+        SkillManager sm = session != null ? session.getSkillManager(unit.getObjectId()) : null;
         if (sm == null) {
             mem.clearSelected();
             return Result.FAILURE;

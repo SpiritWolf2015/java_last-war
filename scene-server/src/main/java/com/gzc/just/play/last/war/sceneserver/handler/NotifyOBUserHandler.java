@@ -65,7 +65,7 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
 
         session.submitCommand(s -> {
             // 1) 清理旧 OB（以本次下发为准）
-            var allPlayers = new ArrayList<>(s.getPlayerRegistry().getPlayerToHeroObjGuidMap().keySet());
+            var allPlayers = new ArrayList<>(s.getPlayerToHeroObjGuidMap().keySet());
             for (Long p : allPlayers) {
                 if (p == null || p <= 0) {
                     continue;

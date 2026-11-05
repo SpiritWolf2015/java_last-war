@@ -21,9 +21,9 @@ public class BattleSpaceService {
 
     private final UnitRegistry unitRegistry;
 
-    public BattleSpaceService(BattleUnitContext session) {
+    public BattleSpaceService(BattleUnitContext session, UnitRegistry unitRegistry) {
         this.session = session;
-        this.unitRegistry = session.getUnitRegistry();
+        this.unitRegistry = unitRegistry;
     }
 
     public boolean isStaticBlockedAt(double worldX, double worldZ) {

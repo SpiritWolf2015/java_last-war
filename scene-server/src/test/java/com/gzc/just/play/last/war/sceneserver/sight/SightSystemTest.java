@@ -43,7 +43,8 @@ public class SightSystemTest {
     @BeforeEach
     void setUp() {
         BattleSession mockSession = mock(BattleSession.class);
-        sightSystem = new SightSystem(mockSession);
+        sightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry());
     }
 
     @Test
@@ -264,7 +265,8 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
 
         // 创建 SightSystem  with mock session
-        SightSystem testSightSystem = new SightSystem(mockSession);
+        SightSystem testSightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry());
 
         // 调用 getObWatchers()
         Set<Long> obWatchers = testSightSystem.getObWatchers();
@@ -291,7 +293,8 @@ public class SightSystemTest {
         when(mockSession.isPlayerObserver(100L)).thenReturn(false);
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
 
-        SightSystem testSightSystem = new SightSystem(mockSession);
+        SightSystem testSightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry());
 
         Set<Long> obWatchers = testSightSystem.getObWatchers();
 
@@ -321,7 +324,8 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        SightSystem testSightSystem = new SightSystem(mockSession);
+        SightSystem testSightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry());
 
         // 创建测试消息
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
@@ -357,7 +361,8 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        SightSystem testSightSystem = new SightSystem(mockSession);
+        SightSystem testSightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)
@@ -382,7 +387,8 @@ public class SightSystemTest {
         when(mockSession.getPlayerRegistry()).thenReturn(mockRegistry);
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockOutbound);
 
-        SightSystem testSightSystem = new SightSystem(mockSession);
+        SightSystem testSightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry());
 
         com.google.protobuf.Message testMsg = GSToGC.BattleFinish.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleFinish)

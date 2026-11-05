@@ -46,8 +46,17 @@
    **`session` 字段仍保留**——实测 `BattleSpawnSystem` 另有 30+ 处 `session.getUnitFactory()` /
    `getAltarBornNpcConfig()` / `registerUnit()` / `notify*` 等能力依赖，删除整字段既不现实也不属本轮目标。
    删除整字段与 `getUnitsMap()` 迁移放到 3.x 单独评估，不在 2.x 一次做完。
-2. **视野对象路径**：`SightContext` 改为持有 `BattlePlayerLookup` 而非 `PlayerRegistry`；`sight/object/*` 的 `ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap()` 收敛为窄接口方法调用。
-3. **收敛大接口**：从 `BattleUnitContext` 删除 `getPlayerRegistry()` / `getUnitRegistry()` 句柄方法，调用点全部改走窄接口；若某 service 确需整个上下文，须在设计评审中说明。
+2. **视野对象路径**：`SightContext` 改为由 `SightSystem` 注入 `UnitRegistry`（不再转发 `session.getUnitRegistry()`），
+   玩家侧 `getPlayerLookup()` 返回 `session`（`BattleUnitContext` 继承 `BattlePlayerLookup`）；
+   `sight/object/*` 的 `ctx.getPlayerRegistry()` 收敛为 `ctx.getPlayerLookup()`，
+   而 `ctx.getUnitRegistry().getUnitsMap().get(X)` 保持 Map 语义——实测 26 个 sight 测试都 stub 了
+   `UnitRegistry.getUnitsMap()`，改成 `BattleUnitLookup.getUnit(X)` 会破坏这些 stub 且与改造前语义不等价。
+3. **收敛大接口**：从 `BattleUnitContext` 删除 `getPlayerRegistry()` / `getUnitRegistry()` 句柄方法，调用点全部改走窄接口或直接注入；若某 service 确需整个上下文，须在设计评审中说明。
+
+实现取舍：`BattleUnitLookup` 只暴露 `getUnit` / `getAllUnits` / `getSkillManager` / `getStatusEffectManager`，
+没有 `getUnitsMap()`；而 `SightSystem` / `BattleSpaceService` / `SightContext` 有 18 处 Map 语义依赖。
+因此这三处注入**具体 `UnitRegistry`**（由 `BattleAssembler` 传入），玩家侧则注入 `BattlePlayerLookup` 窄接口。
+句柄链（service 内部从战斗上下文取 registry）与接口暴露两点均已消除，窄接口收窄做到 `BattlePlayerLookup` 这一层。
 4. **测试证据**：补断言 service 构造不回调上下文取句柄，并保留现有 sight 行为回归。
 
 ## Architecture Principles Compliance
@@ -88,3 +97,10 @@
 - 删除 `BattleUnitContext.getPlayerRegistry()` / `getUnitRegistry()` 会牵连 `AIController`、`GameUnit`、
   `NotifyOBUserHandler`、`BattleSpaceService`、`RobotSkillNotCdCondition` 等，须先全量 grep 调用点再动
 - 若 `BattlePlayerLookup` 的 4 个方法不足以覆盖现有调用，须评审后再扩接口，不得回退成返回具体 registry
+
+## 3.2 复核结论
+
+删除 `getUnitRegistry()` / `getPlayerRegistry()` 后，`BattleUnitContext` 仍有 87 个自有方法，
+并继承 `BattleUnitLookup` / `BattlePlayerLookup` / `BattleOutboundGateway` 三个契约，远宽于「窄接口」。
+本 change 只承诺消除「返回具体 registry 的句柄方法」，不继续拆分；
+继续按能力域拆分登记为后续独立 change 候选，不在本 change 实施。

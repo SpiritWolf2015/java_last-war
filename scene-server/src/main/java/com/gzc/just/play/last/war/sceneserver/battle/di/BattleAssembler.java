@@ -149,7 +149,7 @@ public class BattleAssembler {
         effectManager = new BattleEffectManager(session);
         passiveSkillManager = new PassiveSkillManager(session);
         robotAiSystem = new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
-        sightSystem = new SightSystem(session);
+        sightSystem = new SightSystem(session, playerRuntimeService.getPlayerRegistry(), unitRegistry);
         playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
         actionStateSyncSystem = new ActionStateSyncSystem(session, sightSystem);
         passiveTickSystem = new BattlePassiveTickSystem(session, passiveSkillManager, unitRegistry,
@@ -157,7 +157,7 @@ public class BattleAssembler {
         skillStateSyncSystem = new SkillStateSyncSystem(session, sightSystem);
         movementSyncSystem = new MovementSyncSystem(session, sightSystem);
         spawnSystem = new BattleSpawnSystem(session, playerRuntimeService.getPlayerRegistry(), unitRegistry);
-        spaceService = new BattleSpaceService(session);
+        spaceService = new BattleSpaceService(session, unitRegistry);
         goodsRuleService = new BattleGoodsRuleService(session);
         worldLifecycleService = new BattleWorldLifecycleService(session, unitRegistry,
             playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,

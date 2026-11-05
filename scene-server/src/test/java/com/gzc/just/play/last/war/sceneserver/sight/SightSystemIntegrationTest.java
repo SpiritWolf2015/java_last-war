@@ -59,7 +59,8 @@ class SightSystemIntegrationTest {
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
-        sightSystem = spy(new SightSystem(mockSession));
+        sightSystem = spy(new SightSystem(mockSession, mockSession.getPlayerRegistry(),
+            mockSession.getUnitRegistry()));
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }
 

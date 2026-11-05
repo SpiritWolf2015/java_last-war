@@ -10,21 +10,33 @@
 - [x] 2.1 `BattleSpawnSystem`：字段收窄为 `BattleUnitLookup` / `BattlePlayerLookup`、构造显式注入
       （保留 `session` 承载其余 30+ 处战斗能力）；`BattleAssembler` 传参；同步 7 处测试构造与
       `RecordingBattleSpawnSystem` 子类（由测试传入 session）；定向 13/13 通过
-- [ ] 2.2 `battle/system/SightSystem.java`：字段由 `BattleUnitContext session` 收窄为所需窄接口组合，13 处 `session.getPlayerRegistry().getPlayerToHeroObjGuidMap()` 改走窄接口方法
-- [ ] 2.3 `sight/api/SightContext.java` 与 `sight/object/*`：改持 `BattlePlayerLookup`，10 处 `ctx.getPlayerRegistry()` 收敛
-- [ ] 2.4 `battle/system/BattleNotifyService.java`：已注入的 `PlayerRegistry` 收窄为 `BattlePlayerLookup`（复核 4 个只读方法是否够用）
+- [x] 2.2 `SightSystem`：构造注入 `BattlePlayerLookup` + `UnitRegistry`（保留 `session` 承载 30+ 处能力），
+      实测 26 次句柄调用统一改为字段直取；`BattleAssembler` 传参；10 个测试文件 18 处构造批量同步；
+      定向 50/50 通过
+- [x] 2.3 `SightContext` 改由 `SightSystem` 注入 `UnitRegistry`、`getPlayerLookup()` 返回 session；
+      4 个 `sight/object/*` 的 `ctx.getPlayerRegistry()` 收敛为 `getPlayerLookup()`；
+      `getUnitRegistry().getUnitsMap().get(X)` 保留 Map 语义（26 个 sight 测试 stub 依赖），测试零改动
+- [x] 2.4 `BattleNotifyService`：字段/构造由 `PlayerRegistry` 收窄为 `BattlePlayerLookup`；
+      复核 4 个只读方法足够（唯一用到的是 `resolvePlayerGuidByHeroObjGuid`），调用方类型兼容无需改
 
 ## 3. 收敛战斗上下文契约
 
-- [ ] 3.1 全量 grep 后再从 `battle/world/BattleUnitContext.java` 删除 `getPlayerRegistry()` / `getUnitRegistry()` 句柄方法，逐个改调用点
-- [ ] 3.2 复核 `BattleUnitContext` 剩余方法是否仍属「窄接口」；若仍过宽，另开 change 继续拆
+- [x] 3.1 从 `BattleUnitContext` 删除 `getUnitRegistry()` / `getPlayerRegistry()`；同步改
+      `AIController` / `GameUnit`（`getAllUnits()`）、`RobotSkillNotCdCondition`（`getSkillManager`）、
+      `BattleSpaceService`（构造注入）、`NotifyOBUserHandler`（`getPlayerToHeroObjGuidMap`）；
+      `BattleSession` 两个 public getter 保留供测试装配；scene-server 全量 1053 通过
+- [x] 3.2 复核：删除 2 个句柄方法后仍有 87 个自有方法 + 继承 3 个契约，远宽于窄接口；
+      已记为后续独立 change 候选（继续按能力域拆分），不在本 change 实施；结论写入 design.md
 
 ## 4. 验证
 
-- [ ] 4.1 先导出 JDK 21：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
-- [ ] 4.2 定向：`mvn -pl scene-server "-Dtest=SightSystemTest,BattleSpawnSystemTickTest,BattleNotifyServiceTest" test`（按实际测试类名调整）
-- [ ] 4.3 全模块：`mvn test`
-- [ ] 4.4 `openspec validate align-battle-service-player-lookup` 通过
+- [x] 4.1 每批命令前置 JDK 21 覆盖（`JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）
+- [x] 4.2 定向：第 1 批 13/13（DependencyTest / SolderWave / SolderBornHpAndMove / SpawnSystemTick）、
+      第 2 批 50/50（SightSystemTest / Integration / RemoveUserFromSightCall / AddChildSightObject / DelaySend）
+- [x] 4.3 全模块 `mvn test` BUILD SUCCESS（scene-server 1053、0 error）；
+      中间态 scene-server 全量亦通过（0 失败）
+- [x] 4.4 `openspec validate align-battle-service-player-lookup --strict` valid；`--changes` 13/13；
+      checkstyle 本次改动文件无新增 WARN；spotless:apply 通过
 
 ## 5. 收尾
 
