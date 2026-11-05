@@ -224,7 +224,8 @@ public class BattleCombatAppService {
         long nowMillis,
         SkillManager skillManager,
         Skill normalAttackSkill) {
-        long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, userId);
+        long targetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(
+            session, session, session, attacker, userId);
         if (targetObjGuid <= 0) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_NORMAL_ATK] no attack target: battleId={} userId={} attacker={} lockedTarget={}",
@@ -305,7 +306,8 @@ public class BattleCombatAppService {
         }
 
         if (shouldAutoResolveEnemyTarget(cfg, releaseWay)) {
-            long enemyTargetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, userId);
+            long enemyTargetObjGuid = targetSelectionService.resolveAttackTargetObjGuid(
+                session, session, session, attacker, userId);
             GameUnit enemyTarget = enemyTargetObjGuid > 0L ? session.getUnit(enemyTargetObjGuid) : null;
             if (enemyTarget != null
                 && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)

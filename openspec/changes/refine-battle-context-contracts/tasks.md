@@ -66,7 +66,16 @@
       DamageCalculator / DamageEffect + RobotMoveByPathAction 局部变量）写入 `design.md`
       并作为后续候选；定向 201/201、全模块 BUILD SUCCESS（1058）、
       checkstyle 无新增 WARN、`openspec validate --changes` 13/13、BUC 残留 51→36
-- [ ] 5.2 3 组文件（10 个）：同上，逐批跑定向测试
+- [x] 5.2 3 组消费方：按 9 组口径 + 只统计 BUC 变量调用重新调研，当前 8 个；
+      分 3 子批收窄 **5 个文件**（`RobotBtUtil` 局部变量单组、
+      `BattleEffectChainService` / `BattleGoodsRuleService` / `PassiveSkillManager`
+      的 D1 多字段、`TargetSelectionService` 按方法参数拆 3 参）；
+      连带收窄 `BattleEffectFactory.createPassiveSkillInstance` 参数；
+      `BattleAssembler` 3 处 + 测试构造/调用 9 处同步；
+      3 个登记保留（`SightSystem` 大文件 / `RobotPathRuntimeSupport` 参数连锁 /
+      `FlyEffect` 继承体系）写入 `design.md`；8 处 LineLength 折行；
+      定向 218/218、全模块 BUILD SUCCESS（1058）、checkstyle 无新增 WARN、
+      `openspec validate --changes` 13/13、BUC 残留 36→32
 - [ ] 5.3 4 组及以上文件（12 个）：同上；若某文件拆分收益过低，登记理由并保留
 - [ ] 5.4 复核 `battle/di/BattleAssembler.java` 装配参数与全库 `BattleUnitContext` 残留数
 

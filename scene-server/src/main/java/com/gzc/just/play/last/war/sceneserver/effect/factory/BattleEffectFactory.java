@@ -2,7 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.effect.factory;
 
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -62,7 +63,8 @@ public class BattleEffectFactory {
      * @param session 本场战斗上下文
      * @return 被动技能实例
      */
-    public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg, BattleUnitContext session) {
-        return new PassiveSkillInstance(cfg, session, session);
+    public PassiveSkillInstance createPassiveSkillInstance(PassiveSkillConfig cfg,
+        BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
+        return new PassiveSkillInstance(cfg, effectChain, notifyGateway);
     }
 }

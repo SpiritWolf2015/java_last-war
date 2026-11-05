@@ -84,7 +84,7 @@ class GameUnitTest {
         private final List<PassiveSkillTriggerType> triggerOrder = new ArrayList<>();
 
         RecordingPassiveSkillManager(BattleSession session) {
-            super(session);
+            super(session, session, session, session);
         }
 
         @Override

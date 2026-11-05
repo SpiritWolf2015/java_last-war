@@ -591,3 +591,81 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
 - `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 12 为存量）
 - `openspec validate --strict` valid + `--changes` 13/13
 - 全库 `BattleUnitContext` 残留文件 **51 → 36**（本批消解 15 个）
+
+
+## 5.2 实施记录（2026-11-05，3 组消费方收窄）
+
+### 口径与清单变化
+
+沿用 5.1 修正后的口径（9 组 + 只统计 BUC 变量自身的调用），对**当前代码状态**重新调研：
+全库 BUC 残留 35 个文件，其中「跨 3 组」**8 个**（1.1 定稿按旧 8 组口径为 10 个；
+5.1 消解了 15 个残留文件，且口径修正后部分文件的组数下降）。
+调研脚本 `target/refine_5_2_survey.py` 可重跑。
+
+### 分 3 个子批（每批编译验证）
+
+**子批 A · `RobotBtUtil`（3 处局部变量单组收窄，零扩散）**：
+`unitConfigOf` / `skillConfigOf` 的局部变量 → `BattleConfigLookup`，
+`playerGuidOf` 的局部变量 → `BattlePlayerIntentLookup`。
+`sessionOf(GameUnit)` 的返回类型**保持 `BattleUnitContext`**——它是全库的 session 来源，
+调用方按需赋值到不同窄接口，收窄返回类型会反向破坏赋值链。
+`nowMillis(BattleIdentityAccess, ...)` 参数在 3.1 已收窄，本批不动。
+
+**子批 B · D1 多字段（3 个类 + 1 个工厂）**：
+
+- `BattleEffectChainService`：`BattleConfigLookup` / `BattleEffectChainAccess` /
+  `BattleUnitSpaceLookup` 三字段 + 三构造参数
+- `BattleGoodsRuleService`：同上三组
+- `PassiveSkillManager`：四字段——`BattleIdentityAccess` / `BattleConfigLookup` /
+  `BattleEffectChainAccess` 自用，另加 `BattleNotifyGateway` **仅供工厂注入**
+  （`PassiveSkillInstance` 构造在 5.1 子批 2 已拆为 effect + notify 两参数）
+- 连带把 `BattleEffectFactory.createPassiveSkillInstance` 的参数由 `BattleUnitContext`
+  收窄为 `(cfg, BattleEffectChainAccess, BattleNotifyGateway)`，调用点只有 `PassiveSkillManager`
+- 同步 `BattleAssembler`(3 处装配) 与测试构造：`VirtualThreadBattleMessageHandlerGoodsAbsorbTest`
+  (1 处)、`GameUnitTest` 内部类 `RecordingPassiveSkillManager` 的 `super(...)` (1 处)
+
+**子批 C · `TargetSelectionService`（按方法参数收窄）**：
+
+- `resolveAttackTargetObjGuid`：拆为 `BattlePlayerIntentLookup` + `BattleUnitSpaceLookup` +
+  `BattleIdentityAccess` 三参数（intent 取锁定目标、space 取单位、identity 供
+  `logNoAttackTarget` 打日志）
+- `findNearestEnemyByHate` 参数 → `BattleUnitSpaceLookup`（`getAllUnits` 与
+  `hatePolicy.getHateLevel` 传参均属 space 组）
+- `logNoAttackTarget` 参数 → `BattleIdentityAccess`（只用 `getBattleId`）
+- 同步 `BattleCombatAppService`(2 处) 与 `TargetSelectionServiceTest`(5 处) 调用，
+  均传同一个 session 三次
+
+### 编译迭代（两处漏改，编译暴露后修复）
+
+- `BattleEffectFactory` 新增两个窄接口参数后缺 import → 补 `BattleEffectChainAccess` /
+  `BattleNotifyGateway`
+- `GameUnitTest` 的 `RecordingPassiveSkillManager extends PassiveSkillManager` 用
+  `super(session)`（构造调用点脚本按 `new` 匹配会漏）→ 改为 `super(session, session, session, session)`
+
+### 登记保留（3 个，不静默放过）
+
+- `SightSystem`：**2700+ 行、30+ 处 session 调用、20+ 处测试构造**，design 已明确
+  「分批替换并逐批跑 sight 回归，禁止一次性全量改写」，单独成批更稳妥。
+- `RobotPathRuntimeSupport`：7 个静态方法参数连锁（方法间互相调用），且牵连 5.1 已
+  登记的 `RobotMoveByPathAction` 局部变量与 3 处工具方法参数，留作后续候选。
+- `FlyEffect`：`SkillEffect` 继承体系，4.3 已登记为后续候选 change。
+
+以上 3 个连同 5.1 的 6 个、`split-battle-unit-context` 4.x 的子类体系，
+统一作为**跨组消费方彻底收窄的后续候选**，在 5.4 复核清单中列出。
+
+### 折行修复
+
+调用点多传 session 导致 8 行超过 120 字符（LineLength WARN）：
+`BattleCombatAppService`(2)、`VirtualThreadBattleMessageHandlerGoodsAbsorbTest`(1)、
+`TargetSelectionServiceTest`(5)。按规则断在 `, ` 之后 / `.` 之前折行，
+`checkstyle` WARN 回到存量 12。
+
+### 验证
+
+- 3 个子批各自 `mvn -pl scene-server test-compile` BUILD SUCCESS；折行后复编译通过
+- 定向 218/218（14 个测试类，含 `TargetSelectionServiceTest` / `GameUnitTest` /
+  `VirtualThreadBattleMessageHandlerGoodsAbsorbTest` / `BattleCombatAppServiceTargetingTest`）
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 12 为存量）
+- `openspec validate --strict` valid + `--changes` 13/13
+- 全库 `BattleUnitContext` 残留文件 **36 → 32**（本批消解 4 个）

@@ -11,7 +11,10 @@ import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -26,7 +29,14 @@ public class PassiveSkillManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
-    private final BattleUnitContext session;
+    private final BattleIdentityAccess identity;
+
+    private final BattleConfigLookup configLookup;
+
+    private final BattleEffectChainAccess effectChain;
+
+    /** 供工厂创建 PassiveSkillInstance 时注入，本类不直接调用其方法。 */
+    private final BattleNotifyGateway notifyGateway;
 
     private final PassiveSkillConfigManager cfgMgr;
 
@@ -43,14 +53,18 @@ public class PassiveSkillManager {
     private final Map<Long, Map<Integer, SwitchRuntime>> switchRuntimes = new HashMap<>();
 
     private Random rng() {
-        return session != null ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
+        return identity != null ? identity.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
-    public PassiveSkillManager(BattleUnitContext session) {
-        this.session = session;
+    public PassiveSkillManager(BattleIdentityAccess identity, BattleConfigLookup configLookup,
+        BattleEffectChainAccess effectChain, BattleNotifyGateway notifyGateway) {
+        this.identity = identity;
+        this.configLookup = configLookup;
+        this.effectChain = effectChain;
+        this.notifyGateway = notifyGateway;
         // 进程级单例由 BattleUnitContextRuntimeFactory 注入到 session（PassiveSkillManager 是每战斗一份，
         // 不是进程级单例，靠 session 传入）；无容器场景（例如单测 mock session）显式 new 一份。
-        PassiveSkillConfigManager injected = session != null ? session.getPassiveSkillConfig() : null;
+        PassiveSkillConfigManager injected = configLookup != null ? configLookup.getPassiveSkillConfig() : null;
         this.cfgMgr = injected != null ? injected : new PassiveSkillConfigManager();
     }
 
@@ -78,8 +92,9 @@ public class PassiveSkillManager {
             return 0;
         }
 
-        long uid = session != null ? session.nextUniqueEffectId() : System.nanoTime();
-        PassiveSkillInstance inst = session.getEffectFactory().createPassiveSkillInstance(cfg, session);
+        long uid = identity != null ? identity.nextUniqueEffectId() : System.nanoTime();
+        PassiveSkillInstance inst = effectChain.getEffectFactory()
+            .createPassiveSkillInstance(cfg, effectChain, notifyGateway);
         inst.setUniqueId(uid);
         inst.setOwner(owner);
 
@@ -264,7 +279,7 @@ public class PassiveSkillManager {
     }
 
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
-        BattleUnitContext battleSession = session;
+        BattleIdentityAccess battleSession = identity;
         if (battleSession == null && owner != null) {
             battleSession = owner.getSession();
         }

@@ -4,7 +4,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -13,10 +15,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class BattleGoodsRuleService {
 
-    private final BattleUnitContext session;
+    private final BattleConfigLookup configLookup;
 
-    public BattleGoodsRuleService(BattleUnitContext session) {
-        this.session = session;
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleUnitSpaceLookup unitSpace;
+
+    public BattleGoodsRuleService(BattleConfigLookup configLookup,
+        BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace) {
+        this.configLookup = configLookup;
+        this.effectChain = effectChain;
+        this.unitSpace = unitSpace;
     }
 
     public GoodsMutationResult buyGoods(Hero hero, int itemTypeId) {
@@ -24,7 +33,7 @@ public class BattleGoodsRuleService {
             return GoodsMutationResult.noop();
         }
 
-        UnitConfigManager cfgMgr = session.getUnitConfig();
+        UnitConfigManager cfgMgr = configLookup.getUnitConfig();
         UnitConfigManager.GoodsBuyPlan buyPlan = cfgMgr.buildGoodsBuyPlan(hero, itemTypeId);
         if (buyPlan == null || buyPlan.originalGoods == null || buyPlan.finalGoods == null) {
             return GoodsMutationResult.noop();
@@ -82,7 +91,7 @@ public class BattleGoodsRuleService {
             return GoodsMutationResult.noop();
         }
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = session.getUnitConfig().getGoodsBuyConfig(goodsTypeId);
+        UnitConfigManager.GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(goodsTypeId);
         if (goodsCfg == null) {
             return GoodsMutationResult.noop();
         }
@@ -221,7 +230,7 @@ public class BattleGoodsRuleService {
                 continue;
             }
 
-            UnitConfigManager.GoodsBuyConfig ownedCfg = session.getUnitConfig().getGoodsBuyConfig(projectedTypeId);
+            UnitConfigManager.GoodsBuyConfig ownedCfg = configLookup.getUnitConfig().getGoodsBuyConfig(projectedTypeId);
             if (ownedCfg != null && ownedCfg.uniqueTypeId == finalGoods.uniqueTypeId) {
                 return true;
             }
@@ -351,7 +360,7 @@ public class BattleGoodsRuleService {
                 continue;
             }
             long uniqueId =
-                session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
+                effectChain.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
             if (uniqueId > 0) {
                 hero.bindGoodsPassiveUniqueId(passiveSkillId, uniqueId);
             }
@@ -369,7 +378,7 @@ public class BattleGoodsRuleService {
             }
             long uniqueId = hero.unbindGoodsPassiveUniqueId(passiveSkillId);
             if (uniqueId > 0) {
-                session.getPassiveSkillManager().removePassiveSkill(uniqueId);
+                effectChain.getPassiveSkillManager().removePassiveSkill(uniqueId);
             }
         }
     }
@@ -383,7 +392,7 @@ public class BattleGoodsRuleService {
                 continue;
             }
             UnitConfigManager.GoodsBuyConfig slotCfg =
-                session.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
+                configLookup.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
             if (slotCfg != null && slotCfg.passiveSkillIds != null
                 && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
                 return true;
@@ -475,7 +484,7 @@ public class BattleGoodsRuleService {
         int currentTypeId = hero.getGoodsTypeIdAt(slot);
         int currentSkillId = hero.getGoodsSkillIdAt(slot);
         int specialFlag = hero.getGoodsSpecialFlagAt(slot);
-        UnitConfigManager.GoodsBuyConfig goodsCfg = session.getUnitConfig().getGoodsBuyConfig(currentTypeId);
+        UnitConfigManager.GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
@@ -513,7 +522,7 @@ public class BattleGoodsRuleService {
             return false;
         }
 
-        var skillManager = session.getSkillManager(hero.getObjectId());
+        var skillManager = unitSpace.getSkillManager(hero.getObjectId());
         return skillManager != null && skillManager.startCastSkill(
             goodsCfg.skillId,
             hero,

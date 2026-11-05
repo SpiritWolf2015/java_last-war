@@ -91,7 +91,8 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         lenient().when(battleInfo.getBattleId()).thenReturn(101L);
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
-        lenient().when(battleSession.getGoodsRuleService()).thenReturn(new BattleGoodsRuleService(battleSession));
+        lenient().when(battleSession.getGoodsRuleService())
+            .thenReturn(new BattleGoodsRuleService(battleSession, battleSession, battleSession));
     }
 
     @Test

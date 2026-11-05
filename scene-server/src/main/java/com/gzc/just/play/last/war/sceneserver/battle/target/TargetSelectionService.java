@@ -6,7 +6,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -36,28 +38,30 @@ public class TargetSelectionService {
      *
      * @return 锁定目标的 objGuid；无锁定目标或锁定目标失效（不存在/已死亡/非敌方）时返回 0
      */
-    public long resolveAttackTargetObjGuid(BattleUnitContext session, GameUnit attacker, long playerGuid) {
-        if (session == null || attacker == null || attacker.isDead() || playerGuid <= 0) {
+    public long resolveAttackTargetObjGuid(BattlePlayerIntentLookup intent,
+        BattleUnitSpaceLookup space, BattleIdentityAccess identity, GameUnit attacker, long playerGuid) {
+        if (intent == null || space == null || identity == null
+            || attacker == null || attacker.isDead() || playerGuid <= 0) {
             return 0L;
         }
 
-        Long locked = session.getLockedTarget(playerGuid);
+        Long locked = intent.getLockedTarget(playerGuid);
         if (locked == null || locked <= 0) {
-            logNoAttackTarget(session, attacker, playerGuid, "no-locked-target", 0L);
+            logNoAttackTarget(identity, attacker, playerGuid, "no-locked-target", 0L);
             return 0L;
         }
 
-        GameUnit lockedTarget = session.getUnit(locked);
+        GameUnit lockedTarget = space.getUnit(locked);
         if (lockedTarget == null) {
-            logNoAttackTarget(session, attacker, playerGuid, "locked-target-missing", locked);
+            logNoAttackTarget(identity, attacker, playerGuid, "locked-target-missing", locked);
             return 0L;
         }
         if (lockedTarget.isDead()) {
-            logNoAttackTarget(session, attacker, playerGuid, "locked-target-dead", locked);
+            logNoAttackTarget(identity, attacker, playerGuid, "locked-target-dead", locked);
             return 0L;
         }
         if (!GameObjectCamp.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
-            logNoAttackTarget(session, attacker, playerGuid, "locked-target-not-enemy", locked);
+            logNoAttackTarget(identity, attacker, playerGuid, "locked-target-not-enemy", locked);
             return 0L;
         }
 
@@ -72,7 +76,7 @@ public class TargetSelectionService {
      *
      * @return 选中的敌方 objGuid；无候选时返回 0
      */
-    public long findNearestEnemyByHate(BattleUnitContext session, GameUnit attacker, double maxRange) {
+    public long findNearestEnemyByHate(BattleUnitSpaceLookup session, GameUnit attacker, double maxRange) {
         if (session == null || attacker == null || attacker.isDead() || maxRange <= 0) {
             return 0L;
         }
@@ -111,7 +115,7 @@ public class TargetSelectionService {
         return bestObjGuid;
     }
 
-    private void logNoAttackTarget(BattleUnitContext session,
+    private void logNoAttackTarget(BattleIdentityAccess session,
         GameUnit attacker,
         long playerGuid,
         String reason,

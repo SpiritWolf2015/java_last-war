@@ -4,7 +4,9 @@ import java.util.Collections;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -23,10 +25,17 @@ public class BattleEffectChainService {
 
     private static final int MAX_MASTER_HOPS = 8;
 
-    private final BattleUnitContext session;
+    private final BattleConfigLookup configLookup;
 
-    public BattleEffectChainService(BattleUnitContext session) {
-        this.session = session;
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleUnitSpaceLookup unitSpace;
+
+    public BattleEffectChainService(BattleConfigLookup configLookup,
+        BattleEffectChainAccess effectChain, BattleUnitSpaceLookup unitSpace) {
+        this.configLookup = configLookup;
+        this.effectChain = effectChain;
+        this.unitSpace = unitSpace;
     }
 
     public void addEffectsFromCfg(List<Integer> effectIds,
@@ -41,7 +50,7 @@ public class BattleEffectChainService {
             return;
         }
 
-        SkillConfigManager cfgMgr = session.getSkillConfig();
+        SkillConfigManager cfgMgr = configLookup.getSkillConfig();
         GameUnit master = resolveMasterAsHero(caster);
         if (master == null) {
             master = caster;
@@ -63,7 +72,7 @@ public class BattleEffectChainService {
                 continue;
             }
 
-            SkillEffect effect = session.getEffectFactory().createEffect(cfg, master, resolvedTargets, nowMillis);
+            SkillEffect effect = effectChain.getEffectFactory().createEffect(cfg, master, resolvedTargets, nowMillis);
             if (effect == null) {
                 continue;
             }
@@ -81,7 +90,7 @@ public class BattleEffectChainService {
                 dependedArr = selfDependedArr;
             }
 
-            session.addEffect(effect, nowMillis);
+            effectChain.addEffect(effect, nowMillis);
         }
     }
 
@@ -97,7 +106,7 @@ public class BattleEffectChainService {
             return;
         }
 
-        SkillConfigManager cfgMgr = session.getSkillConfig();
+        SkillConfigManager cfgMgr = configLookup.getSkillConfig();
         GameUnit master = resolveMasterAsHero(caster);
         if (master == null) {
             master = caster;
@@ -123,7 +132,7 @@ public class BattleEffectChainService {
                 continue;
             }
 
-            SkillEffect effect = session.getEffectFactory().createEffect(cfg, master, resolvedTargets, nowMillis);
+            SkillEffect effect = effectChain.getEffectFactory().createEffect(cfg, master, resolvedTargets, nowMillis);
             if (effect == null) {
                 continue;
             }
@@ -140,7 +149,7 @@ public class BattleEffectChainService {
                 dependedOwnerCfg = nextCfg;
             }
 
-            session.addEffect(effect, nowMillis, nextCfg.getDelayMs());
+            effectChain.addEffect(effect, nowMillis, nextCfg.getDelayMs());
         }
     }
 
@@ -158,7 +167,7 @@ public class BattleEffectChainService {
             if (fatherGuid <= 0 || fatherGuid == current.getObjectId()) {
                 break;
             }
-            GameUnit next = session.getUnit(fatherGuid);
+            GameUnit next = unitSpace.getUnit(fatherGuid);
             if (next == null) {
                 break;
             }

@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -27,12 +29,12 @@ final class RobotBtUtil {
      * 取进程级单例（单位/英雄配置）。同 {@link #skillConfigOf(GameUnit)}。
      */
     static UnitConfigManager unitConfigOf(GameUnit unit) {
-        BattleUnitContext session = sessionOf(unit);
+        BattleConfigLookup session = sessionOf(unit);
         return session != null ? session.getUnitConfig() : new UnitConfigManager();
     }
 
     static SkillConfigManager skillConfigOf(GameUnit unit) {
-        BattleUnitContext session = sessionOf(unit);
+        BattleConfigLookup session = sessionOf(unit);
         return session != null ? session.getSkillConfig() : new SkillConfigManager();
     }
 
@@ -57,7 +59,7 @@ final class RobotBtUtil {
         if (objGuid <= 0) {
             return null;
         }
-        BattleUnitContext session = sessionOf(unit);
+        BattlePlayerIntentLookup session = sessionOf(unit);
         return session == null ? null : session.resolvePlayerGuidByHeroObjGuid(objGuid);
     }
 

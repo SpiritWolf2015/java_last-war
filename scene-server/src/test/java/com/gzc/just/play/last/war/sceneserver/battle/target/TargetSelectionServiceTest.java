@@ -89,7 +89,8 @@ class TargetSelectionServiceTest {
         session.bindPlayerHeroObjGuid(playerGuid, attacker.getObjectId());
         session.setLockedTarget(playerGuid, lockedHero.getObjectId());
 
-        long resolved = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, playerGuid);
+        long resolved = targetSelectionService.resolveAttackTargetObjGuid(
+            session, session, session, attacker, playerGuid);
         assertEquals(lockedHero.getObjectId(), resolved);
     }
 
@@ -113,7 +114,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(engagedEnemyHero);
         session.registerUnit(nearBuilding);
 
-        long resolved = targetSelectionService.resolveAttackTargetObjGuid(session, attacker, playerGuid);
+        long resolved = targetSelectionService.resolveAttackTargetObjGuid(
+            session, session, session, attacker, playerGuid);
         assertEquals(0L, resolved, "C++ CheckAttackTarget 要求锁定目标 >= 1，范围内有敌人也不应自动索敌");
     }
 
@@ -134,7 +136,8 @@ class TargetSelectionServiceTest {
 
         lockedHero.die();
 
-        assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(session, attacker, playerGuid));
+        assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
+            session, session, session, attacker, playerGuid));
     }
 
     @Test
@@ -152,7 +155,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(allyHero);
         session.setLockedTarget(playerGuid, allyHero.getObjectId());
 
-        assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(session, attacker, playerGuid));
+        assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
+            session, session, session, attacker, playerGuid));
     }
 
     @Test
@@ -166,7 +170,8 @@ class TargetSelectionServiceTest {
         session.registerUnit(attacker);
         session.setLockedTarget(playerGuid, 990705L);
 
-        assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(session, attacker, playerGuid));
+        assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
+            session, session, session, attacker, playerGuid));
     }
 
     @Test
