@@ -1,0 +1,49 @@
+## 1. 考古与分组定稿
+
+- [ ] 1.1 全量统计 `battle/world/BattleUnitContext.java` 87 个自有方法的使用点，按能力域定稿 8 组
+      （配置查询 / 出站通知 / 单位与空间 / 玩家意图 / 效果链 / 身份与 ID / 引导专属 / 生命周期与结束），
+      把分组表与跨边界方法的归属理由写入 `design.md`
+- [ ] 1.2 复核 8 处重复声明（`getUnit` / `getAllUnits` / `getSkillManager` / `isPlayerObserver` /
+      `resolvePlayerGuidByHeroObjGuid` / `notifyCurCp` / `notifyPassitiveSkillRelease` /
+      `sendMsgToAllWatcher`），确认删除后 `BattleSession` 仍实现继承契约的同名方法，登记到 `design.md`
+
+## 2. 定义能力域窄接口（落点 `battle/world/`）
+
+- [ ] 2.1 在 `battle/world/` 新增各能力域窄接口，`battle/manager/BattleSession.java` 声明实现之
+      （只加 implements，不改方法体、不新增业务逻辑）
+- [ ] 2.2 从 `battle/world/BattleUnitContext.java` 删除 8 处重复声明，改为纯继承组合
+- [ ] 2.3 新增 `scene-server/src/test/.../battle/world/BattleUnitContextContractTest`：断言窄接口方法
+      集合与聚合契约一致、无重复声明、`BattleSession` 实现全部窄接口
+- [ ] 2.4 本批跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest test`
+
+## 3. 分批收窄调用方（落点跟随被改类，每批跑定向测试）
+
+- [ ] 3.1 `ai/` 与 `ai/robot/`（23 文件）：字段 / 构造参数由 `BattleUnitContext` 改为实际用到的
+      能力域窄接口；跑 `mvn -pl scene-server "-Dtest=AIControllerChaseBoundaryTest,AIControllerNpcStrategyTest,AIManagerTest" test`
+- [ ] 3.2 `battle/`（28 文件）：同上，重点 `battle/system/` 与 `battle/manager/BattleMapNpcManager.java`；
+      跑 `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,SightSystemTest" test`
+- [ ] 3.3 `effect/` `skill/` `buff/` `passive/` `gameobject/`（20 文件）：同上；
+      跑 `mvn -pl scene-server "-Dtest=SkillManagerTest,RangeEffectTest,PassiveSkillSystemTest,GameUnitTest" test`
+- [ ] 3.4 `sight/` `config/` `damage/`（4 文件）：同上；跑 sight 定向测试集
+- [ ] 3.5 复核 `battle/di/BattleAssembler.java` 与 `battle/manager/BattleSession.java` 的装配参数，
+      确认无遗漏的 `BattleUnitContext` 字段 / 构造参数
+
+## 4. 聚合契约收敛
+
+- [ ] 4.1 全量 grep `BattleUnitContext` 残留调用点，评估聚合契约是删除还是保留为纯组合标记，
+      结论写入 `design.md`（不把「已分组」误记为「已全部收窄」）
+- [ ] 4.2 复核无循环依赖、无新增 `getInstance()` / 手写单例 / 裸虚拟线程
+
+## 5. 验证
+
+- [ ] 5.1 每批命令前置 JDK 21：
+      `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
+- [ ] 5.2 全模块 `mvn test`
+- [ ] 5.3 `mvn -pl scene-server spotless:apply` → `spotless:check`；
+      `mvn checkstyle:check` 本次改动文件无新增 WARN
+- [ ] 5.4 `openspec validate split-battle-unit-context --strict` 与 `openspec validate --changes` 通过
+
+## 6. 收尾
+
+- [ ] 6.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
+- [ ] 6.2 本地提交（不 push）
