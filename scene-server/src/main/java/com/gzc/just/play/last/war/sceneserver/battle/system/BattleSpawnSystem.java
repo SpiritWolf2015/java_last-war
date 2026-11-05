@@ -14,9 +14,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -38,9 +38,9 @@ public class BattleSpawnSystem {
 
     private final BattleUnitContext session;
 
-    private final UnitRegistry unitRegistry;
+    private final BattleUnitLookup unitLookup;
 
-    private final PlayerRegistry playerRegistry;
+    private final BattlePlayerLookup playerLookup;
 
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
     private final Map<Integer, GuideBornSoldierState> guideBornSoldierStates = new HashMap<>();
@@ -86,10 +86,11 @@ public class BattleSpawnSystem {
     /** 出兵失败时的最小重试间隔：配置间隔为 0 时兜底，保证不会每 tick 重试。 */
     private static final long SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS = 1000L;
 
-    public BattleSpawnSystem(BattleUnitContext session) {
+    public BattleSpawnSystem(BattleUnitContext session,
+        BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup) {
         this.session = session;
-        this.unitRegistry = session.getUnitRegistry();
-        this.playerRegistry = session.getPlayerRegistry();
+        this.playerLookup = Objects.requireNonNull(playerLookup, "playerLookup");
+        this.unitLookup = Objects.requireNonNull(unitLookup, "unitLookup");
     }
 
     public void tick(long nowMillis) {
@@ -163,18 +164,18 @@ public class BattleSpawnSystem {
             return false;
         }
 
-        Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
+        Long heroObjGuid = playerLookup.getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid == null || heroObjGuid <= 0) {
             return false;
         }
-        GameUnit heroUnit = unitRegistry.getUnit(heroObjGuid);
+        GameUnit heroUnit = unitLookup.getUnit(heroObjGuid);
         if (!(heroUnit instanceof Hero hero) || hero.isDead()) {
             return false;
         }
 
         // altarId 来自协议，是配置域的裸 objIdx（MapObjCfg.un32ObjIdx）；
         // 静态建筑在单位表里的 key 就是配置的 objIdx，须按创建端同源规则组装后再查
-        GameUnit altarUnit = unitRegistry.getUnit(session.nextStaticNpcObjGuid(altarId));
+        GameUnit altarUnit = unitLookup.getUnit(session.nextStaticNpcObjGuid(altarId));
         if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
             return false;
         }

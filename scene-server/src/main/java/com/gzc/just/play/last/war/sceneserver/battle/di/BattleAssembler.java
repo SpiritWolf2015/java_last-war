@@ -156,7 +156,7 @@ public class BattleAssembler {
             actionStateSyncSystem);
         skillStateSyncSystem = new SkillStateSyncSystem(session, sightSystem);
         movementSyncSystem = new MovementSyncSystem(session, sightSystem);
-        spawnSystem = new BattleSpawnSystem(session);
+        spawnSystem = new BattleSpawnSystem(session, playerRuntimeService.getPlayerRegistry(), unitRegistry);
         spaceService = new BattleSpaceService(session);
         goodsRuleService = new BattleGoodsRuleService(session);
         worldLifecycleService = new BattleWorldLifecycleService(session, unitRegistry,

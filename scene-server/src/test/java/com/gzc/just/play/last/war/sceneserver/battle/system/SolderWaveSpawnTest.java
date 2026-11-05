@@ -59,7 +59,8 @@ class SolderWaveSpawnTest {
     @DisplayName("首兵延迟前不出兵，到点后四条兵线各出一只并按 BatmanID[0] 取兵种")
     void firstWaveShouldSpawnAfterBatmanDelay() {
         BattleSession session = newSession(9101L);
-        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
+            session.getUnitRegistry());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
         system.processSolderBorn(System.currentTimeMillis() + 60_000);
@@ -103,7 +104,8 @@ class SolderWaveSpawnTest {
     @DisplayName("出满 BatmanTotal 后 pos 归零、times 递增、CD 切 BatchBatmanInterval")
     void posShouldResetAfterFullBatchAndCdSwitchToBatchInterval() {
         BattleSession session = newSession(9102L);
-        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
+            session.getUnitRegistry());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick（早于首兵 CD，首兵延迟仍以建战时刻起算）
@@ -139,7 +141,8 @@ class SolderWaveSpawnTest {
     @DisplayName("轮次满足 SiegeVehicles 倍数时出工程车，并把轮次归零")
     void chariotShouldSpawnWhenTimesHitsSiegeVehiclesMultiple() {
         BattleSession session = newSession(9103L);
-        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
+            session.getUnitRegistry());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick
@@ -170,7 +173,8 @@ class SolderWaveSpawnTest {
     @DisplayName("建战阶段已耗尽首兵 CD 时，进入 Playing 后应重新起算 BatmanDelay（C++ m_bIsCanRushNpc）")
     void rushGateShouldRebaseCdWhenPreparePhaseConsumedFirstDelay() {
         BattleSession session = newSession(9105L);
-        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
+            session.getUnitRegistry());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
 
@@ -191,7 +195,8 @@ class SolderWaveSpawnTest {
         session.setMapId(MAP_ID);
         session.setMapBaseConfig(new MapBaseConfigManager());
         session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
-        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
+            session.getUnitRegistry());
 
         system.initSolderBorn(MAP_ID);
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
@@ -211,7 +216,8 @@ class SolderWaveSpawnTest {
             "（每 2^31 ms 翻转一次，约 24.86 天）");
 
         BattleSession session = newSession(boundaryBattleId);
-        BattleSpawnSystem system = new BattleSpawnSystem(session);
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
+            session.getUnitRegistry());
         system.initSolderBorn(MAP_ID);
 
         long cd = system.getSolderNextBornCdMillis();

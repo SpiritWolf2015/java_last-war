@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 
 @DisplayName("BattleSpawnSystem tick 编排拆分回归")
@@ -17,7 +18,8 @@ class BattleSpawnSystemTickTest {
     @Test
     @DisplayName("tick 应按通用野怪 Guide 祭坛顺序执行")
     void tickShouldRunSpawnStagesInOrder() {
-        RecordingBattleSpawnSystem system = new RecordingBattleSpawnSystem(false);
+        BattleSession session = BattleSessions.create(8801L, "spawn-tick-test");
+        RecordingBattleSpawnSystem system = new RecordingBattleSpawnSystem(session, false);
 
         system.tick(1000L);
 
@@ -27,7 +29,8 @@ class BattleSpawnSystemTickTest {
     @Test
     @DisplayName("tick 应隔离单阶段异常并继续后续阶段")
     void tickShouldIsolateStageFailureAndContinue() {
-        RecordingBattleSpawnSystem system = new RecordingBattleSpawnSystem(true);
+        BattleSession session = BattleSessions.create(8801L, "spawn-tick-test");
+        RecordingBattleSpawnSystem system = new RecordingBattleSpawnSystem(session, true);
 
         assertDoesNotThrow(() -> system.tick(1000L));
         assertEquals(List.of("wild", "guide", "altar"), system.getCalls());
@@ -38,8 +41,8 @@ class BattleSpawnSystemTickTest {
 
         private final boolean failGuideStage;
 
-        private RecordingBattleSpawnSystem(boolean failGuideStage) {
-            super(BattleSessions.create(8801L, "spawn-tick-test"));
+        private RecordingBattleSpawnSystem(BattleSession session, boolean failGuideStage) {
+            super(session, session.getPlayerRegistry(), session.getUnitRegistry());
             this.failGuideStage = failGuideStage;
         }
 

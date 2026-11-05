@@ -1,13 +1,33 @@
 ## Context
 
-现状（2026-11-04 实证复核）：
+现状（2026-11-05 全量复核）：按「调用次数」统计，`getPlayerRegistry()` / `getUnitRegistry()` 合计
+**70 次 / 17 个文件**（按「含调用的行数」为 62 行，差异来自单行内多次调用）。其中 service / 运行时对象
+经 `session.` / `ctx.` / `s.` 前缀取句柄 **45 行**；`getUnitsMap()` 调用 **18 处**
+（`BattleUnitLookup` 并未暴露该方法，收敛时须逐个改为 `getUnit` / `getAllUnits`）。
 
-| 位置 | 形态 | 数量 |
-|---|---|---|
-| `SightSystem` | 字段 `BattleUnitContext session`，方法内 `session.getPlayerRegistry()` | 13 |
-| `sight/object/*` | 经 `SightContext.getPlayerRegistry()` 取具体 `PlayerRegistry` | 10 |
-| `BattleSpawnSystem` | 构造 `this.playerRegistry = session.getPlayerRegistry()` | 1 |
-| `BattleNotifyService` | 已构造注入具体 `PlayerRegistry` | 已部分收敛 |
+| 文件 | getPlayerRegistry | getUnitRegistry | 合计 |
+|---|---|---|---|
+| `battle/system/SightSystem.java` | 14 | 12 | 26 |
+| `sight/object/GameUnitSightAdapter.java` | 4 | 4 | 8 |
+| `battle/manager/BattleSession.java` | 6 | 1 | 7 |
+| `sight/api/SightContext.java` | 2 | 2 | 4 |
+| `sight/object/VirtualSightObject.java` | 4 | 0 | 4 |
+| `battle/di/BattleAssembler.java` | 3 | 0 | 3 |
+| `ai/robot/RobotSkillNotCdCondition.java` | 0 | 2 | 2 |
+| `battle/system/BattleSpawnSystem.java` | 1 | 1 | 2 |
+| `battle/world/BattlePlayerLookup.java` | 2 | 0 | 2 |
+| `battle/world/BattleUnitContext.java` | 1 | 1 | 2 |
+| `gameobject/unit/GameUnit.java` | 0 | 2 | 2 |
+| `sight/object/LinkSightObject.java` | 0 | 2 | 2 |
+| `sight/object/RangeSightObject.java` | 2 | 0 | 2 |
+| `ai/AIController.java` | 0 | 1 | 1 |
+| `battle/space/BattleSpaceService.java` | 0 | 1 | 1 |
+| `battle/world/BattlePlayerRuntimeService.java` | 1 | 0 | 1 |
+| `handler/NotifyOBUserHandler.java` | 1 | 0 | 1 |
+
+其中 `BattleSession`（门面自身）、`BattleAssembler`（装配层）、`BattlePlayerLookup` 的 Javadoc 引用、
+`BattleUnitContext` 的接口声明、`BattlePlayerRuntimeService` 的 getter 定义属合理保留点，不计入 45 行；
+`BattleNotifyService` 已构造注入具体 `PlayerRegistry`，属部分收敛。
 
 `BattlePlayerLookup`（1.2c 定义）含 4 个只读方法：`getPlayerHeroObjGuid` / `resolvePlayerGuidByHeroObjGuid` / `isPlayerObserver` / `getPlayerToHeroObjGuidMap`。目前 `PlayerRegistry` 是唯一实现，但没有任何 service 以它作为依赖类型。
 
@@ -21,7 +41,11 @@
 
 ## 方案
 
-1. **窄接口注入**：`SightSystem` / `BattleSpawnSystem` 的构造改为显式声明 `BattlePlayerLookup`（及已需要的 `BattleUnitLookup`），由 `BattleAssembler` 从 `PlayerRegistry` 传入；字段不再保存整个 `BattleUnitContext`。
+1. **窄接口注入（2.x）**：`SightSystem` / `BattleSpawnSystem` 的构造显式声明 `BattlePlayerLookup` 与
+   `BattleUnitLookup`，由 `BattleAssembler` 从 `PlayerRegistry` / `UnitRegistry` 传入；
+   **`session` 字段仍保留**——实测 `BattleSpawnSystem` 另有 30+ 处 `session.getUnitFactory()` /
+   `getAltarBornNpcConfig()` / `registerUnit()` / `notify*` 等能力依赖，删除整字段既不现实也不属本轮目标。
+   删除整字段与 `getUnitsMap()` 迁移放到 3.x 单独评估，不在 2.x 一次做完。
 2. **视野对象路径**：`SightContext` 改为持有 `BattlePlayerLookup` 而非 `PlayerRegistry`；`sight/object/*` 的 `ctx.getPlayerRegistry().getPlayerToHeroObjGuidMap()` 收敛为窄接口方法调用。
 3. **收敛大接口**：从 `BattleUnitContext` 删除 `getPlayerRegistry()` / `getUnitRegistry()` 句柄方法，调用点全部改走窄接口；若某 service 确需整个上下文，须在设计评审中说明。
 4. **测试证据**：补断言 service 构造不回调上下文取句柄，并保留现有 sight 行为回归。
@@ -58,6 +82,9 @@
 
 ## 风险
 
-- `SightSystem` 有 2600+ 行、13 处句柄，分批替换并逐批跑 sight 回归，禁止一次性全量改写后统一验证
-- 删除 `BattleUnitContext.getPlayerRegistry()` 会牵连 4.x 已收窄的 service，须先全量 grep 调用点再动
+- `SightSystem` 有 2600+ 行、26 次句柄调用，分批替换并逐批跑 sight 回归，禁止一次性全量改写后统一验证
+- 18 处 `getUnitsMap()` 在窄接口中无对应方法，3.x 须逐个改为 `getUnit(objGuid)` / `getAllUnits()`，
+  且须确认调用点没有依赖「Map 可被修改」的写语义
+- 删除 `BattleUnitContext.getPlayerRegistry()` / `getUnitRegistry()` 会牵连 `AIController`、`GameUnit`、
+  `NotifyOBUserHandler`、`BattleSpaceService`、`RobotSkillNotCdCondition` 等，须先全量 grep 调用点再动
 - 若 `BattlePlayerLookup` 的 4 个方法不足以覆盖现有调用，须评审后再扩接口，不得回退成返回具体 registry

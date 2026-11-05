@@ -1,11 +1,15 @@
 ## 1. 现状固化（先补证据，再改代码）
 
-- [ ] 1.1 全量 grep 固化 23 处句柄调用点清单（`session.getPlayerRegistry()` / `ctx.getPlayerRegistry()` / `SightContext.getPlayerRegistry()`），写入 design.md「现状」表
-- [ ] 1.2 补一条定向测试，断言 `SightSystem` / `BattleSpawnSystem` 构造不回调战斗上下文取 registry 句柄（先红后绿）
+- [x] 1.1 全量 grep 固化句柄调用点清单（70 次 / 17 文件，service 内部取句柄 45 行、
+      `getUnitsMap()` 18 处），写入 design.md「现状」表并注明统计口径（次数 vs 行数）与合理保留点
+- [x] 1.2 补 `BattleSpawnSystemDependencyTest`：构造 SHALL NOT 回调战斗上下文的 registry getter。
+      先红（`verify never` 被 `getPlayerRegistry():2236` 违反），改造后转绿；定向 13/13 通过
 
 ## 2. 窄接口注入（分批，每批跑定向测试）
 
-- [ ] 2.1 `battle/system/BattleSpawnSystem.java`：构造显式声明 `BattlePlayerLookup` + `BattleUnitLookup`，删除 `this.playerRegistry = session.getPlayerRegistry()`；装配传参改 `battle/di/BattleAssembler.java`
+- [x] 2.1 `BattleSpawnSystem`：字段收窄为 `BattleUnitLookup` / `BattlePlayerLookup`、构造显式注入
+      （保留 `session` 承载其余 30+ 处战斗能力）；`BattleAssembler` 传参；同步 7 处测试构造与
+      `RecordingBattleSpawnSystem` 子类（由测试传入 session）；定向 13/13 通过
 - [ ] 2.2 `battle/system/SightSystem.java`：字段由 `BattleUnitContext session` 收窄为所需窄接口组合，13 处 `session.getPlayerRegistry().getPlayerToHeroObjGuidMap()` 改走窄接口方法
 - [ ] 2.3 `sight/api/SightContext.java` 与 `sight/object/*`：改持 `BattlePlayerLookup`，10 处 `ctx.getPlayerRegistry()` 收敛
 - [ ] 2.4 `battle/system/BattleNotifyService.java`：已注入的 `PlayerRegistry` 收窄为 `BattlePlayerLookup`（复核 4 个只读方法是否够用）
