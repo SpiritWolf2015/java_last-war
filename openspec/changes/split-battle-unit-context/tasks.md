@@ -11,8 +11,12 @@
 
 ## 2. 定义能力域窄接口（落点 `battle/world/`）
 
-- [ ] 2.1 在 `battle/world/` 新增各能力域窄接口，`battle/manager/BattleSession.java` 声明实现之
-      （只加 implements，不改方法体、不新增业务逻辑）
+- [x] 2.1 新增 8 个能力域窄接口（`BattleConfigLookup` / `BattleNotifyGateway` /
+      `BattleUnitSpaceLookup` / `BattlePlayerIntentLookup` / `BattleEffectChainAccess` /
+      `BattleIdentityAccess` / `BattleGuideAccess` / `BattleLifecycleAccess`），
+      组 2/3/4 分别 extends 三个既有契约；`BattleSession` 加 implements（零新增实现）；
+      复核更正 1.1 遗漏的 5 个多行声明方法，78/78 全覆盖、7 组重载不丢失；
+      `mvn -pl scene-server test-compile` BUILD SUCCESS
 - [x] 2.2 从 `battle/world/BattleUnitContext.java` 删除 8 个方法名 / 11 个声明行
       （含 `sendMsgToAllWatcher` 4 个重载）；spotless 清理未用 `Message` import、压缩连续空行；
       全模块 `mvn test` BUILD SUCCESS（scene-server 1053、0 error）实证调用方零改动；

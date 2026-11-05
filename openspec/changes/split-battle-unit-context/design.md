@@ -113,25 +113,32 @@
 
 ### 统计口径
 
-- 从 `battle/world/BattleUnitContext.java` 提取 **81 个方法名**（87 个声明含重载：
-  `submitMessage`×2、`sendMsgToAllWatcher`×4、`addEffect`×2、`notifySkillModelRangeEnd`×2 等）。
+- 2.1 实施时按「完整声明（含多行与重载）」复核，修正了 1.1 单行 grep 的偏差：
+  2.2 删除 11 个重复声明后，当前文件为 **89 个声明 / 78 个唯一方法名**；
+  1.1 报的「81 个方法名 / 87 个声明」含多行声明第二行的噪声，并漏了 5 个多行声明方法。
+- 遗漏的 5 个方法已在 2.1 补入分组（归属见「2.1 实施记录」）。
+- 重载 7 组：`submitMessage`×2、`resetPos`×2、`notifySkillModelRangeEnd`×2、
+  `notifySkillModelStartLink`×2、`addEffect`×2、`addEffectsFromCfg`×4、`addEffectsFromNextCfgs`×4。
 - 「使用点」= `scene-server/src/main/java` 下排除接口声明行与注释行后 `.方法名(` 的出现次数；
   全库 75 个文件引用该契约（分布见 Context）。
-- 分组脚本 `target/split_ctx_groups.py` 校验：`COVERED 81 OF 81`、`MISSING []`、`EXTRA []`、
-  `DUP_IN_GROUPS []`（无遗漏、无跨组重复）。
+- 2.1 生成脚本 `target/ch2_1_gen_v2.py` 校验：`DECLS 89 / UNIQUE 78 / COVERED 78`、`UNASSIGNED []`；
+  下方表格为复核后的权威数字，组清单标题数字为 1.1 初分值（含 2.2 已删的 8 个重复方法名）。
 
 ### 8 组定稿
 
-| 组 | 能力域 | 方法数 | 生产调用次数 |
-|---|---|---|---|
-| 1 | 配置查询 | 10 | 52 |
-| 2 | 出站通知 | 18 | 82 |
-| 3 | 单位与空间 | 12 | 169 |
-| 4 | 玩家意图 | 10 | 54 |
-| 5 | 效果链与工厂 | 8 | 67 |
-| 6 | 身份与 ID / 消息边界 | 10 | 208 |
-| 7 | 引导专属 | 7 | 22 |
-| 8 | 生命周期与结束 | 6 | 13 |
+| 组 | 能力域 | 方法数 | 声明数 | 调用次数 |
+|---|---|---|---|---|
+| 1 | 配置查询 | 10 | 10 | 52 |
+| 2 | 出站通知 | 16 | 18 | 39 |
+| 3 | 单位与空间 | 11 | 12 | 69 |
+| 4 | 玩家意图 | 8 | 8 | 32 |
+| 5 | 效果链与工厂 | 9 | 16 | 78 |
+| 6 | 身份与 ID / 消息边界 | 10 | 11 | 208 |
+| 7 | 引导专属 | 7 | 7 | 22 |
+| 8 | 生命周期与结束 | 7 | 7 | 16 |
+
+（调用次数只计新接口声明的方法；组 2 / 3 / 4 由父接口提供的 8 个方法不计入，
+如 `sendMsgToAllWatcher` 40 次、`getUnit` 64 次。方法数合计 78，声明数合计 89。）
 
 - **组 1 配置查询（10）**：`getUnitConfig`、`getSkillConfig`、`getRobotAiConfig`、
   `getPassiveSkillConfig`、`getMapObjConfig`、`getAltarBornNpcConfig`、
@@ -190,7 +197,7 @@
 
 ### 结论
 
-- 8 组定稿，81 个方法全部有归属；窄接口数量上限 8 个，其中组 2 / 3 / 4 的 8 个重复方法由既有契约提供。
+- 8 组定稿，78 个唯一方法名全部有归属（2.1 复核更正）；窄接口数量 8 个，其中组 2 / 3 / 4 的 8 个重复方法由既有契约提供。
 - 组 6（身份与 ID）调用量最大（208 次）但只有 10 个方法，是最适合第一批收窄的高频窄接口。
 - 分组边界遵循「主用途优先」；跨边界方法已逐条登记理由，避免后续 2.x 定义接口时反复争论。
 - `submitMessage` 是否独立成第 9 组、`getSkillFactory` 是否为死代码，两项留到 2.x 复核，不在 1.1 拍板。
@@ -234,3 +241,19 @@
 2.2 可安全从 `battle/world/BattleUnitContext.java` 删除这 **11 个声明行（8 个方法名）**，
 无需补实现、无需改调用点、无需新增接口；删除后聚合契约变为纯继承组合的过渡基线。
 据此把 tasks 2.2 的「8 处」修正为「8 个方法名 / 11 个声明行」。
+
+
+## 2.1 实施记录（2026-11-05）
+
+- 新增 8 个能力域窄接口（落点 `battle/world/`）：`BattleConfigLookup`、`BattleNotifyGateway`、
+  `BattleUnitSpaceLookup`、`BattlePlayerIntentLookup`、`BattleEffectChainAccess`、
+  `BattleIdentityAccess`、`BattleGuideAccess`、`BattleLifecycleAccess`。
+- 组 2 / 3 / 4 的新接口分别 `extends BattleOutboundGateway` / `BattleUnitLookup` / `BattlePlayerLookup`，
+  不重复声明父接口已有的 8 个方法；其余 5 个接口独立。
+- `BattleSession` 增加 8 个 implements（只加声明，不改方法体）：编译通过，
+  证明 8 个接口的签名与现有 public 方法完全匹配，**零新增实现**。
+- 修正 1.1 遗漏的 5 个多行声明方法及归属：`resetPosByPath` / `getFirstFreePosByPath`（组 3）、
+  `notifySkillModelStartForceMoveTeleport`（组 2）、`addEffectsFromNextCfgs`（组 5）、
+  `registerCommonWildMonsterSpawnPoint`（组 8，与 `setCommonWildMonsterLevelDelay` 同属野怪刷新运行态）。
+- 生成脚本 `target/ch2_1_gen_v2.py` 从 `BattleUnitContext.java` 提取完整声明文本按组生成，
+  保证 7 组重载（含 `addEffectsFromCfg`×4、`addEffectsFromNextCfgs`×4）不丢失。
