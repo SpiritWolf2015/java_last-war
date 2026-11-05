@@ -115,8 +115,15 @@
 - [x] 6.1 提供测试侧统一入口：新增 BattleSessions（走 BattleComponent 组件装配，与生产路径一致），
       收口 203 处 new BattleSession(id, name) 与 3 处 new GuideBattleSession(id, name) 共 206 处 / 74 文件；
       Guide 走 GUIDE1 种子、普通战斗走 MATCH 种子；测试全量 1049 通过
-- [ ] 6.2 同步更新受影响的单元测试
-- [ ] 6.3 确认无 `getInstance()`、无手写单例、无新增裸虚拟线程
+- [x] 6.2 同步更新受影响的单元测试：逐章（3.x/4.x/5.x/6.1）已同步构造器与 mock，
+      本轮统一复核——74 个测试文件全部走 BattleSessions.create 统一入口、测试残留直接构造 0 处、
+      可疑旧装配形态仅 BattleDiSmokeTest / BattleSessions 两处（均为设计内）、
+      mock(BattleSession.class) 14 个文件均为窄接口单测；全模块 mvn test BUILD SUCCESS（scene-server 1052）
+- [x] 6.3 确认无 `getInstance()`、无手写单例、无新增裸虚拟线程：全库 main 扫描 `getInstance(` 0 处、
+      `static final X INSTANCE = new` / `static getInstance` 0 处；裸虚拟线程命中全部落在
+      「虚拟线程使用规则」第 6 节例外清单（common/thread 基础设施、ClientSession/ServerSession
+      processingThread、RobotClientApplication 关闭钩子、BattleActorRuntime 长期线程），本 change 未新增；
+      BattleActorRuntime 的 ofVirtual 已显式命名 BattleSession-<battleId>
 
 ## 7. 验证
 
@@ -125,6 +132,11 @@
 - [x] 7.3 触达 effect 链时加跑：`mvn -pl scene-server "-Dtest=BattleEffectChainServiceTest,RangeEffectTest,PassiveSkillSystemTest" test`（本批已跑 BattleEffectChainServiceTest/RangeEffectTest/PassiveSkillSystemTest 定向）
 - [x] 7.4 `mvn -pl scene-server spotless:apply` -> `spotless:check` 通过（已通过：spotless:apply 8 文件，check 0 violations）
 - [x] 7.5 `mvn -pl scene-server test` 全量通过（已通过：scene-server 1049 测试 0 失败；全模块 mvn test 9 模块全 SUCCESS，0 error）
-- [ ] 7.6 多场战斗并发与战斗结束后回收的回归确认
+- [x] 7.6 多场战斗并发与战斗结束后回收的回归确认：新增 BattleConcurrentLifecycleTest（3 个用例）——
+      以 4 并发度创建 8 场，按 IdentityHashMap 断言战斗根对象与 UnitRegistry /
+      PlayerRuntimeService / SightSystem / 4 个工厂共 7 类战斗级对象跨场互不共享；
+      对照断言进程级 SkillConfigManager 经桥接共享；同场内重复取复用同一实例（@BattleScope）；
+      结束后 registry.unregisterBattle 解绑，索引与元数据引用均清零、对象图本身保持完整；
+      定向 3/3 + 全模块 mvn test BUILD SUCCESS（scene-server 1052）
 - [x] 7.7 `npx openspec validate --changes` 通过（已通过：13 passed, 0 failed）
 

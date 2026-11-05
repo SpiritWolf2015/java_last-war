@@ -51,6 +51,12 @@ SHALL NOT 等到运行时才暴露。
 - **THEN** 图内对象 SHALL 可被 GC 回收
 - **AND** SHALL NOT 在任何进程级结构中残留注册
 
+#### Scenario: 并发创建多场战斗
+
+- **WHEN** 同一进程内并发创建多场战斗
+- **THEN** 每场 SHALL 获得互不共享的战斗根对象与战斗级对象
+- **AND** 进程级配置 SHALL 仍按桥接语义共享
+
 ### Requirement: 运行时创建的战斗对象 SHALL 由战斗级工厂创建，其持有的战斗级引用 SHALL 收窄
 
 在运行时带参数创建的单位、AI 组件、技能与效果对象 SHALL 由战斗级工厂创建，
