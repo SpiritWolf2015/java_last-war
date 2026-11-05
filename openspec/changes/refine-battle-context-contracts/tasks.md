@@ -10,8 +10,15 @@
       `UnitRegistry` / `SkillManager` 真实使用；结论「删除 getter
       （接口声明 + `BattleSession` getter / 字段 / 赋值），保留工厂与注入链」，
       测试断言调整移交 2.2；结论写入 `design.md` 的「1.2 复核结论」
-- [ ] 1.3 统计 `submitMessage` 20 处调用点按文件分布，评估独立成第 9 组后跨组文件组数变化，定稿写入 `design.md`
-- [ ] 1.4 复核 `SkillEffect` 8 个子类对 `resolveBattleSession()` 的依赖，确定 `BattleEffectManager` 回补的最小改法
+- [x] 1.3 统计 `submitMessage` 20 处调用（main 16 / test 4），14 个文件含该调用；
+      独立成第 9 组后 54 文件组数不变、3 文件 +1（含 1 个实现类本身），总组数 147→150，
+      不触发 D4 回退；11 个 ai 节点由 10 方法接口精确收窄到 2 方法接口；
+      结论「独立成第 9 组」写入 `design.md`
+- [x] 1.4 复核：仅 `FlyEffect` 调 `resolveBattleSession()`（3 处），4 个子类持有
+      `BattleUnitContext` 字段；`bindBattleSession` 生产 1 处 / 测试 2 处（测试传
+      `RecordingSession extends BattleSession`）；最小改法定为「`BattleEffectManager`
+      收窄为 `BattleIdentityAccess` + 删除生产 `bindBattleSession` 调用 + 保留方法供测试」，
+      待验证点与妥协方案写入 `design.md`
 
 ## 2. 零调用方法清理（落点 `battle/world/`、`battle/manager/`）
 

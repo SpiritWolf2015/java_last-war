@@ -298,3 +298,65 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
   与 `UnitRegistry` / `SkillManager` 注入链
 - 2.2 调整 `BattleConcurrentLifecycleTest` 断言（移除 SkillFactory 一行）
 - 2.3 跑 `BattleUnitContextContractTest` + `BattleConcurrentLifecycleTest` 定向测试
+
+
+## 1.3 / 1.4 调研定稿（实施记录，2026-11-05）
+
+### 1.3 `submitMessage` 独立成第 9 组的量化评估
+
+口径：`scene-server/src/main/java` 下 `.submitMessage(` **16 次**，加测试 4 次共 20 次，
+与 Context 一致；脚本 `target/refine_1_3_survey.py` 按「文件实际用到的方法名」计算
+拆分前后的能力域组集合（`submitMessage` 从 identity 移出、新增 message 组）。
+
+含 `submitMessage` 的文件共 14 个，组数变化：
+
+| 变化 | 文件数 | 说明 |
+|---|---|---|
+| delta=0 | 54 | identity 组完全由 `submitMessage` 贡献，独立后等额替换为 message 组 |
+| delta=+1 | 3 | `BattleSession`（实现类本身）、`EnhancedBattleSessionManager`、
+  `BattleUnitTickSystem`——这三个同时用到其它 identity 方法 |
+
+总组数 147 → 150（+3）。**11 个 ai 行为树节点**（`RobotAbsorbAction` /
+`RobotBuyItemAction` / `RobotFuryExpersionAction` 等）的 identity 组仅由
+`submitMessage` 贡献：独立后依赖从 10 方法的 `BattleIdentityAccess` 变成
+2 个 `submitMessage` 重载的 `BattleMessageGateway`，ISP 明显改善。
+
+**结论：独立成第 9 组，不触发 D4 的回退条件**——仅 3/57 个文件 +1 组，
+且其中 1 个是实现类本身；收益（消息边界与身份解耦、11 个节点精确收窄）大于成本。
+3.x 按此落地，并由扩充后的 `BattleUnitContextContractTest` 锁定 9 个接口。
+
+### 1.4 `SkillEffect` 继承体系与 `BattleEffectManager` 最小改法
+
+复核结果：
+
+- `SkillEffect`：`boundSession` 字段、`bindBattleSession(BattleUnitContext)`、
+  `resolveBattleSession(): BattleUnitContext` 均为聚合契约；`resolveBattleSession()`
+  优先返回显式绑定，否则回退 `caster.getSession()`。
+- 8 个子类中仅 `FlyEffect` 调用 `resolveBattleSession()`（3 处），并持有
+  `private transient BattleUnitContext session` 字段；`LeadingEffect` / `LinkEffect` /
+  `RangeEffect` 各自持有同类型字段；`DamageEffect` 用局部变量 `caster.getSession()`。
+- `bindBattleSession` 调用点：`BattleEffectManager:69`（生产）与
+  `FlyEffectTest:67,77`（测试）。测试的 `RecordingSession extends BattleSession`，
+  传入的是真实实现类实例。
+- 生产链路：`BattleEffectChainService` → `BattleSession.addEffect` →
+  `BattleEffectManager.addEffect` → `bindBattleSession(session)`。
+
+**推荐最小改法（能真正回补，4.x 实施）**：
+
+1. `BattleEffectManager` 的字段与构造参数由 `BattleUnitContext` 收窄为
+   `BattleIdentityAccess`（它只调 `getBattleId` / `nextUniqueEffectId` 两个 identity 方法）；
+   `BattleAssembler` 无需改——传入的 `BattleSession` 是该接口子类型。
+2. 删除 `addEffect` 中的 `effect.bindBattleSession(session)` 一行，生产效果改走
+   `SkillEffect.resolveBattleSession()` 已有的 `caster.getSession()` 回退路径。
+3. `SkillEffect.bindBattleSession(BattleUnitContext)` **保留**（测试仍要注入
+   `RecordingSession`），`boundSession` / `resolveBattleSession()` 类型不变，
+   从而不牵动 8 个子类。
+
+**待验证点（4.2）**：跑 effect / skill 定向测试，确认所有生产效果的 `caster` 均能
+经 `getSession()` 拿到 session；若存在 `caster` 为 null 或无 session 的效果，
+则回退为妥协方案——`BattleEffectManager` 保留一个 `BattleUnitContext` 字段专供
+`bindBattleSession`，另加 `BattleIdentityAccess` 字段供 identity 调用（双字段、
+构造参数仍为聚合契约），并在文档中登记为部分收窄。
+
+子类体系（`FlyEffect` 等 4 个持有 `BattleUnitContext` 字段）的彻底拆分按 D2
+登记为后续候选 change，不在本 change 一次性重写。
