@@ -21,9 +21,12 @@
       （含 `sendMsgToAllWatcher` 4 个重载）；spotless 清理未用 `Message` import、压缩连续空行；
       全模块 `mvn test` BUILD SUCCESS（scene-server 1053、0 error）实证调用方零改动；
       聚合契约仍保留其余自有声明，「纯继承组合」是 4.1 的目标，不在本步完成
-- [ ] 2.3 新增 `scene-server/src/test/.../battle/world/BattleUnitContextContractTest`：断言窄接口方法
-      集合与聚合契约一致、无重复声明、`BattleSession` 实现全部窄接口
-- [ ] 2.4 本批跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest test`
+- [x] 2.3 新增 `BattleUnitContextContractTest`（5 个用例，反射比对方法签名）：
+      `BattleSession` 实现 8 个窄接口、窄接口 + 3 个父契约覆盖聚合契约全部方法、
+      聚合契约自有声明全有归属、无重复声明、窄接口之间不重叠；定向 5/5 通过
+- [x] 2.4 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest test` 5/5 BUILD SUCCESS；
+      全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）；
+      checkstyle 本次文件无新增 WARN；`openspec validate --changes` 13/13
 
 ## 3. 分批收窄调用方（落点跟随被改类，每批跑定向测试）
 

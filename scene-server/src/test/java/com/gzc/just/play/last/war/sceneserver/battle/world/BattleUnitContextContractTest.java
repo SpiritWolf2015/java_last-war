@@ -1,0 +1,117 @@
+package com.gzc.just.play.last.war.sceneserver.battle.world;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+
+/**
+ * 战斗上下文能力域契约的结构守卫。
+ *
+ * <p>用反射比对聚合契约与 8 个能力域窄接口的方法签名，锁住 2.1 / 2.2 的结构成果：
+ * 方法不丢失、不重复声明、调用方只需依赖窄接口。
+ */
+@DisplayName("BattleUnitContext 能力域契约")
+class BattleUnitContextContractTest {
+
+    private static final List<Class<?>> CAPABILITY_INTERFACES = List.of(
+        BattleConfigLookup.class, BattleNotifyGateway.class, BattleUnitSpaceLookup.class,
+        BattlePlayerIntentLookup.class, BattleEffectChainAccess.class, BattleIdentityAccess.class,
+        BattleGuideAccess.class, BattleLifecycleAccess.class);
+
+    private static final List<Class<?>> PARENT_CONTRACTS = List.of(
+        BattleUnitLookup.class, BattlePlayerLookup.class, BattleOutboundGateway.class);
+
+    @Test
+    @DisplayName("BattleSession SHALL 实现全部 8 个能力域窄接口")
+    void battleSessionShouldImplementAllCapabilityInterfaces() {
+        for (Class<?> iface : CAPABILITY_INTERFACES) {
+            assertTrue(iface.isAssignableFrom(BattleSession.class),
+                iface.getSimpleName() + " 应由 BattleSession 实现");
+        }
+    }
+
+    @Test
+    @DisplayName("8 个窄接口并上 3 个父契约 SHALL 覆盖聚合契约的全部方法")
+    void capabilityInterfacesShouldCoverWholeContext() {
+        Set<String> provided = new LinkedHashSet<>();
+        for (Class<?> iface : CAPABILITY_INTERFACES) {
+            provided.addAll(allSignatures(iface));
+        }
+        for (Class<?> parent : PARENT_CONTRACTS) {
+            provided.addAll(allSignatures(parent));
+        }
+        Set<String> missing = new LinkedHashSet<>(allSignatures(BattleUnitContext.class));
+        missing.removeAll(provided);
+        assertTrue(missing.isEmpty(), "聚合契约中未被能力域接口覆盖的方法: " + missing);
+    }
+
+    @Test
+    @DisplayName("聚合契约自有声明 SHALL 全部归属于某个能力域窄接口")
+    void contextDeclaredMethodsShouldBelongToCapabilityInterfaces() {
+        Set<String> capabilityDeclared = new LinkedHashSet<>();
+        for (Class<?> iface : CAPABILITY_INTERFACES) {
+            capabilityDeclared.addAll(declaredSignatures(iface));
+        }
+        Set<String> orphan = new LinkedHashSet<>(declaredSignatures(BattleUnitContext.class));
+        orphan.removeAll(capabilityDeclared);
+        assertTrue(orphan.isEmpty(), "聚合契约中存在不属于任何能力域窄接口的方法: " + orphan);
+    }
+
+    @Test
+    @DisplayName("聚合契约 SHALL NOT 重复声明 3 个父契约的方法")
+    void contextShouldNotRedeclareParentMethods() {
+        Set<String> declared = declaredSignatures(BattleUnitContext.class);
+        for (Class<?> parent : PARENT_CONTRACTS) {
+            for (String signature : declaredSignatures(parent)) {
+                assertFalse(declared.contains(signature),
+                    "聚合契约重复声明了 " + parent.getSimpleName() + " 的 " + signature);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("8 个能力域窄接口之间 SHALL NOT 重复声明同一方法")
+    void capabilityInterfacesShouldNotOverlapEachOther() {
+        Map<String, String> owner = new HashMap<>();
+        for (Class<?> iface : CAPABILITY_INTERFACES) {
+            for (String signature : declaredSignatures(iface)) {
+                String previous = owner.putIfAbsent(signature, iface.getSimpleName());
+                assertNull(previous,
+                    signature + " 同时声明在 " + previous + " 与 " + iface.getSimpleName());
+            }
+        }
+    }
+
+    /** 返回接口的全部 public 方法签名（含继承）。 */
+    private static Set<String> allSignatures(Class<?> type) {
+        return Arrays.stream(type.getMethods())
+            .map(BattleUnitContextContractTest::signature)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /** 返回接口自身声明的方法签名（不含继承）。 */
+    private static Set<String> declaredSignatures(Class<?> type) {
+        return Arrays.stream(type.getDeclaredMethods())
+            .map(BattleUnitContextContractTest::signature)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /** 方法签名 = 方法名 + 参数类型列表，用于区分重载。 */
+    private static String signature(Method method) {
+        return method.getName() + Arrays.toString(method.getParameterTypes());
+    }
+}
