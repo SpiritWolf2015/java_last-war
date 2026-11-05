@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 import java.util.List;
 import java.util.Random;
 
-import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
@@ -34,7 +33,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -75,14 +73,6 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
     Position getFirstFreePosByPath(Position start, Position end, long ignoreObjGuid, boolean checkStatic,
         boolean checkDynamic);
 
-    void sendMsgToAllWatcher(long objGuid, Message msg, int msgId);
-
-    void sendMsgToAllWatcher(Message msg, int msgId);
-
-    void sendMsgToAllWatcher(long objGuid, Message msg, int msgId, long delayTimeMs);
-
-    void sendMsgToAllWatcher(Message msg, int msgId, long delayTimeMs);
-
     void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed);
 
     void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos);
@@ -106,10 +96,6 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
     long notifySkillModelStartLink(long guid, Position beginPos, long targetGuid, int effectId, int uniqueId);
 
     void notifySkillModelPurification(long guid, long targetGuid, int effectId);
-
-    void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis);
-
-    void notifyCurCp(long targetGuid, int personCp, int teamCp);
 
     void notifySkillInfoChanged(long heroObjGuid);
 
@@ -177,16 +163,6 @@ public interface BattleUnitContext extends BattleUnitLookup, BattlePlayerLookup,
         long nowMillis);
 
     GameUnit resolveMasterAsHeroForEffects(GameUnit master);
-
-    GameUnit getUnit(long objGuid);
-
-    java.util.Collection<GameUnit> getAllUnits();
-
-    SkillManager getSkillManager(long objGuid);
-
-    Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid);
-
-    boolean isPlayerObserver(long playerGuid);
 
     Long getLockedTarget(long playerGuid);
     void notifyBlastHurt(long objGuid, int blastHp);
