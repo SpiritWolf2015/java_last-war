@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.target;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -8,5 +8,5 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  */
 public interface HatePolicy {
 
-    int getHateLevel(BattleUnitContext session, GameUnit self, GameUnit enemy);
+    int getHateLevel(BattleUnitSpaceLookup session, GameUnit self, GameUnit enemy);
 }

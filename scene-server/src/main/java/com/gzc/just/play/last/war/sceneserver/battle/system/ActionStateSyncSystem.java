@@ -5,7 +5,7 @@ import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -22,12 +22,12 @@ public class ActionStateSyncSystem {
         NONE, DEAD, RELIVING
     }
 
-    private final BattleUnitContext session;
+    private final BattleNotifyGateway session;
 
     /** objGuid -> 上一次同步过的特殊状态 */
     private final Map<Long, State> lastState = new HashMap<>();
 
-    public ActionStateSyncSystem(BattleUnitContext session, SightSystem sightSystem) {
+    public ActionStateSyncSystem(BattleNotifyGateway session, SightSystem sightSystem) {
         this.session = session;
     }
 

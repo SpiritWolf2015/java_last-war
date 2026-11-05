@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.space;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,11 +17,11 @@ public class BattleSpaceService {
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
-    private final BattleUnitContext session;
+    private final BattleUnitSpaceLookup session;
 
     private final UnitRegistry unitRegistry;
 
-    public BattleSpaceService(BattleUnitContext session, UnitRegistry unitRegistry) {
+    public BattleSpaceService(BattleUnitSpaceLookup session, UnitRegistry unitRegistry) {
         this.session = session;
         this.unitRegistry = unitRegistry;
     }

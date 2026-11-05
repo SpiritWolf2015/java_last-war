@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 
 /**
  * 效果 tick 阶段系统：集中管理 battle 级 EffectMgr 心跳编排。
@@ -13,11 +13,11 @@ public class BattleEffectTickSystem {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectTickSystem.class);
 
-    private final BattleUnitContext session;
+    private final BattleIdentityAccess session;
 
     private final BattleEffectManager effectManager;
 
-    public BattleEffectTickSystem(BattleUnitContext session, BattleEffectManager effectManager) {
+    public BattleEffectTickSystem(BattleIdentityAccess session, BattleEffectManager effectManager) {
         this.session = session;
         this.effectManager = effectManager;
     }

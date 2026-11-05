@@ -301,3 +301,35 @@ intent 7 / cfg 5）。Java 的字段 / 构造参数无法表达「同时是 A �
   AIManagerTest,BattleUnitContextContractTest" test` 17/17
 - 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
 - checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid
+
+## 3.2 实施记录（2026-11-05）
+
+### 调研与收窄范围
+
+`battle/` 下 28 个引用文件，按能力域统计后收窄 **9 个单组文件**：
+
+- `BattleIdentityAccess`（4）：`BattleFinishRulesService`、`BattleEffectTickSystem`、
+  `BattleHurtRuleService`、`BattleRobotAiTickSystem`
+- `BattleUnitSpaceLookup`（3）：`BattleSpaceService`、`DefaultHatePolicy`、`HatePolicy`
+  （接口与实现同步改，保证 `@Override` 签名一致）
+- `BattleNotifyGateway`（1）：`ActionStateSyncSystem`
+- `BattleConfigLookup`（1）：`GuideBattleEventRule`
+
+### 回退与保留（如实登记）
+
+- **回退 1 个**：`BattleEffectManager` 只直接调用 identity 组方法，但
+  `effect.bindBattleSession(session)` 的参数仍是 `BattleUnitContext`；`SkillEffect` 持有该引用
+  并在多处使用（属 3.3 范围），构成对聚合契约的间接依赖，故本批回退、不记为已收窄。
+  这印证了 3.1 记录的「单组判定需计入间接依赖」。
+- **跳过 3 个**：`BattleSession`（实现类，必须实现聚合契约）、`BattleUnitContext`（契约本身）、
+  `UnitRegistry`（仅 Javadoc 引用）。
+- **其余 15 个跨组文件**保留 `BattleUnitContext`，与 3.1 同样因 Java 无交集类型，
+  留待 4.x 评估是否进一步拆分。
+
+### 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS
+- 定向：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,
+  SightSystemTest,BattleUnitContextContractTest" test` 34/34
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid

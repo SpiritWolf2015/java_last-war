@@ -36,8 +36,11 @@
       `RobotBtUtil.nowMillis` 参数收窄为 `BattleIdentityAccess`；
       前置让 `BattleUnitContext` 退化为纯继承组合（extends 8 个窄接口、零自有声明）；
       定向 17/17（含契约测试 5）、全模块 `mvn test` BUILD SUCCESS（1058、0 error）
-- [ ] 3.2 `battle/`（28 文件）：同上，重点 `battle/system/` 与 `battle/manager/BattleMapNpcManager.java`；
-      跑 `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,SightSystemTest" test`
+- [x] 3.2 `battle/`：调研 28 文件，收窄 9 个单组（identity 4 / space 3 / notify 1 / cfg 1），
+      `HatePolicy` 接口与 `DefaultHatePolicy` 同步改；回退 `BattleEffectManager`
+      （经 `SkillEffect.bindBattleSession` 间接依赖聚合契约）；跳过实现类 / 契约本身，
+      其余 15 个跨组保留并登记；定向 34/34（含契约测试 5）、
+      全模块 `mvn test` BUILD SUCCESS（1058、0 error）
 - [ ] 3.3 `effect/` `skill/` `buff/` `passive/` `gameobject/`（20 文件）：同上；
       跑 `mvn -pl scene-server "-Dtest=SkillManagerTest,RangeEffectTest,PassiveSkillSystemTest,GameUnitTest" test`
 - [ ] 3.4 `sight/` `config/` `damage/`（4 文件）：同上；跑 sight 定向测试集
