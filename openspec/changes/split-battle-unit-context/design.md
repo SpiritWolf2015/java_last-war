@@ -194,3 +194,43 @@
 - 组 6（身份与 ID）调用量最大（208 次）但只有 10 个方法，是最适合第一批收窄的高频窄接口。
 - 分组边界遵循「主用途优先」；跨边界方法已逐条登记理由，避免后续 2.x 定义接口时反复争论。
 - `submitMessage` 是否独立成第 9 组、`getSkillFactory` 是否为死代码，两项留到 2.x 复核，不在 1.1 拍板。
+
+## 1.2 重复声明复核（实施记录，2026-11-05）
+
+### 复核方法
+
+逐一比对三处签名：聚合契约 `BattleUnitContext` 的声明、对应继承契约的声明、
+`BattleSession` 的 public 实现；按「方法名 + 参数类型列表 + 返回类型」三项比对。
+
+### 结果：8 个方法名 / 11 个声明行，全部一一对应
+
+| 方法名 | 声明数 | 继承契约 | `BattleSession` 实现 | 结论 |
+|---|---|---|---|---|
+| `sendMsgToAllWatcher` | 4 | `BattleOutboundGateway` 4 个同参重载 | 4 个 public 重载 | 一致 |
+| `notifyCurCp` | 1 | `BattleOutboundGateway` | 1 个 public | 一致 |
+| `notifyPassitiveSkillRelease` | 1 | `BattleOutboundGateway` | 1 个 public | 一致 |
+| `getUnit` | 1 | `BattleUnitLookup` | 1 个 public | 一致 |
+| `getAllUnits` | 1 | `BattleUnitLookup`（`Collection<GameUnit>`） | 1 个 public
+  （`java.util.Collection<GameUnit>`，同一类型） | 一致 |
+| `getSkillManager` | 1 | `BattleUnitLookup` | 1 个 public | 一致 |
+| `resolvePlayerGuidByHeroObjGuid` | 1 | `BattlePlayerLookup` | 1 个 public | 一致 |
+| `isPlayerObserver` | 1 | `BattlePlayerLookup` | 1 个 public | 一致 |
+
+### 关键风险点已排除
+
+- **重载不丢失**：最担心 `sendMsgToAllWatcher` 的 4 个重载只被继承契约覆盖 1 个；
+  实测 `BattleOutboundGateway` 完整声明了 4 个同参重载，删除聚合契约声明不丢失任何重载。
+- **类型写法等价**：`getAllUnits()` 在 `BattleUnitLookup` 用简写 `Collection<GameUnit>`，
+  在聚合契约与 `BattleSession` 用全限定 `java.util.Collection<GameUnit>`，是同一类型，
+  不构成签名冲突，也不影响聚合契约的 import 段。
+- **实现来源**：`BattleSession` 直接 `implements BattleUnitLookup, BattlePlayerLookup,
+  BattleOutboundGateway, BattleUnitContext`；删除聚合契约的重复声明后，这 11 个 public 方法
+  仍满足三个继承契约，聚合契约经继承继续暴露这些方法。
+- **调用方零改动**：通过 `BattleUnitContext` 类型调用这些方法的代码，编译期解析到父接口方法，
+  源码与二进制调用点都不需要改。
+
+### 结论
+
+2.2 可安全从 `battle/world/BattleUnitContext.java` 删除这 **11 个声明行（8 个方法名）**，
+无需补实现、无需改调用点、无需新增接口；删除后聚合契约变为纯继承组合的过渡基线。
+据此把 tasks 2.2 的「8 处」修正为「8 个方法名 / 11 个声明行」。

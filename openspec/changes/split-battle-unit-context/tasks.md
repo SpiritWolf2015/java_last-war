@@ -4,15 +4,16 @@
       （81 / 81 全覆盖、无遗漏无跨组重复）；分组表、8 处重复声明分布、零调用方法
       （`getSkillFactory`）、9 类跨边界方法归属理由均写入 `design.md` 的「1.1 能力域分组定稿」；
       脚本 `target/split_ctx_groups.py` 校验通过；Open Questions 同步更新
-- [ ] 1.2 复核 8 处重复声明（`getUnit` / `getAllUnits` / `getSkillManager` / `isPlayerObserver` /
-      `resolvePlayerGuidByHeroObjGuid` / `notifyCurCp` / `notifyPassitiveSkillRelease` /
-      `sendMsgToAllWatcher`），确认删除后 `BattleSession` 仍实现继承契约的同名方法，登记到 `design.md`
+- [x] 1.2 复核 8 个方法名 / 11 个声明行：三处签名（聚合契约 / 继承契约 / `BattleSession` public 实现）
+      全部一一对应；`sendMsgToAllWatcher` 4 个重载在 `BattleOutboundGateway` 完整存在、
+      `getAllUnits` 的类型写法等价、`BattleSession` 直接 implements 三个契约，
+      删除零风险且调用方零改动；结论与排除的风险点写入 `design.md` 的「1.2 重复声明复核」
 
 ## 2. 定义能力域窄接口（落点 `battle/world/`）
 
 - [ ] 2.1 在 `battle/world/` 新增各能力域窄接口，`battle/manager/BattleSession.java` 声明实现之
       （只加 implements，不改方法体、不新增业务逻辑）
-- [ ] 2.2 从 `battle/world/BattleUnitContext.java` 删除 8 处重复声明，改为纯继承组合
+- [ ] 2.2 从 `battle/world/BattleUnitContext.java` 删除 8 个方法名 / 11 个声明行（含 `sendMsgToAllWatcher` 4 个重载），改为纯继承组合
 - [ ] 2.3 新增 `scene-server/src/test/.../battle/world/BattleUnitContextContractTest`：断言窄接口方法
       集合与聚合契约一致、无重复声明、`BattleSession` 实现全部窄接口
 - [ ] 2.4 本批跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest test`
