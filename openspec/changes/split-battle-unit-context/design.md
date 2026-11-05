@@ -370,3 +370,47 @@ intent 7 / cfg 5）。Java 的字段 / 构造参数无法表达「同时是 A �
   GameUnitTest,BattleUnitContextContractTest" test` 102/102
 - 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
 - checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid
+
+
+## 3.4 / 3.5 实施记录（2026-11-05，第 3 章收尾）
+
+### 3.4 收窄范围
+
+`sight/` `config/` `damage/` 共 4 个引用文件，收窄 **1 个**：
+
+- `CommonWildMonsterConfigManager.applyToSession(int, BattleUnitContext)` →
+  `BattleLifecycleAccess`（只用 `registerCommonWildMonsterSpawnPoint` /
+  `setBattleRushDelayMillis` / `setCommonWildMonsterLevelDelay` 三个 lifecycle 方法）；
+  调用方 `BattleSessionRuntimeFactory` 传 `BattleSession`，是该接口的子类型，赋值成立。
+
+3 个登记保留：
+
+- `SightContext`：**契约提供方**（`getSession()` 返回类型，被 `sight/object/*` 消费），
+  且自身用 effect + intent 两组，不可收窄。
+- `DamageCalculator`（identity + space）、`RangeSightObject`（cfg + intent）：跨组，
+  同 3.1/3.2/3.3 因 Java 无交集类型保留。
+
+### 3.5 装配参数复核
+
+- `battle/di/BattleAssembler.java`：**0 处** `BattleUnitContext`——它持有并传递
+  `BattleSession` 具体类来装配各 service，无需收窄。
+- `battle/manager/BattleSession.java`：仅 `implements` 声明与 4 处工厂 getter 的 Javadoc
+  引用 `BattleUnitContext`，**无字段 / 构造参数遗漏**。
+- 全库剩余 **52 个文件**引用 `BattleUnitContext`，分布：
+  `battle` 19 / `ai` 13 / `effect` 6 / `gameobject` 4 / `skill` 4 / `passive` 2 /
+  `sight` 2 / `buff` 1 / `damage` 1；均为 3.1–3.4 已登记的跨组调用方、契约提供方
+  或继承基类，无「漏改」项。
+
+### 第 3 章累计
+
+四批共收窄 **23 个文件**：3.1 的 10 个（ai）+ 3.2 的 9 个（battle）+
+3.3 的 3 个（运行时对象）+ 3.4 的 1 个（config）。
+聚合契约已是 8 个窄接口的空组合；跨组调用方与继承体系留待 4.x 评估。
+
+### 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS
+- 定向：`mvn -pl scene-server "-Dtest=Sight*Test,CommonWildMonsterConfigApplyTest,
+  BattleUnitContextContractTest" test` 77/77
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid

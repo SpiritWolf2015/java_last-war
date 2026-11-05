@@ -16,7 +16,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -58,7 +58,7 @@ public class CommonWildMonsterConfigManager {
     /**
      * 把指定 map 的通用野怪配置应用到 battle（对齐 C++ InitBattleParamCfg + DoWildMonsterBorn 查表）。
      */
-    public void applyToSession(int mapId, BattleUnitContext session) {
+    public void applyToSession(int mapId, BattleLifecycleAccess session) {
         if (mapId <= 0 || session == null) {
             return;
         }

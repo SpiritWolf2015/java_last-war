@@ -45,9 +45,13 @@
       （`HealEffect` → `BattleUnitSpaceLookup`；`SwitchEffect` / `BuffInstance` → `BattleEffectChainAccess`）；
       17 个因契约提供方 / 继承基类 / 跨组保留并登记；
       定向 102/102（含契约测试 5）、全模块 `mvn test` BUILD SUCCESS（1058、0 error）
-- [ ] 3.4 `sight/` `config/` `damage/`（4 文件）：同上；跑 sight 定向测试集
-- [ ] 3.5 复核 `battle/di/BattleAssembler.java` 与 `battle/manager/BattleSession.java` 的装配参数，
-      确认无遗漏的 `BattleUnitContext` 字段 / 构造参数
+- [x] 3.4 `sight/` `config/` `damage/`：调研 4 文件，收窄 1 个
+      （`CommonWildMonsterConfigManager.applyToSession` 参数 → `BattleLifecycleAccess`）；
+      3 个登记保留（`SightContext` 契约提供方、`DamageCalculator` / `RangeSightObject` 跨组）；
+      sight 定向 77/77
+- [x] 3.5 复核：`BattleAssembler` 0 处 `BattleUnitContext`（用 `BattleSession` 具体类装配）、
+      `BattleSession` 仅 implements 声明与 Javadoc 引用，无字段 / 构造参数遗漏；
+      全库剩余 52 个引用均为已登记项，清单写入 `design.md`
 
 ## 4. 聚合契约收敛
 
