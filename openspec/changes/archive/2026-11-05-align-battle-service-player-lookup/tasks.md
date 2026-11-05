@@ -40,5 +40,7 @@
 
 ## 5. 收尾
 
-- [ ] 5.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
-- [ ] 5.2 本地提交（不 push）
+- [x] 5.1 勾选 tasks、同步主 spec（`openspec/specs/battle-player-lookup-injection/spec.md`）、
+      归档至 `openspec/changes/archive/2026-11-05-align-battle-service-player-lookup/`；
+      纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis
+- [x] 5.2 本地提交（不 push）
