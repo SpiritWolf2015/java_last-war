@@ -22,9 +22,12 @@
 
 ## 2. 零调用方法清理（落点 `battle/world/`、`battle/manager/`）
 
-- [ ] 2.1 按 1.2 结论从 `BattleEffectChainAccess.java` 与 `BattleSession.java` 移除 `getSkillFactory`（或写明保留理由）
-- [ ] 2.2 同步更新 `BattleConcurrentLifecycleTest` 的工厂断言，改为断言其余有效工厂
-- [ ] 2.3 跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest,BattleConcurrentLifecycleTest test`
+- [x] 2.1 按 1.2 结论移除 `getSkillFactory`：接口声明、`BattleSession` getter / 字段 /
+      赋值 / 孤立 Javadoc 全删；保留 `BattleAssembler.skillFactory` 与工厂注入链；
+      全库字样归零；压缩删除留下的连续空行
+- [x] 2.2 `BattleConcurrentLifecycleTest` 移除 `"SkillFactory"` 断言行，其余 3 条工厂断言保留
+- [x] 2.3 定向 8/8（契约测试 5 + 生命周期测试 3）；全模块 `mvn test` BUILD SUCCESS
+      （scene-server 1058、0 error）；checkstyle 无新增 WARN；validate --changes 13/13
 
 ## 3. 消息边界独立成第 9 组（落点 `battle/world/`）
 

@@ -13,7 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 效果链与运行时工厂能力：效果添加、被动管理与四类 per-battle 工厂取用。
@@ -54,8 +53,6 @@ public interface BattleEffectChainAccess {
     BattleUnitFactory getUnitFactory();
 
     BattleAiFactory getAiFactory();
-
-    BattleSkillFactory getSkillFactory();
 
     BattleEffectFactory getEffectFactory();
 }

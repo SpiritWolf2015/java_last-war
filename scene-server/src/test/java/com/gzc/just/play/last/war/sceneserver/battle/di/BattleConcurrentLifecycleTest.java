@@ -75,7 +75,6 @@ class BattleConcurrentLifecycleTest {
             BattleSession::getPlayerRuntimeService);
         assertPerBattleObjectsIsolated(sessions, "SightSystem", BattleSession::getSightSystem);
         assertPerBattleObjectsIsolated(sessions, "EffectFactory", BattleSession::getEffectFactory);
-        assertPerBattleObjectsIsolated(sessions, "SkillFactory", BattleSession::getSkillFactory);
         assertPerBattleObjectsIsolated(sessions, "AiFactory", BattleSession::getAiFactory);
         assertPerBattleObjectsIsolated(sessions, "UnitFactory", BattleSession::getUnitFactory);
 

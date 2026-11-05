@@ -95,7 +95,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
-import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 战斗会话类，封装一个战斗的游戏逻辑处理
@@ -172,9 +171,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 效果运行时工厂：承接各 effect 与 PassiveSkillInstance 的创建。 */
     private BattleEffectFactory effectFactory;
-
-    /** 技能运行时工厂：承接 Skill 的创建。 */
-    private BattleSkillFactory skillFactory;
 
     /** AI 运行时工厂：承接 AIController 的创建。 */
     private BattleAiFactory aiFactory;
@@ -383,7 +379,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.guideBornNpcConfig = assembler.guideBornNpcConfig;
         this.mapBaseConfig = assembler.mapBaseConfig;
         this.effectFactory = assembler.effectFactory;
-        this.skillFactory = assembler.skillFactory;
         this.aiFactory = assembler.aiFactory;
         this.unitFactory = assembler.unitFactory;
         this.unitRegistry = assembler.unitRegistry;
@@ -2217,11 +2212,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public SightSystem getSightSystem() {
         return sightSystem;
-    }
-
-    /** 技能运行时工厂（由 BattleUnitContext 契约暴露）。 */
-    public BattleSkillFactory getSkillFactory() {
-        return skillFactory;
     }
 
     /** 效果运行时工厂（由 BattleUnitContext 契约暴露）。 */

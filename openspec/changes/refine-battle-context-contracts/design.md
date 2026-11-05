@@ -360,3 +360,24 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
 
 子类体系（`FlyEffect` 等 4 个持有 `BattleUnitContext` 字段）的彻底拆分按 D2
 登记为后续候选 change，不在本 change 一次性重写。
+
+
+## 2.x 实施记录（2026-11-05）
+
+- 2.1 按 1.2 结论删除 `getSkillFactory`：`BattleEffectChainAccess.java` 移除接口声明；
+  `BattleSession.java` 移除 getter、`skillFactory` 字段、`attachServices` 赋值与两处孤立
+  Javadoc，未用 import 由 spotless 清理。`BattleAssembler.skillFactory` **保留**
+  （仍传给 `UnitRegistry`），`UnitRegistry` / `SkillManager` 注入链未动。
+  全库 `getSkillFactory` 字样归零。
+- 2.2 `BattleConcurrentLifecycleTest` 移除 `"SkillFactory"` 隔离断言行，其余
+  `EffectFactory` / `AiFactory` / `UnitFactory` 三条保留，per-battle 工厂隔离语义仍被覆盖。
+- 删除后压缩 `BattleSession.java` 两处连续空行（`RegexpMultiline` WARN）。
+
+### 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS
+- 定向：`mvn -pl scene-server -Dtest=BattleUnitContextContractTest,BattleConcurrentLifecycleTest test`
+  8/8（契约测试 5 + 生命周期测试 3）
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`WARN_TOTAL=12` 为存量）；
+  `openspec validate --strict` valid
