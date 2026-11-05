@@ -55,21 +55,21 @@
 
 ## 4. 聚合契约收敛
 
-- [ ] 4.1 全量 grep `BattleUnitContext` 残留调用点（聚合契约已在 3.1 前置退化为
+- [x] 4.1 全量 grep `BattleUnitContext` 残留调用点（聚合契约已在 3.1 前置退化为
       纯组合标记，本步不再评估删 / 留），重点评估 13 个 ai 跨组调用方与后续批次
       是否进一步拆分，结论写入 `design.md`
-- [ ] 4.2 复核无循环依赖、无新增 `getInstance()` / 手写单例 / 裸虚拟线程
+- [x] 4.2 复核无循环依赖、无新增 `getInstance()` / 手写单例 / 裸虚拟线程
 
 ## 5. 验证
 
-- [ ] 5.1 每批命令前置 JDK 21：
+- [x] 5.1 每批命令前置 JDK 21：
       `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
-- [ ] 5.2 全模块 `mvn test`
-- [ ] 5.3 `mvn -pl scene-server spotless:apply` → `spotless:check`；
+- [x] 5.2 全模块 `mvn test`
+- [x] 5.3 `mvn -pl scene-server spotless:apply` → `spotless:check`；
       `mvn checkstyle:check` 本次改动文件无新增 WARN
-- [ ] 5.4 `openspec validate split-battle-unit-context --strict` 与 `openspec validate --changes` 通过
+- [x] 5.4 `openspec validate split-battle-unit-context --strict` 与 `openspec validate --changes` 通过
 
 ## 6. 收尾
 
-- [ ] 6.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
-- [ ] 6.2 本地提交（不 push）
+- [x] 6.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
+- [x] 6.2 本地提交（不 push）

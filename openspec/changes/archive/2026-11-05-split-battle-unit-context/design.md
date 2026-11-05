@@ -414,3 +414,54 @@ intent 7 / cfg 5）。Java 的字段 / 构造参数无法表达「同时是 A �
   BattleUnitContextContractTest" test` 77/77
 - 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
 - checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid
+
+
+## 4.x 复核结论（2026-11-05）
+
+### 4.1 残留调用点
+
+全库 `BattleUnitContext` 残留引用 **52 个文件**：
+`battle` 19 / `ai` 13 / `effect` 6 / `gameobject` 4 / `skill` 4 / `passive` 2 /
+`sight` 2 / `buff` 1 / `damage` 1。与 3.5 复核一致，无漏改。
+
+分三类，本 change 均不再进一步拆分：
+
+- **契约提供方 / 继承基类**（`GameUnit.getSession()`、`SkillEffect.resolveBattleSession()`、
+  `BattleUnitFactory`、`BattleEffectFactory`、`SightContext` 等）：它们本就对外提供
+  全部能力视图，收窄会反向破坏调用链，永久保留。
+- **跨组消费方**（ai 13 + battle 15 + 3.3 的 13 等）：Java 字段 / 构造参数无法表达
+  「同时是 A 与 B」的交集类型；按调用方新建组合接口违背 D1，泛型交集改动过大，
+  故保留聚合契约，登记为后续候选 change。
+- **3.2 回退的 `BattleEffectManager`**：依赖 `SkillEffect.bindBattleSession` 的聚合契约
+  参数，需与继承体系一起处理（后续候选）。
+
+结论：本 change 的收窄边界到此为止；聚合契约已是 8 个窄接口的空组合，
+跨组消费方看到的不再是「87 个方法的宽接口」，而是「8 个能力域接口的组合」。
+
+### 4.2 合规性
+
+- 接口 `extends` 关系无环：5 个独立窄接口 + 3 个分别 `extends` 父契约
+  （`BattleNotifyGateway` / `BattleUnitSpaceLookup` / `BattlePlayerIntentLookup`）
+  + 聚合契约 `extends` 8 个窄接口；`BattleSession` 实现全部，编译期 DAG 完整
+  （由 `BattleUnitContextContractTest` 锁定）。
+- `getInstance(` **0 处**、`static final X INSTANCE = new` **0 处**。
+- 裸虚拟线程仅 `BattleActorRuntime.java:51` 一处，属「虚拟线程使用规则」第 6 节
+  明确例外（每战斗长期线程、已显式命名），本 change 未新增。
+
+## 5.x 验证汇总（2026-11-05）
+
+- 5.1 每批命令前置 JDK 21 覆盖（全部批次均执行）。
+- 5.2 全模块 `mvn test` `BUILD SUCCESS`：scene-server 1058、common 70、gate 2、
+  login 3、central 130、balance 2，全部 0 失败 0 错误、`[ERROR]=0`。
+- 5.3 `spotless:apply` / `check` 通过；`mvn checkstyle:check` 本次改动文件无新增 WARN
+  （`WARN_TOTAL=12` 为存量）。
+- 5.4 `openspec validate split-battle-unit-context --strict` valid；
+  `openspec validate --changes` 13/13（归档前）、12/12（归档后）。
+
+## 6.x 归档（2026-11-05）
+
+- 主规格：`openspec/specs/battle-unit-context-segregation/spec.md`
+  （1 Requirement / 3 Scenario，`ADDED` → `Requirements`，除首行外与 delta 逐字一致）。
+- 归档位置：`openspec/changes/archive/2026-11-05-split-battle-unit-context/`。
+- 纯 Java 重构，无 C++ 语义变更，按「移植文档沉淀规则」第 4 节
+  **不同步 SceneServerAnalysis**（归档说明已注明）。
