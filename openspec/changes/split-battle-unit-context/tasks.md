@@ -1,8 +1,9 @@
 ## 1. 考古与分组定稿
 
-- [ ] 1.1 全量统计 `battle/world/BattleUnitContext.java` 87 个自有方法的使用点，按能力域定稿 8 组
-      （配置查询 / 出站通知 / 单位与空间 / 玩家意图 / 效果链 / 身份与 ID / 引导专属 / 生命周期与结束），
-      把分组表与跨边界方法的归属理由写入 `design.md`
+- [x] 1.1 全量统计 87 个声明 / 81 个方法名的生产使用点，按能力域定稿 8 组
+      （81 / 81 全覆盖、无遗漏无跨组重复）；分组表、8 处重复声明分布、零调用方法
+      （`getSkillFactory`）、9 类跨边界方法归属理由均写入 `design.md` 的「1.1 能力域分组定稿」；
+      脚本 `target/split_ctx_groups.py` 校验通过；Open Questions 同步更新
 - [ ] 1.2 复核 8 处重复声明（`getUnit` / `getAllUnits` / `getSkillManager` / `isPlayerObserver` /
       `resolvePlayerGuidByHeroObjGuid` / `notifyCurCp` / `notifyPassitiveSkillRelease` /
       `sendMsgToAllWatcher`），确认删除后 `BattleSession` 仍实现继承契约的同名方法，登记到 `design.md`

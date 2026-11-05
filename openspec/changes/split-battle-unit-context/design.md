@@ -105,5 +105,92 @@
 ## Open Questions
 
 - 聚合契约在全部调用方收窄后是删除，还是保留为「纯组合标记」？（4.1 依据残留调用点数决定）
-- 8 组能力域是否为最终划分？部分小组（如「身份与 ID」）是否并入「生命周期与结束」？
-  （1.1 定稿时按使用点聚类结果决定）
+- 8 组能力域划分已由 1.1 定稿：保持 8 组、81 / 81 全覆盖；`submitMessage` 是否独立成第 9 组仍为遗留项
+  （见 1.1 结论）
+- `getSkillFactory` 生产零调用，测试侧是否引用？（2.x 定义窄接口时复核）
+
+## 1.1 能力域分组定稿（实施记录，2026-11-05）
+
+### 统计口径
+
+- 从 `battle/world/BattleUnitContext.java` 提取 **81 个方法名**（87 个声明含重载：
+  `submitMessage`×2、`sendMsgToAllWatcher`×4、`addEffect`×2、`notifySkillModelRangeEnd`×2 等）。
+- 「使用点」= `scene-server/src/main/java` 下排除接口声明行与注释行后 `.方法名(` 的出现次数；
+  全库 75 个文件引用该契约（分布见 Context）。
+- 分组脚本 `target/split_ctx_groups.py` 校验：`COVERED 81 OF 81`、`MISSING []`、`EXTRA []`、
+  `DUP_IN_GROUPS []`（无遗漏、无跨组重复）。
+
+### 8 组定稿
+
+| 组 | 能力域 | 方法数 | 生产调用次数 |
+|---|---|---|---|
+| 1 | 配置查询 | 10 | 52 |
+| 2 | 出站通知 | 18 | 82 |
+| 3 | 单位与空间 | 12 | 169 |
+| 4 | 玩家意图 | 10 | 54 |
+| 5 | 效果链与工厂 | 8 | 67 |
+| 6 | 身份与 ID / 消息边界 | 10 | 208 |
+| 7 | 引导专属 | 7 | 22 |
+| 8 | 生命周期与结束 | 6 | 13 |
+
+- **组 1 配置查询（10）**：`getUnitConfig`、`getSkillConfig`、`getRobotAiConfig`、
+  `getPassiveSkillConfig`、`getMapObjConfig`、`getAltarBornNpcConfig`、
+  `getCommonWildMonsterConfig`、`getGuideHurtBuildConfig`、`getGuideBornNpcConfig`、`getMapBaseConfig`
+- **组 2 出站通知（18）**：`sendMsgToAllWatcher`、`notifySkillInfoChanged`、`notifyCurCp`、
+  `notifySkillModelStartForceMove`、`notifySkillModelStartForceMoveStop`、`notifySkillModelRange`、
+  `notifySkillModelRangeEnd`、`notifySkillModelLeading`、`notifySummonLifeTime`、
+  `notifySkillModelStartLink`、`notifySkillModelPurification`、`notifyPassitiveSkillRelease`、
+  `notifyBlastHurt`、`notifySkillModelStopLink`、`notifySkillModelHitTarget`、
+  `notifyFuryStateChanged`、`getNotifyService`、`createUnitBroadcastListener`
+- **组 3 单位与空间（12）**：`getUnit`、`getAllUnits`、`getSkillManager`、`registerUnit`、
+  `resetPos`、`getNavMap`、`setNavMap`、`checkObjCanBeHurt`、
+  `resolveMasterAsHeroForEffects`、`updateHeroPos`、`getMapNpcManager`、`nextStaticNpcObjGuid`
+- **组 4 玩家意图（10）**：`resolvePlayerGuidByHeroObjGuid`、`isPlayerObserver`、
+  `getHeroRuntime`、`clearWantUseSkill`、`setMoveByPath`、`clearMoveByPath`、`setAutoAttack`、
+  `isAutoAttacking`、`clearAutoAttack`、`getLockedTarget`
+- **组 5 效果链与工厂（8）**：`addEffect`、`addEffectsFromCfg`、`getPassiveSkillManager`、
+  `getSightSystem`、`getUnitFactory`、`getAiFactory`、`getSkillFactory`、`getEffectFactory`
+- **组 6 身份与 ID / 消息边界（10）**：`getBattleId`、`getBattleInfo`、`getMapId`、
+  `getCreationTime`、`getCurrentBattleTimeMillis`、`getRandom`、`nextRandomInt`、
+  `nextSummonObjGuid`、`nextUniqueEffectId`、`submitMessage`
+- **组 7 引导专属（7）**：`supportsGuideBattleSpecialization`、
+  `enableGuideBattleEventRule`、`setGuideHeroInvincible`、`allowGuideBuildingTypeBeHurt`、
+  `enableGuideBornSoldierByStep`、`disableGuideBornSoldierByCloseStep`、`onGuideHeroDead`
+- **组 8 生命周期与结束（6）**：`getFinishRules`、`requestBattleFinish`、`rebornHero`、
+  `addHeroAssist`、`setBattleRushDelayMillis`、`setCommonWildMonsterLevelDelay`
+
+### 8 处重复声明在分组中的位置
+
+| 重复方法 | 由哪个继承契约提供 | 所在组 |
+|---|---|---|
+| `getUnit` / `getAllUnits` / `getSkillManager` | `BattleUnitLookup` | 3 |
+| `resolvePlayerGuidByHeroObjGuid` / `isPlayerObserver` | `BattlePlayerLookup` | 4 |
+| `sendMsgToAllWatcher` / `notifyCurCp` / `notifyPassitiveSkillRelease` | `BattleOutboundGateway` | 2 |
+
+这 8 个方法在 2.2 直接从聚合契约删除，由继承契约提供；组 2 / 3 / 4 定义窄接口时不必再声明它们。
+
+### 零调用方法
+
+`getSkillFactory`：生产 `main` 中 0 次调用（仅接口声明）。2.x 定义窄接口时复核测试侧引用；
+按项目「不照抄无调用点死代码」原则，若测试亦无引用，则随 2.2 一并从聚合契约移除。
+
+### 跨边界方法的归属理由
+
+| 方法 | 归属组 | 理由 |
+|---|---|---|
+| `getGuideHurtBuildConfig` / `getGuideBornNpcConfig` | 1 配置查询 | 返回进程级配置单例，读取语义与引导规则无关；引导接口只保留行为开关 |
+| `notifySummonLifeTime` | 2 出站通知 | 主用途是下行协议构包，虽由召唤效果触发，能力仍属出站 |
+| `getNotifyService` / `createUnitBroadcastListener` | 2 出站通知 | 出站/广播能力的取用入口 |
+| `resetPos` | 3 单位与空间 | 对齐 C++ `ResetPos` 的空间落点计算，虽在复活/移动流程被调用 |
+| `getSightSystem` | 5 效果链与工厂 | 调用点集中在 effect / buff / passive 做视野查询，按主用途归效果链 |
+| `nextStaticNpcObjGuid` / `nextSummonObjGuid` / `nextUniqueEffectId` | 6 身份与 ID | ID 分配统一归身份，虽被出兵/效果流程调用 |
+| `setCommonWildMonsterLevelDelay` / `setBattleRushDelayMillis` | 8 生命周期与结束 | 属战斗运行态参数写入，不是配置读取 |
+| `addHeroAssist` / `rebornHero` | 8 生命周期与结束 | 英雄复活/助攻属战斗生命周期，不是玩家意图 |
+| `submitMessage` | 6 身份与 ID / 消息边界 | 入站消息提交是线程边界能力；为控制接口数量并入本组，独立成第 9 组留作遗留项 |
+
+### 结论
+
+- 8 组定稿，81 个方法全部有归属；窄接口数量上限 8 个，其中组 2 / 3 / 4 的 8 个重复方法由既有契约提供。
+- 组 6（身份与 ID）调用量最大（208 次）但只有 10 个方法，是最适合第一批收窄的高频窄接口。
+- 分组边界遵循「主用途优先」；跨边界方法已逐条登记理由，避免后续 2.x 定义接口时反复争论。
+- `submitMessage` 是否独立成第 9 组、`getSkillFactory` 是否为死代码，两项留到 2.x 复核，不在 1.1 拍板。
