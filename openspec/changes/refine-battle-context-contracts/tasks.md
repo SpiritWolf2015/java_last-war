@@ -1,0 +1,46 @@
+## 1. 调研与决策定稿
+
+- [ ] 1.1 全量固化 52 个残留文件的能力域清单（按跨组数 0/1/2/3/4/5/6/7 分组），写入 `design.md`
+- [ ] 1.2 复核 `getSkillFactory` 的四维引用（生产调用 / 测试 / 全限定名 / 反射），给出删 / 留结论
+- [ ] 1.3 统计 `submitMessage` 20 处调用点按文件分布，评估独立成第 9 组后跨组文件组数变化，定稿写入 `design.md`
+- [ ] 1.4 复核 `SkillEffect` 8 个子类对 `resolveBattleSession()` 的依赖，确定 `BattleEffectManager` 回补的最小改法
+
+## 2. 零调用方法清理（落点 `battle/world/`、`battle/manager/`）
+
+- [ ] 2.1 按 1.2 结论从 `BattleEffectChainAccess.java` 与 `BattleSession.java` 移除 `getSkillFactory`（或写明保留理由）
+- [ ] 2.2 同步更新 `BattleConcurrentLifecycleTest` 的工厂断言，改为断言其余有效工厂
+- [ ] 2.3 跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest,BattleConcurrentLifecycleTest test`
+
+## 3. 消息边界独立成第 9 组（落点 `battle/world/`）
+
+- [ ] 3.1 新增 `BattleMessageGateway`，把 `submitMessage` 两个重载从 `BattleIdentityAccess` 移入
+- [ ] 3.2 `BattleUnitContext` 增加 `extends BattleMessageGateway`；`BattleSession` 声明 implements
+- [ ] 3.3 扩充 `BattleUnitContextContractTest`：断言 9 个窄接口、无重复声明、聚合契约零自有声明
+- [ ] 3.4 跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest test`
+
+## 4. 继承体系回补（落点 `battle/effect/`、`skill/`）
+
+- [ ] 4.1 按 1.4 结论调整 `SkillEffect.bindBattleSession` 与 `BattleEffectManager` 的依赖，解除 3.2 回退
+- [ ] 4.2 复核 `FlyEffect` 等子类编译与行为不变，跑 effect / skill 定向测试集
+- [ ] 4.3 若子类体系需彻底拆分，登记为后续候选 change，不在本 change 静默放过
+
+## 5. 跨组消费方分批收窄（落点跟随被改类，每批跑定向测试）
+
+- [ ] 5.1 2 组文件（24 个）：按 D1 拆为多个窄接口字段 / 构造参数，`BattleAssembler` 传参同步
+- [ ] 5.2 3 组文件（10 个）：同上，逐批跑定向测试
+- [ ] 5.3 4 组及以上文件（12 个）：同上；若某文件拆分收益过低，登记理由并保留
+- [ ] 5.4 复核 `battle/di/BattleAssembler.java` 装配参数与全库 `BattleUnitContext` 残留数
+
+## 6. 验证
+
+- [ ] 6.1 每批命令前置 JDK 21：
+      `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
+- [ ] 6.2 全模块 `mvn test`
+- [ ] 6.3 `mvn -pl scene-server spotless:apply` → `spotless:check`；
+      `mvn checkstyle:check` 本次改动文件无新增 WARN
+- [ ] 6.4 `openspec validate refine-battle-context-contracts --strict` 与 `openspec validate --changes` 通过
+
+## 7. 收尾
+
+- [ ] 7.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
+- [ ] 7.2 本地提交（不 push）
