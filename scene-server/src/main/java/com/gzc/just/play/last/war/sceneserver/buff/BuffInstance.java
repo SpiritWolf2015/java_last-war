@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -349,7 +349,7 @@ public class BuffInstance {
         if (passiveSkillId <= 0 || target == null) {
             return true;
         }
-        BattleUnitContext battleSession = target.getSession();
+        BattleEffectChainAccess battleSession = target.getSession();
         if (battleSession == null) {
             return true;
         }
@@ -366,7 +366,7 @@ public class BuffInstance {
         if (passiveSkillUniqueId <= 0 || target == null) {
             return;
         }
-        BattleUnitContext battleSession = target.getSession();
+        BattleEffectChainAccess battleSession = target.getSession();
         if (battleSession == null) {
             return;
         }
@@ -424,7 +424,7 @@ public class BuffInstance {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleUnitContext session = caster.getSession();
+        BattleEffectChainAccess session = caster.getSession();
         if (session == null) {
             session = target.getSession();
         }
@@ -451,7 +451,7 @@ public class BuffInstance {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleUnitContext session = caster.getSession();
+        BattleEffectChainAccess session = caster.getSession();
         if (session == null) {
             session = target.getSession();
         }

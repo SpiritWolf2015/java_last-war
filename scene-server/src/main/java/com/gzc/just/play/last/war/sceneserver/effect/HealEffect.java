@@ -5,7 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -87,7 +87,7 @@ public class HealEffect extends SkillEffect {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        BattleUnitContext session =
+        BattleUnitSpaceLookup session =
             caster != null ? caster.getSession() : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {

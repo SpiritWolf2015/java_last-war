@@ -333,3 +333,40 @@ intent 7 / cfg 5）。Java 的字段 / 构造参数无法表达「同时是 A �
   SightSystemTest,BattleUnitContextContractTest" test` 34/34
 - 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
 - checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid
+
+
+## 3.3 实施记录（2026-11-05）
+
+### 调研与收窄范围
+
+`effect/` `skill/` `buff/` `passive/` `gameobject/` 共 20 个引用文件，
+收窄 **3 个单组文件**（`BattleUnitContext` 均为从 `getSession()` 赋值的局部变量，
+聚合契约是窄接口的子类型，赋值成立）：
+
+- `HealEffect` → `BattleUnitSpaceLookup`（`checkObjCanBeHurt`）
+- `SwitchEffect` / `BuffInstance` → `BattleEffectChainAccess`
+  （`addEffectsFromCfg` / `addEffectsFromNextCfgs` / `getPassiveSkillManager`）
+
+### 跳过的 17 个文件（分类登记）
+
+- **契约提供方 / 继承基类（4）**：`GameUnit`（`getSession()` 返回类型，被全库调用）、
+  `BattleUnitFactory`（注入给 GameUnit 构造）、`SkillEffect`
+  （`resolveBattleSession()` 返回类型必须覆盖 `FlyEffect` 等子类的多组需求）、
+  `BattleEffectFactory`（把 session 传给跨组的 `PassiveSkillInstance`）。
+  这些不是「消费方」，收窄会反向破坏调用链。
+- **跨组运行时对象（13）**：`DamageEffect`、`FlyEffect`、`LeadingEffect`、`LinkEffect`、
+  `RangeEffect`、`Hero`、`NPC`、`PassiveSkillInstance`、`PassiveSkillManager`、`Skill`、
+  `SkillEffectFactory`、`SkillManager`、`BuffManager`，同 3.1/3.2 因 Java 无交集类型保留。
+- `gameobject/factory/BattleUnitFactory.java` 与 `effect/factory/BattleEffectFactory.java`
+  调研为 0 次方法调用，但分别是 GameUnit / PassiveSkillInstance 的依赖提供方，按第一类跳过。
+
+3.2 回退的 `BattleEffectManager` 本批仍保持回退：它依赖 `SkillEffect.bindBattleSession`
+的聚合契约参数，而 `SkillEffect` 本批按基类跳过；待 4.x 统一处理继承体系后再回补。
+
+### 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS
+- 定向：`mvn -pl scene-server "-Dtest=SkillManagerTest,RangeEffectTest,PassiveSkillSystemTest,
+  GameUnitTest,BattleUnitContextContractTest" test` 102/102
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- checkstyle 本次文件无新增 WARN；spotless 通过；`openspec validate --strict` valid

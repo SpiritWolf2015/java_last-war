@@ -41,8 +41,10 @@
       （经 `SkillEffect.bindBattleSession` 间接依赖聚合契约）；跳过实现类 / 契约本身，
       其余 15 个跨组保留并登记；定向 34/34（含契约测试 5）、
       全模块 `mvn test` BUILD SUCCESS（1058、0 error）
-- [ ] 3.3 `effect/` `skill/` `buff/` `passive/` `gameobject/`（20 文件）：同上；
-      跑 `mvn -pl scene-server "-Dtest=SkillManagerTest,RangeEffectTest,PassiveSkillSystemTest,GameUnitTest" test`
+- [x] 3.3 五个目录共 20 文件，收窄 3 个单组局部变量
+      （`HealEffect` → `BattleUnitSpaceLookup`；`SwitchEffect` / `BuffInstance` → `BattleEffectChainAccess`）；
+      17 个因契约提供方 / 继承基类 / 跨组保留并登记；
+      定向 102/102（含契约测试 5）、全模块 `mvn test` BUILD SUCCESS（1058、0 error）
 - [ ] 3.4 `sight/` `config/` `damage/`（4 文件）：同上；跑 sight 定向测试集
 - [ ] 3.5 复核 `battle/di/BattleAssembler.java` 与 `battle/manager/BattleSession.java` 的装配参数，
       确认无遗漏的 `BattleUnitContext` 字段 / 构造参数
