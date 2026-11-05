@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -23,7 +23,7 @@ public class RobotBuyItemAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleIdentityAccess session = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway session = RobotBtUtil.sessionOf(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -64,7 +64,7 @@ public class RobotBuyItemAction extends ActionNode {
 
         // 对齐 C++：推进 index 不依赖购买是否成功
         mem.advanceBuyItemIndex();
-        mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(session, unit));
+        mem.setLastBuyAtMillis(RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit));
 
         GCToSS.BuyGoods msg = GCToSS.BuyGoods.newBuilder().setTypeid(itemId).build();
 

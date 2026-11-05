@@ -57,6 +57,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -103,7 +104,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     BattleOutboundGateway, BattleUnitContext,
     BattleConfigLookup, BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
-    BattleEffectChainAccess, BattleIdentityAccess, BattleGuideAccess, BattleLifecycleAccess {
+    BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
+    BattleLifecycleAccess {
 
     /** 战斗消息处理器，运行在战斗虚拟线程内 */
     @FunctionalInterface

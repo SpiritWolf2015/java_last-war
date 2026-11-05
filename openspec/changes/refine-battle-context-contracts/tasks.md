@@ -31,10 +31,17 @@
 
 ## 3. 消息边界独立成第 9 组（落点 `battle/world/`）
 
-- [ ] 3.1 新增 `BattleMessageGateway`，把 `submitMessage` 两个重载从 `BattleIdentityAccess` 移入
-- [ ] 3.2 `BattleUnitContext` 增加 `extends BattleMessageGateway`；`BattleSession` 声明 implements
-- [ ] 3.3 扩充 `BattleUnitContextContractTest`：断言 9 个窄接口、无重复声明、聚合契约零自有声明
-- [ ] 3.4 跑 `mvn -pl scene-server -Dtest=BattleUnitContextContractTest test`
+- [x] 3.1 新增 `BattleMessageGateway`（2 个 `submitMessage` 重载 + `ChannelHandlerContext` import），
+      从 `BattleIdentityAccess` 移除两个重载 / netty import / 改 Javadoc；
+      连带把 4 个只调 `submitMessage` 的 ai 节点收窄为新接口，
+      `RobotBuyItemAction.nowMillis` 改走 `sessionOf(unit)` 传参（编译通过）
+- [x] 3.2 `BattleUnitContext` extends 9 个窄接口（含 `BattleMessageGateway`）；`BattleSession` 增加 implements 与 import
+- [x] 3.3 `BattleUnitContextContractTest` 的 `CAPABILITY_INTERFACES` 加入第 9 个接口，
+      3 处 DisplayName / 类级 Javadoc「8 个」改「9 个」；5 个用例全过，
+      「9 个窄接口之间不重复声明」锁住 `submitMessage` 已从 identity 移出
+- [x] 3.4 定向 53/53（契约 5 + `AIControllerNpcStrategyTest` 10 +
+      `RobotHighFreqNodesSemanticTest` 38）；全模块 `mvn test` BUILD SUCCESS
+      （scene-server 1058、0 error）；checkstyle 无新增 WARN、`openspec validate --changes` 13/13
 
 ## 4. 继承体系回补（落点 `battle/effect/`、`skill/`）
 

@@ -381,3 +381,63 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
 - 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
 - `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`WARN_TOTAL=12` 为存量）；
   `openspec validate --strict` valid
+
+
+## 3.x 实施记录（2026-11-05，消息网关拆分）
+
+### 改动清单
+
+- 3.1 新增 `battle/world/BattleMessageGateway.java`：声明 2 个 `submitMessage` 重载
+  （含 `ChannelHandlerContext` 参数），类级 Javadoc 说明「消息入站边界」职责。
+  从 `BattleIdentityAccess.java` 删除这两个重载、`io.netty.channel.ChannelHandlerContext`
+  import，并把类级 Javadoc 改为「身份与 ID 能力：战斗标识、时间与随机、ID 分配」。
+- 3.2 `BattleUnitContext` 增加 `extends BattleMessageGateway`（9 个窄接口），类级 Javadoc
+  「8 个」改「9 个」；`BattleSession` 增加 `implements BattleMessageGateway` 与对应 import。
+- 3.3 `BattleUnitContextContractTest` 的 `CAPABILITY_INTERFACES` 加入第 9 个接口，
+  3 处 DisplayName / 类级 Javadoc 的「8 个」改「9 个」。
+  「9 个窄接口之间不重复声明」用例正好锁住 `submitMessage` 从 identity 移出——
+  若两处都声明会立刻报错。
+
+### 必要连带改动（拆分能编译的前提）
+
+按 1.1 全量清单复核 `BattleIdentityAccess` 的 15 个引用文件：
+
+- **4 个只调 `submitMessage`** 的 ai 行为树节点收窄为 `BattleMessageGateway`：
+  `RobotBuyItemAction` / `RobotFuryExpersionAction` / `RobotPutAltarMonsterAction` /
+  `RobotStopMoveAction`。它们的依赖从 10 方法的 `BattleIdentityAccess` 精确收窄到
+  2 个重载的 `BattleMessageGateway`，正是 1.3 定稿预期的 ISP 收益。
+- **`RobotBuyItemAction` 的 `RobotBtUtil.nowMillis(session, unit)`**：该工具方法参数仍是
+  `BattleIdentityAccess`（3.1 收窄，只调 `getCurrentBattleTimeMillis`）；
+  改用 `RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit)` 单独传参，
+  `sessionOf` 返回 `BattleUnitContext`，是 `BattleIdentityAccess` 子类型，赋值成立。
+  这与 3.1 对 3 个 space 文件的处理一致，再次印证「单组判定需计入间接依赖」。
+- **其余保持 `BattleIdentityAccess`**：`RobotBtUtil`（`getCurrentBattleTimeMillis`）、
+  `RobotGameInStartTimeCondition` / `RobotRandomCondition`（`nextRandomInt` / `getCreationTime`）、
+  `BattleFinishRulesService` / `BattleEffectTickSystem` / `BattleHurtRuleService` /
+  `BattleRobotAiTickSystem`（`getBattleId` / `getMapId`），均不调 `submitMessage`。
+- `BattleSession` 作为实现类保留 `submitMessage` 的 2 个 public 实现（672 / 676 行），不变。
+
+### 与 1.3 定稿的对照
+
+1.3 预测「3 个文件 +1 组」（`BattleSession` / `EnhancedBattleSessionManager` /
+`BattleUnitTickSystem`）：实测这 3 个分别用具体类 / `BattleUnitContext`（聚合契约 extends
+9 个接口后仍可调用 `submitMessage`），**类型无需改动**。真正受影响的只有 4 个声明
+`BattleIdentityAccess` 的 ai 节点，已按上表收窄。总组数 147→150 的预测与实测一致，
+「不触发 D4 回退」的结论成立。
+
+仍有 7 个 ai 节点（`RobotAbsorbAction` / `RobotAcquireTargetAction` /
+`RobotAutoAttackAction` / `RobotMoveByPathAction` / `RobotMoveToLockedTargetAction` /
+`RobotTransHomeAction` / `RobotUseSkillAction`）以 `BattleUnitContext` 调用 `submitMessage`，
+它们是跨组消费方，收窄归 5.x 处理，本批不动。
+
+### 验证
+
+- 编译：`mvn -pl scene-server test-compile` BUILD SUCCESS（首次因 `nowMillis` 参数类型
+  不匹配失败，改用 `sessionOf(unit)` 传参后通过）
+- 定向：`mvn -pl scene-server "-Dtest=BattleUnitContextContractTest,
+  AIControllerNpcStrategyTest,RobotHighFreqNodesSemanticTest" test` 53/53
+  （契约 5 + ai 48）
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- `spotless:check` 通过；删除 import / 方法留下的连续空行已压缩，
+  `checkstyle` 本次文件无新增 WARN（`[WARN]` 总数 12，为存量）；
+  `openspec validate --strict` valid + `--changes` 13/13

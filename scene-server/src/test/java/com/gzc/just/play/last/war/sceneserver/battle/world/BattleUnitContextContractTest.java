@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 /**
  * 战斗上下文能力域契约的结构守卫。
  *
- * <p>用反射比对聚合契约与 8 个能力域窄接口的方法签名，锁住 2.1 / 2.2 的结构成果：
+ * <p>用反射比对聚合契约与 9 个能力域窄接口的方法签名，锁住 2.1 / 2.2 与消息网关拆分的结构成果：
  * 方法不丢失、不重复声明、调用方只需依赖窄接口。
  */
 @DisplayName("BattleUnitContext 能力域契约")
@@ -30,13 +30,13 @@ class BattleUnitContextContractTest {
     private static final List<Class<?>> CAPABILITY_INTERFACES = List.of(
         BattleConfigLookup.class, BattleNotifyGateway.class, BattleUnitSpaceLookup.class,
         BattlePlayerIntentLookup.class, BattleEffectChainAccess.class, BattleIdentityAccess.class,
-        BattleGuideAccess.class, BattleLifecycleAccess.class);
+        BattleMessageGateway.class, BattleGuideAccess.class, BattleLifecycleAccess.class);
 
     private static final List<Class<?>> PARENT_CONTRACTS = List.of(
         BattleUnitLookup.class, BattlePlayerLookup.class, BattleOutboundGateway.class);
 
     @Test
-    @DisplayName("BattleSession SHALL 实现全部 8 个能力域窄接口")
+    @DisplayName("BattleSession SHALL 实现全部 9 个能力域窄接口")
     void battleSessionShouldImplementAllCapabilityInterfaces() {
         for (Class<?> iface : CAPABILITY_INTERFACES) {
             assertTrue(iface.isAssignableFrom(BattleSession.class),
@@ -45,7 +45,7 @@ class BattleUnitContextContractTest {
     }
 
     @Test
-    @DisplayName("8 个窄接口并上 3 个父契约 SHALL 覆盖聚合契约的全部方法")
+    @DisplayName("9 个窄接口并上 3 个父契约 SHALL 覆盖聚合契约的全部方法")
     void capabilityInterfacesShouldCoverWholeContext() {
         Set<String> provided = new LinkedHashSet<>();
         for (Class<?> iface : CAPABILITY_INTERFACES) {
@@ -84,7 +84,7 @@ class BattleUnitContextContractTest {
     }
 
     @Test
-    @DisplayName("8 个能力域窄接口之间 SHALL NOT 重复声明同一方法")
+    @DisplayName("9 个能力域窄接口之间 SHALL NOT 重复声明同一方法")
     void capabilityInterfacesShouldNotOverlapEachOther() {
         Map<String, String> owner = new HashMap<>();
         for (Class<?> iface : CAPABILITY_INTERFACES) {
