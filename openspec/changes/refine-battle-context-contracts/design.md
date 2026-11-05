@@ -255,3 +255,46 @@
 - 与归档 change 的登记一致：52 个残留引用无漏改、无新增，
   `submitMessage` 独立成第 9 组的组数影响由 1.3 单独评估。
 
+
+## 1.2 四维引用复核结论（实施记录，2026-11-05）
+
+### 复核范围与结果
+
+| 维度 | 范围 | 结果 |
+|---|---|---|
+| 生产调用 | `scene-server/src/main/java` 下 `.getSkillFactory(` | **0 处** |
+| 测试引用 | `scene-server/src/test` 下 `getSkillFactory` | **1 处**：
+  `BattleConcurrentLifecycleTest:78` 的隔离性断言方法引用 |
+| 全限定名 / 字符串 | `"getSkillFactory"` 字面量，以及 xml / yml / proto / md 配置 | **0 处** |
+| 反射 | `getMethod` / `getDeclaredMethod` / `findVirtual` / `lookup` 含 skillFactory | **0 处** |
+
+全库 `getSkillFactory` 字样共 3 处（排除 openspec 文档）：
+`BattleEffectChainAccess.java:58`（接口声明）、`BattleSession.java:2223`（getter，
+方法体仅 `return skillFactory;`）、`BattleConcurrentLifecycleTest.java:78`（方法引用）。
+
+### 工厂本身不是死代码
+
+`BattleSkillFactory` 被真实使用：`BattleAssembler` 创建并传给 `UnitRegistry`，
+`UnitRegistry` 注入 `SkillManager`，`SkillManager.ensureSkill` 调
+`skillFactory.createSkill(cfg, owner)`。
+因此**只清理 getter，不删除工厂类、不动 `UnitRegistry` / `SkillManager` 的注入链**。
+
+### 结论：删除 getter
+
+按 D3「以是否有真实调用点为唯一判据」，`getSkillFactory()` 是零调用 getter，
+SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
+（getter、`skillFactory` 字段及其 `attachServices` 赋值）移除；
+`BattleAssembler.skillFactory` 保留——它仍需传给 `UnitRegistry`。
+复核 `BattleSession.java` 中 `skillFactory` 字样仅 4 处
+（import / 字段 / 赋值 / getter），移除后无残留读取点。
+
+测试侧 `BattleConcurrentLifecycleTest` 的 `"SkillFactory"` 隔离断言改为移除该行，
+其余 `EffectFactory` / `AiFactory` / `UnitFactory` 三条保留，
+仍能覆盖 per-battle 工厂隔离语义。
+
+### 移交 2.x
+
+- 2.1 删除接口声明、`BattleSession` getter / 字段 / 赋值；保留 `BattleAssembler` 字段
+  与 `UnitRegistry` / `SkillManager` 注入链
+- 2.2 调整 `BattleConcurrentLifecycleTest` 断言（移除 SkillFactory 一行）
+- 2.3 跑 `BattleUnitContextContractTest` + `BattleConcurrentLifecycleTest` 定向测试
