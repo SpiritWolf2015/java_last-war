@@ -159,3 +159,12 @@
 - **6.4 核对**：`proposal.md:40` 已含「纯重构、不涉及 C++ 语义，不适用 SceneServerAnalysis 回写，归档说明中注明」，与 Impact 的 A6 条目一致；归档时再次注明。
 - **验证**：68 个定向测试全绿（含增强后的 `BattleMessageRouterTest` 6 用例）；`openspec validate --strict` 通过。
 
+## 1.4 与 7.x 验证记录（2026-11-06，收尾）
+
+- **1.4 唯一实质缺口**：`BattleSeed` 未声明层次，本轮补 `implements InBattlePojo`（含中文类级 Javadoc）。`BattleInboundMessage` 全库 Glob 零结果、无调用点，按「不留零调用代码」不新建；design D4 表格与 `layer-class-mapping.md` 已同步修正（移除 5.2 已删除的 `VirtualThreadBattleMessageProcessor`、把不存在的 `BattleInboundMessage` 标为不新建）。
+- **7.1 新增 36 个用例**：`BattleMessageHandlerDispatchTest` 22 个参数化用例（每个 msgId 验证 protobuf 解析 → 委托到正确 service 方法；`MoveDir` / `MoveTar` 构造带嵌套字段的合法载荷，其余用空载荷；`AskEnterBattle` / `AskMoveDir` 的返回值用 mock 兜底）；`BattleLayerContractTest` 6 用例（反射静态检查恰好一个层次契约、controller 唯一声明、契约为空标记且无全局反查、pojo 不反向依赖、controller 不持有状态容器 / service 无 playerId 反查、两场战斗 pojo 状态隔离）；`BattleMessageRouterTest` 6 → 8 用例。
+- **实施中修的坑**：`verify(...).handle(any(), any(), any(), any())` 中 `any()` 对 `long` / `int` 基本类型返回 null，触发 NPE 并污染 Mockito matcher 栈，连带 2 个既有测试报 `UnfinishedVerificationException` / `InvalidUseOfMatchersException`。改用 `anyLong()` / `anyInt()` 后恢复全绿。
+- **7.2 / 7.3 命令实证修正**：原列的 2 个 `VirtualThreadBattleMessageProcessor*Test` 已在 5.2 删除（MISSING），替换为 `BattleMessageHandlerDispatchTest` / `BattleMessageParserTest`；「8 个 handler 测试」实测为 7 个，已修正。
+- **验证**：395 主 + 208 测试源文件编译通过；**109 个定向测试全绿**；`mvn -pl scene-server -am clean install -DskipTests` 三模块 BUILD SUCCESS；`openspec validate --strict` 通过；40 个新增/改动 Java 文件无 BOM / 全 UTF-8 / 全 CRLF；A1-A9 静态复核无违规。
+- **文档**：本 change 为纯重构、不涉及 C++ 语义，按 `移植文档沉淀规则.md` 第 4 节不适用 `SceneServerAnalysis` 回写（6.4 已核对），归档说明中注明。
+

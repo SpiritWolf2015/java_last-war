@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.di;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -16,8 +17,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
  *
  * <p>两个出站回调在部分测试与调用链里允许为 null，故此处不强制非空，
  * 由 {@code BattleSession} 侧的既有空值判断负责。
+ *
+ * <p>实现 {@link InBattlePojo}：本类是纯数据载体，不含业务逻辑，属 pojo 层。
  */
-public final class BattleSeed {
+public final class BattleSeed implements InBattlePojo {
 
     private final long battleId;
 

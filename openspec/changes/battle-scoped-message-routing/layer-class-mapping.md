@@ -38,8 +38,8 @@
 
 | 类 | 状态 | 落点 |
 |---|---|---|
-| `BattleSeed` | 本 change 改动并实现 | `battle/di/` |
-| `BattleInboundMessage`（如新建入站解析结果） | 本 change 新建并实现 | `battle/model/` |
+| `BattleSeed` | 本 change 改动并 `implements InBattlePojo` | `battle/di/` |
+| `BattleInboundMessage` | 全库不存在、无调用点，按「不留零调用代码」**不新建**（1.4 核销时定稿） | — |
 | `BattleInfo` / `BattleUserInfo` / `GameObject` → `GameUnit` → `Hero` / `NPC` 继承体系 | Change 3 补齐并贫血化 | `battle/model/`、`gameobject/` |
 
 ## 边界个案定稿（对应 design Open Question 2）

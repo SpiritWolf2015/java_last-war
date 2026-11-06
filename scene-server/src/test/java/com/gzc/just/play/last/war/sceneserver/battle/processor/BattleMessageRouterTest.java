@@ -3,8 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.processor;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -126,5 +129,51 @@ class BattleMessageRouterTest {
 
         assertThrows(IllegalStateException.class,
             () -> router.route(1L, MOVE_DIR, new byte[0], null));
+    }
+
+    @Test
+    @DisplayName("不同来源命名空间各自登记同数值 msgId 时，各自分发互不覆盖")
+    void sameMsgIdInDifferentNamespacesDoNotOverwrite() throws Exception {
+        BattleMessageHandler gcHandler = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> gc = new HashMap<>();
+        gc.put(MOVE_DIR, gcHandler);
+        BattleMessageRouter gcRouter = router(BattleInfo.BattleType.MATCH, gc, new HashMap<>(),
+            new HashMap<>(), new HashMap<>());
+        gcRouter.route(1L, MOVE_DIR, new byte[0], null);
+        verify(gcHandler).handle(eq(1L), eq(MOVE_DIR), any(), any());
+
+        BattleMessageHandler gsHandler = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> gs = new HashMap<>();
+        gs.put(MOVE_DIR, gsHandler);
+        BattleMessageRouter gsRouter = router(BattleInfo.BattleType.MATCH, new HashMap<>(), gs,
+            new HashMap<>(), new HashMap<>());
+        gsRouter.route(1L, MOVE_DIR, new byte[0], null);
+        verify(gsHandler).handle(eq(1L), eq(MOVE_DIR), any(), any());
+    }
+
+    @Test
+    @DisplayName("两场战斗的路由状态互相隔离，一条消息不会投递到另一场战斗")
+    void twoBattlesHaveIsolatedRouters() throws Exception {
+        BattleMessageHandler firstHandler = mock(BattleMessageHandler.class);
+        BattleMessageHandler secondHandler = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> firstMap = new HashMap<>();
+        firstMap.put(MOVE_DIR, firstHandler);
+        Map<Integer, BattleMessageHandler> secondMap = new HashMap<>();
+        secondMap.put(MOVE_DIR, secondHandler);
+
+        BattleMessageRouter first = new BattleMessageRouter(
+            new BattleSeed(101L, "Battle-A", 112L, BattleInfo.BattleType.MATCH, null, null),
+            firstMap, new HashMap<>(), new HashMap<>(), new HashMap<>());
+        BattleMessageRouter second = new BattleMessageRouter(
+            new BattleSeed(202L, "Battle-B", 112L, BattleInfo.BattleType.MATCH, null, null),
+            secondMap, new HashMap<>(), new HashMap<>(), new HashMap<>());
+
+        first.route(1L, MOVE_DIR, new byte[0], null);
+        verify(firstHandler).handle(eq(1L), eq(MOVE_DIR), any(), any());
+        verifyNoInteractions(secondHandler);
+
+        second.route(2L, MOVE_DIR, new byte[0], null);
+        verify(secondHandler).handle(eq(2L), eq(MOVE_DIR), any(), any());
+        verify(firstHandler, times(1)).handle(anyLong(), anyInt(), any(), any());
     }
 }

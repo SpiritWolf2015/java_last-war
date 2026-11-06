@@ -88,10 +88,12 @@ per-battle 的实质价值由本 change 直接兑现（非仅扩展点）：hand
 
 | 层 | 本 change `implements` 的类 | 后续 change 覆盖 |
 |---|---|---|
-| controller | `BattleMessageRouter`、`BattleMessageOutbound`、22 个 `*MessageHandler`、`VirtualThreadBattleMessageProcessor` | — |
+| controller | `BattleMessageRouter`、`BattleMessageOutbound`、22 个 `*MessageHandler` + 1 个引导战覆盖 handler（均经 `BattleMessageHandler` 继承 `InBattleController`） | — |
 | service | 改造后的战斗级 `VirtualThreadBattleMessageHandler`（或其拆分类） | 各 `*AppService` / `*Service` / `*System`（Change 2 及后续） |
 | dao | 本 change 不触及（接口先建好） | `UnitRegistry` / `PlayerRegistry` / 状态仓储（Change 2） |
-| pojo | `BattleInboundMessage`（如新增）、`BattleSeed` | `BattleInfo` / `BattleUserInfo` / `GameObject` 继承体系（Change 3） |
+| pojo | `BattleSeed`（已 `implements InBattlePojo`）；`BattleInboundMessage` 经核实不存在且无调用点，按「不留零调用代码」不新建 | `BattleInfo` / `BattleUserInfo` / `GameObject` 继承体系（Change 3） |
+
+- **1.4 已核销（任务 1.4）**：`BattleSeed` 补 `implements InBattlePojo`；22 个通用 handler + 1 个引导战覆盖 handler 经 `BattleMessageHandler extends InBattleController` 声明 controller 层；`BattleMessageRouter` / `BattleMessageOutbound` 直接 `implements InBattleController`；`VirtualThreadBattleMessageHandler` 实现 `InBattleService`。进程级 Spring 入口（`BattleMessageParser` / `BattleMessageRoutingService`）与装配元数据（`BattleComponent` / 各 module / qualifier）按边界个案不纳入。`VirtualThreadBattleMessageProcessor` 已在 5.2 删除，不再列为待实现类。`BattleLayerContractTest` 用反射静态固化「恰好一个层次契约」与单向依赖。
 
 - **规则文档同步**：`.codebuddy/rules/BattleSession拆分开发规则.md` 第 4 节只有 `model / world / system / service / facade`，需新增「四层契约」小节并给出「四层 → 现有目录」映射（controller ≈ `battle/processor` + `battle/handler`；service ≈ `battle/system/*Service` + `*AppService` + `battle/world/*Service`；dao ≈ `battle/world/*Registry` + Change 2 仓储；pojo ≈ `battle/model` + `gameobject/`），并挂到既有执行点（`openspec/config.yaml` design rules、`change-review.js` 的 architecture-principles 维度、`architecture-reviewer.md` 检查表）。否则评审仍按旧词汇判违规——这正是本仓库「规范文档不挂执行点即失效」的既有教训。
 
@@ -160,10 +162,10 @@ per-battle 的实质价值由本 change 直接兑现（非仅扩展点）：hand
 **原「待实施前确认」三项 · 实施定稿（任务 6.3 核销）**：
 
 1. **33 个 public 方法的承载** → 定稿为「先整体迁入一个 `@BattleScope` 战斗级 `InBattleService` 类」。实际落地：`VirtualThreadBattleMessageHandler` 改 `@BattleScope` + `implements InBattleService`，33 个方法签名与语义保持不变，本 change 不按职责拆分。与建议一致，拆分留后续 change 以降低回归风险。
-2. **pojo 层与战斗根对象的边界个案** → 判定按 `layer-class-mapping.md` 第 45-50 行定稿：`BattleSeed` 判为 pojo 层、`GuideBattleSession` 属战斗根对象（facade）不单独声明层次、进程级入口与装配元数据不纳入四层契约。**如实说明**：判定已定稿，但 `BattleSeed` 等类的 `implements InBattlePojo` 声明属任务 1.4，当前仍未勾选、未完成；本 change 不把该项写成「已完成」。
+2. **pojo 层与战斗根对象的边界个案** → 判定按 `layer-class-mapping.md` 第 45-50 行定稿：`BattleSeed` 判为 pojo 层、`GuideBattleSession` 属战斗根对象（facade）不单独声明层次、进程级入口与装配元数据不纳入四层契约。**后续落地（任务 1.4）**：`BattleSeed` 已补 `implements InBattlePojo`；`BattleInboundMessage` 全库核实不存在、无调用点，按「不留零调用代码」不新建。6.3 核销时该项尚属 1.4 未完成，此处按最终状态更新。
 3. **规则文档修订范围** → 定稿为四处：`.codebuddy/rules/BattleSession拆分开发规则.md` 新增 §4.1 四层契约与「四层 → 目录」映射，三处执行点（`openspec/config.yaml` design rules、`.codebuddy/workflows/change-review.js`、`.codebuddy/agents/architecture-reviewer.md`）同步引用。已由任务 1.3 落地并勾选。
 
-**「已定稿」六项落地核对（任务 6.3）**：① 做干净无过渡态——handler 与 processor 均 `@BattleScope`、无 playerId→session 反查、无进程级 processor 广播（5.4 清零），达成；② `BattleMessageParser` 两处 switch 收敛为表驱动（5.3），达成；③ 22 个 case 全迁 + `GuideBattleMessageRoutingModule` 差异化 + 8 个委托目标经 `SpringBridgeModule` 注入（4.1 / 4.2 / 4.6），达成；④ 四个空标记接口已建（1.1），但「渐进填充」仍在进行——`implements` 补齐属任务 1.4，**未完成**；⑤ `BattleSeed.battleMessageProcessor` 字段移除、构造 7 参 → 6 参（5.4），达成；⑥ F-A 方案 B（4.1），达成。
+**「已定稿」六项落地核对（任务 6.3）**：① 做干净无过渡态——handler 与 processor 均 `@BattleScope`、无 playerId→session 反查、无进程级 processor 广播（5.4 清零），达成；② `BattleMessageParser` 两处 switch 收敛为表驱动（5.3），达成；③ 22 个 case 全迁 + `GuideBattleMessageRoutingModule` 差异化 + 8 个委托目标经 `SpringBridgeModule` 注入（4.1 / 4.2 / 4.6），达成；④ 四个空标记接口已建（1.1），`implements` 补齐由任务 1.4 完成（6.3 核销时尚未完成，此处按最终状态更新），达成；⑤ `BattleSeed.battleMessageProcessor` 字段移除、构造 7 参 → 6 参（5.4），达成；⑥ F-A 方案 B（4.1），达成。
 
 （F-A 已定稿为方案 B，见上方「已定稿」第 ⑥ 项与 `baseline-findings.md`，不再列为待确认。）
 
