@@ -6,8 +6,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 
 /**
@@ -19,13 +17,7 @@ public class BattleMessageRoutingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageRoutingService.class);
 
     @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
-
-    @Autowired
     private BattleMessageParser battleMessageParser;
-
-    @Autowired(required = false)
-    private VirtualThreadServerFramework virtualThreadServerFramework;
 
     @Autowired
     private BattleMessageService battleMessageService;

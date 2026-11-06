@@ -137,3 +137,10 @@
 - **验证**：395 主 + 205 测试源文件编译通过；**62 个定向测试全绿**（router 6 / 7 个 handler 测试 32 / actor 5 / factory 3 / DI smoke 4 / 生命周期 4+3+1 / AnnotationProcessorOrder 1 / DuplicateBattle 1 等）；`openspec validate --strict` 通过。
 - **未清理残留（明确留给 5.4）**：`BattleSession.BattleMessageProcessor` 接口、`battleMessageProcessor` 字段与 setter、`EnhancedBattleSessionManager` 同名字段与广播、`createStartedRuntime` 的 processor 入参、`BattleSeed.battleMessageProcessor` 字段。它们已不参与消息链路，删除需同步改多处构造签名，故按阶段边界留到 5.4 统一处理。
 
+## 5.3 验证记录（入站解析表驱动）
+
+- **调用链实证**：`CreateBattleHandler`（`CSToSS.CreateBattle`）→ `BattleMessageRoutingService.routeCreateBattleMessage` → `BattleMessageParser.extractUserIdFromMessage` → `BattleMessageService.handleCreateBattle`。即 parser **只处理 CreateBattle**，`extractBattleIdFromMessage` 全库零调用，原 switch 里 3 个 GC case 永不命中，`extractUserIdFromBattleMessage` / `extractBattleIdFromBattleMessage` 的「读前 8/16 字节」是占位实现。
+- **收敛结果**：两张 `Map<Integer, Resolver>`（userId / battleId）表驱动；CreateBattle 保留真实 protobuf 解析，22 个 `GCToSS.MsgNum` 常量全部登记为统一 resolver（载荷不含 ID → null 属预期结果，battleId 经 `EnhancedBattleSessionManager.getUserBattleInfo(userId)` 反查）；未登记 msgId 由 `LOGGER.error` 改 `LOGGER.debug`。代码中已无 `switch` 关键字（仅 Javadoc 描述原实现），`LOGGER.error` 只剩 CreateBattle 解析异常的真实路径。
+- **service 清理**：`BattleMessageRoutingService` 删除 2 个零调用字段（`enhancedBattleSessionManager`、`virtualThreadServerFramework`）及其 import；`routeCreateBattleMessage` 逻辑不变。
+- **验证**：新增 `BattleMessageParserTest` 4 用例；395 主 + 206 测试源文件编译通过；**68 个定向测试全绿**；`openspec validate --strict` 通过。
+

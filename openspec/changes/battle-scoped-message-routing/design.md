@@ -111,6 +111,7 @@ per-battle 的实质价值由本 change 直接兑现（非仅扩展点）：hand
 - **5.2 删除而非保留空适配层**：核实 `VirtualThreadBattleMessageProcessor` 的 switch / 22 个 `handleXxx` / 5 个 `sendXxx` / 1 个零调用 `broadcastHeroFreeStateSnapshot` 已分别由 22 个 `*MessageHandler`、`BattleMessageRouter`、`BattleMessageOutbound` 取代；保留一个只做转发的空壳会成为零调用死代码，故按项目原则删除文件与 `BattleComponent.battleMessageProcessor()` 出口。2 个只测旧 switch 的测试文件（18 用例）随之删除，其覆盖由任务 7.1 为 22 个 handler 补语义回归。
 - **保留到 5.4 的残留**：`BattleSession.BattleMessageProcessor` 内部接口、`battleMessageProcessor` 字段与 `setBattleMessageProcessor(...)`、`EnhancedBattleSessionManager` 的同名字段/广播、`createStartedRuntime` 的 processor 入参、`BattleSeed.battleMessageProcessor` 字段。它们已不参与消息链路，本轮未删除以控制阶段边界。
 - **测试装配缺口（4.1 引入，本轮修复）**：`BattleSessionRuntimeFactoryTest` 直接 `new factory` 不走 Spring，8 个进程级 provider 未填充，导致 `battleMessageRouter()` eager 创建 22 个 handler 时 NPE。已在测试中加 `newFactory()` helper 模拟 9 个 setter 注入。
+- **5.3 入站解析契约**：基线核实 `BattleMessageParser` 只被 `CreateBattleHandler → BattleMessageRoutingService` 用于 CreateBattle，`extractBattleIdFromMessage` 零调用，3 个 GC case 与「读载荷前 8/16 字节」是永不命中的占位实现。故按真实用途收敛为两张 `Map<Integer, Resolver>` 表：CreateBattle 真实 protobuf 解析，22 个战斗内 GC 消息统一登记（载荷不含 ID、battleId 按 userId 反查），未登记改 debug 不刷 error。两个 switch 消失，`service/BattleMessageRoutingService` 清理 2 个零调用字段。该 parser 属进程级入口，**不进战斗对象图、不纳入四层契约**。
 
 ### D6 · 未注册 / 冲突 / 与进程级表的关系
 
