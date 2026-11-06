@@ -743,3 +743,90 @@ ISP 收益递减而可读性与装配噪音明显上升。因此按 tasks 5.3 �
 - `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 12 为存量）
 - `openspec validate --strict` valid + `--changes` 13/13
 - 全库 `BattleUnitContext` 残留文件 **32 → 29**（本批消解 3 个）
+
+
+## 5.4 复核结论（2026-11-05，第 5 章收尾）
+
+### 1. `BattleAssembler` 装配参数复核
+
+- 全类 **46 个 public 字段**：36 个由 `= new ...` 装配，10 个进程级配置 manager
+  （`skillConfig` / `unitConfig` / `robotAiConfig` / `passiveSkillConfig` /
+  `guideHurtBuildConfig` / `mapObjConfig` / `altarBornNpcConfig` /
+  `commonWildMonsterConfig` / `guideBornNpcConfig` / `mapBaseConfig`）
+  由构造参数直接赋值（`SpringBridgeModule` 注入，或 `forStandalone` 默认实例），
+  **不是装配遗漏**。
+- 8 个收窄 service 的多 session 传参逐一核对「窄接口字段数 = 装配 session 参数数」：
+
+  | service | 窄接口字段 | 装配 session 参数 |
+  |---|---|---|
+  | `PassiveSkillManager` | 4 | 4 |
+  | `SkillStateSyncSystem` | 2 | 2 |
+  | `MovementSyncSystem` | 2 | 2 |
+  | `BattleGoodsRuleService` | 3 | 3 |
+  | `BattleWorldLifecycleService` | 4 | 4 |
+  | `BattleUnitEventBridgeService` | 6 | 6 |
+  | `BattleGuideEventService` | 4 | 4 |
+  | `BattleEffectChainService` | 3 | 3 |
+
+  脚本首次把 `BattleUnitEventBridgeService` 的 9 个 `Battle*` 字段全部计入而报
+  MISMATCH；精确核对后为 6 个窄接口字段 + 3 个 service 字段，与 6 次传参一致。
+  全部传入同一个 `BattleSession session`，编译期签名匹配（全模块 `mvn test` 通过），
+  无装配遗漏、无重复装配、无参数顺序错位。
+
+### 2. 全库 `BattleUnitContext` 残留清单
+
+- **main 侧 28 个文件**（5.3 提交时为 29，本批清理 1 处过时注释后减 1）；
+  **test 侧 1 个文件** `BattleUnitContextContractTest`（反射引用 `BattleUnitContext.class`
+  做契约断言，属合理保留）。
+- main 侧按顶层目录：`battle` 8 / `effect` 5 / `ai` 4 / `gameobject` 4 /
+  `skill` 4 / `buff` 1 / `damage` 1 / `passive` 0 / `sight` 1。
+- 按 9 组口径统计 BUC 变量自身调用的组数：0 组 9 / 1 组 4 / 2 组 7 /
+  3 组 2 / 4 组 2 / 5 组 3 / 6 组 1（共 28 个，排除契约本身）。
+  注意：组数脚本对字段声明 `private transient BattleUnitContext session;`
+  （结尾 `;` 而非 `[=,)]`）捕获不完整，部分 0 组文件实际持有并调用能力方法；
+  分类以 5.1–5.3 各批 design 的人工核对清单为准，不以组数脚本单独下结论。
+
+### 3. 统一后续候选清单（汇总 4.3 / 5.1 / 5.2 / 5.3，去重分组）
+
+**（a）契约提供方 / 实现类 / 全库来源（永久保留，不可收窄）**
+
+- `BattleUnitContext`（契约本身，已是 9 个窄接口的空组合）、`BattleSession`（唯一实现类）
+- `GameUnit.getSession()` / `SightContext.getSession()` 返回类型、`BattleUnitFactory`
+  注入给 GameUnit 的构造参数、`Hero` / `NPC` 的 `battleSession` 构造参数
+- `RobotBtUtil.sessionOf(GameUnit)` 返回类型（全库 session 来源，收窄会反向破坏赋值链）
+- `SkillEffect.boundSession` / `bindBattleSession` / `resolveBattleSession`（效果基类契约）
+
+**（b）继承体系彻底拆分（4.3 登记）**：`SkillEffect` 基类 + `FlyEffect` /
+`LeadingEffect` / `LinkEffect` / `RangeEffect` 4 个持有全能力视图字段的子类。
+
+**（c）跨组消费方字段类（5.2 / 5.3 登记）**：`SightSystem`（2700+ 行）、
+`BattleSpawnSystem`（6 组）、`BattleUnitTickSystem`、`BattleMapNpcManager`、
+`RobotPathRuntimeSupport`（7 个静态方法参数连锁）。
+
+**（d）局部变量跨组 / 多作用域（5.1 登记）**：`BuffManager` / `DamageCalculator` /
+`DamageEffect` / `RobotMoveByPathAction` 第 23 行局部变量。
+
+**（e）跨组运行时对象（3.3 登记）**：`Skill` / `SkillEffectFactory` / `SkillManager`。
+
+**（f）5.4 复核新发现的 1 组 / 2 组范围外残留**（5.1–5.3 各批只处理 2+ 组，
+下列文件未纳入批次，如实登记不静默放过）：`SkillManager`(identity 单组局部变量)、
+`RobotUseSkillAction`（局部变量）、`HeroAutoAttackSupport`（`BattleUnitContext` 方法参数）。
+
+以上 (b)–(f) 建议合并为一个后续 change「跨组消费方与运行时对象彻底收窄」处理；
+(a) 属架构上必须保留的全能力视图，不列入收窄范围。
+
+### 4. 顺带修复
+
+`PassiveSkillManager:65` 的注释在 5.2 把 `session` 拆成 4 个窄接口字段后已过时
+（仍写「由 BattleUnitContextRuntimeFactory 注入到 session」），按「改代码必须同步改注释」
+改为描述 `BattleConfigLookup` 注入与无容器场景兜底。这是文案修正，**不是接口收窄**，
+但使该文件的 `BattleUnitContext` 字样归零，故 main 侧残留 29 → 28。
+
+### 5. 验证
+
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- `spotless:apply` / `spotless:check` 通过；`checkstyle` `[WARN]` 12 为存量，
+  本次改动文件无新增 WARN
+- `openspec validate --strict` valid + `--changes` 13/13
+- 第 5 章（5.1–5.4）全部勾选；本 change 累计把 `BattleUnitContext` 残留文件
+  从 51 收敛到 28，并把 9 个窄接口的契约测试扩充到 9 接口断言

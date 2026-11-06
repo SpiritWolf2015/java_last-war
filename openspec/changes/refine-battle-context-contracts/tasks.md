@@ -85,7 +85,13 @@
       按 tasks 允许条款写明理由并写入 `design.md`；3 处 LineLength 折行；
       定向 60/60、全模块 BUILD SUCCESS（1058）、checkstyle 无新增 WARN、
       `openspec validate --changes` 13/13、BUC 残留 32→29
-- [ ] 5.4 复核 `battle/di/BattleAssembler.java` 装配参数与全库 `BattleUnitContext` 残留数
+- [x] 5.4 复核：`BattleAssembler` 46 个 public 字段（36 装配 + 10 构造注入配置）
+      无遗漏；8 个收窄 service 的「窄接口字段数 = 装配 session 参数数」逐一核对一致；
+      全库 BUC 残留 main 28 / test 1（契约测试合理引用）并按目录与组数分组；
+      汇总 4.3/5.1/5.2/5.3 的统一后续候选清单（6 类，含 5.4 新发现的 1/2 组范围外残留）
+      写入 `design.md`；顺带修复 `PassiveSkillManager` 过时注释使残留 29→28；
+      全模块 `mvn test` BUILD SUCCESS（1058）、checkstyle 无新增 WARN、
+      `openspec validate --changes` 13/13
 
 ## 6. 验证
 

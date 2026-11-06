@@ -62,8 +62,8 @@ public class PassiveSkillManager {
         this.configLookup = configLookup;
         this.effectChain = effectChain;
         this.notifyGateway = notifyGateway;
-        // 进程级单例由 BattleUnitContextRuntimeFactory 注入到 session（PassiveSkillManager 是每战斗一份，
-        // 不是进程级单例，靠 session 传入）；无容器场景（例如单测 mock session）显式 new 一份。
+        // 配置管理器经 BattleConfigLookup 注入（PassiveSkillManager 每战斗一份，不是进程级单例）；
+        // 无容器场景（例如单测仅注入窄接口 mock）显式 new 一份。
         PassiveSkillConfigManager injected = configLookup != null ? configLookup.getPassiveSkillConfig() : null;
         this.cfgMgr = injected != null ? injected : new PassiveSkillConfigManager();
     }
