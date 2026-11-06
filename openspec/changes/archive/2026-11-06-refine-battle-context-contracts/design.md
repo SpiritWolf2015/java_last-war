@@ -830,3 +830,60 @@ ISP 收益递减而可读性与装配噪音明显上升。因此按 tasks 5.3 �
 - `openspec validate --strict` valid + `--changes` 13/13
 - 第 5 章（5.1–5.4）全部勾选；本 change 累计把 `BattleUnitContext` 残留文件
   从 51 收敛到 28，并把 9 个窄接口的契约测试扩充到 9 接口断言
+
+
+## 6.x 验证汇总（2026-11-06）
+
+- **6.1** 每个批次的命令均前置 JDK 21 覆盖
+  （`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`）；
+  归档复核实测 `openjdk version "21.0.12"`。
+- **6.2** 全模块 `mvn test` `BUILD SUCCESS`、`[ERROR]=0`：common 70 /
+  scene-server 1058 / gate 2 / login 3 / central 130 / balance 2，全部 0 失败 0 错误。
+  各批次（1.x–5.x）另按 design R4 跑了 53/53、80/80、102/102、77/77、8/8、13/13、
+  17/17、34/34、102/102、201/201、218/218、60/60 等定向测试。
+- **6.3** `mvn -pl scene-server spotless:apply` → `spotless:check` 通过；
+  `mvn checkstyle:check` 本次改动文件无新增 WARN（`[WARN]` 总数 12 为存量
+  `RegexpMultiline` / `LineLength`，与 change 起始基线一致）；
+  各批次累计折行修复 13 + 8 + 3 = 24 处 `LineLength`。
+- **6.4** `openspec validate refine-battle-context-contracts --strict` valid；
+  `openspec validate --changes` 13/13（归档前）、12/12（归档后）。
+
+### 合规性复核（对照架构原则 A1–A9）
+
+- 接口 `extends` 无环：5 个独立窄接口 + 3 个分别 `extends` 父契约
+  （`BattleNotifyGateway` → `BattleOutboundGateway`、`BattleUnitSpaceLookup` →
+  `BattleUnitLookup`、`BattlePlayerIntentLookup` → `BattlePlayerLookup`）
+  + 聚合契约 `BattleUnitContext` `extends` 9 个窄接口；`BattleSession` 实现全部，
+  编译期 DAG 完整（由 9 接口版 `BattleUnitContextContractTest` 锁定）。
+- `getInstance(` **0 处**、`static final X INSTANCE = new` **0 处**（A2）。
+- 裸虚拟线程仅 `BattleActorRuntime.java:51` 一处，属「虚拟线程使用规则」第 6 节
+  明确例外（每战斗长期线程、已显式命名），本 change 未新增（A3）。
+- 不改 Dagger 装配拓扑、不引入全局反查表或进程级单例、不改战斗语义 / 协议 /
+  数值 / C++ 对齐结论（A1、A4–A9）。
+
+## 7.x 归档（2026-11-06）
+
+- 主规格：`openspec/specs/battle-context-residual-refinement/spec.md`
+  （3 Requirement / 6 Scenario，delta 的 `## ADDED Requirements` → `## Requirements`，
+  除首行外与 delta spec 逐字一致，已 `diff` 验证）。
+- 归档位置：`openspec/changes/archive/2026-11-06-refine-battle-context-contracts/`。
+- 纯 Java 重构，无 C++ 语义变更，按「移植文档沉淀规则」第 4 节
+  **不同步 SceneServerAnalysis**（归档说明已注明）。
+- tasks 全部勾选（24/24），`openspec status` 4/4 artifacts complete。
+
+### 整条线回顾
+
+本 change 承接 `split-battle-unit-context` 3.2 与
+`align-battle-service-player-lookup` 登记的遗留候选，共 12 个本地提交：
+提案 → 1.1 调研定稿 → 1.2 四维复核 → 1.3/1.4 决策 → 2.x 零调用清理 →
+3.x 第 9 组消息网关 → 4.x 继承体系回补 → 5.1/5.2/5.3 分批收窄 →
+5.4 装配复核 → 归档。
+
+累计成果：全库 `BattleUnitContext` 残留文件 **51 → 28**；
+收窄 26 个文件（2 组 18 + 3 组 5 + 4 组及以上 3）；
+消除零调用 `getSkillFactory`；消息入站边界独立为 `BattleMessageGateway`
+（第 9 个窄接口）；`BattleEffectManager` 解除 3.2 回退；
+契约测试从 8 接口扩到 9 接口断言。
+
+未静默放过的遗留统一登记在 5.4「统一后续候选清单」（6 类），
+建议合并为一个后续 change 继续推进（契约提供方永久保留类除外）。

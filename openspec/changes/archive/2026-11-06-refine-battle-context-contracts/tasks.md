@@ -95,14 +95,19 @@
 
 ## 6. 验证
 
-- [ ] 6.1 每批命令前置 JDK 21：
-      `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
-- [ ] 6.2 全模块 `mvn test`
-- [ ] 6.3 `mvn -pl scene-server spotless:apply` → `spotless:check`；
-      `mvn checkstyle:check` 本次改动文件无新增 WARN
-- [ ] 6.4 `openspec validate refine-battle-context-contracts --strict` 与 `openspec validate --changes` 通过
+- [x] 6.1 每个批次命令前置 JDK 21 覆盖；归档复核实测 `openjdk version "21.0.12"`
+- [x] 6.2 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、common 70 / gate 2 /
+      login 3 / central 130 / balance 2，全部 0 失败 0 错误）；各批次定向测试另见 `design.md`
+- [x] 6.3 `spotless:apply` → `spotless:check` 通过；`checkstyle` 本次改动文件无新增 WARN
+      （`[WARN]` 12 为存量）；累计折行修复 24 处 `LineLength`
+- [x] 6.4 `openspec validate --strict` valid；`--changes` 13/13（归档前）、12/12（归档后）；
+      合规复核：接口 extends 无环、getInstance / 手写单例 0 处、裸虚拟线程仅规则例外
 
 ## 7. 收尾
 
-- [ ] 7.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
-- [ ] 7.2 本地提交（不 push）
+- [x] 7.1 tasks 全部勾选（24/24）；同步主规格
+      `openspec/specs/battle-context-residual-refinement/spec.md`（3 Requirement / 6 Scenario，
+      除首行外与 delta 逐字一致）；归档至
+      `openspec/changes/archive/2026-11-06-refine-battle-context-contracts/`；
+      纯重构无 C++ 语义变更，不同步 SceneServerAnalysis
+- [x] 7.2 本地提交（不 push，由程序员自行推送）
