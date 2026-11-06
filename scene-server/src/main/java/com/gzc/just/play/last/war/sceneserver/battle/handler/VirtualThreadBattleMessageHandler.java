@@ -1,18 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.battle.handler;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -24,13 +25,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
-
- * 战斗消息处理器
- * 处理来自客户端和其他服务器的战斗相关消息
- * 对应 C++ SSBattleMgr 中的核心逻辑（进入战斗、移动方向等）。
+ * 战斗内消息业务编排（service 层）：承接入站消息的业务委托。
+ *
+ * <p>对应 C++ SSBattleMgr 中的核心逻辑（进入战斗、移动方向等）。绑定在
+ * {@link BattleScope} 内，每场战斗一份；构造时注入本场 {@link BattleSession}，
+ * 不再按 playerId 反查其它战斗（F-A 方案 B）。
  */
-@Component("virtualThreadBattleMessageHandler")
-public class VirtualThreadBattleMessageHandler {
+@BattleScope
+public class VirtualThreadBattleMessageHandler implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
 
@@ -60,29 +62,56 @@ public class VirtualThreadBattleMessageHandler {
      */
     public static final double DEFAULT_MOVE_SPEED = 720.0;
 
-    @Autowired
+    /** 本场战斗根对象：由战斗对象图在构造时注入，替代原先按 playerId 反查其它战斗。 */
+    private BattleSession battleSession;
+
     private BattleService battleService;
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
-
-    @Autowired
     private BattleGoodsService battleGoodsService;
 
-    @Autowired
     private BattleRecoveryAppService battleRecoveryAppService;
 
-    @Autowired
     private BattleSpecialActionAppService battleSpecialActionAppService;
 
-    @Autowired
     private BattleCombatAppService battleCombatAppService;
 
-    @Autowired
     private BattleEntryAppService battleEntryAppService;
 
-    @Autowired
     private BattlePhaseAppService battlePhaseAppService;
+
+    /**
+     * 由 Dagger 战斗对象图构造：本场 {@link BattleSession} 与进程级 Spring bean 一并注入。
+     *
+     * <p>8 个进程级依赖仍由 Spring 容器持有，经 {@code SpringBridgeModule} 暴露给编译期 DI 图（F-A 方案 B）。
+     * 字段保留非 final，供既有定向测试以 {@code ReflectionTestUtils.setField} 注入 mock。
+     *
+     * @param battleSession                    本场战斗根对象
+     * @param battleService                    玩家战斗状态服务
+     * @param battleGoodsService               道具服务
+     * @param battleRecoveryAppService         复活服务
+     * @param battleSpecialActionAppService    特殊行为服务
+     * @param battleCombatAppService           战斗服务
+     * @param battleEntryAppService            进战服务
+     * @param battlePhaseAppService            阶段服务
+     */
+    @Inject
+    public VirtualThreadBattleMessageHandler(BattleSession battleSession,
+        BattleService battleService,
+        BattleGoodsService battleGoodsService,
+        BattleRecoveryAppService battleRecoveryAppService,
+        BattleSpecialActionAppService battleSpecialActionAppService,
+        BattleCombatAppService battleCombatAppService,
+        BattleEntryAppService battleEntryAppService,
+        BattlePhaseAppService battlePhaseAppService) {
+        this.battleSession = battleSession;
+        this.battleService = battleService;
+        this.battleGoodsService = battleGoodsService;
+        this.battleRecoveryAppService = battleRecoveryAppService;
+        this.battleSpecialActionAppService = battleSpecialActionAppService;
+        this.battleCombatAppService = battleCombatAppService;
+        this.battleEntryAppService = battleEntryAppService;
+        this.battlePhaseAppService = battlePhaseAppService;
+    }
 
     /**
 
@@ -116,14 +145,14 @@ public class VirtualThreadBattleMessageHandler {
      * @return 玩家所在战斗的会话；玩家不在战斗中时返回 null
      */
     private BattleSession resolveBattleSession(Long userId) {
-        if (userId == null || userId <= 0) {
+        if (userId == null || userId <= 0 || battleSession == null) {
             return null;
         }
         BattleInfo battle = battleService.getUserBattle(userId);
         if (battle == null || battle.getBattleId() <= 0) {
             return null;
         }
-        return enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        return battleSession;
     }
 
     /** 回显 Free 状态快照（回生等入口的回调）：先取本场的回显服务，未装配则跳过。 */
@@ -142,7 +171,7 @@ public class VirtualThreadBattleMessageHandler {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -174,7 +203,7 @@ public class VirtualThreadBattleMessageHandler {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -218,7 +247,7 @@ public class VirtualThreadBattleMessageHandler {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -250,7 +279,7 @@ public class VirtualThreadBattleMessageHandler {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -276,7 +305,7 @@ public class VirtualThreadBattleMessageHandler {
         if (battle == null || battle.getBattleId() <= 0) {
             return;
         }
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -320,7 +349,7 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -352,7 +381,7 @@ public class VirtualThreadBattleMessageHandler {
             return;
         }
 
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             return;
         }
@@ -489,7 +518,7 @@ public class VirtualThreadBattleMessageHandler {
 
         BattleInfo battle = battleService.getUserBattle(userId);
         if (battle != null && battle.getBattleId() > 0) {
-            var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+            var session = battleSession;
             if (session != null) {
                 final long uid = userId;
 
@@ -527,7 +556,7 @@ public class VirtualThreadBattleMessageHandler {
             winnerCamp);
 
         // 对齐线程归属规范：结束流程会写战斗状态与终态，SHALL 投递 command 由 owner 线程执行。
-        var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
+        var session = battleSession;
         if (session == null) {
             LOGGER.warn("[QUICK_END] battle session missing: userId={}, battleId={}",
                 userId, battle.getBattleId());
@@ -541,7 +570,7 @@ public class VirtualThreadBattleMessageHandler {
     }
 
     private int resolveHeroCamp(long battleId, long userId) {
-        var session = enhancedBattleSessionManager.getBattleSession(battleId);
+        var session = battleSession;
         if (session == null) {
             return 0;
         }

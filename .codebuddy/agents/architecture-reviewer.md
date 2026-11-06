@@ -43,6 +43,14 @@ tools: Read, Grep, Glob, Bash
 6. LoD：是否出现 a.getB().getC().doX() 这类穿透多层对象的链式调用？
 7. CARP：新增继承是否表达真正的「是一种」？能否用组合替代？继承层次是否超过 3 层？
 
+**四层契约（补充检查项，对应 `BattleSession拆分开发规则.md` 4.1）**
+
+- 战斗内新增/修改的类 SHALL 实现且只实现一个层次契约接口（`InBattleController` /
+  `InBattleService` / `InBattleDao` / `InBattlePojo`）；是否遗漏或重复声明？
+- 层间依赖是否单向（controller → service → dao → pojo），有无 pojo / dao 反向引用上层？
+- 层次契约是否提供了跨战斗全局反查入口（应为否）？
+- 空标记接口当前不声明方法是否保持，未被当作业务接口滥用？
+
 **项目级约束（8-16）**
 
 8. A1：BattleSession 是否只加了参数校验 + 线程门禁 + 单行委托？是否混入业务状态容器、

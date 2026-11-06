@@ -7,8 +7,15 @@ import dagger.Provides;
 import org.springframework.lang.Nullable;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -18,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
@@ -67,6 +75,23 @@ public final class SpringBridgeModule {
     @Nullable
     private MapBaseConfigManager mapBaseConfig;
 
+    /** 战斗消息编排所需的进程级服务，由工厂在 Spring 装配期以 setter 注入（F-A 方案 B）。 */
+    private BattleService battleService;
+
+    private BattleGoodsService battleGoodsService;
+
+    private BattleRecoveryAppService battleRecoveryAppService;
+
+    private BattleSpecialActionAppService battleSpecialActionAppService;
+
+    private BattleCombatAppService battleCombatAppService;
+
+    private BattleEntryAppService battleEntryAppService;
+
+    private BattlePhaseAppService battlePhaseAppService;
+
+    private GateServerManager gateServerManager;
+
     /**
      * @param navMapManager 导航地图管理器
      * @param guideHurtBuildConfig 引导建筑受击配置
@@ -115,6 +140,38 @@ public final class SpringBridgeModule {
 
     public void setMapBaseConfig(@Nullable MapBaseConfigManager mapBaseConfig) {
         this.mapBaseConfig = mapBaseConfig;
+    }
+
+    public void setBattleService(BattleService battleService) {
+        this.battleService = battleService;
+    }
+
+    public void setBattleGoodsService(BattleGoodsService battleGoodsService) {
+        this.battleGoodsService = battleGoodsService;
+    }
+
+    public void setBattleRecoveryAppService(BattleRecoveryAppService battleRecoveryAppService) {
+        this.battleRecoveryAppService = battleRecoveryAppService;
+    }
+
+    public void setBattleSpecialActionAppService(BattleSpecialActionAppService battleSpecialActionAppService) {
+        this.battleSpecialActionAppService = battleSpecialActionAppService;
+    }
+
+    public void setBattleCombatAppService(BattleCombatAppService battleCombatAppService) {
+        this.battleCombatAppService = battleCombatAppService;
+    }
+
+    public void setBattleEntryAppService(BattleEntryAppService battleEntryAppService) {
+        this.battleEntryAppService = battleEntryAppService;
+    }
+
+    public void setBattlePhaseAppService(BattlePhaseAppService battlePhaseAppService) {
+        this.battlePhaseAppService = battlePhaseAppService;
+    }
+
+    public void setGateServerManager(GateServerManager gateServerManager) {
+        this.gateServerManager = gateServerManager;
     }
 
     @Provides
@@ -186,7 +243,6 @@ public final class SpringBridgeModule {
 
     @Provides
     @Singleton
-    @Nullable
     public EnhancedBattleSessionManager provideEnhancedBattleSessionManager() {
         return enhancedBattleSessionManager;
     }
@@ -203,5 +259,53 @@ public final class SpringBridgeModule {
     @Nullable
     public MapBaseConfigManager provideMapBaseConfig() {
         return mapBaseConfig;
+    }
+
+    @Provides
+    @Singleton
+    public BattleService provideBattleService() {
+        return battleService;
+    }
+
+    @Provides
+    @Singleton
+    public BattleGoodsService provideBattleGoodsService() {
+        return battleGoodsService;
+    }
+
+    @Provides
+    @Singleton
+    public BattleRecoveryAppService provideBattleRecoveryAppService() {
+        return battleRecoveryAppService;
+    }
+
+    @Provides
+    @Singleton
+    public BattleSpecialActionAppService provideBattleSpecialActionAppService() {
+        return battleSpecialActionAppService;
+    }
+
+    @Provides
+    @Singleton
+    public BattleCombatAppService provideBattleCombatAppService() {
+        return battleCombatAppService;
+    }
+
+    @Provides
+    @Singleton
+    public BattleEntryAppService provideBattleEntryAppService() {
+        return battleEntryAppService;
+    }
+
+    @Provides
+    @Singleton
+    public BattlePhaseAppService provideBattlePhaseAppService() {
+        return battlePhaseAppService;
+    }
+
+    @Provides
+    @Singleton
+    public GateServerManager provideGateServerManager() {
+        return gateServerManager;
     }
 }

@@ -1,0 +1,123 @@
+# 基线核实报告（任务 2.1 ~ 2.4 产物）
+
+核实范围：`scene-server/src/main` 与 `scene-server/src/test`，全库 grep，未切片。
+
+## 2.1 `BattleMessageProcessor` 装配链路调用点（完整清单）
+
+| 文件:行 | 调用 | 是否测试 |
+|---|---|---|
+| `battle/config/BattleProcessorInitializer.java:24` | `enhancedBattleSessionManager.setBattleMessageProcessor(virtualThreadBattleMessageProcessor)` | 否（Spring 装配期，主链路起点） |
+| `battle/manager/EnhancedBattleSessionManager.java:506` | 定义 `setBattleMessageProcessor(BattleMessageProcessor)` | 否 |
+| `battle/manager/EnhancedBattleSessionManager.java:509` | `sessionRegistry.getBattleSessions().forEach(s -> s.setBattleMessageProcessor(processor))` | 否（广播给所有已存在 session） |
+| `battle/manager/BattleSessionRuntimeFactory.java:115` | `new BattleSeed(...)` | 否 |
+| `battle/manager/BattleSessionRuntimeFactory.java:209` | `battleSession.setBattleMessageProcessor(...)` | 否 |
+| `battle/manager/BattleSession.java:366` | `new BattleSeed(...)`（standalone 构造器） | 否（被单测直接 `new BattleSession(...)` 触发） |
+| `battle/manager/BattleSession.java:1284` | 定义 `setBattleMessageProcessor(...)` | 否 |
+| `battle/di/BattleSeed.java:76` | `getBattleMessageProcessor()` | 否 |
+| `battle/manager/BattleActorRuntimeTest.java:81,110,138` | `session.setBattleMessageProcessor(lambda)` ×3 | 是 |
+| `battle/manager/BattleSessions.java:62` | `new BattleSeed(...)` | 是（测试辅助） |
+| `battle/di/BattleDiSmokeTest.java:74` | `new BattleSeed(...)` | 是 |
+
+**design 未覆盖的部分**：`BattleProcessorInitializer` → `EnhancedBattleSessionManager` 的进程级 setter 广播链路，以及 `BattleSession.java:366` standalone 构造路径。需在 D5 / tasks 5.4 中补充。
+
+## 2.2 旧 switch case → 新 handler 映射表
+
+`VirtualThreadBattleMessageProcessor.process()` 共 **22 个 case**（非 25+），分布在 `:44-91`：
+
+| # | msgId 常量 | 现有 handleXxx | 委托目标 |
+|---|---|---|---|
+| 1 | `eMsgToGSToSSFromGC_AskEnterBattle` | `handleAskEnterBattle` | `handleAskEnterBattle` + 回包 |
+| 2 | `AskMoveDir` | `handleAskMoveDir` | `handlePlayerMove` |
+| 3 | `AskStopMove` | （直接）`handleStopMove` | — |
+| 4 | `AskBuyGoods` | `handleBuyGoods` | `handleBuyGoods` |
+| 5 | `AskUseGoods` | `handleUseGoods` | `handleUseGoods` |
+| 6 | `AskSellGoods` | `handleSellGoods` | `handleSellGoods` |
+| 7 | `AskMoveGoods` | `handleMoveGoods` | `handleMoveGoods` |
+| 8 | `AskBuyRebornHero` | `handleBuyRebornHero` | `handleBuyRebornHero` |
+| 9 | `AskTrySelectHero` | `handleTrySelectHero` | `handleTrySelectHero` |
+| 10 | `AskSelectHero` | `handleSelectHero` | `handleSelectHero` |
+| 11 | `AskSelectRunePage` | `handleSelectRunePage` | `handleSelectRunePage` |
+| 12 | `ReportLoadBattleComplete` | `handleLoadComplete` | `handleLoadBattleComplete` |
+| 13 | `AskAbsorbMonster` | `handleAbsorbMonster` | `handleAbsorbMonster` |
+| 14 | `AskMovePos` | `handleMovePos` | `handleMoveToPosition` |
+| 15 | `AskLockTarget` | `handleLockTarget` | `handleLockTarget` |
+| 16 | `AskUseSkill` | `handleUseSkill` | `handlePlayerAttack` |
+| 17 | `eMsgToSSFromGS_AskQuickBattleEnd` | （直接）`handleQuickBattleEnd` | — |
+| 18 | `AskGuideStepComp` | `handleGuideStepComp` | `handleGuideStepComp` |
+| 19 | `AskGasExplosion` | `handleGasExplosion` | `handleGasExplosion` |
+| 20 | `ReportAltarStrawSolder` | `handleReportAltarStrawSolder` | `handleReportAltarStrawSolder` |
+| 21 | `AskAttack` | （直接）`handlePlayerAttack` | — |
+| 22 | `AskAutoAttack` | （直接）`handlePlayerAttack` | — |
+
+`default` 分支仅 `LOGGER.debug` 静默丢弃。
+
+## 2.3 peer 命名空间核对（**修正 design D1 的事实错误**）
+
+对 `VirtualThreadBattleMessageProcessor.java` 全部 case 前缀统计：
+
+```
+22 GCToSS.MsgNum
+```
+
+**22 个 case 全部来自 `GCToSS.MsgNum`，不存在 `GSToSS.MsgNum` 的 case**。design D1 中「现有 switch 混用 `GCToSS` 与 `GSToSS` 两个数值段」的表述不成立。
+
+- `eMsgToSSFromGS_AskQuickBattleEnd` 虽名称含 `FromGS`，但常量定义在 `GCToSS.MsgNum` 中。
+- 按 A5 保留 `(namespace, msgId)` 维度仍是必要的：进程级 `message-peer-routing` spec 已记录 16387 在 `GCToSS` / `GSToSS` 间重叠，且 GS 来源消息未来可能进入 battle。
+- **结论**：peer 分表保留为扩展点，但本 change 只有 GC 表有实际绑定，GS 表为空预留。design D1 / tasks 2.3 的表述需按此修正，不得把"两个数值段重叠"当作已核实事实。
+
+## 2.4 `VirtualThreadBattleMessageHandler` 依赖与方法分类
+
+规模：617 行 / 8 个 `@Autowired` / 25 个 `handleXxx` public 方法（`:92-510`）/ 1 个结果内部类。
+
+**8 个 `@Autowired` 依赖逐一核实 —— 全部是 Spring 进程级 bean**（类上注解实测）：
+
+| 字段 | 类型 | 注解 | 作用域 |
+|---|---|---|---|
+| `battleService` | `BattleService` | `@Service` | 进程级 |
+| `enhancedBattleSessionManager` | `EnhancedBattleSessionManager` | `@Component` | 进程级 |
+| `battleGoodsService` | `BattleGoodsService` | `@Service` | 进程级 |
+| `battleRecoveryAppService` | `BattleRecoveryAppService` | `@Service` | 进程级 |
+| `battleSpecialActionAppService` | `BattleSpecialActionAppService` | `@Service` | 进程级 |
+| `battleCombatAppService` | `BattleCombatAppService` | `@Service` | 进程级 |
+| `battleEntryAppService` | `BattleEntryAppService` | `@Service` | 进程级 |
+| `battlePhaseAppService` | `BattlePhaseAppService` | `@Service` | 进程级 |
+
+**playerId 反查路径共 12 处**（`enhancedBattleSessionManager.getBattleSession(...)`）：`:126, 145, 177, 221, 253, 279, 323, 355, 492, 530, 544`，另 `resolveBattleSession()` 经 `battleService.getUserBattle(userId)` 间接反查。
+
+**design D3 假设的「8 个依赖按进程级 / 战斗级分流」不成立**：实测没有战斗级依赖，8 个全是 `@Service`/`@Component` 进程级 bean。这与用户「委托目标走 SpringBridgeModule」的字面要求一致（8 个 bean 经桥接注入），但与用户确认的「handler 与委托目标均为 `@BattleScope` 战斗级实例」解读存在张力——需要决策，见下节。
+
+## 实施中发现、需决策的设计张力
+
+**F-A（委托目标作用域）· 已定稿为方案 B**：8 个委托目标保持进程级 Spring bean，经 `SpringBridgeModule` 注入；`VirtualThreadBattleMessageHandler` 改为 `@BattleScope` 并构造注入本场 `BattleSession`，`resolveBattleSession(userId)` 直接返回本场 session，删除全部 12 处 `EnhancedBattleSessionManager.getBattleSession(...)` 反查。不把 8 个 AppService 改成 `@BattleScope`，避免波及它们的其它注入点；它们自身的反查与签名不在本 change 范围。
+
+**F-B（peer 表）**：见 2.3，GS 表本 change 为空预留。
+
+**F-C（装配链路）**：见 2.1，需补 `BattleProcessorInitializer` / `EnhancedBattleSessionManager` 两个文件。
+
+以上三项均不改变「四层契约 + per-battle 路由 + 做干净无 switch」的方向，属于事实修正与范围补充；按 fluid workflow 回写 artifacts 后继续实施。
+
+## 4.1 实施中新增的连带发现
+
+- **F-D（handler 的消费者链）**：`VirtualThreadBattleMessageHandler` 的 Spring 注入点共 2 处——`VirtualThreadBattleMessageProcessor`（真实使用）与 `handler/AskEnterBattleHandler.java`（字段从未被调用，死代码）。另 7 个 `VirtualThreadBattleMessageHandler*Test` 用 `new ...()` 无参构造 + `ReflectionTestUtils.setField` 注入 mock。去掉 `@Component` 后这些点全部需要适配，故 4.1 连带把 processor 也改为 `@BattleScope`、删除 `BattleProcessorInitializer`（其唯一职责是把进程级 processor 广播给所有 session，已由 factory 的 per-battle 设置取代）、清理死字段、批量适配 7 个测试。
+- **F-E（Dagger 约束）**：`SpringBridgeModule.provideEnhancedBattleSessionManager()` 原带 `@Nullable`，被 processor 的非空构造参数注入时 Dagger 编译期报 `[Dagger/Nullable]`。已去掉该 provider 的 `@Nullable`；字段 / setter 的 `@Nullable` 保留（描述 Spring 装配期可能尚未填充，战斗创建时已填充）。
+- **F-F（测试 stub 归属）**：批量脚本删除 `enhancedBattleSessionManager.getBattleSession(101L)` stub 时，GoodsAbsorb / Reborn 两个测试报错（`No argument value was captured`）——该 stub 是 `BattleCommandExecutor` 取 session 所需，与 handler 反查无关。已恢复这两处；其余 5 个测试的同类 stub 确实不再被使用，保持删除。55 个定向测试全绿。
+
+## 4.2 实施记录
+
+- **实际 case 数为 22**（非 25+）。22 个独立 `*MessageHandler` 已建于 `battle/processor/handler/`，全部 `implements BattleMessageHandler`（该接口继承 `InBattleController`，故自动声明 controller 层），以 `@Inject` 构造注入本场 `VirtualThreadBattleMessageHandler`。旧 `handleXxx` 的 try/catch 错误日志改由 `BattleSession.processBattleMessage` 统一捕获记录（行为等价），业务级 warn / info 日志保留在对应 handler。
+- **`@IntKey` 全部登记到 `@NormalGcMessages`**：`eMsgToSSFromGS_AskQuickBattleEnd_VALUE` 名称虽含 FromGS，但常量定义在 `GCToSS.MsgNum`，与其余 21 个同属 GC 表；故 4.3 无独立 GS 绑定，GS / 引导战表保持 `@Multibinds` 空预留。
+- **出站回包工具落点修正**：`BattleMessageOutbound` 建于 `battle/processor/`（而非 design 初稿的 `battle/world/`），理由是它实现 `InBattleController`、属 controller 层出站协议适配，按 §4.1 映射 controller ≈ `battle/processor`。`broadcastHeroFreeStateSnapshot` 经全库核实为零调用死代码，不迁移、由 5.2 随旧 processor 删除。
+- **编译期修正**：`AskMoveDir` 的 `getX()/getZ()` 返回 `float`，原代码先赋给 `double` 局部变量再装箱为 `Double`；直接传参会报 `float 无法转换为 Double`，已照抄原写法。
+- **当前为中间态（有意为之）**：22 个绑定已进入 `BattleMessageRouter` 的 GC 表，但 `BattleSession` 仍走 `VirtualThreadBattleMessageProcessor` 的 switch（旧路径），router 尚未接线。两条路径在 5.1 / 5.2 切换，切换前系统行为不变，55 个定向测试全绿。394 主 + 206 测试源文件编译通过，Dagger 生成 22 个 `*_Factory`。
+
+## 4.5 验证记录（重复整数键）
+
+- **探针**：在 `BattleMessageRoutingModule` 临时增加 `@Binds @IntoMap @NormalGcMessages @IntKey(eMsgToGSToSSFromGC_AskStopMove_VALUE)` 的 `bindDuplicateProbe(AskAttackMessageHandler)`，与既有 `bindAskStopMove` 复用同一 key 16388。
+- **结果**：`mvn -pl scene-server compile -DskipTests` **编译失败**（EXIT=1），Dagger 报
+  `[Dagger/MapKeys] The same map key is bound more than once for @NormalGcMessages java.util.Map<Integer, BattleMessageHandler>`，
+  并在错误信息中同时列出 `bindAskStopMove(...)` 与 `bindDuplicateProbe(...)` 两个绑定，以及
+  `BattleMessageRouter(seed, gcNormalHandlers, ...)` ← `BattleComponent.battleMessageRouter()` 的完整注入链。
+- **恢复**：移除探针后 `BUILD SUCCESS`（EXIT=0），`grep bindDuplicateProbe` 无残留。
+- **结论**：A5 的「同一 (namespace, msgId) 唯一归属」由 **Dagger 编译期**强校验，比 spec 措辞的「装配期失败」更早、更强；不依赖运行时 `checkNoConflict`，也不会静默覆盖。
+- **对测试的影响**：编译期失败无法由 JUnit 用例覆盖（构建失败时测试不会运行），故 7.1 中该 scenario 以本探针记录为准，不写伪单测。
+

@@ -52,6 +52,10 @@ rules:
     - >-
       Async work must go through VirtualExecutors; singletons must be Spring beans; neither
       getInstance() nor Thread.ofVirtual() may appear in the design.
+    - >-
+      Battle classes SHALL declare exactly one layer contract (InBattleController / InBattleService /
+      InBattleDao / InBattlePojo) from battle/layer; layer dependencies SHALL be one-way
+      controller -> service -> dao -> pojo. See .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.
   specs:
     - >-
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation

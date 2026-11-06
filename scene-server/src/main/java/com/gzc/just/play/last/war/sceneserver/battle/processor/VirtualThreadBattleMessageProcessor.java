@@ -1,26 +1,27 @@
 package com.gzc.just.play.last.war.sceneserver.battle.processor;
 
 import java.nio.charset.StandardCharsets;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
 /**
  * 将战斗消息路由到战斗虚拟线程内处理。
  */
-@Component
-public class VirtualThreadBattleMessageProcessor implements BattleMessageProcessor {
+@BattleScope
+public class VirtualThreadBattleMessageProcessor implements BattleMessageProcessor, InBattleController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadBattleMessageProcessor.class);
 
@@ -30,8 +31,9 @@ public class VirtualThreadBattleMessageProcessor implements BattleMessageProcess
 
     private final com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
+    @Inject
     public VirtualThreadBattleMessageProcessor(
-        @Lazy VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
+        VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
         com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager enhancedBattleSessionManager,
         com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager) {
         this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;

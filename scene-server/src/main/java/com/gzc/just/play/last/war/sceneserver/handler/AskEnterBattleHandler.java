@@ -12,7 +12,6 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
 /**
@@ -23,16 +22,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 public class AskEnterBattleHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 
-    private final VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler;
-
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
-    public AskEnterBattleHandler(VirtualThreadBattleMessageHandler virtualThreadBattleMessageHandler,
-        EnhancedBattleSessionManager enhancedBattleSessionManager) {
-        this.virtualThreadBattleMessageHandler = virtualThreadBattleMessageHandler;
+    public AskEnterBattleHandler(EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
     }
 

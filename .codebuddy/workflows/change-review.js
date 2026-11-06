@@ -159,6 +159,8 @@ const DIMENSIONS = [
       '共享连接的路由是否按 (namespace, msgId) 判唯一归属、歧义是否报错（A5）；\n' +
       '移植是否完整复刻 C++ 语义且未照抄无调用点死代码（A6）；\n' +
       '对外下发 GUID 是否已剥离 battleId 高位（A7）；序列化/线格式是否与既有契约一致（A8）。\n' +
+      '战斗内类是否实现且只实现一个四层契约（InBattleController/Service/Dao/Pojo）、层间依赖是否单向、\n' +
+      '契约是否提供跨战斗全局反查入口（BattleSession拆分开发规则.md 4.1）；\n' +
       '每条 finding 必须带真实 文件:行号 证据，并在 why 里写明违反的条目号（如 A2 / SRP / 检查项 8）；\n' +
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
   },

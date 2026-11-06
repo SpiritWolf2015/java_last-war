@@ -34,6 +34,25 @@
 
 若新增能力无法归类，先补一层独立 service/facade，再由 `BattleSession` 单行委托。
 
+### 4.1 战斗内四层契约（controller / service / dao / pojo）
+
+战斗内代码 SHALL 按 controller / service / dao / pojo 四层组织，与本节目录落点的对应关系：
+
+| 层次 | 契约接口 | 对应目录 | 职责 |
+|---|---|---|---|
+| controller | `InBattleController` | `battle/processor/`、`battle/processor/handler/` | 入站消息入口、分发、协议适配 |
+| service | `InBattleService` | `battle/system/*Service`、`*AppService`、`battle/world/*Service` | 非 tick 业务编排 |
+| dao | `InBattleDao` | `battle/world/*Registry`、状态仓储 | 战斗状态访问（内存仓储，不引持久化 DAO） |
+| pojo | `InBattlePojo` | `battle/model/`、`gameobject/` | 纯数据载体 |
+
+- 四个契约接口位于 `battle/layer/`，当前为空标记接口，重构完成后再按各层需要补充方法。
+- 战斗内新增或重构触及的类 SHALL 实现且只实现一个层次契约接口；进程级 Spring 入口类（`service/`、`util/` 包）不纳入。
+- 依赖 SHALL 沿 controller → service → dao → pojo 单向，SHALL NOT 反向依赖或跨层穿透。
+- 层次契约 SHALL NOT 提供跨战斗全局反查入口；战斗级实例由 `@BattleScope` 对象图持有。
+- 本规则由三处强制执行：`openspec/config.yaml` 的 design rules、
+  `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
+  `.codebuddy/agents/architecture-reviewer.md` 检查表。
+
 ---
 
 ### 5. 线程边界规则（强制）

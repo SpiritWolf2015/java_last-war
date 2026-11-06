@@ -36,9 +36,9 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
 
     @BeforeEach
     void setUp() {
-        handler = new VirtualThreadBattleMessageHandler();
+        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
         ReflectionTestUtils.setField(handler, "battleEntryAppService", battleEntryAppService);
     }
 

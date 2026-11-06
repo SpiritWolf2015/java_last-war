@@ -72,9 +72,9 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        handler = new VirtualThreadBattleMessageHandler();
+        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
@@ -86,7 +86,6 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(battleInfo.getBattleId()).thenReturn(101L);
 
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
-        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
 
         lenient().when(battleSession.getBattleId()).thenReturn(101L);
 

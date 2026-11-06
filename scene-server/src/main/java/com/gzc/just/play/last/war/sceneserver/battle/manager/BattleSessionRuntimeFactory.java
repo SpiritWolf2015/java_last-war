@@ -7,11 +7,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.SpringBridgeModule;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
@@ -20,6 +24,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -29,6 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
@@ -103,6 +111,47 @@ public class BattleSessionRuntimeFactory {
         bridge.setMapBaseConfig(mapBaseConfig);
     }
 
+    /** 战斗消息编排所需的进程级服务：经桥接模块暴露给每场战斗的编译期对象图（F-A 方案 B）。 */
+    @Autowired
+    public void setBattleService(BattleService battleService) {
+        bridge.setBattleService(battleService);
+    }
+
+    @Autowired
+    public void setBattleGoodsService(BattleGoodsService battleGoodsService) {
+        bridge.setBattleGoodsService(battleGoodsService);
+    }
+
+    @Autowired
+    public void setBattleRecoveryAppService(BattleRecoveryAppService battleRecoveryAppService) {
+        bridge.setBattleRecoveryAppService(battleRecoveryAppService);
+    }
+
+    @Autowired
+    public void setBattleSpecialActionAppService(BattleSpecialActionAppService battleSpecialActionAppService) {
+        bridge.setBattleSpecialActionAppService(battleSpecialActionAppService);
+    }
+
+    @Autowired
+    public void setBattleCombatAppService(BattleCombatAppService battleCombatAppService) {
+        bridge.setBattleCombatAppService(battleCombatAppService);
+    }
+
+    @Autowired
+    public void setBattleEntryAppService(BattleEntryAppService battleEntryAppService) {
+        bridge.setBattleEntryAppService(battleEntryAppService);
+    }
+
+    @Autowired
+    public void setBattlePhaseAppService(BattlePhaseAppService battlePhaseAppService) {
+        bridge.setBattlePhaseAppService(battlePhaseAppService);
+    }
+
+    @Autowired
+    public void setGateServerManager(GateServerManager gateServerManager) {
+        bridge.setGateServerManager(gateServerManager);
+    }
+
     public BattleRuntime createStartedRuntime(long battleId,
         BattleInfo.BattleType battleType,
         Integer mapId,
@@ -114,7 +163,10 @@ public class BattleSessionRuntimeFactory {
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum, battleType,
             battleMessageProcessor, battleOutbound, battleUnicastOutbound);
-        BattleSession battleSession = battleComponentFactory.create(seed).battleSession();
+        BattleComponent battleComponent = battleComponentFactory.create(seed);
+        BattleSession battleSession = battleComponent.battleSession();
+        // 每场战斗持有自己的消息处理器（@BattleScope），取代进程级 processor 广播。
+        battleSession.setBattleMessageProcessor(battleComponent.battleMessageProcessor());
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         // 进程级单例由桥接模块提供（BattleSession 是每战斗一份的运行时对象，不走容器）
         battleSession.setGuideHurtBuildConfig(bridge.provideGuideHurtBuildConfig());
@@ -140,8 +192,7 @@ public class BattleSessionRuntimeFactory {
             rejectSync,
             bridge.provideNavigationService(),
             battleInfo::getUserBattleInfo));
-        configureSession(battleInfo, battleSession, mapId, battleMessageProcessor, battleOutbound,
-            battleUnicastOutbound);
+        configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
         battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
     }
@@ -172,7 +223,6 @@ public class BattleSessionRuntimeFactory {
     private void configureSession(BattleInfo battleInfo,
         BattleSession battleSession,
         Integer mapId,
-        BattleMessageProcessor battleMessageProcessor,
         BattleOutbound battleOutbound,
         BattleUnicastOutbound battleUnicastOutbound) {
         battleSession.setMapId(mapId);
@@ -205,9 +255,6 @@ public class BattleSessionRuntimeFactory {
             }
         }
 
-        if (battleMessageProcessor != null) {
-            battleSession.setBattleMessageProcessor(battleMessageProcessor);
-        }
         if (battleOutbound != null) {
             battleSession.setBattleOutbound(battleOutbound);
         }

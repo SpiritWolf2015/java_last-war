@@ -42,13 +42,12 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
 
     @BeforeEach
     void setUp() {
-        handler = new VirtualThreadBattleMessageHandler();
+        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "enhancedBattleSessionManager", enhancedBattleSessionManager);
+        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
-        when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
     }
 
     @Test
