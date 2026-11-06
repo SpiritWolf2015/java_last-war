@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.processor;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -100,13 +101,17 @@ class BattleMessageRouterTest {
     }
 
     @Test
-    @DisplayName("未注册 msgId 显式失败，不静默丢弃")
+    @DisplayName("未注册 msgId 显式失败，信息含 battleId / 来源命名空间 / msgId")
     void unregisteredMsgIdFails() {
         BattleMessageRouter router = router(BattleInfo.BattleType.MATCH, new HashMap<>(),
             new HashMap<>(), new HashMap<>(), new HashMap<>());
 
-        assertThrows(IllegalArgumentException.class,
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
             () -> router.route(1L, UNKNOWN, new byte[0], null));
+        String detail = ex.getMessage();
+        assertTrue(detail.contains("battleId=101"), detail);
+        assertTrue(detail.contains("msgId=" + UNKNOWN), detail);
+        assertTrue(detail.contains("namespaces="), detail);
     }
 
     @Test

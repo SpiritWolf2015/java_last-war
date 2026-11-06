@@ -68,7 +68,9 @@ public class BattleMessageRouter implements InBattleController {
     public void route(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) throws Exception {
         BattleMessageHandler handler = resolve(messageId);
         if (handler == null) {
-            String detail = String.format("Unregistered battle message: battleId=%d msgId=%d", battleId, messageId);
+            // 未登记时无法判定消息本该属于哪个命名空间，故列出已检索的全部来源命名空间，保证错误可定位。
+            String detail = String.format(
+                "Unregistered battle message: battleId=%d msgId=%d namespaces=[GC,GS]", battleId, messageId);
             LOGGER.error(detail);
             throw new IllegalArgumentException(detail);
         }

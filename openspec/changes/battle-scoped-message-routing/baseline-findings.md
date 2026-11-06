@@ -151,3 +151,11 @@
 - **验收**：全库 grep `BattleMessageProcessor|battleMessageProcessor|setBattleMessageProcessor` **零残留**；无进程级 processor 广播；无 `// removed` 式残留注释。395 主 + 206 测试源文件编译通过；**68 个定向测试全绿**；`openspec validate --strict` 通过。
 - **6.1 / 6.2 的实质验收**已随前序任务达成（`BattleMessageRouter` 未注册显式失败 + 测试；`BattleMessageProcessor` 接口与 playerId 反查均已清除），其勾选在 6.x 阶段统一核销。
 
+## 6.1~6.4 核销记录（2026-11-06）
+
+- **6.1 发现并补齐一处实质缺口**：核销时对照 `specs/battle-message-routing/spec.md:29`（未登记错误信息「至少包含战斗标识、来源命名空间与 msgId」），发现 `BattleMessageRouter.route()` 的 detail 原仅含 `battleId` / `msgId`，缺来源命名空间。本轮补为 `namespaces=[GC,GS]`——未登记消息无法判定本该归属哪个命名空间，故列出已检索的全部来源命名空间以保证可定位、不误导。`BattleMessageRouterTest.unregisteredMsgIdFails` 由「仅断言抛异常」增强为断言 detail 含 `battleId` / `msgId` / `namespaces` 三项。日志实测：`Unregistered battle message: battleId=101 msgId=999999 namespaces=[GC,GS]`。主体行为（`LOGGER.error` + `throw IllegalArgumentException`，非 debug 静默丢弃）在 3.1 已落地。
+- **6.2 精确复核**：全库（含 `src/test`）grep `BattleMessageProcessor|setBattleMessageProcessor|battleMessageProcessor` 零命中；`VirtualThreadBattleMessageHandler` 内 `EnhancedBattleSessionManager` / `getBattleSession` 零命中。`resolveBattleSession(userId)` 保留但语义已变：校验后 `return battleSession`（本场实例，`:155`）；其中 `battleService.getUserBattle(userId)` 仅作「玩家是否在战斗中」的 `BattleInfo` 校验，非跨战斗 session 反查，按 4.1「33 方法语义不变」刻意保留，不算残留。全库注释形态 grep 仅命中 `SightSystem.java:90` 一条与本 change 无关的存量历史注释，无本次删除留下的 `// removed` 式残留。
+- **6.3 定稿如实分层**：design Open Questions 三项补实施定稿、六项已定稿逐项核对；明确标注「渐进填充」与任务 1.4（`implements` 补齐，尤其 `BattleSeed` 的 pojo 声明）仍未完成，未写成「已完成」。
+- **6.4 核对**：`proposal.md:40` 已含「纯重构、不涉及 C++ 语义，不适用 SceneServerAnalysis 回写，归档说明中注明」，与 Impact 的 A6 条目一致；归档时再次注明。
+- **验证**：68 个定向测试全绿（含增强后的 `BattleMessageRouterTest` 6 用例）；`openspec validate --strict` 通过。
+

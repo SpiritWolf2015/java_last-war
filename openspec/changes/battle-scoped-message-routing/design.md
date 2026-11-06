@@ -157,11 +157,13 @@ per-battle 的实质价值由本 change 直接兑现（非仅扩展点）：hand
 
 **已定稿（本轮用户拍板）**：① 本 change 做干净，不留过渡态；② `BattleMessageParser` 两个 switch 一并收敛；③ 25+ handler 全迁、按 battleType 差异化 handler 集合、委托目标走 `SpringBridgeModule`；④ 新建四个空标记接口，渐进填充；⑤ `BattleSeed.battleMessageProcessor` 字段移除（由图提供 router）；⑥ **F-A 委托目标作用域按方案 B**：8 个 AppService 保持进程级 Spring bean 经 `SpringBridgeModule` 注入，handler 改 `@BattleScope` 并注入本场 `BattleSession` 以消除反查。
 
-**待实施前确认（不阻塞 artifacts）**：
+**原「待实施前确认」三项 · 实施定稿（任务 6.3 核销）**：
 
-1. 33 个 public 方法先整体迁入一个战斗级 `InBattleService` 类，还是本 change 就按职责拆成多个 service？建议**先整体迁入**，降低回归风险。
-2. 「层 → 类」映射表中 `BattleSeed` / `BattleInboundMessage` 是否判定为 pojo 层；`GuideBattleSession` 是否单独声明层次。建议按 D4 表执行，边界个案在实施时定稿。
-3. 规则文档修订与三处执行点的具体改动范围，需按 `文档类约束必须有强制执行点` 的习惯逐处核对后再落地。
+1. **33 个 public 方法的承载** → 定稿为「先整体迁入一个 `@BattleScope` 战斗级 `InBattleService` 类」。实际落地：`VirtualThreadBattleMessageHandler` 改 `@BattleScope` + `implements InBattleService`，33 个方法签名与语义保持不变，本 change 不按职责拆分。与建议一致，拆分留后续 change 以降低回归风险。
+2. **pojo 层与战斗根对象的边界个案** → 判定按 `layer-class-mapping.md` 第 45-50 行定稿：`BattleSeed` 判为 pojo 层、`GuideBattleSession` 属战斗根对象（facade）不单独声明层次、进程级入口与装配元数据不纳入四层契约。**如实说明**：判定已定稿，但 `BattleSeed` 等类的 `implements InBattlePojo` 声明属任务 1.4，当前仍未勾选、未完成；本 change 不把该项写成「已完成」。
+3. **规则文档修订范围** → 定稿为四处：`.codebuddy/rules/BattleSession拆分开发规则.md` 新增 §4.1 四层契约与「四层 → 目录」映射，三处执行点（`openspec/config.yaml` design rules、`.codebuddy/workflows/change-review.js`、`.codebuddy/agents/architecture-reviewer.md`）同步引用。已由任务 1.3 落地并勾选。
+
+**「已定稿」六项落地核对（任务 6.3）**：① 做干净无过渡态——handler 与 processor 均 `@BattleScope`、无 playerId→session 反查、无进程级 processor 广播（5.4 清零），达成；② `BattleMessageParser` 两处 switch 收敛为表驱动（5.3），达成；③ 22 个 case 全迁 + `GuideBattleMessageRoutingModule` 差异化 + 8 个委托目标经 `SpringBridgeModule` 注入（4.1 / 4.2 / 4.6），达成；④ 四个空标记接口已建（1.1），但「渐进填充」仍在进行——`implements` 补齐属任务 1.4，**未完成**；⑤ `BattleSeed.battleMessageProcessor` 字段移除、构造 7 参 → 6 参（5.4），达成；⑥ F-A 方案 B（4.1），达成。
 
 （F-A 已定稿为方案 B，见上方「已定稿」第 ⑥ 项与 `baseline-findings.md`，不再列为待确认。）
 
