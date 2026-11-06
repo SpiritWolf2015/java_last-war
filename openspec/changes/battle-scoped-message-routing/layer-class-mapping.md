@@ -12,7 +12,6 @@
 | `BattleMessageRouter` | 本 change 新建并实现 | `battle/processor/` |
 | `BattleMessageOutbound`（出站回包协议适配） | 本 change 新建并实现 | `battle/processor/` |
 | 22 个 `*MessageHandler` | 本 change 新建并实现 | `battle/processor/handler/` |
-| `VirtualThreadBattleMessageProcessor`（退化后只做投递 + 查表） | 本 change 改动并实现 | `battle/processor/` |
 
 ## service 层 · `InBattleService`
 

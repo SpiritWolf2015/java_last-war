@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 /**
  * 战斗内消息回包工具（controller 层出站协议适配）。
  *
- * <p>从 {@code VirtualThreadBattleMessageProcessor} 拆出，严格按 guid -> (gsid,gcnid) + gsid->channel
+ * <p>从原消息处理器的回包逻辑拆出，严格按 guid -> (gsid,gcnid) + gsid->channel
  * 路由，不依赖入站 ctx。进程级依赖经 {@code SpringBridgeModule} 注入。
  */
 public final class BattleMessageOutbound implements InBattleController {

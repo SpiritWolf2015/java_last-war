@@ -8,7 +8,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -17,8 +19,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
+
 @DisplayName("BattleActorRuntime：actor 壳层与 inbox 边界")
 class BattleActorRuntimeTest {
+
+    private static BattleMessageRouter routerFor(BattleMessageHandler handler, int... msgIds) {
+        BattleSeed seed = new BattleSeed(1L, "test", 112L, BattleInfo.BattleType.MATCH, null, null, null);
+        Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
+        for (int msgId : msgIds) {
+            gcNormal.put(msgId, handler);
+        }
+        return new BattleMessageRouter(seed, gcNormal, new HashMap<>(), new HashMap<>(), new HashMap<>());
+    }
 
     @Test
     @DisplayName("单帧 drain 应保持 command -> message -> tick 顺序")
@@ -78,10 +94,10 @@ class BattleActorRuntimeTest {
         CountDownLatch messageHandled = new CountDownLatch(1);
         AtomicInteger processedMessages = new AtomicInteger();
 
-        session.setBattleMessageProcessor((playerId, messageId, messageBytes, ctx) -> {
+        session.setBattleMessageRouter(routerFor((playerId, messageId, messageBytes, ctx) -> {
             processedMessages.incrementAndGet();
             messageHandled.countDown();
-        });
+        }, 4001));
 
         session.start();
         try {
@@ -107,14 +123,14 @@ class BattleActorRuntimeTest {
         List<Integer> events = new CopyOnWriteArrayList<>();
         AtomicInteger queueSizeAfterInlineCommand = new AtomicInteger(-1);
 
-        session.setBattleMessageProcessor((playerId, messageId, messageBytes, ctx) -> {
+        session.setBattleMessageRouter(routerFor((playerId, messageId, messageBytes, ctx) -> {
             events.add(messageId);
             if (messageId == 5001) {
                 assertTrue(session.submitCommand(s -> events.add(9001)));
                 queueSizeAfterInlineCommand.set(session.getQueueSize());
                 handled.countDown();
             }
-        });
+        }, 5001, 5002));
 
         session.start();
         try {
@@ -135,14 +151,14 @@ class BattleActorRuntimeTest {
         List<Integer> events = new CopyOnWriteArrayList<>();
         AtomicInteger queueSizeAfterInlineMessage = new AtomicInteger(-1);
 
-        session.setBattleMessageProcessor((playerId, messageId, messageBytes, ctx) -> {
+        session.setBattleMessageRouter(routerFor((playerId, messageId, messageBytes, ctx) -> {
             events.add(messageId);
             if (messageId == 5001) {
                 assertTrue(session.submitMessage(playerId, 5002, new byte[0], null));
                 queueSizeAfterInlineMessage.set(session.getQueueSize());
                 handled.countDown();
             }
-        });
+        }, 5001, 5002));
 
         session.start();
         try {

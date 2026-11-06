@@ -105,6 +105,13 @@ per-battle 的实质价值由本 change 直接兑现（非仅扩展点）：hand
 - **4.1 实施连带（已落地）**：`VirtualThreadBattleMessageProcessor` 一并改为 `@BattleScope`——它是 handler 的唯一消费者，若保持进程级单例则 Spring 找不到已非 bean 的 handler，且无法持有本场实例；由 `BattleComponent.battleMessageProcessor()` 暴露，并在 `BattleSessionRuntimeFactory.createStartedRuntime()` 设进本场 session。`battle/config/BattleProcessorInitializer.java` 已删除（进程级 processor 广播被取代）；`handler/AskEnterBattleHandler.java` 中从未被调用的 handler 字段一并清理。7 个 `VirtualThreadBattleMessageHandler*Test` 以「8 参构造 + `ReflectionTestUtils.setField`」适配。handler 构造器为「本场 `BattleSession` + 7 个进程级 bean」，`EnhancedBattleSessionManager` 随 12 处反查删除不再进入 handler（仍由桥接模块提供给 processor）。`EnhancedBattleSessionManager.setBattleMessageProcessor` 广播方法与 `createStartedRuntime` 的 processor 入参暂留，由任务 5.4 收尾清理。
 - `BattleMessageParser` 的两个 switch 属**进程级入口**（`scene-server/service/` + `util/`），不在 `BattleComponent` 图内，但按用户决策**一并纳入本 change**收敛为按 msgId 表驱动的统一入站解析契约。
 
+### D5.1 · 5.1 / 5.2 实施决定（消息链路收口）
+
+- **5.1**：`BattleSession` 新增 `battleMessageRouter` 字段与 `setBattleMessageRouter(...)`，`processBattleMessage()` 收口为「null 校验 + try/catch 门禁 + `route(...)` 单行委托」；`BattleSessionRuntimeFactory` 从 `BattleComponent.battleMessageRouter()` 装配。中间态结束——`BattleSession` 不再经过旧 switch。
+- **5.2 删除而非保留空适配层**：核实 `VirtualThreadBattleMessageProcessor` 的 switch / 22 个 `handleXxx` / 5 个 `sendXxx` / 1 个零调用 `broadcastHeroFreeStateSnapshot` 已分别由 22 个 `*MessageHandler`、`BattleMessageRouter`、`BattleMessageOutbound` 取代；保留一个只做转发的空壳会成为零调用死代码，故按项目原则删除文件与 `BattleComponent.battleMessageProcessor()` 出口。2 个只测旧 switch 的测试文件（18 用例）随之删除，其覆盖由任务 7.1 为 22 个 handler 补语义回归。
+- **保留到 5.4 的残留**：`BattleSession.BattleMessageProcessor` 内部接口、`battleMessageProcessor` 字段与 `setBattleMessageProcessor(...)`、`EnhancedBattleSessionManager` 的同名字段/广播、`createStartedRuntime` 的 processor 入参、`BattleSeed.battleMessageProcessor` 字段。它们已不参与消息链路，本轮未删除以控制阶段边界。
+- **测试装配缺口（4.1 引入，本轮修复）**：`BattleSessionRuntimeFactoryTest` 直接 `new factory` 不走 Spring，8 个进程级 provider 未填充，导致 `battleMessageRouter()` eager 创建 22 个 handler 时 NPE。已在测试中加 `newFactory()` helper 模拟 9 个 setter 注入。
+
 ### D6 · 未注册 / 冲突 / 与进程级表的关系
 
 - 未注册 msgId：记录并抛出可定位信息（含 battleId、peer、msgId），替换现有 `default -> LOGGER.debug` 静默丢弃。

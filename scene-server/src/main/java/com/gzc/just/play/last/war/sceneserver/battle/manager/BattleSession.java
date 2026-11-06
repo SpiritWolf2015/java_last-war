@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
@@ -218,6 +219,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     // 消息处理器
     private BattleMessageProcessor battleMessageProcessor;
+
+    /** 本场战斗的消息路由器（@BattleScope），由 BattleComponent 在装配期注入。 */
+    private BattleMessageRouter battleMessageRouter;
 
     // 出站广播（GS->GC），用于 tick 内同步
     private BattleOutbound battleOutbound;
@@ -846,13 +850,13 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         byte[] messageBytes = message.getMessageBytes();
         ChannelHandlerContext ctx = message.getCtx();
 
+        if (battleMessageRouter == null) {
+            LOGGER.error("No battleMessageRouter set, dropping message {} from player {} in battle {}",
+                messageId, playerId, battleId);
+            return;
+        }
         try {
-            if (battleMessageProcessor != null) {
-                battleMessageProcessor.process(playerId, messageId, messageBytes, ctx);
-            } else {
-                LOGGER.error("No battleMessageProcessor set, dropping message {} from player {} in battle {}",
-                    messageId, playerId, battleId);
-            }
+            battleMessageRouter.route(playerId, messageId, messageBytes, ctx);
         } catch (Exception e) {
             LOGGER.error("Error processing message {} from player {} in battle {}",
                 messageId, playerId, battleId, e);
@@ -1284,6 +1288,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
 
         this.battleMessageProcessor = battleMessageProcessor;
+    }
+
+    /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配。 */
+    public void setBattleMessageRouter(BattleMessageRouter battleMessageRouter) {
+        this.battleMessageRouter = battleMessageRouter;
     }
 
     public void setBattleOutbound(BattleOutbound battleOutbound) {

@@ -166,7 +166,7 @@ public class BattleSessionRuntimeFactory {
         BattleComponent battleComponent = battleComponentFactory.create(seed);
         BattleSession battleSession = battleComponent.battleSession();
         // 每场战斗持有自己的消息处理器（@BattleScope），取代进程级 processor 广播。
-        battleSession.setBattleMessageProcessor(battleComponent.battleMessageProcessor());
+        battleSession.setBattleMessageRouter(battleComponent.battleMessageRouter());
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         // 进程级单例由桥接模块提供（BattleSession 是每战斗一份的运行时对象，不走容器）
         battleSession.setGuideHurtBuildConfig(bridge.provideGuideHurtBuildConfig());

@@ -129,3 +129,11 @@
 - **测试**：新增 `BattleMessageRouterTest` 6 个用例（GUIDE1 / GUIDE2 命中覆盖、MATCH 命中通用、引导战未覆盖回落、未注册 `IllegalArgumentException`、GC/GS 歧义 `IllegalStateException`）。与既有 55 个合计 **61 个全绿**。未注册用例打印的 ERROR 日志是预期行为（A5 显式失败）。
 - **注意**：`BattleMessageRouterTest` 用手工构造的 map 验证 router 逻辑；Dagger 图内绑定由上面的生成物实证单独确认，两者互补。
 
+## 5.1 / 5.2 验证记录（消息链路收口）
+
+- **改动**：`BattleSession.processBattleMessage()` 改为 `battleMessageRouter.route(...)` 单行委托（含 null 校验与 try/catch 门禁）；新增 `setBattleMessageRouter(...)`，由 `BattleSessionRuntimeFactory` 从 `BattleComponent.battleMessageRouter()` 装配。删除 `VirtualThreadBattleMessageProcessor.java`、`BattleComponent.battleMessageProcessor()` 出口、2 个旧 switch 路径测试（18 用例）；`BattleActorRuntimeTest` 3 个用例改接 `setBattleMessageRouter`（用真实 router + 注册自定义 msgId 的 lambda handler，保持 actor 驱动/内联执行语义）。
+- **删除 processor 的依据**：其 switch（22 case）、22 个 `handleXxx`、5 个 `sendXxx`、零调用 `broadcastHeroFreeStateSnapshot` 已分别由 22 个 `*MessageHandler`、`BattleMessageRouter`、`BattleMessageOutbound` 承接；保留空壳即零调用死代码。全库 grep 确认删除后无残留引用。旧路径测试的 18 个用例覆盖由 7.1 为 22 个 handler 补语义回归，**不假装仍被覆盖**。
+- **暴露并修复的 4.1 遗留缺口**：`BattleSessionRuntimeFactoryTest` 直接 `new factory` 不走 Spring，8 个进程级 `@Provides` 字段为 null；而 `battleMessageRouter()` 会经 `MapFactory.get` eager 创建 22 个 handler → service → 需要这些 bean，报 `Cannot return null from a non-@Nullable @Provides method`（`SpringBridgeModule_ProvideBattleServiceFactory`）。已加 `newFactory()` helper 模拟 9 个 setter 注入（8 个新 provider + `EnhancedBattleSessionManager`）。生产链路走 Spring，不受影响。
+- **验证**：395 主 + 205 测试源文件编译通过；**62 个定向测试全绿**（router 6 / 7 个 handler 测试 32 / actor 5 / factory 3 / DI smoke 4 / 生命周期 4+3+1 / AnnotationProcessorOrder 1 / DuplicateBattle 1 等）；`openspec validate --strict` 通过。
+- **未清理残留（明确留给 5.4）**：`BattleSession.BattleMessageProcessor` 接口、`battleMessageProcessor` 字段与 setter、`EnhancedBattleSessionManager` 同名字段与广播、`createStartedRuntime` 的 processor 入参、`BattleSeed.battleMessageProcessor` 字段。它们已不参与消息链路，删除需同步改多处构造签名，故按阶段边界留到 5.4 统一处理。
+

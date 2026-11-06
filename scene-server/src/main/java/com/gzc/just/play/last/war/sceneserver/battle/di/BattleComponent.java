@@ -5,7 +5,6 @@ import dagger.Subcomponent;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.VirtualThreadBattleMessageProcessor;
 
 /**
  * 每场战斗的业务对象图。
@@ -27,9 +26,6 @@ public interface BattleComponent {
 
     /** 本场战斗的消息路由器（@BattleScope，跨战斗不共享）。 */
     BattleMessageRouter battleMessageRouter();
-
-    /** 本场战斗的消息处理器（@BattleScope，持有本场 service 编排）。 */
-    VirtualThreadBattleMessageProcessor battleMessageProcessor();
 
     /** 每场战斗的组件工厂，由进程级根组件提供。 */
     @Subcomponent.Factory
