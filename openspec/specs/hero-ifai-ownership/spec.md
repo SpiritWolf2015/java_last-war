@@ -1,3 +1,9 @@
+# hero-ifai-ownership Specification
+
+## Purpose
+
+约定英雄「是否由 AI 驱动」属性的归属：SHALL 作为英雄自身属性存在（对齐 C++ `CSSHero::IfAI()`），SHALL NOT 由 battle 级 service 按玩家 guid 复制一份。
+
 ## Requirements
 
 ### Requirement: 「是否由 AI 驱动」SHALL 由英雄自身表达，SHALL NOT 由 battle 级 service 按玩家 guid 复制一份

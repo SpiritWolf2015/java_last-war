@@ -1,3 +1,9 @@
+# battle-unit-context-segregation Specification
+
+## Purpose
+
+约定战斗上下文契约的分组方式：契约 SHALL 按能力域分组为窄接口，调用方 SHALL 只依赖其实际使用的方法组，聚合契约 SHALL NOT 重复声明已由继承契约提供的方法。
+
 ## Requirements
 
 ### Requirement: 战斗上下文契约 SHALL 按能力域分组，SHALL NOT 重复声明继承契约的方法

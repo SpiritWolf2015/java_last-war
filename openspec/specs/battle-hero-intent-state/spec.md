@@ -1,3 +1,9 @@
+# battle-hero-intent-state Specification
+
+## Purpose
+
+约定玩家英雄意图状态（锁定目标、技能追击、按路径移动、自动攻击、站立攻击）的归属与线程约束：状态 SHALL 由战斗单位及其 AI 组件持有，读写 SHALL 保持在战斗 owner 线程上，SHALL NOT 由 battle 级 service 按玩家 guid 集中持有。
+
 ## Requirements
 
 ### Requirement: 玩家英雄意图状态 SHALL 归属到战斗单位与其 AI 组件，SHALL NOT 由 battle 级 service 按玩家 guid 集中持有

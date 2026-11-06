@@ -1,3 +1,9 @@
+# battle-player-lookup-injection Specification
+
+## Purpose
+
+约定图内 service 与视野对象获取玩家查找能力的方式：SHALL 由构造参数声明所需的玩家查找能力窄接口，SHALL NOT 经战斗上下文的 getter 取得具体 registry 句柄后再调用其方法。
+
 ## Requirements
 
 ### Requirement: 图内 service SHALL 显式注入玩家查找能力，SHALL NOT 从战斗上下文取 registry 句柄

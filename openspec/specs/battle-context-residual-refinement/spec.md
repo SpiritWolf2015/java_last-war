@@ -1,3 +1,9 @@
+# battle-context-residual-refinement Specification
+
+## Purpose
+
+战斗上下文契约按能力域收窄后的残留治理：跨组调用方 SHALL 以多个窄接口分别声明依赖、SHALL NOT 依赖聚合契约；上下文契约 SHALL NOT 暴露零调用方法；消息入站边界 SHALL 独立为能力域窄接口。
+
 ## Requirements
 
 ### Requirement: 跨组调用方 SHALL 按所需窄接口拆分依赖，SHALL NOT 依赖聚合契约

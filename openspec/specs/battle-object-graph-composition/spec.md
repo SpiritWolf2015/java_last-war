@@ -1,3 +1,9 @@
+# battle-object-graph-composition Specification
+
+## Purpose
+
+约定每场战斗级对象图的装配契约：战斗级 service SHALL 显式声明构造依赖并收窄为窄接口、SHALL NOT 持有战斗根对象引用；对象图 SHALL 由编译期 DI 按每场战斗装配、跨战斗实例隔离、装配完整性在编译期校验；运行时动态对象与线程上下文 / tick 分发 / 生命周期状态 SHALL 由独立对象及战斗级工厂承接；出站 / 通知能力 SHALL 经窄接口注入。
+
 ## Requirements
 
 ### Requirement: 战斗级 service SHALL 显式声明构造依赖，SHALL NOT 持有战斗根对象引用

@@ -6,6 +6,9 @@
 `CSSGameObject` 构造注入 `CSSBattle* m_pcBattle` 并提供 `GetCurBattle()`
 （`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameObject.h:46/59/86`，只读参考）；
 同时禁止以进程级全局反查表替代该绑定。
+
+## Requirements
+
 ### Requirement: 游戏单位 SHALL 在构造时持有所属 BattleSession
 `GameUnit` SHALL 在构造时接收 `BattleSession`，并在实例上保存该引用；SHALL 提供
 `getSession()` 返回构造时注入的实例，SHALL NOT 提供可变的 session setter。

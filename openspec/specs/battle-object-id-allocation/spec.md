@@ -7,6 +7,9 @@
 `MiniBattleObjNum`，`SSBattle.h:455` / `SSBattle.cpp:45` / `conf/SSKernel/SSKernelCfg.xml:16`）
 与 `++m_n32EffectID`（`SSBattle.cpp:866-870`）；静态建筑沿用 C++ 的
 「以配置 `un32ObjIdx` 直接作为 objGUID」（`SSBattle.cpp:1430-1433`）。
+
+## Requirements
+
 ### Requirement: 动态单位 objguid SHALL 是战斗内递增序号，起点由配置给出
 动态单位（英雄 / 小兵 / 野怪 / 召唤物 / 祭坛兵）的 objguid SHALL 由本战斗独立计数器递增产生，
 SHALL NOT 包含 `battleId` 或其它跨战斗前缀。计数器起点 SHALL 取自配置项 `MiniBattleObjNum`，

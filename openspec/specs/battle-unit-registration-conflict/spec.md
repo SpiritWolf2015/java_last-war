@@ -8,6 +8,9 @@
 `AddNPC` / `AddHero` 随后释放对象并返回 NULL（`SSBattle.cpp:1440-1446`、`1508-1514`），由调用方跳过
 （兵线 `SSBattle_Func.cpp:132-139`、野怪 `SSBattle_Scene.cpp:295`、祭坛兵 `SSBattle_Scene.cpp:385-392`、
 静态建筑 `SSBattle_Scene.cpp:29-31`）。
+
+## Requirements
+
 ### Requirement: 撞号时 SHALL 拒绝注册，不得覆盖已有单位
 向战斗世界注册单位时，若该 objguid 已被**另一个**单位占用，注册 SHALL 失败：已有单位 SHALL 保留在注册表内，
 新单位 SHALL NOT 被写入；SHALL 记录 error 级别日志（对齐 C++ 的 `ELOG`）；注册方法 SHALL 返回 `false`。
