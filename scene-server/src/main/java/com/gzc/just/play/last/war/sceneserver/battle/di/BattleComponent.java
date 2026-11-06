@@ -14,7 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.VirtualThreadBatt
  * 由编译期校验注入参数；跨战斗 SHALL NOT 共享本组件实例。
  */
 @BattleScope
-@Subcomponent(modules = {BattleSessionModule.class, BattleMessageRoutingModule.class})
+@Subcomponent(modules = {BattleSessionModule.class, BattleMessageRoutingModule.class,
+    GuideBattleMessageRoutingModule.class})
 public interface BattleComponent {
 
     /**

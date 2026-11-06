@@ -119,6 +119,7 @@ per-battle 的实质价值由本 change 直接兑现（非仅扩展点）：hand
 - 新增 `GuideBattleMessageRoutingModule`，只登记引导战专属 / 覆盖的 handler；通用 handler 不重复登记。
 - `BattleMessageRouter` 按 `(battleType, peer, msgId)` 三级查表：引导战表命中则用之，未命中回落通用表。回落判定集中在 router 一处，靠表查找而非 switch。
 - **OCP**：新增 battleType = 新增一张表 + 一个 module，不改分发函数；新增消息 = 新增一个绑定。
+- **4.6 已落地并实证**：`GuideBattleMessageRoutingModule` 已安装到 `BattleComponent`（第 3 个 module），以 `AskGuideStepComp`(16540) 作可观测覆盖；Dagger 生成物确认 `@GuideGcMessages` 表为 `MapFactory.builder(1).put(16540, ...)` 并注入 router。`BattleMessageRouterTest` 6 个用例验证差异化、回落与 A5 行为，61 个定向测试全绿。当前覆盖项仅作机制验证，引导战专属业务差异由后续 change 填充。
 - **Trade-off**：回落引入一次运行时判定，但集中且可测；相比「给每个 handler 打 battleType 标签后过滤」，本方案保留编译期 key 唯一性，且不把 battleType 分支散进每个 handler。
 
 ## Risks / Trade-offs

@@ -121,3 +121,11 @@
 - **结论**：A5 的「同一 (namespace, msgId) 唯一归属」由 **Dagger 编译期**强校验，比 spec 措辞的「装配期失败」更早、更强；不依赖运行时 `checkNoConflict`，也不会静默覆盖。
 - **对测试的影响**：编译期失败无法由 JUnit 用例覆盖（构建失败时测试不会运行），故 7.1 中该 scenario 以本探针记录为准，不写伪单测。
 
+## 4.6 验证记录（battleType 差异化）
+
+- **实现**：`GuideBattleMessageRoutingModule`（`@Module`）登记 `@Binds @IntoMap @GuideGcMessages @IntKey(16540)` → `GuideStepCompGuideMessageHandler`；`BattleComponent` 的 `modules` 扩为 3 个。引导战覆盖 handler 委托同一 `service.handleGuideStepComp` 并加一条 DEBUG 日志，**业务语义不变**——当前覆盖项只用于验证差异化机制，具体引导战业务差异留后续 change。
+- **跨 module 共存**：`BattleMessageRoutingModule` 的 `@Multibinds @GuideGcMessages`（空表声明）与 `GuideBattleMessageRoutingModule` 的 `@IntoMap @GuideGcMessages`（1 个元素）跨 module 共存，Dagger 编译通过并正确合并；无需删除 `@Multibinds`。
+- **Dagger 生成物实证**：`guideGcMessagesMapOfIntegerAndBattleMessageHandlerProvider = MapFactory.<Integer, BattleMessageHandler>builder(1).put(16540, guideStepCompGuideMessageHandlerProvider).build()`；`BattleMessageRouter_Factory.create(seed, normalGcMap, emptyMap, guideGcMap, emptyMap)` —— router 拿到 4 张表，guide GC 表 1 项、GS 表为空。
+- **测试**：新增 `BattleMessageRouterTest` 6 个用例（GUIDE1 / GUIDE2 命中覆盖、MATCH 命中通用、引导战未覆盖回落、未注册 `IllegalArgumentException`、GC/GS 歧义 `IllegalStateException`）。与既有 55 个合计 **61 个全绿**。未注册用例打印的 ERROR 日志是预期行为（A5 显式失败）。
+- **注意**：`BattleMessageRouterTest` 用手工构造的 map 验证 router 逻辑；Dagger 图内绑定由上面的生成物实证单独确认，两者互补。
+

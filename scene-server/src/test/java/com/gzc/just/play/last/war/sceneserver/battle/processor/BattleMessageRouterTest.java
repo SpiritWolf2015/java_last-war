@@ -1,0 +1,125 @@
+package com.gzc.just.play.last.war.sceneserver.battle.processor;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+
+@DisplayName("战斗内消息路由：battleType 差异化、回落与唯一归属")
+class BattleMessageRouterTest {
+
+    private static final int GUIDE_STEP = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskGuideStepComp_VALUE;
+
+    private static final int MOVE_DIR = GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE;
+
+    private static final int UNKNOWN = 999999;
+
+    private BattleMessageRouter router(BattleInfo.BattleType type,
+        Map<Integer, BattleMessageHandler> gcNormal,
+        Map<Integer, BattleMessageHandler> gsNormal,
+        Map<Integer, BattleMessageHandler> gcGuide,
+        Map<Integer, BattleMessageHandler> gsGuide) {
+        BattleSeed seed = new BattleSeed(101L, "Battle-101", 112L, type, null, null, null);
+        return new BattleMessageRouter(seed, gcNormal, gsNormal, gcGuide, gsGuide);
+    }
+
+    @Test
+    @DisplayName("GUIDE1 命中引导战覆盖 handler，不调用通用 handler")
+    void guideBattleUsesGuideHandler() throws Exception {
+        BattleMessageHandler normal = mock(BattleMessageHandler.class);
+        BattleMessageHandler guide = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
+        gcNormal.put(GUIDE_STEP, normal);
+        Map<Integer, BattleMessageHandler> gcGuide = new HashMap<>();
+        gcGuide.put(GUIDE_STEP, guide);
+
+        BattleMessageRouter router = router(BattleInfo.BattleType.GUIDE1, gcNormal,
+            new HashMap<>(), gcGuide, new HashMap<>());
+        router.route(1L, GUIDE_STEP, new byte[0], null);
+
+        verify(guide).handle(eq(1L), eq(GUIDE_STEP), any(), any());
+        verifyNoInteractions(normal);
+    }
+
+    @Test
+    @DisplayName("GUIDE2 同样走引导战表")
+    void guide2BattleUsesGuideHandler() throws Exception {
+        BattleMessageHandler guide = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> gcGuide = new HashMap<>();
+        gcGuide.put(GUIDE_STEP, guide);
+
+        BattleMessageRouter router = router(BattleInfo.BattleType.GUIDE2, new HashMap<>(),
+            new HashMap<>(), gcGuide, new HashMap<>());
+        router.route(1L, GUIDE_STEP, new byte[0], null);
+
+        verify(guide).handle(eq(1L), eq(GUIDE_STEP), any(), any());
+    }
+
+    @Test
+    @DisplayName("通用战斗命中通用 handler，引导战 handler 不参与")
+    void normalBattleUsesNormalHandler() throws Exception {
+        BattleMessageHandler normal = mock(BattleMessageHandler.class);
+        BattleMessageHandler guide = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
+        gcNormal.put(GUIDE_STEP, normal);
+        Map<Integer, BattleMessageHandler> gcGuide = new HashMap<>();
+        gcGuide.put(GUIDE_STEP, guide);
+
+        BattleMessageRouter router = router(BattleInfo.BattleType.MATCH, gcNormal,
+            new HashMap<>(), gcGuide, new HashMap<>());
+        router.route(1L, GUIDE_STEP, new byte[0], null);
+
+        verify(normal).handle(eq(1L), eq(GUIDE_STEP), any(), any());
+        verifyNoInteractions(guide);
+    }
+
+    @Test
+    @DisplayName("引导战未覆盖的 msgId 回落通用表")
+    void guideBattleFallsBackToNormal() throws Exception {
+        BattleMessageHandler normal = mock(BattleMessageHandler.class);
+        Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
+        gcNormal.put(MOVE_DIR, normal);
+
+        BattleMessageRouter router = router(BattleInfo.BattleType.GUIDE1, gcNormal,
+            new HashMap<>(), new HashMap<>(), new HashMap<>());
+        router.route(1L, MOVE_DIR, new byte[0], null);
+
+        verify(normal).handle(eq(1L), eq(MOVE_DIR), any(), any());
+    }
+
+    @Test
+    @DisplayName("未注册 msgId 显式失败，不静默丢弃")
+    void unregisteredMsgIdFails() {
+        BattleMessageRouter router = router(BattleInfo.BattleType.MATCH, new HashMap<>(),
+            new HashMap<>(), new HashMap<>(), new HashMap<>());
+
+        assertThrows(IllegalArgumentException.class,
+            () -> router.route(1L, UNKNOWN, new byte[0], null));
+    }
+
+    @Test
+    @DisplayName("GC 与 GS 表同 msgId 命中时归属歧义显式失败")
+    void ambiguousPeerFails() {
+        Map<Integer, BattleMessageHandler> gc = new HashMap<>();
+        gc.put(MOVE_DIR, mock(BattleMessageHandler.class));
+        Map<Integer, BattleMessageHandler> gs = new HashMap<>();
+        gs.put(MOVE_DIR, mock(BattleMessageHandler.class));
+        BattleMessageRouter router = router(BattleInfo.BattleType.MATCH, gc, gs,
+            new HashMap<>(), new HashMap<>());
+
+        assertThrows(IllegalStateException.class,
+            () -> router.route(1L, MOVE_DIR, new byte[0], null));
+    }
+}
