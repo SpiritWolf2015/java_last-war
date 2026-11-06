@@ -1,0 +1,158 @@
+## Context
+
+现状（`refine-battle-context-contracts` 归档后，2026-11-06 实测）：
+
+- 全库 `scene-server/src/main/java` 仍有 **28 个文件**含 `BattleUnitContext` 字样；
+  test 侧 1 个（`BattleUnitContextContractTest` 反射引用契约类，合理保留）。
+- 按 5.4 复核结论分两类：
+
+  | 类别 | 文件数 | 说明 |
+  |---|---|---|
+  | (a) 永久保留 | 10 | 契约本身 / 唯一实现类 / `getSession()` 提供者 / session 来源 / 基类绑定契约 / Javadoc 引用 |
+  | (b)–(f) 可收窄 | 18 | 继承体系 5 / 跨组字段类 5 / 运行时对象 3 / 局部变量跨组 4 / 1·2 组残留 3（去重后 18） |
+
+- 18 个可收窄文件按能力域调用量降序（脚本 `target/finish_survey.py` 可重跑）：
+
+  | 文件 | BUC 字样 | 能力域调用 |
+  |---|---|---|
+  | `battle/system/BattleSpawnSystem.java` | 3 | 40 |
+  | `battle/system/SightSystem.java` | 3 | 39 |
+  | `skill/SkillEffectFactory.java` | 16 | 26 |
+  | `battle/system/BattleUnitTickSystem.java` | 3 | 18 |
+  | `battle/manager/BattleMapNpcManager.java` | 3 | 11 |
+  | `effect/FlyEffect.java` | 3 | 10 |
+  | `skill/Skill.java` | 7 | 10 |
+  | `battle/combat/HeroAutoAttackSupport.java` | 4 | 7 |
+  | `effect/RangeEffect.java` | 2 | 7 |
+  | `ai/robot/RobotUseSkillAction.java` | 2 | 6 |
+  | `effect/LinkEffect.java` | 3 | 6 |
+  | `ai/robot/RobotMoveByPathAction.java` | 2 | 5 |
+  | `ai/robot/RobotPathRuntimeSupport.java` | 8 | 4 |
+  | `buff/BuffManager.java` | 3 | 4 |
+  | `effect/LeadingEffect.java` | 2 | 4 |
+  | `damage/DamageCalculator.java` | 3 | 3 |
+  | `skill/SkillManager.java` | 3 | 3 |
+  | `effect/DamageEffect.java` | 2 | 2 |
+
+- 前置依赖已稳定：9 个能力域窄接口（`BattleConfigLookup` / `BattleNotifyGateway` /
+  `BattleUnitSpaceLookup` / `BattlePlayerIntentLookup` / `BattleEffectChainAccess` /
+  `BattleIdentityAccess` / `BattleMessageGateway` / `BattleGuideAccess` /
+  `BattleLifecycleAccess`）、聚合契约空组合、9 接口版契约测试、Dagger `BattleComponent`。
+- 聚合契约是 9 个窄接口的子类型，因此 `BattleUnitContext` 值可赋给任一窄接口变量；
+  反向（窄接口 → 聚合契约）不成立，这是所有改法的类型基础。
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- 让 18 个残留消费方只依赖窄接口，聚合契约只被 10 个永久保留文件引用
+- 保持 `SkillEffect` 基类绑定契约不变，只收窄 4 个 Effect 子类字段
+- 两个大文件逐段替换、逐批跑回归，避免一次性全量改写
+- 保持战斗语义、协议、数值与 C++ 对齐结论完全不变
+- 每批独立提交、逐批跑定向 + 全模块测试
+
+**Non-Goals:**
+
+- 不改 (a) 类 10 个永久保留文件（收窄会反向破坏 `getSession()` 赋值链）
+- 不改 `BattleSession` 的职责边界（A1）
+- 不按调用方新建组合接口（`split-battle-unit-context` D1 已否决）
+- 不改 Dagger 装配拓扑、不动 `BattleAssembler` 的创建顺序
+- 不引入进程级单例 / 全局反查表 / 裸虚拟线程
+- 不做全库一次性重写（分批验证）
+
+## Decisions
+
+### D1 · 按「文件形态 + 调用量」分批，小文件先行，大文件单独成批
+
+顺序：调研定稿 → 1·2 组残留与局部变量（≤7 调用）→ 继承体系 → 运行时对象 →
+跨组字段类 → 两个大文件 → 验证 → 归档。理由：先在小文件上验证改法与测试基线，
+再把成熟模式应用到 `SightSystem`(39) / `BattleSpawnSystem`(40) 这类高风险文件；
+替代方案（按目录或按字母序分批）会让大文件过早进入，回归成本高。
+
+### D2 · 继承体系保持基类契约，只收窄子类字段
+
+`SkillEffect.boundSession` / `bindBattleSession(BattleUnitContext)` /
+`resolveBattleSession(): BattleUnitContext` 是 8 个子类共享的全能力视图入口，
+收窄会连锁改基类与所有子类。`FlyEffect` 等 4 个子类的
+`private transient BattleUnitContext session` 字段改为多个窄接口字段
+（各自由 `resolveBattleSession()` 赋值，聚合契约是窄接口子类型，赋值成立）。
+替代方案（连基类一起收窄）改动 8 个子类 + 基类，风险高，登记为后续候选。
+
+### D3 · 跨组消费方继续用「多字段 / 多构造参数」，局部变量用「多窄接口局部变量」
+
+沿用 `refine-battle-context-contracts` D1 与 5.1 子批 3 的既有模式：同一 `BattleSession`
+实例按需注入到多个窄接口字段；方法内局部变量拆成多个窄接口变量指向同一来源。
+工具方法参数按实际用到的能力域收窄；若收窄后变量被传给仍需聚合契约的工具方法，
+按 3.1/3.x/5.x 既有做法改传 `getSession()` / `sessionOf(unit)` 原始来源，零签名改动。
+
+### D4 · 两个大文件逐段替换、逐批回归
+
+`SightSystem` 2700+ 行 39 处调用、20+ 处测试构造；`BattleSpawnSystem` 40 处调用、
+7+ 处测试构造。按方法组（而非整文件）分段替换，每段替换后跑对应 sight / spawn
+定向测试，禁止一次性全量改写后统一验证。替代方案（一次改完）违反 design R4。
+
+### D5 · 契约提供方明确排除，不做「为收窄而收窄」
+
+10 个永久保留文件（`BattleUnitContext` 本身、`BattleSession`、`GameUnit.getSession()`、
+`BattleUnitFactory`、`Hero`/`NPC` 构造参数、`SightContext.getSession()`、
+`RobotBtUtil.sessionOf`、`SkillEffect` 基类契约、`UnitRegistry` Javadoc）
+在架构上必须提供全能力视图，列入 Non-Goals 并在 1.1 清单中显式标注，不静默放过。
+
+## Architecture Principles Compliance
+
+| # | 检查项 | 结论 |
+|---|---|---|
+| 1 | SRP | 触及并改善。大文件按能力拆分依赖，不再兼作全能力视图持有者。 |
+| 2 | OCP | 触及并改善。新增能力只加窄接口绑定，不改已有调用方。 |
+| 3 | LSP | 不涉及。`BattleSession` 仍是唯一实现，替换语义不变。 |
+| 4 | DIP | 触及并改善。调用方依赖抽象窄接口而非聚合宽契约。 |
+| 5 | ISP | 触及并改善。这是本 change 的核心：18 个消费方不再看到全部能力。 |
+| 6 | LoD | 触及并改善。消除「经聚合契约取用」的间接链。 |
+| 7 | CARP | 不涉及。接口继承组合，无组合 / 继承语义变化。 |
+| 8 | A1 战斗根对象只加门禁与单行委托 | 满足。不改 `BattleSession` 职责边界。 |
+| 9 | A2 禁止 getInstance / 手写单例 | 满足。不引入静态入口。 |
+| 10 | A3 VirtualExecutors | 不涉及。线程模型不变。 |
+| 11 | A4 Nacos 无本地兜底 | 不涉及。 |
+| 12 | A5 路由唯一归属 | 不涉及。 |
+| 13 | A6 C++ 语义 | 不涉及（纯重构）。 |
+| 14 | A7 battle 内 ID 对齐 | 不涉及。 |
+| 15 | A8 线格式 / msgpack | 不涉及。 |
+| 16 | A9 外部源码只读 | 满足。不读写 `cpp_lastwar` / `unity_lastwar`。 |
+
+## 落点（按 `BattleSession拆分开发规则.md` 第 4 节）
+
+| 目标 | 目录 | 依据 |
+|---|---|---|
+| 继承体系字段收窄 | `effect/`、`skill/SkillEffect.java`（基类不动） | 运行时对象与适配层 |
+| 运行时对象收窄 | `skill/`、`effect/` | 跟随被改类的领域归属 |
+| 跨组字段类收窄 | `battle/system/`、`battle/manager/`、`ai/robot/` | 非 tick 的业务服务 |
+| 局部变量收窄 | `buff/`、`damage/`、`gameobject/` | 跟随被改类 |
+| 装配传参 | `battle/di/BattleAssembler.java` | 装配层，不进 `BattleSession` |
+| 契约测试 | `scene-server/src/test/.../battle/world/` | 跟随被测契约 |
+
+## Risks / Trade-offs
+
+- [`SightSystem` / `BattleSpawnSystem` 逐段替换可能漏掉同包 / 反射引用] → 每批前全量 grep
+  `BattleUnitContext` 并核对全部匹配，改完复核残留数；逐段跑 sight / spawn 定向测试。
+- [收窄后变量被传给仍需聚合契约的工具方法] → 按 3.1/3.x/5.x 既有做法改传原始 session
+  来源，或按实际能力域收窄工具方法参数；每批编译验证暴露漏改。
+- [`SkillEffectFactory` 有 16 处 BUC 字样、含多个方法参数] → 单列一批，按方法签名逐个
+  收窄，禁止整文件替换。
+- [多窄接口字段让构造参数膨胀、行宽超 120] → 及时折行（断在 `, ` 之后 / `.` 之前），
+  每批 `spotless:apply` + `checkstyle:check` 确认无新增 WARN。
+- [Mockito 测试按具体接口 mock，收窄后 stub 失效] → 每批跑定向测试，逐个补 stub。
+
+## Migration Plan
+
+1. 调研定稿（第 1 章）→ 2. 小文件（第 2–3 章）→ 3. 运行时对象（第 4 章）→
+   4. 跨组字段类（第 5 章）→ 5. 两个大文件（第 6 章）→ 6. 验证 → 7. 归档。
+2. 每批独立提交、逐批跑定向测试；不改 Dagger 装配时序，无运行时迁移。
+3. 纯 Java 重构，无数据 / 协议迁移，无需回滚脚本。
+
+## Open Questions
+
+- `SightSystem` / `BattleSpawnSystem` 逐段划分的粒度（按方法组还是按能力域）在 6.1 定稿。
+- `SkillEffectFactory` 的多个 `BattleUnitContext` 方法参数是否全部收窄，还是保留部分
+  作为「来源」参数？在 4.x 调研后按实际调用点决定。
+- 全部收窄完成后，(a) 类 10 个永久保留文件是否仍有必要保留 `BattleUnitContext` 名字，
+  还是可改名为 `BattleContextView` 之类？属命名层，登记为更后续候选，不在本 change 实施。
