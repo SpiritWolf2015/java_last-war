@@ -64,7 +64,6 @@ class BattleSessionRuntimeFactoryTest {
             BattleInfo.BattleType.MATCH, // 匹配战斗
             0,
             10,
-            null,
             (battleId, msg, otherMsgId) -> {
             },
             (guid, otherMsgId, payload) -> true);
@@ -97,7 +96,6 @@ class BattleSessionRuntimeFactoryTest {
                 type,
                 0,
                 10,
-                null,
                 (battleId, msg, otherMsgId) -> {
                 },
                 (guid, otherMsgId, payload) -> true);
@@ -123,7 +121,6 @@ class BattleSessionRuntimeFactoryTest {
             BattleInfo.BattleType.GUIDE1,
             0,
             10,
-            null,
             (battleId, msg, otherMsgId) -> {
             },
             (guid, otherMsgId, payload) -> true);

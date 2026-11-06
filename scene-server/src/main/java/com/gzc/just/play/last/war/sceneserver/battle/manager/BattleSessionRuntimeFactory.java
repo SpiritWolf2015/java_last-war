@@ -16,7 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.SpringBridgeModule;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -156,16 +155,15 @@ public class BattleSessionRuntimeFactory {
         BattleInfo.BattleType battleType,
         Integer mapId,
         Integer maxPlayers,
-        BattleMessageProcessor battleMessageProcessor,
         BattleOutbound battleOutbound,
         BattleUnicastOutbound battleUnicastOutbound) {
         BattleInfo battleInfo = createBattleInfo(battleId, battleType, mapId, maxPlayers);
         String battleName = String.format("Battle-%d-%s-%d", battleId, battleType, mapId);
         BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum, battleType,
-            battleMessageProcessor, battleOutbound, battleUnicastOutbound);
+            battleOutbound, battleUnicastOutbound);
         BattleComponent battleComponent = battleComponentFactory.create(seed);
         BattleSession battleSession = battleComponent.battleSession();
-        // 每场战斗持有自己的消息处理器（@BattleScope），取代进程级 processor 广播。
+        // 每场战斗持有自己的消息路由器（@BattleScope），不再有进程级 processor 广播。
         battleSession.setBattleMessageRouter(battleComponent.battleMessageRouter());
         battleSession.setBattleInfo(battleInfo); // 对齐 C++ CSSBattle 持有 BattleInfo 元数据
         // 进程级单例由桥接模块提供（BattleSession 是每战斗一份的运行时对象，不走容器）

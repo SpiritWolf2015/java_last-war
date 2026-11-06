@@ -33,7 +33,7 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         firstBattle.setMapId(1001);
         BattleSessionRuntimeFactory.BattleRuntime runtime =
             new BattleSessionRuntimeFactory.BattleRuntime(firstBattle, session);
-        when(runtimeFactory.createStartedRuntime(anyLong(), any(), any(), anyInt(), any(), any(), any()))
+        when(runtimeFactory.createStartedRuntime(anyLong(), any(), any(), anyInt(), any(), any()))
             .thenReturn(runtime);
 
         EnhancedBattleSessionManager manager = new EnhancedBattleSessionManager(
@@ -48,6 +48,6 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         assertSame(created, again, "重复建战 SHALL 返回既有战斗实例");
         assertSame(session, manager.getBattleSession(9601L), "重复建战 SHALL NOT 替换战斗会话");
         assertEquals(Integer.valueOf(1001), created.getMapId(), "重复建战 SHALL NOT 改写地图 ID");
-        verify(runtimeFactory, times(1)).createStartedRuntime(anyLong(), any(), any(), anyInt(), any(), any(), any());
+        verify(runtimeFactory, times(1)).createStartedRuntime(anyLong(), any(), any(), anyInt(), any(), any());
     }
 }

@@ -144,3 +144,10 @@
 - **service 清理**：`BattleMessageRoutingService` 删除 2 个零调用字段（`enhancedBattleSessionManager`、`virtualThreadServerFramework`）及其 import；`routeCreateBattleMessage` 逻辑不变。
 - **验证**：新增 `BattleMessageParserTest` 4 用例；395 主 + 206 测试源文件编译通过；**68 个定向测试全绿**；`openspec validate --strict` 通过。
 
+## 5.4 验证记录（进程级 processor 残留清理）
+
+- **删除清单**：`BattleSession.BattleMessageProcessor`（`@FunctionalInterface`）、`battleMessageProcessor` 字段、`setBattleMessageProcessor(...)`；`EnhancedBattleSessionManager` 同名字段、`setBattleMessageProcessor(...)` 及 `sessionRegistry.getBattleSessions().forEach(...)` 广播；`BattleSessionRuntimeFactory.createStartedRuntime` 的 `BattleMessageProcessor` 入参；`BattleSeed` 的 `battleMessageProcessor` 字段 / 构造参数 / getter / import / Javadoc。`BattleProcessorInitializer.java` 已于 4.1 删除。
+- **签名收敛**：`BattleSeed` 构造 7 参 → 6 参（去掉 `battleMessageProcessor`）；`createStartedRuntime` 7 参 → 6 参。同步 6 处 `new BattleSeed(...)`（2 主 + 4 测试）、3 处 `createStartedRuntime(...)` 调用、`EnhancedBattleSessionManager.createBattleWithId` 调用点、2 处 `EnhancedBattleSessionManagerDuplicateBattleTest` 的 mockito `verify` 匹配参数。
+- **验收**：全库 grep `BattleMessageProcessor|battleMessageProcessor|setBattleMessageProcessor` **零残留**；无进程级 processor 广播；无 `// removed` 式残留注释。395 主 + 206 测试源文件编译通过；**68 个定向测试全绿**；`openspec validate --strict` 通过。
+- **6.1 / 6.2 的实质验收**已随前序任务达成（`BattleMessageRouter` 未注册显式失败 + 测试；`BattleMessageProcessor` 接口与 playerId 反查均已清除），其勾选在 6.x 阶段统一核销。
+

@@ -71,7 +71,7 @@ class BattleDiSmokeTest {
     }
 
     private static BattleSeed newSeed(long battleId, BattleInfo.BattleType battleType) {
-        return new BattleSeed(battleId, "Battle-" + battleId, 112L, battleType, null, null, null);
+        return new BattleSeed(battleId, "Battle-" + battleId, 112L, battleType, null, null);
     }
 
     @Test

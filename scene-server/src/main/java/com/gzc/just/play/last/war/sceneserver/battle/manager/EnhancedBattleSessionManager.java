@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleMessageProcessor;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -43,9 +42,6 @@ public class EnhancedBattleSessionManager {
 
     private final UserNetRegistry userNetRegistry;
 
-
-    /** 战斗消息处理器（运行在战斗虚拟线程） */
-    private BattleMessageProcessor battleMessageProcessor;
 
     // ==================== 心跳相关 ====================
 
@@ -89,7 +85,6 @@ public class EnhancedBattleSessionManager {
             battleType,
             mapId,
             maxPlayers,
-            battleMessageProcessor,
             this::broadcastToBattle,
             this::sendToUser);
 
@@ -501,12 +496,6 @@ public class EnhancedBattleSessionManager {
 
     public List<BattleInfo> getAllBattleInfos() {
         return sessionRegistry.getAllBattleInfos();
-    }
-
-    public void setBattleMessageProcessor(BattleMessageProcessor processor) {
-        this.battleMessageProcessor = processor;
-        // 同步到现有战斗会话
-        sessionRegistry.getBattleSessions().forEach(session -> session.setBattleMessageProcessor(processor));
     }
 
     /**

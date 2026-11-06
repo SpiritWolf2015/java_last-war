@@ -60,7 +60,7 @@ public final class BattleSessions {
 
     private static BattleSession create(long battleId, String battleName, BattleInfo.BattleType battleType) {
         BattleSeed seed = new BattleSeed(battleId, battleName, BattleSession.DEFAULT_MINI_BATTLE_OBJ_NUM,
-            battleType, null, null, null);
+            battleType, null, null);
         return COMPONENT_FACTORY.create(seed).battleSession();
     }
 }

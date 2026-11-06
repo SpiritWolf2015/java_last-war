@@ -108,12 +108,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
     BattleLifecycleAccess {
 
-    /** 战斗消息处理器，运行在战斗虚拟线程内 */
-    @FunctionalInterface
-    public interface BattleMessageProcessor {
-        void process(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) throws Exception;
-    }
-
     /**
      * 战斗出站广播（GS->GC），由外部（EnhancedBattleSessionManager）注入。
      * 用于 tick 内的移动同步/技能等事件广播。
@@ -216,9 +210,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 战斗内系统：机器人 AI 行为树 tick。 */
     private RobotAiSystem robotAiSystem;
-
-    // 消息处理器
-    private BattleMessageProcessor battleMessageProcessor;
 
     /** 本场战斗的消息路由器（@BattleScope），由 BattleComponent 在装配期注入。 */
     private BattleMessageRouter battleMessageRouter;
@@ -368,7 +359,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.battleId = battleId;
         this.battleName = battleName;
         BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum,
-            BattleInfo.BattleType.MATCH, null, null, null);
+            BattleInfo.BattleType.MATCH, null, null);
         attachServices(BattleAssembler.forStandalone(this, seed));
     }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
@@ -1283,11 +1274,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
         notifyService.notifyCurCp(targetGuid, personCp, teamCp);
-    }
-
-    public void setBattleMessageProcessor(BattleMessageProcessor battleMessageProcessor) {
-
-        this.battleMessageProcessor = battleMessageProcessor;
     }
 
     /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配。 */

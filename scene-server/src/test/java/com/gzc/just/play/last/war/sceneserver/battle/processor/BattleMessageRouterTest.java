@@ -31,7 +31,7 @@ class BattleMessageRouterTest {
         Map<Integer, BattleMessageHandler> gsNormal,
         Map<Integer, BattleMessageHandler> gcGuide,
         Map<Integer, BattleMessageHandler> gsGuide) {
-        BattleSeed seed = new BattleSeed(101L, "Battle-101", 112L, type, null, null, null);
+        BattleSeed seed = new BattleSeed(101L, "Battle-101", 112L, type, null, null);
         return new BattleMessageRouter(seed, gcNormal, gsNormal, gcGuide, gsGuide);
     }
 

@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRout
 class BattleActorRuntimeTest {
 
     private static BattleMessageRouter routerFor(BattleMessageHandler handler, int... msgIds) {
-        BattleSeed seed = new BattleSeed(1L, "test", 112L, BattleInfo.BattleType.MATCH, null, null, null);
+        BattleSeed seed = new BattleSeed(1L, "test", 112L, BattleInfo.BattleType.MATCH, null, null);
         Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
         for (int msgId : msgIds) {
             gcNormal.put(msgId, handler);
