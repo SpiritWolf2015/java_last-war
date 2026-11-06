@@ -1,7 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 
 /**
@@ -9,10 +12,21 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager
  */
 public class BattleGuideEventService {
 
-    private final BattleUnitContext session;
+    private final BattleGuideAccess guideAccess;
 
-    public BattleGuideEventService(BattleUnitContext session) {
-        this.session = session;
+    private final BattleIdentityAccess identity;
+
+    private final BattlePlayerIntentLookup intent;
+
+    private final BattleConfigLookup configLookup;
+
+    public BattleGuideEventService(BattleGuideAccess guideAccess,
+        BattleIdentityAccess identity, BattlePlayerIntentLookup intent,
+        BattleConfigLookup configLookup) {
+        this.guideAccess = guideAccess;
+        this.identity = identity;
+        this.intent = intent;
+        this.configLookup = configLookup;
     }
 
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
@@ -21,8 +35,8 @@ public class BattleGuideEventService {
         }
 
         long heroObjGuid = resolveHeroObjGuid(playerId);
-        session.enableGuideBattleEventRule();
-        int mapId = session.getMapId() == null ? 0 : session.getMapId();
+        guideAccess.enableGuideBattleEventRule();
+        int mapId = identity.getMapId() == null ? 0 : identity.getMapId();
 
         for (GCToSS.AskSSGuideStepComp.taskinfo info : msg.getInfoList()) {
             if (info == null || !info.hasDtype()) {
@@ -30,22 +44,22 @@ public class BattleGuideEventService {
             }
 
             switch (info.getDtype()) {
-                case ebornhero -> session.setGuideHeroInvincible(heroObjGuid, true);
+                case ebornhero -> guideAccess.setGuideHeroInvincible(heroObjGuid, true);
                 case ebornsolder -> {
                     if (info.hasStepid()) {
-                        session.enableGuideBornSoldierByStep(mapId, info.getStepid());
+                        guideAccess.enableGuideBornSoldierByStep(mapId, info.getStepid());
                     }
                 }
                 case nextstep -> {
-                    session.setGuideHeroInvincible(heroObjGuid, false);
+                    guideAccess.setGuideHeroInvincible(heroObjGuid, false);
                     if (info.hasStepid()) {
-                        session.disableGuideBornSoldierByCloseStep(info.getStepid());
+                        guideAccess.disableGuideBornSoldierByCloseStep(info.getStepid());
                     }
                 }
                 case ecomptask -> {
-                    session.setGuideHeroInvincible(heroObjGuid, false);
+                    guideAccess.setGuideHeroInvincible(heroObjGuid, false);
                     if (info.hasStepid()) {
-                        session.disableGuideBornSoldierByCloseStep(info.getStepid());
+                        guideAccess.disableGuideBornSoldierByCloseStep(info.getStepid());
                         allowConfiguredBuildingTypes(mapId, info.getStepid());
                     }
                 }
@@ -57,7 +71,7 @@ public class BattleGuideEventService {
     }
 
     private long resolveHeroObjGuid(long playerId) {
-        Long heroObjGuid = session.getPlayerHeroObjGuid(playerId);
+        Long heroObjGuid = intent.getPlayerHeroObjGuid(playerId);
         return heroObjGuid != null && heroObjGuid > 0 ? heroObjGuid : 0L;
     }
 
@@ -65,9 +79,9 @@ public class BattleGuideEventService {
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
-        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : session.getGuideHurtBuildConfig().getConfigs(mapId,
-            stepId)) {
-            session.allowGuideBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
+        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : configLookup.getGuideHurtBuildConfig()
+            .getConfigs(mapId, stepId)) {
+            guideAccess.allowGuideBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
         }
     }
 

@@ -159,7 +159,7 @@ public class BattleAssembler {
         spawnSystem = new BattleSpawnSystem(session, playerRuntimeService.getPlayerRegistry(), unitRegistry);
         spaceService = new BattleSpaceService(session, unitRegistry);
         goodsRuleService = new BattleGoodsRuleService(session, session, session);
-        worldLifecycleService = new BattleWorldLifecycleService(session, unitRegistry,
+        worldLifecycleService = new BattleWorldLifecycleService(session, session, session, session, unitRegistry,
             playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,
             movementSyncSystem, actionStateSyncSystem, skillStateSyncSystem);
         unitTickSystem = new BattleUnitTickSystem(session, unitRegistry, worldLifecycleService, skillStateSyncSystem,
@@ -170,8 +170,9 @@ public class BattleAssembler {
         notifyService = new BattleNotifyService(session, sightSystem, unitRegistry, unitConfig,
             playerRuntimeService.getPlayerRegistry());
         hurtRuleService = new BattleHurtRuleService(session);
-        unitEventBridgeService = new BattleUnitEventBridgeService(session, notifyService, spawnSystem);
-        guideEventService = new BattleGuideEventService(session);
+        unitEventBridgeService = new BattleUnitEventBridgeService(session, session, session,
+            session, session, session, notifyService, spawnSystem);
+        guideEventService = new BattleGuideEventService(session, session, session, session);
         effectChainService = new BattleEffectChainService(session, session, session);
         mapNpcManager = new BattleMapNpcManager(session, worldLifecycleService, spawnSystem);
 

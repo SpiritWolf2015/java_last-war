@@ -106,6 +106,9 @@ class BattleUnitTickSystemTickTest {
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session,
+            session,
+            session,
+            session,
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -212,6 +215,9 @@ class BattleUnitTickSystemTickTest {
             session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
+            session,
+            session,
+            session,
             session,
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
@@ -387,6 +393,9 @@ class BattleUnitTickSystemTickTest {
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
             session,
+            session,
+            session,
+            session,
             session.getUnitRegistry(),
             session.getPlayerRegistry(),
             session.getPassiveSkillManager(),
@@ -425,6 +434,9 @@ class BattleUnitTickSystemTickTest {
             session.getSightSystem());
         MovementSyncSystem movementSyncSystem = new MovementSyncSystem(session, session, session.getSightSystem());
         BattleWorldLifecycleService lifecycleService = new BattleWorldLifecycleService(
+            session,
+            session,
+            session,
             session,
             session.getUnitRegistry(),
             session.getPlayerRegistry(),

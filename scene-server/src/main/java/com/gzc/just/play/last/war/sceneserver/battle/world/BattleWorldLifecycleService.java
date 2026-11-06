@@ -23,7 +23,13 @@ public class BattleWorldLifecycleService {
 
     private static final long SUMMON_DESPAWN_DELAY_MS = 800;
 
-    private final BattleUnitContext session;
+    private final BattleConfigLookup configLookup;
+
+    private final BattleNotifyGateway notifyGateway;
+
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleIdentityAccess identity;
 
     private final UnitRegistry unitRegistry;
 
@@ -41,7 +47,9 @@ public class BattleWorldLifecycleService {
 
     private final SkillStateSyncSystem skillStateSyncSystem;
 
-    public BattleWorldLifecycleService(BattleUnitContext session,
+    public BattleWorldLifecycleService(BattleConfigLookup configLookup,
+        BattleNotifyGateway notifyGateway, BattleEffectChainAccess effectChain,
+        BattleIdentityAccess identity,
         UnitRegistry unitRegistry,
         PlayerRegistry playerRegistry,
         PassiveSkillManager passiveSkillManager,
@@ -50,7 +58,10 @@ public class BattleWorldLifecycleService {
         MovementSyncSystem movementSyncSystem,
         ActionStateSyncSystem actionStateSyncSystem,
         SkillStateSyncSystem skillStateSyncSystem) {
-        this.session = session;
+        this.configLookup = configLookup;
+        this.notifyGateway = notifyGateway;
+        this.effectChain = effectChain;
+        this.identity = identity;
         this.unitRegistry = unitRegistry;
         this.playerRegistry = playerRegistry;
         this.passiveSkillManager = passiveSkillManager;
@@ -73,11 +84,11 @@ public class BattleWorldLifecycleService {
             return false;
         }
 
-        session.getUnitConfig().applyTo(unit);
+        configLookup.getUnitConfig().applyTo(unit);
 
         boolean isSummon = isSummonUnit(unit);
         Set<Long> visibleSeedSnapshot = isSummon ? unitRegistry.snapshotUnitIds() : null;
-        GameUnitListener listener = session.createUnitBroadcastListener(objGuid);
+        GameUnitListener listener = notifyGateway.createUnitBroadcastListener(objGuid);
 
         if (!unitRegistry.registerUnit(unit, listener)) {
             return false;
@@ -86,7 +97,7 @@ public class BattleWorldLifecycleService {
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
         if (unit.isNPC() && unit.getAiController() == null) {
-            unit.setAiController(session.getAiFactory().createForUnit(unit));
+            unit.setAiController(effectChain.getAiFactory().createForUnit(unit));
         }
 
         if (isSummon) {
@@ -94,7 +105,7 @@ public class BattleWorldLifecycleService {
                 sightSystem.onSummonAdded(unit, visibleSeedSnapshot, playerRegistry.getPlayerToHeroObjGuidMap(),
                     unitRegistry.getUnitsMap());
             } catch (Exception e) {
-                LOGGER.debug("onSummonAdded failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
+                LOGGER.debug("onSummonAdded failed: battleId={} objGuid={}", identity.getBattleId(), objGuid, e);
             }
         }
         return true;
@@ -108,7 +119,7 @@ public class BattleWorldLifecycleService {
         try {
             passiveSkillManager.removeAllForOwner(objGuid, System.currentTimeMillis());
         } catch (Exception e) {
-            LOGGER.debug("removeAllForOwner failed: battleId={} objGuid={}", session.getBattleId(), objGuid, e);
+            LOGGER.debug("removeAllForOwner failed: battleId={} objGuid={}", identity.getBattleId(), objGuid, e);
         }
 
         movementSyncSystem.onUnitRemoved(objGuid);
@@ -122,14 +133,14 @@ public class BattleWorldLifecycleService {
             try {
                 removed.destroy();
             } catch (Exception ex) {
-                LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", session.getBattleId(),
+                LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", identity.getBattleId(),
                     objGuid, reason, ex);
             }
         }
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_WORLD] unregisterUnit: battleId={} objGuid={} reason={} removed={} unitsNow={}",
-                session.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
+                identity.getBattleId(), objGuid, reason, removed != null, unitRegistry.getUnitCount());
         }
     }
 

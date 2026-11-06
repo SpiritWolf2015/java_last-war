@@ -52,7 +52,8 @@ class BattleUnitEventBridgeServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleUnitEventBridgeService(session, notifyService, spawnSystem);
+        service = new BattleUnitEventBridgeService(session, session, session,
+            session, session, session, notifyService, spawnSystem);
         statsByUserId = new HashMap<>();
         service.setPlayerBattleStatsProvider(statsByUserId::get);
     }

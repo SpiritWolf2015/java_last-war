@@ -8,7 +8,12 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -31,7 +36,17 @@ public class BattleUnitEventBridgeService {
 
     private static final long ASSIST_WINDOW_MILLIS = 10_000L;
 
-    private final BattleUnitContext session;
+    private final BattleUnitSpaceLookup unitSpace;
+
+    private final BattleGuideAccess guideAccess;
+
+    private final BattleNotifyGateway notifyGateway;
+
+    private final BattleLifecycleAccess lifecycle;
+
+    private final BattlePlayerIntentLookup intent;
+
+    private final BattleIdentityAccess identity;
 
     private final BattleNotifyService notifyService;
 
@@ -41,13 +56,21 @@ public class BattleUnitEventBridgeService {
 
     private LongFunction<BattleUserInfo> playerBattleStatsProvider = EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
 
-    public BattleUnitEventBridgeService(BattleUnitContext session,
+    public BattleUnitEventBridgeService(BattleUnitSpaceLookup unitSpace,
+        BattleGuideAccess guideAccess, BattleNotifyGateway notifyGateway,
+        BattleLifecycleAccess lifecycle, BattlePlayerIntentLookup intent,
+        BattleIdentityAccess identity,
         BattleNotifyService notifyService,
         BattleSpawnSystem spawnSystem) {
-        this.session = session;
+        this.unitSpace = unitSpace;
+        this.guideAccess = guideAccess;
+        this.notifyGateway = notifyGateway;
+        this.lifecycle = lifecycle;
+        this.intent = intent;
+        this.identity = identity;
         this.notifyService = notifyService;
         this.spawnSystem = spawnSystem;
-        this.mapNpcManager = session.getMapNpcManager();
+        this.mapNpcManager = unitSpace.getMapNpcManager();
     }
 
     public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
@@ -70,7 +93,7 @@ public class BattleUnitEventBridgeService {
 
         @Override
         public void onDamageTaken(GameUnit unit, int damage) {
-            if (unit == null || session == null) {
+            if (unit == null || unitSpace == null) {
                 return;
             }
             int currentHealth = Math.max(0, unit.getCurrentHealth());
@@ -80,7 +103,7 @@ public class BattleUnitEventBridgeService {
 
         @Override
         public void onHealthRestored(GameUnit unit, int amount) {
-            if (unit == null || session == null) {
+            if (unit == null || unitSpace == null) {
                 return;
             }
             int currentHealth = Math.max(0, unit.getCurrentHealth());
@@ -90,7 +113,7 @@ public class BattleUnitEventBridgeService {
 
         @Override
         public void onManaRestored(GameUnit unit, int amount) {
-            if (unit == null || session == null) {
+            if (unit == null || unitSpace == null) {
                 return;
             }
             sendMpChangeViaAllWatcher(unit, unit.getCurrentMana(), unit.getLastMpChangeReason());
@@ -104,7 +127,7 @@ public class BattleUnitEventBridgeService {
 
             syncPlayerDeath(unit);
             if (unit instanceof Hero hero) {
-                session.onGuideHeroDead(unit.getObjectId());
+                guideAccess.onGuideHeroDead(unit.getObjectId());
                 notifyService.notifyHeroRebornTimes(hero.getUserId(), hero, 0, true);
             } else if (unit instanceof NPC npc) {
 
@@ -147,7 +170,7 @@ public class BattleUnitEventBridgeService {
                 .setHp(hp)
                 .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.NormalHurt)
                 .build();
-            session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
+            notifyGateway.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyHPChange_VALUE);
         }
 
         private void sendMpChangeViaAllWatcher(GameUnit unit, int mp, GSToGC.HPMPChangeReason reason) {
@@ -158,18 +181,18 @@ public class BattleUnitEventBridgeService {
                 .setMp(mp)
                 .setReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume)
                 .build();
-            session.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
+            notifyGateway.sendMsgToAllWatcher(objGuid, msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyMPChange_VALUE);
         }
 
         private void handleNpcDead(NPC npc, GameUnit killer) {
             // 基地被摧毁：对齐 C++ SSNPC::BeginAction_Dead -> CSSBattle::CheckBattleFinish
             // （SSNPC.cpp:391 / SSBattle_Func.cpp:314-330）。命中则以摧毁者阵营结束战斗。
-            BattleFinishRulesService finishRules = session.getFinishRules();
+            BattleFinishRulesService finishRules = lifecycle.getFinishRules();
             if (finishRules != null && npc.isBaseBuilding()) {
-                int winnerCamp = finishRules.checkBaseDestroyed(session, npc, killer);
+                int winnerCamp = finishRules.checkBaseDestroyed(identity, npc, killer);
                 mapNpcManager.doNpcBuildDead(npc, killer);
                 if (winnerCamp > 0) {
-                    session.requestBattleFinish(winnerCamp, "baseDestroyed:camp=" + winnerCamp);
+                    lifecycle.requestBattleFinish(winnerCamp, "baseDestroyed:camp=" + winnerCamp);
                 }
                 return;
             }
@@ -277,7 +300,7 @@ public class BattleUnitEventBridgeService {
             }
 
             for (Long assistHeroObjGuid : assistHeroObjGuids) {
-                session.addHeroAssist(assistHeroObjGuid);
+                lifecycle.addHeroAssist(assistHeroObjGuid);
             }
             victim.clearRecentDamageTakenRecords();
         }
@@ -286,7 +309,7 @@ public class BattleUnitEventBridgeService {
             if (sourceObjGuid <= 0) {
                 return 0L;
             }
-            GameUnit sourceUnit = session.getUnit(sourceObjGuid);
+            GameUnit sourceUnit = unitSpace.getUnit(sourceObjGuid);
             return resolveAssistHeroObjGuid(sourceUnit);
         }
 
@@ -301,7 +324,7 @@ public class BattleUnitEventBridgeService {
             if (masterGuid <= 0) {
                 return 0L;
             }
-            GameUnit masterUnit = session.getUnit(masterGuid);
+            GameUnit masterUnit = unitSpace.getUnit(masterGuid);
             return masterUnit instanceof Hero ? masterUnit.getObjectId() : 0L;
         }
 
@@ -310,7 +333,7 @@ public class BattleUnitEventBridgeService {
             if (unit == null) {
                 return null;
             }
-            Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(unit.getObjectId());
+            Long playerGuid = intent.resolvePlayerGuidByHeroObjGuid(unit.getObjectId());
             if (playerGuid == null || playerGuid <= 0) {
                 return null;
             }

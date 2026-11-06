@@ -669,3 +669,77 @@ SHALL 从 `BattleEffectChainAccess`（接口声明）与 `BattleSession`
 - `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 12 为存量）
 - `openspec validate --strict` valid + `--changes` 13/13
 - 全库 `BattleUnitContext` 残留文件 **36 → 32**（本批消解 4 个）
+
+
+## 5.3 实施记录（2026-11-05，4 组及以上收窄）
+
+### 口径与清单变化
+
+沿用 5.1/5.2 修正后的口径（9 组 + 只统计 BUC 变量自身的调用，脚本
+`target/refine_5_3_survey.py` 可重跑），对当前代码状态重新调研：全库 BUC 残留
+31 个文件，其中「跨 4 组及以上」**9 个**（4 组 4 / 5 组 4 / 6 组 1）。
+1.1 定稿按旧 8 组口径为 12 个；5.1/5.2 消解了 19 个残留文件，且口径修正后
+部分文件组数下降。
+
+### 收益递减评估（本批的关键决策）
+
+4+ 组文件按 D1 拆成 4~6 个窄接口字段 + 同等数量的构造参数，`BattleAssembler`
+需把同一个 session 重复传 4~6 次，测试构造亦同步膨胀。相比 2/3 组文件，
+ISP 收益递减而可读性与装配噪音明显上升。因此按 tasks 5.3 的允许条款
+「若某文件拆分收益过低，登记理由并保留」，本批**优先收窄调用点集中、
+构造参数少的 3 个字段类**，其余 6 个登记为后续候选。
+
+### 收窄的 3 个文件
+
+- `BattleGuideEventService`（4 组）：`BattleGuideAccess` / `BattleIdentityAccess` /
+  `BattlePlayerIntentLookup` / `BattleConfigLookup` 四字段 + 四构造参数
+- `BattleWorldLifecycleService`（4 组）：`BattleConfigLookup` / `BattleNotifyGateway` /
+  `BattleEffectChainAccess` / `BattleIdentityAccess`（该类与窄接口同在 `battle.world`
+  包，无需 import）
+- `BattleUnitEventBridgeService`（5 组）：`BattleUnitSpaceLookup` / `BattleGuideAccess` /
+  `BattleNotifyGateway` / `BattleLifecycleAccess` / `BattlePlayerIntentLookup`，
+  另加 `BattleIdentityAccess identity` **仅供 `BattleFinishRulesService.checkBaseDestroyed`
+  注入**（该方法参数已是 `BattleIdentityAccess`，与 5.2 `PassiveSkillManager` 加
+  `notifyGateway` 字段同理）
+- 同步 `BattleAssembler`(3 处装配) 与测试构造：`BattleGuideEventServiceTest`(1)、
+  `BattleUnitEventBridgeServiceTest`(1)、`BattleUnitTickSystemTickTest` 里
+  `BattleWorldLifecycleService` 的 4 处多行构造
+
+### 编译迭代（内部类残留）
+
+`BattleUnitEventBridgeService.UnitBroadcastListener`（非 static 内部类）里有 3 处
+`session == null` 检查与 1 处 `checkBaseDestroyed(session, ...)` 传参，字段拆分后
+编译报「找不到符号 session」。修为 `unitSpace == null`（所有字段同源）与
+`checkBaseDestroyed(identity, ...)`；因该类原本不含 identity 组，补第 6 个字段
+`BattleIdentityAccess` 并同步装配/测试构造后编译通过。
+
+### 登记保留（6 个，不静默放过）
+
+- `BattleSpawnSystem`：**6 组、40+ 处 session 调用、7+ 处测试构造**，design 已明确
+  「分批替换并逐批跑回归，禁止一次性全量改写」，单独成批更稳妥。
+- `BattleMapNpcManager`（5 组 / 11 处 / 3 处测试构造）、`BattleUnitTickSystem`
+  （5 组 / 9 处 / 构造已多参）：拆分收益过低，按 tasks 允许条款保留。
+- `GameUnit`：**契约提供方**（`getSession()` 返回类型与 `battleSession` 字段），
+  1.1 已登记不可收窄。
+- `Skill` / `SkillEffectFactory`：跨组运行时对象，3.3 已登记为跨组消费方；
+  `SkillEffectFactory` 还含多个 `BattleUnitContext` 方法参数，属继承/工厂体系。
+
+以上 6 个连同 5.1 的 6 个、5.2 的 3 个、4.3 的子类体系，统一作为
+**跨组消费方彻底收窄的后续候选**，在 5.4 复核清单中列出。
+
+### 折行修复
+
+构造调用点多传 session 导致 3 行超过 120 字符（`BattleAssembler:173`、
+`BattleGuideEventService:82`、`BattleUnitEventBridgeServiceTest:55`），
+按规则断在 `, ` 之后 / `.` 之前折行，`checkstyle` WARN 回到存量 12。
+
+### 验证
+
+- `mvn -pl scene-server test-compile` BUILD SUCCESS（内部类残留修复后）；折行后复编译通过
+- 定向 60/60（11 个测试类，含 `BattleGuideEventServiceTest` /
+  `BattleUnitEventBridgeServiceTest` / `BattleUnitTickSystemTickTest` /
+  `BattleSessionRuntimeFactoryTest` / 契约测试）
+- 全模块 `mvn test` BUILD SUCCESS（scene-server 1058、0 error）
+- `spotless:check` 通过；`checkstyle` 本次文件无新增 WARN（`[WARN]` 12 为存量）
+- `openspec validate --strict` valid + `--changes` 13/13
+- 全库 `BattleUnitContext` 残留文件 **32 → 29**（本批消解 3 个）

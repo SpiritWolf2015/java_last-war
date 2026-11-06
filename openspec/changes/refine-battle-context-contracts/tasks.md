@@ -76,7 +76,15 @@
       `FlyEffect` 继承体系）写入 `design.md`；8 处 LineLength 折行；
       定向 218/218、全模块 BUILD SUCCESS（1058）、checkstyle 无新增 WARN、
       `openspec validate --changes` 13/13、BUC 残留 36→32
-- [ ] 5.3 4 组及以上文件（12 个）：同上；若某文件拆分收益过低，登记理由并保留
+- [x] 5.3 4 组及以上：按 9 组口径重新调研，当前 9 个；评估「4+ 组拆多字段收益递减」后
+      收窄 **3 个**（`BattleGuideEventService` / `BattleWorldLifecycleService` /
+      `BattleUnitEventBridgeService`，后者补 `BattleIdentityAccess` 字段供
+      `checkBaseDestroyed` 注入）；`BattleAssembler` 3 处 + 测试构造 6 处同步；
+      6 个登记保留（`BattleSpawnSystem` / `BattleMapNpcManager` /
+      `BattleUnitTickSystem` / `GameUnit` / `Skill` / `SkillEffectFactory`）
+      按 tasks 允许条款写明理由并写入 `design.md`；3 处 LineLength 折行；
+      定向 60/60、全模块 BUILD SUCCESS（1058）、checkstyle 无新增 WARN、
+      `openspec validate --changes` 13/13、BUC 残留 32→29
 - [ ] 5.4 复核 `battle/di/BattleAssembler.java` 装配参数与全库 `BattleUnitContext` 残留数
 
 ## 6. 验证

@@ -26,7 +26,7 @@ class BattleGuideEventServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new BattleGuideEventService(session);
+        service = new BattleGuideEventService(session, session, session, session);
         when(session.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(session.getMapId()).thenReturn(1000);
     }
