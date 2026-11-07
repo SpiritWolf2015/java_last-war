@@ -65,9 +65,13 @@
 
 - [ ] 6.1 `battle/system/SightSystem.java`（39 处调用、2700+ 行）：按方法组逐段收窄，
       每段跑 `mvn -pl scene-server "-Dtest=Sight*Test" test`
-- [ ] 6.2 `battle/system/BattleSpawnSystem.java`（40 处调用、6 组）：按方法组逐段收窄，
-      每段跑 `mvn -pl scene-server "-Dtest=SolderWaveSpawnTest,SolderBornHpAndMoveTest,BattleSpawnSystemDependencyTest" test`
+- [x] 6.2 `BattleSpawnSystem`（41 处调用、6 组）按 D4 逐段收窄（见 design D10）：
+      段 1 骨架 + `config`/`identity` 组 → 定向 15 / 0；段 2 `space`/`effectChain` 组
+      → 定向 15 / 0；段 3 `outbound`/`guide` 组 + 删 BUC 字段 / 构造参数改 6 窄接口
+      + `BattleAssembler` 与 9 处测试构造同步 → 定向 17 / 0；模块全量 1086 / 0
 - [ ] 6.3 复核 `BattleAssembler` 装配参数与全库 `BattleUnitContext` 残留数（目标：仅 10 个永久保留文件）
+      —— 本批已复核装配与测试构造同步；残留数 16 → 15，待 6.1 `SightSystem` 完成后
+      再做最终复核（当前 15 个文件含 6.1 的 `SightSystem`）
 
 ## 7. 验证
 
@@ -191,5 +195,34 @@
 - **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
 - **回写**：design 新增 D9（3 文件能力域映射、既有构造参数模式与调用点同步清单）；
   tasks 勾选 5.1–5.4 并追加本记录；1.x 全量清单定稿、第 6 节两个大文件与 7/8 节
+  收尾仍留后续，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，第 5 批：BattleSpawnSystem 逐段收窄）
+
+- **调研（design D10）**：`BattleSpawnSystem` 1021 行、41 处 session 调用、9 处构造调用点；
+  16 个方法按能力域归 6 个窄接口。按 D4「逐段替换、每段回归」拆 3 段，
+  因 Java 编译原子性采用「先加窄接口字段并保留 BUC 字段 → 按组替换调用 → 最后收口删 BUC」
+  的中间可编译形态。
+- **段 1 实证**：加 6 个窄接口字段（构造时从 session 赋值，保留 BUC 字段与构造参数），
+  按方法名替换 `config`（getAltarBornNpcConfig ×5 / getMapBaseConfig / getGuideBornNpcConfig /
+  getUnitConfig）与 `identity`（getBattleId ×5 / nextSummonObjGuid ×4 / getMapId ×2 /
+  getRandom）共 20 处 → spawn 定向 **15 / 0 / 0**。
+- **段 2 实证**：替换 `space`（resetPos ×4 / registerUnit ×4 / nextStaticNpcObjGuid）
+  与 `effectChain`（getUnitFactory ×4）共 13 处 → spawn 定向 **15 / 0 / 0**。
+- **段 3 实证**：替换 `outbound`（notifyHeroInfoChanged / notifyAltarBSIco / notifyBornSoler）
+  与 `guide`（supportsGuideBattleSpecialization）共 4 处；删除 BUC 字段、构造参数改为
+  6 个窄接口、`BattleAssembler:159` 与 9 处测试构造（含
+  `BattleSpawnSystemTickTest.RecordingBattleSpawnSystem.super(...)` 漏改由 test-compile
+  暴露后补齐）各多传 6 次 session → spawn 定向 **17 / 0 / 0**。
+- **残留**：`BattleSpawnSystem` 零 `BattleUnitContext` 类型引用；全库引用文件数 **16 → 15**
+  （剩余 15 个含 6.1 `SightSystem` 与 14 个永久/其它保留文件）。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1086 / 0 / 0**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量**（scene-server）+ 2 条（central-server 存量），零新增 WARN；
+  6 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，2 个 md 纯 LF 无 BOM。
+- **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
+- **回写**：design 新增 D10 并补结果；tasks 勾选 6.2、把 6.3 拆为「本批装配复核已完成 /
+  最终残留复核待 6.1」并追加本记录；6.1 `SightSystem`、1.x 全量清单定稿与 7/8 节
   收尾仍留后续，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

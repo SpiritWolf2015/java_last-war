@@ -220,6 +220,42 @@
 1 处改写后超长行折行、checkstyle 回到 12 条存量；定向 67 用例、模块全量 1086 用例、
 全模块 9 模块全绿；change 保持活动，第 6 节两个大文件与 7/8 节收尾留后续。
 
+### D10 · 第 5 批（tasks 6.2）BattleSpawnSystem 逐段收窄
+
+`BattleSpawnSystem`（1021 行、41 处 session 调用、9 处构造调用点）按 D4 逐段替换、
+每段跑 spawn 定向回归。字段为 `private final BattleUnitContext session`，构造参数同类型。
+实测 16 个 `session.xxx()` 方法按能力域归 6 个窄接口：
+
+| 窄接口 | 方法（调用次数） |
+|---|---|
+| `BattleConfigLookup config` | getAltarBornNpcConfig(5) / getMapBaseConfig(1) / getGuideBornNpcConfig(1) / getUnitConfig(1) |
+| `BattleIdentityAccess identity` | getBattleId(5) / nextSummonObjGuid(4) / getMapId(2) / getRandom(1) |
+| `BattleUnitSpaceLookup space` | resetPos(4) / registerUnit(4) / nextStaticNpcObjGuid(1) |
+| `BattleEffectChainAccess effectChain` | getUnitFactory(4) |
+| `BattleOutboundGateway outbound` | notifyHeroInfoChanged(1) / notifyAltarBSIco(1) / notifyBornSoler(1) |
+| `BattleGuideAccess guide` | supportsGuideBattleSpecialization(1) |
+
+**分段（保持每段可编译）**：因 Java 编译原子性，先加 6 个窄接口字段并从构造的
+`session` 赋值（**保留** BUC 字段与构造参数），再按能力域组逐段替换 `session.xxx` 调用，
+每段后跑 spawn 定向测试；最后一段替换完才删除 BUC 字段、把构造参数改为 6 个窄接口，
+并同步 `BattleAssembler` 与 9 处测试构造调用点。
+
+- 段 1：字段/构造骨架 + `config` / `identity` 组（配置读取、祭坛/兵线/野怪配置、battleId/随机数）
+- 段 2：`space` / `effectChain` 组（出兵/野怪生成的点位修正、注册、NPC 工厂）
+- 段 3：`outbound` / `guide` 组（下行通知、引导特化判定）+ 收口删 BUC
+
+补充约束：
+
+- 每段替换按**方法名机械映射**，无语义变化；`session.getBattleId()` 多出现在日志参数里，
+  一并替换到 `identity`
+- 收口后 `BattleAssembler:159` 与各测试构造各多传 6 次 `session`（`BattleSession` 实现全部窄接口）
+- `SightSystem`（6.1，2872 行 / 22 处构造调用点）仍是本 change 最后一块，留后续批次
+
+**结果（第 5 批已完成）**：`BattleSpawnSystem` 零 BUC 类型引用，全库引用文件数
+16 → 15；3 段各自 spawn 定向回归全绿（15 / 15 / 17 用例），模块全量 1086 用例、
+全模块 9 模块全绿；`BattleAssembler` 与 9 处测试构造调用点同步完成；
+`SightSystem`（6.1）仍留后续，change 保持活动。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

@@ -42,7 +42,8 @@ class BattleSpawnSystemTickTest {
         private final boolean failGuideStage;
 
         private RecordingBattleSpawnSystem(BattleSession session, boolean failGuideStage) {
-            super(session, session.getPlayerRegistry(), session.getUnitRegistry());
+            super(session, session, session, session, session, session,
+                session.getPlayerRegistry(), session.getUnitRegistry());
             this.failGuideStage = failGuideStage;
         }
 

@@ -15,9 +15,14 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -37,7 +42,17 @@ public class BattleSpawnSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSpawnSystem.class);
 
-    private final BattleUnitContext session;
+    private final BattleConfigLookup config;
+
+    private final BattleIdentityAccess identity;
+
+    private final BattleUnitSpaceLookup space;
+
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleOutboundGateway outbound;
+
+    private final BattleGuideAccess guide;
 
     private final BattleUnitLookup unitLookup;
 
@@ -87,9 +102,16 @@ public class BattleSpawnSystem implements InBattleService {
     /** 出兵失败时的最小重试间隔：配置间隔为 0 时兜底，保证不会每 tick 重试。 */
     private static final long SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS = 1000L;
 
-    public BattleSpawnSystem(BattleUnitContext session,
+    public BattleSpawnSystem(BattleIdentityAccess identity, BattleConfigLookup config,
+        BattleUnitSpaceLookup space, BattleEffectChainAccess effectChain,
+        BattleOutboundGateway outbound, BattleGuideAccess guide,
         BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup) {
-        this.session = session;
+        this.identity = identity;
+        this.config = config;
+        this.space = space;
+        this.effectChain = effectChain;
+        this.outbound = outbound;
+        this.guide = guide;
         this.playerLookup = Objects.requireNonNull(playerLookup, "playerLookup");
         this.unitLookup = Objects.requireNonNull(unitLookup, "unitLookup");
     }
@@ -176,7 +198,7 @@ public class BattleSpawnSystem implements InBattleService {
 
         // altarId 来自协议，是配置域的裸 objIdx（MapObjCfg.un32ObjIdx）；
         // 静态建筑在单位表里的 key 就是配置的 objIdx，须按创建端同源规则组装后再查
-        GameUnit altarUnit = unitLookup.getUnit(session.nextStaticNpcObjGuid(altarId));
+        GameUnit altarUnit = unitLookup.getUnit(space.nextStaticNpcObjGuid(altarId));
         if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
             return false;
         }
@@ -184,11 +206,11 @@ public class BattleSpawnSystem implements InBattleService {
             return false;
         }
 
-        Integer battleMapId = session.getMapId();
+        Integer battleMapId = identity.getMapId();
         if (battleMapId == null || battleMapId <= 0) {
             return false;
         }
-        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = session.getAltarBornNpcConfig().getConfig(battleMapId, altarId);
+        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = config.getAltarBornNpcConfig().getConfig(battleMapId, altarId);
         if (cfg == null) {
             return false;
         }
@@ -199,7 +221,7 @@ public class BattleSpawnSystem implements InBattleService {
 
         long nowMillis = System.currentTimeMillis();
         long firstBornTime =
-            nowMillis + Math.max(0L, session.getAltarBornNpcConfig().getFirstBornDelayMillis(battleMapId));
+            nowMillis + Math.max(0L, config.getAltarBornNpcConfig().getFirstBornDelayMillis(battleMapId));
         altarBornSoldierStates.compute(altarId, (id, old) -> {
             if (old == null || old.cfg == null) {
                 return new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime);
@@ -211,8 +233,8 @@ public class BattleSpawnSystem implements InBattleService {
         });
 
         altarNpc.setHoldNpcState(true, monsterTypeId, heroObjGuid);
-        session.notifyHeroInfoChanged(heroObjGuid);
-        session.notifyAltarBSIco(altarId, monsterTypeId, BattleSession.ALTAR_ICON_OP_ADD);
+        outbound.notifyHeroInfoChanged(heroObjGuid);
+        outbound.notifyAltarBSIco(altarId, monsterTypeId, BattleSession.ALTAR_ICON_OP_ADD);
         return true;
     }
 
@@ -242,7 +264,7 @@ public class BattleSpawnSystem implements InBattleService {
                 }
                 Position effectPos = state.cfg.bornPos() != null ? state.cfg.bornPos()
                     : new Position(npc.getPosX(), npc.getPosY(), npc.getPosZ());
-                session.notifyBornSoler(npc.getObjectId(), state.monsterTypeId, state.campId, effectPos);
+                outbound.notifyBornSoler(npc.getObjectId(), state.monsterTypeId, state.campId, effectPos);
                 state.nextBornTimeMillis = nowMillis + Math.max(0L, state.cfg.bornSpaceTimeMillis());
                 state.aliveBornNum += 1;
             }
@@ -263,13 +285,13 @@ public class BattleSpawnSystem implements InBattleService {
         if (mapId <= 0) {
             return;
         }
-        AltarBornNpcConfigManager altarCfgMgr = session.getAltarBornNpcConfig();
+        AltarBornNpcConfigManager altarCfgMgr = config.getAltarBornNpcConfig();
         long delayMillis = altarCfgMgr == null ? 0L : altarCfgMgr.getFirstSolderBornDelayMillis(mapId);
         solderFirstBornDelayMillis = Math.max(0L, delayMillis);
         solderRushNpcArmed = false;
         solderNextBornCdMillis = System.currentTimeMillis() + solderFirstBornDelayMillis;
         LOGGER.info("initSolderBorn: battleId={} mapId={} firstDelayMillis={} nextBornAt={}",
-            session.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
+            identity.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
     }
 
     /**
@@ -305,16 +327,16 @@ public class BattleSpawnSystem implements InBattleService {
         }
         // 对齐 C++ CSSGuideBattle::OnBornNPCFunc（SSGuideBattle.cpp:364）覆盖基类版本：
         // 引导战斗走 m_CurtBornSolder（guide step 出兵），不自动出兵线小兵。
-        if (session.supportsGuideBattleSpecialization()) {
+        if (guide.supportsGuideBattleSpecialization()) {
             return;
         }
-        Integer mapIdObj = session.getMapId();
+        Integer mapIdObj = identity.getMapId();
         if (mapIdObj == null || mapIdObj <= 0) {
             return;
         }
         int mapId = mapIdObj;
-        MapBaseConfigManager mapBaseCfg = session.getMapBaseConfig();
-        AltarBornNpcConfigManager altarCfgMgr = session.getAltarBornNpcConfig();
+        MapBaseConfigManager mapBaseCfg = config.getMapBaseConfig();
+        AltarBornNpcConfigManager altarCfgMgr = config.getAltarBornNpcConfig();
         if (mapBaseCfg == null || altarCfgMgr == null) {
             return;
         }
@@ -350,7 +372,7 @@ public class BattleSpawnSystem implements InBattleService {
             }
 
             // objguid 在调用前取好，失败日志才能带上真实原因（objguid 非正是唯一的历史失败点）
-            long objGuid = session.nextSummonObjGuid();
+            long objGuid = identity.nextSummonObjGuid();
             if (objGuid <= 0) {
                 skipSolderBorn(nowMillis, cfg, mapId, pathId, npcTypeId, "invalid objGuid=" + objGuid);
                 continue;
@@ -363,7 +385,7 @@ public class BattleSpawnSystem implements InBattleService {
             }
             solderBornFailureLoggedPaths.remove(pathId);
             LOGGER.info("born-solder: battleId={} mapId={} pathId={} npcTypeId={} camp={} guid={} pos={} times={}",
-                session.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
+                identity.getBattleId(), mapId, pathId, npcTypeId, npc.getCamp().getCode(),
                 npc.getObjectId(), state.curtBornSolderPos, state.curtBornSolderTimes);
 
             if (chariot) {
@@ -421,9 +443,9 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn(
                 "born-solder skipped: reason={} battleId={} mapId={} pathId={} npcTypeId={} retryIntervalMillis={}"
                     + " (no more logs for this solder path)",
-                reason, session.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
+                reason, identity.getBattleId(), mapId, pathId, npcTypeId, intervalMillis);
         } else {
-            LOGGER.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, session.getBattleId(),
+            LOGGER.debug("born-solder skipped again: reason={} battleId={} pathId={}", reason, identity.getBattleId(),
                 pathId);
         }
     }
@@ -437,11 +459,11 @@ public class BattleSpawnSystem implements InBattleService {
         if (objGuid <= 0 || npcTypeId <= 0) {
             return null;
         }
-        int campCode = session.getAltarBornNpcConfig().getPathCamp(mapId, pathId);
+        int campCode = config.getAltarBornNpcConfig().getPathCamp(mapId, pathId);
         Position bornPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
         Vector3 bornDir = cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, -0.1);
 
-        NPC npc = session.getUnitFactory().createNpc(
+        NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
             npcTypeId,
             "solder-born-" + npcTypeId,
@@ -454,12 +476,12 @@ public class BattleSpawnSystem implements InBattleService {
         npc.setOccupyPath(pathPoints);
 
         Position fixed =
-            session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+            space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        if (!session.registerUnit(npc)) {
+        if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
@@ -527,7 +549,7 @@ public class BattleSpawnSystem implements InBattleService {
     }
 
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = session.getGuideBornNpcConfig().getConfig(mapId, stepId);
+        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = config.getGuideBornNpcConfig().getConfig(mapId, stepId);
         if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
@@ -695,7 +717,7 @@ public class BattleSpawnSystem implements InBattleService {
         try {
             action.run();
         } catch (Exception e) {
-            LOGGER.debug("[{}] tick failed: battleId={} now={}", stageName, session.getBattleId(), nowMillis, e);
+            LOGGER.debug("[{}] tick failed: battleId={} now={}", stageName, identity.getBattleId(), nowMillis, e);
         }
     }
 
@@ -716,7 +738,7 @@ public class BattleSpawnSystem implements InBattleService {
         for (int i = 0; i < total; i++) {
             int npcTypeId;
             if (point.random && point.npcTypeIds.size() > 1) {
-                npcTypeId = point.npcTypeIds.get(session.getRandom().nextInt(point.npcTypeIds.size()));
+                npcTypeId = point.npcTypeIds.get(identity.getRandom().nextInt(point.npcTypeIds.size()));
             } else {
 
                 npcTypeId = point.npcTypeIds.get(0);
@@ -734,7 +756,7 @@ public class BattleSpawnSystem implements InBattleService {
         for (int slot = 0; slot < 2; slot++) {
             if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
-                UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
+                UnitConfigManager.UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
                 BattleSpecialActionAppService.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 hero.setAbsorbSlot(slot, 0, 0);
@@ -748,14 +770,14 @@ public class BattleSpawnSystem implements InBattleService {
         if (state == null || state.cfg == null || state.monsterTypeId <= 0 || state.altarId <= 0) {
             return null;
         }
-        long objGuid = session.nextSummonObjGuid();
+        long objGuid = identity.nextSummonObjGuid();
         if (objGuid <= 0) {
             return null;
         }
 
         Position bornPos = state.cfg.bornPos() != null ? state.cfg.bornPos() : new Position(0, 0, 0);
         Vector3 bornDir = state.cfg.bornDir() != null ? state.cfg.bornDir() : new Vector3(1, 0, -0.1);
-        NPC npc = session.getUnitFactory().createNpc(
+        NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
             state.monsterTypeId,
             "altar-born-" + state.monsterTypeId,
@@ -769,12 +791,12 @@ public class BattleSpawnSystem implements InBattleService {
         npc.setOccupyPath(state.cfg.pathPoints());
 
         Position fixed =
-            session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+            space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        if (!session.registerUnit(npc)) {
+        if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
@@ -794,12 +816,12 @@ public class BattleSpawnSystem implements InBattleService {
             return;
         }
 
-        long objGuid = session.nextSummonObjGuid();
+        long objGuid = identity.nextSummonObjGuid();
         if (objGuid <= 0) {
             return;
         }
 
-        NPC npc = session.getUnitFactory().createNpc(
+        NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
             npcTypeId,
             "guide-born-" + npcTypeId,
@@ -812,12 +834,12 @@ public class BattleSpawnSystem implements InBattleService {
         npc.setOccupyPath(state.cfg.pathPoints());
 
         Position fixed =
-            session.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
+            space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
         npc.setPosition(spawnPos);
         npc.setDirection(bornDir);
 
-        if (!session.registerUnit(npc)) {
+        if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
@@ -827,14 +849,14 @@ public class BattleSpawnSystem implements InBattleService {
 
     public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
         int npcTypeId, int belongPoint, long nextBornTimeCfgMillis) {
-        long objGuid = session.nextSummonObjGuid();
+        long objGuid = identity.nextSummonObjGuid();
         if (objGuid <= 0 || npcTypeId <= 0 || belongPoint <= 0) {
             return;
         }
         Position spawnBornPos = bornPos != null ? bornPos : new Position(0, 0, 0);
         Vector3 spawnBornDir = bornDir != null ? bornDir : new Vector3(1, 0, -0.1);
 
-        NPC npc = session.getUnitFactory().createNpc(
+        NPC npc = effectChain.getUnitFactory().createNpc(
             objGuid,
             npcTypeId,
             npcName,
@@ -846,7 +868,7 @@ public class BattleSpawnSystem implements InBattleService {
             4);
         npc.setObjectType(GameObjectType.MONSTER);
 
-        Position fixed = session.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
+        Position fixed = space.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
             objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : spawnBornPos;
         npc.setPosition(spawnPos);
@@ -855,7 +877,7 @@ public class BattleSpawnSystem implements InBattleService {
         npc.setWmBornPos(spawnPos);
         npc.setBelongPoint(belongPoint);
 
-        if (!session.registerUnit(npc)) {
+        if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时跳过后续装配（SSBattle_Scene.cpp:298）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;

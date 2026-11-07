@@ -77,8 +77,8 @@ class SolderBornHpAndMoveTest {
     }
 
     private static List<NPC> spawnFirstWave(BattleSession session) {
-        BattleSpawnSystem system = new BattleSpawnSystem(session, session.getPlayerRegistry(),
-            session.getUnitRegistry());
+        BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
+            session.getPlayerRegistry(), session.getUnitRegistry());
         system.initSolderBorn(MAP_ID);
         // 首次 tick 只重挂首兵 CD（对齐 C++ m_bIsCanRushNpc），不出兵；第二次到点才出兵
         system.processSolderBorn(system.getSolderNextBornCdMillis() - 1);

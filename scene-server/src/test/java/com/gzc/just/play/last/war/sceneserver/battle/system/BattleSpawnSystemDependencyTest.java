@@ -23,7 +23,8 @@ class BattleSpawnSystemDependencyTest {
         BattleSession session = mock(BattleSession.class);
         BattlePlayerLookup playerLookup = mock(BattlePlayerLookup.class);
         BattleUnitLookup unitLookup = mock(BattleUnitLookup.class);
-        new BattleSpawnSystem(session, playerLookup, unitLookup);
+        new BattleSpawnSystem(session, session, session, session, session, session,
+            playerLookup, unitLookup);
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();
     }
