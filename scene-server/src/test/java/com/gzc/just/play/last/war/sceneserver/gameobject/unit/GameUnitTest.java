@@ -467,20 +467,20 @@ class GameUnitTest {
     @Test
     @DisplayName("测试扩展2: modifyAttribute 方法")
     void testModifyAttribute() {
-        gameUnit.modifyAttribute(AttributeType.ATTACK, 50);
+        gameUnit.getCombatAccess().modifyAttribute(gameUnit, AttributeType.ATTACK, 50);
         assertEquals(150, gameUnit.getAttack());
 
-        gameUnit.modifyAttribute(AttributeType.DEFENSE, 20);
+        gameUnit.getCombatAccess().modifyAttribute(gameUnit, AttributeType.DEFENSE, 20);
         assertEquals(70, gameUnit.getDefense());
     }
 
     @Test
     @DisplayName("测试扩展3: 属性下限保护")
     void testAttributeBoundary() {
-        gameUnit.modifyAttribute(AttributeType.MAX_HEALTH, -1500);
+        gameUnit.getCombatAccess().modifyAttribute(gameUnit, AttributeType.MAX_HEALTH, -1500);
         assertTrue(gameUnit.getMaxHealth() >= 1);
 
-        gameUnit.modifyAttribute(AttributeType.CRITICAL_RATE, 0.5);
+        gameUnit.getCombatAccess().modifyAttribute(gameUnit, AttributeType.CRITICAL_RATE, 0.5);
         assertTrue(gameUnit.getCriticalRate() <= 1.0);
     }
 

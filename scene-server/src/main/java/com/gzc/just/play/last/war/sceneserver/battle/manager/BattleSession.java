@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -1628,6 +1629,71 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     @Override
     public void heal(GameUnit unit, int amount) {
         combatService.heal(unit, amount);
+    }
+
+    @Override
+    public void modifyAttribute(GameUnit unit, AttributeType type, double delta) {
+        combatService.modifyAttribute(unit, type, delta);
+    }
+
+    @Override
+    public void addPhysicalAttack(GameUnit unit, int value) {
+        combatService.addPhysicalAttack(unit, value);
+    }
+
+    @Override
+    public void multiplyPhysicalAttack(GameUnit unit, float multiplier) {
+        combatService.multiplyPhysicalAttack(unit, multiplier);
+    }
+
+    @Override
+    public void addMagicAttack(GameUnit unit, int value) {
+        combatService.addMagicAttack(unit, value);
+    }
+
+    @Override
+    public void multiplyMagicAttack(GameUnit unit, float multiplier) {
+        combatService.multiplyMagicAttack(unit, multiplier);
+    }
+
+    @Override
+    public void addPhysicalDefense(GameUnit unit, int value) {
+        combatService.addPhysicalDefense(unit, value);
+    }
+
+    @Override
+    public void multiplyPhysicalDefense(GameUnit unit, float multiplier) {
+        combatService.multiplyPhysicalDefense(unit, multiplier);
+    }
+
+    @Override
+    public void addMagicDefense(GameUnit unit, int value) {
+        combatService.addMagicDefense(unit, value);
+    }
+
+    @Override
+    public void multiplyMagicDefense(GameUnit unit, float multiplier) {
+        combatService.multiplyMagicDefense(unit, multiplier);
+    }
+
+    @Override
+    public void addMoveSpeed(GameUnit unit, int value) {
+        combatService.addMoveSpeed(unit, value);
+    }
+
+    @Override
+    public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
+        combatService.multiplyMoveSpeed(unit, multiplier);
+    }
+
+    @Override
+    public void addAttackSpeed(GameUnit unit, int value) {
+        combatService.addAttackSpeed(unit, value);
+    }
+
+    @Override
+    public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
+        combatService.multiplyAttackSpeed(unit, multiplier);
     }
 
     @Override

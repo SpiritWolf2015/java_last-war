@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -53,4 +54,30 @@ public interface BattleCombatAccess {
     boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason);
 
     void restoreMana(GameUnit unit, int amount);
+
+    void modifyAttribute(GameUnit unit, AttributeType type, double delta);
+
+    void addPhysicalAttack(GameUnit unit, int value);
+
+    void multiplyPhysicalAttack(GameUnit unit, float multiplier);
+
+    void addMagicAttack(GameUnit unit, int value);
+
+    void multiplyMagicAttack(GameUnit unit, float multiplier);
+
+    void addPhysicalDefense(GameUnit unit, int value);
+
+    void multiplyPhysicalDefense(GameUnit unit, float multiplier);
+
+    void addMagicDefense(GameUnit unit, int value);
+
+    void multiplyMagicDefense(GameUnit unit, float multiplier);
+
+    void addMoveSpeed(GameUnit unit, int value);
+
+    void multiplyMoveSpeed(GameUnit unit, float multiplier);
+
+    void addAttackSpeed(GameUnit unit, int value);
+
+    void multiplyAttackSpeed(GameUnit unit, float multiplier);
 }

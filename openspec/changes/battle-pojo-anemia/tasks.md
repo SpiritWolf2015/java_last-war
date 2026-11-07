@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -137,11 +137,20 @@
       `BattleMovementAccess` mock；`GameUnitMoveBoundaryTest` 反射调用改走窄接口
 - [x] 5.4b.6 清理删字段后残留的孤立 Javadoc / 连续空行，折行 12 条超长行，
       checkstyle 从 37 条（25 条新增）回到 12 条存量
-- [ ] 5.5 批次 6：`GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28 个）按模块拆到
-      既有 service；`modifyAttribute` 调用点集中在 `BattleSpecialActionAppService` /
-      `BattleGoodsRuleService`
+- [x] 5.5 批次 6（本轮）：13 个活属性修正方法迁入 `BattleUnitCombatService` /
+      `BattleCombatAccess`；9 个零调用死方法与 `effect/DebuffEffect.java` 清理（见 design D14）
+- [x] 5.5.1 全库核实三组调用点：属性修正 14 个（`addCooldownReducePermille` 零调用），
+      控制效果 6 个与视野计数器 2 个零调用；`DebuffEffect` 类零引用
+- [x] 5.5.2 13 个活方法并入 service / 窄接口（不新增窄接口），`BattleSession` 增 13 个
+      单行委托；`modifyAttribute` 的 19 个 case 逐句对齐，`case SPEED` 走 `getSpeed/setSpeed`，
+      `addAttackSpeed` 保留 `setAttackSpeed` 的通知链
+- [x] 5.5.3 删除 9 个死方法与 `effect/DebuffEffect.java`；保留控制效果 / 视野计数器字段、
+      setter 与只读查询（`isStunned` / `isSightInvisible` 等）
+- [x] 5.5.4 57 处调用点改走 `getCombatAccess()`；回退 `HeroAttributeTest` 被误改的 7 处
+      （`HeroAttribute` 是独立辅助类，非 GameUnit 子类）；13 条超长行折行
 - [ ] 5.6 批次 7：`Hero`（30）+ `NPC`（10）+ `GameObject`（5）业务方法迁移；
-      `effect/DebuffEffect.java` 死代码按「不留零调用代码」清理；继承体系补 `InBattlePojo` 声明
+      `GameUnit` 的 `heartBeat` / 生命周期 / 其它剩余方法按模块拆分；继承体系补 `InBattlePojo` 声明
+      （`DebuffEffect.java` 死代码已在批次 6 清理，见 D14）
 - [ ] 5.7 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
 
 ## 6. 收尾（全部批次完成后）
@@ -294,4 +303,25 @@
 - **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
 - **回写**：design 新增 D13、两张批次表 5b 状态、Goals / Non-Goals / Risks /
   Open Questions 同步；tasks 展开 5.4b 子项，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 6）
+
+- **5.5 实证**：13 个活属性方法迁入 `BattleUnitCombatService`，`BattleCombatAccess` 补齐
+  13 个能力方法、`BattleSession` 增 13 个单行委托；`GameUnit` 删除 22 个方法（13 活 + 9 死，
+  全库 grep 零残留），`effect/DebuffEffect.java` 删除；控制效果 / 视野计数器字段、setter 与
+  只读查询保留。
+- **死代码核实**：`DebuffEffect` 类名只在自身文件出现；`BuffInstance` 的 `isDebuffEffect()` /
+  `applyDebuffEffect()` 是 EffectConfig / BuffInstance 的方法，与该类无关；`BattleEffectFactory`
+  不创建 DebuffEffect。用户已确认把 D6 登记到批次 7 的清理提前到本轮。
+- **误伤回退**：`attribute/HeroAttribute` 是独立辅助类，批量脚本误改 `HeroAttributeTest` 7 处，编译报错后回退。
+- **调用点**：57 处改走 `getCombatAccess()`；13 条改写后超长行折行。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；
+  全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；`checkstyle:check`
+  从 25 条（13 条新增）回到 **12 条存量违规**，零新增 WARN；9 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D14、批次表批次 6 状态、Goals / Non-Goals / Risks /
+  Open Questions 同步；tasks 展开 5.5 子项并从 5.6 移除已完成的死代码清理条目，
+  change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

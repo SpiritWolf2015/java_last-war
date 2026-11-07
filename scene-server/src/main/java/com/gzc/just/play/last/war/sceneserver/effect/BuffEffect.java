@@ -147,44 +147,44 @@ public class BuffEffect extends SkillEffect {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
                 if (isMultiplicative) {
-                    target.multiplyPhysicalAttack(1.0f + value);
+                    target.getCombatAccess().multiplyPhysicalAttack(target, 1.0f + value);
                 } else {
-                    target.addPhysicalAttack((int) value);
+                    target.getCombatAccess().addPhysicalAttack(target, (int) value);
                 }
                 break;
             case MAGIC_ATTACK:
                 if (isMultiplicative) {
-                    target.multiplyMagicAttack(1.0f + value);
+                    target.getCombatAccess().multiplyMagicAttack(target, 1.0f + value);
                 } else {
-                    target.addMagicAttack((int) value);
+                    target.getCombatAccess().addMagicAttack(target, (int) value);
                 }
                 break;
             case PHYSICAL_DEFENSE:
                 if (isMultiplicative) {
-                    target.multiplyPhysicalDefense(1.0f + value);
+                    target.getCombatAccess().multiplyPhysicalDefense(target, 1.0f + value);
                 } else {
-                    target.addPhysicalDefense((int) value);
+                    target.getCombatAccess().addPhysicalDefense(target, (int) value);
                 }
                 break;
             case MAGIC_DEFENSE:
                 if (isMultiplicative) {
-                    target.multiplyMagicDefense(1.0f + value);
+                    target.getCombatAccess().multiplyMagicDefense(target, 1.0f + value);
                 } else {
-                    target.addMagicDefense((int) value);
+                    target.getCombatAccess().addMagicDefense(target, (int) value);
                 }
                 break;
             case MOVE_SPEED:
                 if (isMultiplicative) {
-                    target.multiplyMoveSpeed(1.0f + value);
+                    target.getCombatAccess().multiplyMoveSpeed(target, 1.0f + value);
                 } else {
-                    target.addMoveSpeed((int) value);
+                    target.getCombatAccess().addMoveSpeed(target, (int) value);
                 }
                 break;
             case ATTACK_SPEED:
                 if (isMultiplicative) {
-                    target.multiplyAttackSpeed(1.0f + value);
+                    target.getCombatAccess().multiplyAttackSpeed(target, 1.0f + value);
                 } else {
-                    target.addAttackSpeed((int) value);
+                    target.getCombatAccess().addAttackSpeed(target, (int) value);
                 }
                 break;
             case CRIT_RATE:
@@ -253,44 +253,44 @@ public class BuffEffect extends SkillEffect {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
                 if (isMultiplicative) {
-                    target.multiplyPhysicalAttack(1.0f / (1.0f + value));
+                    target.getCombatAccess().multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
                 } else {
-                    target.addPhysicalAttack(-(int) value);
+                    target.getCombatAccess().addPhysicalAttack(target, -(int) value);
                 }
                 break;
             case MAGIC_ATTACK:
                 if (isMultiplicative) {
-                    target.multiplyMagicAttack(1.0f / (1.0f + value));
+                    target.getCombatAccess().multiplyMagicAttack(target, 1.0f / (1.0f + value));
                 } else {
-                    target.addMagicAttack(-(int) value);
+                    target.getCombatAccess().addMagicAttack(target, -(int) value);
                 }
                 break;
             case PHYSICAL_DEFENSE:
                 if (isMultiplicative) {
-                    target.multiplyPhysicalDefense(1.0f / (1.0f + value));
+                    target.getCombatAccess().multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
                 } else {
-                    target.addPhysicalDefense(-(int) value);
+                    target.getCombatAccess().addPhysicalDefense(target, -(int) value);
                 }
                 break;
             case MAGIC_DEFENSE:
                 if (isMultiplicative) {
-                    target.multiplyMagicDefense(1.0f / (1.0f + value));
+                    target.getCombatAccess().multiplyMagicDefense(target, 1.0f / (1.0f + value));
                 } else {
-                    target.addMagicDefense(-(int) value);
+                    target.getCombatAccess().addMagicDefense(target, -(int) value);
                 }
                 break;
             case MOVE_SPEED:
                 if (isMultiplicative) {
-                    target.multiplyMoveSpeed(1.0f / (1.0f + value));
+                    target.getCombatAccess().multiplyMoveSpeed(target, 1.0f / (1.0f + value));
                 } else {
-                    target.addMoveSpeed(-(int) value);
+                    target.getCombatAccess().addMoveSpeed(target, -(int) value);
                 }
                 break;
             case ATTACK_SPEED:
                 if (isMultiplicative) {
-                    target.multiplyAttackSpeed(1.0f / (1.0f + value));
+                    target.getCombatAccess().multiplyAttackSpeed(target, 1.0f / (1.0f + value));
                 } else {
-                    target.addAttackSpeed(-(int) value);
+                    target.getCombatAccess().addAttackSpeed(target, -(int) value);
                 }
                 break;
             case CRIT_RATE:

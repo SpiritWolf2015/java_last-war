@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
@@ -592,5 +593,144 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 unit.getCurrentMana());
             unit.notifyManaRestored(delta);
         }
+    }
+
+    /**
+     * 修改属性值，对齐迁移前 GameUnit.modifyAttribute(AttributeType, double)。
+     *
+     * @param unit 目标单位
+     * @param type 属性类型
+     * @param delta 变化量
+     */
+    @Override
+    public void modifyAttribute(GameUnit unit, AttributeType type, double delta) {
+        if (type == null) {
+            return;
+        }
+        switch (type) {
+            case ATTACK:
+                unit.setAttack(unit.getAttack() + delta);
+                break;
+            case DEFENSE:
+                unit.setDefense(unit.getDefense() + delta);
+                break;
+            case SPEED:
+                unit.setSpeed(unit.getSpeed() + delta);
+                break;
+            case MAX_HEALTH:
+                unit.setMaxHealth(Math.max(1, (int) (unit.getMaxHealth() + delta)));
+                if (unit.getCurrentHealth() > unit.getMaxHealth()) {
+                    unit.setCurrentHealth(unit.getMaxHealth());
+                }
+                break;
+            case CURRENT_HEALTH:
+                unit.setCurrentHealth(Math.max(0,
+                    Math.min(unit.getMaxHealth(), (int) (unit.getCurrentHealth() + delta))));
+                break;
+            case HEALTH_RECOVER_RATE:
+                unit.setHealthRecoverRate(Math.max(0, unit.getHealthRecoverRate() + delta));
+                break;
+            case HEALTH_RECOVER_DELAY:
+                unit.setHealthRecoverDelay(Math.max(0, unit.getHealthRecoverDelay() + (long) delta));
+                break;
+            case MAX_MANA:
+                unit.setMaxMana(Math.max(0, (int) (unit.getMaxMana() + delta)));
+                if (unit.getCurrentMana() > unit.getMaxMana()) {
+                    unit.setCurrentMana(unit.getMaxMana());
+                }
+                break;
+            case CURRENT_MANA:
+                unit.setCurrentMana(Math.max(0,
+                    Math.min(unit.getMaxMana(), (int) (unit.getCurrentMana() + delta))));
+                break;
+            case MANA_RECOVER_RATE:
+                unit.setManaRecoverRate(Math.max(0, unit.getManaRecoverRate() + delta));
+                break;
+            case MANA_RECOVER_DELAY:
+                unit.setManaRecoverDelay(Math.max(0, unit.getManaRecoverDelay() + (long) delta));
+                break;
+            case CRITICAL_RATE:
+                unit.setCriticalRate(Math.max(0, Math.min(1, unit.getCriticalRate() + delta)));
+                break;
+            case CRITICAL_DAMAGE:
+                unit.setCritDamage(Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
+                break;
+            case DODGE_RATE:
+                unit.setDodgeRate(Math.max(0, Math.min(10000, unit.getDodgeRate() + (int) delta)));
+                break;
+            case DAMAGE_REDUCE_RATE:
+                unit.setDamageReduceRate(Math.max(0,
+                    Math.min(10000, unit.getDamageReduceRate() + (int) delta)));
+                break;
+            case ARMOR_PENETRATION:
+                unit.setArmorPenetration(Math.max(0, unit.getArmorPenetration() + (int) delta));
+                break;
+            case GOLD:
+                LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** 属性增减：以下 12 个方法对齐迁移前 GameUnit 的同名方法。 */
+    @Override
+    public void addPhysicalAttack(GameUnit unit, int value) {
+        unit.setPhysicalAttack(unit.getPhysicalAttack() + value);
+    }
+
+    @Override
+    public void multiplyPhysicalAttack(GameUnit unit, float multiplier) {
+        unit.setPhysicalAttack(Math.round(unit.getPhysicalAttack() * multiplier));
+    }
+
+    @Override
+    public void addMagicAttack(GameUnit unit, int value) {
+        unit.setMagicAttack(unit.getMagicAttack() + value);
+    }
+
+    @Override
+    public void multiplyMagicAttack(GameUnit unit, float multiplier) {
+        unit.setMagicAttack(Math.round(unit.getMagicAttack() * multiplier));
+    }
+
+    @Override
+    public void addPhysicalDefense(GameUnit unit, int value) {
+        unit.setPhysicalDefense(unit.getPhysicalDefense() + value);
+    }
+
+    @Override
+    public void multiplyPhysicalDefense(GameUnit unit, float multiplier) {
+        unit.setPhysicalDefense(Math.round(unit.getPhysicalDefense() * multiplier));
+    }
+
+    @Override
+    public void addMagicDefense(GameUnit unit, int value) {
+        unit.setMagicDefense(unit.getMagicDefense() + value);
+    }
+
+    @Override
+    public void multiplyMagicDefense(GameUnit unit, float multiplier) {
+        unit.setMagicDefense(Math.round(unit.getMagicDefense() * multiplier));
+    }
+
+    @Override
+    public void addMoveSpeed(GameUnit unit, int value) {
+        unit.setMoveSpeed(unit.getMoveSpeed() + value);
+    }
+
+    @Override
+    public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
+        unit.setMoveSpeed(unit.getMoveSpeed() * multiplier);
+    }
+
+    @Override
+    public void addAttackSpeed(GameUnit unit, int value) {
+        unit.setAttackSpeed(unit.getAttackSpeed() + value);
+    }
+
+    @Override
+    public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
+        unit.setAttackSpeed(Math.round(unit.getAttackSpeed() * multiplier));
     }
 }

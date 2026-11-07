@@ -36,14 +36,16 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
   不再有任何业务方法，见 D10
 - 批次 4（已完成）：把生命 / 法力 / 护盾组 6 个方法迁入同一 service，见 D11
 - 批次 5a（已完成）：移动组拆为 5a / 5b，完成 4 个独立入口迁移，见 D12
-- 本轮（批次 5b）：`UnitMovementState` 值对象抽出 21 个字段，起步链 8 方法 + `updateMove`
+- 批次 5b（已完成）：`UnitMovementState` 值对象抽出 21 个字段，起步链 8 方法 + `updateMove`
   + 11 个 helper 整体迁入 `BattleUnitMovementService`，移动状态机完全迁出，见 D13
+- 本轮（批次 6）：13 个活属性修正方法迁入 `BattleUnitCombatService`，9 个零调用死方法
+  与 `DebuffEffect.java` 一并清理，见 D14
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮完成批次 5b（移动状态机整体迁出）；批次 2 / 6 / 7 的方法迁移仍留后续子批
-  （`BattleInfo`、属性、控制效果、Hero / NPC / GameObject 剩余逻辑）
+- 本轮完成批次 6（属性修正迁移 + 控制效果 / 视野计数器死代码清理）；批次 2 / 7 的方法迁移
+  仍留后续子批（`BattleInfo`、Hero / NPC / GameObject 剩余逻辑与 `heartBeat` / 生命周期）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -342,6 +344,40 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 **结果**：`GameUnit` 不再有任何移动业务方法，只剩字段、构造器、访问器与只读值查询；
 `BattleUnitMovementService` 承载完整移动状态机（951 行）。
 
+### D14 · 批次 6：属性修正迁移与死代码清理
+
+**实测分流**（迁移前全库核实，未切片）：
+
+| 组 | 方法 | 调用点 | 处置 |
+|---|---|---|---|
+| 属性修正 | `modifyAttribute` + 12 个 `add/multiplyXxx` | `modifyAttribute` 29 处、其余各 2–4 处（BuffEffect / GoodsUseSystem / BattleSpecialActionAppService / BattleGoodsRuleService） | 迁移 |
+| 属性修正 | `addCooldownReducePermille` | 0 | 删除 |
+| 控制效果 | `applyStun` / `applySilence` / `applySlow` / `applyRoot` / `applyBlind` / `applyDisarm` | 各 1 处，且**唯一调用方** `effect/DebuffEffect.java` 类本身零引用 | 删除方法与该类 |
+| 视野计数器 | `addSightInvisibleCounter` / `addSightRevealCounter` | 0 | 删除方法，字段 / setter / 只读查询保留 |
+
+**用户确认**：本轮把 D6 登记到批次 7 的死代码清理提前到批次 6 一并完成（AskUserQuestion 选项「本轮一并清理」）。删除 `DebuffEffect.java` 前二次核实：类名只在自身文件出现，
+`BuffInstance` 里的 `isDebuffEffect()` / `applyDebuffEffect()` 是 `EffectConfig` 方法与
+`BuffInstance` 私有方法，与该类无关；`BattleEffectFactory` 委托 `SkillEffectFactory`，
+不创建 `DebuffEffect`。控制效果字段仍被 `isStunned()` 等只读查询与 `updateControlStates()`
+使用，故**只删方法不删字段**；视野计数器字段仍被 `isSightInvisible()` / `isSightReveal()`
+使用，同样只删方法。
+
+**迁移落点**：13 个活方法并入既有 `BattleUnitCombatService` 与 `BattleCombatAccess`
+（不新增窄接口），`BattleSession` 增加 13 个单行委托。所有 20 个属性字段在 GameUnit
+均已有 getter / setter，service 逐句对齐原实现（含 `modifyAttribute` 的 19 个 case、
+`case SPEED` 改走 `getSpeed/setSpeed`、`MAX_HEALTH` / `MAX_MANA` 的钳位与
+`currentHealth` 联动，`GOLD` 占位 warn 保留）；`addAttackSpeed` / `multiplyAttackSpeed`
+仍经 `unit.setAttackSpeed(...)`，其内部的 `notifyAttackSpeedChanged` 通知链不变。
+
+**实施陷阱（记录）**：`attribute/HeroAttribute` 是 `attribute` 包下的独立测试辅助类，
+不是 `GameUnit` 子类，批量调用点脚本误把 `HeroAttributeTest` 的 7 处
+`heroAttribute.modifyAttribute(...)` 改成 `getCombatAccess()` 形式导致编译失败，已回退。
+后续批次改写前 SHALL 先核对 receiver 的静态类型，避免同名方法误伤。
+
+**结果**：57 处调用点改走 `getCombatAccess()`；13 条改写后超长行折行，checkstyle 从
+25 条（13 条新增）回到 12 条存量。`GameUnit` 的属性修正 / 控制效果 / 视野计数器业务方法
+清零，只剩字段、访问器、只读查询与 `heartBeat` / 生命周期方法（留批次 7）。
+
 ## 全量业务方法清单（121 个，含重载）
 
 **`battle/model`（9）**
@@ -398,7 +434,7 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 | 4 | `GameUnit` 生命 / 法力 / 护盾组（6，见 D11） | 并入 `BattleUnitCombatService` | **是（本轮）** |
 | 5a | `GameUnit` 移动组 4 个独立入口（见 D12） | 新建 `BattleUnitMovementService`，经 `BattleMovementAccess` 暴露 | 已完成 |
 | 5b | 起步链 8 个 + `updateMove` + 11 helper + `UnitMovementState`（见 D13） | 同 service，值对象与状态机一次抽出 | **是（本轮）** |
-| 6 | `GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28） | 按模块拆到既有 service | 否 |
+| 6 | `GameUnit` 属性修正 13 个 + 死代码清理 9 个（见 D14）；`heartBeat` / 生命周期留批次 7 | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
 | 7 | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）+ 死代码清理 + 继承体系补声明 | 按模块拆分 | 否 |
 
 每批独立跑定向回归；批次 7 完成后统一给继承体系补 `InBattlePojo` 声明并扩充契约测试，
@@ -441,8 +477,10 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
   后续修改死亡 / 复活语义时 SHALL 同步维护 `checkDeadState` 的类型分支。
 - **5b 的状态抽取一次到位**：16 个临时移动访问器已在 5b 收敛为 `getMovement()` 后端委托，
   未保留两套状态入口；批量生成的 service 方法体 SHALL 以编译 + 全量测试验证字段读写等价。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b），
-  change 保持活动；主 spec 同步与归档留到批次 2 / 6 / 7 完成。
+- **同名方法误伤**：批量改写调用点前 SHALL 核对 receiver 静态类型（D14 记录
+  `HeroAttribute` 误改并回退），避免重演。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6），
+  change 保持活动；主 spec 同步与归档留到批次 2 / 7 完成。
 - **大文件行尾**：`GameUnit` 等为纯 CRLF，后续批次逐文件改，提交前 `git diff --check` 复核。
 
 ## Migration
@@ -454,7 +492,8 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 
 全部定稿：D1 贫血化判定、D2 试点选择与死代码排除、D3 承接 service 策略、D4 调用点范式、
 D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝、
-D10 多态复现与委托缝收口、D11 批次 4 迁移、D12 批次 5 拆分、D13 批次 5b 状态机迁移
-均已给出结论，无待确认项。3b 的多态复现已按 D10 定稿为 service 内 `instanceof` 分支；
-委托缝已随 5.2d 闭合；批次 4 的 `updateShieldState` 边界个案按 D11 保留为状态刷新原语；
-批次 5 的 `UnitMovementState` 值对象已按 D13 与完整移动状态机一次抽出。
+D10 多态复现与委托缝收口、D11 批次 4 迁移、D12 批次 5 拆分、D13 批次 5b 状态机迁移、
+D14 批次 6 属性迁移与死代码清理均已给出结论，无待确认项。3b 的多态复现已按 D10 定稿为
+service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；批次 4 的 `updateShieldState` 边界个案
+按 D11 保留为状态刷新原语；批次 5 的 `UnitMovementState` 值对象已按 D13 与完整移动状态机
+一次抽出；批次 6 的死代码清理已按用户确认提前到本轮完成（D14）。

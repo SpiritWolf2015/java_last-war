@@ -1529,80 +1529,6 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
-    /**
-     * 修改属性值（用于通用属性修改）
-     * @param type 属性类型
-     * @param delta 变化量
-     */
-    public void modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType type, double delta) {
-        if (type == null) {
-            return;
-        }
-
-        switch (type) {
-            case ATTACK:
-                this.attack += delta;
-                break;
-            case DEFENSE:
-                this.defense += delta;
-                break;
-            case SPEED:
-                movement.speed += delta;
-                break;
-            case MAX_HEALTH:
-                this.maxHealth = Math.max(1, (int) (maxHealth + delta));
-                if (currentHealth > maxHealth) {
-                    currentHealth = maxHealth;
-                }
-                break;
-            case CURRENT_HEALTH:
-                this.currentHealth = Math.max(0, Math.min(maxHealth, (int) (currentHealth + delta)));
-                break;
-            case HEALTH_RECOVER_RATE:
-                this.healthRecoverRate = Math.max(0, healthRecoverRate + delta);
-                break;
-            case HEALTH_RECOVER_DELAY:
-                this.healthRecoverDelay = Math.max(0, healthRecoverDelay + (long) delta);
-                break;
-            case MAX_MANA:
-                this.maxMana = Math.max(0, (int) (maxMana + delta));
-                if (currentMana > maxMana) {
-                    currentMana = maxMana;
-                }
-                break;
-            case CURRENT_MANA:
-                this.currentMana = Math.max(0, Math.min(maxMana, (int) (currentMana + delta)));
-                break;
-            case MANA_RECOVER_RATE:
-                this.manaRecoverRate = Math.max(0, manaRecoverRate + delta);
-                break;
-            case MANA_RECOVER_DELAY:
-                this.manaRecoverDelay = Math.max(0, manaRecoverDelay + (long) delta);
-                break;
-            case CRITICAL_RATE:
-                this.criticalRate = Math.max(0, Math.min(1, criticalRate + delta));
-                break;
-            case CRITICAL_DAMAGE:
-                this.critDamage = Math.max(0, Math.min(100000, critDamage + (int) delta));
-                break;
-            case DODGE_RATE:
-                this.dodgeRate = Math.max(0, Math.min(10000, dodgeRate + (int) delta));
-                break;
-            case DAMAGE_REDUCE_RATE:
-                this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate + (int) delta));
-                break;
-            case ARMOR_PENETRATION:
-                this.armorPenetration = Math.max(0, armorPenetration + (int) delta);
-                break;
-            case GOLD:
-                // 这是一个占位符，实际的金币应该存储在其他地方
-                LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
-                break;
-            default:
-                break;
-        }
-    }
-
     // ==================== 技能系统支持方法 ====================
 
     // Buff管理器
@@ -1754,54 +1680,6 @@ public abstract class GameUnit extends GameObject {
     }
 
     // 属性修改方法（用于Buff/Debuff）
-    public void addPhysicalAttack(int value) {
-        this.physicalAttack += value;
-    }
-
-    public void multiplyPhysicalAttack(float multiplier) {
-        this.physicalAttack = Math.round(this.physicalAttack * multiplier);
-    }
-
-    public void addMagicAttack(int value) {
-        this.magicAttack += value;
-    }
-
-    public void multiplyMagicAttack(float multiplier) {
-        this.magicAttack = Math.round(this.magicAttack * multiplier);
-    }
-
-    public void addPhysicalDefense(int value) {
-        this.physicalDefense += value;
-    }
-
-    public void multiplyPhysicalDefense(float multiplier) {
-        this.physicalDefense = Math.round(this.physicalDefense * multiplier);
-    }
-
-    public void addMagicDefense(int value) {
-        this.magicDefense += value;
-    }
-
-    public void multiplyMagicDefense(float multiplier) {
-        this.magicDefense = Math.round(this.magicDefense * multiplier);
-    }
-
-    public void addMoveSpeed(int value) {
-        movement.moveSpeed += value;
-    }
-
-    public void multiplyMoveSpeed(float multiplier) {
-        movement.moveSpeed *= multiplier;
-    }
-
-    public void addAttackSpeed(int value) {
-        setAttackSpeed(this.attackSpeed + value);
-    }
-
-    public void multiplyAttackSpeed(float multiplier) {
-        setAttackSpeed(Math.round(this.attackSpeed * multiplier));
-    }
-
     private void notifyAttackSpeedChanged(int oldAttackSpeed, int newAttackSpeed) {
         if (oldAttackSpeed == newAttackSpeed) {
             return;
@@ -1830,42 +1708,7 @@ public abstract class GameUnit extends GameObject {
         this.cooldownReducePermille = Math.max(0, Math.min(1000, cooldownReducePermille));
     }
 
-    public void addCooldownReducePermille(int deltaPermille) {
-        setCooldownReducePermille(this.cooldownReducePermille + deltaPermille);
-    }
-
     // 控制效果应用方法
-    public void applyStun(int duration) {
-        this.stunned = true;
-        this.stunEndTime = System.currentTimeMillis() + duration;
-    }
-
-    public void applySilence(int duration) {
-        this.silenced = true;
-        this.silenceEndTime = System.currentTimeMillis() + duration;
-    }
-
-    public void applySlow(int duration, float slowPercent) {
-        // 减速效果通过修改移动速度实现
-        multiplyMoveSpeed(1.0f - slowPercent);
-        // 这里应该记录减速效果，以便在持续时间结束后恢复
-    }
-
-    public void applyRoot(int duration) {
-        this.rooted = true;
-        this.rootEndTime = System.currentTimeMillis() + duration;
-    }
-
-    public void applyBlind(int duration) {
-        this.blinded = true;
-        this.blindEndTime = System.currentTimeMillis() + duration;
-    }
-
-    public void applyDisarm(int duration) {
-        this.disarmed = true;
-        this.disarmEndTime = System.currentTimeMillis() + duration;
-    }
-
     // 控制状态检查方法
     public boolean isStunned() {
         if (stunned && System.currentTimeMillis() >= stunEndTime) {
@@ -2131,20 +1974,12 @@ public abstract class GameUnit extends GameObject {
         this.sightInvisibleCounter = Math.max(0, sightInvisibleCounter);
     }
 
-    public void addSightInvisibleCounter(int delta) {
-        setSightInvisibleCounter(this.sightInvisibleCounter + delta);
-    }
-
     public int getSightRevealCounter() {
         return sightRevealCounter;
     }
 
     public void setSightRevealCounter(int sightRevealCounter) {
         this.sightRevealCounter = Math.max(0, sightRevealCounter);
-    }
-
-    public void addSightRevealCounter(int delta) {
-        setSightRevealCounter(this.sightRevealCounter + delta);
     }
 
     public boolean hasBuffType(EffectConfig.BuffType buffType) {

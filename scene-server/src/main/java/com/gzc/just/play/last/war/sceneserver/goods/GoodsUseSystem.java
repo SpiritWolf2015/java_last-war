@@ -64,7 +64,8 @@ public class GoodsUseSystem {
         }
 
         // 扣除金币
-        owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, -totalPrice);
+        owner.getCombatAccess().modifyAttribute(owner,
+            com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, -totalPrice);
 
         LOGGER.info("Purchased goods: goodsId={}, quantity={}, totalPrice={}", goodsId, quantity, totalPrice);
         notifyGoodsPurchased(goodsId, quantity, totalPrice);
@@ -159,7 +160,8 @@ public class GoodsUseSystem {
         int totalGold = salePrice * quantity;
 
         // 增加金币
-        owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, totalGold);
+        owner.getCombatAccess().modifyAttribute(owner,
+            com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD, totalGold);
 
         LOGGER.info("Sold goods: goodsId={}, quantity={}, gold={}", goodsId, quantity, totalGold);
         notifyGoodsSold(goodsId, quantity, totalGold);
@@ -186,22 +188,26 @@ public class GoodsUseSystem {
 
         // 应用属性加成
         if (config.getAttackBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.ATTACK,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.ATTACK,
                 config.getAttackBonus());
         }
 
         if (config.getDefenseBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.DEFENSE,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.DEFENSE,
                 config.getDefenseBonus());
         }
 
         if (config.getHealthBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
                 config.getHealthBonus());
         }
 
         if (config.getManaBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
                 config.getManaBonus());
         }
 
@@ -228,22 +234,26 @@ public class GoodsUseSystem {
 
         // 移除属性加成
         if (config.getAttackBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.ATTACK,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.ATTACK,
                 -config.getAttackBonus());
         }
 
         if (config.getDefenseBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.DEFENSE,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.DEFENSE,
                 -config.getDefenseBonus());
         }
 
         if (config.getHealthBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_HEALTH,
                 -config.getHealthBonus());
         }
 
         if (config.getManaBonus() > 0) {
-            owner.modifyAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
+            owner.getCombatAccess().modifyAttribute(owner,
+                com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.MAX_MANA,
                 -config.getManaBonus());
         }
 

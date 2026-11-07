@@ -417,14 +417,17 @@ public class BattleGoodsRuleService implements InBattleService {
                 case 7 ->
                     hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 8 -> hero.setMagicDefense(hero.getMagicDefense() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 9 -> hero.addMoveSpeed(signedGoodsEffectDelta(effectCfg.value, add));
-                case 10 -> hero.addAttackSpeed(signedGoodsEffectDelta(effectCfg.value, add));
-                case 11 -> hero.modifyAttribute(AttributeType.MAX_HEALTH, signedGoodsEffectDelta(effectCfg.value, add));
-                case 12 -> hero.modifyAttribute(AttributeType.MAX_MANA, signedGoodsEffectDelta(effectCfg.value, add));
-                case 13 -> hero.modifyAttribute(AttributeType.HEALTH_RECOVER_RATE,
+                case 9 -> hero.getCombatAccess().addMoveSpeed(hero, signedGoodsEffectDelta(effectCfg.value, add));
+                case 10 -> hero.getCombatAccess().addAttackSpeed(hero, signedGoodsEffectDelta(effectCfg.value, add));
+                case 11 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_HEALTH,
+                    signedGoodsEffectDelta(effectCfg.value, add));
+                case 12 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_MANA,
+                    signedGoodsEffectDelta(effectCfg.value, add));
+                case 13 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.HEALTH_RECOVER_RATE,
                     signedGoodsEffectDelta(effectCfg.value, add));
                 case 14 ->
-                    hero.modifyAttribute(AttributeType.MANA_RECOVER_RATE, signedGoodsEffectDelta(effectCfg.value, add));
+                    hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE,
+                        signedGoodsEffectDelta(effectCfg.value, add));
                 case 20 -> hero.setLifeSteal(
                     hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 23 -> hero
