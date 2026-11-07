@@ -1,7 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 所有路径相对 `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/`（任务中另注明的除外）。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、批次 3c），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -55,8 +54,23 @@
 - [x] 5.2 批次 3 按 design D8 拆为 3a / 3b / 3c；`sumDamageTakenForRobotAi` 与
       `getRecentHeroAttackerObjGuidsForRobotAi` 按 D1 判为只读值查询保留，
       `clearRecentDamageTakenRecords` 归 3a
-- [ ] 5.2a 批次 3a：`GameUnit` 伤害计算链（8 个）迁往 `BattleUnitCombatService`
-      （需注入 BUC / notify 依赖）；落点 `battle/combat/`
+- [x] 5.2a 批次 3a（本轮）：`GameUnit` 伤害 / 治疗计算链 8 个方法的全部逻辑外移到
+      `BattleUnitCombatService`，采用 D9 渐进委托缝；落点 `battle/combat/`
+- [x] 5.2a.1 新建 `battle/world/BattleCombatAccess.java`（第 10 个能力域窄接口），
+      `BattleUnitContext` 增加 extends；`BattleUnitContextContractTest` 的
+      `CAPABILITY_INTERFACES` 9 → 10 并更新文案
+- [x] 5.2a.2 `BattleUnitCombatService implements BattleCombatAccess`，承接
+      `takeDamage`×2 / `takeFinalDamage`×2 / `takeFinalDamageWithPassive`×3 / `heal`
+      的完整实现（逐句对齐迁移前 GameUnit，隐式 this 换显式 unit）
+- [x] 5.2a.3 `GameUnit` 补 5 个 setter、5 个私有方法转 public、新增纯访问器
+      `getShieldValueRaw()`；8 个方法体改为一行参数转发（不含任何计算 / 分支）
+- [x] 5.2a.4 新增 `combatAccess()` 与 `standaloneCombat` 兼容缝，保证未注入战斗上下文的
+      standalone 单测行为不变；`BattleSession` 实现 8 个单行委托（A1）
+- [x] 5.2a.5 全库复核 `getXxx()` 副作用：`getShieldValue()` 会按系统时间刷新护盾过期，
+      service 改用 `getShieldValueRaw()`（见 D9）
+- [ ] 5.2d 委托缝收口：3b 完成后删除 `GameUnit` 的 10 个转发方法与
+      `standaloneCombat` 字段，把 50 个调用点改为直接经 `BattleCombatAccess` /
+      `BattleLifecycleAccess` 调用；与 3b 同一批验证
 - [ ] 5.2b 批次 3b：`GameUnit` 死亡复活多态链（6 个）迁入同 service，处理
       `Hero.die` override 与 `checkDeadState` 模板方法；落点 `battle/combat/`
 - [x] 5.2c 批次 3c（本轮）：复活状态计时 2 个方法贫血化 + 注入范式 D7 落地
@@ -126,5 +140,26 @@
 - **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
 - **回写**：design 新增 D7 / D8、批次 3 拆 3a / 3b / 3c、Goals / Non-Goals / Risks /
   Open Questions 同步；tasks 把 5.2 拆成 5.2a / 5.2b / 5.2c，本轮只勾 5.2c 相关项，
+  change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 3a）
+
+- **5.2a 实证**：`BattleUnitCombatService` 承接 8 个方法约 270 行逻辑；`GameUnit` 同位置
+  只剩一行参数转发（全库 grep 复核无残留计算 / 分支）。新增 `BattleCombatAccess` 第 10 个
+  窄接口，`BattleUnitContextContractTest` 5 用例全绿（9 → 10 接口断言通过）。
+- **行为等价修复**：`getShieldValue()` 带 `updateShieldState(System.currentTimeMillis())`
+  副作用，直接替换字段访问会让历史时间戳护盾被判过期；改新增纯访问器
+  `getShieldValueRaw()` 后 `LifeStealEffectTest` 护盾全吸收场景恢复正确（见 design D9）。
+- **standalone 兼容缝**：`combatAccess()` 在 `getSession()` 为空时回退到本场无状态 service，
+  5 个依赖 standalone 单位的测试文件零改动；过渡态登记到 5.2d 与 3b 一并收口。
+- **定向 / 模块 / 全模块**：定向 178 用例（首轮暴露 9 处 null-session，修复后全绿）；
+  `mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；`checkstyle:check`
+  仍为 12 条存量违规（同前 5 个文件），本轮 6 个 Java 文件**零新增 WARN**；
+  6 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D9、两张批次表 3a / 3c 状态、Goals / Non-Goals / D7 / Risks /
+  Open Questions 同步；tasks 展开 5.2a 子项并新增 5.2d 委托缝收口任务，
   change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

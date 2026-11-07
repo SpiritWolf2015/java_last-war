@@ -28,14 +28,16 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
 
 - 建立并固化可复制的贫血化范式：剥离 → 并入/新建 service → 改调用点 → 定向回归
 - 第 1 批（已完成）：`BattleUserInfo` 完全贫血并真实声明 `InBattlePojo`
-- 本轮（3c）：定稿注入范式 D7，把批次 3 拆成 3a / 3b / 3c，并完成 3c 的
-  `beginReliving` / `endReliving` 迁移，验证「调用方经本场对象图取得 service」在
-  `GameUnit` 继承体系上可行
+- 批次 3c（已完成）：定稿注入范式 D7，完成 `beginReliving` / `endReliving` 迁移，
+  验证「调用方经本场对象图取得 service」在 `GameUnit` 继承体系上可行
+- 本轮（3a）：把 `GameUnit` 伤害 / 治疗计算链 8 个方法的**全部逻辑**外移到
+  `BattleUnitCombatService`，见 D9
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮只迁 3c 的 2 个方法；不触及 3a / 3b 及 `Hero` / `NPC` 的其它方法迁移（留后续子批）
+- 本轮只迁 3a 的 8 个方法（逻辑外移，保留委托缝）；不触及 3b 的死亡复活多态链及
+  `Hero` / `NPC` 的其它方法迁移（留后续子批）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -122,8 +124,9 @@ pojo 层实现类只保留：字段、构造器、`get` / `set` / `is` / `has` �
 - `BattleLifecycleAccess` 按能力域新增方法（如 `beginReliving(GameUnit, long)`），
   `BattleSession` 实现为**单行委托**到本场持有的 `BattleUnitCombatService`，符合 A1
 - 承载 service 无状态时由 `BattleSession` 直接持有（每场一份，非全局单例，符合 A2）；
-  需要 BUC / notify 等依赖的有状态 service 由 `BattleAssembler` 在装配期构造并注入
-  `BattleSession`，留到 3a / 3b 落地
+  实测 3a 的伤害链所需依赖（`notifyXxx` / `getSession()` / `die`）都能从 `unit` 自身取得，
+  service 仍无状态、无需 `BattleAssembler` 装配（见 D9）；确实出现有状态依赖时再启用
+  `BattleAssembler` 装配路径
 - 调用方统一走 `unit.getSession().<能力方法>(unit, ...)`，依赖由**本场战斗对象图**提供
 
 **为什么不新建窄接口**：`BattleUnitContextContractTest` 用反射比对 9 个能力域窄接口与
@@ -149,14 +152,47 @@ pojo 层实现类只保留：字段、构造器、`get` / `set` / `is` / `has` �
 
 | 子批 | 范围 | 承接 | 本轮 |
 |---|---|---|---|
-| 3a | 伤害计算链：`takeDamage`×2、`takeFinalDamage`×2、`takeFinalDamageWithPassive`×3、`heal`（8） | `BattleUnitCombatService`（需注入 BUC / notify） | 否 |
+| 3a | 伤害计算链：`takeDamage`×2、`takeFinalDamage`×2、`takeFinalDamageWithPassive`×3、`heal`（8） | `BattleUnitCombatService`，经 `BattleCombatAccess` 暴露（渐进委托缝，见 D9） | **是（本轮）** |
 | 3b | 死亡复活多态链：`die`×2、`revive`、`reviveTo`、`checkDeadState` 及 `Hero` / `NPC` 实现（6） | 同 service，`instanceof` 或策略化复现多态 | 否 |
-| 3c | 复活状态计时：`beginReliving`、`endReliving`（2） | 同 service（无状态），经 `BattleLifecycleAccess` 暴露 | **是（范式验证）** |
+| 3c | 复活状态计时：`beginReliving`、`endReliving`（2） | 同 service（无状态），经 `BattleLifecycleAccess` 暴露 | 已完成 |
 
 `sumDamageTakenForRobotAi` 按 D1 判为基于自身字段的**只读值查询**，与
 `getRecentHeroAttackerObjGuidsForRobotAi` 一并保留在 pojo，不计入迁移；
 `clearRecentDamageTakenRecords` 因触及内部数组，与伤害记录写入链一并归 3a 处理。
 design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 个**。
+
+### D9 · 批次 3a：渐进委托缝与 getter 副作用核查
+
+**范围**：`takeDamage`×2、`takeFinalDamage`×2、`takeFinalDamageWithPassive`×3、`heal`
+共 8 个方法，约 270 行逻辑；调用点 50 处、分布 17 个文件（生产 8 / 测试 42）。
+
+**决策：渐进委托缝（逻辑全外移，调用点零改动）**。一次删除 8 个方法并改写 50 个调用点
+会同时触及多个 standalone 单测（单位无 `getSession()`），改动面与回归风险不可控。因此：
+
+- 新建 `battle/world/BattleCombatAccess`（第 10 个能力域窄接口），`BattleUnitContext`
+  增加 extends；`BattleSession` 实现 8 个**单行委托**到 `BattleUnitCombatService`（A1）
+- `BattleUnitCombatService implements BattleCombatAccess`，承接 8 个方法的完整实现；
+  方法体与迁移前 GameUnit 逐句对齐，仅把隐式 `this` 换成显式 `unit`
+- `GameUnit` 保留 8 个同名方法，但**只做一行参数转发**（`combatAccess().xxx(this, ...)`），
+  不含任何计算、分支或状态变更；至此 GameUnit 已无伤害计算逻辑
+- **委托缝是过渡态**：8 个转发方法与 50 个调用点的直接改造留到 3b（死亡复活链）完成后
+  统一收口删除，见 tasks 新增的收口任务
+- 依赖侧按 D7 走本场对象图；实测本组所需依赖（`notifyXxx` / `getSession()` / `die`）
+  均可从 `unit` 自身取得，service **仍无状态**，无需 `BattleAssembler` 装配，D7 中
+  「有状态 service 由 assembler 注入」的预留留到确实需要时再启用
+
+**standalone 兼容缝**：`GameUnit` 明确允许 `getSession()` 为 null（仅单测直接 `new` 单位）。
+为不改动 5 个依赖此形态的测试文件，`GameUnit` 增加 `combatAccess()`：有 session 时返回
+`BattleUnitContext`，否则回退到本场持有的无状态 `standaloneCombat` 实例
+（`BattleUnitCombatService`）。该字段是过渡兼容，与委托缝在 3b 收口时一并移除。
+
+**实现中发现的语义陷阱（必须记录）**：`GameUnit.getShieldValue()` 并非纯访问器，它会调用
+`updateShieldState(System.currentTimeMillis())` 按**真实系统时间**刷新护盾过期。原实现直接
+读私有字段 `shieldValue`、只按传入的战斗时间调用 `updateShieldState(now)`；若 service 直接
+替换为 `getShieldValue()`，用历史时间戳（如 `1000`）设置的护盾会被立即判过期，导致
+`LifeStealEffectTest` 护盾全吸收场景错误地产生吸血。修法：新增纯访问器
+`getShieldValueRaw()`，service 全程只用它。**后续批次迁移前 SHALL 先核查每个 getter 是否
+带副作用**，不能假定 `getXxx()` 等价于字段读取。
 
 ## 全量业务方法清单（121 个，含重载）
 
@@ -208,9 +244,9 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 |---|---|---|---|
 | 1 | `BattleUserInfo` 战绩组（5） | 并入既有 `BattleUnitEventBridgeService` | **是（试点）** |
 | 2 | `BattleInfo`（4）+ 纯数据 model / 值对象补 `InBattlePojo` 声明 | `battle/entry` / 新建解析 service | 否 |
-| 3a | `GameUnit` 伤害计算链（8，见 D8） | `BattleUnitCombatService`（需 BUC / notify 依赖） | 否 |
+| 3a | `GameUnit` 伤害计算链（8，见 D8 / D9） | `BattleUnitCombatService`，经 `BattleCombatAccess` 暴露（渐进委托缝） | **是（本轮）** |
 | 3b | `GameUnit` 死亡复活多态链（6，见 D8） | 同 service，处理 `Hero` / `NPC` 多态 | 否 |
-| 3c | `GameUnit` 复活状态计时（2） | 同 service（无状态），经 `BattleLifecycleAccess` 暴露 | **是** |
+| 3c | `GameUnit` 复活状态计时（2） | 同 service（无状态），经 `BattleLifecycleAccess` 暴露 | 已完成 |
 | 4 | `GameUnit` 生命 / 法力 / 护盾组（6） | 并入批次 3 的 service | 否 |
 | 5 | `GameUnit` 移动组（12） | 新建 `BattleUnitMovementService` | 否 |
 | 6 | `GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28） | 按模块拆到既有 service | 否 |
@@ -248,8 +284,12 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
   `hero.setAssistCount(assistCount)` 与 `hero.addAssist()` 分支不变）。
 - **测试调用点**：`GameUnitTest` / `HeroTest` 中的 `addAssist()` 属 `Hero`，本轮不动；
   仅 `BattleUserInfo` 类型调用点改写。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c），change 保持活动；主 spec
-  同步与归档留到全部批次（含 3a / 3b 与批次 7）完成。
+- **getter 副作用**：`getXxx()` 不等于字段读取（实测 `getShieldValue()` 会按系统时间刷新
+  护盾过期）。迁移前 SHALL 逐个核查，带副作用的必须提供纯访问器（见 D9）。
+- **委托缝与 standalone 兼容缝是过渡态**：8 个转发方法与 `standaloneCombat` 字段须在
+  3b 完成后、删除调用点依赖时一并移除，不得长期保留。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a），change 保持活动；主 spec
+  同步与归档留到全部批次（含 3b 与批次 7）完成。
 - **大文件行尾**：`GameUnit` 等为纯 CRLF，后续批次逐文件改，提交前 `git diff --check` 复核。
 
 ## Migration
@@ -260,6 +300,6 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 ## Open Questions
 
 全部定稿：D1 贫血化判定、D2 试点选择与死代码排除、D3 承接 service 策略、D4 调用点范式、
-D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分均已给出结论，无待确认项。
-3a / 3b 的多态复现方式（`instanceof` 分支 vs 策略接口）在对应子批开工前按实测调用点再定稿，
-不阻塞 3c。
+D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝均已给出结论，
+无待确认项。3b 的多态复现方式（`instanceof` 分支 vs 策略接口）在 3b 开工前按实测调用点
+再定稿；委托缝收口（见 D9）随 3b 一并完成。

@@ -1459,6 +1459,52 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
+    public void takeDamage(GameUnit unit, int damage) {
+        combatService.takeDamage(unit, damage);
+    }
+
+    @Override
+    public void takeDamage(GameUnit unit, int damage, GameUnit attacker) {
+        combatService.takeDamage(unit, damage, attacker);
+    }
+
+    @Override
+    public void takeFinalDamage(GameUnit unit, int damage, GameUnit attacker) {
+        combatService.takeFinalDamage(unit, damage, attacker);
+    }
+
+    @Override
+    public void takeFinalDamage(GameUnit unit, int damage) {
+        combatService.takeFinalDamage(unit, damage);
+    }
+
+    @Override
+    public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
+        boolean normalAttack, boolean critical, int rawHurtValue, long currentTimeMillis) {
+        return combatService.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
+            critical, rawHurtValue, currentTimeMillis);
+    }
+
+    @Override
+    public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
+        boolean normalAttack, int rawHurtValue) {
+        return combatService.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
+            rawHurtValue);
+    }
+
+    @Override
+    public int takeFinalDamageWithPassive(GameUnit unit, int damage, GameUnit attacker,
+        boolean normalAttack, boolean critical, int rawHurtValue) {
+        return combatService.takeFinalDamageWithPassive(unit, damage, attacker, normalAttack,
+            critical, rawHurtValue);
+    }
+
+    @Override
+    public void heal(GameUnit unit, int amount) {
+        combatService.heal(unit, amount);
+    }
+
+    @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
         combatService.beginReliving(unit, reliveEndTimeMillis);
     }

@@ -10,5 +10,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
  */
 public interface BattleUnitContext extends BattleConfigLookup, BattleNotifyGateway,
     BattleUnitSpaceLookup, BattlePlayerIntentLookup, BattleEffectChainAccess,
-    BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess, BattleLifecycleAccess {
+    BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess, BattleLifecycleAccess,
+    BattleCombatAccess {
 }

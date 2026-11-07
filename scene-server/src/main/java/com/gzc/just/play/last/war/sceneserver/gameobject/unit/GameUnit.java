@@ -10,8 +10,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
@@ -41,6 +41,12 @@ public abstract class GameUnit extends GameObject {
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleUnitContext battleSession;
 
+    /**
+     * 未注入战斗上下文的 standalone 单位（仅单测直接 new 时出现）使用的无状态 combat 能力。
+     * 3b 删除贫血化委托缝时一并移除。
+     */
+    private final BattleCombatAccess standaloneCombat = new BattleUnitCombatService();
+
     /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
     private long lockedTargetObjGuid;
 
@@ -51,6 +57,12 @@ public abstract class GameUnit extends GameObject {
      */
     public BattleUnitContext getSession() {
         return battleSession;
+    }
+
+    /** 取得本场 combat 能力；standalone 单位回退到无状态本地实现。 */
+    private BattleCombatAccess combatAccess() {
+        BattleUnitContext session = getSession();
+        return session != null ? session : standaloneCombat;
     }
 
     /**
@@ -963,286 +975,47 @@ public abstract class GameUnit extends GameObject {
         checkDeadState();
     }
 
-    /**
-     * 受到伤害
-     */
+    /** 受到伤害：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public void takeDamage(int damage) {
-        takeDamage(damage, null);
+        combatAccess().takeDamage(this, damage);
     }
-
-    /**
-     * 受到伤害（带攻击者信息）
-     */
+    /** 受到伤害（带攻击者）：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public void takeDamage(int damage, GameUnit attacker) {
-        if (!alive || dead) {
-            return;
-        }
-
-        int rawDamage = Math.max(0, damage);
-        if (rawDamage <= 0) {
-            return;
-        }
-
-        // 统一“原始伤害 -> 护甲穿透 -> 防御减伤”链路：对齐 C++ `ApplyHurt` 的 defFactor 曲线。
-        int penetration = (attacker != null) ? attacker.getArmorPenetration() : 0;
-        int penetrationPercentPermille = (attacker != null) ? attacker.getArmorPenetrationPercentPermille() : 0;
-
-        float afterDefense = AttributeCalculator.calculateDamageReductionCxx(
-            rawDamage,
-            physicalDefense,
-            penetration,
-            penetrationPercentPermille);
-
-        // 兼容历史字段：全局伤害减免率（万分比）。
-        // 注意：C++ ApplyHurt 里主要是“分类型 ReduceNum/ReducePercent”，全局字段仅作为 Java 侧保留扩展。
-        int finalDamage = BattleMath.truncToInt(afterDefense);
-        if (damageReduceRate > 0) {
-            float r = Math.max(0f, 1.0f - (damageReduceRate / 10000.0f));
-            finalDamage = BattleMath.truncToInt(finalDamage * r);
-        }
-
-        if (finalDamage < 0) {
-            finalDamage = 0;
-        }
-
-        // 对齐 C++ ApplyHurt：即使不是通过 DamageEffect 进入，这里也应触发 Hurted/SkillHurt 等被动链。
-        takeFinalDamageWithPassive(finalDamage, attacker, false, false, rawDamage, System.currentTimeMillis());
-
+        combatAccess().takeDamage(this, damage, attacker);
     }
-
-    /**
-     * 受到最终伤害（不再二次扣除防御）。
-     *
-     * 说明：战斗/技能系统里通常已经计算过减伤，这里只做最终扣血与事件派发。
-     */
+    /** 受到最终伤害（带攻击者）：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public void takeFinalDamage(int damage, GameUnit attacker) {
-        if (!alive || dead) {
-            return;
-        }
-        if (damage <= 0) {
-            return;
-        }
-
-        int actualDamage = damage;
-        int beforeHp = currentHealth;
-        long now = System.currentTimeMillis();
-        lastDamageTakenTimeMillis = now;
-        healthRecoverAccumulator = 0;
-        lastHealthRecoverTime = now;
-
-        // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
-        updateShieldState(now);
-        int absorbed = 0;
-        if (shieldValue > 0) {
-            absorbed = Math.min(shieldValue, actualDamage);
-            shieldValue -= absorbed;
-            actualDamage -= absorbed;
-            if (shieldValue <= 0) {
-                shieldValue = 0;
-                shieldExpireTimeMillis = 0;
-            }
-        }
-
-        if (actualDamage <= 0) {
-            // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
-            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage,
-                absorbed, shieldValue);
-            return;
-        }
-
-        currentHealth -= actualDamage;
-        totalDamageReceived += actualDamage;
-
-        // 记录 HP 变化原因（用于广播 reason）：对齐 C++ `ChangeCurHP(..., SkillHurt, -value)` 的默认口径。
-        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
-
-        // 对齐 C++ `CSSNPC::ChangeCurHP`：NPC 在“被扣血但未死亡”时，会把 CurEnemyGUID 记为伤害来源。
-        if (attacker != null && actualDamage > 0 && isNPC() && currentHealth > 0) {
-            setCurrentEnemyObjGuid(attacker.getObjectId());
-        }
-
-        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage,
-            currentHealth, absorbed);
-
-        recordDamageTakenForRobotAi(actualDamage, attacker, now);
-        notifyDamageTaken(actualDamage);
-
-        boolean died = false;
-        if (currentHealth <= 0) {
-            die(attacker);
-            died = true;
-            if (attacker != null) {
-                LOGGER.info("Unit {} killed by {}", getObjectId(), attacker.getObjectId());
-            }
-        }
-
-        recordKillIfNeeded(attacker, beforeHp, died);
+        combatAccess().takeFinalDamage(this, damage, attacker);
     }
-
+    /** 受到最终伤害：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public void takeFinalDamage(int damage) {
-        takeFinalDamage(damage, null);
+        combatAccess().takeFinalDamage(this, damage);
     }
-
-    /**
-     * 受到最终伤害，并补齐 C++ `ApplyHurt` 的被动触发链（Hurted/NormalAttackHurt/SkillHurt/Die/TargetDie）。
-     * <p>
-     * 注意：
-     * - 这里的 rawHurtValue 语义为“减伤前/公式计算后的入参伤害”（对齐 C++ ApplyHurt 的 n32HurtValue）。
-     * - 是否普攻由 normalAttack 控制，用于区分 NormalAttackHurt/SkillHurt。
-     */
+    /** 最终伤害 + 被动链：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public int takeFinalDamageWithPassive(int damage,
         GameUnit attacker,
         boolean normalAttack,
         boolean critical,
         int rawHurtValue,
         long currentTimeMillis) {
-
-        if (!alive || dead) {
-            return 0;
-        }
-        if (damage <= 0) {
-            return 0;
-        }
-
-        long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
-
-        int beforeHp = currentHealth;
-
-        int remaining = damage;
-        lastDamageTakenTimeMillis = now;
-        healthRecoverAccumulator = 0;
-        lastHealthRecoverTime = now;
-
-        // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
-        updateShieldState(now);
-        int absorbed = 0;
-        if (shieldValue > 0) {
-            absorbed = Math.min(shieldValue, remaining);
-            shieldValue -= absorbed;
-            remaining -= absorbed;
-            if (shieldValue <= 0) {
-                shieldValue = 0;
-                shieldExpireTimeMillis = 0;
-            }
-        }
-
-        if (remaining <= 0) {
-            // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
-            LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", getObjectId(), damage,
-                absorbed, shieldValue);
-            return 0;
-        }
-
-        int appliedDamage = remaining;
-
-        currentHealth -= appliedDamage;
-
-        boolean died = false;
-        if (currentHealth <= 0) {
-            die(attacker);
-            died = true;
-            if (attacker != null) {
-                LOGGER.info("Unit {} killed by {}", getObjectId(), attacker.getObjectId());
-            }
-        }
-
-        int afterHp = Math.max(0, currentHealth);
-        int actualDamage = Math.max(0, beforeHp - afterHp);
-
-        if (actualDamage > 0) {
-            totalDamageReceived += actualDamage;
-        }
-
-        // 对齐 C++ ApplyHurt：
-        // - attacker.CurAtkGUID = victimGuid
-        // - victim.CurEnemyGUID = attackerGuid
-        // 仅在有效扣血时更新。
-        if (attacker != null && actualDamage > 0) {
-            attacker.setCurrentAttackerObjGuid(getObjectId());
-            setCurrentEnemyObjGuid(attacker.getObjectId());
-        }
-
-        // 记录 HP 变化原因（用于广播 reason）：对齐 C++ ApplyHurt
-        // - 普攻 + 暴击 => BloastHurt
-        // - 普攻非暴击 => NormalHurt
-        // - 技能 => SkillHurt
-        if (actualDamage > 0) {
-            if (normalAttack) {
-                lastHpChangeReason = critical
-                    ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.BloastHurt
-                    : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
-            } else {
-                lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillHurt;
-            }
-        }
-
-        // 对齐 C++：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
-        if (critical && actualDamage > 0) {
-            BattleUnitContext s = getSession();
-            if (s == null && attacker != null) {
-                s = attacker.getSession();
-            }
-            if (s != null) {
-                s.notifyBlastHurt(getObjectId(), actualDamage);
-            }
-        }
-
-        LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", getObjectId(), actualDamage,
-            currentHealth, absorbed);
-
-        if (actualDamage > 0) {
-            recordDamageTakenForRobotAi(actualDamage, attacker, now);
-            notifyDamageTaken(actualDamage);
-        }
-
-        // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）
-        BattleUnitContext session = attacker != null ? attacker.getSession() : getSession();
-        if (session == null) {
-            session = getSession();
-        }
-        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-
-        if (pm != null && attacker != null) {
-            int raw = rawHurtValue > 0 ? rawHurtValue : damage;
-            raw = Math.max(0, raw);
-
-            // 对齐 C++：致死链里的 Die / TargetDie 先于 Hurted / NormalAttackHurt / SkillHurt。
-            if (died && beforeHp > 0) {
-                pm.trigger(this, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, now);
-                pm.trigger(attacker, PassiveSkillTriggerType.TARGET_DIE, this, 0, 0, 0, now);
-            }
-
-            if (actualDamage > 0) {
-                // 受击者：Hurted
-                pm.trigger(this, PassiveSkillTriggerType.HURTED, attacker, raw, 0, 0, now);
-
-                // 攻击者：NormalAttackHurt / SkillHurt
-                pm.trigger(attacker,
-                    normalAttack ? PassiveSkillTriggerType.NORMAL_ATTACK_HURT : PassiveSkillTriggerType.SKILL_HURT,
-                    this,
-                    raw, 0, 0, now);
-            }
-        }
-
-        recordKillIfNeeded(attacker, beforeHp, died);
-        return actualDamage;
-
+        return combatAccess().takeFinalDamageWithPassive(this, damage, attacker, normalAttack,
+            critical, rawHurtValue, currentTimeMillis);
     }
-
-    public int takeFinalDamageWithPassive(int damage, GameUnit attacker, boolean normalAttack, int rawHurtValue) {
-        return takeFinalDamageWithPassive(damage, attacker, normalAttack, false, rawHurtValue,
-            System.currentTimeMillis());
+    /** 4 参重载：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
+    public int takeFinalDamageWithPassive(int damage, GameUnit attacker, boolean normalAttack,
+        int rawHurtValue) {
+        return combatAccess().takeFinalDamageWithPassive(this, damage, attacker, normalAttack,
+            rawHurtValue);
     }
-
+    /** 5 参重载：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public int takeFinalDamageWithPassive(int damage,
         GameUnit attacker,
         boolean normalAttack,
         boolean critical,
         int rawHurtValue) {
-        return takeFinalDamageWithPassive(damage, attacker, normalAttack, critical, rawHurtValue,
-            System.currentTimeMillis());
+        return combatAccess().takeFinalDamageWithPassive(this, damage, attacker, normalAttack,
+            critical, rawHurtValue);
     }
-
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
 
     private static int classifyHurtSourceType(GameUnit attacker) {
@@ -1262,7 +1035,8 @@ public abstract class GameUnit extends GameObject {
         return 1;
     }
 
-    private void recordDamageTakenForRobotAi(int actualDamage, GameUnit attacker, long nowMillis) {
+    /** 记录受击样本供机器人 AI 判定，由 battle/combat 的 service 调用。 */
+    public void recordDamageTakenForRobotAi(int actualDamage, GameUnit attacker, long nowMillis) {
         if (actualDamage <= 0) {
             return;
         }
@@ -1406,6 +1180,14 @@ public abstract class GameUnit extends GameObject {
         return shieldValue;
     }
 
+    /**
+     * 读取护盾原始值（不触发过期刷新），供 battle/combat 的 service 在伤害计算链内使用。
+     * 计算链自己按传入的战斗时间调用 updateShieldState，避免 getShieldValue 的系统时间副作用。
+     */
+    public int getShieldValueRaw() {
+        return shieldValue;
+    }
+
     public boolean hasShield() {
         updateShieldState(System.currentTimeMillis());
         return shieldValue > 0;
@@ -1452,7 +1234,8 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
-    private void updateShieldState(long currentTimeMillis) {
+    /** 刷新护盾过期状态，由 battle/combat 的 service 调用。 */
+    public void updateShieldState(long currentTimeMillis) {
         if (shieldValue <= 0) {
             shieldValue = 0;
             shieldExpireTimeMillis = 0;
@@ -1770,6 +1553,31 @@ public abstract class GameUnit extends GameObject {
     /** 设置回生到期时间，由 battle/combat 的 service 写入。 */
     public void setReliveEndTimeMillis(long reliveEndTimeMillis) {
         this.reliveEndTimeMillis = reliveEndTimeMillis;
+    }
+
+    /** 设置护盾值，由 battle/combat 的 service 写入。 */
+    public void setShieldValue(int shieldValue) {
+        this.shieldValue = shieldValue;
+    }
+
+    /** 设置护盾到期时间，由 battle/combat 的 service 写入。 */
+    public void setShieldExpireTimeMillis(long shieldExpireTimeMillis) {
+        this.shieldExpireTimeMillis = shieldExpireTimeMillis;
+    }
+
+    /** 设置最近受击时间，由 battle/combat 的 service 写入。 */
+    public void setLastDamageTakenTimeMillis(long lastDamageTakenTimeMillis) {
+        this.lastDamageTakenTimeMillis = lastDamageTakenTimeMillis;
+    }
+
+    /** 设置血量恢复累加器，由 battle/combat 的 service 写入。 */
+    public void setHealthRecoverAccumulator(double healthRecoverAccumulator) {
+        this.healthRecoverAccumulator = healthRecoverAccumulator;
+    }
+
+    /** 设置最近 HP 变化原因，由 battle/combat 的 service 写入。 */
+    public void setLastHpChangeReason(GSToGC.HPMPChangeReason lastHpChangeReason) {
+        this.lastHpChangeReason = lastHpChangeReason;
     }
 
     /**
@@ -2256,7 +2064,8 @@ public abstract class GameUnit extends GameObject {
         notifyKillAchieved(victim);
     }
 
-    private void recordKillIfNeeded(GameUnit attacker, int beforeHp, boolean died) {
+    /** 记录击杀，由 battle/combat 的 service 调用。 */
+    public void recordKillIfNeeded(GameUnit attacker, int beforeHp, boolean died) {
         if (!died || beforeHp <= 0 || attacker == null || attacker == this) {
             return;
         }
@@ -2910,11 +2719,13 @@ public abstract class GameUnit extends GameObject {
 
     // 通知方法
 
-    private void notifyDamageTaken(int damage) {
+    /** 派发受击事件，由 battle/combat 的 service 调用。 */
+    public void notifyDamageTaken(int damage) {
         listeners.forEach(listener -> listener.onDamageTaken(this, damage));
     }
 
-    private void notifyHealthRestored(int amount) {
+    /** 派发治疗事件，由 battle/combat 的 service 调用。 */
+    public void notifyHealthRestored(int amount) {
         listeners.forEach(listener -> listener.onHealthRestored(this, amount));
     }
 
@@ -3177,25 +2988,10 @@ public abstract class GameUnit extends GameObject {
         return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
     }
 
-    /**
-     * 治疗
-     */
+    /** 治疗：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
     public void heal(int amount) {
-        if (amount <= 0 || isDead()) {
-            return;
-        }
-
-        int oldHealth = currentHealth;
-        currentHealth = Math.min(maxHealth, currentHealth + amount);
-        int actualHeal = currentHealth - oldHealth;
-
-        if (actualHeal > 0) {
-            lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-            notifyHealthRestored(actualHeal);
-        }
-
+        combatAccess().heal(this, amount);
     }
-
     /**
      * 获取物理攻击力
      */
