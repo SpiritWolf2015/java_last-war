@@ -494,7 +494,7 @@ public class SkillEffectFactory {
                                             session.notifySkillModelStartForceMoveTeleport(movedUnit.getObjectId(),
                                                 effectId, beginCopy, beginDir, finalPos);
                                         }
-                                        movedUnit.teleportTo(finalPos);
+                                        movedUnit.getMovementAccess().teleportTo(movedUnit, finalPos);
 
                                         // HOME 为立即结束：对齐 C++，在 Begin 内触发“结束链”并抑制 end() 二次触发。
                                         triggerMoveEndChainInBegin(session, startTime);
@@ -568,7 +568,7 @@ public class SkillEffectFactory {
                                     }
                                 }
 
-                                movedUnit.teleportTo(finalPos);
+                                movedUnit.getMovementAccess().teleportTo(movedUnit, finalPos);
 
                                 triggerMoveEndChainInBegin(session, startTime);
                                 suppressEndNextEffects = true;
@@ -658,7 +658,7 @@ public class SkillEffectFactory {
                                     movedUnit.setPosY(finalPos.getY());
                                     movedUnit.setPosZ(finalPos.getZ());
 
-                                    movedUnit.stopMove(true);
+                                    movedUnit.getMovementAccess().stopMove(movedUnit, true);
                                     return true;
                                 }
                             }
@@ -683,7 +683,7 @@ public class SkillEffectFactory {
                     protected void onEnd() {
                         // 若效果生命周期结束但目标仍在 FORCE 位移中，视为被打断。
                         if (movedUnit != null && movedUnit.isMoving()) {
-                            movedUnit.stopMove(false);
+                            movedUnit.getMovementAccess().stopMove(movedUnit, false);
                         }
                     }
 
@@ -939,7 +939,7 @@ public class SkillEffectFactory {
                                 beginCopy, beginDir, finalPos);
                         }
 
-                        unit.teleportTo(finalPos);
+                        unit.getMovementAccess().teleportTo(unit, finalPos);
 
                     }
 

@@ -34,13 +34,15 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
   `BattleUnitCombatService`，见 D9
 - 批次 3b + 5.2d（已完成）：完成死亡复活多态链迁移，并**闭合全部委托缝**——`GameUnit`
   不再有任何业务方法，见 D10
-- 本轮（批次 4）：把生命 / 法力 / 护盾组 6 个方法迁入同一 service，见 D11
+- 批次 4（已完成）：把生命 / 法力 / 护盾组 6 个方法迁入同一 service，见 D11
+- 本轮（批次 5a）：移动组拆为 5a / 5b，完成 5a 的 4 个独立入口迁移，见 D12
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮完成批次 4 生命 / 法力 / 护盾迁移；批次 2 / 5 / 6 / 7 的方法迁移仍留后续子批
-  （`BattleInfo`、移动、属性、控制效果、Hero / NPC / GameObject 剩余逻辑）
+- 本轮完成批次 5a（移动组 4 个独立入口）；批次 2 / 5b / 6 / 7 的方法迁移仍留后续子批
+  （`BattleInfo`、起步链 + `updateMove` + 7 个 helper、属性、控制效果、
+  Hero / NPC / GameObject 剩余逻辑）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -256,6 +258,50 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 - **护盾 getter 副作用仍按 D9 处理**：service 全程只用 `getShieldValueRaw()`，
   不碰 `getShieldValue()` 的系统时间刷新
 
+### D12 · 批次 5 拆分与 5a 实施
+
+**实测规模**：移动组 12 个 public 方法约 380 行 + private `updateMove`（222 行）+
+7 个 private helper（`tryTurnDirForBlocked` / `repathToMoveTarget` /
+`adjustMoveByStaticCollision` / `isDynamicBlockedAt` / `findNearestFreeCell` /
+`isStaticBlockedAt` / `notifyMoved`，约 300 行），共享约 20 个私有字段（14 个连访问器都
+没有），调用点 100+ 处，且方法之间互相紧耦。整体约 900 行逻辑，规模是前几批的 3-4 倍。
+
+**决策：拆 5a / 5b**（经用户确认）：
+
+| 子批 | 范围 | 本轮 |
+|---|---|---|
+| 5a | `stopMove`×2、`teleportTo`、`markPathFindFailed`（4 个独立入口） | **是** |
+| 5b | 起步链 8 个（`startMove` / `moveToPosition` / `moveToPositionWithPath` / `startForceMove`×3 / `tryStartForceMove`）+ `updateMove` + 7 个 helper + `UnitMovementState` 值对象 | 否 |
+
+**实施调整（相对拆分方案）**：原计划 5a 先抽 `UnitMovementState` 值对象承接 20 个字段，
+实测后**调整到 5b 与整体迁移一次完成**，理由：
+
+- 抽值对象需把 GameUnit 里约 900 行移动代码的字段引用全改一遍，其中 `speed` 既是字段
+  又是 `startMove(...)` 的方法参数，机械替换易误改
+- 这些代码在 5b 要整体搬进 service，5a 先改一遍、5b 再搬一遍等于两次改动，不经济且
+  放大回归风险
+- 5a 改为补 **16 个纯访问器**（`getMoveMode` / `setMovePath` 等）+ 迁 4 个独立入口，
+  保持 GameUnit 其余移动代码零改动
+
+**5a 落地**：
+
+- 新建 `battle/move/BattleUnitMovementService`（`implements InBattleService,
+  BattleMovementAccess`）与 `battle/world/BattleMovementAccess`（第 11 个能力域窄接口），
+  `BattleUnitContext` 增加 extends，`BattleUnitContextContractTest` 的
+  `CAPABILITY_INTERFACES` 10 → 11
+- `BattleSession` 增加 4 个单行委托与 `movementService` 字段（A1）
+- `GameUnit` 删除 4 个方法，补 16 个纯访问器；`MoveMode` 由 private 枚举转 public
+  （service 需按类型判断 FORCE 语义），`notifyMoved()` 转 public；
+  新增 `getMovementAccess()` 纯访问器（与 `getCombatAccess()` 同构）
+- 调用点：GameUnit 内部 15 处 bare `stopMove(...)`、`BattleUnitCombatService` 内 3 处、
+  外部 18 处统一改走 `unit.getMovementAccess()`
+- **Mockito 适配**：11 处 `verify(unit).stopMove(...)` / `markPathFindFailed(...)` 改为
+  stub `getMovementAccess()` 返回 `BattleMovementAccess` mock 并 verify 该 mock；
+  其中 `markPathFindFailed(eq(unit), anyLong())` 需全用 matcher 避免
+  `InvalidUseOfMatchers`
+- 5b 开工时 SHALL 一并抽出 `UnitMovementState` 值对象，把 20 个字段从 GameUnit 下沉，
+  并把 16 个临时访问器收敛为 `getMovement()` 上的状态访问
+
 ## 全量业务方法清单（121 个，含重载）
 
 **`battle/model`（9）**
@@ -310,7 +356,8 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 | 3b | `GameUnit` 死亡复活多态链（6，见 D8 / D10） | 同 service，`instanceof` 复现多态 | **是（本轮）** |
 | 3c | `GameUnit` 复活状态计时（2） | 同 service（无状态），经 `BattleLifecycleAccess` 暴露 | 已完成 |
 | 4 | `GameUnit` 生命 / 法力 / 护盾组（6，见 D11） | 并入 `BattleUnitCombatService` | **是（本轮）** |
-| 5 | `GameUnit` 移动组（12） | 新建 `BattleUnitMovementService` | 否 |
+| 5a | `GameUnit` 移动组 4 个独立入口（见 D12） | 新建 `BattleUnitMovementService`，经 `BattleMovementAccess` 暴露 | **是（本轮）** |
+| 5b | 起步链 8 个 + `updateMove` + 7 helper + `UnitMovementState`（见 D12） | 同 service，值对象一次抽出 | 否 |
 | 6 | `GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28） | 按模块拆到既有 service | 否 |
 | 7 | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）+ 死代码清理 + 继承体系补声明 | 按模块拆分 | 否 |
 
@@ -352,8 +399,10 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
   `getCombatAccess()` 仅为 public 纯访问器，SHALL NOT 再被塞回业务逻辑。
 - **多态改为类型分发**：`Hero` / `NPC` 的差异化逻辑现由 service 内 `instanceof` 分支复现，
   后续修改死亡 / 复活语义时 SHALL 同步维护 `checkDeadState` 的类型分支。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、批次 4），
-  change 保持活动；主 spec 同步与归档留到批次 2 / 5 / 6 / 7 完成。
+- **5b 的状态抽取一次到位**：16 个临时移动访问器是 5a 的过渡手段，5b 抽
+  `UnitMovementState` 时 SHALL 收敛，不得长期保留两套状态入口。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a），
+  change 保持活动；主 spec 同步与归档留到批次 2 / 5b / 6 / 7 完成。
 - **大文件行尾**：`GameUnit` 等为纯 CRLF，后续批次逐文件改，提交前 `git diff --check` 复核。
 
 ## Migration
@@ -365,6 +414,7 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 
 全部定稿：D1 贫血化判定、D2 试点选择与死代码排除、D3 承接 service 策略、D4 调用点范式、
 D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝、
-D10 多态复现与委托缝收口、D11 批次 4 迁移均已给出结论，无待确认项。3b 的多态复现已按
-D10 定稿为 service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；批次 4 的
-`updateShieldState` 边界个案按 D11 保留为状态刷新原语。
+D10 多态复现与委托缝收口、D11 批次 4 迁移、D12 批次 5 拆分均已给出结论，无待确认项。
+3b 的多态复现已按 D10 定稿为 service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；
+批次 4 的 `updateShieldState` 边界个案按 D11 保留为状态刷新原语；批次 5 的
+`UnitMovementState` 值对象抽取已按 D12 调整到 5b 一次完成。

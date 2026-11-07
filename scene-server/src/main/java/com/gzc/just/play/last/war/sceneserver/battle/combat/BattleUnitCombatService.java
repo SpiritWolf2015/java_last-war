@@ -342,7 +342,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
         LOGGER.info("Unit {} died", unit.getObjectId());
         long now = System.currentTimeMillis();
-        unit.stopMove(false);
+        unit.getMovementAccess().stopMove(unit, false);
         unit.setTarget(null);
         unit.setAlive(false);
         unit.setDead(true);
@@ -371,7 +371,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         LOGGER.info("Unit {} revived", unit.getObjectId());
-        unit.stopMove(false);
+        unit.getMovementAccess().stopMove(unit, false);
         unit.setTarget(null);
         clearShield(unit);
         unit.setAlive(true);
@@ -401,7 +401,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         LOGGER.info("Unit {} revived (specified value)", unit.getObjectId());
-        unit.stopMove(false);
+        unit.getMovementAccess().stopMove(unit, false);
         unit.setTarget(null);
         clearShield(unit);
         unit.setAlive(true);

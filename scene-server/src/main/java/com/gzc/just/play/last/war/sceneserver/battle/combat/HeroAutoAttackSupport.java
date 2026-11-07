@@ -134,7 +134,7 @@ public final class HeroAutoAttackSupport {
         if (HeroSkillChaseSupport.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             heroAi.enterUseSkill();
             if (attacker.isMoving()) {
-                attacker.stopMove(false);
+                attacker.getMovementAccess().stopMove(attacker, false);
             }
             if (!effectiveNormalAttackSkill.isRunning()
                 && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
@@ -236,7 +236,7 @@ public final class HeroAutoAttackSupport {
             heroAi.stopAutoAttack();
         }
         if (attacker != null && attacker.isMoving()) {
-            attacker.stopMove(false);
+            attacker.getMovementAccess().stopMove(attacker, false);
         }
     }
 }

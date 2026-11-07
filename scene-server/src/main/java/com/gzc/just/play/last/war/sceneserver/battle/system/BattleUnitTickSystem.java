@@ -155,7 +155,7 @@ public class BattleUnitTickSystem implements InBattleService {
 
         if (HeroSkillChaseSupport.canStartSkillNow(skill, hero, target)) {
             if (hero.isMoving()) {
-                hero.stopMove(false);
+                hero.getMovementAccess().stopMove(hero, false);
             }
             boolean started = skillManager.startCastSkill(
                 heroAi.getChaseSkillId(),

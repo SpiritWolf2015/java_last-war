@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
@@ -289,6 +290,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 战斗单位逻辑服务（无状态，本场一份）：承接 GameUnit 贫血化迁出的状态变更。 */
     private final BattleUnitCombatService combatService = new BattleUnitCombatService();
+
+    /** 战斗单位移动逻辑服务（无状态，本场一份）：承接 5a 迁出的移动状态变更。 */
+    private final BattleUnitMovementService movementService = new BattleUnitMovementService();
 
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
     private BattleHurtRuleService hurtRuleService;
@@ -1553,6 +1557,26 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     @Override
     public void checkDeadState(GameUnit unit) {
         combatService.checkDeadState(unit);
+    }
+
+    @Override
+    public void stopMove(GameUnit unit) {
+        movementService.stopMove(unit);
+    }
+
+    @Override
+    public void stopMove(GameUnit unit, boolean finished) {
+        movementService.stopMove(unit, finished);
+    }
+
+    @Override
+    public void teleportTo(GameUnit unit, Position dst) {
+        movementService.teleportTo(unit, dst);
+    }
+
+    @Override
+    public void markPathFindFailed(GameUnit unit, long nowMillis) {
+        movementService.markPathFindFailed(unit, nowMillis);
     }
 
     @Override

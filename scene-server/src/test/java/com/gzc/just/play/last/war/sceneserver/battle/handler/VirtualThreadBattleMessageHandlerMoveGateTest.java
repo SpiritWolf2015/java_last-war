@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppServi
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -63,6 +64,9 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     private GameUnit unit;
 
     @Mock
+    private BattleMovementAccess movementAccess;
+
+    @Mock
     private SkillManager skillManager;
 
     @Mock
@@ -72,6 +76,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
         handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "battleSession", battleSession);
@@ -118,7 +123,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         handler.handlePlayerMove(1L, 1.0, 0.0);
 
-        verify(unit).stopMove(false);
+        verify(movementAccess).stopMove(unit, false);
         verify(unit, never()).startMove(any(), anyDouble());
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
@@ -136,7 +141,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         handler.handleMoveToPosition(1L, 10.0, 20.0);
 
-        verify(unit).stopMove(false);
+        verify(movementAccess).stopMove(unit, false);
         verify(unit, never()).moveToPosition(anyDouble(), anyDouble(), anyDouble());
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
@@ -155,7 +160,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         handler.handlePlayerMove(1L, 1.0, 0.0);
 
-        verify(unit).stopMove(false);
+        verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
@@ -175,7 +180,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         handler.handleMoveToPosition(1L, 10.0, 20.0);
 
-        verify(unit).stopMove(false);
+        verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
@@ -197,7 +202,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         handler.handlePlayerMove(1L, 1.0, 0.0);
         handler.handlePlayerMove(1L, 1.0, 0.0);
 
-        verify(unit, times(2)).stopMove(false);
+        verify(movementAccess, times(2)).stopMove(unit, false);
         verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
                 eq(101L),
                 any(),
@@ -218,7 +223,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         handler.handlePlayerMove(1L, 1.0, 0.0);
         handler.handlePlayerMove(1L, 1.0, 0.0);
 
-        verify(unit, times(2)).stopMove(false);
+        verify(movementAccess, times(2)).stopMove(unit, false);
         verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
                 eq(101L),
                 any(),
@@ -238,7 +243,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
         handler.handleMoveToPosition(1L, 11.0, 21.0);
 
-        verify(unit, never()).stopMove(false);
+        verify(movementAccess, never()).stopMove(unit, false);
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0,
                 VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
     }

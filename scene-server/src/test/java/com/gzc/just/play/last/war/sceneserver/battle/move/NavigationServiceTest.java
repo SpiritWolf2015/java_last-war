@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -21,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -36,6 +38,9 @@ class NavigationServiceTest {
     private GameUnit unit;
 
     @Mock
+    private BattleMovementAccess movementAccess;
+
+    @Mock
     private GameUnit obstacle;
 
     private BattlePathCacheService battlePathCacheService;
@@ -44,6 +49,7 @@ class NavigationServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
         navigationService = new NavigationService(battlePathCacheService);
     }
@@ -112,7 +118,7 @@ class NavigationServiceTest {
 
         navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
 
-        verify(unit).markPathFindFailed(anyLong());
+        verify(movementAccess).markPathFindFailed(eq(unit), anyLong());
         verify(unit).moveToPosition(9.5, 1.5, 6.0);
         verify(unit, never()).moveToPositionWithPath(anyList(), anyDouble(), anyDouble(), anyDouble());
         assertEquals(0, battlePathCacheService.entryCount(map), "失败路径不应写入缓存");

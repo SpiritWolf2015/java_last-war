@@ -11,7 +11,9 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
@@ -60,6 +62,15 @@ public abstract class GameUnit extends GameObject {
     public BattleCombatAccess getCombatAccess() {
         BattleUnitContext session = getSession();
         return session != null ? session : new BattleUnitCombatService();
+    }
+
+    /**
+     * 取得本场战斗的 movement 能力入口（纯访问器，不含业务逻辑）。
+     * 未注入战斗上下文的 standalone 单位返回无状态的本地实现。
+     */
+    public BattleMovementAccess getMovementAccess() {
+        BattleUnitContext session = getSession();
+        return session != null ? session : new BattleUnitMovementService();
     }
 
     /**
@@ -178,7 +189,7 @@ public abstract class GameUnit extends GameObject {
         return navMap != null ? navMap.getMaxWorldZ() : GridNavMap.FALLBACK_WORLD_MAX_Z;
     }
 
-    private enum MoveMode {
+    public enum MoveMode {
         NONE, DIR, TARGET, FORCE
     }
 
@@ -696,7 +707,7 @@ public abstract class GameUnit extends GameObject {
     public void setUnderControl(boolean underControl) {
         // 对齐 C++：如果“被控状态”被外部清掉，且当前正由 MoveEffect 持有 FORCE 位移，则视为位移被打断。
         if (!underControl && this.underControl && this.moveMode == MoveMode.FORCE && this.forceMoveAppliedControl) {
-            stopMove(false);
+            getMovementAccess().stopMove(this, false);
         }
         this.underControl = underControl;
     }
@@ -1199,6 +1210,86 @@ public abstract class GameUnit extends GameObject {
         this.reliveEndTimeMillis = reliveEndTimeMillis;
     }
 
+    /** 读取移动模式，由 battle/move 的 service 使用。 */
+    public MoveMode getMoveMode() {
+        return moveMode;
+    }
+
+    /** 设置移动模式，由 battle/move 的 service 写入。 */
+    public void setMoveMode(MoveMode moveMode) {
+        this.moveMode = moveMode;
+    }
+
+    /** 设置是否存在移动目标点，由 battle/move 的 service 写入。 */
+    public void setHasMoveTarget(boolean hasMoveTarget) {
+        this.hasMoveTarget = hasMoveTarget;
+    }
+
+    /** 设置 FORCE 位移到期时间，由 battle/move 的 service 写入。 */
+    public void setForceMoveEndTimeMillis(long forceMoveEndTimeMillis) {
+        this.forceMoveEndTimeMillis = forceMoveEndTimeMillis;
+    }
+
+    /** 设置 FORCE 位移速度，由 battle/move 的 service 写入。 */
+    public void setForceMoveSpeed(double forceMoveSpeed) {
+        this.forceMoveSpeed = forceMoveSpeed;
+    }
+
+    /** 读取 FORCE 位移是否检测碰撞，由 battle/move 的 service 使用。 */
+    public boolean isForceMoveImpact() {
+        return forceMoveImpact;
+    }
+
+    /** 设置 FORCE 位移是否检测碰撞，由 battle/move 的 service 写入。 */
+    public void setForceMoveImpact(boolean forceMoveImpact) {
+        this.forceMoveImpact = forceMoveImpact;
+    }
+
+    /** 设置移动路径，由 battle/move 的 service 写入。 */
+    public void setMovePath(java.util.List<WorldPoint> movePath) {
+        this.movePath = movePath;
+    }
+
+    /** 设置移动路径索引，由 battle/move 的 service 写入。 */
+    public void setMovePathIndex(int movePathIndex) {
+        this.movePathIndex = movePathIndex;
+    }
+
+    /** 读取 FORCE 位移 effectId，由 battle/move 的 service 使用。 */
+    public int getForceMoveEffectId() {
+        return forceMoveEffectId;
+    }
+
+    /** 设置 FORCE 位移 effectId，由 battle/move 的 service 写入。 */
+    public void setForceMoveEffectId(int forceMoveEffectId) {
+        this.forceMoveEffectId = forceMoveEffectId;
+    }
+
+    /** 读取 FORCE 位移 holder，由 battle/move 的 service 使用。 */
+    public MoveHolder getMoveHolder() {
+        return moveHolder;
+    }
+
+    /** 设置 FORCE 位移 holder，由 battle/move 的 service 写入。 */
+    public void setMoveHolder(MoveHolder moveHolder) {
+        this.moveHolder = moveHolder;
+    }
+
+    /** 读取 FORCE 位移是否已施加控制态，由 battle/move 的 service 使用。 */
+    public boolean isForceMoveAppliedControl() {
+        return forceMoveAppliedControl;
+    }
+
+    /** 设置 FORCE 位移控制态标记，由 battle/move 的 service 写入。 */
+    public void setForceMoveAppliedControl(boolean forceMoveAppliedControl) {
+        this.forceMoveAppliedControl = forceMoveAppliedControl;
+    }
+
+    /** 设置最近寻路失败时间，由 battle/move 的 service 写入。 */
+    public void setLastPathFailStartTimeMillis(long lastPathFailStartTimeMillis) {
+        this.lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
+    }
+
     /** 设置护盾值，由 battle/combat 的 service 写入。 */
     public void setShieldValue(int shieldValue) {
         this.shieldValue = shieldValue;
@@ -1286,7 +1377,7 @@ public abstract class GameUnit extends GameObject {
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
                 if (!tryTurnDirForBlocked(moveSpeed, session, checkStatic, checkDynamic)) {
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                 }
             }
         }
@@ -1344,7 +1435,7 @@ public abstract class GameUnit extends GameObject {
                 // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
                 boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
                 if (!repathOk) {
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                 }
             }
         }
@@ -1408,7 +1499,7 @@ public abstract class GameUnit extends GameObject {
             if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
                 boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
                 if (!repathOk) {
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                 }
             }
         }
@@ -1507,7 +1598,7 @@ public abstract class GameUnit extends GameObject {
             if (predictStepBlocked(dir, forceMoveSpeed, session, true, true)) {
 
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
-                stopMove(false);
+                getMovementAccess().stopMove(this, false);
                 return false;
             }
         }
@@ -1520,117 +1611,6 @@ public abstract class GameUnit extends GameObject {
         return true;
     }
 
-    /**
-     * 停止移动。
-     * <p>
-     * 注意：FORCE 位移（技能强制位移）默认视为“被打断”，不发送 `StartForceMoveStop` 协议；
-     * 只有 MoveEffect 在“正常结束”时才应调用 {@link #stopMove(boolean)} 并传入 true。
-     */
-    public void stopMove() {
-        boolean finished = this.moveMode != MoveMode.FORCE;
-        stopMove(finished);
-    }
-
-    /**
-     * 停止移动，并指明是否“正常结束”（对齐 C++ MoveEffect 的 StopMove 分支）。
-     *
-     * @param finished true=正常结束（会发 Stop 协议并允许触发后续效果链）；false=被打断/遇阻停止
-     */
-    public void stopMove(boolean finished) {
-        boolean wasMoving = this.moving;
-        MoveMode prevMode = this.moveMode;
-        int effectId = this.forceMoveEffectId;
-        MoveHolder holder = this.moveHolder;
-
-        this.moving = false;
-        this.moveMode = MoveMode.NONE;
-        this.hasMoveTarget = false;
-        boolean prevForceImpact = this.forceMoveImpact;
-
-        this.forceMoveEndTimeMillis = 0;
-        this.forceMoveSpeed = 0;
-        this.forceMoveImpact = true;
-        this.movePath = null;
-        this.movePathIndex = 0;
-
-        // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos（避免落在阻挡格/与站立单位重叠导致穿模）。
-        if (prevMode == MoveMode.FORCE) {
-            BattleUnitContext session = getSession();
-            if (session != null) {
-
-                com.gzc.just.play.last.war.sceneserver.gameobject.base.Position desired =
-                    new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(),
-                        getPosZ());
-
-                // ifImpact=false：允许穿过动态阻挡，但仍需避免落在静态阻挡（墙/不可走格）。
-                boolean checkDynamic = prevForceImpact;
-                com.gzc.just.play.last.war.sceneserver.gameobject.base.Position fixed =
-                    session.resetPos(desired, getObjectId(), true, checkDynamic, 8);
-                if (fixed != null) {
-                    setPosX(fixed.getX());
-                    setPosY(fixed.getY());
-                    setPosZ(fixed.getZ());
-                }
-            }
-        }
-
-        // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态
-        if (prevMode == MoveMode.FORCE && forceMoveAppliedControl) {
-            this.underControl = false;
-            this.forceMoveAppliedControl = false;
-        }
-
-        // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
-        if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
-            BattleUnitContext session = getSession();
-            if (session != null) {
-
-                session.notifySkillModelStartForceMoveStop(getObjectId(), effectId,
-                    new com.gzc.just.play.last.war.sceneserver.gameobject.base.Position(getPosX(), getPosY(),
-                        getPosZ()));
-            }
-        }
-
-        // MoveHolder 回调
-        if (wasMoving && prevMode == MoveMode.FORCE && holder != null) {
-            try {
-                holder.onForceMoveStopped(this, effectId, finished);
-            } catch (Exception e) {
-                LOGGER.warn("MoveHolder onForceMoveStopped failed: unit={} effectId={} finished={}", getObjectId(),
-                    effectId, finished, e);
-            }
-        }
-
-        this.forceMoveEffectId = 0;
-        this.moveHolder = null;
-
-        LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", getObjectId(), prevMode, finished);
-    }
-
-    /**
-     * 瞬移到指定位置：
-     * - 立即停止所有移动模式（TARGET/DIR/FORCE）
-     * - 更新位置
-     * - 触发移动通知（用于下行同步/视野广播）
-     */
-    public void teleportTo(Position dst) {
-        if (dst == null) {
-            return;
-        }
-
-        // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
-        Position finalPos = dst;
-        BattleUnitContext session = getSession();
-        if (session != null) {
-            finalPos = session.resetPos(dst, getObjectId(), true, true, 8);
-        }
-
-        this.setPosition(finalPos);
-        // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
-        this.stopMove(false);
-        notifyMoved();
-    }
-
     public void setNavMap(GridNavMap navMap) {
         this.navMap = navMap;
     }
@@ -1641,10 +1621,6 @@ public abstract class GameUnit extends GameObject {
 
     public boolean canAttemptPathFind(long nowMillis) {
         return (nowMillis - lastPathFailStartTimeMillis) >= PATHFIND_FAIL_THROTTLE_MS;
-    }
-
-    public void markPathFindFailed(long nowMillis) {
-        this.lastPathFailStartTimeMillis = nowMillis;
     }
 
     /**
@@ -1852,7 +1828,7 @@ public abstract class GameUnit extends GameObject {
         if (moveMode == MoveMode.FORCE) {
             if (forceMoveEndTimeMillis > 0 && currentTime >= forceMoveEndTimeMillis) {
                 // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
-                stopMove(true);
+                getMovementAccess().stopMove(this, true);
                 notifyMoved();
                 return;
             }
@@ -1896,7 +1872,7 @@ public abstract class GameUnit extends GameObject {
 
             // 只有在“终点直追模式”才判断到达终点。
             if (movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
-                stopMove();
+                getMovementAccess().stopMove(this);
                 notifyMoved();
                 return;
             }
@@ -1939,7 +1915,7 @@ public abstract class GameUnit extends GameObject {
             if (predictStepBlocked(dir, spd, session, checkStatic, checkDynamic)) {
                 if (moveMode == MoveMode.DIR) {
                     if (!tryTurnDirForBlocked(spd, session, checkStatic, checkDynamic)) {
-                        stopMove();
+                        getMovementAccess().stopMove(this);
                         notifyMoved();
                         return;
                     }
@@ -1951,12 +1927,12 @@ public abstract class GameUnit extends GameObject {
                         // 本 tick 不再继续推进，让下一个 tick 重新计算 waypoint 与方向。
                         return;
                     }
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                     notifyMoved();
                     return;
                 } else {
                     // FORCE：若做碰撞检测则遇阻直接停止。
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                     notifyMoved();
                     return;
                 }
@@ -1997,7 +1973,7 @@ public abstract class GameUnit extends GameObject {
             setPosX(newX);
             setPosY(rawY);
             setPosZ(newZ);
-            stopMove();
+            getMovementAccess().stopMove(this);
             notifyMoved();
             return;
         }
@@ -2020,7 +1996,7 @@ public abstract class GameUnit extends GameObject {
                     repathOk = repathToMoveTarget(session, currentTime);
                 }
                 if (!repathOk) {
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                 }
                 notifyMoved();
                 return;
@@ -2043,7 +2019,7 @@ public abstract class GameUnit extends GameObject {
                     repathOk = repathToMoveTarget(session, currentTime);
                 }
                 if (!repathOk) {
-                    stopMove();
+                    getMovementAccess().stopMove(this);
                 }
                 notifyMoved();
                 return;
@@ -2406,7 +2382,8 @@ public abstract class GameUnit extends GameObject {
         listeners.forEach(listener -> listener.onRevived(this));
     }
 
-    private void notifyMoved() {
+    /** 派发移动事件，由 battle/move 的 service 调用。 */
+    public void notifyMoved() {
         listeners.forEach(listener -> listener.onMoved(this));
     }
 
@@ -3130,7 +3107,7 @@ public abstract class GameUnit extends GameObject {
         // 对齐 C++：被控/眩晕/定身期间，强制进入 Free（停止自主移动）；FORCE 位移不在此处中断。
         if (moving && moveMode != MoveMode.FORCE) {
             if (underControl || stunned || rooted) {
-                stopMove(false);
+                getMovementAccess().stopMove(this, false);
             }
         }
     }

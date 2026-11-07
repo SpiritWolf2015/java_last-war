@@ -54,7 +54,7 @@ class TeleportResetPosTest {
             Position desired = new Position(2.5, 0.0, 2.5);
             assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-            u.teleportTo(desired);
+            u.getMovementAccess().teleportTo(u, desired);
 
             Position actual = u.getPosition();
             assertNotNull(actual);

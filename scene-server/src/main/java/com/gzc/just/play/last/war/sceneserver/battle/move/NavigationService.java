@@ -89,7 +89,7 @@ public class NavigationService implements InBattleService {
                         battlePathCacheService.cachePath(navMap, startX, startY, targetCellX, targetCellY, true, path);
                     }
                 } else {
-                    unit.markPathFindFailed(now);
+                    unit.getMovementAccess().markPathFindFailed(unit, now);
                 }
             }
 
@@ -100,7 +100,7 @@ public class NavigationService implements InBattleService {
             unit.moveToPosition(targetX, targetZ, speed);
         } catch (Exception e) {
             try {
-                unit.markPathFindFailed(System.currentTimeMillis());
+                unit.getMovementAccess().markPathFindFailed(unit, System.currentTimeMillis());
             } catch (Exception ignore) {
             }
             unit.moveToPosition(targetX, targetZ, speed);

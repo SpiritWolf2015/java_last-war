@@ -128,14 +128,14 @@ public class BattleMovementAppService implements InBattleService {
             }
 
             if (isMoveRejectedByControl(unit)) {
-                unit.stopMove(false);
+                unit.getMovementAccess().stopMove(unit, false);
                 syncRejectedMoveState(s, userId, heroObjGuid, unit);
                 return;
             }
 
             SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
             if (skillManager != null && !skillManager.tryPrepareForMove()) {
-                unit.stopMove(false);
+                unit.getMovementAccess().stopMove(unit, false);
                 syncRejectedMoveState(s, userId, heroObjGuid, unit);
                 return;
             }
@@ -161,7 +161,7 @@ public class BattleMovementAppService implements InBattleService {
             }
 
             clearHeroIntents(unit);
-            unit.stopMove();
+            unit.getMovementAccess().stopMove(unit);
             syncStoppedHeroState(s, heroObjGuid, unit);
         });
     }
@@ -208,14 +208,14 @@ public class BattleMovementAppService implements InBattleService {
         clearHeroIntents(unit);
 
         if (isMoveRejectedByControl(unit)) {
-            unit.stopMove(false);
+            unit.getMovementAccess().stopMove(unit, false);
             syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
         SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            unit.stopMove(false);
+            unit.getMovementAccess().stopMove(unit, false);
             syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }

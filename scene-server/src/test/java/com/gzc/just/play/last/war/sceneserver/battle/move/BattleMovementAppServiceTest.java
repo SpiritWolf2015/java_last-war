@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -68,6 +69,9 @@ class BattleMovementAppServiceTest {
     private Hero unit;
 
     @Mock
+    private BattleMovementAccess movementAccess;
+
+    @Mock
     private HeroAiController heroAi;
 
     @Mock
@@ -80,6 +84,7 @@ class BattleMovementAppServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
         battleMovementAppService = new BattleMovementAppService(threadContext, unitLookup, playerRuntimeService,
@@ -137,7 +142,7 @@ class BattleMovementAppServiceTest {
 
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);
 
-        verify(unit, never()).stopMove(false);
+        verify(movementAccess, never()).stopMove(unit, false);
     }
 
     @Test
@@ -148,7 +153,7 @@ class BattleMovementAppServiceTest {
 
         battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
 
-        verify(unit).stopMove(false);
+        verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
@@ -164,7 +169,7 @@ class BattleMovementAppServiceTest {
     void stopMoveShouldSyncFreeState() {
         battleMovementAppService.stopMove(1L);
 
-        verify(unit).stopMove();
+        verify(movementAccess).stopMove(unit);
         verify(playerRuntimeService).updateHeroPos(1001L, 10, 20, 90);
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),

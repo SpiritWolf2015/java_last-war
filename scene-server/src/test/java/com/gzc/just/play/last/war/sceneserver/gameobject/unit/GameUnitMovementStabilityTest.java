@@ -216,7 +216,7 @@ class GameUnitMovementStabilityTest {
         Position desired = new Position(5.5, 0, 5.5);
         assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-        mover.teleportTo(desired);
+        mover.getMovementAccess().teleportTo(mover, desired);
 
         assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "Teleport 后落点应为静态可走");
     }
