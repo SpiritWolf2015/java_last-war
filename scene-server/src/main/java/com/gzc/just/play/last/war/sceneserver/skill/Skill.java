@@ -6,7 +6,11 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
@@ -354,11 +358,11 @@ public class Skill {
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
-        BattleUnitContext session = hero.getSession();
-        if (session == null) {
+        BattleConfigLookup config = hero.getSession();
+        if (config == null) {
             return false;
         }
-        int[] heroSkills = session.getUnitConfig().getHeroSkillList(hero.getHeroTypeId());
+        int[] heroSkills = config.getUnitConfig().getHeroSkillList(hero.getHeroTypeId());
         if (heroSkills == null || heroSkills.length <= 3) {
             return false;
         }
@@ -833,12 +837,13 @@ public class Skill {
             getSkillType() == SkillType.NORMAL_ATTACK,
             targets != null && !targets.isEmpty() ? targets.get(0).getObjectId() : 0L,
             describeEffectTypes());
-        BattleUnitContext session = caster != null ? caster.getSession() : null;
+        BattleUnitSpaceLookup space = caster != null ? caster.getSession() : null;
+        BattleEffectChainAccess effectChain = caster != null ? caster.getSession() : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
 
         GameUnit masterForEffects = caster;
-        if (session != null && caster != null) {
-            GameUnit remap = session.resolveMasterAsHeroForEffects(caster);
+        if (space != null && caster != null) {
+            GameUnit remap = space.resolveMasterAsHeroForEffects(caster);
             if (remap != null) {
                 masterForEffects = remap;
             }
@@ -847,8 +852,9 @@ public class Skill {
         List<SkillEffect> createdThisCast = new ArrayList<>();
 
         // 对齐 C++：释放技能前触发被动（Attack/UseSkill）
-        if (session != null && masterForEffects != null) {
-            com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager pm = session.getPassiveSkillManager();
+        if (effectChain != null && masterForEffects != null) {
+            com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager pm =
+                effectChain.getPassiveSkillManager();
             if (pm != null) {
                 com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType triggerType =
                     (getSkillType() == SkillType.NORMAL_ATTACK)
@@ -906,8 +912,8 @@ public class Skill {
             if (effect == null) {
                 continue;
             }
-            if (session != null) {
-                session.addEffect(effect, currentTime);
+            if (effectChain != null) {
+                effectChain.addEffect(effect, currentTime);
             } else {
                 // fallback：没有 battle（极少数单元测试/离线环境），直接 begin 让效果自行运行
                 effect.begin();
@@ -919,10 +925,11 @@ public class Skill {
      * 触发间隔效果
      */
     private void triggerIntervalEffects(long currentTime) {
-        BattleUnitContext session = caster != null ? caster.getSession() : null;
+        BattleUnitSpaceLookup space = caster != null ? caster.getSession() : null;
+        BattleEffectChainAccess effectChain = caster != null ? caster.getSession() : null;
         GameUnit masterForEffects = caster;
-        if (session != null && caster != null) {
-            GameUnit remap = session.resolveMasterAsHeroForEffects(caster);
+        if (space != null && caster != null) {
+            GameUnit remap = space.resolveMasterAsHeroForEffects(caster);
             if (remap != null) {
                 masterForEffects = remap;
             }
@@ -938,8 +945,8 @@ public class Skill {
             effect.setSourceSkill(this);
 
             // 间隔效果也可能带 delay/持续时间；交由 battle 级 EffectMgr 统一驱动其生命周期。
-            if (session != null) {
-                session.addEffect(effect, currentTime);
+            if (effectChain != null) {
+                effectChain.addEffect(effect, currentTime);
             } else {
                 effect.begin();
             }
@@ -1170,9 +1177,9 @@ public class Skill {
         }
 
         if (caster instanceof Hero hero) {
-            BattleUnitContext session = hero.getSession();
-            if (session != null) {
-                session.notifySkillInfoChanged(hero.getObjectId());
+            BattleNotifyGateway notify = hero.getSession();
+            if (notify != null) {
+                notify.notifySkillInfoChanged(hero.getObjectId());
             }
         }
     }
@@ -1262,9 +1269,9 @@ public class Skill {
         if (!(caster instanceof Hero hero)) {
             return;
         }
-        BattleUnitContext session = hero.getSession();
-        if (session != null) {
-            session.notifySkillInfoChanged(hero.getObjectId());
+        BattleNotifyGateway notify = hero.getSession();
+        if (notify != null) {
+            notify.notifySkillInfoChanged(hero.getObjectId());
         }
     }
 
@@ -1308,9 +1315,9 @@ public class Skill {
             if (!caster.getCombatAccess().changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
-            BattleUnitContext session = caster.getSession();
-            if (session != null) {
-                session.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
+            BattleOutboundGateway outbound = caster.getSession();
+            if (outbound != null) {
+                outbound.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
             }
         }
 

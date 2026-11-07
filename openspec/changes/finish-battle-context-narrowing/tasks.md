@@ -36,10 +36,17 @@
 
 ## 4. 运行时对象收窄（落点 `skill/`）
 
-- [ ] 4.1 `skill/Skill.java`：6 处局部变量按各自方法的能力域分别收窄
-- [ ] 4.2 `skill/SkillEffectFactory.java`：16 处 BUC 字样（含多个方法参数）按方法签名逐个收窄，
-      禁止整文件替换
-- [ ] 4.3 跑 `mvn -pl scene-server "-Dtest=SkillManagerTest,SkillEffectFactoryTest,PassiveSkillSystemTest" test`
+- [x] 4.1 `Skill.java` 6 处局部变量按各自能力域收窄（见 design D8）：
+      `BattleConfigLookup` / `BattleUnitSpaceLookup` + `BattleEffectChainAccess` /
+      `BattleNotifyGateway` ×2 / `BattleOutboundGateway`
+- [x] 4.2 `SkillEffectFactory.java` 16 处 BUC 字样按方法签名逐个收窄（见 design D8）：
+      局部变量拆多窄接口变量、`resolveInstantMoveLanding` 参数改 `BattleUnitSpaceLookup`；
+      `computeOppositeDir` / `triggerMoveEndChainInBegin` 两个未使用 session 参数直接删除
+      并同步 3 个调用点；4 个 `s` 局部变量按能力域改类型
+- [x] 4.3 定向 150 用例全绿（按实际类名调整，无 `SkillEffectFactoryTest`）；
+      模块全量 1086 / 0；全模块 9 模块 SUCCESS
+- [x] 4.4 2 个文件零 BUC 类型引用；全库引用文件数 21 → 19；6 处超长行折行后
+      checkstyle 回到 12 条存量
 
 ## 5. 跨组字段类收窄（落点 `battle/system/`、`ai/robot/`）
 
@@ -120,5 +127,34 @@
 - **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
 - **回写**：design 新增 D7（4 文件能力域映射、基类不变结论与补充约束）；
   tasks 勾选 3.1–3.4 并追加本记录；1.x 全量清单定稿与 4–6 节批次仍留后续，
+  change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，第 3 批：运行时对象收窄）
+
+- **调研（design D8）**：`Skill.java` 6 处 BUC 局部变量；`SkillEffectFactory.java` 16 处 BUC
+  字样含 3 个方法参数与多个跨长代码块局部变量（SUMMON 261–390、ForceMove 469–610）。
+- **4.1 实证**：`Skill.java` 6 处按能力域收窄，两张声明文本相同的作用域（836 / 922）
+  一次替换成 `space` + `effectChain` 两变量，判空统一用 `space`；`Skill.java` 零 BUC 残留。
+- **4.2 实证**：`computeOppositeDir(BattleUnitContext)` 与
+  `triggerMoveEndChainInBegin(BattleUnitContext, long)` 的 session 参数经 grep 确认
+  方法体零引用，按 D6 直接删除参数并同步 3 个调用点；`resolveInstantMoveLanding`
+  参数收窄为 `BattleUnitSpaceLookup`；SUMMON 拆 5 个窄接口变量、ForceMove 拆 3 个；
+  4 个 `s` 局部变量按 `BattleNotifyGateway` / `BattleUnitSpaceLookup` 改类型。
+- **格式收口**：6 处因变量名变长触发的 121–124 字符行按「断在 `, ` 之后、续行 +4」折行，
+  checkstyle 从 18 条（6 条新增）回到 12 条存量。
+- **残留**：2 个文件零 `BattleUnitContext` 类型引用（仅日志字符串 `"no session"` 与
+  2 条中性注释保留）；全库引用文件数 **21 → 19**。
+- **定向 / 模块 / 全模块**：定向 `-Dtest=SkillManagerTest,PassiveSkillSystemTest,
+  SkillCastSwitchTest,SkillMasterRemapTest,GameUnitTest,RangeEffectTest,FlyEffectTest,
+  LinkEffectTest,LeadingEffectTest,EffectChainExpansionTest,EffectDependentStopOrderTest,
+  BattleLayerContractTest,BattleUnitContextContractTest` → **150 / 0 / 0**；
+  `mvn -pl scene-server test` → **1086 / 0 / 0**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量**（scene-server）+ 2 条（central-server 存量），零新增 WARN；
+  2 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，2 个 md 纯 LF 无 BOM。
+- **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
+- **回写**：design 新增 D8（2 文件能力域映射、2 个死参数删除结论与补充约束）；
+  tasks 勾选 4.1–4.4 并追加本记录；1.x 全量清单定稿与 5–6 节批次仍留后续，
   change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

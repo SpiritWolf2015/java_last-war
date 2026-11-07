@@ -155,6 +155,39 @@
 **结果（第 2 批已完成）**：4 个文件零 BUC 类型引用，全库引用文件数 25 → 21；定向 56 用例、
 模块全量 1086 用例、全模块 9 模块全绿；change 保持活动，4–6 节批次留后续。
 
+### D8 · 第 3 批（tasks 4.x）运行时对象收窄
+
+实测 `Skill.java` 6 处 BUC 局部变量、`SkillEffectFactory.java` 16 处 BUC 字样
+（含 3 个方法参数、多处跨长代码块的局部变量），按 D3/D4 逐个收窄，禁止整文件替换：
+
+| 文件 | 位置 | 收窄目标 |
+|---|---|---|
+| `Skill.java` | 6 处局部变量 | `BattleConfigLookup`（getUnitConfig）/ `BattleUnitSpaceLookup`（resolveMasterAsHeroForEffects）+ `BattleEffectChainAccess`（getPassiveSkillManager / addEffect）/ `BattleNotifyGateway`（notifySkillInfoChanged ×2）/ `BattleOutboundGateway`（notifyCurCp） |
+| `SkillEffectFactory.java` | 45–145 局部变量 ×3 | `BattleIdentityAccess`（getRandom）/ `BattleEffectChainAccess`（addEffects*）/ `BattleNotifyGateway`（notifySkillModelPurification） |
+| | 261–390 SUMMON | 5 个窄接口变量：`identity`（nextSummonObjGuid / getRandom）、`effectChain`（getUnitFactory）、`space`（resetPos / registerUnit）、`outbound`（sendMsgToAllWatcher）、`notifyGateway`（notifySummonLifeTime） |
+| | 469–610 ForceMove onBegin | 3 个：`intent`（getHeroRuntime）、`space`（resetPos）、`notifyGateway`（notifySkillModelStartForceMove*） |
+| | 651 onUpdate / 704 方法参数 | `BattleUnitSpaceLookup`（resetPos / getFirstFreePosByPath） |
+| | 854 / 881 / 935 / 951 局部变量 `s` | `BattleNotifyGateway` ×3 / `BattleUnitSpaceLookup` ×1 |
+| | 761 / 809 方法参数 | **删除未使用参数**，同步 3 个调用点 |
+
+补充约束：
+
+- `computeOppositeDir(BattleUnitContext session)` 与
+  `triggerMoveEndChainInBegin(BattleUnitContext session, long)` 的 session 参数在方法体内
+  **零引用**（实证 grep），按 D6「不留零调用代码」直接删除参数而非改窄接口；
+  调用点 `computeOppositeDir()` / `triggerMoveEndChainInBegin(startTime)` 同步
+- `resolveInstantMoveLanding` 参数收窄为 `BattleUnitSpaceLookup`，调用点改传同段的 `space` 变量
+- 大作用域局部变量（SUMMON 261–390、ForceMove 469–610）按「多窄接口变量指向同一来源」拆分，
+  判空统一用一个主字段（SUMMON 用 `identity`、ForceMove 用 `space` / `notifyGateway`），
+  所有变量同时赋值、同时为 null
+- 4 个 `BattleUnitContext s` 局部变量按各自能力域改类型；`notifySkillModelStartForceMove*`
+  归 `BattleNotifyGateway`、`resetPos` 归 `BattleUnitSpaceLookup`
+- 2 处注释文本中的 `BattleUnitContext` 字样改写为中性描述；日志字符串 `"no session"` 保留
+
+**结果（第 3 批已完成）**：2 个文件零 BUC 类型引用，全库引用文件数 21 → 19；
+6 处改写后超长行折行、checkstyle 回到 12 条存量；定向 150 用例、模块全量 1086 用例、
+全模块 9 模块全绿；change 保持活动，5–6 节批次留后续。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
