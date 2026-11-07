@@ -127,6 +127,34 @@
 **结果（第 1 批已完成）**：7 个文件零 BUC 类型引用，2 个调用点同步；定向 166 用例、
 模块全量 1086 用例、全模块 9 模块全绿；change 保持活动，3–6 节批次留后续（见 tasks 验证记录）。
 
+### D7 · 第 2 批（tasks 3.x）继承体系 4 个子类字段收窄
+
+按 D2 保持 `SkillEffect` 基类契约不变，只收窄 4 个子类的
+`private transient BattleUnitContext session` 字段。实测能力域映射：
+
+| 文件 | 字段数 | 调用映射 |
+|---|---|---|
+| `FlyEffect` | 4 | `identity`（nextRandomInt / nextUniqueEffectId）、`outbound`（sendMsgToAllWatcher）、`unitLookup`（getAllUnits）、`notifyGateway`（notifySkillModelHitTarget） |
+| `LeadingEffect` | 4 | `notifyGateway`（notifySkillModelLeading）、`playerLookup`（resolvePlayerGuidByHeroObjGuid）、`intent`（getLockedTarget）、`outbound`（sendMsgToAllWatcher） |
+| `LinkEffect` | 2 | `notifyGateway`（notifySkillModelStartLink / StopLink）、`effectChain`（addEffectsFromNextCfgs / addEffectsFromCfg） |
+| `RangeEffect` | 4 | `notifyGateway`（notifySkillModelRange / RangeEnd）、`unitLookup`（getAllUnits）、`identity`（nextRandomInt / getBattleId）、`effectChain`（addEffects*） |
+
+补充约束：
+
+- `sendMsgToAllWatcher` 属父契约 `BattleOutboundGateway`、`getAllUnits` 属 `BattleUnitLookup`、
+  `resolvePlayerGuidByHeroObjGuid` 属 `BattlePlayerLookup`；按 `PARENT_CONTRACTS` 口径同属窄接口
+- 赋值来源保持原样：`FlyEffect` 用 `resolveBattleSession()`，其余 3 个用 `caster.getSession()`；
+  懒加载块（`FlyEffect:270`、`LeadingEffect:99`）同步刷新所有字段，多次调用返回同一实例、无副作用
+- 判空统一用一个主字段（FlyEffect / RangeEffect 用 `identity`、LeadingEffect 用 `notifyGateway`、
+  LinkEffect 用 `effectChain` / `notifyGateway`）；所有字段同时赋值、同时为 null，语义等价
+- 两处 BUC 局部变量（`FlyEffect` 与 `LinkEffect` 的 `s`）按实际能力域收窄为
+  `BattleNotifyGateway notifier`，回退分支仍传 `resolveBattleSession()` / `caster.getSession()` 原始来源
+- `SkillEffect` 基类 `boundSession` / `bindBattleSession` / `resolveBattleSession` 未改，
+  8 个子类编译与行为不变
+
+**结果（第 2 批已完成）**：4 个文件零 BUC 类型引用，全库引用文件数 25 → 21；定向 56 用例、
+模块全量 1086 用例、全模块 9 模块全绿；change 保持活动，4–6 节批次留后续。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

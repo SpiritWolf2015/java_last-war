@@ -7,7 +7,10 @@ import java.util.List;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -79,7 +82,13 @@ public class FlyEffect extends SkillEffect {
         }
     }
 
-    private transient BattleUnitContext session;
+    private transient BattleIdentityAccess identity;
+
+    private transient BattleOutboundGateway outbound;
+
+    private transient BattleUnitLookup unitLookup;
+
+    private transient BattleNotifyGateway notifyGateway;
 
     private final List<Projectile> projectiles = new ArrayList<>();
 
@@ -101,7 +110,10 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        this.session = resolveBattleSession();
+        this.identity = resolveBattleSession();
+        this.outbound = resolveBattleSession();
+        this.unitLookup = resolveBattleSession();
+        this.notifyGateway = resolveBattleSession();
 
         this.projectiles.clear();
         this.pendingHits.clear();
@@ -224,7 +236,7 @@ public class FlyEffect extends SkillEffect {
                         // C++：候选空则 break（不再生成后续投射物）
                         return;
                     }
-                    int pick = session != null ? session.nextRandomInt(autoFindCandidates.size()) : 0;
+                    int pick = identity != null ? identity.nextRandomInt(autoFindCandidates.size()) : 0;
                     if (pick < 0 || pick >= autoFindCandidates.size()) {
                         pick = 0;
                     }
@@ -267,11 +279,14 @@ public class FlyEffect extends SkillEffect {
         if (caster == null || config == null || caster.isDestroyed()) {
             return true;
         }
-        if (session == null) {
-            session = resolveBattleSession();
+        if (identity == null) {
+            identity = resolveBattleSession();
+            outbound = resolveBattleSession();
+            unitLookup = resolveBattleSession();
+            notifyGateway = resolveBattleSession();
         }
 
-        if (session == null) {
+        if (identity == null) {
             return true;
         }
         processPendingHits(currentTime);
@@ -575,7 +590,7 @@ public class FlyEffect extends SkillEffect {
                 p.hitTargets.clear();
 
                 // 对齐 C++：转向事件下行（直接调用 sendMsgToAllWatcher）
-                if (session != null && caster != null && config != null) {
+                if (identity != null && caster != null && config != null) {
                     long guid = caster.getObjectId();
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn msg =
                         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelEmitTurn.newBuilder()
@@ -586,7 +601,7 @@ public class FlyEffect extends SkillEffect {
                             .setProgectid(p.projectileId)
                             .build();
 
-                    session.sendMsgToAllWatcher(guid, msg,
+                    outbound.sendMsgToAllWatcher(guid, msg,
                         GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitTurn_VALUE);
                 }
                 return;
@@ -689,7 +704,7 @@ public class FlyEffect extends SkillEffect {
         boolean penetrate,
         boolean canRepeatHit,
         Projectile p) {
-        if (session == null || caster == null || config == null || p == null) {
+        if (identity == null || caster == null || config == null || p == null) {
             return Collections.emptyList();
         }
 
@@ -697,7 +712,7 @@ public class FlyEffect extends SkillEffect {
 
         List<GameUnit> out = new ArrayList<>();
 
-        for (GameUnit u : session.getAllUnits()) {
+        for (GameUnit u : unitLookup.getAllUnits()) {
             if (u == null || u == caster) {
                 continue;
             }
@@ -767,10 +782,11 @@ public class FlyEffect extends SkillEffect {
             return;
         }
 
-        BattleUnitContext s = session != null ? session : resolveBattleSession();
+        BattleNotifyGateway notifier = notifyGateway != null ? notifyGateway : resolveBattleSession();
 
-        if (s != null) {
-            s.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(), hitTarget.getObjectId());
+        if (notifier != null) {
+            notifier.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(),
+                hitTarget.getObjectId());
         }
 
         // 统一走基类封装：命中被动触发 + hitNextEffects 展开
@@ -778,7 +794,7 @@ public class FlyEffect extends SkillEffect {
     }
 
     private void notifyNewEmitObject(GameUnit startUnit, Projectile p, Vector3 dir, GameUnit target) {
-        if (session == null || startUnit == null || p == null || dir == null || config == null) {
+        if (identity == null || startUnit == null || p == null || dir == null || config == null) {
             return;
         }
         long guid = startUnit.getObjectId();
@@ -807,12 +823,12 @@ public class FlyEffect extends SkillEffect {
                 .build());
         }
 
-        session.sendMsgToAllWatcher(guid, b.build(),
+        outbound.sendMsgToAllWatcher(guid, b.build(),
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
     }
 
     private void notifyDestroyIfNeeded(Projectile p, EffectConfig.FlyEmitType emitType) {
-        if (p == null || !p.ended || p.destroyNotified || session == null || caster == null) {
+        if (p == null || !p.ended || p.destroyNotified || identity == null || caster == null) {
             return;
         }
 
@@ -835,13 +851,13 @@ public class FlyEffect extends SkillEffect {
                 .setUniqueid(p.projectileId)
                 .build();
 
-        session.sendMsgToAllWatcher(anchorGuid, msg,
+        outbound.sendMsgToAllWatcher(anchorGuid, msg,
             GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmitDestroy_VALUE);
         p.destroyNotified = true;
     }
 
     private int allocProjectileId() {
-        return session != null ? session.nextUniqueEffectId() : 0;
+        return identity != null ? identity.nextUniqueEffectId() : 0;
     }
 
     private GameUnit selectPrimaryTarget() {
@@ -861,7 +877,7 @@ public class FlyEffect extends SkillEffect {
     }
 
     private List<GameUnit> collectAutoFindCandidates() {
-        if (session == null || caster == null || config == null) {
+        if (identity == null || caster == null || config == null) {
             return Collections.emptyList();
         }
 
@@ -878,7 +894,7 @@ public class FlyEffect extends SkillEffect {
         }
 
         List<GameUnit> out = new ArrayList<>();
-        for (GameUnit u : session.getAllUnits()) {
+        for (GameUnit u : unitLookup.getAllUnits()) {
             if (u == null || u == caster || u.isDead() || u.isDestroyed()) {
                 continue;
             }
@@ -905,7 +921,7 @@ public class FlyEffect extends SkillEffect {
         GameUnit except,
         Set<Long> hitSet,
         boolean canRepeat) {
-        if (session == null || caster == null || config == null || from == null) {
+        if (identity == null || caster == null || config == null || from == null) {
             return null;
         }
 
@@ -913,7 +929,7 @@ public class FlyEffect extends SkillEffect {
         double r2 = (double) r * (double) r;
 
         List<GameUnit> candidates = new ArrayList<>();
-        for (GameUnit u : session.getAllUnits()) {
+        for (GameUnit u : unitLookup.getAllUnits()) {
             if (u == null || u == caster || u == except || u.isDead() || u.isDestroyed()) {
                 continue;
             }
@@ -940,7 +956,7 @@ public class FlyEffect extends SkillEffect {
             return null;
         }
 
-        int pick = session.nextRandomInt(candidates.size());
+        int pick = identity.nextRandomInt(candidates.size());
         if (pick < 0 || pick >= candidates.size()) {
             pick = 0;
         }

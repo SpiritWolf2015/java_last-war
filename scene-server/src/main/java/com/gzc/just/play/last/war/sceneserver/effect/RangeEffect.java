@@ -8,7 +8,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -27,7 +30,13 @@ public class RangeEffect extends SkillEffect {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 
-    private transient BattleUnitContext session;
+    private transient BattleNotifyGateway notifyGateway;
+
+    private transient BattleUnitLookup unitLookup;
+
+    private transient BattleIdentityAccess identity;
+
+    private transient BattleEffectChainAccess effectChain;
 
     private double centerX;
 
@@ -61,7 +70,10 @@ public class RangeEffect extends SkillEffect {
         if (caster == null) {
             return;
         }
-        this.session = caster.getSession();
+        this.notifyGateway = caster.getSession();
+        this.unitLookup = caster.getSession();
+        this.identity = caster.getSession();
+        this.effectChain = caster.getSession();
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。
@@ -119,13 +131,14 @@ public class RangeEffect extends SkillEffect {
         }
 
         // 下行：范围效果模型（对齐 C++：仅当 `bIfHasEffect` 时才作为"有表现的场域"对外同步）
-        if (session != null && config != null && config.isRangeHasEffect()) {
+        if (notifyGateway != null && config != null && config.isRangeHasEffect()) {
             this.rangeUniqueId = (int) (getUniqueId() & 0x7fffffffL);
             if (this.rangeUniqueId <= 0) {
                 this.rangeUniqueId = (int) (System.nanoTime() & 0x7fffffffL);
             }
             Position cp = new Position(centerX, 0, centerZ);
-            session.notifySkillModelRange(caster.getObjectId(), config.getEffectId(), this.rangeUniqueId, shapeDir, cp);
+            notifyGateway.notifySkillModelRange(caster.getObjectId(), config.getEffectId(),
+                this.rangeUniqueId, shapeDir, cp);
         }
 
         long intervalMs = Math.max(0L, (long) config.getIntervalTime());
@@ -186,7 +199,7 @@ public class RangeEffect extends SkillEffect {
     @Override
     protected void onEnd() {
         // end 链由 SkillEffect 基类统一触发
-        if (session != null && caster != null && config != null && config.isRangeHasEffect()) {
+        if (notifyGateway != null && caster != null && config != null && config.isRangeHasEffect()) {
             int uid = this.rangeUniqueId;
             if (uid <= 0) {
                 uid = (int) (getUniqueId() & 0x7fffffffL);
@@ -195,13 +208,13 @@ public class RangeEffect extends SkillEffect {
                 }
             }
             Position cp = new Position(centerX, 0, centerZ);
-            session.notifySkillModelRangeEnd(caster.getObjectId(), uid, cp);
+            notifyGateway.notifySkillModelRangeEnd(caster.getObjectId(), uid, cp);
         }
 
     }
 
     private void tryTriggerInterval(long nowMillis) {
-        if (session == null || caster == null || config == null) {
+        if (identity == null || caster == null || config == null) {
             return;
         }
 
@@ -235,7 +248,7 @@ public class RangeEffect extends SkillEffect {
         int maxTargets = Math.max(0, config.getMaxTargets());
 
         List<GameUnit> selected = new ArrayList<>();
-        for (GameUnit u : session.getAllUnits()) {
+        for (GameUnit u : unitLookup.getAllUnits()) {
             if (u == null || u.isDead()) {
                 continue;
             }
@@ -300,7 +313,7 @@ public class RangeEffect extends SkillEffect {
 
         // 对齐 C++：maxTargets==1 时随机取一个。
         if (maxTargets == 1 && selected.size() > 1) {
-            int idx = session.nextRandomInt(selected.size());
+            int idx = identity.nextRandomInt(selected.size());
             GameUnit picked = selected.get(Math.max(0, Math.min(selected.size() - 1, idx)));
             selected = Collections.singletonList(picked);
         } else if (maxTargets > 1 && selected.size() > maxTargets) {
@@ -322,17 +335,17 @@ public class RangeEffect extends SkillEffect {
                 if (hasNext) {
                     Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;
                     if (useStructured) {
-                        session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t,
+                        effectChain.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(t), nowMillis, t,
                             sourceSkill, chainPos, tarDir);
                     } else {
-                        session.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t,
+                        effectChain.addEffectsFromCfg(nextIds, caster, Collections.singletonList(t), nowMillis, t,
                             sourceSkill, chainPos, tarDir);
                     }
                 }
 
             } catch (Exception e) {
                 LOGGER.debug("RANGE trigger next failed: battleId={} caster={} target={} effectId={}",
-                    session.getBattleId(),
+                    identity.getBattleId(),
                     caster.getObjectId(),
                     t != null ? t.getObjectId() : 0,
                     config.getEffectId(),

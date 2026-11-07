@@ -3,7 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import java.util.Collections;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -29,7 +30,9 @@ public class LinkEffect extends SkillEffect {
         BEGIN, FINISH, BREAK
     }
 
-    private transient BattleUnitContext session;
+    private transient BattleNotifyGateway notifyGateway;
+
+    private transient BattleEffectChainAccess effectChain;
 
     private transient GameUnit linkTarget;
 
@@ -61,7 +64,8 @@ public class LinkEffect extends SkillEffect {
         this.casterGuid = caster.getObjectId();
         this.effectId = config.getEffectId();
         this.modelUniqueId = calcModelUniqueId();
-        this.session = caster.getSession();
+        this.notifyGateway = caster.getSession();
+        this.effectChain = caster.getSession();
         this.beginPos = getChainPos() != null ? getChainPos() : caster.getPosition();
         this.state = LinkState.BEGIN;
 
@@ -71,8 +75,8 @@ public class LinkEffect extends SkillEffect {
             return;
         }
 
-        if (session != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
-            session.notifySkillModelStartLink(casterGuid,
+        if (notifyGateway != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
+            notifyGateway.notifySkillModelStartLink(casterGuid,
                 beginPos,
                 linkTarget.getObjectId(),
                 effectId,
@@ -142,19 +146,20 @@ public class LinkEffect extends SkillEffect {
     protected void onEnd() {
         // stopLink：即使后续链无法触发，也要先把表现闭环
         if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
-            BattleUnitContext s = session != null ? session : (caster != null ? caster.getSession() : null);
-            if (s != null) {
-                s.notifySkillModelStopLink(casterGuid, modelUniqueId);
+            BattleNotifyGateway notifier = notifyGateway != null ? notifyGateway
+                : (caster != null ? caster.getSession() : null);
+            if (notifier != null) {
+                notifier.notifySkillModelStopLink(casterGuid, modelUniqueId);
             }
         }
 
-        if (session == null || caster == null || linkTarget == null || config == null) {
+        if (effectChain == null || caster == null || linkTarget == null || config == null) {
             return;
         }
 
         if (state == LinkState.BREAK) {
             if (config.getLinkBreakNextEffects() != null && !config.getLinkBreakNextEffects().isEmpty()) {
-                session.addEffectsFromNextCfgs(config.getLinkBreakNextEffects(), caster,
+                effectChain.addEffectsFromNextCfgs(config.getLinkBreakNextEffects(), caster,
                     Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime,
                     linkTarget, sourceSkill);
                 return;
@@ -162,13 +167,13 @@ public class LinkEffect extends SkillEffect {
 
             List<Integer> ids = config.getLinkBreakNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
-                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget),
+                effectChain.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget),
                     lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
 
         } else if (state == LinkState.FINISH) {
             if (config.getLinkFinishNextEffects() != null && !config.getLinkFinishNextEffects().isEmpty()) {
-                session.addEffectsFromNextCfgs(config.getLinkFinishNextEffects(), caster,
+                effectChain.addEffectsFromNextCfgs(config.getLinkFinishNextEffects(), caster,
                     Collections.singletonList(linkTarget), lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime,
                     linkTarget, sourceSkill);
                 return;
@@ -176,7 +181,7 @@ public class LinkEffect extends SkillEffect {
 
             List<Integer> ids = config.getLinkFinishNextEffectIds();
             if (ids != null && !ids.isEmpty()) {
-                session.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget),
+                effectChain.addEffectsFromCfg(ids, caster, Collections.singletonList(linkTarget),
                     lastUpdateTimeMillis > 0 ? lastUpdateTimeMillis : startTime, linkTarget, sourceSkill);
             }
         }

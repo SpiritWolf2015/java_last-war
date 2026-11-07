@@ -25,11 +25,14 @@
 
 ## 3. 继承体系字段收窄（落点 `effect/`）
 
-- [ ] 3.1 `effect/FlyEffect.java` / `LeadingEffect.java` / `LinkEffect.java` / `RangeEffect.java`：
-      `private transient BattleUnitContext session` 拆为多个窄接口字段，各自由 `resolveBattleSession()` 赋值
-- [ ] 3.2 复核 `SkillEffect` 基类 `boundSession` / `bindBattleSession` / `resolveBattleSession` 保持不变，
-      8 个子类编译与行为不变
-- [ ] 3.3 跑 `mvn -pl scene-server "-Dtest=FlyEffectTest,RangeEffectTest,LinkEffectTest,LeadingEffectTest" test`
+- [x] 3.1 4 个子类 `private transient BattleUnitContext session` 拆为多窄接口字段（见 design D7）：
+      `FlyEffect` → 4 字段、`LeadingEffect` → 4 字段、`LinkEffect` → 2 字段、`RangeEffect` → 4 字段；
+      各自由原赋值来源（`resolveBattleSession()` / `caster.getSession()`）赋值，懒加载块同步刷新所有字段
+- [x] 3.2 `SkillEffect` 基类 `boundSession` / `bindBattleSession` / `resolveBattleSession` 未改
+      （`git diff` 零输出），8 个子类编译与行为不变
+- [x] 3.3 定向 56 用例全绿（含 4 个 Effect 子类测试 + 契约测试）；模块全量 1086 / 0；
+      全模块 9 模块 SUCCESS
+- [x] 3.4 4 个文件零 BUC 类型引用；全库引用文件数 25 → 21
 
 ## 4. 运行时对象收窄（落点 `skill/`）
 
@@ -92,4 +95,30 @@
 - **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
 - **回写**：design 新增 D6（7 文件能力域映射与补充约束）；tasks 勾选 2.1–2.4 并追加本记录；
   1.x 全量清单定稿与 3–6 节批次仍留后续，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，第 2 批：继承体系字段收窄）
+
+- **调研（design D7）**：4 个子类各有 1 个 `private transient BattleUnitContext session` 字段，
+  调用面覆盖 8 个能力域接口 / 父契约；`SkillEffect` 基类的 `boundSession` / `bindBattleSession` /
+  `resolveBattleSession` 是 8 个子类共享入口，按 D2 明确不改。
+- **3.1 实证**：按「多窄接口字段」拆为 4 / 4 / 2 / 4 个字段，各自由原赋值来源赋值；
+  `FlyEffect:270` 与 `LeadingEffect:99` 两处懒加载块同步刷新所有字段；两处 BUC 局部变量
+  （`FlyEffect` 与 `LinkEffect` 的 `s`）按 `BattleNotifyGateway` 收窄为 `notifier`。
+- **3.2 实证**：`git diff -- skill/SkillEffect.java` 零输出（基类未改）；8 个子类 test-compile
+  与全量测试均通过。
+- **残留**：4 个文件零 `BattleUnitContext` 类型引用；全库引用文件数 **25 → 21**。
+- **格式收口**：`RangeEffect` 一行因 `session` → `notifyGateway` 变长到 126 字符触发 1 条新增
+  LineLength WARN，按「断在 `, ` 之后、续行 +4」折行后 checkstyle 回到 12 条存量。
+- **定向 / 模块 / 全模块**：定向 `-Dtest=FlyEffectTest,RangeEffectTest,LinkEffectTest,
+  LeadingEffectTest,EffectChainExpansionTest,EffectDependentStopOrderTest,
+  BattleLayerContractTest,BattleUnitContextContractTest` → **56 / 0 / 0**；
+  `mvn -pl scene-server test` → **1086 / 0 / 0**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量**（scene-server）+ 2 条（central-server 存量），零新增 WARN；
+  4 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，2 个 md 纯 LF 无 BOM。
+- **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
+- **回写**：design 新增 D7（4 文件能力域映射、基类不变结论与补充约束）；
+  tasks 勾选 3.1–3.4 并追加本记录；1.x 全量清单定稿与 4–6 节批次仍留后续，
+  change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

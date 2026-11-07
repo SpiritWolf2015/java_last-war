@@ -2,7 +2,10 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -26,7 +29,13 @@ public class LeadingEffect extends SkillEffect {
 
     private long endAtMillis;
 
-    private transient BattleUnitContext session;
+    private transient BattleNotifyGateway notifyGateway;
+
+    private transient BattlePlayerLookup playerLookup;
+
+    private transient BattlePlayerIntentLookup intent;
+
+    private transient BattleOutboundGateway outbound;
 
     private transient GameUnit leadingTarget;
 
@@ -77,15 +86,18 @@ public class LeadingEffect extends SkillEffect {
         this.endAtMillis = startTime + durationMs;
 
         if (caster != null) {
-            this.session = caster.getSession();
+            this.notifyGateway = caster.getSession();
+            this.playerLookup = caster.getSession();
+            this.intent = caster.getSession();
+            this.outbound = caster.getSession();
         }
         this.leadingTarget = selectTarget();
         this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
 
         this.modelUniqueId = calcModelUniqueId();
 
-        if (session != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
-            session.notifySkillModelLeading(casterGuid, effectId, modelUniqueId, leadingTargetGuid, STATE_BEGIN);
+        if (notifyGateway != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
+            notifyGateway.notifySkillModelLeading(casterGuid, effectId, modelUniqueId, leadingTargetGuid, STATE_BEGIN);
             beginNotified = true;
         }
     }
@@ -96,8 +108,11 @@ public class LeadingEffect extends SkillEffect {
             return true;
         }
 
-        if (session == null) {
-            session = caster.getSession();
+        if (notifyGateway == null) {
+            notifyGateway = caster.getSession();
+            playerLookup = caster.getSession();
+            intent = caster.getSession();
+            outbound = caster.getSession();
         }
 
         // ── 对齐 C++ Leading::Update 中断门 ──
@@ -130,10 +145,10 @@ public class LeadingEffect extends SkillEffect {
             }
 
             // 英雄引导：锁定目标发生变化则断（对齐 C++ GetLockedTargetGUID 校验）
-            if (caster.isHero() && session != null) {
-                Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(caster.getObjectId());
+            if (caster.isHero() && notifyGateway != null) {
+                Long playerGuid = playerLookup.resolvePlayerGuidByHeroObjGuid(caster.getObjectId());
                 if (playerGuid != null && playerGuid > 0) {
-                    Long locked = session.getLockedTarget(playerGuid);
+                    Long locked = intent.getLockedTarget(playerGuid);
                     if (locked != null && locked > 0 && locked.longValue() != leadingTarget.getObjectId()) {
                         success = false;
                         return true;
@@ -167,7 +182,7 @@ public class LeadingEffect extends SkillEffect {
             this.suppressEndNextEffects = true;
         }
 
-        if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0 || session == null) {
+        if (!beginNotified || casterGuid <= 0 || effectId <= 0 || modelUniqueId <= 0 || notifyGateway == null) {
             return;
         }
 
@@ -185,7 +200,7 @@ public class LeadingEffect extends SkillEffect {
             b.setTarguid(leadingTargetGuid);
         }
 
-        session.sendMsgToAllWatcher(casterGuid, b.build(),
+        outbound.sendMsgToAllWatcher(casterGuid, b.build(),
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelLeading_VALUE);
     }
 
