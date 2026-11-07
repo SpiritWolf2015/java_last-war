@@ -96,13 +96,6 @@ class RobotHighFreqNodesSemanticTest {
         }
 
         @Override
-        protected void checkDeadState() {
-            if (getCurrentHealth() <= 0 && !isDead()) {
-                die();
-            }
-        }
-
-        @Override
         public boolean isHero() {
             return hero;
         }
@@ -303,7 +296,7 @@ class RobotHighFreqNodesSemanticTest {
         long now = System.currentTimeMillis();
 
         // 2 秒窗内：累积 60 点伤害 => 6% >= 5%
-        victim.takeFinalDamageWithPassive(60, soldier, false, false, 60, now - 500);
+        victim.getCombatAccess().takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 500);
 
         RobotBeHurtedCondition anySrc = new RobotBeHurtedCondition("BeHurted", 2, 1, 5);
         assertEquals(ConditionNode.Result.SUCCESS, anySrc.tick(victim, 16));
@@ -313,7 +306,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(ConditionNode.Result.FAILURE, heroSrc.tick(victim, 16));
 
         // 1 秒窗：把一笔旧伤害放在窗外，不应计入
-        victim.takeFinalDamageWithPassive(60, soldier, false, false, 60, now - 2000);
+        victim.getCombatAccess().takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 2000);
         RobotBeHurtedCondition oneSec = new RobotBeHurtedCondition("BeHurted", 1, 1, 10);
         assertEquals(ConditionNode.Result.FAILURE, oneSec.tick(victim, 16), "1 秒窗内仅剩 60 点 => 6% < 10% 应失败");
     }
@@ -340,7 +333,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotNoEnemyHeroCondition cond = new RobotNoEnemyHeroCondition("NoEnemyHero", 1);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
 
-        enemyHero.die();
+        enemyHero.getCombatAccess().die(enemyHero);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
 
         session.unregisterUnit(heroGuid, "end");
@@ -409,7 +402,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotNoEnemyCondition cond = new RobotNoEnemyCondition("NoEnemy", 1);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
 
-        enemySoldier.die();
+        enemySoldier.getCombatAccess().die(enemySoldier);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
 
         session.unregisterUnit(heroGuid, "end");
@@ -640,7 +633,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(ConditionNode.Result.SUCCESS, condAny.tick(victim, 16), "时间窗内无受伤应成功");
 
         long now = System.currentTimeMillis();
-        victim.takeFinalDamageWithPassive(60, soldier, false, false, 60, now - 200);
+        victim.getCombatAccess().takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 200);
         assertEquals(ConditionNode.Result.FAILURE, condAny.tick(victim, 16), "时间窗内受伤应失败");
 
         RobotNotBeHurtCondition condHeroOnly = new RobotNotBeHurtCondition("NotBeHurt", 2, 3);
@@ -859,7 +852,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotHeroNumLowerCondition cond = new RobotHeroNumLowerCondition("HeroNumLower", 1);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "己方英雄数少于敌方应成功");
 
-        enemy2.die();
+        enemy2.getCombatAccess().die(enemy2);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "敌我数量不再满足 friend<enemy 应失败");
 
         session.unregisterUnit(heroGuid, "end");
@@ -985,7 +978,8 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(friend);
         session.registerUnit(enemy);
 
-        friend.takeFinalDamageWithPassive(80, enemy, false, false, 80, System.currentTimeMillis() - 200L);
+        friend.getCombatAccess().takeFinalDamageWithPassive(friend, 80, enemy, false, false, 80,
+            System.currentTimeMillis() - 200L);
 
         RobotFriendHeroHurtedCondition cond = new RobotFriendHeroHurtedCondition("FriendHeroHurted", 1);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
@@ -1018,7 +1012,8 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(friend);
         session.registerUnit(enemy);
 
-        friend.takeFinalDamageWithPassive(60, enemy, false, false, 60, System.currentTimeMillis() - 150L);
+        friend.getCombatAccess().takeFinalDamageWithPassive(friend, 60, enemy, false, false, 60,
+            System.currentTimeMillis() - 150L);
 
         RobotEnemyHeroAttackFriendHeroCondition cond =
             new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", 1);

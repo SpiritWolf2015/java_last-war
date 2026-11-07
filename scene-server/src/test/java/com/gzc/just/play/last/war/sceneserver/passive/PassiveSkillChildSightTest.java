@@ -43,10 +43,6 @@ class PassiveSkillChildSightTest {
         }
 
         @Override
-        protected void checkDeadState() {
-        }
-
-        @Override
         public boolean isHero() {
             return getObjectType() == GameObjectType.HERO;
         }

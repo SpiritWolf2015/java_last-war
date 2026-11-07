@@ -56,7 +56,7 @@ class BattleNotifyServiceTest {
         BattleNotifyService notifyService = new BattleNotifyService(session, null,
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero.die();
+        hero.getCombatAccess().die(hero);
         hero.setGems(20);
 
         notifyService.notifyHeroRebornTimes(501L, hero, 0, true);
@@ -626,7 +626,7 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        hero.die();
+        hero.getCombatAccess().die(hero);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6502L);

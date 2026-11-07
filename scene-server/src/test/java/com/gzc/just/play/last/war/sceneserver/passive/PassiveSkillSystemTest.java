@@ -41,11 +41,6 @@ class PassiveSkillSystemTest {
         }
 
         @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
-
-        @Override
         public boolean isHero() {
             return getObjectType() == GameObjectType.HERO;
         }
@@ -142,7 +137,7 @@ class PassiveSkillSystemTest {
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 
-        owner.takeFinalDamage(500, target);
+        owner.getCombatAccess().takeFinalDamage(owner, 500, target);
         int before = owner.getCurrentHealth();
 
         pm.trigger(owner, PassiveSkillTriggerType.SKILL_HURT, target, 500, 0, 0, now);
@@ -212,7 +207,7 @@ class PassiveSkillSystemTest {
         pm.addPassiveSkill(npcOwner, passiveId, now);
 
         // 击杀 npcOwner
-        npcOwner.takeFinalDamage(2000, target);
+        npcOwner.getCombatAccess().takeFinalDamage(npcOwner, 2000, target);
         assertTrue(npcOwner.isDead());
 
         pm.trigger(npcOwner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -253,7 +248,7 @@ class PassiveSkillSystemTest {
 
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
-        owner.takeFinalDamage(2000, target);
+        owner.getCombatAccess().takeFinalDamage(owner, 2000, target);
         assertTrue(owner.isDead());
 
         pm.trigger(owner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);

@@ -419,7 +419,7 @@ class BattleUnitTickSystemTickTest {
         session.registerUnit(summon);
         assertNotNull(session.getUnit(summon.getObjectId()));
 
-        summon.die();
+        summon.getCombatAccess().die(summon);
         long nowMillis = 3000L;
         summon.setDeathTime(nowMillis - 801);
 
@@ -560,9 +560,5 @@ class BattleUnitTickSystemTickTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 }

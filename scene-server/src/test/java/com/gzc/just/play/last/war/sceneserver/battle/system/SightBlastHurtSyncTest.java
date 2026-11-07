@@ -33,10 +33,6 @@ class SightBlastHurtSyncTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 
     @Test
@@ -93,7 +89,7 @@ class SightBlastHurtSyncTest {
         received.clear();
 
         // 触发一次“暴击扣血”
-        target.takeFinalDamageWithPassive(100, hero, true, true, 100, t0);
+        target.getCombatAccess().takeFinalDamageWithPassive(target, 100, hero, true, true, 100, t0);
 
         List<GSToGC.NotifyBlastHurt> msgs = received.get(playerGuid);
         assertNotNull(msgs);
@@ -110,7 +106,7 @@ class SightBlastHurtSyncTest {
             session.getUnitRegistry().getUnitsMap());
 
         // 再触发一次暴击扣血：不应发送给该 player
-        target.takeFinalDamageWithPassive(10, hero, true, true, 10, t1);
+        target.getCombatAccess().takeFinalDamageWithPassive(target, 10, hero, true, true, 10, t1);
 
         List<GSToGC.NotifyBlastHurt> msgs2 = received.get(playerGuid);
         assertTrue(msgs2 == null || msgs2.isEmpty(), "Expect no NotifyBlastHurt when target is not visible");

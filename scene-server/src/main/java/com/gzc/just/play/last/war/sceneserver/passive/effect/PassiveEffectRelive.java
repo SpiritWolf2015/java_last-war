@@ -84,7 +84,7 @@ public class PassiveEffectRelive implements PassiveEffect {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
-            o.reviveTo(targetHp, targetMp);
+            o.getCombatAccess().reviveTo(o, targetHp, targetMp);
         }
 
         o.getSession().endReliving(o);

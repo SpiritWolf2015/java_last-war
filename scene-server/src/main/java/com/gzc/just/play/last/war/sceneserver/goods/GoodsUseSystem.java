@@ -114,7 +114,7 @@ public class GoodsUseSystem {
             case REVIVE_SCROLL:
                 // 复活
                 if (!target.isAlive()) {
-                    target.revive(50);
+                    target.getCombatAccess().revive(target, 50);
                     success = true;
                 }
                 break;

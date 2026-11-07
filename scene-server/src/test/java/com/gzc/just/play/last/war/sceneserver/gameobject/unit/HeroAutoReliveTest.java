@@ -28,7 +28,7 @@ class HeroAutoReliveTest {
         Hero hero = createHero(session, 1301L, 501L);
         hero.setReliveTimeMillis(60_000L);
 
-        hero.die();
+        hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
 
         hero.onHeartBeat(System.currentTimeMillis(), 50L);
@@ -45,7 +45,7 @@ class HeroAutoReliveTest {
         hero.setReliveTimeMillis(10L);
         hero.setBornPos(5000.0, 6000.0, 7000.0, 90.0);
 
-        hero.die();
+        hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
 
         hero.onHeartBeat(System.currentTimeMillis(), 50L);
@@ -69,7 +69,7 @@ class HeroAutoReliveTest {
         npc.initialize();
         session.registerUnit(npc);
 
-        npc.die();
+        npc.getCombatAccess().die(npc);
         assertTrue(npc.isDead());
 
         npc.onHeartBeat(System.currentTimeMillis(), 50L);

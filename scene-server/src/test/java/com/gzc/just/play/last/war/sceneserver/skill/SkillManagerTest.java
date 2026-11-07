@@ -981,7 +981,7 @@ class SkillManagerTest {
             assertEquals(SkillState.USING, skill.getState());
             assertEquals(ConditionNode.Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
-            target.die();
+            target.getCombatAccess().die(target);
             session.getEffectManager().tick(2100L, 100);
             skill.heartBeat(2100L, 100);
 

@@ -101,9 +101,6 @@ class StatusEffectManagerTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
-        protected void checkDeadState() {
-        }
     }
 
     @BeforeEach

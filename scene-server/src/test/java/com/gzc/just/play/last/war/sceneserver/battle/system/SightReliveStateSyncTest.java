@@ -27,10 +27,6 @@ class SightReliveStateSyncTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 
     @Test
@@ -75,7 +71,7 @@ class SightReliveStateSyncTest {
         target.setPosZ(0);
 
         // 模拟“死亡后进入回生中间态”
-        target.die();
+        target.getCombatAccess().die(target);
         session.beginReliving(target, 5_000);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);

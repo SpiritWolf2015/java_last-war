@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -264,38 +263,10 @@ public class Hero extends GameUnit {
         if (!isAlive() || offline) {
             // 对齐 C++ CSSGameUnit::OnGameUnitHeartBeat（SSGameUnit.cpp:83-89）：死亡态也要走死亡分支，
             // 英雄「到期自动复活」就挂在 checkDeadState 上，直接 return 会让它永远没有入口。
-            checkDeadState();
+            getCombatAccess().checkDeadState(this);
             return;
         }
         super.onHeartBeat(currentTime, deltaTime);
-    }
-
-    /**
-     * 检查死亡状态
-     */
-    @Override
-    protected void checkDeadState() {
-        if (!isDead()) {
-            if (getCurrentHealth() <= 0) {
-                die();
-            }
-            return;
-        }
-
-        // 对齐 C++ CSSHero::CheckDeadState（SSHero.cpp:1846-1850）：死亡满 ReliveTime 后自动复活。
-        if (!isReliving()) {
-            BattleLifecycleAccess session = getSession();
-            if (session != null) {
-                session.beginReliving(this, getDeathTime() + reliveTimeMillis);
-            }
-            return;
-        }
-        if (System.currentTimeMillis() >= getReliveEndTimeMillis()) {
-            BattleLifecycleAccess session = getSession();
-            if (session != null) {
-                session.rebornHero(getObjectId());
-            }
-        }
     }
 
     /**
@@ -963,19 +934,10 @@ public class Hero extends GameUnit {
     }
 
     /**
-     * 覆盖父类的die方法，添加英雄特定逻辑
-     */
-    @Override
-    public void die(GameUnit killer) {
-        super.die(killer);
-        resetKillStreak();
-    }
-
-    /**
      * 覆盖父类的revive方法，添加英雄特定逻辑
      */
     public void reviveHero(int healthPercent) {
-        revive(healthPercent);
+        getCombatAccess().revive(this, healthPercent);
         killStreak = 0; // 复活时重置连杀
     }
 

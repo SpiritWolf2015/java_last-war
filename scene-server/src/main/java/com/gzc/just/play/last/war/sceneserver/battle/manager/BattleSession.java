@@ -1500,6 +1500,31 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
+    public void die(GameUnit unit) {
+        combatService.die(unit);
+    }
+
+    @Override
+    public void die(GameUnit unit, GameUnit killer) {
+        combatService.die(unit, killer);
+    }
+
+    @Override
+    public void revive(GameUnit unit, int healthPercent) {
+        combatService.revive(unit, healthPercent);
+    }
+
+    @Override
+    public void reviveTo(GameUnit unit, int targetHp, int targetMp) {
+        combatService.reviveTo(unit, targetHp, targetMp);
+    }
+
+    @Override
+    public void checkDeadState(GameUnit unit) {
+        combatService.checkDeadState(unit);
+    }
+
+    @Override
     public void heal(GameUnit unit, int amount) {
         combatService.heal(unit, amount);
     }

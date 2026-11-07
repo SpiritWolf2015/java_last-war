@@ -376,10 +376,6 @@ class GameUnitMovementStabilityTest {
             super.destroy();
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试用：不处理死亡
-        }
     }
 
     private static final class NoImpactUnit extends DummyUnit {

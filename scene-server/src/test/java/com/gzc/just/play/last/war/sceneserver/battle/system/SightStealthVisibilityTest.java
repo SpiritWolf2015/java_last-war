@@ -29,10 +29,6 @@ class SightStealthVisibilityTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 
     private static EffectConfig newStealthBuffCfg(int effectId, int durationMs) {

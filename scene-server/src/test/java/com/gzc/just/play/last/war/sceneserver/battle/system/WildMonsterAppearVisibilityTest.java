@@ -40,10 +40,6 @@ class WildMonsterAppearVisibilityTest {
             super(objectId, GameObjectType.HERO, camp, 1000, 200, 10, 10, 10, session);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 
     @Test

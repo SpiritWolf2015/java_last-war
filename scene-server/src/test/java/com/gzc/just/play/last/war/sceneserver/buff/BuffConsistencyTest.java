@@ -20,10 +20,6 @@ public class BuffConsistencyTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试用：不需要死亡状态机
-        }
     }
 
     private static EffectConfig baseBuff(int effectId) {

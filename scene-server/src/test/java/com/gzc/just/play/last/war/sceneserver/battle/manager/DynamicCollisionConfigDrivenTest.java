@@ -20,10 +20,6 @@ class DynamicCollisionConfigDrivenTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // no-op
-        }
     }
 
     @Test

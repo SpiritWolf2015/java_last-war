@@ -229,7 +229,7 @@ public class PassiveSkillInstance {
                 owner.restoreMana(-consumeMp);
             }
             if (consumeHp > 0) {
-                owner.takeFinalDamage(consumeHp, owner);
+                owner.getCombatAccess().takeFinalDamage(owner, consumeHp, owner);
             }
         }
 

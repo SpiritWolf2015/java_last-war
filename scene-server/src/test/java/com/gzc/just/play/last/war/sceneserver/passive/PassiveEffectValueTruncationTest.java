@@ -22,10 +22,6 @@ class PassiveEffectValueTruncationTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // no-op
-        }
     }
 
     @Test

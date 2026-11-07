@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -68,11 +68,20 @@
       standalone 单测行为不变；`BattleSession` 实现 8 个单行委托（A1）
 - [x] 5.2a.5 全库复核 `getXxx()` 副作用：`getShieldValue()` 会按系统时间刷新护盾过期，
       service 改用 `getShieldValueRaw()`（见 D9）
-- [ ] 5.2d 委托缝收口：3b 完成后删除 `GameUnit` 的 10 个转发方法与
-      `standaloneCombat` 字段，把 50 个调用点改为直接经 `BattleCombatAccess` /
-      `BattleLifecycleAccess` 调用；与 3b 同一批验证
-- [ ] 5.2b 批次 3b：`GameUnit` 死亡复活多态链（6 个）迁入同 service，处理
-      `Hero.die` override 与 `checkDeadState` 模板方法；落点 `battle/combat/`
+- [x] 5.2b 批次 3b（本轮）：`GameUnit` 死亡复活多态链（6 个）迁入
+      `BattleUnitCombatService`，`instanceof` 复现多态；落点 `battle/combat/`（见 design D10）
+- [x] 5.2b.1 service 新增 `die`×2 / `revive` / `reviveTo` / `checkDeadState`；
+      `BattleCombatAccess` 与 `BattleSession` 同步新增 5 个能力方法与单行委托
+- [x] 5.2b.2 删除 `Hero.die(GameUnit)` override 与 `Hero` / `NPC` 的
+      `checkDeadState()` override；`GameUnit.checkDeadState()` 由 service 按类型分发；
+      41 个测试内部类的空 override 桩批量移除
+- [x] 5.2b.3 `NPC.onDeath()` 转 public（测试 override 同步）；`GameUnit` 补
+      `setLastMpChangeReason`、`notifyDead` / `notifyRevived` 转 public
+- [x] 5.2d 委托缝收口（本轮）：删除 `GameUnit` 的 13 个业务 / 转发方法与
+      `standaloneCombat` 字段，保留 public 纯访问器 `getCombatAccess()`；
+      92 个调用点改走 `unit.getCombatAccess()`（见 design D10）
+- [x] 5.2d.1 改写 service 内部 2 处 `unit.die(attacker)` 为调用自身方法
+- [x] 5.2d.2 改写后 8 条测试行超 120 字符，按「断在 `, ` 之后」折行修复
 - [x] 5.2c 批次 3c（本轮）：复活状态计时 2 个方法贫血化 + 注入范式 D7 落地
 - [x] 5.2c.1 新建 `battle/combat/BattleUnitCombatService.java`（`implements InBattleService`），
       承接 `beginReliving` / `endReliving`；落点 `battle/combat/`
@@ -162,4 +171,24 @@
 - **回写**：design 新增 D9、两张批次表 3a / 3c 状态、Goals / Non-Goals / D7 / Risks /
   Open Questions 同步；tasks 展开 5.2a 子项并新增 5.2d 委托缝收口任务，
   change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 3b + 5.2d）
+
+- **5.2b 实证**：`BattleUnitCombatService` 承接 `die`×2 / `revive` / `reviveTo` /
+  `checkDeadState` 约 200 行逻辑；`Hero.die` override 与 `Hero` / `NPC` 的
+  `checkDeadState` override 全部删除，多态由 service 内 `instanceof` 分支复现；
+  41 个测试内部类的 override 桩移除，`NPC.onDeath()` 与测试 override 转 public。
+- **5.2d 实证**：`GameUnit` 删除 **13 个**业务 / 转发方法与 `standaloneCombat` 字段，
+  全库 grep 复核零残留、12 处剩余匹配均为 service Javadoc 文本引用；
+  92 个调用点统一改走 `unit.getCombatAccess()`；`GameUnit` 至此无业务方法，
+  只剩字段、构造器、访问器与只读值查询。
+- **定向 / 模块 / 全模块**：`mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；
+  全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；
+  checkstyle 一度因改写行超长涨到 20 条，折行后回到 **12 条存量违规**（同前 5 个文件），
+  本轮 68 个 Java 文件**零新增 WARN**、全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D10、两张批次表 3a / 3b / 3c 状态、Goals / Non-Goals / Risks /
+  Open Questions 同步；tasks 展开 5.2b 与 5.2d 子项，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

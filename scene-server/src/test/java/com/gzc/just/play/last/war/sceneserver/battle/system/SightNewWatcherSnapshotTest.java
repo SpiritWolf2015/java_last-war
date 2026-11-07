@@ -38,10 +38,6 @@ class SightNewWatcherSnapshotTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 
     static class TestNpc extends NPC {

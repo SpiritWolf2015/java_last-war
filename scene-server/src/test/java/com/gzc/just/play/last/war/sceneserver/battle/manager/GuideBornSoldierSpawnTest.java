@@ -65,7 +65,7 @@ class GuideBornSoldierSpawnTest {
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);
         assertEquals(1, session.getAllUnits().size());
 
-        npc.die();
+        npc.getCombatAccess().die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(21027));
         long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(21027);
         assertTrue(nextBornTime > 0);
@@ -106,7 +106,7 @@ class GuideBornSoldierSpawnTest {
         assertEquals(1, session.getAllUnits().size());
 
         NPC npc = assertInstanceOf(NPC.class, session.getAllUnits().iterator().next());
-        npc.die();
+        npc.getCombatAccess().die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(31001));
 
         long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(31001);

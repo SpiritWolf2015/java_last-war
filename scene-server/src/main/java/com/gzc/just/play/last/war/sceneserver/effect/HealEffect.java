@@ -110,7 +110,7 @@ public class HealEffect extends SkillEffect {
             if (healAmount > 0) {
                 // 应用治疗
                 int beforeHp = target.getCurrentHealth();
-                target.heal(healAmount);
+                target.getCombatAccess().heal(target, healAmount);
                 int afterHp = target.getCurrentHealth();
 
                 triggerCount++;

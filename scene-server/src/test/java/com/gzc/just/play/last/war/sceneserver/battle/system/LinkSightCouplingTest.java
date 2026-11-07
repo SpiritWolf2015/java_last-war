@@ -34,10 +34,6 @@ class LinkSightCouplingTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试桩
-        }
     }
 
     @Test

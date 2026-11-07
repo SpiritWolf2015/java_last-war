@@ -88,7 +88,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         hero.setPosZ(99.0);
         hero.setVipLevel(1);
         hero.setGems(20);
-        hero.die();
+        hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -126,7 +126,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
     void buyRebornHeroShouldRejectWhenDiamondNotEnough() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGems(0);
-        hero.die();
+        hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);

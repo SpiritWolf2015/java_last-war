@@ -82,7 +82,7 @@ class BattlePassiveTickSystemTickTest {
 
         long nowMillis = 1000L;
         session.getPassiveSkillManager().addPassiveSkill(owner, passiveId, nowMillis);
-        owner.takeFinalDamage(2000, attacker);
+        owner.getCombatAccess().takeFinalDamage(owner, 2000, attacker);
         assertTrue(owner.isDead());
 
         session.getPassiveSkillManager().trigger(owner, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, nowMillis);
@@ -160,9 +160,5 @@ class BattlePassiveTickSystemTickTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 }

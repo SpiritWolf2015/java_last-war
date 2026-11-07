@@ -41,7 +41,7 @@ public class PassiveEffectBloodSeek implements PassiveEffect {
             return;
         }
 
-        owner.heal(value);
+        owner.getCombatAccess().heal(owner, value);
     }
 
     @Override

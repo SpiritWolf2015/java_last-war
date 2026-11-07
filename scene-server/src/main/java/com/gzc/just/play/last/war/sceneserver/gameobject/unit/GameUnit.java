@@ -41,12 +41,6 @@ public abstract class GameUnit extends GameObject {
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleUnitContext battleSession;
 
-    /**
-     * 未注入战斗上下文的 standalone 单位（仅单测直接 new 时出现）使用的无状态 combat 能力。
-     * 3b 删除贫血化委托缝时一并移除。
-     */
-    private final BattleCombatAccess standaloneCombat = new BattleUnitCombatService();
-
     /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
     private long lockedTargetObjGuid;
 
@@ -59,10 +53,13 @@ public abstract class GameUnit extends GameObject {
         return battleSession;
     }
 
-    /** 取得本场 combat 能力；standalone 单位回退到无状态本地实现。 */
-    private BattleCombatAccess combatAccess() {
+    /**
+     * 取得本场战斗的 combat 能力入口（纯访问器，不含业务逻辑）。
+     * 未注入战斗上下文的 standalone 单位返回无状态的本地实现。
+     */
+    public BattleCombatAccess getCombatAccess() {
         BattleUnitContext session = getSession();
-        return session != null ? session : standaloneCombat;
+        return session != null ? session : new BattleUnitCombatService();
     }
 
     /**
@@ -958,7 +955,7 @@ public abstract class GameUnit extends GameObject {
         // 对齐 C++ CSSGameUnit::OnGameUnitHeartBeat（SSGameUnit.cpp:83-89）：死亡单位也要走死亡分支，
         // 英雄的「到期自动复活」就挂在这里；直接 return 会让 checkDeadState 永远没有入口。
         if (!isAlive() || !alive) {
-            checkDeadState();
+            getCombatAccess().checkDeadState(this);
             return;
         }
 
@@ -972,50 +969,9 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 检查死亡状态
-        checkDeadState();
+        getCombatAccess().checkDeadState(this);
     }
 
-    /** 受到伤害：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public void takeDamage(int damage) {
-        combatAccess().takeDamage(this, damage);
-    }
-    /** 受到伤害（带攻击者）：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public void takeDamage(int damage, GameUnit attacker) {
-        combatAccess().takeDamage(this, damage, attacker);
-    }
-    /** 受到最终伤害（带攻击者）：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public void takeFinalDamage(int damage, GameUnit attacker) {
-        combatAccess().takeFinalDamage(this, damage, attacker);
-    }
-    /** 受到最终伤害：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public void takeFinalDamage(int damage) {
-        combatAccess().takeFinalDamage(this, damage);
-    }
-    /** 最终伤害 + 被动链：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public int takeFinalDamageWithPassive(int damage,
-        GameUnit attacker,
-        boolean normalAttack,
-        boolean critical,
-        int rawHurtValue,
-        long currentTimeMillis) {
-        return combatAccess().takeFinalDamageWithPassive(this, damage, attacker, normalAttack,
-            critical, rawHurtValue, currentTimeMillis);
-    }
-    /** 4 参重载：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public int takeFinalDamageWithPassive(int damage, GameUnit attacker, boolean normalAttack,
-        int rawHurtValue) {
-        return combatAccess().takeFinalDamageWithPassive(this, damage, attacker, normalAttack,
-            rawHurtValue);
-    }
-    /** 5 参重载：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public int takeFinalDamageWithPassive(int damage,
-        GameUnit attacker,
-        boolean normalAttack,
-        boolean critical,
-        int rawHurtValue) {
-        return combatAccess().takeFinalDamageWithPassive(this, damage, attacker, normalAttack,
-            critical, rawHurtValue);
-    }
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
 
     private static int classifyHurtSourceType(GameUnit attacker) {
@@ -1310,7 +1266,7 @@ public abstract class GameUnit extends GameObject {
             : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume;
         notifyDamageTaken(amount);
         if (currentHealth <= 0) {
-            die();
+            getCombatAccess().die(this);
         }
         return true;
     }
@@ -1352,171 +1308,6 @@ public abstract class GameUnit extends GameObject {
             notifyManaRestored(delta);
         }
 
-    }
-
-    /**
-     * 死亡
-     */
-    public void die() {
-        die(null);
-    }
-
-    /**
-     * 死亡（对齐 C++ {@code CSSNPC::BeginAction_Dead(bool, CSSGameUnit* pcReasonGO)}）。
-     *
-     * @param killer 击杀者（C++ {@code pcReasonGO}），自耗/到期死亡传 null
-     */
-    public void die(GameUnit killer) {
-        if (dead) {
-            return;
-        }
-
-        LOGGER.info("Unit {} died", getObjectId());
-
-        long now = System.currentTimeMillis();
-
-        // 对齐 C++：死亡时打断移动（包含 FORCE 位移），并清理目标。
-        stopMove(false);
-        setTarget(null);
-
-        this.alive = false;
-        this.dead = true;
-        this.deathTime = now;
-        this.currentHealth = 0;
-        this.deathCount++;
-
-        // 对齐 C++ BeginAction_Dead：清空 CurAtk/CurEnemy
-        this.currentAttackerObjGuid = 0;
-        this.currentEnemyObjGuid = 0;
-
-        // 对齐 C++：死亡态不应保留技能动作状态。
-        clearSkillSyncState();
-
-        // 死亡时清理护盾与控制状态（避免复活后残留）。
-        clearShield();
-        this.underControl = false;
-        this.stunned = false;
-        this.silenced = false;
-        this.rooted = false;
-        this.blinded = false;
-        this.stunEndTime = 0;
-        this.silenceEndTime = 0;
-        this.rootEndTime = 0;
-        this.blindEndTime = 0;
-        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
-        notifyDead(killer);
-    }
-
-    /**
-     * 复活
-     */
-    public void revive(int healthPercent) {
-        if (!dead) {
-            return;
-        }
-        LOGGER.info("Unit {} revived", getObjectId());
-        // 复活：对齐 C++ AskRebornHero / Relive 收口：清理死亡态残留并恢复为可行动状态。
-        stopMove(false);
-        setTarget(null);
-        clearShield();
-        this.alive = true;
-        this.dead = false;
-        this.deathTime = 0;
-        this.currentAttackerObjGuid = 0;
-        this.currentEnemyObjGuid = 0;
-        clearSkillSyncState();
-        this.underControl = false;
-        this.stunned = false;
-        this.silenced = false;
-        this.rooted = false;
-        this.blinded = false;
-        this.stunEndTime = 0;
-        this.silenceEndTime = 0;
-        this.rootEndTime = 0;
-        this.blindEndTime = 0;
-        this.currentHealth = Math.max(1, (int) (maxHealth * healthPercent / 100.0));
-
-        this.currentMana = maxMana;
-
-        // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
-        BattleUnitContext session = getSession();
-        if (session != null) {
-            Position desired = getPosition();
-            Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
-            if (fixed != null) {
-                setPosition(fixed);
-            }
-        }
-
-        // 回生结束（若有）
-        this.reliving = false;
-        this.reliveEndTimeMillis = 0;
-
-        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-        lastMpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-
-        notifyRevived();
-    }
-
-    /**
-     * 复活到指定的 HP/MP（用于对齐 C++ `SSPassitiveEffect_Relive`：base + percent*Max/1000）。
-     */
-    public void reviveTo(int targetHp, int targetMp) {
-        if (!dead) {
-            return;
-        }
-
-        LOGGER.info("Unit {} revived (specified value)", getObjectId());
-
-        stopMove(false);
-        setTarget(null);
-        clearShield();
-
-        this.alive = true;
-        this.dead = false;
-        this.deathTime = 0;
-
-        this.currentAttackerObjGuid = 0;
-        this.currentEnemyObjGuid = 0;
-
-        clearSkillSyncState();
-
-        this.underControl = false;
-
-        this.stunned = false;
-        this.silenced = false;
-        this.rooted = false;
-        this.blinded = false;
-        this.stunEndTime = 0;
-        this.silenceEndTime = 0;
-        this.rootEndTime = 0;
-        this.blindEndTime = 0;
-
-        int hp = Math.max(1, Math.min(maxHealth, targetHp));
-
-        int mp = Math.max(0, Math.min(maxMana, targetMp));
-
-        this.currentHealth = hp;
-        this.currentMana = mp;
-
-        // 对齐 C++ ResetPos：复活后若落点不可用（阻挡格/与站立单位重叠），则修正到最近可落点。
-        BattleUnitContext session = getSession();
-        if (session != null) {
-            Position desired = getPosition();
-            Position fixed = session.resetPos(desired, getObjectId(), true, true, 8);
-            if (fixed != null) {
-                setPosition(fixed);
-            }
-        }
-
-        // 回生结束（若有）
-        this.reliving = false;
-        this.reliveEndTimeMillis = 0;
-
-        lastHpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-        lastMpChangeReason = com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-
-        notifyRevived();
     }
 
     public boolean isReliving() {
@@ -1578,6 +1369,11 @@ public abstract class GameUnit extends GameObject {
     /** 设置最近 HP 变化原因，由 battle/combat 的 service 写入。 */
     public void setLastHpChangeReason(GSToGC.HPMPChangeReason lastHpChangeReason) {
         this.lastHpChangeReason = lastHpChangeReason;
+    }
+
+    /** 设置最近 MP 变化原因，由 battle/combat 的 service 写入。 */
+    public void setLastMpChangeReason(GSToGC.HPMPChangeReason lastMpChangeReason) {
+        this.lastMpChangeReason = lastMpChangeReason;
     }
 
     /**
@@ -2715,8 +2511,6 @@ public abstract class GameUnit extends GameObject {
     /**
      * 检查死亡状态
      */
-    protected abstract void checkDeadState();
-
     // 通知方法
 
     /** 派发受击事件，由 battle/combat 的 service 调用。 */
@@ -2733,11 +2527,13 @@ public abstract class GameUnit extends GameObject {
         listeners.forEach(listener -> listener.onManaRestored(this, amount));
     }
 
-    private void notifyDead(GameUnit killer) {
+    /** 派发死亡事件，由 battle/combat 的 service 调用。 */
+    public void notifyDead(GameUnit killer) {
         listeners.forEach(listener -> listener.onDead(this, killer));
     }
 
-    private void notifyRevived() {
+    /** 派发复活事件，由 battle/combat 的 service 调用。 */
+    public void notifyRevived() {
         listeners.forEach(listener -> listener.onRevived(this));
     }
 
@@ -2988,10 +2784,6 @@ public abstract class GameUnit extends GameObject {
         return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
     }
 
-    /** 治疗：贫血化 3a 委托缝，逻辑由本场 combat service 承接。 */
-    public void heal(int amount) {
-        combatAccess().heal(this, amount);
-    }
     /**
      * 获取物理攻击力
      */

@@ -24,10 +24,6 @@ class ForceMoveStopOnBlockedTest {
             super(objectId, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试实现
-        }
     }
 
     @Test

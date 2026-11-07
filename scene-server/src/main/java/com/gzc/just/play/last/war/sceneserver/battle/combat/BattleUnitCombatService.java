@@ -8,8 +8,12 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -144,7 +148,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         boolean died = false;
         if (unit.getCurrentHealth() <= 0) {
-            unit.die(attacker);
+            die(unit, attacker);
             died = true;
             if (attacker != null) {
                 LOGGER.info("Unit {} killed by {}", unit.getObjectId(), attacker.getObjectId());
@@ -215,7 +219,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         boolean died = false;
         if (unit.getCurrentHealth() <= 0) {
-            unit.die(attacker);
+            die(unit, attacker);
             died = true;
             if (attacker != null) {
                 LOGGER.info("Unit {} killed by {}", unit.getObjectId(), attacker.getObjectId());
@@ -320,6 +324,160 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (actualHeal > 0) {
             unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
             unit.notifyHealthRestored(actualHeal);
+        }
+    }
+
+    /** 死亡（无击杀者），对齐迁移前 GameUnit.die()。 */
+    public void die(GameUnit unit) {
+        die(unit, null);
+    }
+
+    /**
+     * 死亡（带击杀者），对齐迁移前 GameUnit.die(GameUnit)。
+     * Hero.die 的 override 差异在末尾按类型复现，避免继续依赖继承多态。
+     */
+    public void die(GameUnit unit, GameUnit killer) {
+        if (unit.isDead()) {
+            return;
+        }
+        LOGGER.info("Unit {} died", unit.getObjectId());
+        long now = System.currentTimeMillis();
+        unit.stopMove(false);
+        unit.setTarget(null);
+        unit.setAlive(false);
+        unit.setDead(true);
+        unit.setDeathTime(now);
+        unit.setCurrentHealth(0);
+        unit.setDeathCount(unit.getDeathCount() + 1);
+        unit.setCurrentAttackerObjGuid(0);
+        unit.setCurrentEnemyObjGuid(0);
+        unit.clearSkillSyncState();
+        unit.clearShield();
+        unit.setUnderControl(false);
+        unit.setStunned(false, 0);
+        unit.setSilenced(false, 0);
+        unit.setRooted(false, 0);
+        unit.setBlinded(false, 0);
+        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.NormalHurt);
+        unit.notifyDead(killer);
+        if (unit instanceof Hero hero) {
+            hero.resetKillStreak();
+        }
+    }
+
+    /** 复活（按最大生命百分比），对齐迁移前 GameUnit.revive(int)。 */
+    public void revive(GameUnit unit, int healthPercent) {
+        if (!unit.isDead()) {
+            return;
+        }
+        LOGGER.info("Unit {} revived", unit.getObjectId());
+        unit.stopMove(false);
+        unit.setTarget(null);
+        unit.clearShield();
+        unit.setAlive(true);
+        unit.setDead(false);
+        unit.setDeathTime(0);
+        unit.setCurrentAttackerObjGuid(0);
+        unit.setCurrentEnemyObjGuid(0);
+        unit.clearSkillSyncState();
+        unit.setUnderControl(false);
+        unit.setStunned(false, 0);
+        unit.setSilenced(false, 0);
+        unit.setRooted(false, 0);
+        unit.setBlinded(false, 0);
+        unit.setCurrentHealth(Math.max(1, (int) (unit.getMaxHealth() * healthPercent / 100.0)));
+        unit.setCurrentMana(unit.getMaxMana());
+        resetPositionAfterRevive(unit);
+        unit.setReliving(false);
+        unit.setReliveEndTimeMillis(0);
+        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+        unit.setLastMpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+        unit.notifyRevived();
+    }
+
+    /** 复活到指定 HP/MP，对齐迁移前 GameUnit.reviveTo(int, int)。 */
+    public void reviveTo(GameUnit unit, int targetHp, int targetMp) {
+        if (!unit.isDead()) {
+            return;
+        }
+        LOGGER.info("Unit {} revived (specified value)", unit.getObjectId());
+        unit.stopMove(false);
+        unit.setTarget(null);
+        unit.clearShield();
+        unit.setAlive(true);
+        unit.setDead(false);
+        unit.setDeathTime(0);
+        unit.setCurrentAttackerObjGuid(0);
+        unit.setCurrentEnemyObjGuid(0);
+        unit.clearSkillSyncState();
+        unit.setUnderControl(false);
+        unit.setStunned(false, 0);
+        unit.setSilenced(false, 0);
+        unit.setRooted(false, 0);
+        unit.setBlinded(false, 0);
+        unit.setCurrentHealth(Math.max(1, Math.min(unit.getMaxHealth(), targetHp)));
+        unit.setCurrentMana(Math.max(0, Math.min(unit.getMaxMana(), targetMp)));
+        resetPositionAfterRevive(unit);
+        unit.setReliving(false);
+        unit.setReliveEndTimeMillis(0);
+        unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+        unit.setLastMpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
+        unit.notifyRevived();
+    }
+
+    /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
+    private void resetPositionAfterRevive(GameUnit unit) {
+        BattleUnitContext session = unit.getSession();
+        if (session == null) {
+            return;
+        }
+        Position desired = unit.getPosition();
+        Position fixed = session.resetPos(desired, unit.getObjectId(), true, true, 8);
+        if (fixed != null) {
+            unit.setPosition(fixed);
+        }
+    }
+
+    /**
+     * 死亡状态检查：复现迁移前 Hero / NPC 各自 override 的 checkDeadState 模板方法。
+     * 由 GameUnit.onHeartBeat 经窄接口分发，避免继续依赖 protected abstract 多态。
+     */
+    public void checkDeadState(GameUnit unit) {
+        if (unit instanceof Hero hero) {
+            checkHeroDeadState(hero);
+        } else if (unit instanceof NPC npc) {
+            checkNpcDeadState(npc);
+        } else if (unit.getCurrentHealth() <= 0 && !unit.isDead()) {
+            die(unit);
+        }
+    }
+
+    private void checkHeroDeadState(Hero hero) {
+        if (!hero.isDead()) {
+            if (hero.getCurrentHealth() <= 0) {
+                die(hero);
+            }
+            return;
+        }
+        if (!hero.isReliving()) {
+            BattleLifecycleAccess session = hero.getSession();
+            if (session != null) {
+                session.beginReliving(hero, hero.getDeathTime() + hero.getReliveTimeMillis());
+            }
+            return;
+        }
+        if (System.currentTimeMillis() >= hero.getReliveEndTimeMillis()) {
+            BattleLifecycleAccess session = hero.getSession();
+            if (session != null) {
+                session.rebornHero(hero.getObjectId());
+            }
+        }
+    }
+
+    private void checkNpcDeadState(NPC npc) {
+        if (npc.getCurrentHealth() <= 0 && !npc.isDead()) {
+            die(npc);
+            npc.onDeath();
         }
     }
 }

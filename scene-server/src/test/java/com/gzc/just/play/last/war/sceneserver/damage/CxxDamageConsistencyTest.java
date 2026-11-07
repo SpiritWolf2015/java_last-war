@@ -29,10 +29,6 @@ public class CxxDamageConsistencyTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0, session);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试用：不需要死亡状态机
-        }
     }
 
     private static EffectConfig basePhysicalEffect(int baseValue) {
@@ -256,7 +252,8 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        int actual = def.takeFinalDamageWithPassive(10, atk, true, true, 10, System.currentTimeMillis());
+        int actual = def.getCombatAccess().takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+            System.currentTimeMillis());
         assertThat(actual).isEqualTo(10);
         assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
     }
@@ -279,7 +276,8 @@ public class CxxDamageConsistencyTest {
         session.registerUnit(def);
 
         try {
-            int actual = def.takeFinalDamageWithPassive(10, atk, true, true, 10, System.currentTimeMillis());
+            int actual = def.getCombatAccess().takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+                System.currentTimeMillis());
             assertThat(actual).isEqualTo(10);
 
             GSToGC.NotifyBlastHurt msg = ref.get();

@@ -406,21 +406,8 @@ public abstract class NPC extends GameUnit {
         }
     }
 
-    /**
-     * 检查死亡状态
-     */
-    @Override
-    protected void checkDeadState() {
-        if (getCurrentHealth() <= 0 && !isDead()) {
-            die();
-            onDeath();
-        }
-    }
-
-    /**
-     * NPC死亡时的特殊处理
-     */
-    protected void onDeath() {
+    /** NPC 死亡后的特殊处理，由 battle/combat 的 service 调用。 */
+    public void onDeath() {
         LOGGER.info("NPC {} died: npcId={}, npcName={}", getObjectId(), npcTypeId, npcName);
     }
 

@@ -161,7 +161,7 @@ class AIControllerNpcStrategyTest {
         wild.onHeartBeat(1000L, 1000L);
         assertNull(controller.getCurrentTarget(), "未受击前 Wild 不应主动开怪");
 
-        wild.takeFinalDamage(10, enemy);
+        wild.getCombatAccess().takeFinalDamage(wild, 10, enemy);
         assertEquals(enemy.getObjectId(), wild.getCurrentEnemyObjGuid());
 
         wild.onHeartBeat(2000L, 1000L);
@@ -202,7 +202,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(wild);
         session.registerUnit(attackerNpc);
 
-        wild.takeFinalDamage(10, attackerNpc);
+        wild.getCombatAccess().takeFinalDamage(wild, 10, attackerNpc);
         assertEquals(attackerNpc.getObjectId(), wild.getCurrentEnemyObjGuid(), "受击瞬间会记录来源 GUID");
 
         wild.onHeartBeat(1000L, 1000L);

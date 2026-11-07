@@ -219,7 +219,7 @@ class HeroTest {
     @Test
     @DisplayName("测试购买复活成本梯度与成功扣费")
     void testBuyRebornCostAndConsume() {
-        hero.die();
+        hero.getCombatAccess().die(hero);
         hero.setGems(20);
 
         assertEquals(Hero.FIRST_BUY_REBORN_COST, hero.getBuyRebornCost());
@@ -231,7 +231,7 @@ class HeroTest {
         assertEquals(Hero.SECOND_BUY_REBORN_COST, hero.getBuyRebornCost());
 
         Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.CAMP_2, 1000, 500);
-        vipHero.die();
+        vipHero.getCombatAccess().die(vipHero);
         vipHero.setVipLevel(2);
         assertEquals(Hero.VIP_FIRST_BUY_REBORN_COST, vipHero.getBuyRebornCost());
     }
@@ -283,7 +283,7 @@ class HeroTest {
         assertEquals(2, hero.getKillStreak());
 
         // 死亡
-        hero.takeDamage(2000); // 超过最大生命值
+        hero.getCombatAccess().takeDamage(hero, 2000); // 超过最大生命值
         assertTrue(hero.isDead());
         assertEquals(0, hero.getCurrentHealth());
 
@@ -356,7 +356,7 @@ class HeroTest {
         hero.initialize();
 
         // 死亡状态下不能获得经验
-        hero.die();
+        hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
         long oldExp = hero.getExperience();
         hero.gainExperience(100);
@@ -381,7 +381,7 @@ class HeroTest {
         hero.initialize();
 
         // 死亡状态下不能获得金币
-        hero.die();
+        hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
         int oldGold = hero.getGold();
         hero.gainGold(100);

@@ -47,13 +47,6 @@ class TargetSelectionServiceTest {
         }
 
         @Override
-        protected void checkDeadState() {
-            if (getCurrentHealth() <= 0 && !isDead()) {
-                die();
-            }
-        }
-
-        @Override
         public boolean isHero() {
             return hero;
         }
@@ -134,7 +127,7 @@ class TargetSelectionServiceTest {
         session.registerUnit(lockedHero);
         session.setLockedTarget(playerGuid, lockedHero.getObjectId());
 
-        lockedHero.die();
+        lockedHero.getCombatAccess().die(lockedHero);
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
             session, session, session, attacker, playerGuid));

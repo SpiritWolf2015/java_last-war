@@ -159,7 +159,7 @@ class AltarBornSoldierSpawnTest {
         assertEquals(8334, bornMsg.getPos().getX());
         assertEquals(9182, bornMsg.getPos().getZ());
 
-        bornNpc.die();
+        bornNpc.getCombatAccess().die(bornNpc);
         assertEquals(0, session.getAltarBornAliveCount(ALTAR_GUID));
 
         long nextBornTime = session.getAltarBornNextBornTimeMillis(ALTAR_GUID);

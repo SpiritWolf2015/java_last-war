@@ -145,7 +145,7 @@ public class DamageEffect extends SkillEffect {
             int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
             int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
-                actualDamage = target.takeFinalDamageWithPassive(
+                actualDamage = target.getCombatAccess().takeFinalDamageWithPassive(target,
                     damageResult.getFinalDamage(),
                     caster,
                     normalAttack,

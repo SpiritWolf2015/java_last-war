@@ -200,7 +200,7 @@ class NPCTest {
         assertFalse(npc.isDead());
 
         // 造成伤害导致死亡
-        npc.takeDamage(1000); // 超过最大生命值
+        npc.getCombatAccess().takeDamage(npc, 1000); // 超过最大生命值
         assertTrue(npc.isDead());
         assertEquals(0, npc.getCurrentHealth());
     }
@@ -230,7 +230,7 @@ class NPCTest {
         assertTrue(npc.isActive());
 
         // 死亡后的心跳处理
-        npc.die();
+        npc.getCombatAccess().die(npc);
         npc.onHeartBeat(currentTime + 100, deltaTime);
 
         // 死亡状态下心跳不会处理
@@ -295,7 +295,7 @@ class NPCTest {
         assertTrue(npc.isHasAI());
 
         // 死亡并验证
-        npc.die();
+        npc.getCombatAccess().die(npc);
         assertTrue(npc.isDead());
 
         // 验证掉落值在正确范围内
@@ -326,7 +326,7 @@ class NPCTest {
         npc.initialize();
 
         // 先让NPC死亡
-        npc.die();
+        npc.getCombatAccess().die(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
@@ -356,7 +356,7 @@ class NPCTest {
         }
 
         @Override
-        protected void onDeath() {
+        public void onDeath() {
             deathProcessed = true;
             // 记录掉落
             droppedGold = getDropGold();

@@ -29,4 +29,14 @@ public interface BattleCombatAccess {
         boolean normalAttack, boolean critical, int rawHurtValue);
 
     void heal(GameUnit unit, int amount);
+
+    void die(GameUnit unit);
+
+    void die(GameUnit unit, GameUnit killer);
+
+    void revive(GameUnit unit, int healthPercent);
+
+    void reviveTo(GameUnit unit, int targetHp, int targetMp);
+
+    void checkDeadState(GameUnit unit);
 }

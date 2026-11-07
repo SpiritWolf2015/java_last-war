@@ -18,10 +18,6 @@ class LegacyCalculateDamageDelegationTest {
             super(objectId, objectType, camp, 1000, 1000, 0, 0, 0);
         }
 
-        @Override
-        protected void checkDeadState() {
-            // 测试用
-        }
     }
 
     @Test
