@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -13,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 /**
  * battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行、槽位变化与 runtime 副作用。
  */
-public class BattleGoodsRuleService {
+public class BattleGoodsRuleService implements InBattleService {
 
     private final BattleConfigLookup configLookup;
 

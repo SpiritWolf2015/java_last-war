@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
@@ -20,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  * MoveTar 导航服务：承接 A*、动态阻挡收集与路径缓存复用。
  */
 @Service
-public class NavigationService {
+public class NavigationService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavigationService.class);
 

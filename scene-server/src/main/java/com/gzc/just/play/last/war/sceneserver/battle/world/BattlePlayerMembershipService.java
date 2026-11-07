@@ -8,6 +8,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
@@ -19,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
  * 集中托管 battle 内玩家影子表，以及玩家离场时对 runtime / sight / robot AI 的联动清理。
  * BattleSession 仅保留线程边界与 facade。
  */
-public class BattlePlayerMembershipService {
+public class BattlePlayerMembershipService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePlayerMembershipService.class);
 

@@ -7,6 +7,7 @@ import java.util.List;
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -26,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 聚合 BattleSession 中的 notify* 下行协议构包与 AOI/广播路由，
  * BattleSession 仅保留 battle 线程边界和对外 facade。
  */
-public class BattleNotifyService {
+public class BattleNotifyService implements InBattleService {
 
     private final BattleOutboundGateway outbound;
 

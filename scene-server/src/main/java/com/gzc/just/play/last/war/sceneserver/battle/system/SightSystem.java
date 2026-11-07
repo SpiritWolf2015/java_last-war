@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.google.protobuf.Message;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
@@ -42,7 +43,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 /**
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
-public class SightSystem {
+public class SightSystem implements InBattleService {
 
     private static final long SIGHT_SYNC_INTERVAL_MS = 200;
 

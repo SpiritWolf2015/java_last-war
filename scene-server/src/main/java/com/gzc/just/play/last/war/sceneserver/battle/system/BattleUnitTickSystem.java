@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -32,7 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 /**
  * 单位主流水线系统：集中管理 unit heartbeat、技能推进、状态/移动同步与生命周期扫尾。
  */
-public class BattleUnitTickSystem {
+public class BattleUnitTickSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitTickSystem.class);
 

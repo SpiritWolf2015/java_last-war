@@ -6,6 +6,7 @@ import java.util.function.LongFunction;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
@@ -30,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * - 死亡后的引导规则回写
  * - 祭坛兵 / 祭坛建筑 / 野怪死亡后的 spawn 运行态回写
  */
-public class BattleUnitEventBridgeService {
+public class BattleUnitEventBridgeService implements InBattleService {
 
     private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER = ignored -> null;
 

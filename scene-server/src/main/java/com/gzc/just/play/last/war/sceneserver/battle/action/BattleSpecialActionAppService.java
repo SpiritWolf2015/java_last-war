@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
 @Service
-public class BattleSpecialActionAppService {
+public class BattleSpecialActionAppService implements InBattleService {
 
     @Autowired
     private BattleCommandExecutor battleCommandExecutor;

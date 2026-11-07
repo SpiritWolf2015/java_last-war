@@ -6,17 +6,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
+import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
@@ -43,13 +56,38 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskUseSki
 import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.GuideStepCompGuideMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportAltarStrawSolderMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportLoadBattleCompleteMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
  *
- * <p>覆盖 {@code battle-layer-contract} 的全部 scenario。用反射枚举本 change 触及的战斗内类清单，
- * 不依赖 classpath 扫描库；新增战斗内类时须同步加入清单，否则该检查会提示遗漏。
+ * <p>覆盖 {@code battle-layer-contract} 与 {@code battle-layer-dao-service-declaration} 的
+ * 全部 scenario。用反射枚举本 change 触及的战斗内类清单，不依赖 classpath 扫描库；
+ * 新增战斗内类时须同步加入清单，否则该检查会提示遗漏。
  */
 @DisplayName("战斗内四层契约：层次声明与单向依赖静态检查")
 class BattleLayerContractTest {
@@ -72,7 +110,25 @@ class BattleLayerContractTest {
         GuideStepCompGuideMessageHandler.class, ReportAltarStrawSolderMessageHandler.class,
         ReportLoadBattleCompleteMessageHandler.class);
 
-    private static final List<Class<?>> SERVICE_CLASSES = List.of(VirtualThreadBattleMessageHandler.class);
+    private static final List<Class<?>> SERVICE_CLASSES = List.of(
+        VirtualThreadBattleMessageHandler.class,
+        BattleSpecialActionAppService.class, BattleCombatAppService.class,
+        BattleEffectChainService.class, BattleEntryAppService.class,
+        BattleFinishRulesService.class, BattleGoodsRuleService.class, BattleGoodsService.class,
+        BattleMovementAppService.class, BattlePathCacheService.class,
+        MoveRejectStateSyncService.class, NavigationService.class,
+        BattlePhaseAppService.class, BattleRecoveryAppService.class,
+        BattleService.class, BattleSyncAllBattleInfoService.class, BattleSpaceService.class,
+        ActionStateSyncSystem.class, BattleEffectTickSystem.class, BattleGuideEventService.class,
+        BattleHurtRuleService.class, BattleNotifyService.class, BattlePassiveTickSystem.class,
+        BattleRobotAiTickSystem.class, BattleSightTickSystem.class, BattleSpawnSystem.class,
+        BattleUnitEventBridgeService.class, BattleUnitTickSystem.class, MovementSyncSystem.class,
+        RobotAiSystem.class, SightSystem.class, SkillStateSyncSystem.class,
+        TargetSelectionService.class, BattlePlayerMembershipService.class,
+        BattlePlayerRuntimeService.class, BattleWorldLifecycleService.class);
+
+    private static final List<Class<?>> DAO_CLASSES = List.of(
+        UnitRegistry.class, PlayerRegistry.class);
 
     private static final List<Class<?>> POJO_CLASSES = List.of(BattleSeed.class);
 
@@ -82,6 +138,7 @@ class BattleLayerContractTest {
         List<Class<?>> all = new ArrayList<>();
         all.addAll(CONTROLLER_CLASSES);
         all.addAll(SERVICE_CLASSES);
+        all.addAll(DAO_CLASSES);
         all.addAll(POJO_CLASSES);
         for (Class<?> cls : all) {
             long declared = CONTRACTS.stream().filter(contract -> contract.isAssignableFrom(cls)).count();
@@ -96,6 +153,28 @@ class BattleLayerContractTest {
             assertTrue(InBattleController.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleService.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleDao.class.isAssignableFrom(cls), cls.getName());
+            assertFalse(InBattlePojo.class.isAssignableFrom(cls), cls.getName());
+        }
+    }
+
+    @Test
+    @DisplayName("service 层类只声明 InBattleService")
+    void serviceClassesDeclareOnlyService() {
+        for (Class<?> cls : SERVICE_CLASSES) {
+            assertTrue(InBattleService.class.isAssignableFrom(cls), cls.getName());
+            assertFalse(InBattleController.class.isAssignableFrom(cls), cls.getName());
+            assertFalse(InBattleDao.class.isAssignableFrom(cls), cls.getName());
+            assertFalse(InBattlePojo.class.isAssignableFrom(cls), cls.getName());
+        }
+    }
+
+    @Test
+    @DisplayName("dao 层类只声明 InBattleDao")
+    void daoClassesDeclareOnlyDao() {
+        for (Class<?> cls : DAO_CLASSES) {
+            assertTrue(InBattleDao.class.isAssignableFrom(cls), cls.getName());
+            assertFalse(InBattleController.class.isAssignableFrom(cls), cls.getName());
+            assertFalse(InBattleService.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattlePojo.class.isAssignableFrom(cls), cls.getName());
         }
     }
@@ -124,9 +203,26 @@ class BattleLayerContractTest {
             for (Constructor<?> constructor : pojo.getDeclaredConstructors()) {
                 for (Class<?> parameter : constructor.getParameterTypes()) {
                     assertFalse(isUpperLayer(parameter),
-                        pojo.getName() + " constructor parameter " + parameter.getName() + " must not depend on upper layers");
+                        pojo.getName() + " constructor parameter " + parameter.getName()
+                            + " must not depend on upper layers");
                 }
             }
+        }
+    }
+
+    @Test
+    @DisplayName("service 层不反向依赖 controller 层")
+    void serviceDoesNotDependOnController() {
+        for (Class<?> cls : SERVICE_CLASSES) {
+            assertNoUpperLayerTypes(cls, List.of(InBattleController.class));
+        }
+    }
+
+    @Test
+    @DisplayName("dao 层不反向依赖 controller / service 层")
+    void daoDoesNotDependOnUpperLayers() {
+        for (Class<?> cls : DAO_CLASSES) {
+            assertNoUpperLayerTypes(cls, List.of(InBattleController.class, InBattleService.class));
         }
     }
 
@@ -153,6 +249,38 @@ class BattleLayerContractTest {
         assertEquals(101L, first.getBattleId());
         assertEquals(202L, second.getBattleId());
         assertFalse(first.getBattleType() == second.getBattleType());
+    }
+
+    /** 检查类的字段、构造参数与方法签名，确保不引用上层契约的实现类型。 */
+    private static void assertNoUpperLayerTypes(Class<?> cls, List<Class<?>> upperLayers) {
+        for (Field field : cls.getDeclaredFields()) {
+            assertNoUpperLayerType(cls, "field " + field.getName(), field.getType(), upperLayers);
+        }
+        for (Constructor<?> constructor : cls.getDeclaredConstructors()) {
+            Class<?>[] parameters = constructor.getParameterTypes();
+            for (int i = 0; i < parameters.length; i++) {
+                assertNoUpperLayerType(cls, "ctor param " + i, parameters[i], upperLayers);
+            }
+        }
+        for (Method method : cls.getDeclaredMethods()) {
+            assertNoUpperLayerType(cls, "method " + method.getName() + " return",
+                method.getReturnType(), upperLayers);
+            Class<?>[] parameters = method.getParameterTypes();
+            for (int i = 0; i < parameters.length; i++) {
+                assertNoUpperLayerType(cls, "method " + method.getName() + " param " + i,
+                    parameters[i], upperLayers);
+            }
+        }
+    }
+
+    /** 断言单个类型不属于任一上层契约。 */
+    private static void assertNoUpperLayerType(Class<?> cls, String where, Class<?> type,
+        List<Class<?>> upperLayers) {
+        for (Class<?> upper : upperLayers) {
+            assertFalse(upper.isAssignableFrom(type),
+                cls.getName() + " " + where + " (" + type.getName() + ") must not depend on "
+                    + upper.getSimpleName());
+        }
     }
 
     private static boolean isUpperLayer(Class<?> type) {

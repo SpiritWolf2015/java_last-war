@@ -6,6 +6,7 @@ import java.util.Map;
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * <p>per-battle 实例：节流时间戳随战斗生命周期，由 BattleSessionRuntimeFactory 每场 new 并注入
  * BattleSession，只被本战斗的 owner 线程读写，因此容器用普通 HashMap。
  */
-public class MoveRejectStateSyncService {
+public class MoveRejectStateSyncService implements InBattleService {
 
     private static final long MOVE_REJECT_STATE_SYNC_INTERVAL_MS = 100;
 

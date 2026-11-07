@@ -5,6 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
@@ -12,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  * MoveTar 路径缓存：仅在“无动态阻挡”的情况下复用路径。
  */
 @Service
-public class BattlePathCacheService {
+public class BattlePathCacheService implements InBattleService {
 
     private static final int PATH_CACHE_MAX_ENTRIES_PER_MAP = 2048;
 

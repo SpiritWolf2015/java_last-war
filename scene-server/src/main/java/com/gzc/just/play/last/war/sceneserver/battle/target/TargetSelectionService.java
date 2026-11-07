@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -23,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 与普攻解析分离，避免把 AI 索敌语义混进普攻链路。
  */
 @Service
-public class TargetSelectionService {
+public class TargetSelectionService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TargetSelectionService.class);
 

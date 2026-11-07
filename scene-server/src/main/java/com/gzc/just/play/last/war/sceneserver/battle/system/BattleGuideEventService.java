@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager
 /**
  * 引导 battle 事件服务：统一处理 guide step 对 battle 规则/出兵的影响。
  */
-public class BattleGuideEventService {
+public class BattleGuideEventService implements InBattleService {
 
     private final BattleGuideAccess guideAccess;
 

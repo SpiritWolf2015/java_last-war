@@ -6,6 +6,7 @@ import java.util.Map;
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -19,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
  * 说明：Java 的技能状态机在 {@link com.gzc.just.play.last.war.sceneserver.skill.Skill} 内推进；
  * 该系统只负责把“技能态状态变化”同步给当前可见 watcher（AOI 定向发送）。
  */
-public class SkillStateSyncSystem {
+public class SkillStateSyncSystem implements InBattleService {
 
     private static final class Snapshot {
         private final SkillState state;

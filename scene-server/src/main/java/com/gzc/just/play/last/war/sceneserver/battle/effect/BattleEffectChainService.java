@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 import java.util.Collections;
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * 聚合 BattleSession 中与 AddEffectsFromCfg / AddEffectsFromNextCfgs 相关的实现细节，
  * BattleSession 仅保留 battle 线程边界、对外 facade 与兼容测试覆写的入口。
  */
-public class BattleEffectChainService {
+public class BattleEffectChainService implements InBattleService {
 
     private static final int MAX_MASTER_HOPS = 8;
 

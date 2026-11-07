@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -26,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * battle combat 应用服务：负责攻击输入与锁定目标写入的 battle/session 定位与 battle-command 编排。
  */
 @Service
-public class BattleCombatAppService {
+public class BattleCombatAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);
 

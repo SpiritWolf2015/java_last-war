@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 玩家运行态 / 英雄运行态服务。
  *
@@ -29,7 +31,7 @@ import java.util.Map;
  * <p>容器为普通 {@code HashMap}：本类状态只被 battle owner 线程读写，
  * 外部线程写入 SHALL 经 battle command 通道，不得依赖并发容器兜底。
  */
-public class BattlePlayerRuntimeService {
+public class BattlePlayerRuntimeService implements InBattleService {
 
     private final PlayerRegistry playerRegistry = new PlayerRegistry();
 

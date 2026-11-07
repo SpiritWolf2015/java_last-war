@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  *
  * <p>依赖经构造器显式声明：玩家注册表与单位注册表由装配方注入，本类 SHALL NOT 持有战斗根对象。
  */
-public class RobotAiSystem {
+public class RobotAiSystem implements InBattleService {
 
     private final PlayerRegistry playerRegistry;
 

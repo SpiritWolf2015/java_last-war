@@ -5,13 +5,14 @@ import java.util.function.BiPredicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 GuideBattle 事件规则运行态。
  */
-public class BattleHurtRuleService {
+public class BattleHurtRuleService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHurtRuleService.class);
 

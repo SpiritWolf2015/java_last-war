@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -11,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 /**
  * 被动 tick 阶段系统：集中管理被动技能心跳，以及被动后动作态补同步。
  */
-public class BattlePassiveTickSystem {
+public class BattlePassiveTickSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePassiveTickSystem.class);
 

@@ -3,12 +3,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 
 /**
  * 机器人 AI tick 阶段系统：集中管理 battle 内 AI 行为树心跳编排。
  */
-public class BattleRobotAiTickSystem {
+public class BattleRobotAiTickSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleRobotAiTickSystem.class);
 

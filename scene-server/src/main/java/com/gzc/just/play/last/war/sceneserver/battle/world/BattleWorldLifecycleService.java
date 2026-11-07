@@ -5,6 +5,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
@@ -17,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 /**
  * 战斗世界生命周期服务：集中管理单位注册、注销、child sight 绑定与召唤物自动回收规则。
  */
-public class BattleWorldLifecycleService {
+public class BattleWorldLifecycleService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
 

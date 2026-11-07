@@ -10,6 +10,7 @@ import java.util.function.LongSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -28,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  *
  * <p>依赖经构造器显式声明：技能配置与 battleId 供应器由装配方传入，本类 SHALL NOT 持有战斗根对象。
  */
-public class UnitRegistry implements BattleUnitLookup {
+public class UnitRegistry implements BattleUnitLookup, InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitRegistry.class);
 

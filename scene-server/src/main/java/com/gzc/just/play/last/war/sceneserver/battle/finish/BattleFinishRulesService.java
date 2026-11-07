@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.finish;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -26,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  *
  * <p>本类只做判定，不执行结束动作（广播 / 上报 / 收尾由 BattleService 负责）。
  */
-public class BattleFinishRulesService {
+public class BattleFinishRulesService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishRulesService.class);
 

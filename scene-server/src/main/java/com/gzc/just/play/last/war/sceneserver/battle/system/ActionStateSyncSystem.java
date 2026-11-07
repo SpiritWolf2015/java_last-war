@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -16,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 说明：Java 已有 {@link MovementSyncSystem} 负责高频 Free/Run 同步；本类只补"状态切换"缺口，
  * 避免客户端在死亡/回生阶段缺表现。
  */
-public class ActionStateSyncSystem {
+public class ActionStateSyncSystem implements InBattleService {
 
     private enum State {
         NONE, DEAD, RELIVING

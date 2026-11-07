@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -35,7 +36,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 处理战斗相关的业务逻辑
  */
 @Service
-public class BattleService {
+public class BattleService implements InBattleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
 
     /**

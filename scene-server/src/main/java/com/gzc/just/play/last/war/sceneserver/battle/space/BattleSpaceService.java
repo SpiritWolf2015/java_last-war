@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.space;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -9,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 /**
  * battle 级空间服务：统一承载静态阻挡、动态碰撞、ResetPos 与附近可落点搜索。
  */
-public class BattleSpaceService {
+public class BattleSpaceService implements InBattleService {
 
     /** 动态碰撞默认半径（fallback）。 */
     private static final double DEFAULT_UNIT_RADIUS = GameUnit.DEFAULT_UNIT_RADIUS;

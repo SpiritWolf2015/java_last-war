@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
@@ -32,7 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 /**
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
  */
-public class BattleSpawnSystem {
+public class BattleSpawnSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSpawnSystem.class);
 

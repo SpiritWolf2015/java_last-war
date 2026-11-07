@@ -4,6 +4,7 @@ import java.util.function.LongFunction;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -23,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 写入统一经 {@link BattleThreadContext} 投递；命令参数里的 session 只透传给
  * {@link NavigationService} 与 {@link MoveRejectStateSyncService} 等需要它的服务。
  */
-public class BattleMovementAppService {
+public class BattleMovementAppService implements InBattleService {
 
     private static final int ERR_OK = 0;
 

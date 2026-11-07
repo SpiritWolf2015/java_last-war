@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 /**
  * 视野 tick 阶段系统：集中管理 AOI/视野增量心跳编排。
  */
-public class BattleSightTickSystem {
+public class BattleSightTickSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSightTickSystem.class);
 
