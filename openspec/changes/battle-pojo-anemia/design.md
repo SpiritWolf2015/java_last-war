@@ -32,14 +32,15 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
   验证「调用方经本场对象图取得 service」在 `GameUnit` 继承体系上可行
 - 批次 3a（已完成）：把 `GameUnit` 伤害 / 治疗计算链 8 个方法的**全部逻辑**外移到
   `BattleUnitCombatService`，见 D9
-- 本轮（3b + 5.2d）：完成死亡复活多态链迁移，并**闭合全部委托缝**——`GameUnit`
+- 批次 3b + 5.2d（已完成）：完成死亡复活多态链迁移，并**闭合全部委托缝**——`GameUnit`
   不再有任何业务方法，见 D10
+- 本轮（批次 4）：把生命 / 法力 / 护盾组 6 个方法迁入同一 service，见 D11
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮完成 3b 死亡复活多态链迁移与全部委托缝收口；批次 2 / 4 / 5 / 6 / 7 的方法迁移
-  仍留后续子批（`GameUnit` 上剩余的移动、属性、控制效果等逻辑）
+- 本轮完成批次 4 生命 / 法力 / 护盾迁移；批次 2 / 5 / 6 / 7 的方法迁移仍留后续子批
+  （`BattleInfo`、移动、属性、控制效果、Hero / NPC / GameObject 剩余逻辑）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -231,6 +232,30 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 **与 D9 的关系**：D9 的"过渡态"承诺已兑现——转发方法与 `standaloneCombat` 字段均已删除；
 保留的 `getCombatAccess()` 是访问器而非委托方法，不承载业务逻辑。
 
+### D11 · 批次 4：生命 / 法力 / 护盾组迁移
+
+**范围**：`clearShield`、`applyShield`、`restoreHealth`×2、`consumeHealth`、`restoreMana`
+共 6 个方法，约 110 行逻辑；调用点 24 处（生产 9 / 测试 15）。
+
+- 6 个方法实现整体迁入 `BattleUnitCombatService`，`BattleCombatAccess` 新增 6 个能力方法，
+  `BattleSession` 增加 6 个单行委托（A1）；方法体与迁移前逐句对齐，隐式 `this` 换显式 `unit`
+- `GameUnit` 删除 6 个方法，补 3 个纯访问器（`getShieldExpireTimeMillis`、
+  `setLastManaConsumeTimeMillis`、`setManaRecoverAccumulator`）并把
+  `notifyManaRestored` 转 public
+- **`updateShieldState` 保留为 public 状态刷新原语**：它被 `getShieldValue()` /
+  `hasShield()` 两个只读查询与 service 的伤害链共用，迁移会迫使 getter 反向调用 service。
+  它是「按传入时间刷新自身两个字段」的状态原语、无跨对象协作，按 D1 归入访问器一类，
+  登记为本组边界个案
+- `onHeartBeat` 的自然恢复逻辑有 2 处 bare 调用（`restoreHealth` / `restoreMana`），
+  改走 `getCombatAccess()`；service 内部 3 处 `unit.clearShield()` 改为调用自身
+  `clearShield(unit)`，`consumeHealth` 的 `getCombatAccess().die(this)` 改为 `die(unit)`
+- 24 个调用点统一改走 `unit.getCombatAccess()`；`SkillManagerTest` 原先
+  `verify(mockOwner).restoreMana(-50)` 因方法已从 `GameUnit` 删除，改为 stub
+  `getCombatAccess()` 返回 `BattleCombatAccess` mock 并 verify 该 mock 的
+  `restoreMana(mockOwner, -50)`（同时 stub `consumeHealth` 返回 true 保持施法路径）
+- **护盾 getter 副作用仍按 D9 处理**：service 全程只用 `getShieldValueRaw()`，
+  不碰 `getShieldValue()` 的系统时间刷新
+
 ## 全量业务方法清单（121 个，含重载）
 
 **`battle/model`（9）**
@@ -284,7 +309,7 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 | 3a | `GameUnit` 伤害计算链（8，见 D8 / D9） | `BattleUnitCombatService`，经 `BattleCombatAccess` 暴露 | 已完成 |
 | 3b | `GameUnit` 死亡复活多态链（6，见 D8 / D10） | 同 service，`instanceof` 复现多态 | **是（本轮）** |
 | 3c | `GameUnit` 复活状态计时（2） | 同 service（无状态），经 `BattleLifecycleAccess` 暴露 | 已完成 |
-| 4 | `GameUnit` 生命 / 法力 / 护盾组（6） | 并入批次 3 的 service | 否 |
+| 4 | `GameUnit` 生命 / 法力 / 护盾组（6，见 D11） | 并入 `BattleUnitCombatService` | **是（本轮）** |
 | 5 | `GameUnit` 移动组（12） | 新建 `BattleUnitMovementService` | 否 |
 | 6 | `GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28） | 按模块拆到既有 service | 否 |
 | 7 | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）+ 死代码清理 + 继承体系补声明 | 按模块拆分 | 否 |
@@ -327,8 +352,8 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
   `getCombatAccess()` 仅为 public 纯访问器，SHALL NOT 再被塞回业务逻辑。
 - **多态改为类型分发**：`Hero` / `NPC` 的差异化逻辑现由 service 内 `instanceof` 分支复现，
   后续修改死亡 / 复活语义时 SHALL 同步维护 `checkDeadState` 的类型分支。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d），change 保持活动；
-  主 spec 同步与归档留到批次 2 / 4 / 5 / 6 / 7 完成。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、批次 4），
+  change 保持活动；主 spec 同步与归档留到批次 2 / 5 / 6 / 7 完成。
 - **大文件行尾**：`GameUnit` 等为纯 CRLF，后续批次逐文件改，提交前 `git diff --check` 复核。
 
 ## Migration
@@ -340,5 +365,6 @@ design 初稿「伤害 / 死亡组 19 个」的计数按此修正为**待迁 16 
 
 全部定稿：D1 贫血化判定、D2 试点选择与死代码排除、D3 承接 service 策略、D4 调用点范式、
 D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝、
-D10 多态复现与委托缝收口均已给出结论，无待确认项。3b 的多态复现已按 D10 定稿为
-service 内 `instanceof` 分支；委托缝已随 5.2d 闭合。
+D10 多态复现与委托缝收口、D11 批次 4 迁移均已给出结论，无待确认项。3b 的多态复现已按
+D10 定稿为 service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；批次 4 的
+`updateShieldState` 边界个案按 D11 保留为状态刷新原语。

@@ -208,7 +208,7 @@ public class DamageEffect extends SkillEffect {
             int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
                 .calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
-                caster.restoreHealth(healAmount,
+                caster.getCombatAccess().restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
@@ -219,7 +219,7 @@ public class DamageEffect extends SkillEffect {
             int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
                 .calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
-                caster.restoreHealth(healAmount,
+                caster.getCombatAccess().restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

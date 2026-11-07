@@ -226,7 +226,7 @@ public class PassiveSkillInstance {
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {
-                owner.restoreMana(-consumeMp);
+                owner.getCombatAccess().restoreMana(owner, -consumeMp);
             }
             if (consumeHp > 0) {
                 owner.getCombatAccess().takeFinalDamage(owner, consumeHp, owner);

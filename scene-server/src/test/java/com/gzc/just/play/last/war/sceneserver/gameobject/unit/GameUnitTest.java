@@ -171,7 +171,7 @@ class GameUnitTest {
     @DisplayName("测试护盾1: 护盾先于血量吸收伤害")
     void testShieldAbsorbDamage() {
         long now = System.currentTimeMillis();
-        gameUnit.applyShield(100, now, 5000, true);
+        gameUnit.getCombatAccess().applyShield(gameUnit, 100, now, 5000, true);
         int beforeHp = gameUnit.getCurrentHealth();
 
         gameUnit.getCombatAccess().takeFinalDamage(gameUnit, 80, enemy);
@@ -206,7 +206,7 @@ class GameUnitTest {
     @DisplayName("CurAtk/CurEnemy: 护盾完全吸收不更新")
     void testCurAtkCurEnemyNotUpdateWhenAbsorbedByShield() {
         long now = System.currentTimeMillis();
-        gameUnit.applyShield(200, now, 5000, true);
+        gameUnit.getCombatAccess().applyShield(gameUnit, 200, now, 5000, true);
 
         int damage = 100;
         int applied = gameUnit.getCombatAccess().takeFinalDamageWithPassive(gameUnit, damage, enemy, false, false,
@@ -245,7 +245,7 @@ class GameUnitTest {
     @DisplayName("测试护盾2: 护盾到期后不再吸收伤害")
     void testShieldExpire() throws InterruptedException {
         long now = System.currentTimeMillis();
-        gameUnit.applyShield(100, now, 10, true);
+        gameUnit.getCombatAccess().applyShield(gameUnit, 100, now, 10, true);
 
         Thread.sleep(20);
 
@@ -269,7 +269,7 @@ class GameUnitTest {
     void testRestoreHealth() {
         gameUnit.getCombatAccess().takeDamage(gameUnit, 200);
         int healthAfterDamage = gameUnit.getCurrentHealth();
-        gameUnit.restoreHealth(100);
+        gameUnit.getCombatAccess().restoreHealth(gameUnit, 100);
         assertTrue(gameUnit.getCurrentHealth() >= healthAfterDamage);
     }
 
@@ -277,7 +277,7 @@ class GameUnitTest {
     @DisplayName("测试6: 生命值不超过最大值")
     void testHealthNotExceedMax() {
         gameUnit.getCombatAccess().takeDamage(gameUnit, 100);
-        gameUnit.restoreHealth(5000);
+        gameUnit.getCombatAccess().restoreHealth(gameUnit, 5000);
         assertTrue(gameUnit.getCurrentHealth() <= gameUnit.getMaxHealth());
     }
 
@@ -286,7 +286,7 @@ class GameUnitTest {
     void testNoHealthRestoreWhenDead() {
         gameUnit.getCombatAccess().die(gameUnit);
         assertTrue(gameUnit.isDead());
-        gameUnit.restoreHealth(500);
+        gameUnit.getCombatAccess().restoreHealth(gameUnit, 500);
         assertTrue(gameUnit.isDead());
     }
 
@@ -304,7 +304,7 @@ class GameUnitTest {
     @DisplayName("测试9: 恢复魔力值")
     void testRestoreMana() {
         gameUnit.setCurrentMana(200);
-        gameUnit.restoreMana(100);
+        gameUnit.getCombatAccess().restoreMana(gameUnit, 100);
         assertTrue(gameUnit.getCurrentMana() > 200);
 
     }
@@ -313,7 +313,7 @@ class GameUnitTest {
     @DisplayName("测试10: 魔力值不超过最大值")
     void testManaNotExceedMax() {
         gameUnit.setCurrentMana(450);
-        gameUnit.restoreMana(500);
+        gameUnit.getCombatAccess().restoreMana(gameUnit, 500);
         assertTrue(gameUnit.getCurrentMana() <= gameUnit.getMaxMana());
     }
 
@@ -322,7 +322,7 @@ class GameUnitTest {
     void testNoManaRestoreWhenDead() {
         gameUnit.getCombatAccess().die(gameUnit);
         int manaBeforeRestore = gameUnit.getCurrentMana();
-        gameUnit.restoreMana(100);
+        gameUnit.getCombatAccess().restoreMana(gameUnit, 100);
         assertEquals(manaBeforeRestore, gameUnit.getCurrentMana());
     }
 
@@ -520,7 +520,7 @@ class GameUnitTest {
     void testHealthPrecision() {
         gameUnit.getCombatAccess().takeDamage(gameUnit, 333);
         int health = gameUnit.getCurrentHealth();
-        gameUnit.restoreHealth(111);
+        gameUnit.getCombatAccess().restoreHealth(gameUnit, 111);
         assertTrue(gameUnit.getCurrentHealth() > health);
     }
 

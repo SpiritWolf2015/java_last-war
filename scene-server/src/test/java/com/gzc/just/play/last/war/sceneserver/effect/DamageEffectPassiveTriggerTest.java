@@ -101,7 +101,7 @@ class DamageEffectPassiveTriggerTest {
 
         // 1) 护盾全吸收
         // 注意：护盾内部用 System.currentTimeMillis() 判定过期，因此这里也传真实时间；duration<=0 表示“直到被打破”。
-        defender.applyShield(999999, System.currentTimeMillis(), 0, true);
+        defender.getCombatAccess().applyShield(defender, 999999, System.currentTimeMillis(), 0, true);
 
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
         DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
@@ -116,7 +116,7 @@ class DamageEffectPassiveTriggerTest {
 
         // 2) 取消护盾，实际扣血：Hurted 应触发
         session.triggeredEffectIds.clear();
-        defender.clearShield();
+        defender.getCombatAccess().clearShield(defender);
 
         DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 2000);
         dmg2.setSourceSkill(normalAttack);

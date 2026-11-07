@@ -1149,47 +1149,6 @@ public abstract class GameUnit extends GameObject {
         return shieldValue > 0;
     }
 
-    public void clearShield() {
-        shieldValue = 0;
-        shieldExpireTimeMillis = 0;
-    }
-
-    /**
-     * 施加护盾（吸收伤害）。
-     *
-     * @param amount 护盾值（吸收点数）
-     * @param currentTimeMillis 当前时间（ms）
-     * @param durationMillis 持续时间（ms，<=0 表示“直到被打破”）
-     * @param stackable 是否可叠加
-     */
-    public void applyShield(int amount, long currentTimeMillis, long durationMillis, boolean stackable) {
-        if (!alive || dead) {
-            return;
-        }
-        if (amount <= 0) {
-            return;
-        }
-
-        long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
-        long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
-
-        updateShieldState(now);
-
-        if (shieldValue <= 0) {
-            shieldValue = amount;
-            shieldExpireTimeMillis = expireAt;
-            return;
-        }
-
-        if (stackable) {
-            shieldValue += amount;
-            shieldExpireTimeMillis = Math.max(shieldExpireTimeMillis, expireAt);
-        } else {
-            shieldValue = Math.max(shieldValue, amount);
-            shieldExpireTimeMillis = Math.max(shieldExpireTimeMillis, expireAt);
-        }
-    }
-
     /** 刷新护盾过期状态，由 battle/combat 的 service 调用。 */
     public void updateShieldState(long currentTimeMillis) {
         if (shieldValue <= 0) {
@@ -1202,112 +1161,6 @@ public abstract class GameUnit extends GameObject {
             shieldValue = 0;
             shieldExpireTimeMillis = 0;
         }
-    }
-
-    /**
-     * 恢复生命值
-     */
-    public void restoreHealth(int amount) {
-        restoreHealth(amount, com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt);
-    }
-
-    /**
-     * 恢复生命值，并指定 reason（用于对齐 C++ ChangeCurHP 的表现语义，例如吸血用 SkillConsume）。
-     */
-    public void restoreHealth(int amount,
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
-        if (!alive || dead) {
-            return;
-        }
-
-        if (amount <= 0) {
-            return;
-        }
-
-        int oldHealth = currentHealth;
-        currentHealth = Math.min(currentHealth + amount, maxHealth);
-        int actualRestore = currentHealth - oldHealth;
-
-        if (actualRestore > 0) {
-            lastHpChangeReason = (reason != null)
-                ? reason
-                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-            LOGGER.debug("Unit {} restored {} HP, current HP {}", getObjectId(), actualRestore, currentHealth);
-            notifyHealthRestored(actualRestore);
-        }
-
-    }
-
-    /**
-     * 扣除生命值，但不走受击/伤害被动链。
-     *
-     * <p>用于对齐 C++ `ChangeCurHP(..., SkillConsume, -value)` 这类资源消耗语义。
-     */
-    public boolean consumeHealth(int amount,
-        com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason reason) {
-        if (!alive || dead) {
-            return false;
-        }
-        if (amount <= 0) {
-            return true;
-        }
-        if (currentHealth < amount) {
-            return false;
-        }
-
-        long now = System.currentTimeMillis();
-        lastDamageTakenTimeMillis = now;
-        healthRecoverAccumulator = 0;
-        lastHealthRecoverTime = now;
-
-        currentHealth -= amount;
-        lastHpChangeReason = (reason != null)
-            ? reason
-            : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume;
-        notifyDamageTaken(amount);
-        if (currentHealth <= 0) {
-            getCombatAccess().die(this);
-        }
-        return true;
-    }
-
-    /**
-     * 恢复魔力值
-     */
-    public void restoreMana(int amount) {
-        if (!alive || dead) {
-            return;
-        }
-
-        if (amount == 0) {
-            return;
-        }
-
-        int oldMana = currentMana;
-        if (amount < 0) {
-            long now = System.currentTimeMillis();
-            lastManaConsumeTimeMillis = now;
-            manaRecoverAccumulator = 0;
-            lastManaRecoverTime = now;
-        }
-
-        int next = currentMana + amount;
-        if (next < 0) {
-            next = 0;
-        } else if (next > maxMana) {
-            next = maxMana;
-        }
-        currentMana = next;
-
-        int delta = currentMana - oldMana;
-        if (delta != 0) {
-            lastMpChangeReason = (amount < 0)
-                ? com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume
-                : com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
-            LOGGER.debug("Unit {} mana changed by {}, current mana {}", getObjectId(), delta, currentMana);
-            notifyManaRestored(delta);
-        }
-
     }
 
     public boolean isReliving() {
@@ -1374,6 +1227,21 @@ public abstract class GameUnit extends GameObject {
     /** 设置最近 MP 变化原因，由 battle/combat 的 service 写入。 */
     public void setLastMpChangeReason(GSToGC.HPMPChangeReason lastMpChangeReason) {
         this.lastMpChangeReason = lastMpChangeReason;
+    }
+
+    /** 读取护盾到期时间（纯访问器，不触发过期刷新）。 */
+    public long getShieldExpireTimeMillis() {
+        return shieldExpireTimeMillis;
+    }
+
+    /** 设置最近耗魔时间，由 battle/combat 的 service 写入。 */
+    public void setLastManaConsumeTimeMillis(long lastManaConsumeTimeMillis) {
+        this.lastManaConsumeTimeMillis = lastManaConsumeTimeMillis;
+    }
+
+    /** 设置魔力恢复累加器，由 battle/combat 的 service 写入。 */
+    public void setManaRecoverAccumulator(double manaRecoverAccumulator) {
+        this.manaRecoverAccumulator = manaRecoverAccumulator;
     }
 
     /**
@@ -1929,7 +1797,7 @@ public abstract class GameUnit extends GameObject {
         healthRecoverAccumulator += healthRecoverRate * (deltaTime / 1000.0);
         int recoverAmount = (int) healthRecoverAccumulator;
         if (recoverAmount > 0) {
-            restoreHealth(recoverAmount);
+            getCombatAccess().restoreHealth(this, recoverAmount);
             healthRecoverAccumulator -= recoverAmount;
             lastHealthRecoverTime = currentTime;
         }
@@ -1957,7 +1825,7 @@ public abstract class GameUnit extends GameObject {
         manaRecoverAccumulator += manaRecoverRate * (deltaTime / 1000.0);
         int recoverAmount = (int) manaRecoverAccumulator;
         if (recoverAmount > 0) {
-            restoreMana(recoverAmount);
+            getCombatAccess().restoreMana(this, recoverAmount);
             manaRecoverAccumulator -= recoverAmount;
             lastManaRecoverTime = currentTime;
         }
@@ -2523,7 +2391,8 @@ public abstract class GameUnit extends GameObject {
         listeners.forEach(listener -> listener.onHealthRestored(this, amount));
     }
 
-    private void notifyManaRestored(int amount) {
+    /** 派发魔力变化事件，由 battle/combat 的 service 调用。 */
+    public void notifyManaRestored(int amount) {
         listeners.forEach(listener -> listener.onManaRestored(this, amount));
     }
 

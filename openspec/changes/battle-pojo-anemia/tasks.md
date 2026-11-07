@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、批次 4），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -93,8 +93,18 @@
 - [x] 5.2c.4 改 `passive/effect/PassiveEffectRelive.java`、`gameobject/unit/Hero.java`
       的 `checkDeadState` 与 3 个测试调用点走 `unit.getSession()`
 - [x] 5.2c.5 `BattleLayerContractTest` 的 `SERVICE_CLASSES` 纳入 `BattleUnitCombatService`
-- [ ] 5.3 批次 4：`GameUnit` 生命 / 法力 / 护盾组（6 个）并入批次 3 的 service；
-      注意 `consumeHealth` 牵连 `notifyDamageTaken` / `die` 的调用链
+- [x] 5.3 批次 4（本轮）：`GameUnit` 生命 / 法力 / 护盾组（6 个）并入
+      `BattleUnitCombatService`；落点 `battle/combat/`（见 design D11）
+- [x] 5.3.1 service 新增 `clearShield` / `applyShield` / `restoreHealth`×2 /
+      `consumeHealth` / `restoreMana`；`BattleCombatAccess` 与 `BattleSession`
+      同步新增 6 个能力方法与单行委托
+- [x] 5.3.2 `GameUnit` 删除 6 个方法，补 `getShieldExpireTimeMillis` /
+      `setLastManaConsumeTimeMillis` / `setManaRecoverAccumulator`，
+      `notifyManaRestored` 转 public；`updateShieldState` 按 D11 保留为状态刷新原语
+- [x] 5.3.3 `onHeartBeat` 的 2 处 bare 恢复调用改走 `getCombatAccess()`；
+      service 内部 3 处 `clearShield` 与 `consumeHealth` 的 `die` 改调自身方法
+- [x] 5.3.4 24 个调用点改走 `unit.getCombatAccess()`；`SkillManagerTest` 的
+      Mockito verify 迁移到 `BattleCombatAccess` mock
 - [ ] 5.4 批次 5：`GameUnit` 移动组（12 个）迁往新建 `BattleUnitMovementService`；
       落点 `battle/move/`
 - [ ] 5.5 批次 6：`GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28 个）按模块拆到
@@ -191,4 +201,22 @@
 - **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
 - **回写**：design 新增 D10、两张批次表 3a / 3b / 3c 状态、Goals / Non-Goals / Risks /
   Open Questions 同步；tasks 展开 5.2b 与 5.2d 子项，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 4）
+
+- **5.3 实证**：`BattleUnitCombatService` 承接 6 个方法约 110 行逻辑；`GameUnit` 删除
+  6 个方法（全库 grep 零残留），补 3 个纯访问器并把 `notifyManaRestored` 转 public；
+  `updateShieldState` 按 D11 保留为 public 状态刷新原语（被 getter 与 service 共用）。
+- **调用点**：24 处改走 `unit.getCombatAccess()`；`onHeartBeat` 的 2 处 bare 恢复调用、
+  service 内部 3 处 `clearShield` 与 `consumeHealth` 的 `die` 一并收口；
+  `SkillManagerTest` 的 Mockito verify 迁到 `BattleCombatAccess` mock。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；
+  全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；
+  `checkstyle:check` 仍为 12 条存量违规（同前 5 个文件），本轮 15 个 Java 文件
+  **零新增 WARN**、全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D11、批次表批次 4 状态、Goals / Non-Goals / Risks /
+  Open Questions 同步；tasks 展开 5.3 子项，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

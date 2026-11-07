@@ -1052,7 +1052,7 @@ public class SkillEffectFactory {
                                 continue;
                             }
 
-                            t.applyShield(shield, startTime, durationMs, stackable);
+                            t.getCombatAccess().applyShield(t, shield, startTime, durationMs, stackable);
 
                             if (LOGGER.isDebugEnabled()) {
                                 LOGGER.debug(

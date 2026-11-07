@@ -1520,6 +1520,37 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
+    public void clearShield(GameUnit unit) {
+        combatService.clearShield(unit);
+    }
+
+    @Override
+    public void applyShield(GameUnit unit, int amount, long currentTimeMillis,
+        long durationMillis, boolean stackable) {
+        combatService.applyShield(unit, amount, currentTimeMillis, durationMillis, stackable);
+    }
+
+    @Override
+    public void restoreHealth(GameUnit unit, int amount) {
+        combatService.restoreHealth(unit, amount);
+    }
+
+    @Override
+    public void restoreHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
+        combatService.restoreHealth(unit, amount, reason);
+    }
+
+    @Override
+    public boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
+        return combatService.consumeHealth(unit, amount, reason);
+    }
+
+    @Override
+    public void restoreMana(GameUnit unit, int amount) {
+        combatService.restoreMana(unit, amount);
+    }
+
+    @Override
     public void checkDeadState(GameUnit unit) {
         combatService.checkDeadState(unit);
     }

@@ -179,7 +179,7 @@ public class CxxDamageConsistencyTest {
         TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         u.setMaxHealth(1000);
         u.setCurrentHealth(900);
-        u.restoreHealth(healed, GSToGC.HPMPChangeReason.SkillConsume);
+        u.getCombatAccess().restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
         assertThat(u.getCurrentHealth()).isEqualTo(901);
         assertThat(u.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.SkillConsume);
     }

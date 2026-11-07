@@ -101,13 +101,13 @@ public class GoodsUseSystem {
         switch (type) {
             case HEALTH_POTION:
                 // 恢复生命值
-                target.restoreHealth(config.getHealthRestore());
+                target.getCombatAccess().restoreHealth(target, config.getHealthRestore());
                 success = true;
                 break;
 
             case MANA_POTION:
                 // 恢复魔力值
-                target.restoreMana(config.getManaRestore());
+                target.getCombatAccess().restoreMana(target, config.getManaRestore());
                 success = true;
                 break;
 

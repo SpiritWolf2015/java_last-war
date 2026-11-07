@@ -608,7 +608,7 @@ public class DamageCalculator {
             }
 
             if (lifeSteal > 0) {
-                attacker.restoreHealth(lifeSteal,
+                attacker.getCombatAccess().restoreHealth(attacker, lifeSteal,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

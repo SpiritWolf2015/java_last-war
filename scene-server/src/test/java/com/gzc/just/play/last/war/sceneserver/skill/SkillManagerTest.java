@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -26,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -46,6 +49,9 @@ class SkillManagerTest {
     @Mock
     private SkillListener mockListener;
 
+    @Mock
+    private BattleCombatAccess mockCombatAccess;
+
     private SkillManager skillManager;
 
     private Skill testSkill1;
@@ -59,6 +65,8 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         when(mockOwner.getCurrentMana()).thenReturn(200);
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
+        when(mockOwner.getCombatAccess()).thenReturn(mockCombatAccess);
+        when(mockCombatAccess.consumeHealth(any(), anyInt(), any())).thenReturn(true);
 
         skillManager = new SkillManager(mockOwner);
 
@@ -258,7 +266,7 @@ class SkillManagerTest {
         assertTrue(skillManager.castSkill(1));
 
         assertTrue(skillManager.getLastSkillCastTime() > initialCastTime);
-        verify(mockOwner, times(1)).restoreMana(-50);
+        verify(mockCombatAccess, times(1)).restoreMana(mockOwner, -50);
 
         // 魔力不足时释放失败
         GameUnit lowManaOwner = mock(GameUnit.class);

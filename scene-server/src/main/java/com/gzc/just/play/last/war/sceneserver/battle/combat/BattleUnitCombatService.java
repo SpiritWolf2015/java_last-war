@@ -352,7 +352,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setCurrentAttackerObjGuid(0);
         unit.setCurrentEnemyObjGuid(0);
         unit.clearSkillSyncState();
-        unit.clearShield();
+        clearShield(unit);
         unit.setUnderControl(false);
         unit.setStunned(false, 0);
         unit.setSilenced(false, 0);
@@ -373,7 +373,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         LOGGER.info("Unit {} revived", unit.getObjectId());
         unit.stopMove(false);
         unit.setTarget(null);
-        unit.clearShield();
+        clearShield(unit);
         unit.setAlive(true);
         unit.setDead(false);
         unit.setDeathTime(0);
@@ -403,7 +403,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         LOGGER.info("Unit {} revived (specified value)", unit.getObjectId());
         unit.stopMove(false);
         unit.setTarget(null);
-        unit.clearShield();
+        clearShield(unit);
         unit.setAlive(true);
         unit.setDead(false);
         unit.setDeathTime(0);
@@ -478,6 +478,119 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (npc.getCurrentHealth() <= 0 && !npc.isDead()) {
             die(npc);
             npc.onDeath();
+        }
+    }
+
+    /** 清空护盾，对齐迁移前 GameUnit.clearShield()。 */
+    public void clearShield(GameUnit unit) {
+        unit.setShieldValue(0);
+        unit.setShieldExpireTimeMillis(0);
+    }
+
+    /** 施加护盾，对齐迁移前 GameUnit.applyShield(int, long, long, boolean)。 */
+    public void applyShield(GameUnit unit, int amount, long currentTimeMillis,
+        long durationMillis, boolean stackable) {
+        if (!unit.isAlive() || unit.isDead()) {
+            return;
+        }
+        if (amount <= 0) {
+            return;
+        }
+        long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
+        long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
+        unit.updateShieldState(now);
+        if (unit.getShieldValueRaw() <= 0) {
+            unit.setShieldValue(amount);
+            unit.setShieldExpireTimeMillis(expireAt);
+            return;
+        }
+        if (stackable) {
+            unit.setShieldValue(unit.getShieldValueRaw() + amount);
+            unit.setShieldExpireTimeMillis(Math.max(unit.getShieldExpireTimeMillis(), expireAt));
+        } else {
+            unit.setShieldValue(Math.max(unit.getShieldValueRaw(), amount));
+            unit.setShieldExpireTimeMillis(Math.max(unit.getShieldExpireTimeMillis(), expireAt));
+        }
+    }
+
+    /** 恢复生命（默认 reason），对齐迁移前 GameUnit.restoreHealth(int)。 */
+    public void restoreHealth(GameUnit unit, int amount) {
+        restoreHealth(unit, amount, GSToGC.HPMPChangeReason.RecoverHurt);
+    }
+
+    /** 恢复生命并指定 reason，对齐迁移前 GameUnit.restoreHealth(int, HPMPChangeReason)。 */
+    public void restoreHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
+        if (!unit.isAlive() || unit.isDead()) {
+            return;
+        }
+        if (amount <= 0) {
+            return;
+        }
+        int oldHealth = unit.getCurrentHealth();
+        unit.setCurrentHealth(Math.min(unit.getCurrentHealth() + amount, unit.getMaxHealth()));
+        int actualRestore = unit.getCurrentHealth() - oldHealth;
+        if (actualRestore > 0) {
+            unit.setLastHpChangeReason(reason != null ? reason : GSToGC.HPMPChangeReason.RecoverHurt);
+            LOGGER.debug("Unit {} restored {} HP, current HP {}", unit.getObjectId(), actualRestore,
+                unit.getCurrentHealth());
+            unit.notifyHealthRestored(actualRestore);
+        }
+    }
+
+    /** 扣除生命但不走受击被动链，对齐迁移前 GameUnit.consumeHealth(int, HPMPChangeReason)。 */
+    public boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason) {
+        if (!unit.isAlive() || unit.isDead()) {
+            return false;
+        }
+        if (amount <= 0) {
+            return true;
+        }
+        if (unit.getCurrentHealth() < amount) {
+            return false;
+        }
+        long now = System.currentTimeMillis();
+        unit.setLastDamageTakenTimeMillis(now);
+        unit.setHealthRecoverAccumulator(0);
+        unit.setLastHealthRecoverTime(now);
+        unit.setCurrentHealth(unit.getCurrentHealth() - amount);
+        unit.setLastHpChangeReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume);
+        unit.notifyDamageTaken(amount);
+        if (unit.getCurrentHealth() <= 0) {
+            die(unit);
+        }
+        return true;
+    }
+
+    /** 恢复 / 消耗魔力，对齐迁移前 GameUnit.restoreMana(int)。 */
+    public void restoreMana(GameUnit unit, int amount) {
+        if (!unit.isAlive() || unit.isDead()) {
+            return;
+        }
+        if (amount == 0) {
+            return;
+        }
+        int oldMana = unit.getCurrentMana();
+        if (amount < 0) {
+            long now = System.currentTimeMillis();
+            unit.setLastManaConsumeTimeMillis(now);
+            unit.setManaRecoverAccumulator(0);
+            unit.setLastManaRecoverTime(now);
+        }
+        int next = unit.getCurrentMana() + amount;
+        if (next < 0) {
+            next = 0;
+        } else if (next > unit.getMaxMana()) {
+            next = unit.getMaxMana();
+        }
+        unit.setCurrentMana(next);
+        int delta = unit.getCurrentMana() - oldMana;
+        if (delta != 0) {
+            unit.setLastMpChangeReason(amount < 0
+                ? GSToGC.HPMPChangeReason.SkillConsume
+                : GSToGC.HPMPChangeReason.RecoverHurt);
+            LOGGER.debug("Unit {} mana changed by {}, current mana {}", unit.getObjectId(), delta,
+                unit.getCurrentMana());
+            unit.notifyManaRestored(delta);
         }
     }
 }

@@ -1296,10 +1296,10 @@ public class Skill {
         }
 
         if (manaCost > 0) {
-            caster.restoreMana(-manaCost);
+            caster.getCombatAccess().restoreMana(caster, -manaCost);
         }
         if (healthCost > 0) {
-            if (!caster.consumeHealth(healthCost,
+            if (!caster.getCombatAccess().consumeHealth(caster, healthCost,
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)) {
                 return false;
             }

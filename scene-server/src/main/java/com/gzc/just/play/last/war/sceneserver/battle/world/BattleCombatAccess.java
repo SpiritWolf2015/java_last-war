@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -39,4 +40,17 @@ public interface BattleCombatAccess {
     void reviveTo(GameUnit unit, int targetHp, int targetMp);
 
     void checkDeadState(GameUnit unit);
+
+    void clearShield(GameUnit unit);
+
+    void applyShield(GameUnit unit, int amount, long currentTimeMillis,
+        long durationMillis, boolean stackable);
+
+    void restoreHealth(GameUnit unit, int amount);
+
+    void restoreHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason);
+
+    boolean consumeHealth(GameUnit unit, int amount, GSToGC.HPMPChangeReason reason);
+
+    void restoreMana(GameUnit unit, int amount);
 }
