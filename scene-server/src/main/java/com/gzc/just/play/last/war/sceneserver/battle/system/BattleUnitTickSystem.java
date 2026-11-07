@@ -118,7 +118,7 @@ public class BattleUnitTickSystem implements InBattleService {
             session.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
         }
 
-        unit.heartBeat(nowMillis, (int) deltaMillis);
+        unit.getCombatAccess().heartBeat(unit, nowMillis, (int) deltaMillis);
 
         StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
         if (effects != null) {

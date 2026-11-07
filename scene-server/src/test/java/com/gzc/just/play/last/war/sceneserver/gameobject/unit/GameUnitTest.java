@@ -352,7 +352,7 @@ class GameUnitTest {
     @DisplayName("测试14: 手工击杀统计")
     void testKillCount() {
         assertEquals(0, gameUnit.getKillCount());
-        gameUnit.addKill(enemy);
+        gameUnit.getCombatAccess().addKill(gameUnit, enemy);
         assertEquals(1, gameUnit.getKillCount());
     }
 

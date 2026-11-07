@@ -156,7 +156,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             }
         }
 
-        unit.recordKillIfNeeded(attacker, beforeHp, died);
+        recordKillIfNeeded(unit, attacker, beforeHp, died);
     }
 
     /** 受到最终伤害（无攻击者），对齐迁移前 GameUnit.takeFinalDamage(int)。 */
@@ -296,7 +296,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             }
         }
 
-        unit.recordKillIfNeeded(attacker, beforeHp, died);
+        recordKillIfNeeded(unit, attacker, beforeHp, died);
         return actualDamage;
     }
 
@@ -732,5 +732,141 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     @Override
     public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
         unit.setAttackSpeed(Math.round(unit.getAttackSpeed() * multiplier));
+    }
+
+    /** CP 变更：对齐迁移前 GameUnit.changePersonalCp / changeTeamCp。 */
+    @Override
+    public boolean changePersonalCp(GameUnit unit, int delta) {
+        int next = unit.getPersonalCp() + delta;
+        if (next < 0) {
+            return false;
+        }
+        unit.setPersonalCp(next);
+        return true;
+    }
+
+    @Override
+    public boolean changeTeamCp(GameUnit unit, int delta) {
+        int next = unit.getTeamCp() + delta;
+        if (next < 0) {
+            return false;
+        }
+        unit.setTeamCp(next);
+        return true;
+    }
+
+    /** 加入击杀统计，对齐迁移前 GameUnit.addKill(GameUnit)。 */
+    @Override
+    public void addKill(GameUnit unit, GameUnit victim) {
+        unit.setKillCount(unit.getKillCount() + 1);
+        LOGGER.debug("Unit {} killed {}, total kills: {}", unit.getObjectId(), victim.getObjectId(),
+            unit.getKillCount());
+        unit.notifyKillAchieved(victim);
+    }
+
+    /** 记录击杀，对齐迁移前 GameUnit.recordKillIfNeeded。 */
+    @Override
+    public void recordKillIfNeeded(GameUnit unit, GameUnit attacker, int beforeHp, boolean died) {
+        if (!died || beforeHp <= 0 || attacker == null || attacker == unit) {
+            return;
+        }
+        addKill(attacker, unit);
+    }
+
+    /** 攻速变更通知，对齐迁移前 GameUnit.notifyAttackSpeedChanged。 */
+    @Override
+    public void notifyAttackSpeedChanged(GameUnit unit, int oldAttackSpeed, int newAttackSpeed) {
+        if (oldAttackSpeed == newAttackSpeed) {
+            return;
+        }
+        BattleUnitContext session = unit.getSession();
+        if (session == null) {
+            return;
+        }
+        com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager =
+            session.getSkillManager(unit.getObjectId());
+        if (skillManager == null) {
+            return;
+        }
+        long currentTime = session.getCurrentBattleTimeMillis();
+        if (currentTime <= 0L) {
+            currentTime = System.currentTimeMillis();
+        }
+        skillManager.onOwnerAttackSpeedChanged(oldAttackSpeed, newAttackSpeed, currentTime);
+    }
+
+    /** 生命值自动恢复，对齐迁移前 GameUnit.recoverHealth。 */
+    @Override
+    public void recoverHealth(GameUnit unit, long currentTime, long deltaTime) {
+        if (unit.getCurrentHealth() >= unit.getMaxHealth()
+            || unit.getHealthRecoverRate() <= 0 || deltaTime <= 0) {
+            return;
+        }
+        if (unit.getHealthRecoverDelay() > 0 && unit.getLastDamageTakenTimeMillis() > 0
+            && currentTime - unit.getLastDamageTakenTimeMillis() < unit.getHealthRecoverDelay()) {
+            return;
+        }
+        double accumulator = unit.getHealthRecoverAccumulator()
+            + unit.getHealthRecoverRate() * (deltaTime / 1000.0);
+        int recoverAmount = (int) accumulator;
+        if (recoverAmount > 0) {
+            restoreHealth(unit, recoverAmount);
+            accumulator -= recoverAmount;
+            unit.setLastHealthRecoverTime(currentTime);
+        }
+        unit.setHealthRecoverAccumulator(accumulator);
+    }
+
+    /** 魔力自动恢复，对齐迁移前 GameUnit.recoverMana。 */
+    @Override
+    public void recoverMana(GameUnit unit, long currentTime, long deltaTime) {
+        if (unit.getCurrentMana() >= unit.getMaxMana()
+            || unit.getManaRecoverRate() <= 0 || deltaTime <= 0) {
+            return;
+        }
+        if (unit.getManaRecoverDelay() > 0 && unit.getLastManaConsumeTimeMillis() > 0
+            && currentTime - unit.getLastManaConsumeTimeMillis() < unit.getManaRecoverDelay()) {
+            return;
+        }
+        double accumulator = unit.getManaRecoverAccumulator()
+            + unit.getManaRecoverRate() * (deltaTime / 1000.0);
+        int recoverAmount = (int) accumulator;
+        if (recoverAmount > 0) {
+            restoreMana(unit, recoverAmount);
+            accumulator -= recoverAmount;
+            unit.setLastManaRecoverTime(currentTime);
+        }
+        unit.setManaRecoverAccumulator(accumulator);
+    }
+
+    /** 战斗心跳，对齐迁移前 GameUnit.heartBeat。 */
+    @Override
+    public void heartBeat(GameUnit unit, long currentTime, int tickSpan) {
+        if (unit.getBuffManager() != null) {
+            unit.getBuffManager().heartBeat(currentTime, tickSpan);
+        }
+        unit.updateShieldState(currentTime);
+        updateControlStates(unit, currentTime);
+    }
+
+    /** 控制状态刷新，对齐迁移前 GameUnit.updateControlStates。 */
+    private void updateControlStates(GameUnit unit, long currentTime) {
+        if (unit.isStunned() && currentTime >= unit.getStunEndTime()) {
+            unit.setStunned(false, 0L);
+        }
+        if (unit.isSilenced() && currentTime >= unit.getSilenceEndTime()) {
+            unit.setSilenced(false, 0L);
+        }
+        if (unit.isRooted() && currentTime >= unit.getRootEndTime()) {
+            unit.setRooted(false, 0L);
+        }
+        if (unit.isBlinded() && currentTime >= unit.getBlindEndTime()) {
+            unit.setBlinded(false, 0L);
+        }
+        if (unit.isMoving() && unit.getMoveMode() != GameUnit.MoveMode.FORCE) {
+            if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+                unit.getMovementAccess().stopMove(unit, false);
+            }
+        }
     }
 }

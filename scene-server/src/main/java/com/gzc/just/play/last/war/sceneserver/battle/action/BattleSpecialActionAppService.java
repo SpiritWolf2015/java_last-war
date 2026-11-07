@@ -57,7 +57,7 @@ public class BattleSpecialActionAppService implements InBattleService {
             if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
                 return;
             }
-            if (absorbCost > 0 && !hero.changePersonalCp(-absorbCost)) {
+            if (absorbCost > 0 && !hero.getCombatAccess().changePersonalCp(hero, -absorbCost)) {
                 return;
             }
 

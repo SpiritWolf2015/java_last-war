@@ -80,4 +80,20 @@ public interface BattleCombatAccess {
     void addAttackSpeed(GameUnit unit, int value);
 
     void multiplyAttackSpeed(GameUnit unit, float multiplier);
+
+    boolean changePersonalCp(GameUnit unit, int delta);
+
+    boolean changeTeamCp(GameUnit unit, int delta);
+
+    void addKill(GameUnit unit, GameUnit victim);
+
+    void recordKillIfNeeded(GameUnit unit, GameUnit attacker, int beforeHp, boolean died);
+
+    void notifyAttackSpeedChanged(GameUnit unit, int oldAttackSpeed, int newAttackSpeed);
+
+    void recoverHealth(GameUnit unit, long currentTime, long deltaTime);
+
+    void recoverMana(GameUnit unit, long currentTime, long deltaTime);
+
+    void heartBeat(GameUnit unit, long currentTime, int tickSpan);
 }

@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -148,10 +148,28 @@
       setter 与只读查询（`isStunned` / `isSightInvisible` 等）
 - [x] 5.5.4 57 处调用点改走 `getCombatAccess()`；回退 `HeroAttributeTest` 被误改的 7 处
       （`HeroAttribute` 是独立辅助类，非 GameUnit 子类）；13 条超长行折行
-- [ ] 5.6 批次 7：`Hero`（30）+ `NPC`（10）+ `GameObject`（5）业务方法迁移；
-      `GameUnit` 的 `heartBeat` / 生命周期 / 其它剩余方法按模块拆分；继承体系补 `InBattlePojo` 声明
-      （`DebuffEffect.java` 死代码已在批次 6 清理，见 D14）
-- [ ] 5.7 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
+- [x] 5.6 批次 7a（本轮）：`GameUnit` 侧剩余 9 个业务方法清零（见 design D15）
+- [x] 5.6.1 `BattleUnitCombatService` 承接 `changePersonalCp` / `changeTeamCp` /
+      `addKill` / `recordKillIfNeeded` / `notifyAttackSpeedChanged` / `recoverHealth` /
+      `recoverMana` / `heartBeat`，私有 `updateControlStates` 随 `heartBeat` 迁入且
+      不暴露到窄接口；落点 `battle/combat/`
+- [x] 5.6.2 `BattleCombatAccess` 新增 8 个能力方法，`BattleSession` 增 8 个单行委托（A1）；
+      不新增窄接口，`BattleUnitContextContractTest` 的 11 接口清单不变
+- [x] 5.6.3 `GameUnit` 删除 9 个业务方法，`notifyKillAchieved` 转 public，补 8 个纯访问器
+      （`getStunEndTime` / `getSilenceEndTime` / `getRootEndTime` / `getBlindEndTime` /
+      `getHealthRecoverAccumulator` / `getLastDamageTakenTimeMillis` /
+      `getManaRecoverAccumulator` / `getLastManaConsumeTimeMillis`）
+- [x] 5.6.4 `BattleUnitTickSystem` 的 `unit.heartBeat(...)` 改走
+      `unit.getCombatAccess().heartBeat(unit, ...)`；`GameUnit.onHeartBeat` 的 2 处 bare
+      恢复调用、`setAttackSpeed` 的 `notifyAttackSpeedChanged` 改走窄接口
+- [x] 5.6.5 `Skill` / `PassiveSkillInstance` / `BattleSpecialActionAppService` /
+      `BattleGoodsRuleService` 与 `GameUnitTest` 的调用点改走 `getCombatAccess()`；
+      全库 grep 复核 9 个方法定义在 `GameUnit` 零残留，其余同名 `heartBeat` 属其它对象不误改
+- [ ] 5.7 批次 7b：`Hero`（30）+ `NPC`（10）+ `GameObject`（5）差异化业务方法迁移；
+      `GameObject` / `GameUnit` / `Hero` / `NPC` 的 `initialize` / `destroy` / `onHeartBeat`
+      生命周期 override 链按类型分发处理；4 个继承体系类补 `InBattlePojo` 声明，
+      `BattleLayerContractTest` 扩充纳入（按 D5，贫血完成后才声明）
+- [ ] 5.8 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
 
 ## 6. 收尾（全部批次完成后）
 
@@ -324,4 +342,28 @@
 - **回写**：design 新增 D14、批次表批次 6 状态、Goals / Non-Goals / Risks /
   Open Questions 同步；tasks 展开 5.5 子项并从 5.6 移除已完成的死代码清理条目，
   change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 7a）
+
+- **5.6 实证**：`BattleUnitCombatService` 承接 9 个方法（8 个 public 能力方法 +
+  私有 `updateControlStates`）；`BattleCombatAccess` 新增 8 个能力方法、`BattleSession`
+  增 8 个单行委托（A1）。`GameUnit` 删除 9 个业务方法（全库 grep 定义零残留）、
+  `notifyKillAchieved` 转 public、补 8 个纯访问器。未新增窄接口，
+  `BattleUnitContextContractTest` 的 11 接口清单保持不变。
+- **调用点**：`BattleUnitTickSystem:121` 的 `heartBeat` 改走 `getCombatAccess()`；
+  `GameUnit.onHeartBeat` 内 2 处 bare 恢复、`setAttackSpeed` 内 `notifyAttackSpeedChanged`
+  改走窄接口；`Skill:1308` / `PassiveSkillInstance:225` /
+  `BattleSpecialActionAppService:60` / `BattleGoodsRuleService:192,193,207,208` /
+  `GameUnitTest:355` 改走 `getCombatAccess()`。全库 grep 核实 `SkillManager` / `Skill` /
+  `AIController` / `BuffManager` 各自的 `heartBeat` 属其它对象，不在改写范围。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；
+  全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:check`、`git diff --check` 无错误；checkstyle 因 `GameUnit` 删方法后
+  连续空行一度涨到 13 条，折叠后回到 **12 条存量违规**、零新增 WARN；
+  10 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 通过。
+- **回写**：design 新增 D15、分批方案拆 7a / 7b、Goals / Non-Goals / Risks /
+  Open Questions 同步；proposal 已完成批次补 7a；tasks 展开 5.6 子项并勾选、
+  新增 5.7（7b）/ 5.8（通用验证），change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

@@ -537,24 +537,6 @@ public abstract class GameUnit extends GameObject {
         this.teamCp = Math.max(0, teamCp);
     }
 
-    public boolean changePersonalCp(int delta) {
-        int next = personalCp + delta;
-        if (next < 0) {
-            return false;
-        }
-        personalCp = next;
-        return true;
-    }
-
-    public boolean changeTeamCp(int delta) {
-        int next = teamCp + delta;
-        if (next < 0) {
-            return false;
-        }
-        teamCp = next;
-        return true;
-    }
-
     public double getAttack() {
 
         return attack;
@@ -879,8 +861,8 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 处理恢复
-        recoverHealth(currentTime, deltaTime);
-        recoverMana(currentTime, deltaTime);
+        getCombatAccess().recoverHealth(this, currentTime, deltaTime);
+        getCombatAccess().recoverMana(this, currentTime, deltaTime);
 
         // 处理移动
         if (movement.moving) {
@@ -1193,6 +1175,45 @@ public abstract class GameUnit extends GameObject {
         movement.forceMoveAppliedControl = forceMoveAppliedControl;
     }
 
+    /** 读取眩晕结束时间，由 battle/combat 的 service 使用。 */
+    public long getStunEndTime() {
+        return stunEndTime;
+    }
+
+    /** 读取沉默结束时间，由 battle/combat 的 service 使用。 */
+    public long getSilenceEndTime() {
+        return silenceEndTime;
+    }
+
+    /** 读取定身结束时间，由 battle/combat 的 service 使用。 */
+    public long getRootEndTime() {
+        return rootEndTime;
+    }
+
+    /** 读取致盲结束时间，由 battle/combat 的 service 使用。 */
+    public long getBlindEndTime() {
+        return blindEndTime;
+    }
+
+    /** 读取血量恢复累加器，由 battle/combat 的 service 使用。 */
+    public double getHealthRecoverAccumulator() {
+        return healthRecoverAccumulator;
+    }
+
+    /** 读取最近受击时间，由 battle/combat 的 service 使用。 */
+    public long getLastDamageTakenTimeMillis() {
+        return lastDamageTakenTimeMillis;
+    }
+
+    /** 读取魔力恢复累加器，由 battle/combat 的 service 使用。 */
+    public double getManaRecoverAccumulator() {
+        return manaRecoverAccumulator;
+    }
+
+    /** 读取最近耗魔时间，由 battle/combat 的 service 使用。 */
+    public long getLastManaConsumeTimeMillis() {
+        return lastManaConsumeTimeMillis;
+    }
     /** 设置最近寻路失败时间，由 battle/move 的 service 写入。 */
     public void setLastPathFailStartTimeMillis(long lastPathFailStartTimeMillis) {
         movement.lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
@@ -1328,23 +1349,6 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
-     * 加入击杀统计
-     */
-    public void addKill(GameUnit victim) {
-        this.killCount++;
-        LOGGER.debug("Unit {} killed {}, total kills: {}", getObjectId(), victim.getObjectId(), killCount);
-        notifyKillAchieved(victim);
-    }
-
-    /** 记录击杀，由 battle/combat 的 service 调用。 */
-    public void recordKillIfNeeded(GameUnit attacker, int beforeHp, boolean died) {
-        if (!died || beforeHp <= 0 || attacker == null || attacker == this) {
-            return;
-        }
-        attacker.addKill(this);
-    }
-
-    /**
      * 是否为英雄
      */
     public boolean isHero() {
@@ -1384,62 +1388,6 @@ public abstract class GameUnit extends GameObject {
     // 内部方法
 
     /**
-     * 生命值自动恢复
-     */
-    private void recoverHealth(long currentTime, long deltaTime) {
-        if (currentHealth >= maxHealth) {
-            return;
-        }
-        if (healthRecoverRate <= 0 || deltaTime <= 0) {
-            return;
-        }
-
-        // 受伤后延迟恢复：达到延迟前不累积、不恢复。
-        if (healthRecoverDelay > 0 && lastDamageTakenTimeMillis > 0) {
-            long sinceDamage = currentTime - lastDamageTakenTimeMillis;
-            if (sinceDamage < healthRecoverDelay) {
-                return;
-            }
-        }
-
-        healthRecoverAccumulator += healthRecoverRate * (deltaTime / 1000.0);
-        int recoverAmount = (int) healthRecoverAccumulator;
-        if (recoverAmount > 0) {
-            getCombatAccess().restoreHealth(this, recoverAmount);
-            healthRecoverAccumulator -= recoverAmount;
-            lastHealthRecoverTime = currentTime;
-        }
-    }
-
-    /**
-     * 魔力自动恢复
-     */
-    private void recoverMana(long currentTime, long deltaTime) {
-        if (currentMana >= maxMana) {
-            return;
-        }
-        if (manaRecoverRate <= 0 || deltaTime <= 0) {
-            return;
-        }
-
-        // 消耗后延迟恢复：达到延迟前不累积、不恢复。
-        if (manaRecoverDelay > 0 && lastManaConsumeTimeMillis > 0) {
-            long sinceConsume = currentTime - lastManaConsumeTimeMillis;
-            if (sinceConsume < manaRecoverDelay) {
-                return;
-            }
-        }
-
-        manaRecoverAccumulator += manaRecoverRate * (deltaTime / 1000.0);
-        int recoverAmount = (int) manaRecoverAccumulator;
-        if (recoverAmount > 0) {
-            getCombatAccess().restoreMana(this, recoverAmount);
-            manaRecoverAccumulator -= recoverAmount;
-            lastManaRecoverTime = currentTime;
-        }
-    }
-
-    /**
      * 检查死亡状态
      */
     // 通知方法
@@ -1474,7 +1422,8 @@ public abstract class GameUnit extends GameObject {
         listeners.forEach(listener -> listener.onMoved(this));
     }
 
-    private void notifyKillAchieved(GameUnit victim) {
+    /** 派发击杀成就事件，由 battle/combat 的 service 调用。 */
+    public void notifyKillAchieved(GameUnit victim) {
         listeners.forEach(listener -> listener.onKillAchieved(this, victim));
     }
 
@@ -1680,25 +1629,6 @@ public abstract class GameUnit extends GameObject {
     }
 
     // 属性修改方法（用于Buff/Debuff）
-    private void notifyAttackSpeedChanged(int oldAttackSpeed, int newAttackSpeed) {
-        if (oldAttackSpeed == newAttackSpeed) {
-            return;
-        }
-        BattleUnitContext session = getSession();
-        if (session == null) {
-            return;
-        }
-        com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager = session.getSkillManager(getObjectId());
-        if (skillManager == null) {
-            return;
-        }
-        long currentTime = session.getCurrentBattleTimeMillis();
-        if (currentTime <= 0L) {
-            currentTime = System.currentTimeMillis();
-        }
-        skillManager.onOwnerAttackSpeedChanged(oldAttackSpeed, newAttackSpeed, currentTime);
-    }
-
     public int getCooldownReducePermille() {
 
         return cooldownReducePermille;
@@ -1861,7 +1791,7 @@ public abstract class GameUnit extends GameObject {
     public void setAttackSpeed(int attackSpeed) {
         int oldAttackSpeed = this.attackSpeed;
         this.attackSpeed = attackSpeed;
-        notifyAttackSpeedChanged(oldAttackSpeed, this.attackSpeed);
+        getCombatAccess().notifyAttackSpeedChanged(this, oldAttackSpeed, this.attackSpeed);
     }
 
     /**
@@ -1991,47 +1921,6 @@ public abstract class GameUnit extends GameObject {
      */
     public com.gzc.just.play.last.war.sceneserver.buff.BuffManager getBuffManager() {
         return buffManager;
-    }
-
-    /**
-     * 心跳更新（包含Buff更新）
-     */
-    public void heartBeat(long currentTime, int tickSpan) {
-        // 更新Buff管理器
-        if (buffManager != null) {
-            buffManager.heartBeat(currentTime, tickSpan);
-        }
-
-        // 护盾过期清理（与 battle tick 同步）
-        updateShieldState(currentTime);
-
-        // 更新控制状态（使用 battle tick 的 currentTime）
-        updateControlStates(currentTime);
-    }
-
-    /**
-     * 更新控制状态
-     */
-    private void updateControlStates(long currentTime) {
-        if (stunned && currentTime >= stunEndTime) {
-            stunned = false;
-        }
-        if (silenced && currentTime >= silenceEndTime) {
-            silenced = false;
-        }
-        if (rooted && currentTime >= rootEndTime) {
-            rooted = false;
-        }
-        if (blinded && currentTime >= blindEndTime) {
-            blinded = false;
-        }
-
-        // 对齐 C++：被控/眩晕/定身期间，强制进入 Free（停止自主移动）；FORCE 位移不在此处中断。
-        if (movement.moving && movement.moveMode != MoveMode.FORCE) {
-            if (movement.underControl || stunned || rooted) {
-                getMovementAccess().stopMove(this, false);
-            }
-        }
     }
 
     @Override

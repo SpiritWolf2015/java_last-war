@@ -189,8 +189,8 @@ public class BattleGoodsRuleService implements InBattleService {
         }
 
         return switch (costType) {
-            case PERSONAL -> hero.getPersonalCp() >= cost && hero.changePersonalCp(-cost);
-            case TEAM -> hero.getTeamCp() >= cost && hero.changeTeamCp(-cost);
+            case PERSONAL -> hero.getPersonalCp() >= cost && hero.getCombatAccess().changePersonalCp(hero, -cost);
+            case TEAM -> hero.getTeamCp() >= cost && hero.getCombatAccess().changeTeamCp(hero, -cost);
             default -> false;
         };
     }
@@ -204,8 +204,8 @@ public class BattleGoodsRuleService implements InBattleService {
         }
 
         return switch (costType) {
-            case PERSONAL -> hero.changePersonalCp(amount);
-            case TEAM -> hero.changeTeamCp(amount);
+            case PERSONAL -> hero.getCombatAccess().changePersonalCp(hero, amount);
+            case TEAM -> hero.getCombatAccess().changeTeamCp(hero, amount);
             default -> false;
         };
     }

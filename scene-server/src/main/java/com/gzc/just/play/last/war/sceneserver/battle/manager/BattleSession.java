@@ -1697,6 +1697,46 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
+    public boolean changePersonalCp(GameUnit unit, int delta) {
+        return combatService.changePersonalCp(unit, delta);
+    }
+
+    @Override
+    public boolean changeTeamCp(GameUnit unit, int delta) {
+        return combatService.changeTeamCp(unit, delta);
+    }
+
+    @Override
+    public void addKill(GameUnit unit, GameUnit victim) {
+        combatService.addKill(unit, victim);
+    }
+
+    @Override
+    public void recordKillIfNeeded(GameUnit unit, GameUnit attacker, int beforeHp, boolean died) {
+        combatService.recordKillIfNeeded(unit, attacker, beforeHp, died);
+    }
+
+    @Override
+    public void notifyAttackSpeedChanged(GameUnit unit, int oldAttackSpeed, int newAttackSpeed) {
+        combatService.notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
+    }
+
+    @Override
+    public void recoverHealth(GameUnit unit, long currentTime, long deltaTime) {
+        combatService.recoverHealth(unit, currentTime, deltaTime);
+    }
+
+    @Override
+    public void recoverMana(GameUnit unit, long currentTime, long deltaTime) {
+        combatService.recoverMana(unit, currentTime, deltaTime);
+    }
+
+    @Override
+    public void heartBeat(GameUnit unit, long currentTime, int tickSpan) {
+        combatService.heartBeat(unit, currentTime, tickSpan);
+    }
+
+    @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
         combatService.beginReliving(unit, reliveEndTimeMillis);
     }

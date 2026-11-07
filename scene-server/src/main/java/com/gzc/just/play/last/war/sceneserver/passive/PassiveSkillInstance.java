@@ -222,7 +222,7 @@ public class PassiveSkillInstance {
         // 扣除资源（仅 Hero；对齐 C++）
         if (owner.isHero()) {
             if (consumeCp > 0) {
-                owner.changePersonalCp(-consumeCp);
+                owner.getCombatAccess().changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {

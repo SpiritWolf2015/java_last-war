@@ -1305,7 +1305,7 @@ public class Skill {
             }
         }
         if (caster.isHero() && consumeCp > 0) {
-            if (!caster.changePersonalCp(-consumeCp)) {
+            if (!caster.getCombatAccess().changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
             BattleUnitContext session = caster.getSession();

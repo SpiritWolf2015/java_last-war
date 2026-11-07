@@ -38,14 +38,16 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
 - 批次 5a（已完成）：移动组拆为 5a / 5b，完成 4 个独立入口迁移，见 D12
 - 批次 5b（已完成）：`UnitMovementState` 值对象抽出 21 个字段，起步链 8 方法 + `updateMove`
   + 11 个 helper 整体迁入 `BattleUnitMovementService`，移动状态机完全迁出，见 D13
-- 本轮（批次 6）：13 个活属性修正方法迁入 `BattleUnitCombatService`，9 个零调用死方法
+- 批次 6（已完成）：13 个活属性修正方法迁入 `BattleUnitCombatService`，9 个零调用死方法
   与 `DebuffEffect.java` 一并清理，见 D14
+- 本轮（批次 7a）：`GameUnit` 侧 9 个业务方法迁入 `BattleUnitCombatService`；
+  经用户确认把批次 7 拆为 7a / 7b，见 D15
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮完成批次 6（属性修正迁移 + 控制效果 / 视野计数器死代码清理）；批次 2 / 7 的方法迁移
-  仍留后续子批（`BattleInfo`、Hero / NPC / GameObject 剩余逻辑与 `heartBeat` / 生命周期）
+- 本轮完成批次 7a（GameUnit 侧 9 个业务方法迁移）；批次 2 / 7b 仍留后续子批
+  （`BattleInfo`、Hero / NPC 差异化方法、生命周期 override 链与继承体系补声明，见 D15）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -378,6 +380,55 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 25 条（13 条新增）回到 12 条存量。`GameUnit` 的属性修正 / 控制效果 / 视野计数器业务方法
 清零，只剩字段、访问器、只读查询与 `heartBeat` / 生命周期方法（留批次 7）。
 
+### D15 · 批次 7 拆分与 7a 实施（`GameUnit` 剩余业务逻辑清零）
+
+**实测与拆分**：开启批次 7 时实测剩余约 48 个业务方法、518 个同名调用点，且
+`initialize` / `destroy` / `onHeartBeat` 在 `GameObject` / `GameUnit` / `Hero` / `NPC`
+四级类上形成生命周期 override 链；一次迁移回归风险不可控。经用户确认把批次 7 拆为
+7a / 7b，本轮只做 7a：
+
+| 子批 | 范围 | 本轮 |
+|---|---|---|
+| 7a | `GameUnit` 侧剩余 9 个业务方法（CP / 击杀 / 通知 / 自然恢复 / `heartBeat` / `updateControlStates`）+ 8 个纯访问器 | **是（本轮）** |
+| 7b | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）差异化方法、生命周期 override 链按类型分发、批次 2 `BattleInfo`、4 个继承体系类补 `InBattlePojo` 声明与契约测试扩充 | 否 |
+
+**7a 范围（9 个方法）**：`changePersonalCp` / `changeTeamCp`（CP 变更）、
+`addKill` / `recordKillIfNeeded`（击杀链）、`notifyAttackSpeedChanged`（攻速通知）、
+`recoverHealth` / `recoverMana`（`onHeartBeat` 内自然恢复）、`heartBeat`（buff 心跳 +
+护盾刷新 + 控制状态刷新）、`updateControlStates`（私有 helper，随 `heartBeat` 迁入）。
+
+**落点**：全部并入既有 `BattleUnitCombatService`（已声明 `InBattleService` 与
+`BattleCombatAccess`），不新建类、不新增窄接口；`BattleCombatAccess` 新增 8 个能力方法
+（9 个删除方法里 `updateControlStates` 是 service 私有 helper，不需暴露），`BattleSession`
+增 8 个单行委托（A1）。`BattleUnitContext` 的 extends 与 `BattleUnitContextContractTest`
+的 **11 接口清单不变**——7a 只往既有 `BattleCombatAccess` 加方法，符合 D7「复用既有窄接口」。
+
+**`GameUnit` 侧**：删除 9 个业务方法；`notifyKillAchieved` 由 private 转 public 供 service
+调用；补 8 个纯访问器（`getStunEndTime` / `getSilenceEndTime` / `getRootEndTime` /
+`getBlindEndTime` / `getHealthRecoverAccumulator` / `getLastDamageTakenTimeMillis` /
+`getManaRecoverAccumulator` / `getLastManaConsumeTimeMillis`），供 service 逐句对齐原字段
+读写。沿用 D9 教训：service 只经这些纯访问器取值，不触碰带系统时间副作用的
+`getShieldValue()`；`heartBeat` 里的 `unit.updateShieldState(currentTime)` 仍是 D11 登记的
+状态刷新原语，由 service 直接调用。
+
+**调用点**：
+
+- `BattleUnitTickSystem` 的 `unit.heartBeat(now, delta)` 改走
+  `unit.getCombatAccess().heartBeat(unit, now, (int) delta)`
+- `GameUnit.onHeartBeat` 内 2 处 bare `recoverHealth` / `recoverMana`、`setAttackSpeed` 内
+  1 处 `notifyAttackSpeedChanged` 改走 `getCombatAccess()`
+- 生产调用点：`Skill:1308`、`PassiveSkillInstance:225`（CP 消耗）、
+  `BattleSpecialActionAppService:60`、`BattleGoodsRuleService:192/193/207/208`（CP 判定与返还）
+  与 `GameUnitTest:355`（`addKill`）改走 `getCombatAccess()`
+- **同名方法边界**：全库 grep 核实 `SkillManager` / `Skill` / `AIController` /
+  `BuffManager` 各自的 `heartBeat` 属其它对象，与 `GameUnit.heartBeat` 无关，不在改写范围
+  （D14 的「核对 receiver 静态类型」教训同样适用）
+
+**结果**：`GameUnit` 至此只剩字段、构造器、访问器、只读值查询与生命周期钩子
+（`onHeartBeat` / `initialize` / `destroy`，留 7b 处理）；`BattleUnitCombatService` 承载全部
+combat 侧逻辑。按 D5，7a 不触及继承体系差异化方法、也**不提前声明 `InBattlePojo`**——
+未贫血完成的 4 个类留到 7b 完成后统一补声明并纳入 `BattleLayerContractTest`。
+
 ## 全量业务方法清单（121 个，含重载）
 
 **`battle/model`（9）**
@@ -422,7 +473,7 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 `clearHoldNpcState`、`applyOccupyPathMoveIfNeeded`、`initialize`、`destroy`、`onHeartBeat`、
 `checkDeadState`、`onDeath`、`resolveAiKind`、`enableAI`、`disableAI`
 
-## 分批方案（7 批）
+## 分批方案（7 批，批次 7 拆 7a / 7b）
 
 | 批次 | 范围 | 承接落点 | 本轮 |
 |---|---|---|---|
@@ -434,10 +485,11 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 | 4 | `GameUnit` 生命 / 法力 / 护盾组（6，见 D11） | 并入 `BattleUnitCombatService` | **是（本轮）** |
 | 5a | `GameUnit` 移动组 4 个独立入口（见 D12） | 新建 `BattleUnitMovementService`，经 `BattleMovementAccess` 暴露 | 已完成 |
 | 5b | 起步链 8 个 + `updateMove` + 11 helper + `UnitMovementState`（见 D13） | 同 service，值对象与状态机一次抽出 | **是（本轮）** |
-| 6 | `GameUnit` 属性修正 13 个 + 死代码清理 9 个（见 D14）；`heartBeat` / 生命周期留批次 7 | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
-| 7 | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）+ 死代码清理 + 继承体系补声明 | 按模块拆分 | 否 |
+| 6 | `GameUnit` 属性修正 13 个 + 死代码清理 9 个（见 D14）；`heartBeat` 留 7a / 生命周期留 7b | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
+| 7a | `GameUnit` 侧剩余 9 个业务方法 + 8 个访问器（见 D15） | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
+| 7b | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）+ 生命周期 override 链 + 继承体系补 `InBattlePojo` 声明 + 契约测试扩充 | 按模块拆分 | 否 |
 
-每批独立跑定向回归；批次 7 完成后统一给继承体系补 `InBattlePojo` 声明并扩充契约测试，
+每批独立跑定向回归；批次 2 / 7b 均完成后统一给继承体系补 `InBattlePojo` 声明并扩充契约测试，
 随后才归档本 change 并同步主 spec。
 
 ## Architecture Principles Compliance
@@ -479,8 +531,11 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
   未保留两套状态入口；批量生成的 service 方法体 SHALL 以编译 + 全量测试验证字段读写等价。
 - **同名方法误伤**：批量改写调用点前 SHALL 核对 receiver 静态类型（D14 记录
   `HeroAttribute` 误改并回退），避免重演。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6），
-  change 保持活动；主 spec 同步与归档留到批次 2 / 7 完成。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a），
+  change 保持活动；主 spec 同步与归档留到批次 2 / 7b 完成。
+- **同名 `heartBeat` 边界**：7a 只迁 `GameUnit.heartBeat`；`SkillManager` / `Skill` /
+  `AIController` / `BuffManager` 各自的 `heartBeat` 是别的对象的方法，全库 grep 已核实，
+  7b 处理生命周期 override 链时 SHALL 继续按 receiver 静态类型区分（D14 教训）。
 - **大文件行尾**：`GameUnit` 等为纯 CRLF，后续批次逐文件改，提交前 `git diff --check` 复核。
 
 ## Migration
@@ -493,7 +548,10 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 全部定稿：D1 贫血化判定、D2 试点选择与死代码排除、D3 承接 service 策略、D4 调用点范式、
 D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝、
 D10 多态复现与委托缝收口、D11 批次 4 迁移、D12 批次 5 拆分、D13 批次 5b 状态机迁移、
-D14 批次 6 属性迁移与死代码清理均已给出结论，无待确认项。3b 的多态复现已按 D10 定稿为
-service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；批次 4 的 `updateShieldState` 边界个案
-按 D11 保留为状态刷新原语；批次 5 的 `UnitMovementState` 值对象已按 D13 与完整移动状态机
-一次抽出；批次 6 的死代码清理已按用户确认提前到本轮完成（D14）。
+D14 批次 6 属性迁移与死代码清理、D15 批次 7 拆分与 7a 实施均已给出结论，无待确认项。
+3b 的多态复现已按 D10 定稿为 service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；
+批次 4 的 `updateShieldState` 边界个案按 D11 保留为状态刷新原语；批次 5 的
+`UnitMovementState` 值对象已按 D13 与完整移动状态机一次抽出；批次 6 的死代码清理已按
+用户确认提前到本轮完成（D14）；批次 7 按用户确认拆为 7a / 7b，7a 已完成 `GameUnit`
+侧剩余业务逻辑清零，7b 处理继承体系差异化方法、生命周期 override 链与 `InBattlePojo`
+声明（见 D15）。
