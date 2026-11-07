@@ -1471,7 +1471,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
         int assistCount;
         if (playerStats != null) {
-            playerStats.addAssist();
+            unitEventBridgeService.recordAssist(playerStats);
             assistCount = Math.max(0, playerStats.getAssists());
             if (hero != null) {
                 hero.setAssistCount(assistCount);

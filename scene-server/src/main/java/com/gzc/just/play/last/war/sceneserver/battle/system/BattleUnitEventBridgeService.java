@@ -80,6 +80,31 @@ public class BattleUnitEventBridgeService implements InBattleService {
             : EMPTY_PLAYER_BATTLE_STATS_PROVIDER;
     }
 
+    /** 记录一次击杀。 */
+    public void recordKill(BattleUserInfo stats) {
+        stats.setKills(stats.getKills() + 1);
+    }
+
+    /** 记录一次死亡。 */
+    public void recordDeath(BattleUserInfo stats) {
+        stats.setDeaths(stats.getDeaths() + 1);
+    }
+
+    /** 记录一次助攻。 */
+    public void recordAssist(BattleUserInfo stats) {
+        stats.setAssists(stats.getAssists() + 1);
+    }
+
+    /** 记录一次摧毁建筑。 */
+    public void recordDestroyBuilding(BattleUserInfo stats) {
+        stats.setDestroyBuildingCount(stats.getDestroyBuildingCount() + 1);
+    }
+
+    /** 记录一次最后一击。 */
+    public void recordLastHit(BattleUserInfo stats) {
+        stats.setLastHitCount(stats.getLastHitCount() + 1);
+    }
+
     public GameUnitListener createListener(long objGuid) {
         return new UnitBroadcastListener(objGuid);
     }
@@ -235,7 +260,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
             }
             playerStats.setCurrentHealth(0);
             playerStats.setAlive(false);
-            playerStats.addDeath();
+            recordDeath(playerStats);
         }
 
         private void syncPlayerRevive(GameUnit unit, int currentHealth) {
@@ -253,18 +278,18 @@ public class BattleUnitEventBridgeService implements InBattleService {
                 return;
             }
             if (victim instanceof Hero) {
-                playerStats.addKill();
+                recordKill(playerStats);
                 return;
             }
             if (!(victim instanceof NPC npc)) {
                 return;
             }
             if (isDestroyBuildingTarget(npc)) {
-                playerStats.addDestroyBuilding();
+                recordDestroyBuilding(playerStats);
                 return;
             }
             if (shouldCountLastHit(npc)) {
-                playerStats.addLastHit();
+                recordLastHit(playerStats);
             }
         }
 

@@ -1,0 +1,93 @@
+> 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
+> `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
+> 所有路径相对 `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/`（任务中另注明的除外）。
+> 本 change 为分期 change：本轮只勾选第 1 批，其余批次保持未勾，change 保持活动、暂不归档。
+
+## 1. 调研与方案定稿
+
+- [x] 1.1 全库核实 pojo 层候选规模（6 个类 / 121 个业务方法）、各方法调用点分布、
+      `GameUnit` 的 `BattleUnitContext` 依赖、`DebuffEffect` 零实例化事实，按组定稿 7 个批次，
+      产物落在 `openspec/changes/battle-pojo-anemia/design.md`
+
+## 2. 第 1 批（本轮 · 试点）：`BattleUserInfo` 战绩组贫血化
+
+- [x] 2.1 `battle/model/BattleUserInfo.java`：删除 `addKill` / `addDeath` / `addAssist` /
+      `addDestroyBuilding` / `addLastHit` 5 个业务方法，保留 `getXxx` / `setXxx` 访问器；
+      类声明补 `implements InBattlePojo` 与 import；落点 `battle/model/`
+- [x] 2.2 `battle/system/BattleUnitEventBridgeService.java`：新增
+      `recordKill` / `recordDeath` / `recordAssist` / `recordDestroyBuilding` / `recordLastHit`
+      5 个 service 方法，经 `BattleUserInfo` 访问器做等价计数变更；落点 `battle/system/`
+- [x] 2.3 改该类内部 4 处调用点（`:238` / `:256` / `:263` / `:267`）为调用自身新方法；
+      落点 `battle/system/`
+- [x] 2.4 `battle/manager/BattleSession.java:1474`：`playerStats.addAssist()` 改为
+      经已有 `unitEventBridgeService` 字段单行委托，保持 `hero.setAssistCount(...)` 与
+      `hero.addAssist()` 分支不变；落点 `battle/manager/`（A1：只加 facade 委托）
+- [x] 2.5 全库 grep 复核：`BattleUserInfo` 类型的 `addKill` / `addDeath` / `addAssist` /
+      `addDestroyBuilding` / `addLastHit` 调用零残留；`GameUnit` / `Hero` 的同名方法未被误改；
+      `canUseHero(int)` 按 D1 判为只读值查询保留，零调用点登记到批次 2 核实
+
+## 3. 契约测试与定向回归（本轮）
+
+- [x] 3.1 `scene-server/src/test/.../battle/layer/BattleLayerContractTest.java`：把
+      `BattleUserInfo` 加入 `POJO_CLASSES`，新增「pojo 层实现类无业务方法」静态断言
+      （遍历声明方法，排除访问器与纯值计算后应为空）
+- [x] 3.2 保留既有 10 个用例（恰好一个层次契约、controller / service / dao 单层声明、
+      契约为空标记、pojo 不反向依赖、依赖单向、两场战斗隔离）不削弱
+- [x] 3.3 `mvn -pl scene-server "-Dtest=BattleLayerContractTest,BattleUnitEventBridgeServiceTest,BattleSessionTest,GameUnitTest,HeroTest" test`
+      （按实际存在的测试类名调整），验收全绿
+
+## 4. 验证（本轮）
+
+- [x] 4.1 每个 `mvn` 命令前置 JDK 21 导出（见文件头）
+- [x] 4.2 `mvn -pl scene-server test`（模块全量）
+- [x] 4.3 全模块 `mvn test`
+- [x] 4.4 `mvn -pl scene-server spotless:apply` → `spotless:check`；`mvn checkstyle:check`
+      本次改动文件无新增 WARN；`git diff --check` 无行尾空白
+- [x] 4.5 `openspec validate battle-pojo-anemia --strict` 与 `openspec validate --changes` 通过
+- [x] 4.6 勾选第 1 批 tasks、写验证记录；后续批次保持未勾、change 保持活动不归档
+- [x] 4.7 本地提交（不 push）
+
+## 5. 后续批次（暂不实施，保持未勾）
+
+- [ ] 5.1 批次 2：`BattleInfo` 的 `fromProto` / `fromCode` / `addBattleUser` / `removeBattleUser`
+      迁出；纯数据 model / 值对象补 `InBattlePojo` 声明；落点 `battle/model/`、`battle/entry/`
+- [ ] 5.2 批次 3：`GameUnit` 伤害 / 死亡组（19 个）迁往新建 `BattleUnitCombatService`；
+      落点 `battle/combat/`
+- [ ] 5.3 批次 4：`GameUnit` 生命 / 法力 / 护盾组（6 个）并入批次 3 的 service；
+      注意 `consumeHealth` 牵连 `notifyDamageTaken` / `die` 的调用链
+- [ ] 5.4 批次 5：`GameUnit` 移动组（12 个）迁往新建 `BattleUnitMovementService`；
+      落点 `battle/move/`
+- [ ] 5.5 批次 6：`GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28 个）按模块拆到
+      既有 service；`modifyAttribute` 调用点集中在 `BattleSpecialActionAppService` /
+      `BattleGoodsRuleService`
+- [ ] 5.6 批次 7：`Hero`（30）+ `NPC`（10）+ `GameObject`（5）业务方法迁移；
+      `effect/DebuffEffect.java` 死代码按「不留零调用代码」清理；继承体系补 `InBattlePojo` 声明
+- [ ] 5.7 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
+
+## 6. 收尾（全部批次完成后）
+
+- [ ] 6.1 全部批次勾选、同步主 spec `battle-pojo-anemia`、归档 change
+- [ ] 6.2 归档说明注明「纯 Java 重构，无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
+      不同步 SceneServerAnalysis」
+- [ ] 6.3 本地提交（不 push）
+
+
+## 验证记录（2026-11-07，第 1 批）
+
+- **2.x 实证**：`BattleUserInfo` 的 5 个业务方法已删除并 `implements InBattlePojo`；
+  5 个 `recordXxx` 方法并入既有 `BattleUnitEventBridgeService`；内部类 4 处调用点与
+  `BattleSession:1474` 改调 service。全库 grep 复核 `BattleUserInfo` 上方法定义零残留；
+  剩余 `addKill` / `addAssist` 调用均属 `GameUnit` / `Hero` 的同名方法，未误改。
+- **3.3**：`BattleLayerContractTest` 10 → 11 用例（新增「pojo 层实现类不承载业务逻辑」、
+  `POJO_CLASSES` 纳入 `BattleUserInfo`）；定向 **75 用例全绿**（契约 11 /
+  `BattleUnitEventBridgeServiceTest` 6 / `GameUnitTest` 39 / `HeroTest` 19）。
+- **4.2**：`mvn -pl scene-server test` → **1085 tests / 0 failures / 0 errors**。
+- **4.3**：全模块 `mvn test` → 9 模块 Reactor 全部 `SUCCESS`。
+- **4.4**：`spotless:apply` → `spotless:check` 通过、`git diff --check` 无错误；
+  `checkstyle:check` 仍为 12 条存量违规（与 Change 2 相同的 5 个文件），本轮 4 个改动文件
+  **零新增 WARN**；4 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，`git diff --stat` 4 files / +58 −28。
+- **4.5**：`openspec validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **4.6**：第 1 批 tasks 已勾选；5.x / 6.x 保持未勾，change 保持活动、暂不归档。
+- **4.7**：与 artifacts 同一批本地提交完成，未 push。
+- **口径修正**：`canUseHero(int)` 经核实为基于自身字段的只读值查询（零调用点、C++ 对齐占位），
+  按 D1 保留在 pojo 并在 2.5 登记；spec / design 已同步为「访问器 + 只读值查询」口径。

@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattle
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
@@ -130,7 +131,7 @@ class BattleLayerContractTest {
     private static final List<Class<?>> DAO_CLASSES = List.of(
         UnitRegistry.class, PlayerRegistry.class);
 
-    private static final List<Class<?>> POJO_CLASSES = List.of(BattleSeed.class);
+    private static final List<Class<?>> POJO_CLASSES = List.of(BattleSeed.class, BattleUserInfo.class);
 
     @Test
     @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")
@@ -281,6 +282,28 @@ class BattleLayerContractTest {
                 cls.getName() + " " + where + " (" + type.getName() + ") must not depend on "
                     + upper.getSimpleName());
         }
+    }
+
+    @Test
+    @DisplayName("pojo 层实现类不承载业务逻辑")
+    void pojoClassesHaveNoBusinessMethods() {
+        for (Class<?> pojo : POJO_CLASSES) {
+            for (Method method : pojo.getDeclaredMethods()) {
+                if (method.isSynthetic()) {
+                    continue;
+                }
+                assertTrue(isAccessorOrValueQuery(method),
+                    pojo.getName() + "." + method.getName() + " must be a plain accessor in a pojo");
+            }
+        }
+    }
+
+    /** 判定方法是否为 pojo 允许的访问器或只读值查询。 */
+    private static boolean isAccessorOrValueQuery(Method method) {
+        String name = method.getName();
+        return name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
+            || name.startsWith("has") || name.startsWith("can") || name.equals("equals")
+            || name.equals("hashCode") || name.equals("toString");
     }
 
     private static boolean isUpperLayer(Class<?> type) {

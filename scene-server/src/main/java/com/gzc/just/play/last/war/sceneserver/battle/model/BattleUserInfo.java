@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
- * 战斗中用户信息 - 增强版，包含所有被引用的方法和字段
+ * 战斗中用户信息（纯数据载体）：只保留字段与访问器，战绩统计由 battle/system 的 service 承接。
  */
-public class BattleUserInfo {
+public class BattleUserInfo implements InBattlePojo {
     private Long battleId;
 
     private long userId;
@@ -361,25 +363,5 @@ public class BattleUserInfo {
 
     public void setJoinTime(long joinTime) {
         this.joinTime = joinTime;
-    }
-
-    public void addKill() {
-        this.kills++;
-    }
-
-    public void addDeath() {
-        this.deaths++;
-    }
-
-    public void addAssist() {
-        this.assists++;
-    }
-
-    public void addDestroyBuilding() {
-        this.destroyBuildingCount++;
-    }
-
-    public void addLastHit() {
-        this.lastHitCount++;
     }
 }
