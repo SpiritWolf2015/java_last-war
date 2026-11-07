@@ -7,7 +7,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
@@ -286,24 +285,6 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
-     * 初始化NPC
-     */
-    @Override
-    public void initialize() {
-        super.initialize();
-        LOGGER.info("Initialized NPC: npcId={}, npcName={}, camp={}", npcTypeId, npcName, getCamp());
-    }
-
-    /**
-     * 销毁NPC
-     */
-    @Override
-    public void destroy() {
-        LOGGER.info("Destroyed NPC: npcId={}, npcName={}", npcTypeId, npcName);
-        super.destroy();
-    }
-
-    /**
      * 获取是否拥有AI
      */
     public boolean isHasAI() {
@@ -378,33 +359,6 @@ public abstract class NPC extends GameUnit {
      */
     public void setDropExpMax(int dropExpMax) {
         this.dropExpMax = dropExpMax;
-    }
-
-    /**
-     * 处理心跳（对齐 C++ CSSNPC::OnHeartBeat()）
-     * <p>C++ 逻辑：检查生命周期 → 调用 m_pAI->HeartBeat()
-     * <p>Java 实现：调用父类逻辑 → 调用 aiController.heartBeat()（对应 C++ 的 m_pAI->HeartBeat()）
-     */
-    @Override
-    public void onHeartBeat(long currentTime, long deltaTime) {
-        if (!isAlive()) {
-            return;
-        }
-
-        // 1. 调用父类逻辑（恢复、移动、死亡检查）
-        super.onHeartBeat(currentTime, deltaTime);
-
-        // 2. 对齐 C++：调用 AI 心跳（m_pAI->HeartBeat()）
-        // 对应 C++ CSSNPC::OnHeartBeat() 中的 m_pAI->HeartBeat(t, span)
-        AIController ai = getAiController();
-        if (ai != null) {
-            try {
-                int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE : (int) Math.max(0, deltaTime);
-                ai.heartBeat(currentTime, tickSpan);
-            } catch (Exception e) {
-                LOGGER.debug("NPC AIController heartbeat failed: unit={}", getObjectId(), e);
-            }
-        }
     }
 
     /** NPC 死亡后的特殊处理，由 battle/combat 的 service 调用。 */

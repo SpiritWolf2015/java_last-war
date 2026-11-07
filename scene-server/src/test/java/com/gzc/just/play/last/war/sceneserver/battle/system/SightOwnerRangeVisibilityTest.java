@@ -68,7 +68,7 @@ class SightOwnerRangeVisibilityTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        heroRed.initialize();
+        heroRed.getCombatAccess().initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -76,7 +76,7 @@ class SightOwnerRangeVisibilityTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        heroBlue.initialize();
+        heroBlue.getCombatAccess().initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);

@@ -61,7 +61,7 @@ class SightBuffSyncTest {
         long ownerPlayerGuid = 901L;
         TestGameUnit owner =
             new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        owner.initialize();
+        owner.getCombatAccess().initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -123,7 +123,7 @@ class SightBuffSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -132,7 +132,7 @@ class SightBuffSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        target.initialize();
+        target.getCombatAccess().initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);

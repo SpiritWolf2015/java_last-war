@@ -68,21 +68,21 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
         TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 0, 10, 10, 10);
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);
@@ -161,14 +161,14 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -251,14 +251,14 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_1, 1000, 0, 10, 10, 10);
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);

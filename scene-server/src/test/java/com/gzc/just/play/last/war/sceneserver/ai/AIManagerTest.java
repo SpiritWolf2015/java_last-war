@@ -46,7 +46,7 @@ class AIManagerTest {
         session.registerUnit(enemy);
 
         long now = System.currentTimeMillis();
-        owner.onHeartBeat(now, 50);
+        owner.getCombatAccess().onHeartBeat(owner, now, 50);
 
         assertTrue(controller.getEnemiesInRange().contains(enemy), "enemy 应出现在 enemiesInRange 中");
         assertEquals(enemy, controller.getCurrentTarget(), "应锁定 enemy 作为当前目标（用于追击/战斗）");

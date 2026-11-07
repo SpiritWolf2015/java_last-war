@@ -100,7 +100,7 @@ class BattleNotifyServiceTest {
 
         Hero ownerHero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        ownerHero.initialize();
+        ownerHero.getCombatAccess().initialize(ownerHero);
         ownerHero.setVisible(true);
         ownerHero.setActive(true);
         ownerHero.setPosX(0);
@@ -110,7 +110,7 @@ class BattleNotifyServiceTest {
 
         Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
             1000, 100, session);
-        visibleHero.initialize();
+        visibleHero.getCombatAccess().initialize(visibleHero);
         visibleHero.setVisible(true);
         visibleHero.setActive(true);
         visibleHero.setPosX(20);
@@ -188,7 +188,7 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
@@ -302,7 +302,7 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setCurrentFuryValue(77);
         hero.setFuryState(Hero.FURY_STATE_FULL);
 
@@ -459,14 +459,14 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2, session);
-        altar.initialize();
+        altar.getCombatAccess().initialize(altar);
         altar.setVisible(true);
         altar.setActive(true);
         altar.setPosX(15);

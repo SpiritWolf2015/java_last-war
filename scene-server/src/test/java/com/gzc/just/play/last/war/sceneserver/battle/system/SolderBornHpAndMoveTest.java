@@ -172,7 +172,7 @@ class SolderBornHpAndMoveTest {
         long now = System.currentTimeMillis();
         for (int i = 0; i < 200; i++) {
             now += 50;
-            npc.onHeartBeat(now, 50);
+            npc.getCombatAccess().onHeartBeat(npc, now, 50);
             minDistToThird = Math.min(minDistToThird,
                 Math.hypot(third.getX() - npc.getPosX(), third.getZ() - npc.getPosZ()));
         }

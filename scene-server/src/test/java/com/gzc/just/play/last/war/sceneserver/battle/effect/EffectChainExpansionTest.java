@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,7 +33,6 @@ class EffectChainExpansionTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
 
         session.registerUnit(caster);
 

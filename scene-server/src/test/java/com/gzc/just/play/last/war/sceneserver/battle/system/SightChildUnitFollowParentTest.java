@@ -67,7 +67,7 @@ class SightChildUnitFollowParentTest {
         // watcher hero（看得见 parent）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        watcherHero.initialize();
+        watcherHero.getCombatAccess().initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(0);
@@ -76,7 +76,7 @@ class SightChildUnitFollowParentTest {
         // parent（在视野内）
         TestGameUnit parent = new TestGameUnit(parentGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        parent.initialize();
+        parent.getCombatAccess().initialize(parent);
         parent.setVisible(true);
         parent.setActive(true);
         parent.setPosX(10);
@@ -85,7 +85,7 @@ class SightChildUnitFollowParentTest {
         // child（故意放很远：若错误地做独立距离 diff，则会出现/消失异常）
         TestGameUnit child = new TestGameUnit(childGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        child.initialize();
+        child.getCombatAccess().initialize(child);
         child.setVisible(true);
         child.setActive(true);
         child.setPosX(10_000);

@@ -42,7 +42,7 @@ class TeleportResetPosTest {
         session.setNavMap(map);
 
         TestGameUnit u = new TestGameUnit(7001001L, session);
-        u.initialize();
+        u.getCombatAccess().initialize(u);
         u.setVisible(true);
         u.setActive(true);
         u.setPosX(0.5);

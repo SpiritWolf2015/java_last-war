@@ -229,44 +229,10 @@ public class Hero extends GameUnit {
     }
 
     /**
-     * 初始化英雄
-     */
-    @Override
-    public void initialize() {
-        super.initialize();
-        LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
-            userId, heroTypeId, heroName, nickname);
-    }
-
-    /**
      * 英雄类型 ID（对齐 C++ SHeroCfg::eOT / XML 的 szNOStr，形如 10021）。
      */
     public int getHeroTypeId() {
         return heroTypeId;
-    }
-
-    /**
-    * 销毁英雄
-    */
-    @Override
-    public void destroy() {
-        LOGGER.info("Destroyed Hero: userId={}, heroId={}", userId, heroTypeId);
-        super.destroy();
-    }
-
-    /**
-     * 处理心跳（对齐 C++ CSSHero::OnHeartBeat()）
-     * <p>英雄是玩家控制的，不需要 AI 逻辑
-     */
-    @Override
-    public void onHeartBeat(long currentTime, long deltaTime) {
-        if (!isAlive() || offline) {
-            // 对齐 C++ CSSGameUnit::OnGameUnitHeartBeat（SSGameUnit.cpp:83-89）：死亡态也要走死亡分支，
-            // 英雄「到期自动复活」就挂在 checkDeadState 上，直接 return 会让它永远没有入口。
-            getCombatAccess().checkDeadState(this);
-            return;
-        }
-        super.onHeartBeat(currentTime, deltaTime);
     }
 
     /**

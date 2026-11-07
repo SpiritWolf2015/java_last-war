@@ -38,7 +38,7 @@ class SightGameUnitAdapterTest {
         long heroGuid = 8101L;
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
 
@@ -79,7 +79,7 @@ class SightGameUnitAdapterTest {
 
         TestGameUnit watcher =
             new TestGameUnit(watcherGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        watcher.initialize();
+        watcher.getCombatAccess().initialize(watcher);
         watcher.setVisible(true);
         watcher.setActive(true);
         watcher.setPosX(0);
@@ -87,7 +87,7 @@ class SightGameUnitAdapterTest {
 
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        enemy.initialize();
+        enemy.getCombatAccess().initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10);
@@ -116,7 +116,7 @@ class SightGameUnitAdapterTest {
         long heroGuid = 8301L;
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);

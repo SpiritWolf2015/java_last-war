@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -157,7 +156,7 @@ class BattleEffectChainServiceTest {
         when(unit.isDead()).thenReturn(false);
         when(unit.isDestroyed()).thenReturn(false);
         when(unit.isActive()).thenReturn(true);
-        doNothing().when(unit).initialize();
+
         return unit;
     }
 }

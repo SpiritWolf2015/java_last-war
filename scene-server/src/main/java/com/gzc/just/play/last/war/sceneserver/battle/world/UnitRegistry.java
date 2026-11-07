@@ -131,7 +131,12 @@ public class UnitRegistry implements BattleUnitLookup, InBattleDao {
         }
 
         try {
-            unit.initialize();
+            // 未持有战斗上下文的占位单位（getCombatAccess() 为 null）跳过初始化，
+            // 保持与迁移前 initialize() 对其 no-op 的等价行为
+            BattleCombatAccess combatAccess = unit.getCombatAccess();
+            if (combatAccess != null) {
+                combatAccess.initialize(unit);
+            }
         } catch (Exception e) {
             LOGGER.error("registerUnit initialize failed: battleId={} unitId={}", battleIdSupplier.getAsLong(),
                 objGuid, e);

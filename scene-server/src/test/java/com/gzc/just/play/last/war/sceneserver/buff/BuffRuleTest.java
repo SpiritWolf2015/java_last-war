@@ -43,7 +43,7 @@ class BuffRuleTest {
     @BeforeEach
     void setUp() {
         target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        target.initialize();
+        target.getCombatAccess().initialize(target);
         target.setVisible(true);
         target.setActive(true);
     }
@@ -191,7 +191,7 @@ class BuffRuleTest {
     void controlEffectShouldApplyAsDebuff() {
         TestGameUnit caster =
             new TestGameUnit(2002L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
 
@@ -212,7 +212,7 @@ class BuffRuleTest {
     void deadNonHeroCasterShouldExpireBuffOnHeartbeat() {
         TestGameUnit caster =
             new TestGameUnit(2003L, GameObjectType.MONSTER, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
 
@@ -231,7 +231,7 @@ class BuffRuleTest {
     void deadHeroCasterShouldNotExpireBuffOnHeartbeat() {
         HeroLikeTestGameUnit caster =
             new HeroLikeTestGameUnit(2004L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
 
@@ -249,7 +249,7 @@ class BuffRuleTest {
     void clearAtDieTrueShouldExpireBuffWhenTargetDies() {
         HeroLikeTestGameUnit caster =
             new HeroLikeTestGameUnit(2005L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
 
@@ -268,7 +268,7 @@ class BuffRuleTest {
     void clearAtDieFalseShouldKeepBuffWhenTargetDies() {
         HeroLikeTestGameUnit caster =
             new HeroLikeTestGameUnit(2006L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
 

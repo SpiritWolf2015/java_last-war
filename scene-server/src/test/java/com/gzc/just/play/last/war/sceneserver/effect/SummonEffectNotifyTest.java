@@ -65,7 +65,6 @@ class SummonEffectNotifyTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        doNothing().when(caster).initialize();
         doNothing().when(caster).addListener(any());
 
         session.registerUnit(caster);

@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -165,11 +165,28 @@
 - [x] 5.6.5 `Skill` / `PassiveSkillInstance` / `BattleSpecialActionAppService` /
       `BattleGoodsRuleService` 与 `GameUnitTest` 的调用点改走 `getCombatAccess()`；
       全库 grep 复核 9 个方法定义在 `GameUnit` 零残留，其余同名 `heartBeat` 属其它对象不误改
-- [ ] 5.7 批次 7b：`Hero`（30）+ `NPC`（10）+ `GameObject`（5）差异化业务方法迁移；
-      `GameObject` / `GameUnit` / `Hero` / `NPC` 的 `initialize` / `destroy` / `onHeartBeat`
-      生命周期 override 链按类型分发处理；4 个继承体系类补 `InBattlePojo` 声明，
-      `BattleLayerContractTest` 扩充纳入（按 D5，贫血完成后才声明）
-- [ ] 5.8 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
+- [x] 5.7 批次 7b 按用户确认拆为 7b-1 / 7b-2 / 7b-3；本轮完成 7b-1（见 design D16）
+- [x] 5.7.1 `BattleCombatAccess` 新增 `initialize` / `destroy` / `onHeartBeat` 3 个能力方法
+      （复用既有窄接口，不新增第 12 个），`BattleSession` 增 3 个单行委托（A1）；
+      `BattleUnitContext` extends 与契约测试 11 接口清单不变
+- [x] 5.7.2 `BattleUnitCombatService` 承接 3 个生命周期方法并按 `instanceof` 复现
+      GameUnit 基础 / Hero offline / NPC AI 心跳差异化，逐句对齐迁移前实现
+- [x] 5.7.3 删除 `GameObject` 的 3 个 abstract 声明与 `GameUnit` / `Hero` / `NPC` 的
+      9 个 override；`NPC` 移除不再使用的 `AIController` import
+- [x] 5.7.4 生产 3 处（`BattleUnitTickSystem` / `UnitRegistry` / `BattleWorldLifecycleService`）
+      与测试 232 处调用点改走 `unit.getCombatAccess()`；脚本跳过注释 / DisplayName /
+      方法定义，排除 11 个非单位 receiver，补改误排除的 `child` / `ai`
+- [x] 5.7.5 删除 44 行冗余 `doNothing().when(x).initialize()` stub 与 10 个文件的
+      `doNothing` import；`UnitRegistry.registerUnit` 对 `getCombatAccess()` 判空，
+      消除 mock 单位触发的 `registerUnit initialize failed` error 日志
+- [x] 5.7.6 删除 3 个测试内部类 override（DummyUnit / TestNPC），`NPCTest.testAIProcessing`
+      断言改 verify `mockAIController.heartBeat(...)`；`GameObjectTest` 测试桩去 `@Override`
+- [ ] 5.8 批次 7b-2：`Hero`（30）+ `NPC`（10）+ `GameUnit` 剩余非白名单业务方法迁移；
+      零生产调用死代码清理；`BattleLayerContractTest` 的 `isAccessorOrValueQuery` 判定
+      与 D1（状态刷新原语 / 事件通知原语登记）对齐
+- [ ] 5.9 批次 7b-3：批次 2 `BattleInfo`；4 个继承体系类补 `InBattlePojo` 声明，
+      `BattleLayerContractTest` 扩充纳入；全部 tasks 勾选、同步主 spec、归档 change
+- [ ] 5.10 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
 
 ## 6. 收尾（全部批次完成后）
 
@@ -366,4 +383,30 @@
 - **回写**：design 新增 D15、分批方案拆 7a / 7b、Goals / Non-Goals / Risks /
   Open Questions 同步；proposal 已完成批次补 7a；tasks 展开 5.6 子项并勾选、
   新增 5.7（7b）/ 5.8（通用验证），change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 7b-1）
+
+- **5.7 实证**：`BattleCombatAccess` 新增 3 个能力方法、`BattleSession` 增 3 个单行委托（A1）；
+  `BattleUnitCombatService` 承接 `initialize` / `destroy` / `onHeartBeat` 与私有 `heartbeatCommon`
+  并按 `instanceof` 复现 Hero / NPC 差异化；`GameObject` 删除 3 个 abstract 声明、
+  `GameUnit` / `Hero` / `NPC` 删除 9 个 override（全库 grep 定义零残留）。
+  未新增窄接口，`BattleUnitContextContractTest` 的 11 接口清单不变。
+- **调用点**：生产 3 处与测试 232 处改走 `unit.getCombatAccess().xxx(unit, ...)`；
+  全库复核残余均为非单位 receiver（`tree` / `sightSystem` / `gameObject`）或已随测试内部类
+  override 一并删除，另补改误排除的 `child` / `ai` 两个 `TestGameUnit` 变量。删除 44 行冗余
+  Mockito stub、10 个 `doNothing` import、3 个测试内部类 override；
+  `NPCTest.testAIProcessing` 断言改 verify AI 心跳。
+- **UnitRegistry 判空**：`registerUnit` 对 `getCombatAccess()` 判空后跳过占位单位初始化，
+  `registerUnit initialize failed` error 日志降为 **0 条**（真实单位恒非 null，生产零影响）。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；
+  全模块 `mvn test` → 9 模块 `SUCCESS`；压缩空行后模块全量复跑仍 1085 / 0。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；
+  checkstyle 因删 stub / 删 `@Override` 留下连续空行一度涨到 28 条（16 条新增），
+  压缩 3+ 连续换行后回到 **12 条存量违规**（scene-server）+ 2 条（central-server 存量），
+  零新增 WARN；67 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D16、分批方案拆 7b-1 / 7b-2 / 7b-3、Goals / Non-Goals / Risks /
+  Open Questions 同步；proposal 已完成批次补 7b-1；tasks 把 5.7 展开为 7b-1 子项并勾选、
+  新增 5.8（7b-2）/ 5.9（7b-3）/ 5.10，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

@@ -48,7 +48,7 @@ class ForceMoveStopOnBlockedTest {
         });
 
         TestGameUnit u = new TestGameUnit(8001001L);
-        u.initialize();
+        u.getCombatAccess().initialize(u);
         u.setVisible(true);
         u.setActive(true);
         u.setPosX(0.5);

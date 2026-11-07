@@ -126,8 +126,8 @@ class GameUnitTest {
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
 
-        gameUnit.initialize();
-        enemy.initialize();
+        gameUnit.getCombatAccess().initialize(gameUnit);
+        enemy.getCombatAccess().initialize(enemy);
     }
 
     // ========== 初始化与状态 ==========
@@ -408,8 +408,8 @@ class GameUnitTest {
         RecordingBattleSession session = new RecordingBattleSession(1001L, "unit-passive-order");
         gameUnit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         enemy = new TestGameUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 400, 80, 40, 80, session);
-        gameUnit.initialize();
-        enemy.initialize();
+        gameUnit.getCombatAccess().initialize(gameUnit);
+        enemy.getCombatAccess().initialize(enemy);
         session.registerUnit(gameUnit);
         session.registerUnit(enemy);
 
@@ -559,7 +559,7 @@ class GameUnitTest {
         // 本用例只验证单位自身 navMap 的静态碰撞：不注入战斗上下文，
         // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
-        unit.initialize();
+        unit.getCombatAccess().initialize(unit);
         // 构造一个 10x10 的网格地图，阻挡 (6,0)
         boolean[] blocked = new boolean[10 * 10];
         blocked[0 * 10 + 6] = true;
@@ -575,7 +575,7 @@ class GameUnitTest {
         unit.getMovementAccess().startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
 
         long now = System.currentTimeMillis();
-        unit.onHeartBeat(now, 300);
+        unit.getCombatAccess().onHeartBeat(unit, now, 300);
 
         // 应该在撞到静态阻挡后停止，并回退到 < 6 的最后可落点
         assertFalse(unit.isMoving());
@@ -588,11 +588,11 @@ class GameUnitTest {
         // 本用例只验证单位自身 navMap 的静态碰撞：不注入战斗上下文，
         // 避免 startMove 的 checkDynamic（动态阻挡/绕行）介入。
         TestGameUnit unit = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
-        unit.initialize();
+        unit.getCombatAccess().initialize(unit);
         BattleSession staleSession = BattleSessions.create(1001L, "stale-session");
         TestGameUnit staleUnit = new TestGameUnit(unit.getObjectId(), GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000,
             500, 100, 50, 100, staleSession);
-        staleUnit.initialize();
+        staleUnit.getCombatAccess().initialize(staleUnit);
         staleSession.registerUnit(staleUnit);
 
         try {
@@ -605,7 +605,7 @@ class GameUnitTest {
             unit.setPosY(0.0);
             unit.setPosZ(0.5);
             unit.getMovementAccess().startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
-            unit.onHeartBeat(System.currentTimeMillis(), 300);
+            unit.getCombatAccess().onHeartBeat(unit, System.currentTimeMillis(), 300);
 
             assertFalse(unit.isMoving());
             assertTrue(unit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
@@ -624,8 +624,8 @@ class GameUnitTest {
         TestGameUnit target =
             new TestGameUnit(200L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 500, 100, 50, 100, session);
 
-        ai.initialize();
-        target.initialize();
+        ai.getCombatAccess().initialize(ai);
+        target.getCombatAccess().initialize(target);
 
         ai.setPhysicalAttack(100);
         target.setPhysicalAttack(100);
@@ -691,7 +691,7 @@ class GameUnitTest {
         BattleSession session = BattleSessions.create(1002L, "attack-speed-dispatch");
         TestGameUnit unit =
             new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
-        unit.initialize();
+        unit.getCombatAccess().initialize(unit);
         unit.setAttackSpeed(100);
         session.registerUnit(unit);
 

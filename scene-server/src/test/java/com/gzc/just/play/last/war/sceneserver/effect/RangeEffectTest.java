@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -121,7 +120,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -181,7 +180,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -233,7 +232,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -288,7 +287,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -336,7 +335,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -383,7 +382,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -437,7 +436,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(5, 0, 5));
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
@@ -488,7 +487,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -553,7 +552,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit inRange = mock(GameUnit.class);
@@ -620,7 +619,7 @@ class RangeEffectTest {
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit building = mock(GameUnit.class);

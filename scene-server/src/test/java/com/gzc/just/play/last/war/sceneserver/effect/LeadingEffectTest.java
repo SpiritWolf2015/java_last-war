@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -50,13 +49,12 @@ class LeadingEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(40002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -103,13 +101,12 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(50002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -152,13 +149,12 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(true);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(80002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -200,13 +196,12 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -260,13 +255,12 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -316,13 +310,12 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -396,7 +389,6 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         session.registerUnit(caster);
 
@@ -439,13 +431,12 @@ class LeadingEffectTest {
         when(caster.isSilenced()).thenReturn(true);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(130002L);
         when(target.isDead()).thenReturn(false);
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);

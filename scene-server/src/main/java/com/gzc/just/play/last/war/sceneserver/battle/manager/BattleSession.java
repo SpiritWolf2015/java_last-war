@@ -1737,6 +1737,21 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
+    public void initialize(GameUnit unit) {
+        combatService.initialize(unit);
+    }
+
+    @Override
+    public void destroy(GameUnit unit) {
+        combatService.destroy(unit);
+    }
+
+    @Override
+    public void onHeartBeat(GameUnit unit, long currentTime, long deltaTime) {
+        combatService.onHeartBeat(unit, currentTime, deltaTime);
+    }
+
+    @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
         combatService.beginReliving(unit, reliveEndTimeMillis);
     }

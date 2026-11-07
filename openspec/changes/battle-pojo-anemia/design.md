@@ -40,14 +40,18 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
   + 11 个 helper 整体迁入 `BattleUnitMovementService`，移动状态机完全迁出，见 D13
 - 批次 6（已完成）：13 个活属性修正方法迁入 `BattleUnitCombatService`，9 个零调用死方法
   与 `DebuffEffect.java` 一并清理，见 D14
-- 本轮（批次 7a）：`GameUnit` 侧 9 个业务方法迁入 `BattleUnitCombatService`；
+- 批次 7a（已完成）：`GameUnit` 侧 9 个业务方法迁入 `BattleUnitCombatService`；
   经用户确认把批次 7 拆为 7a / 7b，见 D15
+- 本轮（批次 7b-1）：把 `initialize` / `destroy` / `onHeartBeat` 生命周期 override 链
+  从 `GameObject` 继承体系整体迁入 `BattleUnitCombatService` 按类型分发，删除 12 个方法定义，
+  见 D16；经用户确认把 7b 再拆为 7b-1 / 7b-2 / 7b-3
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮完成批次 7a（GameUnit 侧 9 个业务方法迁移）；批次 2 / 7b 仍留后续子批
-  （`BattleInfo`、Hero / NPC 差异化方法、生命周期 override 链与继承体系补声明，见 D15）
+- 本轮完成批次 7b-1（生命周期链迁移）；批次 2 / 7b-2 / 7b-3 仍留后续子批
+  （`BattleInfo`、Hero / NPC / GameUnit 剩余业务方法与死代码清理、4 个继承体系类补
+  `InBattlePojo` 声明与契约测试扩充，见 D16）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -429,6 +433,73 @@ checkstyle 从 37 条（25 条本轮新增）回到 12 条存量，零新增 WAR
 combat 侧逻辑。按 D5，7a 不触及继承体系差异化方法、也**不提前声明 `InBattlePojo`**——
 未贫血完成的 4 个类留到 7b 完成后统一补声明并纳入 `BattleLayerContractTest`。
 
+### D16 · 批次 7b-1：生命周期 override 链迁移
+
+**实测（全库 grep，未切片）**：
+
+| 项 | 实测 |
+|---|---|
+| 方法定义 | **12 个**：`GameObject` 3 个 abstract（:215/:220/:228）+ `GameUnit` / `Hero` / `NPC` 各 3 个 override |
+| 生产调用点 | 3 处：`BattleUnitTickSystem:115`（`onHeartBeat`）、`UnitRegistry:134`（`initialize`，try/catch 内）、`BattleWorldLifecycleService:135`（`destroy`，try/catch 内） |
+| 测试调用点 | 真实单位 `initialize()` / `onHeartBeat()` **232 处**（45 个文件）；`doNothing().when(x).initialize()` 冗余 Mockito stub **44 行**（11 个文件） |
+| 同名不误改 | `BehaviorTree` / `NPCBehavior` / `SelectorNode` / `SequenceNode` / `RobotAiConfigManager` / `RobotHeroBehaviorTreeFactory` / `PerformanceConfig` 的 `initialize()` / `destroy()`、`PassiveSkillInstance` / `PassiveSkillManager` 的 `onHeartBeat`、`SightSystem.destroy()`、`GameObjectTest.TestGameObject` 测试桩 |
+| 测试内部类 override | `GameUnitMovementStabilityTest.DummyUnit` 的 `initialize` / `destroy` 空壳、`NPCTest.TestNPC` 的 `onHeartBeat`（标记 `aiProcessed`） |
+| 只读访问器 | `Hero` 用 Lombok `@Data`，`getUserId()` / `getNickname()` / `isOffline()` 等由注解生成，service 无需补 getter |
+
+**用户确认与再拆分**：批次 7 拆 7a / 7b 后，7b 实测仍过大（约 45 个非白名单方法、生命周期链
+跨 4 类且测试调用点 200+），经 AskUserQuestion 拆为 **7b-1 / 7b-2 / 7b-3**，本轮做 7b-1。
+
+**落点决策（相对选项措辞的调整，需记录）**：3 个能力方法加到 **`BattleCombatAccess`**
+而非 `BattleLifecycleAccess`：
+
+- `BattleLifecycleAccess` 的 7 个 battle 级方法（`rebornHero` / `getFinishRules` /
+  `requestBattleFinish` / `addHeroAssist` / `setBattleRushDelayMillis` /
+  `registerCommonWildMonsterSpawnPoint` / `setCommonWildMonsterLevelDelay`）只有
+  `BattleSession` 能实现，**无 standalone fallback**；而 100+ 测试直接 `new` 单位调生命周期
+  方法，`getSession()` 为 null
+- `BattleCombatAccess` 已由无状态 `BattleUnitCombatService implements`，
+  `GameUnit.getCombatAccess()` 已有「无 session 时 `new BattleUnitCombatService()`」fallback
+  （7a 定稿），**零新增窄接口 / 访问器 / service 类**，`BattleUnitContext` extends 与
+  `BattleUnitContextContractTest` 的 11 接口清单不变
+- 生命周期逻辑（恢复 / 移动 / 死亡检查 / buff 心跳 / AI）本就大量经 `getCombatAccess()` /
+  `getMovementAccess()` 访问，与 combat service 内聚
+- 核心约束全部满足：不新增第 12 个窄接口、service 按类型分发、删 override、改调用点
+
+**service 按类型分发（D10 instanceof 模式）**：
+
+- `initialize(GameUnit)`：GameUnit 基础（日志 + `setAlive` / `setDead` / `setCurrentHealth` /
+  `setCurrentMana` + `activate()`）+ `Hero` / `NPC` 差异化日志；原 `super.initialize()` 顺序由
+  service 内基础逻辑在前复现
+- `destroy(GameUnit)`：`Hero` / `NPC` 日志在前 + GameUnit 基础（日志 + 状态 +
+  `getListeners().clear()` + `deactivate()`），复现原「子类日志 → super.destroy()」顺序
+- `onHeartBeat(GameUnit, long, long)`：`Hero` 分支 `!isAlive() || isOffline()` →
+  `checkDeadState` + return，否则通用；`NPC` 分支 `!isAlive()` → return，否则通用 +
+  `AIController.heartBeat`（含 try/catch 与 `tickSpan` 钳位）；`heartbeatCommon` 复现
+  GameUnit 的恢复 / 移动 / 死亡检查
+- 原 `!isAlive() || !alive` 中 `GameUnit.isAlive()` 即 `return alive`，两者等价，
+  简化为 `!unit.isAlive()`
+
+**调用点收口（不留委托缝）**：生产 3 处与测试 232 处改走 `unit.getCombatAccess().xxx(unit, ...)`；
+批量脚本跳过注释 / `@DisplayName` / 方法定义行，排除 11 个非单位 receiver，事后补改误排除的
+`child`（`SightChildUnitFollowParentTest` 的 `TestGameUnit`）与 `ai`（`GameUnitTest` 的
+`TestGameUnit`）。删除 44 行冗余 Mockito stub 与 10 个文件不再使用的 `doNothing` 静态 import；
+删除 3 个测试内部类 override，`NPCTest.testAIProcessing` 改为
+`verify(mockAIController, times(1)).heartBeat(anyLong(), anyInt())`（service 的 NPC 分支直接
+触发 AI 心跳，语义等价）。`GameObjectTest.TestGameObject` 的 3 个方法保留为测试桩
+（去掉 `@Override`），`gameObject` 静态类型是 `TestGameObject`，调用点零改动。
+
+**`UnitRegistry.registerUnit` 判空（已知取舍）**：本轮把 `unit.initialize()` 改为
+`unit.getCombatAccess().initialize(unit)` 后，Mockito mock 单位的 `getCombatAccess()` 返回
+null → NPE 被既有 try/catch 吞掉并打 `registerUnit initialize failed` error 日志（测试仍全绿）。
+为恢复「原 `initialize()` 对占位单位 no-op」的等价行为，注册入口对 `getCombatAccess()` 判空后
+跳过初始化；真实单位该值恒非 null（standalone 也回退无状态 service），生产零影响，
+改动后该 error 日志 0 条。
+
+**结果**：`GameObject` 不再有 abstract 生命周期方法，`GameUnit` / `Hero` / `NPC` 无生命周期
+override；4 个类距 `InBattlePojo` 声明仅剩 7b-2 / 7b-3 的差异化方法与 `activate` / `deactivate` /
+`ifCanImpact` / `updateShieldState` / `notifyXxx` 等非白名单方法。按 D5，本轮**不提前声明**
+`InBattlePojo`。
+
 ## 全量业务方法清单（121 个，含重载）
 
 **`battle/model`（9）**
@@ -473,7 +544,7 @@ combat 侧逻辑。按 D5，7a 不触及继承体系差异化方法、也**不�
 `clearHoldNpcState`、`applyOccupyPathMoveIfNeeded`、`initialize`、`destroy`、`onHeartBeat`、
 `checkDeadState`、`onDeath`、`resolveAiKind`、`enableAI`、`disableAI`
 
-## 分批方案（7 批，批次 7 拆 7a / 7b）
+## 分批方案（7 批，批次 7 拆 7a / 7b，7b 再拆 7b-1 / 7b-2 / 7b-3）
 
 | 批次 | 范围 | 承接落点 | 本轮 |
 |---|---|---|---|
@@ -486,11 +557,13 @@ combat 侧逻辑。按 D5，7a 不触及继承体系差异化方法、也**不�
 | 5a | `GameUnit` 移动组 4 个独立入口（见 D12） | 新建 `BattleUnitMovementService`，经 `BattleMovementAccess` 暴露 | 已完成 |
 | 5b | 起步链 8 个 + `updateMove` + 11 helper + `UnitMovementState`（见 D13） | 同 service，值对象与状态机一次抽出 | **是（本轮）** |
 | 6 | `GameUnit` 属性修正 13 个 + 死代码清理 9 个（见 D14）；`heartBeat` 留 7a / 生命周期留 7b | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
-| 7a | `GameUnit` 侧剩余 9 个业务方法 + 8 个访问器（见 D15） | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
-| 7b | `Hero`（30）+ `NPC`（10）+ `GameObject`（5）+ 生命周期 override 链 + 继承体系补 `InBattlePojo` 声明 + 契约测试扩充 | 按模块拆分 | 否 |
+| 7a | `GameUnit` 侧剩余 9 个业务方法 + 8 个访问器（见 D15） | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | 已完成 |
+| 7b-1 | 生命周期 override 链 12 个方法定义（见 D16） | 并入 `BattleUnitCombatService` / `BattleCombatAccess`，service 内按类型分发 | **是（本轮）** |
+| 7b-2 | `Hero`（30）+ `NPC`（10）+ `GameUnit` 剩余非白名单方法迁移、零生产调用死代码清理、契约判定口径对齐 D1 | 按模块拆分 | 否 |
+| 7b-3 | 批次 2 `BattleInfo` + 4 个继承体系类补 `InBattlePojo` 声明 + 契约测试扩充 + 全部勾选 / 主 spec / 归档 | `battle/entry` / `battle/model/` | 否 |
 
-每批独立跑定向回归；批次 2 / 7b 均完成后统一给继承体系补 `InBattlePojo` 声明并扩充契约测试，
-随后才归档本 change 并同步主 spec。
+每批独立跑定向回归；批次 2 / 7b-2 / 7b-3 均完成后统一给继承体系补 `InBattlePojo` 声明并扩充
+契约测试，随后才归档本 change 并同步主 spec。
 
 ## Architecture Principles Compliance
 
@@ -531,11 +604,16 @@ combat 侧逻辑。按 D5，7a 不触及继承体系差异化方法、也**不�
   未保留两套状态入口；批量生成的 service 方法体 SHALL 以编译 + 全量测试验证字段读写等价。
 - **同名方法误伤**：批量改写调用点前 SHALL 核对 receiver 静态类型（D14 记录
   `HeroAttribute` 误改并回退），避免重演。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a），
-  change 保持活动；主 spec 同步与归档留到批次 2 / 7b 完成。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1），
+  change 保持活动；主 spec 同步与归档留到批次 2 / 7b-2 / 7b-3 完成。
 - **同名 `heartBeat` 边界**：7a 只迁 `GameUnit.heartBeat`；`SkillManager` / `Skill` /
   `AIController` / `BuffManager` 各自的 `heartBeat` 是别的对象的方法，全库 grep 已核实，
-  7b 处理生命周期 override 链时 SHALL 继续按 receiver 静态类型区分（D14 教训）。
+  7b-2 / 7b-3 处理剩余方法时 SHALL 继续按 receiver 静态类型区分（D14 教训）。
+- **生命周期链同名调用**：7b-1 已核实并排除 `BehaviorTree` / `SightSystem` / `PassiveSkill*`
+  等同名 `initialize()` / `destroy()` / `onHeartBeat()`；批量脚本 SHALL 继续跳过注释 /
+  `@DisplayName` / 方法定义行，改后全库复核残余零（本轮已实证）。
+- **UnitRegistry 判空取舍**：`registerUnit` 对 `getCombatAccess()` 判空仅为恢复 mock 占位单位
+  的 no-op 等价行为（真实单位恒非 null），7b-3 补声明收口时 SHALL 复核该取舍是否仍必要。
 - **大文件行尾**：`GameUnit` 等为纯 CRLF，后续批次逐文件改，提交前 `git diff --check` 复核。
 
 ## Migration
@@ -548,10 +626,11 @@ combat 侧逻辑。按 D5，7a 不触及继承体系差异化方法、也**不�
 全部定稿：D1 贫血化判定、D2 试点选择与死代码排除、D3 承接 service 策略、D4 调用点范式、
 D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝、
 D10 多态复现与委托缝收口、D11 批次 4 迁移、D12 批次 5 拆分、D13 批次 5b 状态机迁移、
-D14 批次 6 属性迁移与死代码清理、D15 批次 7 拆分与 7a 实施均已给出结论，无待确认项。
-3b 的多态复现已按 D10 定稿为 service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；
-批次 4 的 `updateShieldState` 边界个案按 D11 保留为状态刷新原语；批次 5 的
-`UnitMovementState` 值对象已按 D13 与完整移动状态机一次抽出；批次 6 的死代码清理已按
-用户确认提前到本轮完成（D14）；批次 7 按用户确认拆为 7a / 7b，7a 已完成 `GameUnit`
-侧剩余业务逻辑清零，7b 处理继承体系差异化方法、生命周期 override 链与 `InBattlePojo`
-声明（见 D15）。
+D14 批次 6 属性迁移与死代码清理、D15 批次 7 拆分与 7a 实施、D16 批次 7b-1 生命周期链
+迁移均已给出结论，无待确认项。3b 的多态复现已按 D10 定稿为 service 内 `instanceof` 分支；
+委托缝已随 5.2d 闭合；批次 4 的 `updateShieldState` 边界个案按 D11 保留为状态刷新原语；
+批次 5 的 `UnitMovementState` 值对象已按 D13 与完整移动状态机一次抽出；批次 6 的死代码
+清理已按用户确认提前到本轮完成（D14）；批次 7 按用户确认拆为 7a / 7b，7a 已完成
+`GameUnit` 侧剩余业务逻辑清零，7b 再拆 7b-1 / 7b-2 / 7b-3，7b-1 已完成生命周期 override
+链迁移（见 D15 / D16）；7b-2 处理差异化方法与契约判定口径，7b-3 补 `InBattlePojo` 声明
+与归档。

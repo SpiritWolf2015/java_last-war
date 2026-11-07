@@ -821,58 +821,6 @@ public abstract class GameUnit extends GameObject {
         this.manaRecoverRate = 1.0;    // 每秒1点
     }
 
-    /**
-     * 初始化单位
-     */
-    @Override
-    public void initialize() {
-        LOGGER.info("Initialized GameUnit: {}", getObjectId());
-        this.alive = true;
-        this.dead = false;
-        this.currentHealth = maxHealth;
-        this.currentMana = maxMana;
-        this.activate();
-    }
-
-    /**
-     * 销毁单位
-     */
-    @Override
-    public void destroy() {
-        LOGGER.info("Destroyed GameUnit: {}", getObjectId());
-        this.alive = false;
-        this.dead = true;
-        this.listeners.clear();
-        this.deactivate();
-    }
-
-    /**
-     * 处理心跳（对齐 C++ CSSGameUnit::OnHeartBeat()）
-     * <p>C++ 逻辑：检查生命周期 → 检查死亡状态 → 检查异常状态 → 调用 m_pAI->HeartBeat()
-     * <p>Java 实现：恢复逻辑 → 移动逻辑 → 死亡检查（AI 逻辑移到 NPC.onHeartBeat() 中）
-     */
-    @Override
-    public void onHeartBeat(long currentTime, long deltaTime) {
-        // 对齐 C++ CSSGameUnit::OnGameUnitHeartBeat（SSGameUnit.cpp:83-89）：死亡单位也要走死亡分支，
-        // 英雄的「到期自动复活」就挂在这里；直接 return 会让 checkDeadState 永远没有入口。
-        if (!isAlive() || !alive) {
-            getCombatAccess().checkDeadState(this);
-            return;
-        }
-
-        // 处理恢复
-        getCombatAccess().recoverHealth(this, currentTime, deltaTime);
-        getCombatAccess().recoverMana(this, currentTime, deltaTime);
-
-        // 处理移动
-        if (movement.moving) {
-            getMovementAccess().updateMove(this, currentTime, deltaTime);
-        }
-
-        // 检查死亡状态
-        getCombatAccess().checkDeadState(this);
-    }
-
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
 
     private static int classifyHurtSourceType(GameUnit attacker) {

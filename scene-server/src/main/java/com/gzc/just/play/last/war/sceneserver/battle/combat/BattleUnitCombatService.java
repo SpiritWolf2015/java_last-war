@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -868,5 +869,83 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 unit.getMovementAccess().stopMove(unit, false);
             }
         }
+    }
+
+    /** 初始化单位生命周期状态，按类型分发（迁移前 GameObject.initialize 链，见 D16）。 */
+    @Override
+    public void initialize(GameUnit unit) {
+        LOGGER.info("Initialized GameUnit: {}", unit.getObjectId());
+        unit.setAlive(true);
+        unit.setDead(false);
+        unit.setCurrentHealth(unit.getMaxHealth());
+        unit.setCurrentMana(unit.getMaxMana());
+        unit.activate();
+        if (unit instanceof Hero hero) {
+            LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
+                hero.getUserId(), hero.getHeroTypeId(), hero.getHeroName(), hero.getNickname());
+        } else if (unit instanceof NPC npc) {
+            LOGGER.info("Initialized NPC: npcId={}, npcName={}, camp={}",
+                npc.getNpcTypeId(), npc.getNpcName(), npc.getCamp());
+        }
+    }
+
+    /** 销毁单位生命周期状态，按类型分发（迁移前 GameObject.destroy 链，见 D16）。 */
+    @Override
+    public void destroy(GameUnit unit) {
+        if (unit instanceof Hero hero) {
+            LOGGER.info("Destroyed Hero: userId={}, heroId={}", hero.getUserId(), hero.getHeroTypeId());
+        } else if (unit instanceof NPC npc) {
+            LOGGER.info("Destroyed NPC: npcId={}, npcName={}", npc.getNpcTypeId(), npc.getNpcName());
+        }
+        LOGGER.info("Destroyed GameUnit: {}", unit.getObjectId());
+        unit.setAlive(false);
+        unit.setDead(true);
+        unit.getListeners().clear();
+        unit.deactivate();
+    }
+
+    /** 单位心跳钩子，按类型分发（迁移前 GameObject.onHeartBeat 链，见 D16）。 */
+    @Override
+    public void onHeartBeat(GameUnit unit, long currentTime, long deltaTime) {
+        if (unit instanceof Hero hero) {
+            if (!hero.isAlive() || hero.isOffline()) {
+                checkDeadState(unit);
+                return;
+            }
+            heartbeatCommon(unit, currentTime, deltaTime);
+            return;
+        }
+        if (unit instanceof NPC npc) {
+            if (!npc.isAlive()) {
+                return;
+            }
+            heartbeatCommon(unit, currentTime, deltaTime);
+            AIController ai = npc.getAiController();
+            if (ai != null) {
+                try {
+                    int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE
+                        : (int) Math.max(0, deltaTime);
+                    ai.heartBeat(currentTime, tickSpan);
+                } catch (Exception e) {
+                    LOGGER.debug("NPC AIController heartbeat failed: unit={}", npc.getObjectId(), e);
+                }
+            }
+            return;
+        }
+        heartbeatCommon(unit, currentTime, deltaTime);
+    }
+
+    /** 通用心跳：恢复 / 移动 / 死亡检查，对齐迁移前 GameUnit.onHeartBeat。 */
+    private void heartbeatCommon(GameUnit unit, long currentTime, long deltaTime) {
+        if (!unit.isAlive()) {
+            checkDeadState(unit);
+            return;
+        }
+        recoverHealth(unit, currentTime, deltaTime);
+        recoverMana(unit, currentTime, deltaTime);
+        if (unit.getMovement().moving) {
+            unit.getMovementAccess().updateMove(unit, currentTime, deltaTime);
+        }
+        checkDeadState(unit);
     }
 }

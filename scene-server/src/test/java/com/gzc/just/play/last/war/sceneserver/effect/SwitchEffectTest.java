@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -60,7 +59,7 @@ class SwitchEffectTest {
         when(u.isHero()).thenReturn(false);
         when(u.getMasterGuid()).thenReturn(0L);
         when(u.getPosition()).thenReturn(new Position(0, 0, 0));
-        doNothing().when(u).initialize();
+
         return u;
     }
 

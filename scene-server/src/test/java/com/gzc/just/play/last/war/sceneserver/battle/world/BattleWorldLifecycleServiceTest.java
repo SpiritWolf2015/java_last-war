@@ -149,14 +149,14 @@ class BattleWorldLifecycleServiceTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 13011, "HeroOwner", "P1", GameObjectCamp.CAMP_1, 1000, 200);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 13012, "HeroMate", "P2", GameObjectCamp.CAMP_1, 1000, 200);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -165,7 +165,7 @@ class BattleWorldLifecycleServiceTest {
         NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.CAMP_2, 1000, 0, 30, 10, 4) {
             // 匿名内部类
         };
-        enemy.initialize();
+        enemy.getCombatAccess().initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10_000);

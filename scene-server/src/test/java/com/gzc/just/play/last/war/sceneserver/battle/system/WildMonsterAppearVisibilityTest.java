@@ -66,14 +66,14 @@ class WildMonsterAppearVisibilityTest {
         });
 
         TestHero hero = new TestHero(heroGuid, GameObjectCamp.CAMP_1, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestNpc monster = new TestNpc(monsterGuid, monsterTypeId, GameObjectCamp.CAMP_2, session);
-        monster.initialize();
+        monster.getCombatAccess().initialize(monster);
         monster.setVisible(true);
         monster.setActive(true);
         monster.setPosX(10);

@@ -112,7 +112,7 @@ public class BattleUnitTickSystem implements InBattleService {
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
         unit.setNavMap(session.getNavMap());
-        unit.onHeartBeat(nowMillis, deltaMillis);
+        unit.getCombatAccess().onHeartBeat(unit, nowMillis, deltaMillis);
 
         if (session.getPassiveSkillManager() != null) {
             session.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);

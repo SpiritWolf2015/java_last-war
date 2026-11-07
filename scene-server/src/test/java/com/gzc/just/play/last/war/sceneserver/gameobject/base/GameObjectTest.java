@@ -225,17 +225,14 @@ class GameObjectTest {
             super(objectId, objectType, camp);
         }
 
-        @Override
         public void initialize() {
             // no-op
         }
 
-        @Override
         public void destroy() {
             super.setDestroyed(true);
         }
 
-        @Override
         public void onHeartBeat(long currentTime, long deltaTime) {
             if (isAlive()) {
                 setLastUpdateTime(currentTime);

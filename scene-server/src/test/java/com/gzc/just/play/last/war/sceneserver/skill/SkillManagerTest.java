@@ -104,7 +104,7 @@ class SkillManagerTest {
     private static Hero createBattleHero(long heroGuid, long playerGuid, BattleSession session) {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
@@ -946,12 +946,12 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98101L, "leading-target-death");
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
-        target.initialize();
+        target.getCombatAccess().initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
@@ -1009,18 +1009,18 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98104L, "leading-locked-target-change");
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
-        target.initialize();
+        target.getCombatAccess().initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
         Hero otherTarget =
             new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100, session);
-        otherTarget.initialize();
+        otherTarget.getCombatAccess().initialize(otherTarget);
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);

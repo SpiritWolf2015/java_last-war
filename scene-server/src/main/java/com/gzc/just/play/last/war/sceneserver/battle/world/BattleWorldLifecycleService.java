@@ -132,7 +132,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         GameUnit removed = unitRegistry.unregisterUnit(objGuid);
         if (removed != null) {
             try {
-                removed.destroy();
+                removed.getCombatAccess().destroy(removed);
             } catch (Exception ex) {
                 LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", identity.getBattleId(),
                     objGuid, reason, ex);

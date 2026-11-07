@@ -88,7 +88,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC初始化")
     void testNPCInitialization() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         assertTrue(npc.isActive());
         assertTrue(npc.isAlive());
         assertFalse(npc.isDead());
@@ -97,8 +97,8 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC销毁")
     void testNPCDestroy() {
-        npc.initialize();
-        npc.destroy();
+        npc.getCombatAccess().initialize(npc);
+        npc.getCombatAccess().destroy(npc);
 
         assertFalse(npc.isActive());
         assertFalse(npc.isAlive());
@@ -177,23 +177,23 @@ class NPCTest {
     @Test
     @DisplayName("测试AI处理")
     void testAIProcessing() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         npc.enableAI();
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 处理心跳，应该触发AI处理
-        npc.onHeartBeat(currentTime, deltaTime);
+        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AI处理被调用
-        assertTrue(npc.isAIProcessed());
+        verify(mockAIController, times(1)).heartBeat(anyLong(), anyInt());
     }
 
     @Test
     @DisplayName("测试死亡处理")
     void testDeathHandling() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
 
         // 初始化前NPC应该存活
         assertTrue(npc.isAlive());
@@ -208,7 +208,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC特有方法")
     void testNPCSpecificMethods() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
 
         // isHero应该返回false
         assertFalse(npc.isHero());
@@ -220,18 +220,18 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC心跳处理")
     void testNPCHeartbeat() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 正常情况下的心跳处理
-        npc.onHeartBeat(currentTime, deltaTime);
+        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
         assertTrue(npc.isActive());
 
         // 死亡后的心跳处理
         npc.getCombatAccess().die(npc);
-        npc.onHeartBeat(currentTime + 100, deltaTime);
+        npc.getCombatAccess().onHeartBeat(npc, currentTime + 100, deltaTime);
 
         // 死亡状态下心跳不会处理
         assertTrue(npc.isDead());
@@ -260,7 +260,7 @@ class NPCTest {
     @Test
     @DisplayName("测试AI逻辑处理")
     void testAILogicProcessing() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
 
         // 禁用AI时，isHasAI应该返回false
         npc.disableAI();
@@ -273,13 +273,13 @@ class NPCTest {
         // 处理心跳不应抛出异常
         long currentTime = System.currentTimeMillis();
         long deltaTime = 500; // 0.5秒
-        assertDoesNotThrow(() -> npc.onHeartBeat(currentTime, deltaTime));
+        assertDoesNotThrow(() -> npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime));
     }
 
     @Test
     @DisplayName("测试NPC复杂场景")
     void testComplexNPCScenarios() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         npc.enableAI();
 
         // 设置掉落
@@ -288,7 +288,7 @@ class NPCTest {
 
         // 处理一次心跳
         long currentTime = System.currentTimeMillis();
-        npc.onHeartBeat(currentTime, 1000);
+        npc.getCombatAccess().onHeartBeat(npc, currentTime, 1000);
 
         // 验证状态
         assertTrue(npc.isActive());
@@ -308,13 +308,13 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC.onHeartBeat()正确调用AIController.heartBeat() - 任务2.5")
     void testOnHeartBeatCallsAIControllerHeartBeat() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用NPC的onHeartBeat方法
-        npc.onHeartBeat(currentTime, deltaTime);
+        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AIController.heartBeat()被调用（对齐C++ CSSNPC::OnHeartBeat()中的m_pAI->HeartBeat()）
         verify(mockAIController, times(1)).heartBeat(currentTime, (int) Math.max(0, deltaTime));
@@ -323,7 +323,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC.onHeartBeat()在NPC死亡时不调用AIController.heartBeat()")
     void testOnHeartBeatDoesNotCallAIControllerWhenDead() {
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
 
         // 先让NPC死亡
         npc.getCombatAccess().die(npc);
@@ -332,7 +332,7 @@ class NPCTest {
         long deltaTime = 100;
 
         // 调用死亡NPC的onHeartBeat方法
-        npc.onHeartBeat(currentTime, deltaTime);
+        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AIController.heartBeat()没有被调用（因为NPC已死亡，onHeartBeat直接返回）
         verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
@@ -342,8 +342,6 @@ class NPCTest {
      * 测试用的NPC具体实现类
      */
     private static class TestNPC extends NPC {
-        private boolean aiProcessed = false;
-
         private boolean deathProcessed = false;
 
         private int droppedGold = 0;
@@ -364,18 +362,7 @@ class NPCTest {
             super.onDeath(); // 调用父类方法
         }
 
-        @Override
-        public void onHeartBeat(long currentTime, long deltaTime) {
-            super.onHeartBeat(currentTime, deltaTime);
-            // 标记 AI 已被处理（NPC.onHeartBeat 会调用 AIController.heartBeat()）
-            this.aiProcessed = true;
-        }
-
         // 测试辅助方法
-        public boolean isAIProcessed() {
-            return aiProcessed;
-        }
-
         public boolean isDeathProcessed() {
             return deathProcessed;
         }
@@ -389,7 +376,6 @@ class NPCTest {
         }
 
         public void resetTestState() {
-            aiProcessed = false;
             deathProcessed = false;
             droppedGold = 0;
             droppedExp = 0;

@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -51,7 +50,7 @@ class LinkEffectTest {
         when(caster.isActive()).thenReturn(true);
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
@@ -59,7 +58,7 @@ class LinkEffectTest {
         when(target.getObjectId()).thenReturn(60002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(10, 0, 0));
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -106,7 +105,7 @@ class LinkEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
@@ -114,7 +113,7 @@ class LinkEffectTest {
         when(target.getObjectId()).thenReturn(70002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -165,7 +164,7 @@ class LinkEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
@@ -173,7 +172,7 @@ class LinkEffectTest {
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -219,7 +218,7 @@ class LinkEffectTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(true);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
@@ -227,7 +226,7 @@ class LinkEffectTest {
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);
@@ -277,7 +276,7 @@ class LinkEffectTest {
         when(caster.isSilenced()).thenReturn(true);
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
-        doNothing().when(caster).initialize();
+
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
 
         GameUnit target = mock(GameUnit.class);
@@ -285,7 +284,7 @@ class LinkEffectTest {
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
         when(target.getPosition()).thenReturn(new Position(1, 0, 0));
-        doNothing().when(target).initialize();
+
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
         when(target.isDestroyed()).thenReturn(false);

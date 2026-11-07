@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -89,7 +88,7 @@ class FlyEffectTest {
         when(u.isDead()).thenReturn(false);
         when(u.isDestroyed()).thenReturn(false);
         when(u.isActive()).thenReturn(true);
-        doNothing().when(u).initialize();
+
         when(u.getPosition()).thenReturn(pos);
         when(u.getEmitPosition()).thenReturn(pos);
         when(u.getOnHitPosition()).thenReturn(pos);

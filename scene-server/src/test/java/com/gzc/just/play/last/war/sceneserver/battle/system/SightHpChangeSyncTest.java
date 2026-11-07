@@ -55,7 +55,7 @@ class SightHpChangeSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -64,7 +64,7 @@ class SightHpChangeSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        target.initialize();
+        target.getCombatAccess().initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
@@ -135,7 +135,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         // 放很远：自己看不到 enemy
@@ -144,7 +144,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         // 放在原点：能看到 enemy
@@ -153,7 +153,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        enemy.initialize();
+        enemy.getCombatAccess().initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10);
@@ -214,7 +214,7 @@ class SightHpChangeSyncTest {
         // 注册一个攻击者与目标（位置很远也无所谓，OB 应全图可见）
         TestGameUnit attacker =
             new TestGameUnit(attackerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        attacker.initialize();
+        attacker.getCombatAccess().initialize(attacker);
         attacker.setVisible(true);
         attacker.setActive(true);
         attacker.setPosX(0);
@@ -222,7 +222,7 @@ class SightHpChangeSyncTest {
 
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        target.initialize();
+        target.getCombatAccess().initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10000);

@@ -57,7 +57,7 @@ class SightSkillStateSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -66,7 +66,7 @@ class SightSkillStateSyncTest {
         // 施法单位
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10);
@@ -112,7 +112,7 @@ class SightSkillStateSyncTest {
 
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.initialize();
+        caster.getCombatAccess().initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10);

@@ -31,7 +31,7 @@ class HeroAutoReliveTest {
         hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
 
-        hero.onHeartBeat(System.currentTimeMillis(), 50L);
+        hero.getCombatAccess().onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertTrue(hero.isDead(), "未到期 SHALL NOT 复活");
         assertTrue(hero.isReliving(), "死亡后 SHALL 进入回生态");
@@ -48,11 +48,11 @@ class HeroAutoReliveTest {
         hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
 
-        hero.onHeartBeat(System.currentTimeMillis(), 50L);
+        hero.getCombatAccess().onHeartBeat(hero, System.currentTimeMillis(), 50L);
         assertTrue(hero.isReliving(), "第一个心跳 SHALL 启动回生计时");
 
         session.beginReliving(hero, System.currentTimeMillis() - 1L);
-        hero.onHeartBeat(System.currentTimeMillis(), 50L);
+        hero.getCombatAccess().onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertFalse(hero.isDead(), "到期后 SHALL 自动复活");
         assertEquals(hero.getMaxHealth(), hero.getCurrentHealth(), "复活 SHALL 满血（对齐 C++ FullHP）");
@@ -66,13 +66,13 @@ class HeroAutoReliveTest {
     void npcDoesNotAutoRelive() {
         BattleSession session = BattleSessions.create(98303L, "auto-relive-npc");
         TestNpc npc = new TestNpc(2301L, 21001, GameObjectCamp.CAMP_1, session);
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         session.registerUnit(npc);
 
         npc.getCombatAccess().die(npc);
         assertTrue(npc.isDead());
 
-        npc.onHeartBeat(System.currentTimeMillis(), 50L);
+        npc.getCombatAccess().onHeartBeat(npc, System.currentTimeMillis(), 50L);
 
         assertTrue(npc.isDead(), "NPC SHALL NOT 自动复活");
         assertFalse(npc.isReliving(), "NPC SHALL NOT 进入回生态");
@@ -89,7 +89,7 @@ class HeroAutoReliveTest {
     private static Hero createHero(BattleSession session, long objGuid, long playerGuid) {
         Hero hero = new Hero(objGuid, playerGuid, 13001, "ReliveHero", "P1", GameObjectCamp.CAMP_1,
             1000, 100, session);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         session.registerUnit(hero);

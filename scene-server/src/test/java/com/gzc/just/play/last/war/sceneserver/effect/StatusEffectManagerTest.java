@@ -109,7 +109,7 @@ class StatusEffectManagerTest {
 
         // 使用真实的 GameUnit 实例进行测试
         GameUnit owner = new TestGameUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100);
-        owner.initialize();
+        owner.getCombatAccess().initialize(owner);
         effectManager = new StatusEffectManager(owner);
 
         // 创建测试用的状态效果

@@ -79,7 +79,7 @@ class SightNewWatcherSnapshotTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -87,7 +87,7 @@ class SightNewWatcherSnapshotTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -96,7 +96,7 @@ class SightNewWatcherSnapshotTest {
         // 非敏感对象：静止 NPC（isSensitive=false）
         TestGameUnit npc =
             new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        npc.initialize();
+        npc.getCombatAccess().initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);
@@ -170,7 +170,7 @@ class SightNewWatcherSnapshotTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 11001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -182,7 +182,7 @@ class SightNewWatcherSnapshotTest {
         hero1.setAbsorbSlot(1, 502, 0);
 
         Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -269,21 +269,21 @@ class SightNewWatcherSnapshotTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 12001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 12002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
         TestNpc summon = new TestNpc(summonGuid, 23001, GameObjectCamp.CAMP_2, session);
-        summon.initialize();
+        summon.getCombatAccess().initialize(summon);
         summon.setVisible(true);
         summon.setActive(true);
         summon.setMasterGuid(h1);
@@ -380,14 +380,14 @@ class SightNewWatcherSnapshotTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero1.initialize();
+        hero1.getCombatAccess().initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero2.initialize();
+        hero2.getCombatAccess().initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -395,7 +395,7 @@ class SightNewWatcherSnapshotTest {
 
         TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2, session);
 
-        altar.initialize();
+        altar.getCombatAccess().initialize(altar);
         altar.setVisible(true);
         altar.setActive(true);
         altar.setPosX(15);

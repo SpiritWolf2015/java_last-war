@@ -66,7 +66,7 @@ class BattlePassiveTickSystemTickTest {
 
         // 对齐 C++：被动回生只对 NPC 生效，这里用 NPC 类型的 owner 验证回生结束后的 FreeState 同步
         TestNpc owner = new TestNpc(1001L, session);
-        owner.initialize();
+        owner.getCombatAccess().initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -75,7 +75,7 @@ class BattlePassiveTickSystemTickTest {
 
         TestGameUnit attacker =
             new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        attacker.initialize();
+        attacker.getCombatAccess().initialize(attacker);
 
         int passiveId = 9003;
         registerRelivePassive(session, passiveId);

@@ -157,7 +157,7 @@ class BattleUnitTickSystemTickTest {
         registerSkillConfig(session, 93003, 5000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroTimeout", "P3", GameObjectCamp.CAMP_1, 1000, 100);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -239,13 +239,13 @@ class BattleUnitTickSystemTickTest {
         long heroGuid = 982L;
         long enemyGuid = 983L;
         Hero hero = new Hero(heroGuid, playerGuid, 13021, "AutoHero", "P981", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
         Hero enemy = new Hero(enemyGuid, 984L, 13022, "EnemyHero", "P984", GameObjectCamp.CAMP_2, 1000, 0);
-        enemy.initialize();
+        enemy.getCombatAccess().initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(220);
@@ -285,14 +285,14 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         Hero enemy = new Hero(enemyGuid, 994L, 13032, "StandEnemy", "P994", GameObjectCamp.CAMP_2, 1000, 0);
-        enemy.initialize();
+        enemy.getCombatAccess().initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(40);
@@ -326,14 +326,14 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         Hero enemy = new Hero(enemyGuid, 998L, 13034, "AiStandEnemy", "P998", GameObjectCamp.CAMP_2, 1000, 0);
-        enemy.initialize();
+        enemy.getCombatAccess().initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(40);
@@ -364,7 +364,7 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.initialize();
+        hero.getCombatAccess().initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);

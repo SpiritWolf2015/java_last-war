@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.effect;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -41,7 +40,6 @@ class EffectDependentStopNoCascadeTest {
         when(caster.isSilenced()).thenReturn(false);
         when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
-        doNothing().when(caster).initialize();
 
         session.registerUnit(caster);
 

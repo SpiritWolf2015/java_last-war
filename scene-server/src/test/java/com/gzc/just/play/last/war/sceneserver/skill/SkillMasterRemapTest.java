@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -230,7 +229,7 @@ class SkillMasterRemapTest {
         when(unit.getCooldownReducePermille()).thenReturn(0);
         when(unit.getAttackSpeed()).thenReturn(100);
         when(unit.isActive()).thenReturn(true);
-        doNothing().when(unit).initialize();
+
         return unit;
     }
 }
