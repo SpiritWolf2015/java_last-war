@@ -1086,7 +1086,7 @@ public class AIController {
 
         // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
         double speed = Math.max(0.1, owner.getMoveSpeed());
-        owner.moveToPosition(x, z, speed);
+        owner.getMovementAccess().moveToPosition(owner, x, z, speed);
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);

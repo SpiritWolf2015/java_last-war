@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,13 +28,7 @@ class GameUnitMoveBoundaryTest {
     }
 
     private static void invokeUpdateMove(GameUnit unit, long now, long deltaMs) {
-        try {
-            Method m = GameUnit.class.getDeclaredMethod("updateMove", long.class, long.class);
-            m.setAccessible(true);
-            m.invoke(unit, now, deltaMs);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to invoke GameUnit.updateMove", e);
-        }
+        unit.getMovementAccess().updateMove(unit, now, deltaMs);
     }
 
     @Test
@@ -47,7 +39,7 @@ class GameUnitMoveBoundaryTest {
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
-        hero.startMove(new Vector3(1.0f, 0f, 0f), 6.0);
+        hero.getMovementAccess().startMove(hero, new Vector3(1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
         assertTrue(hero.isMoving(), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
@@ -66,7 +58,7 @@ class GameUnitMoveBoundaryTest {
         hero.setPosX(23463);
         hero.setPosZ(9949);
 
-        hero.startMove(new Vector3(-1.0f, 0f, 0f), 6.0);
+        hero.getMovementAccess().startMove(hero, new Vector3(-1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
         assertTrue(hero.isMoving(), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
@@ -83,7 +75,8 @@ class GameUnitMoveBoundaryTest {
         hero.setPosZ(10018);
 
         double startX = hero.getPosX();
-        hero.startMove(new Vector3(1.0f, 0f, 0f), VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
+        hero.getMovementAccess().startMove(hero, new Vector3(1.0f, 0f, 0f),
+            VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
         // 20 tick x 50ms = 1 秒
         for (int i = 0; i < 20; i++) {
             invokeUpdateMove(hero, System.currentTimeMillis(), 50);

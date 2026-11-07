@@ -176,7 +176,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
-            hero.moveToPosition(target.getPosX(), target.getPosZ(), hero.getSpeed());
+            hero.getMovementAccess().moveToPosition(hero, target.getPosX(), target.getPosZ(), hero.getSpeed());
             heroAi.refreshSkillChaseMoveTarget(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }

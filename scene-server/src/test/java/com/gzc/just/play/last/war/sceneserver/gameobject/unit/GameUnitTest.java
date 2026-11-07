@@ -222,7 +222,7 @@ class GameUnitTest {
     @DisplayName("死亡清理: 打断 FORCE 位移并清空 CurAtk/CurEnemy")
     void testDieShouldCleanupMoveAndRelations() {
         // 先进入 FORCE 位移，确保 underControl 由 forceMoveAppliedControl 控制
-        gameUnit.startForceMove(new Vector3(1, 0, 0), 5.0, 2000, true);
+        gameUnit.getMovementAccess().startForceMove(gameUnit, new Vector3(1, 0, 0), 5.0, 2000, true);
         assertTrue(gameUnit.isUnderControl());
 
         // 先制造一次关系
@@ -572,7 +572,7 @@ class GameUnitTest {
 
         // 以较大 deltaTime 推进，让轨迹跨过阻挡格：
         // startX=4.0, speed=10m/s, delta=300ms -> endX=7.0（会穿过 cellX=6）
-        unit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+        unit.getMovementAccess().startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
 
         long now = System.currentTimeMillis();
         unit.onHeartBeat(now, 300);
@@ -604,7 +604,7 @@ class GameUnitTest {
             unit.setPosX(4.0);
             unit.setPosY(0.0);
             unit.setPosZ(0.5);
-            unit.startMove(new Vector3(1.0f, 0.0f, 0.0f), 10.0);
+            unit.getMovementAccess().startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
             unit.onHeartBeat(System.currentTimeMillis(), 300);
 
             assertFalse(unit.isMoving());

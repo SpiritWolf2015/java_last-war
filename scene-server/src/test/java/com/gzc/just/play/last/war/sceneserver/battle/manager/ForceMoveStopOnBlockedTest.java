@@ -58,7 +58,7 @@ class ForceMoveStopOnBlockedTest {
         session.registerUnit(u);
         try {
             int effectId = 91002;
-            u.startForceMove(effectId, new Vector3(1, 0, 0), 10.0, 1000, true, null);
+            u.getMovementAccess().startForceMove(u, effectId, new Vector3(1, 0, 0), 10.0, 1000, true, null);
 
             // 起步 100ms 预测就会进入阻挡格：对齐 C++，视为未启动成功，不下发 StopForceMove。
             assertEquals(0, stopMsgs.size());

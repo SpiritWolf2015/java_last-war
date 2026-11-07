@@ -71,8 +71,9 @@ class NavigationServiceTest {
         navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
         navigationService.moveToPosition(session, 1001L, unit, 8.5, 1.5, 6.0);
 
-        verify(unit, times(2)).moveToPositionWithPath(pathCaptor.capture(), eq(8.5), eq(1.5), eq(6.0));
-        verify(unit, never()).moveToPosition(8.5, 1.5, 6.0);
+        verify(movementAccess, times(2)).moveToPositionWithPath(eq(unit), pathCaptor.capture(),
+            eq(8.5), eq(1.5), eq(6.0));
+        verify(movementAccess, never()).moveToPosition(eq(unit), eq(8.5), eq(1.5), eq(6.0));
         assertEquals(1, pathCaptor.getAllValues().get(0).size(), "直线路径应只保留一个终点 waypoint");
         assertEquals(1, battlePathCacheService.entryCount(map), "无动态阻挡时应写入一条缓存");
     }
@@ -102,7 +103,7 @@ class NavigationServiceTest {
 
         navigationService.moveToPosition(session, 1002L, unit, 8.5, 1.5, 6.0);
 
-        verify(unit).moveToPositionWithPath(anyList(), eq(8.5), eq(1.5), eq(6.0));
+        verify(movementAccess).moveToPositionWithPath(eq(unit), anyList(), eq(8.5), eq(1.5), eq(6.0));
         assertEquals(0, battlePathCacheService.entryCount(map), "动态阻挡参与寻路时不应落缓存");
     }
 
@@ -119,8 +120,9 @@ class NavigationServiceTest {
         navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
 
         verify(movementAccess).markPathFindFailed(eq(unit), anyLong());
-        verify(unit).moveToPosition(9.5, 1.5, 6.0);
-        verify(unit, never()).moveToPositionWithPath(anyList(), anyDouble(), anyDouble(), anyDouble());
+        verify(movementAccess).moveToPosition(eq(unit), eq(9.5), eq(1.5), eq(6.0));
+        verify(movementAccess, never()).moveToPositionWithPath(eq(unit), anyList(), anyDouble(),
+            anyDouble(), anyDouble());
         assertEquals(0, battlePathCacheService.entryCount(map), "失败路径不应写入缓存");
     }
 

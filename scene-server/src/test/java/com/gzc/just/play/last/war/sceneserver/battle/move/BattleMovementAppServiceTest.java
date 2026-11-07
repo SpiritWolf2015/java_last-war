@@ -121,7 +121,7 @@ class BattleMovementAppServiceTest {
 
         verify(battleUserInfo).setOffline(false);
         verify(battleUserInfo).setReconnected(false);
-        verify(unit).startMove(directionCaptor.capture(), eq(6.0));
+        verify(movementAccess).startMove(eq(unit), directionCaptor.capture(), eq(6.0));
         Vector3 direction = directionCaptor.getValue();
         assertEquals(0.6, direction.getX(), 1e-6);
         assertEquals(0.8, direction.getZ(), 1e-6);

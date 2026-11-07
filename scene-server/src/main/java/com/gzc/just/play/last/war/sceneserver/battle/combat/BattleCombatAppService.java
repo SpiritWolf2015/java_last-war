@@ -376,7 +376,7 @@ public class BattleCombatAppService implements InBattleService {
         GameUnit target,
         long nowMillis) {
         startSkillChase(attacker, skillId, targetObjGuid, target.getPosX(), target.getPosZ(), nowMillis);
-        attacker.moveToPosition(target.getPosX(), target.getPosZ(), attacker.getSpeed());
+        attacker.getMovementAccess().moveToPosition(attacker, target.getPosX(), target.getPosZ(), attacker.getSpeed());
     }
 
     /**

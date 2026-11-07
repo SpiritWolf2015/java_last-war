@@ -61,7 +61,7 @@ public class NavigationService implements InBattleService {
             long now = System.currentTimeMillis();
             GridNavMap navMap = session != null ? session.getNavMap() : unit.getNavMap();
             if (navMap == null || !unit.canAttemptPathFind(now)) {
-                unit.moveToPosition(targetX, targetZ, speed);
+                unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
                 return;
             }
 
@@ -94,16 +94,17 @@ public class NavigationService implements InBattleService {
             }
 
             if (path != null && path.size() > 1) {
-                unit.moveToPositionWithPath(toWaypoints(path, navMap), targetX, targetZ, speed);
+                unit.getMovementAccess().moveToPositionWithPath(unit, toWaypoints(path, navMap), targetX, targetZ,
+                    speed);
                 return;
             }
-            unit.moveToPosition(targetX, targetZ, speed);
+            unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
         } catch (Exception e) {
             try {
                 unit.getMovementAccess().markPathFindFailed(unit, System.currentTimeMillis());
             } catch (Exception ignore) {
             }
-            unit.moveToPosition(targetX, targetZ, speed);
+            unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
             long battleId = session != null ? session.getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                 userId, battleId, targetX, targetZ, e);

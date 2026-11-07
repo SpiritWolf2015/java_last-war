@@ -1,13 +1,24 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 /**
  * 战斗单位移动逻辑服务：承接从 GameUnit 贫血化迁出的移动状态变更逻辑。
@@ -20,6 +31,25 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
+
+    /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
+    private static final long REPATH_THROTTLE_MS = 200;
+
+    /** 超出该距离的动态单位不计入动态阻挡。 */
+    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
+
+    private static final AStarPathFinder A_STAR = new AStarPathFinder();
+
+    private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
+
+    private static AStarPathFinder.Options createAStarOptions() {
+        AStarPathFinder.Options opt = new AStarPathFinder.Options();
+        opt.maxExpandedNodes = 3000;
+        opt.maxOpenSize = 200;
+        opt.maxPathLength = 120;
+        opt.nearTargetManhattanDist = 2;
+        return opt;
+    }
 
     /** 停止移动，对齐迁移前 GameUnit.stopMove()。 */
     @Override
@@ -115,5 +145,807 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     @Override
     public void markPathFindFailed(GameUnit unit, long nowMillis) {
         unit.setLastPathFailStartTimeMillis(nowMillis);
+    }
+
+    public void startMove(GameUnit unit, Vector3 direction, double speed) {
+        UnitMovementState state = unit.getMovement();
+        if (!unit.isAlive() || unit.isDead()) {
+            return;
+        }
+        if (direction == null) {
+            return;
+        }
+
+        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveDir）。
+        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+            return;
+        }
+
+        // DIR 移动会覆盖目标点移动意图，清理路径。
+
+        state.movePath = null;
+        state.movePathIndex = 0;
+
+        state.moving = true;
+        state.moveMode = GameUnit.MoveMode.DIR;
+        state.hasMoveTarget = false;
+        state.forceMoveEndTimeMillis = 0;
+        state.forceMoveSpeed = 0;
+
+        state.moveSpeed = Math.min(speed, state.speed);
+        direction.normalize();
+        Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
+        unit.setDirection(normalized);
+
+        LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", unit.getObjectId(), normalized,
+            state.moveSpeed);
+
+        // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
+        BattleUnitContext session = unit.getSession();
+        boolean checkStatic = state.navMap != null;
+        boolean checkDynamic = session != null;
+
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(unit, unit.getDirection(), state.moveSpeed, session, checkStatic, checkDynamic)) {
+                if (!tryTurnDirForBlocked(unit, state.moveSpeed, session, checkStatic, checkDynamic)) {
+                    stopMove(unit);
+                }
+            }
+        }
+
+        unit.notifyMoved();
+
+        // 对齐 C++：OnStartMove -> 触发 Move 类被动
+        if (state.moving) {
+            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            if (pm != null) {
+                pm.trigger(unit, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+            }
+        }
+
+    }
+
+    public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
+        UnitMovementState state = unit.getMovement();
+        if (!unit.isAlive() || unit.isDead()) {
+            return;
+        }
+
+        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
+        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+            return;
+        }
+
+        // 默认 MoveTar：直线追目标（无寻路），清理历史路径。
+
+        state.movePath = null;
+        state.movePathIndex = 0;
+
+        state.moving = true;
+        state.moveMode = GameUnit.MoveMode.TARGET;
+        state.hasMoveTarget = true;
+        state.moveTargetX = targetX;
+        state.moveTargetZ = targetZ;
+        state.forceMoveEndTimeMillis = 0;
+        state.forceMoveSpeed = 0;
+
+        state.moveSpeed = Math.min(speed, state.speed);
+
+        LOGGER.debug("Unit {} started moving (TARGET), target=({},{}), speed={}", unit.getObjectId(), targetX, targetZ,
+            state.moveSpeed);
+
+        // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
+        BattleUnitContext session = unit.getSession();
+        boolean checkStatic = state.navMap != null;
+        boolean checkDynamic = session != null;
+
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(unit, unit.getDirection(), state.moveSpeed, session, checkStatic, checkDynamic)) {
+                // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
+                boolean repathOk = repathToMoveTarget(unit, session, System.currentTimeMillis());
+                if (!repathOk) {
+                    stopMove(unit);
+                }
+            }
+        }
+
+        unit.notifyMoved();
+
+        // 对齐 C++：OnStartMove -> 触发 Move 类被动
+        if (state.moving) {
+            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            if (pm != null) {
+                pm.trigger(unit, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+            }
+        }
+
+    }
+
+    public void moveToPositionWithPath(GameUnit unit, List<WorldPoint> path,
+
+        double targetX,
+        double targetZ,
+        double speed) {
+        UnitMovementState state = unit.getMovement();
+        if (!unit.isAlive() || unit.isDead()) {
+            return;
+        }
+
+        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
+        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+            return;
+        }
+
+        state.movePath = (path != null && !path.isEmpty()) ? path : null;
+
+        state.movePathIndex = 0;
+
+        state.moving = true;
+        state.moveMode = GameUnit.MoveMode.TARGET;
+        state.hasMoveTarget = true;
+        state.moveTargetX = targetX;
+        state.moveTargetZ = targetZ;
+        state.forceMoveEndTimeMillis = 0;
+        state.forceMoveSpeed = 0;
+
+        state.moveSpeed = Math.min(speed, state.speed);
+
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Unit {} started moving (TARGET+PATH), target=({},{}), speed={}, pathPoints={}",
+                unit.getObjectId(), targetX, targetZ, state.moveSpeed,
+                    state.movePath != null ? state.movePath.size() : 0);
+        }
+
+        // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
+        BattleUnitContext session = unit.getSession();
+        boolean checkStatic = state.navMap != null;
+        boolean checkDynamic = session != null;
+
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(unit, unit.getDirection(), state.moveSpeed, session, checkStatic, checkDynamic)) {
+                boolean repathOk = repathToMoveTarget(unit, session, System.currentTimeMillis());
+                if (!repathOk) {
+                    stopMove(unit);
+                }
+            }
+        }
+
+        unit.notifyMoved();
+
+        // 对齐 C++：OnStartMove -> 触发 Move 类被动
+        if (state.moving) {
+            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            if (pm != null) {
+                pm.trigger(unit, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
+            }
+        }
+
+    }
+
+    public void startForceMove(GameUnit unit, Vector3 direction, double speed, long durationMillis) {
+        startForceMove(unit, 0, direction, speed, durationMillis, true, null);
+    }
+
+    public void startForceMove(GameUnit unit, Vector3 direction, double speed, long durationMillis, boolean ifImpact) {
+        startForceMove(unit, 0, direction, speed, durationMillis, ifImpact, null);
+    }
+
+    public void startForceMove(GameUnit unit, int effectId,
+        Vector3 direction,
+        double speed,
+        long durationMillis,
+        boolean ifImpact,
+        GameUnit.MoveHolder holder) {
+        // 兼容旧调用点：忽略返回值。
+        tryStartForceMove(unit, effectId, direction, speed, durationMillis, ifImpact, holder);
+    }
+
+    public boolean tryStartForceMove(GameUnit unit, int effectId,
+        Vector3 direction,
+        double speed,
+        long durationMillis,
+        boolean ifImpact,
+        GameUnit.MoveHolder holder) {
+        UnitMovementState state = unit.getMovement();
+        if (!unit.isAlive() || unit.isDead()) {
+            return false;
+        }
+        if (direction == null) {
+            return false;
+        }
+        if (durationMillis <= 0) {
+            return false;
+        }
+
+        // FORCE 打断目标点移动，清理路径。
+        state.movePath = null;
+        state.movePathIndex = 0;
+
+        state.moving = true;
+        state.moveMode = GameUnit.MoveMode.FORCE;
+        state.hasMoveTarget = false;
+
+        // 对齐 C++ BeginAction_Controled：强制位移期间不可施法。
+        state.underControl = true;
+        state.forceMoveAppliedControl = true;
+
+        state.moveHolder = holder;
+        state.forceMoveEffectId = effectId;
+
+        Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
+        dir.normalize();
+        state.forceMoveDirection = dir;
+        state.forceMoveSpeed = Math.max(0, speed);
+        state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
+        state.forceMoveImpact = ifImpact;
+
+        unit.setDirection(dir);
+
+        // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
+        if (ifImpact && state.navMap != null) {
+            BattleUnitContext session = unit.getSession();
+            if (predictStepBlocked(unit, dir, state.forceMoveSpeed, session, true, true)) {
+
+                // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
+                stopMove(unit, false);
+                return false;
+            }
+        }
+
+        unit.notifyMoved();
+
+        LOGGER.debug(
+            "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
+            unit.getObjectId(), effectId, dir, state.forceMoveSpeed, durationMillis, ifImpact);
+        return true;
+    }
+
+    @Override
+    public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
+        UnitMovementState state = unit.getMovement();
+        if (!state.moving) {
+            return;
+        }
+
+        // 本 tick 到当前目标点（waypoint 或终点）的剩余距离；<0 表示当前不是 TARGET 模式。
+        double targetRemainDistance = -1.0;
+
+        // 对齐 C++：单次步进最大 clamp 到 500ms，避免网络抖动/线程卡顿导致大跨步穿墙。
+        if (deltaTime < 0) {
+            deltaTime = 0;
+        } else if (deltaTime > 500) {
+            deltaTime = 500;
+        }
+
+        if (state.moveMode == GameUnit.MoveMode.FORCE) {
+            if (state.forceMoveEndTimeMillis > 0 && currentTime >= state.forceMoveEndTimeMillis) {
+                // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
+                stopMove(unit, true);
+                unit.notifyMoved();
+                return;
+            }
+
+            // FORCE：按强制方向推进
+            if (state.forceMoveDirection != null) {
+                unit.setDirection(state.forceMoveDirection);
+            }
+        } else if (state.moveMode == GameUnit.MoveMode.TARGET && state.hasMoveTarget) {
+            // 目标点移动：如果存在 A* 计算出的路径点，则优先走当前 waypoint；否则直线追终点。
+            double tx = state.moveTargetX;
+            double tz = state.moveTargetZ;
+
+            if (state.movePath != null && state.movePathIndex < state.movePath.size()) {
+                while (state.movePathIndex < state.movePath.size()) {
+                    var wp = state.movePath.get(state.movePathIndex);
+                    double wdx = wp.x() - unit.getPosX();
+                    double wdz = wp.z() - unit.getPosZ();
+                    double wd2 = wdx * wdx + wdz * wdz;
+                    if (wd2 <= UnitMovementState.PATH_WAYPOINT_REACH_DIST2) {
+                        state.movePathIndex++;
+                        continue;
+                    }
+                    tx = wp.x();
+                    tz = wp.z();
+                    break;
+                }
+
+                if (state.movePathIndex >= state.movePath.size()) {
+                    // waypoint 全部走完，切回直线追终点。
+                    state.movePath = null;
+                    state.movePathIndex = 0;
+                    tx = state.moveTargetX;
+                    tz = state.moveTargetZ;
+                }
+            }
+
+            double dx = tx - unit.getPosX();
+            double dz = tz - unit.getPosZ();
+            double d2 = dx * dx + dz * dz;
+
+            // 只有在“终点直追模式”才判断到达终点。
+            if (state.movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
+                stopMove(unit);
+                unit.notifyMoved();
+                return;
+            }
+
+            if (d2 > 1e-12) {
+                double d = Math.sqrt(d2);
+                // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
+                targetRemainDistance = d;
+                Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
+                unit.setDirection(dir);
+            }
+        }
+
+        Vector3 dir = unit.getDirection();
+        if (dir == null) {
+            return;
+        }
+        if (dir.x == 0.0 && dir.y == 0.0 && dir.z == 0.0) {
+            return;
+        }
+
+        double spd;
+        if (state.moveMode == GameUnit.MoveMode.FORCE) {
+            spd = state.forceMoveSpeed;
+        } else {
+            spd = state.moveSpeed;
+        }
+        if (spd <= 0) {
+            return;
+        }
+
+        // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
+        BattleUnitContext session = unit.getSession();
+        boolean allowImpact = (state.moveMode != GameUnit.MoveMode.FORCE) || state.forceMoveImpact;
+
+        boolean checkStatic = allowImpact && state.navMap != null;
+        boolean checkDynamic = allowImpact && session != null;
+
+        if (checkStatic || checkDynamic) {
+            if (predictStepBlocked(unit, dir, spd, session, checkStatic, checkDynamic)) {
+                if (state.moveMode == GameUnit.MoveMode.DIR) {
+                    if (!tryTurnDirForBlocked(unit, spd, session, checkStatic, checkDynamic)) {
+                        stopMove(unit);
+                        unit.notifyMoved();
+                        return;
+                    }
+                    // 方向可能已被转向，刷新一下。
+                    dir = unit.getDirection();
+                } else if (state.moveMode == GameUnit.MoveMode.TARGET && state.hasMoveTarget) {
+                    // Tar：遇阻优先重寻路（而不是直接 stop）。
+                    if (repathToMoveTarget(unit, session, currentTime)) {
+                        // 本 tick 不再继续推进，让下一个 tick 重新计算 waypoint 与方向。
+                        return;
+                    }
+                    stopMove(unit);
+                    unit.notifyMoved();
+                    return;
+                } else {
+                    // FORCE：若做碰撞检测则遇阻直接停止。
+                    stopMove(unit);
+                    unit.notifyMoved();
+                    return;
+                }
+            }
+        }
+
+        double moveDistance = spd * deltaTime / 1000.0;
+
+        // 对齐 C++ CSSMoveMgr::CheckTargetMoveStatus（SSMoveMgr.cpp:502-534）：
+        // C++ 用「到目标点的方向向量发生符号翻转」判定已经越过目标点，然后推进到下一目标/停止。
+        // Java 原先直接推进整步，一旦步长大于剩余距离就会越过目标点，下一 tick 方向翻转再整步退回去，
+        // 单位在两个点之间无限过冲震荡，永远到不了「0.2m 内视为到达」的判定——表现为小兵原地踏步。
+        // 这里把最后一步截断到目标点上，等价于 C++ 的越过即抵达。
+        if (targetRemainDistance >= 0.0 && moveDistance > targetRemainDistance) {
+            moveDistance = targetRemainDistance;
+        }
+
+        if (moveDistance <= 0) {
+            return;
+        }
+
+        // 保存本次推进的起点，用于做“移动轨迹静态碰撞修正”。
+        double startX = unit.getPosX();
+        double startY = unit.getPosY();
+        double startZ = unit.getPosZ();
+
+        Vector3 movement = dir.scale((float) moveDistance);
+
+        double rawX = startX + movement.getX();
+        double rawY = startY + movement.getY();
+        double rawZ = startZ + movement.getZ();
+
+        double newX = Math.max(mapMinX(unit), Math.min(mapMaxX(unit), rawX));
+        double newZ = Math.max(mapMinZ(unit), Math.min(mapMaxZ(unit), rawZ));
+
+        // 如果被边界截断，直接停下（基础阻挡）
+        if (Math.abs(newX - rawX) > 1e-6 || Math.abs(newZ - rawZ) > 1e-6) {
+            unit.setPosX(newX);
+            unit.setPosY(rawY);
+            unit.setPosZ(newZ);
+            stopMove(unit);
+            unit.notifyMoved();
+            return;
+        }
+
+        // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”。
+        if (allowImpact && state.navMap != null) {
+            double[] adjusted = (session != null)
+                ? session.resetPosByPath(unit.getObjectId(), startX, startZ, newX, newZ, true, false)
+                : adjustMoveByStaticCollision(unit, startX, startZ, newX, newZ);
+            double ax = adjusted[0];
+            double az = adjusted[1];
+
+            if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
+                unit.setPosX(ax);
+                unit.setPosY(rawY);
+                unit.setPosZ(az);
+
+                boolean repathOk = false;
+                if (state.moveMode == GameUnit.MoveMode.TARGET && state.hasMoveTarget) {
+                    repathOk = repathToMoveTarget(unit, session, currentTime);
+                }
+                if (!repathOk) {
+                    stopMove(unit);
+                }
+                unit.notifyMoved();
+                return;
+            }
+        }
+
+        // 动态阻挡：站立单位作为圆形阻挡，避免穿模/互卡（对齐 C++ FindDynamicBlock + Move 阶段碰撞）。
+        if (allowImpact && session != null) {
+            double[] adjusted = session.resetPosByPath(unit.getObjectId(), startX, startZ, newX, newZ, false, true);
+            double ax = adjusted[0];
+            double az = adjusted[1];
+
+            if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
+                unit.setPosX(ax);
+                unit.setPosY(rawY);
+                unit.setPosZ(az);
+
+                boolean repathOk = false;
+                if (state.moveMode == GameUnit.MoveMode.TARGET && state.hasMoveTarget) {
+                    repathOk = repathToMoveTarget(unit, session, currentTime);
+                }
+                if (!repathOk) {
+                    stopMove(unit);
+                }
+                unit.notifyMoved();
+                return;
+            }
+        }
+
+        unit.setPosX(newX);
+        unit.setPosY(rawY);
+        unit.setPosZ(newZ);
+
+        unit.notifyMoved();
+    }
+
+    private boolean predictStepBlocked(GameUnit unit, Vector3 dir,
+        double speed,
+        BattleUnitContext session,
+        boolean checkStatic,
+        boolean checkDynamic) {
+        UnitMovementState state = unit.getMovement();
+        if (dir == null) {
+            return false;
+        }
+        // 对齐 C++：固定用 100ms 做预测预检。
+        double predictDistance = speed * 0.1;
+        double px = unit.getPosX() + dir.getX() * predictDistance;
+        double pz = unit.getPosZ() + dir.getZ() * predictDistance;
+
+        if (checkStatic && state.navMap != null && isStaticBlockedAt(unit, px, pz)) {
+            return true;
+        }
+        if (checkDynamic && session != null && isDynamicBlockedAt(unit, px, pz, session)) {
+            return true;
+        }
+        return false;
+    }
+
+    private boolean tryTurnDirForBlocked(GameUnit unit, double speed, BattleUnitContext session, boolean checkStatic,
+        boolean checkDynamic) {
+        Vector3 cur = unit.getDirection();
+        if (cur == null) {
+            return false;
+        }
+
+        double angle = Math.atan2(cur.getZ(), cur.getX());
+        if (angle < 0) {
+            angle += Math.PI * 2;
+        }
+        // floor(angle / (pi/4))
+        int angleIndex = (int) Math.floor(angle / Math.PI * 4.0);
+        double base = angleIndex * (Math.PI / 4.0);
+
+        double[] candidates =
+            new double[]{base, base + (Math.PI / 4.0), base - (Math.PI / 4.0), base + (Math.PI / 2.0)};
+        for (double a : candidates) {
+            double nx = Math.cos(a);
+            double nz = Math.sin(a);
+            Vector3 ndir = new Vector3((float) nx, 0f, (float) nz);
+            // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
+            if (!predictStepBlocked(unit, ndir, speed, session, checkStatic, checkDynamic)) {
+                unit.setDirection(ndir);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private double[] adjustMoveByStaticCollision(GameUnit unit, double startX, double startZ, double endX,
+        double endZ) {
+        UnitMovementState state = unit.getMovement();
+        if (state.navMap == null) {
+            return new double[]{endX, endZ};
+        }
+        if (isStaticBlockedAt(unit, startX, startZ)) {
+            return new double[]{startX, startZ};
+        }
+
+        double dx = endX - startX;
+        double dz = endZ - startZ;
+        double dist2 = dx * dx + dz * dz;
+        if (dist2 <= 1e-12) {
+            return new double[]{endX, endZ};
+        }
+
+        double dist = Math.sqrt(dist2);
+        double cell = Math.max(1e-6, state.navMap.getCellSize());
+        double step = Math.max(0.1, cell * 0.5);
+        int steps = (int) Math.ceil(dist / step);
+        if (steps < 1) {
+            steps = 1;
+        }
+
+        double lastFreeX = startX;
+        double lastFreeZ = startZ;
+
+        for (int i = 1; i <= steps; i++) {
+            double t = (double) i / (double) steps;
+            double x = startX + dx * t;
+            double z = startZ + dz * t;
+
+            if (isStaticBlockedAt(unit, x, z)) {
+                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
+                double lo = 0.0;
+                double hi = 1.0;
+                for (int k = 0; k < 18; k++) {
+                    double mid = (lo + hi) * 0.5;
+                    double mx = lastFreeX + (x - lastFreeX) * mid;
+                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
+                    if (isStaticBlockedAt(unit, mx, mz)) {
+                        hi = mid;
+                    } else {
+                        lo = mid;
+                    }
+                }
+                double fx = lastFreeX + (x - lastFreeX) * lo;
+                double fz = lastFreeZ + (z - lastFreeZ) * lo;
+                return new double[]{fx, fz};
+            }
+
+            lastFreeX = x;
+            lastFreeZ = z;
+        }
+
+        return new double[]{endX, endZ};
+    }
+
+    private boolean isDynamicBlockedAt(GameUnit unit, double worldX, double worldZ, BattleUnitContext session) {
+        if (session == null) {
+            return false;
+        }
+        if (unit.getImpactType() == GameUnit.ImpactType.NO_IMPACT) {
+            return false;
+        }
+
+        var units = session.getAllUnits();
+        if (units == null || units.isEmpty()) {
+            return false;
+        }
+
+        double moverRadius = unit.getCollisionRadius();
+        if (moverRadius <= 0) {
+            moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
+        }
+
+        for (GameUnit u : units) {
+            if (u == null) {
+                continue;
+            }
+            long id = u.getObjectId();
+            if (id <= 0 || id == unit.getObjectId()) {
+                continue;
+            }
+            if (!u.ifCanImpact()) {
+                continue;
+            }
+            // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
+            if (u.isMoving()) {
+                continue;
+            }
+            // 对齐 C++：Group/All/NoImpact 碰撞规则
+            if (!unit.canCollideWith(u)) {
+                continue;
+            }
+
+            double dx = u.getPosX() - worldX;
+            double dz = u.getPosZ() - worldZ;
+            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                continue;
+            }
+
+            double rr = moverRadius + Math.max(0.0, u.getCollisionRadius());
+            if (rr <= 0) {
+                rr = moverRadius + GameUnit.DEFAULT_UNIT_RADIUS;
+            }
+            double rr2 = rr * rr;
+
+            if ((dx * dx + dz * dz) <= rr2) {
+                return true;
+            }
+        }
+        return false;
+
+    }
+
+    private boolean repathToMoveTarget(GameUnit unit, BattleUnitContext session, long nowMillis) {
+        UnitMovementState state = unit.getMovement();
+        if (session == null || !state.hasMoveTarget) {
+            return false;
+        }
+        if (state.navMap == null) {
+            return false;
+        }
+        if (nowMillis - state.lastRepathAttemptTimeMillis < REPATH_THROTTLE_MS) {
+            return false;
+        }
+        state.lastRepathAttemptTimeMillis = nowMillis;
+
+        GridNavMap map = state.navMap;
+
+        int sx = map.toCellX(unit.getPosX());
+        int sy = map.toCellY(unit.getPosZ());
+        int tx = map.toCellX(state.moveTargetX);
+        int ty = map.toCellY(state.moveTargetZ);
+
+        // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
+        // 注意：这里必须与 BattleUnitContext.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
+        ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
+        var units = session.getAllUnits();
+        if (units != null && !units.isEmpty() && unit.getImpactType() != GameUnit.ImpactType.NO_IMPACT) {
+            double moverRadius = unit.getCollisionRadius();
+            if (moverRadius <= 0) {
+                moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
+            }
+
+            for (GameUnit u : units) {
+                if (u == null) {
+                    continue;
+                }
+                long id = u.getObjectId();
+                if (id <= 0 || id == unit.getObjectId()) {
+                    continue;
+                }
+                if (!u.ifCanImpact() || u.isMoving()) {
+                    continue;
+                }
+                if (!unit.canCollideWith(u)) {
+                    continue;
+                }
+
+                double dx = u.getPosX() - unit.getPosX();
+                double dz = u.getPosZ() - unit.getPosZ();
+                if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                    continue;
+                }
+
+                double r = moverRadius + Math.max(0.0, u.getCollisionRadius());
+                if (r <= 0) {
+                    r = GameUnit.DEFAULT_UNIT_RADIUS + GameUnit.DEFAULT_UNIT_RADIUS;
+                }
+                obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
+
+            }
+        }
+
+        AStarPathFinder.DynamicBlockProvider dynamic = new AStarPathFinder.CircleDynamicBlockProvider(map, obstacles);
+
+        // 若终点格不可走，尝试找附近可落点（对齐 C++ ResetPos/找邻近可落点的思路）。
+        int[] fixedTarget = findNearestFreeCell(unit, map, dynamic, tx, ty, 3);
+        if (fixedTarget == null) {
+            return false;
+        }
+        tx = fixedTarget[0];
+        ty = fixedTarget[1];
+
+        AStarPathResult result = A_STAR.findPath(map, sx, sy, tx, ty, true, dynamic, A_STAR_OPTIONS);
+        if (!result.isSuccess()) {
+            return false;
+        }
+        List<AStarPathResult.Cell> cells = result.getPath();
+        if (cells == null || cells.size() <= 1) {
+            return false;
+        }
+
+        ArrayList<WorldPoint> wps = new ArrayList<>(Math.max(0, cells.size() - 1));
+        for (int i = 1; i < cells.size(); i++) {
+            AStarPathResult.Cell c = cells.get(i);
+            wps.add(new WorldPoint(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
+        }
+
+        state.movePath = wps.isEmpty() ? null : wps;
+        state.movePathIndex = 0;
+        return state.movePath != null;
+    }
+
+    private int[] findNearestFreeCell(GameUnit unit, GridNavMap map,
+        AStarPathFinder.DynamicBlockProvider dynamic,
+        int tx,
+        int ty,
+        int maxRadius) {
+        if (map == null || dynamic == null) {
+            return null;
+        }
+        if (maxRadius < 0) {
+            maxRadius = 0;
+        }
+        if (map.isInside(tx, ty) && !map.isStaticBlocked(tx, ty) && !dynamic.isBlocked(tx, ty)) {
+            return new int[]{tx, ty};
+        }
+
+        for (int r = 1; r <= maxRadius; r++) {
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dy = -r; dy <= r; dy++) {
+                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
+                        continue;
+                    }
+                    int cx = tx + dx;
+                    int cy = ty + dy;
+                    if (!map.isInside(cx, cy)) {
+                        continue;
+                    }
+                    if (map.isStaticBlocked(cx, cy) || dynamic.isBlocked(cx, cy)) {
+                        continue;
+                    }
+                    return new int[]{cx, cy};
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isStaticBlockedAt(GameUnit unit, double worldX, double worldZ) {
+        UnitMovementState state = unit.getMovement();
+        if (state.navMap == null) {
+            return false;
+        }
+        return state.navMap.isStaticBlockedAt(worldX, worldZ);
+    }
+
+    private double mapMinX(GameUnit unit) {
+        UnitMovementState state = unit.getMovement();
+        return state.navMap != null ? state.navMap.getOriginX() : GridNavMap.FALLBACK_ORIGIN_X;
+    }
+
+    private double mapMaxX(GameUnit unit) {
+        UnitMovementState state = unit.getMovement();
+        return state.navMap != null ? state.navMap.getMaxWorldX() : GridNavMap.FALLBACK_WORLD_MAX_X;
+    }
+
+    private double mapMinZ(GameUnit unit) {
+        UnitMovementState state = unit.getMovement();
+        return state.navMap != null ? state.navMap.getOriginZ() : GridNavMap.FALLBACK_ORIGIN_Z;
+    }
+
+    private double mapMaxZ(GameUnit unit) {
+        UnitMovementState state = unit.getMovement();
+        return state.navMap != null ? state.navMap.getMaxWorldZ() : GridNavMap.FALLBACK_WORLD_MAX_Z;
     }
 }

@@ -93,6 +93,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
@@ -1557,6 +1558,51 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     @Override
     public void checkDeadState(GameUnit unit) {
         combatService.checkDeadState(unit);
+    }
+
+    @Override
+    public void startMove(GameUnit unit, Vector3 direction, double speed) {
+        movementService.startMove(unit, direction, speed);
+    }
+
+    @Override
+    public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
+        movementService.moveToPosition(unit, targetX, targetZ, speed);
+    }
+
+    @Override
+    public void moveToPositionWithPath(GameUnit unit, List<WorldPoint> path,
+        double targetX, double targetZ, double speed) {
+        movementService.moveToPositionWithPath(unit, path, targetX, targetZ, speed);
+    }
+
+    @Override
+    public void startForceMove(GameUnit unit, Vector3 direction, double speed, long durationMillis) {
+        movementService.startForceMove(unit, direction, speed, durationMillis);
+    }
+
+    @Override
+    public void startForceMove(GameUnit unit, Vector3 direction, double speed,
+        long durationMillis, boolean ifImpact) {
+        movementService.startForceMove(unit, direction, speed, durationMillis, ifImpact);
+    }
+
+    @Override
+    public void startForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
+        long durationMillis, boolean ifImpact, GameUnit.MoveHolder holder) {
+        movementService.startForceMove(unit, effectId, direction, speed, durationMillis, ifImpact, holder);
+    }
+
+    @Override
+    public boolean tryStartForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
+        long durationMillis, boolean ifImpact, GameUnit.MoveHolder holder) {
+        return movementService.tryStartForceMove(unit, effectId, direction, speed, durationMillis,
+            ifImpact, holder);
+    }
+
+    @Override
+    public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
+        movementService.updateMove(unit, currentTime, deltaTime);
     }
 
     @Override

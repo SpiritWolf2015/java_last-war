@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -118,10 +118,25 @@
       外部 18 处调用点改走 `unit.getMovementAccess()`
 - [x] 5.4a.5 11 处 Mockito `verify(unit).stopMove(...)` / `markPathFindFailed(...)`
       迁到 `BattleMovementAccess` mock；`eq(unit)` 修 matcher 混用
-- [ ] 5.4b 批次 5b：`UnitMovementState` 值对象一次抽出 20 个移动字段，迁起步链 8 个
-      （`startMove` / `moveToPosition` / `moveToPositionWithPath` / `startForceMove`×3 /
-      `tryStartForceMove`）、`updateMove`（222 行）与 7 个寻路 / 碰撞 helper；
-      收敛 16 个临时访问器为 `getMovement()` 状态访问（见 design D12）
+- [x] 5.4b 批次 5b（本轮）：`UnitMovementState` 值对象一次抽出 21 个移动字段，
+      迁起步链 8 个（`startMove` / `moveToPosition` / `moveToPositionWithPath` /
+      `startForceMove`×3 / `tryStartForceMove`）、`updateMove`（222 行）与 11 个 helper；
+      收敛 16 个临时访问器为 `getMovement()` 后端委托（见 design D13）
+- [x] 5.4b.1 新建 `battle/model/UnitMovementState.java`（21 字段 + 3 常量）；
+      `GameUnit` 删除 20 字段声明改为持有 `movement` 并暴露 `getMovement()`，
+      保留代码里的字段引用改为 `movement.<F>`
+- [x] 5.4b.2 生成式迁移：逐方法收集参数名、保护字符串字面量与注释，把
+      `this.<F>` / bare `<F>` 改为 `state.<F>`、GameUnit 方法改为 `unit.xxx()`、
+      helper 改为自调用；19 个方法体写入 `BattleUnitMovementService`（951 行）
+- [x] 5.4b.3 静态设施 `A_STAR` / `A_STAR_OPTIONS` / `createAStarOptions()` /
+      `REPATH_THROTTLE_MS` / `DYNAMIC_BLOCK_NEAR_RANGE` 迁入 service；
+      `ImpactType` / `DEFAULT_UNIT_RADIUS` 以 `GameUnit.` 限定
+- [x] 5.4b.4 `BattleMovementAccess` 补齐 8 个起步方法与 `updateMove`；
+      `BattleSession` 增 9 个单行委托；`GameUnit.onHeartBeat` 与 `NPC` 的 bare 调用收口
+- [x] 5.4b.5 23 处调用点改走 `getMovementAccess()`；8 处 Mockito verify 迁到
+      `BattleMovementAccess` mock；`GameUnitMoveBoundaryTest` 反射调用改走窄接口
+- [x] 5.4b.6 清理删字段后残留的孤立 Javadoc / 连续空行，折行 12 条超长行，
+      checkstyle 从 37 条（25 条新增）回到 12 条存量
 - [ ] 5.5 批次 6：`GameUnit` 属性 / 控制效果 / 视野 / 生命周期 / 其它（28 个）按模块拆到
       既有 service；`modifyAttribute` 调用点集中在 `BattleSpecialActionAppService` /
       `BattleGoodsRuleService`
@@ -258,4 +273,25 @@
 - **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
 - **回写**：design 新增 D12、批次表拆 5a / 5b、Goals / Non-Goals / Risks /
   Open Questions 同步；tasks 展开 5.4a 子项并新增 5.4b，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 5b）
+
+- **5.4b 实证**：`UnitMovementState` 承接 21 字段与 3 常量；`GameUnit` 删除 20 个字段声明、
+  19 个移动方法（全库 grep 零残留），改为持有 `movement` 并暴露 `getMovement()`；
+  16 个临时访问器收敛为 `movement.<F>` 后端委托。
+- **生成式迁移**：19 个方法体（起步链 8 + `updateMove` + 11 helper，约 800 行）由脚本
+  提取转换，逐方法收集参数名、保护字符串与注释；漏改的 bare 引用由编译兜住。
+  `BattleUnitMovementService` 达 951 行，承载完整移动状态机。
+- **接线**：`BattleMovementAccess` 补齐 9 个能力方法，`BattleSession` 增 9 个单行委托；
+  `onHeartBeat` / `NPC` bare 调用、23 处外部调用点、8 处 Mockito verify、
+  1 处反射测试全部改走窄接口。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1085 / 0 failures / 0 errors**；
+  全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；
+  checkstyle 从 37 条（25 条本轮新增）清理到 **12 条存量违规**，零新增 WARN；
+  20 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D13、两张批次表 5b 状态、Goals / Non-Goals / Risks /
+  Open Questions 同步；tasks 展开 5.4b 子项，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

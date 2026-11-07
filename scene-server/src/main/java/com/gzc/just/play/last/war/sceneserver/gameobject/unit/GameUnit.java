@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
@@ -21,12 +22,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 /**
  * 游戏单位基类 - 具有战斗属性的游戏对象
@@ -114,7 +111,13 @@ public abstract class GameUnit extends GameObject {
 
     private double defense;             // 防御力
 
-    private double speed;               // 速度
+    /** 移动运行态（纯数据载体，由 BattleUnitMovementService 读写）。 */
+    private final UnitMovementState movement = new UnitMovementState();
+
+    /** 取得移动运行态（纯访问器，不含业务逻辑）。 */
+    public UnitMovementState getMovement() {
+        return movement;
+    }
 
     private double criticalRate;        // 暴击率（0-1）
 
@@ -122,8 +125,6 @@ public abstract class GameUnit extends GameObject {
     private boolean alive;              // 是否活着
 
     private boolean dead;               // 是否已死亡
-
-    private boolean underControl;       // 是否被控制
 
     private long deathTime;             // 死亡时间
 
@@ -150,78 +151,10 @@ public abstract class GameUnit extends GameObject {
     /** 召唤物到期时间戳（ms；0 表示未设置/不限制）。 */
     private long summonExpireAtMillis = 0;
 
-    // 移动
-
-    private boolean moving;             // 是否正在移动
-
-    private double moveSpeed;           // 移动速度
-
-    /** battle 注入的导航网格（用于移动阶段静态阻挡预检）。 */
-    private transient GridNavMap navMap;
-
-    /**
-     * 对齐 C++ AskStartMoveToTar：同一单位寻路失败后的最短重试间隔（150ms）。
-     * <p>
-     * 说明：Java 的 A* 计算发生在输入处理链路（MoveTar），这里仅存时间戳供节流判断。
-     */
-    private static final long PATHFIND_FAIL_THROTTLE_MS = 150;
-
-    private long lastPathFailStartTimeMillis = 0;
-
-    /**
-     * 移动边界 SHALL 由导航地图决定（C++ 里越界等价于“区域不存在”= 阻挡），
-     * 不能再写死成小的常量：英雄出生点来自 {@code SS_HeroBirthConfig.xml}（如 7269 / 10018），
-     * 早先写死的 ±2000 会把它们判成界外并 clamp 回边界，表现为“一移动就跳到地图外然后卡死”。
-     */
-    private double mapMinX() {
-        return navMap != null ? navMap.getOriginX() : GridNavMap.FALLBACK_ORIGIN_X;
-    }
-
-    private double mapMaxX() {
-        return navMap != null ? navMap.getMaxWorldX() : GridNavMap.FALLBACK_WORLD_MAX_X;
-    }
-
-    private double mapMinZ() {
-        return navMap != null ? navMap.getOriginZ() : GridNavMap.FALLBACK_ORIGIN_Z;
-    }
-
-    private double mapMaxZ() {
-        return navMap != null ? navMap.getMaxWorldZ() : GridNavMap.FALLBACK_WORLD_MAX_Z;
-    }
-
+    /** 移动模式：无 / 方向 / 目标点 / 强制位移。 */
     public enum MoveMode {
         NONE, DIR, TARGET, FORCE
     }
-
-    private transient MoveMode moveMode = MoveMode.NONE;
-
-    private boolean hasMoveTarget = false;
-
-    private double moveTargetX;
-
-    private double moveTargetZ;
-
-    /**
-     * A* 路径点（世界坐标，x/z）。
-     * <p>
-     * 说明：该字段是“寻路基础设施”的最小落点，用于把 A* 的格子路径转成可逐段推进的 waypoint。
-     * 目前仅在 MoveTar（目标点移动）时使用；寻路失败则回退为直线追目标。
-     */
-    private transient java.util.List<WorldPoint> movePath;
-
-    private transient int movePathIndex = 0;
-
-    /** waypoint 认为到达的距离阈值（平方），用于推进到下一个路径点。 */
-    private static final double PATH_WAYPOINT_REACH_DIST2 = 0.25; // 0.5m
-
-    private long forceMoveEndTimeMillis = 0;
-
-    private transient Vector3 forceMoveDirection = Vector3.ZERO;
-
-    private double forceMoveSpeed = 0;
-
-    /** ForceMove 是否做碰撞检测（对齐 C++ AskStartMoveForced 的 ifImpact）。 */
-    private boolean forceMoveImpact = true;
 
     /**
      * 对齐 C++ MoveEffect 的 MoveHolder：用于在强制位移结束/被打断时回调持有者清理状态。
@@ -231,14 +164,6 @@ public abstract class GameUnit extends GameObject {
     public interface MoveHolder {
         void onForceMoveStopped(GameUnit unit, int effectId, boolean finished);
     }
-
-    private transient MoveHolder moveHolder;
-
-    /** 当前 FORCE 位移关联的技能/效果 ID（用于下行 stop 消息）。 */
-    private int forceMoveEffectId = 0;
-
-    /** FORCE 位移是否由本次强制位移进入 Controlled（用于结束时回收）。 */
-    private boolean forceMoveAppliedControl = false;
 
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
@@ -450,24 +375,6 @@ public abstract class GameUnit extends GameObject {
         return true;
     }
 
-    /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
-    private static final long REPATH_THROTTLE_MS = 200;
-
-    private long lastRepathAttemptTimeMillis = 0;
-
-    private static final AStarPathFinder A_STAR = new AStarPathFinder();
-
-    private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
-
-    private static AStarPathFinder.Options createAStarOptions() {
-        AStarPathFinder.Options opt = new AStarPathFinder.Options();
-        opt.maxExpandedNodes = 3000;
-        opt.maxOpenSize = 200;
-        opt.maxPathLength = 120;
-        opt.nearTargetManhattanDist = 2;
-        return opt;
-    }
-
     // 战斗相关
 
     private GameUnit currentTarget;     // 当前目标
@@ -666,11 +573,11 @@ public abstract class GameUnit extends GameObject {
     }
 
     public double getSpeed() {
-        return speed;
+        return movement.speed;
     }
 
     public void setSpeed(double speed) {
-        this.speed = speed;
+        movement.speed = speed;
     }
 
     public double getCriticalRate() {
@@ -701,15 +608,16 @@ public abstract class GameUnit extends GameObject {
     }
 
     public boolean isUnderControl() {
-        return underControl;
+        return movement.underControl;
     }
 
     public void setUnderControl(boolean underControl) {
         // 对齐 C++：如果“被控状态”被外部清掉，且当前正由 MoveEffect 持有 FORCE 位移，则视为位移被打断。
-        if (!underControl && this.underControl && this.moveMode == MoveMode.FORCE && this.forceMoveAppliedControl) {
+        if (!underControl && movement.underControl
+            && movement.moveMode == MoveMode.FORCE && movement.forceMoveAppliedControl) {
             getMovementAccess().stopMove(this, false);
         }
-        this.underControl = underControl;
+        movement.underControl = underControl;
     }
 
     /**
@@ -764,19 +672,19 @@ public abstract class GameUnit extends GameObject {
     }
 
     public boolean isMoving() {
-        return moving;
+        return movement.moving;
     }
 
     public void setMoving(boolean moving) {
-        this.moving = moving;
+        movement.moving = moving;
     }
 
     public double getMoveSpeed() {
-        return moveSpeed;
+        return movement.moveSpeed;
     }
 
     public void setMoveSpeed(double moveSpeed) {
-        this.moveSpeed = moveSpeed;
+        movement.moveSpeed = moveSpeed;
     }
 
     public GameUnit getCurrentTarget() {
@@ -894,20 +802,20 @@ public abstract class GameUnit extends GameObject {
         this.currentMana = maxMana;
         this.attack = attack;
         this.defense = defense;
-        this.speed = speed;
+        movement.speed = speed;
         this.criticalRate = 0.0;
 
         this.alive = true;
         this.dead = false;
-        this.underControl = false;
+        movement.underControl = false;
         this.deathTime = 0;
 
         this.reliving = false;
         this.reliveEndTimeMillis = 0;
 
-        this.moving = false;
+        movement.moving = false;
 
-        this.moveSpeed = speed;
+        movement.moveSpeed = speed;
 
         this.currentTarget = null;
         this.totalDamageDealt = 0;
@@ -975,8 +883,8 @@ public abstract class GameUnit extends GameObject {
         recoverMana(currentTime, deltaTime);
 
         // 处理移动
-        if (moving) {
-            updateMove(currentTime, deltaTime);
+        if (movement.moving) {
+            getMovementAccess().updateMove(this, currentTime, deltaTime);
         }
 
         // 检查死亡状态
@@ -1212,82 +1120,82 @@ public abstract class GameUnit extends GameObject {
 
     /** 读取移动模式，由 battle/move 的 service 使用。 */
     public MoveMode getMoveMode() {
-        return moveMode;
+        return movement.moveMode;
     }
 
     /** 设置移动模式，由 battle/move 的 service 写入。 */
     public void setMoveMode(MoveMode moveMode) {
-        this.moveMode = moveMode;
+        movement.moveMode = moveMode;
     }
 
     /** 设置是否存在移动目标点，由 battle/move 的 service 写入。 */
     public void setHasMoveTarget(boolean hasMoveTarget) {
-        this.hasMoveTarget = hasMoveTarget;
+        movement.hasMoveTarget = hasMoveTarget;
     }
 
     /** 设置 FORCE 位移到期时间，由 battle/move 的 service 写入。 */
     public void setForceMoveEndTimeMillis(long forceMoveEndTimeMillis) {
-        this.forceMoveEndTimeMillis = forceMoveEndTimeMillis;
+        movement.forceMoveEndTimeMillis = forceMoveEndTimeMillis;
     }
 
     /** 设置 FORCE 位移速度，由 battle/move 的 service 写入。 */
     public void setForceMoveSpeed(double forceMoveSpeed) {
-        this.forceMoveSpeed = forceMoveSpeed;
+        movement.forceMoveSpeed = forceMoveSpeed;
     }
 
     /** 读取 FORCE 位移是否检测碰撞，由 battle/move 的 service 使用。 */
     public boolean isForceMoveImpact() {
-        return forceMoveImpact;
+        return movement.forceMoveImpact;
     }
 
     /** 设置 FORCE 位移是否检测碰撞，由 battle/move 的 service 写入。 */
     public void setForceMoveImpact(boolean forceMoveImpact) {
-        this.forceMoveImpact = forceMoveImpact;
+        movement.forceMoveImpact = forceMoveImpact;
     }
 
     /** 设置移动路径，由 battle/move 的 service 写入。 */
     public void setMovePath(java.util.List<WorldPoint> movePath) {
-        this.movePath = movePath;
+        movement.movePath = movePath;
     }
 
     /** 设置移动路径索引，由 battle/move 的 service 写入。 */
     public void setMovePathIndex(int movePathIndex) {
-        this.movePathIndex = movePathIndex;
+        movement.movePathIndex = movePathIndex;
     }
 
     /** 读取 FORCE 位移 effectId，由 battle/move 的 service 使用。 */
     public int getForceMoveEffectId() {
-        return forceMoveEffectId;
+        return movement.forceMoveEffectId;
     }
 
     /** 设置 FORCE 位移 effectId，由 battle/move 的 service 写入。 */
     public void setForceMoveEffectId(int forceMoveEffectId) {
-        this.forceMoveEffectId = forceMoveEffectId;
+        movement.forceMoveEffectId = forceMoveEffectId;
     }
 
     /** 读取 FORCE 位移 holder，由 battle/move 的 service 使用。 */
     public MoveHolder getMoveHolder() {
-        return moveHolder;
+        return movement.moveHolder;
     }
 
     /** 设置 FORCE 位移 holder，由 battle/move 的 service 写入。 */
     public void setMoveHolder(MoveHolder moveHolder) {
-        this.moveHolder = moveHolder;
+        movement.moveHolder = moveHolder;
     }
 
     /** 读取 FORCE 位移是否已施加控制态，由 battle/move 的 service 使用。 */
     public boolean isForceMoveAppliedControl() {
-        return forceMoveAppliedControl;
+        return movement.forceMoveAppliedControl;
     }
 
     /** 设置 FORCE 位移控制态标记，由 battle/move 的 service 写入。 */
     public void setForceMoveAppliedControl(boolean forceMoveAppliedControl) {
-        this.forceMoveAppliedControl = forceMoveAppliedControl;
+        movement.forceMoveAppliedControl = forceMoveAppliedControl;
     }
 
     /** 设置最近寻路失败时间，由 battle/move 的 service 写入。 */
     public void setLastPathFailStartTimeMillis(long lastPathFailStartTimeMillis) {
-        this.lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
+        movement.lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
     }
 
     /** 设置护盾值，由 battle/combat 的 service 写入。 */
@@ -1335,292 +1243,16 @@ public abstract class GameUnit extends GameObject {
         this.manaRecoverAccumulator = manaRecoverAccumulator;
     }
 
-    /**
-     * 开始移动
-     */
-    public void startMove(Vector3 direction, double speed) {
-        if (!alive || dead) {
-            return;
-        }
-        if (direction == null) {
-            return;
-        }
-
-        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveDir）。
-        if (isUnderControl() || isStunned() || isRooted()) {
-            return;
-        }
-
-        // DIR 移动会覆盖目标点移动意图，清理路径。
-
-        this.movePath = null;
-        this.movePathIndex = 0;
-
-        this.moving = true;
-        this.moveMode = MoveMode.DIR;
-        this.hasMoveTarget = false;
-        this.forceMoveEndTimeMillis = 0;
-        this.forceMoveSpeed = 0;
-
-        this.moveSpeed = Math.min(speed, this.speed);
-        direction.normalize();
-        Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
-        this.setDirection(normalized);
-
-        LOGGER.debug("Unit {} started moving (DIR), dir: {}, speed: {}", getObjectId(), normalized, moveSpeed);
-
-        // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleUnitContext session = getSession();
-        boolean checkStatic = navMap != null;
-        boolean checkDynamic = session != null;
-
-        if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
-                if (!tryTurnDirForBlocked(moveSpeed, session, checkStatic, checkDynamic)) {
-                    getMovementAccess().stopMove(this);
-                }
-            }
-        }
-
-        notifyMoved();
-
-        // 对齐 C++：OnStartMove -> 触发 Move 类被动
-        if (moving) {
-            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-            if (pm != null) {
-                pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
-            }
-        }
-
-    }
-
-    /**
-     * MoveTar：移动到目标点（服务端推进，不再直接 setPos 传送）。
-     */
-    public void moveToPosition(double targetX, double targetZ, double speed) {
-        if (!alive || dead) {
-            return;
-        }
-
-        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
-        if (isUnderControl() || isStunned() || isRooted()) {
-            return;
-        }
-
-        // 默认 MoveTar：直线追目标（无寻路），清理历史路径。
-
-        this.movePath = null;
-        this.movePathIndex = 0;
-
-        this.moving = true;
-        this.moveMode = MoveMode.TARGET;
-        this.hasMoveTarget = true;
-        this.moveTargetX = targetX;
-        this.moveTargetZ = targetZ;
-        this.forceMoveEndTimeMillis = 0;
-        this.forceMoveSpeed = 0;
-
-        this.moveSpeed = Math.min(speed, this.speed);
-
-        LOGGER.debug("Unit {} started moving (TARGET), target=({},{}), speed={}", getObjectId(), targetX, targetZ,
-            moveSpeed);
-
-        // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleUnitContext session = getSession();
-        boolean checkStatic = navMap != null;
-        boolean checkDynamic = session != null;
-
-        if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
-                // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
-                boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
-                if (!repathOk) {
-                    getMovementAccess().stopMove(this);
-                }
-            }
-        }
-
-        notifyMoved();
-
-        // 对齐 C++：OnStartMove -> 触发 Move 类被动
-        if (moving) {
-            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-            if (pm != null) {
-                pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
-            }
-        }
-
-    }
-
-    /**
-     * MoveTar（带寻路路径）：按 waypoint 逐段推进。
-     * <p>
-     * 注意：path 不要求包含起点；一般传入“拐点/终点”的世界坐标列表。
-     */
-    public void moveToPositionWithPath(java.util.List<WorldPoint> path,
-
-        double targetX,
-        double targetZ,
-        double speed) {
-        if (!alive || dead) {
-            return;
-        }
-
-        // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
-        if (isUnderControl() || isStunned() || isRooted()) {
-            return;
-        }
-
-        this.movePath = (path != null && !path.isEmpty()) ? path : null;
-
-        this.movePathIndex = 0;
-
-        this.moving = true;
-        this.moveMode = MoveMode.TARGET;
-        this.hasMoveTarget = true;
-        this.moveTargetX = targetX;
-        this.moveTargetZ = targetZ;
-        this.forceMoveEndTimeMillis = 0;
-        this.forceMoveSpeed = 0;
-
-        this.moveSpeed = Math.min(speed, this.speed);
-
-        if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Unit {} started moving (TARGET+PATH), target=({},{}), speed={}, pathPoints={}",
-                getObjectId(), targetX, targetZ, moveSpeed, this.movePath != null ? this.movePath.size() : 0);
-        }
-
-        // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleUnitContext session = getSession();
-        boolean checkStatic = navMap != null;
-        boolean checkDynamic = session != null;
-
-        if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(getDirection(), moveSpeed, session, checkStatic, checkDynamic)) {
-                boolean repathOk = repathToMoveTarget(session, System.currentTimeMillis());
-                if (!repathOk) {
-                    getMovementAccess().stopMove(this);
-                }
-            }
-        }
-
-        notifyMoved();
-
-        // 对齐 C++：OnStartMove -> 触发 Move 类被动
-        if (moving) {
-            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
-            if (pm != null) {
-                pm.trigger(this, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
-            }
-        }
-
-    }
-
-    /**
-     * ForceMove：强制位移（技能击退/冲刺等）。
-     *
-     * 说明：当前阶段只做服务端位置推进；下行 ForceMove 表现协议在后续效果类型里补齐。
-     */
-    public void startForceMove(Vector3 direction, double speed, long durationMillis) {
-        startForceMove(0, direction, speed, durationMillis, true, null);
-    }
-
-    /**
-     * @param ifImpact 是否检测碰撞（对齐 C++ `AskStartMoveForced(pObj, dir, speed, ifImpact)`）。
-     */
-    public void startForceMove(Vector3 direction, double speed, long durationMillis, boolean ifImpact) {
-        startForceMove(0, direction, speed, durationMillis, ifImpact, null);
-    }
-
-    /**
-     * ForceMove（带 effectId/MoveHolder）：用于补齐下行协议 + Controlled/MoveHolder 边界。
-     */
-    public void startForceMove(int effectId,
-        Vector3 direction,
-        double speed,
-        long durationMillis,
-        boolean ifImpact,
-        MoveHolder holder) {
-        // 兼容旧调用点：忽略返回值。
-        tryStartForceMove(effectId, direction, speed, durationMillis, ifImpact, holder);
-    }
-
-    /**
-     * 尝试开始 ForceMove。
-     * <p>
-     * 对齐 C++ `CSSSkillEffect_Move::StartMove`：只有在确实启动成功后，外层才应发送 StartForceMove 协议。
-     *
-     * @return true=成功进入 FORCE；false=未能启动（例如起步就会撞墙/撞人）
-     */
-    public boolean tryStartForceMove(int effectId,
-        Vector3 direction,
-        double speed,
-        long durationMillis,
-        boolean ifImpact,
-        MoveHolder holder) {
-        if (!alive || dead) {
-            return false;
-        }
-        if (direction == null) {
-            return false;
-        }
-        if (durationMillis <= 0) {
-            return false;
-        }
-
-        // FORCE 打断目标点移动，清理路径。
-        this.movePath = null;
-        this.movePathIndex = 0;
-
-        this.moving = true;
-        this.moveMode = MoveMode.FORCE;
-        this.hasMoveTarget = false;
-
-        // 对齐 C++ BeginAction_Controled：强制位移期间不可施法。
-        this.underControl = true;
-        this.forceMoveAppliedControl = true;
-
-        this.moveHolder = holder;
-        this.forceMoveEffectId = effectId;
-
-        Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
-        dir.normalize();
-        this.forceMoveDirection = dir;
-        this.forceMoveSpeed = Math.max(0, speed);
-        this.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
-        this.forceMoveImpact = ifImpact;
-
-        this.setDirection(dir);
-
-        // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
-        if (ifImpact && navMap != null) {
-            BattleUnitContext session = getSession();
-            if (predictStepBlocked(dir, forceMoveSpeed, session, true, true)) {
-
-                // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
-                getMovementAccess().stopMove(this, false);
-                return false;
-            }
-        }
-
-        notifyMoved();
-
-        LOGGER.debug(
-            "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
-            getObjectId(), effectId, dir, forceMoveSpeed, durationMillis, ifImpact);
-        return true;
-    }
-
     public void setNavMap(GridNavMap navMap) {
-        this.navMap = navMap;
+        movement.navMap = navMap;
     }
 
     public GridNavMap getNavMap() {
-        return navMap;
+        return movement.navMap;
     }
 
     public boolean canAttemptPathFind(long nowMillis) {
-        return (nowMillis - lastPathFailStartTimeMillis) >= PATHFIND_FAIL_THROTTLE_MS;
+        return (nowMillis - movement.lastPathFailStartTimeMillis) >= UnitMovementState.PATHFIND_FAIL_THROTTLE_MS;
     }
 
     /**
@@ -1808,551 +1440,6 @@ public abstract class GameUnit extends GameObject {
     }
 
     /**
-     * 更新移动
-     */
-    private void updateMove(long currentTime, long deltaTime) {
-        if (!moving) {
-            return;
-        }
-
-        // 本 tick 到当前目标点（waypoint 或终点）的剩余距离；<0 表示当前不是 TARGET 模式。
-        double targetRemainDistance = -1.0;
-
-        // 对齐 C++：单次步进最大 clamp 到 500ms，避免网络抖动/线程卡顿导致大跨步穿墙。
-        if (deltaTime < 0) {
-            deltaTime = 0;
-        } else if (deltaTime > 500) {
-            deltaTime = 500;
-        }
-
-        if (moveMode == MoveMode.FORCE) {
-            if (forceMoveEndTimeMillis > 0 && currentTime >= forceMoveEndTimeMillis) {
-                // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
-                getMovementAccess().stopMove(this, true);
-                notifyMoved();
-                return;
-            }
-
-            // FORCE：按强制方向推进
-            if (forceMoveDirection != null) {
-                this.setDirection(forceMoveDirection);
-            }
-        } else if (moveMode == MoveMode.TARGET && hasMoveTarget) {
-            // 目标点移动：如果存在 A* 计算出的路径点，则优先走当前 waypoint；否则直线追终点。
-            double tx = moveTargetX;
-            double tz = moveTargetZ;
-
-            if (movePath != null && movePathIndex < movePath.size()) {
-                while (movePathIndex < movePath.size()) {
-                    var wp = movePath.get(movePathIndex);
-                    double wdx = wp.x() - getPosX();
-                    double wdz = wp.z() - getPosZ();
-                    double wd2 = wdx * wdx + wdz * wdz;
-                    if (wd2 <= PATH_WAYPOINT_REACH_DIST2) {
-                        movePathIndex++;
-                        continue;
-                    }
-                    tx = wp.x();
-                    tz = wp.z();
-                    break;
-                }
-
-                if (movePathIndex >= movePath.size()) {
-                    // waypoint 全部走完，切回直线追终点。
-                    movePath = null;
-                    movePathIndex = 0;
-                    tx = moveTargetX;
-                    tz = moveTargetZ;
-                }
-            }
-
-            double dx = tx - getPosX();
-            double dz = tz - getPosZ();
-            double d2 = dx * dx + dz * dz;
-
-            // 只有在“终点直追模式”才判断到达终点。
-            if (movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
-                getMovementAccess().stopMove(this);
-                notifyMoved();
-                return;
-            }
-
-            if (d2 > 1e-12) {
-                double d = Math.sqrt(d2);
-                // 记录到当前目标点的剩余距离：后面用于把本 tick 的步长截断在目标点上（见下方 clamp）。
-                targetRemainDistance = d;
-                Vector3 dir = new Vector3((float) (dx / d), 0f, (float) (dz / d));
-                this.setDirection(dir);
-            }
-        }
-
-        Vector3 dir = getDirection();
-        if (dir == null) {
-            return;
-        }
-        if (dir.x == 0.0 && dir.y == 0.0 && dir.z == 0.0) {
-            return;
-        }
-
-        double spd;
-        if (moveMode == MoveMode.FORCE) {
-            spd = forceMoveSpeed;
-        } else {
-            spd = moveSpeed;
-        }
-        if (spd <= 0) {
-            return;
-        }
-
-        // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleUnitContext session = getSession();
-        boolean allowImpact = (moveMode != MoveMode.FORCE) || forceMoveImpact;
-
-        boolean checkStatic = allowImpact && navMap != null;
-        boolean checkDynamic = allowImpact && session != null;
-
-        if (checkStatic || checkDynamic) {
-            if (predictStepBlocked(dir, spd, session, checkStatic, checkDynamic)) {
-                if (moveMode == MoveMode.DIR) {
-                    if (!tryTurnDirForBlocked(spd, session, checkStatic, checkDynamic)) {
-                        getMovementAccess().stopMove(this);
-                        notifyMoved();
-                        return;
-                    }
-                    // 方向可能已被转向，刷新一下。
-                    dir = getDirection();
-                } else if (moveMode == MoveMode.TARGET && hasMoveTarget) {
-                    // Tar：遇阻优先重寻路（而不是直接 stop）。
-                    if (repathToMoveTarget(session, currentTime)) {
-                        // 本 tick 不再继续推进，让下一个 tick 重新计算 waypoint 与方向。
-                        return;
-                    }
-                    getMovementAccess().stopMove(this);
-                    notifyMoved();
-                    return;
-                } else {
-                    // FORCE：若做碰撞检测则遇阻直接停止。
-                    getMovementAccess().stopMove(this);
-                    notifyMoved();
-                    return;
-                }
-            }
-        }
-
-        double moveDistance = spd * deltaTime / 1000.0;
-
-        // 对齐 C++ CSSMoveMgr::CheckTargetMoveStatus（SSMoveMgr.cpp:502-534）：
-        // C++ 用「到目标点的方向向量发生符号翻转」判定已经越过目标点，然后推进到下一目标/停止。
-        // Java 原先直接推进整步，一旦步长大于剩余距离就会越过目标点，下一 tick 方向翻转再整步退回去，
-        // 单位在两个点之间无限过冲震荡，永远到不了「0.2m 内视为到达」的判定——表现为小兵原地踏步。
-        // 这里把最后一步截断到目标点上，等价于 C++ 的越过即抵达。
-        if (targetRemainDistance >= 0.0 && moveDistance > targetRemainDistance) {
-            moveDistance = targetRemainDistance;
-        }
-
-        if (moveDistance <= 0) {
-            return;
-        }
-
-        // 保存本次推进的起点，用于做“移动轨迹静态碰撞修正”。
-        double startX = getPosX();
-        double startY = getPosY();
-        double startZ = getPosZ();
-
-        Vector3 movement = dir.scale((float) moveDistance);
-
-        double rawX = startX + movement.getX();
-        double rawY = startY + movement.getY();
-        double rawZ = startZ + movement.getZ();
-
-        double newX = Math.max(mapMinX(), Math.min(mapMaxX(), rawX));
-        double newZ = Math.max(mapMinZ(), Math.min(mapMaxZ(), rawZ));
-
-        // 如果被边界截断，直接停下（基础阻挡）
-        if (Math.abs(newX - rawX) > 1e-6 || Math.abs(newZ - rawZ) > 1e-6) {
-            setPosX(newX);
-            setPosY(rawY);
-            setPosZ(newZ);
-            getMovementAccess().stopMove(this);
-            notifyMoved();
-            return;
-        }
-
-        // 静态阻挡：如果移动轨迹穿过不可走格，回退到“最后可落点”。
-        if (allowImpact && navMap != null) {
-            double[] adjusted = (session != null)
-                ? session.resetPosByPath(getObjectId(), startX, startZ, newX, newZ, true, false)
-                : adjustMoveByStaticCollision(startX, startZ, newX, newZ);
-            double ax = adjusted[0];
-            double az = adjusted[1];
-
-            if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
-                setPosX(ax);
-                setPosY(rawY);
-                setPosZ(az);
-
-                boolean repathOk = false;
-                if (moveMode == MoveMode.TARGET && hasMoveTarget) {
-                    repathOk = repathToMoveTarget(session, currentTime);
-                }
-                if (!repathOk) {
-                    getMovementAccess().stopMove(this);
-                }
-                notifyMoved();
-                return;
-            }
-        }
-
-        // 动态阻挡：站立单位作为圆形阻挡，避免穿模/互卡（对齐 C++ FindDynamicBlock + Move 阶段碰撞）。
-        if (allowImpact && session != null) {
-            double[] adjusted = session.resetPosByPath(getObjectId(), startX, startZ, newX, newZ, false, true);
-            double ax = adjusted[0];
-            double az = adjusted[1];
-
-            if (Math.abs(ax - newX) > 1e-6 || Math.abs(az - newZ) > 1e-6) {
-                setPosX(ax);
-                setPosY(rawY);
-                setPosZ(az);
-
-                boolean repathOk = false;
-                if (moveMode == MoveMode.TARGET && hasMoveTarget) {
-                    repathOk = repathToMoveTarget(session, currentTime);
-                }
-                if (!repathOk) {
-                    getMovementAccess().stopMove(this);
-                }
-                notifyMoved();
-                return;
-            }
-        }
-
-        setPosX(newX);
-        setPosY(rawY);
-        setPosZ(newZ);
-
-        notifyMoved();
-    }
-
-    /**
-     * 预测 100ms 后的位置是否会进入阻挡（静态 + 动态）。
-     * <p>
-     * 对齐 C++ `TestNextStepMove` 的“保护性阈值”思路：先做 100ms 预检，避免刚起步/卡顿大步长导致穿模。
-     */
-    private boolean predictStepBlocked(Vector3 dir,
-        double speed,
-        BattleUnitContext session,
-        boolean checkStatic,
-        boolean checkDynamic) {
-        if (dir == null) {
-            return false;
-        }
-        // 对齐 C++：固定用 100ms 做预测预检。
-        double predictDistance = speed * 0.1;
-        double px = getPosX() + dir.getX() * predictDistance;
-        double pz = getPosZ() + dir.getZ() * predictDistance;
-
-        if (checkStatic && navMap != null && isStaticBlockedAt(px, pz)) {
-            return true;
-        }
-        if (checkDynamic && session != null && isDynamicBlockedAt(px, pz, session)) {
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 对齐 C++ `TryTurnDir`：在 DIR 移动遇到阻挡时，尝试把方向对齐到 45 度栅格并做少量候选转向。
-     */
-    private boolean tryTurnDirForBlocked(double speed, BattleUnitContext session, boolean checkStatic,
-        boolean checkDynamic) {
-        Vector3 cur = getDirection();
-        if (cur == null) {
-            return false;
-        }
-
-        double angle = Math.atan2(cur.getZ(), cur.getX());
-        if (angle < 0) {
-            angle += Math.PI * 2;
-        }
-        // floor(angle / (pi/4))
-        int angleIndex = (int) Math.floor(angle / Math.PI * 4.0);
-        double base = angleIndex * (Math.PI / 4.0);
-
-        double[] candidates =
-            new double[]{base, base + (Math.PI / 4.0), base - (Math.PI / 4.0), base + (Math.PI / 2.0)};
-        for (double a : candidates) {
-            double nx = Math.cos(a);
-            double nz = Math.sin(a);
-            Vector3 ndir = new Vector3((float) nx, 0f, (float) nz);
-            // 复用预测规则：100ms 后不撞墙/不撞动态阻挡即可认为可用。
-            if (!predictStepBlocked(ndir, speed, session, checkStatic, checkDynamic)) {
-                this.setDirection(ndir);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * 对齐 C++ ResetPos/GetLastFreePosByPath 的最小实现：
-     * 给定一段“起点 -> 终点”的移动轨迹，若中途撞到静态阻挡，则回退到最后一个可落点。
-     */
-    private double[] adjustMoveByStaticCollision(double startX, double startZ, double endX, double endZ) {
-        if (navMap == null) {
-            return new double[]{endX, endZ};
-        }
-        if (isStaticBlockedAt(startX, startZ)) {
-            return new double[]{startX, startZ};
-        }
-
-        double dx = endX - startX;
-        double dz = endZ - startZ;
-        double dist2 = dx * dx + dz * dz;
-        if (dist2 <= 1e-12) {
-            return new double[]{endX, endZ};
-        }
-
-        double dist = Math.sqrt(dist2);
-        double cell = Math.max(1e-6, navMap.getCellSize());
-        double step = Math.max(0.1, cell * 0.5);
-        int steps = (int) Math.ceil(dist / step);
-        if (steps < 1) {
-            steps = 1;
-        }
-
-        double lastFreeX = startX;
-        double lastFreeZ = startZ;
-
-        for (int i = 1; i <= steps; i++) {
-            double t = (double) i / (double) steps;
-            double x = startX + dx * t;
-            double z = startZ + dz * t;
-
-            if (isStaticBlockedAt(x, z)) {
-                // 二分逼近最后一个可落点（lastFree 是 free，(x,z) 是 blocked）
-                double lo = 0.0;
-                double hi = 1.0;
-                for (int k = 0; k < 18; k++) {
-                    double mid = (lo + hi) * 0.5;
-                    double mx = lastFreeX + (x - lastFreeX) * mid;
-                    double mz = lastFreeZ + (z - lastFreeZ) * mid;
-                    if (isStaticBlockedAt(mx, mz)) {
-                        hi = mid;
-                    } else {
-                        lo = mid;
-                    }
-                }
-                double fx = lastFreeX + (x - lastFreeX) * lo;
-                double fz = lastFreeZ + (z - lastFreeZ) * lo;
-                return new double[]{fx, fz};
-            }
-
-            lastFreeX = x;
-            lastFreeZ = z;
-        }
-
-        return new double[]{endX, endZ};
-    }
-
-    /**
-     * 动态阻挡判定：把“站立单位”当作圆形阻挡（对齐 C++ FindDynamicBlock）。
-     * <p>
-     * 说明：这里只做最小闭环的“点 vs 圆”判定；移动阶段再叠加 segment 采样逼近，近似防穿模。
-     */
-    private boolean isDynamicBlockedAt(double worldX, double worldZ, BattleUnitContext session) {
-        if (session == null) {
-            return false;
-        }
-        if (getImpactType() == ImpactType.NO_IMPACT) {
-            return false;
-        }
-
-        var units = session.getAllUnits();
-        if (units == null || units.isEmpty()) {
-            return false;
-        }
-
-        double moverRadius = getCollisionRadius();
-        if (moverRadius <= 0) {
-            moverRadius = DEFAULT_UNIT_RADIUS;
-        }
-
-        for (GameUnit u : units) {
-            if (u == null) {
-                continue;
-            }
-            long id = u.getObjectId();
-            if (id <= 0 || id == this.getObjectId()) {
-                continue;
-            }
-            if (!u.ifCanImpact()) {
-                continue;
-            }
-            // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
-            if (u.isMoving()) {
-                continue;
-            }
-            // 对齐 C++：Group/All/NoImpact 碰撞规则
-            if (!canCollideWith(u)) {
-                continue;
-            }
-
-            double dx = u.getPosX() - worldX;
-            double dz = u.getPosZ() - worldZ;
-            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
-                continue;
-            }
-
-            double rr = moverRadius + Math.max(0.0, u.getCollisionRadius());
-            if (rr <= 0) {
-                rr = moverRadius + DEFAULT_UNIT_RADIUS;
-            }
-            double rr2 = rr * rr;
-
-            if ((dx * dx + dz * dz) <= rr2) {
-                return true;
-            }
-        }
-        return false;
-
-    }
-
-    /**
-     * Tar 模式遇阻时的重寻路（对齐 C++ `ReFindPath` 的最小闭环）。
-     */
-    private boolean repathToMoveTarget(BattleUnitContext session, long nowMillis) {
-        if (session == null || !hasMoveTarget) {
-            return false;
-        }
-        if (navMap == null) {
-            return false;
-        }
-        if (nowMillis - lastRepathAttemptTimeMillis < REPATH_THROTTLE_MS) {
-            return false;
-        }
-        lastRepathAttemptTimeMillis = nowMillis;
-
-        GridNavMap map = navMap;
-
-        int sx = map.toCellX(getPosX());
-        int sy = map.toCellY(getPosZ());
-        int tx = map.toCellX(moveTargetX);
-        int ty = map.toCellY(moveTargetZ);
-
-        // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
-        // 注意：这里必须与 BattleUnitContext.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
-        ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
-        var units = session.getAllUnits();
-        if (units != null && !units.isEmpty() && getImpactType() != ImpactType.NO_IMPACT) {
-            double moverRadius = getCollisionRadius();
-            if (moverRadius <= 0) {
-                moverRadius = DEFAULT_UNIT_RADIUS;
-            }
-
-            for (GameUnit u : units) {
-                if (u == null) {
-                    continue;
-                }
-                long id = u.getObjectId();
-                if (id <= 0 || id == this.getObjectId()) {
-                    continue;
-                }
-                if (!u.ifCanImpact() || u.isMoving()) {
-                    continue;
-                }
-                if (!canCollideWith(u)) {
-                    continue;
-                }
-
-                double dx = u.getPosX() - getPosX();
-                double dz = u.getPosZ() - getPosZ();
-                if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
-                    continue;
-                }
-
-                double r = moverRadius + Math.max(0.0, u.getCollisionRadius());
-                if (r <= 0) {
-                    r = DEFAULT_UNIT_RADIUS + DEFAULT_UNIT_RADIUS;
-                }
-                obstacles.add(new AStarPathFinder.CircleObstacle(u.getPosX(), u.getPosZ(), r));
-
-            }
-        }
-
-        AStarPathFinder.DynamicBlockProvider dynamic = new AStarPathFinder.CircleDynamicBlockProvider(map, obstacles);
-
-        // 若终点格不可走，尝试找附近可落点（对齐 C++ ResetPos/找邻近可落点的思路）。
-        int[] fixedTarget = findNearestFreeCell(map, dynamic, tx, ty, 3);
-        if (fixedTarget == null) {
-            return false;
-        }
-        tx = fixedTarget[0];
-        ty = fixedTarget[1];
-
-        AStarPathResult result = A_STAR.findPath(map, sx, sy, tx, ty, true, dynamic, A_STAR_OPTIONS);
-        if (!result.isSuccess()) {
-            return false;
-        }
-        List<AStarPathResult.Cell> cells = result.getPath();
-        if (cells == null || cells.size() <= 1) {
-            return false;
-        }
-
-        ArrayList<WorldPoint> wps = new ArrayList<>(Math.max(0, cells.size() - 1));
-        for (int i = 1; i < cells.size(); i++) {
-            AStarPathResult.Cell c = cells.get(i);
-            wps.add(new WorldPoint(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
-        }
-
-        this.movePath = wps.isEmpty() ? null : wps;
-        this.movePathIndex = 0;
-        return this.movePath != null;
-    }
-
-    private int[] findNearestFreeCell(GridNavMap map,
-        AStarPathFinder.DynamicBlockProvider dynamic,
-        int tx,
-        int ty,
-        int maxRadius) {
-        if (map == null || dynamic == null) {
-            return null;
-        }
-        if (maxRadius < 0) {
-            maxRadius = 0;
-        }
-        if (map.isInside(tx, ty) && !map.isStaticBlocked(tx, ty) && !dynamic.isBlocked(tx, ty)) {
-            return new int[]{tx, ty};
-        }
-
-        for (int r = 1; r <= maxRadius; r++) {
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dy = -r; dy <= r; dy++) {
-                    if (Math.abs(dx) != r && Math.abs(dy) != r) {
-                        continue;
-                    }
-                    int cx = tx + dx;
-                    int cy = ty + dy;
-                    if (!map.isInside(cx, cy)) {
-                        continue;
-                    }
-                    if (map.isStaticBlocked(cx, cy) || dynamic.isBlocked(cx, cy)) {
-                        continue;
-                    }
-                    return new int[]{cx, cy};
-                }
-            }
-        }
-        return null;
-    }
-
-    private boolean isStaticBlockedAt(double worldX, double worldZ) {
-        if (navMap == null) {
-            return false;
-        }
-        return navMap.isStaticBlockedAt(worldX, worldZ);
-    }
-
-    /**
      * 检查死亡状态
      */
     // 通知方法
@@ -2407,7 +1494,7 @@ public abstract class GameUnit extends GameObject {
             case DEFENSE:
                 return defense;
             case SPEED:
-                return speed;
+                return movement.speed;
             case MAX_HEALTH:
                 return maxHealth;
             case CURRENT_HEALTH:
@@ -2460,7 +1547,7 @@ public abstract class GameUnit extends GameObject {
                 this.defense += delta;
                 break;
             case SPEED:
-                this.speed += delta;
+                movement.speed += delta;
                 break;
             case MAX_HEALTH:
                 this.maxHealth = Math.max(1, (int) (maxHealth + delta));
@@ -2700,11 +1787,11 @@ public abstract class GameUnit extends GameObject {
     }
 
     public void addMoveSpeed(int value) {
-        this.moveSpeed += value;
+        movement.moveSpeed += value;
     }
 
     public void multiplyMoveSpeed(float multiplier) {
-        this.moveSpeed *= multiplier;
+        movement.moveSpeed *= multiplier;
     }
 
     public void addAttackSpeed(int value) {
@@ -3105,8 +2192,8 @@ public abstract class GameUnit extends GameObject {
         }
 
         // 对齐 C++：被控/眩晕/定身期间，强制进入 Free（停止自主移动）；FORCE 位移不在此处中断。
-        if (moving && moveMode != MoveMode.FORCE) {
-            if (underControl || stunned || rooted) {
+        if (movement.moving && movement.moveMode != MoveMode.FORCE) {
+            if (movement.underControl || stunned || rooted) {
                 getMovementAccess().stopMove(this, false);
             }
         }

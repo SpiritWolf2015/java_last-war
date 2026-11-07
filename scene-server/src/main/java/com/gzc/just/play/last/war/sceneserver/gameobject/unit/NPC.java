@@ -241,7 +241,8 @@ public abstract class NPC extends GameUnit {
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
-        moveToPositionWithPath(waypoints, target.x(), target.z(), Math.max(0.1, getMoveSpeed()));
+        getMovementAccess().moveToPositionWithPath(this, waypoints, target.x(), target.z(),
+            Math.max(0.1, getMoveSpeed()));
     }
 
     // AI相关

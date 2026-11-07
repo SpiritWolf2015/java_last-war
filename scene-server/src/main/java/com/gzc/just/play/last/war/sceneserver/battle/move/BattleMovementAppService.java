@@ -220,7 +220,8 @@ public class BattleMovementAppService implements InBattleService {
             return;
         }
 
-        unit.startMove(new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
+        unit.getMovementAccess().startMove(unit, new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ),
+            speed);
     }
 
     private void markUserActive(long userId) {

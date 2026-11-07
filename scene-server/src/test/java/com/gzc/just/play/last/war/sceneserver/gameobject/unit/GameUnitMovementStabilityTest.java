@@ -47,7 +47,7 @@ class GameUnitMovementStabilityTest {
         mover.setNavMap(map);
         blocker.setNavMap(map);
 
-        mover.startMove(new Vector3(1, 0, 0), 5.0);
+        mover.getMovementAccess().startMove(mover, new Vector3(1, 0, 0), 5.0);
 
         long now = System.currentTimeMillis();
         double minDist = Double.MAX_VALUE;
@@ -87,7 +87,7 @@ class GameUnitMovementStabilityTest {
         mover.setNavMap(map);
         blocker.setNavMap(map);
 
-        mover.moveToPosition(12, 2, 5.0);
+        mover.getMovementAccess().moveToPosition(mover, 12, 2, 5.0);
 
         long now = System.currentTimeMillis();
         boolean changedDirZ = false;
@@ -241,7 +241,7 @@ class GameUnitMovementStabilityTest {
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
         long start = System.currentTimeMillis();
-        mover.startForceMove(1, new Vector3(1, 0, 0), 10.0, 350, false, null);
+        mover.getMovementAccess().startForceMove(mover, 1, new Vector3(1, 0, 0), 10.0, 350, false, null);
 
         long now = start;
         for (int i = 0; i < 10; i++) {
@@ -350,7 +350,7 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(mover);
         session.registerUnit(soldier);
 
-        mover.startMove(new Vector3(1, 0, 0), 2.0);
+        mover.getMovementAccess().startMove(mover, new Vector3(1, 0, 0), 2.0);
 
         long now = System.currentTimeMillis();
         for (int i = 0; i < 30 && mover.isMoving(); i++) {

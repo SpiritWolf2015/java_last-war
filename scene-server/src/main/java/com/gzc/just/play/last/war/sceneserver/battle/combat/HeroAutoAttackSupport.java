@@ -151,7 +151,8 @@ public final class HeroAutoAttackSupport {
 
         heroAi.enterPursue(target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
-            attacker.moveToPosition(target.getPosX(), target.getPosZ(), attacker.getSpeed());
+            attacker.getMovementAccess().moveToPosition(attacker, target.getPosX(), target.getPosZ(),
+                attacker.getSpeed());
             heroAi.markAutoAttackMoveIssued(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }

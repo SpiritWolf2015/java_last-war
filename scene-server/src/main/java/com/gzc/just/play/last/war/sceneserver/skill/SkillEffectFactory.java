@@ -597,7 +597,8 @@ public class SkillEffectFactory {
                             boolean ifImpact = (moveType == MOVE_TYPE_OPPOSITE);
 
                             boolean started =
-                                movedUnit.tryStartForceMove(effectId, forceDir, forceSpeed, durationMs, ifImpact, this);
+                                movedUnit.getMovementAccess().tryStartForceMove(movedUnit, effectId, forceDir,
+                                    forceSpeed, durationMs, ifImpact, this);
                             if (!started) {
                                 // 起步即遇阻：视为中断，不触发结束链。
                                 interrupted = true;
@@ -851,7 +852,8 @@ public class SkillEffectFactory {
                                     }
                                     d.normalize();
                                     BattleUnitContext s = caster.getSession();
-                                    boolean started = caster.tryStartForceMove(config.getEffectId(), d, speed,
+                                    boolean started = caster.getMovementAccess().tryStartForceMove(caster,
+                                        config.getEffectId(), d, speed,
                                         durationMs, true, null);
                                     if (started && s != null) {
                                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(),
@@ -877,7 +879,8 @@ public class SkillEffectFactory {
                                         }
                                         d.normalize();
                                         BattleUnitContext s = target.getSession();
-                                        boolean started = target.tryStartForceMove(config.getEffectId(), d, speed,
+                                        boolean started = target.getMovementAccess().tryStartForceMove(target,
+                                            config.getEffectId(), d, speed,
                                             durationMs, true, null);
                                         if (started && s != null) {
                                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(),

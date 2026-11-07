@@ -124,7 +124,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         handler.handlePlayerMove(1L, 1.0, 0.0);
 
         verify(movementAccess).stopMove(unit, false);
-        verify(unit, never()).startMove(any(), anyDouble());
+        verify(movementAccess, never()).startMove(eq(unit), any(), anyDouble());
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
                 any(),
@@ -142,7 +142,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         handler.handleMoveToPosition(1L, 10.0, 20.0);
 
         verify(movementAccess).stopMove(unit, false);
-        verify(unit, never()).moveToPosition(anyDouble(), anyDouble(), anyDouble());
+        verify(movementAccess, never()).moveToPosition(eq(unit), anyDouble(), anyDouble(), anyDouble());
         verify(enhancedBattleSessionManager).broadcastToBattle(
                 eq(101L),
                 any(),
