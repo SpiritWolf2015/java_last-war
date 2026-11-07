@@ -60,7 +60,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         Hero hero = new Hero(heroObjGuid, playerGuid, 10001, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setPosition(new Position(0, 0, 0));
         hero.die();
-        hero.beginReliving(System.currentTimeMillis() + 5_000L);
+        session.beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
         session.registerUnit(hero);
         session.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
@@ -285,6 +286,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 战斗协议通知服务。 */
     private BattleNotifyService notifyService;
+
+    /** 战斗单位逻辑服务（无状态，本场一份）：承接 GameUnit 贫血化迁出的状态变更。 */
+    private final BattleUnitCombatService combatService = new BattleUnitCombatService();
 
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
     private BattleHurtRuleService hurtRuleService;
@@ -1452,6 +1456,16 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             playerGuid,
             GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleSpanTime_VALUE,
             msg.toByteArray());
+    }
+
+    @Override
+    public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
+        combatService.beginReliving(unit, reliveEndTimeMillis);
+    }
+
+    @Override
+    public void endReliving(GameUnit unit) {
+        combatService.endReliving(unit);
     }
 
     /**

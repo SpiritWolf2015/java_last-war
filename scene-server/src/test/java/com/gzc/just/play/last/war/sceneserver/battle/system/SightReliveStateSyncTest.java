@@ -76,7 +76,7 @@ class SightReliveStateSyncTest {
 
         // 模拟“死亡后进入回生中间态”
         target.die();
-        target.beginReliving(5_000);
+        session.beginReliving(target, 5_000);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);

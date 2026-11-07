@@ -51,7 +51,7 @@ class HeroAutoReliveTest {
         hero.onHeartBeat(System.currentTimeMillis(), 50L);
         assertTrue(hero.isReliving(), "第一个心跳 SHALL 启动回生计时");
 
-        hero.beginReliving(System.currentTimeMillis() - 1L);
+        session.beginReliving(hero, System.currentTimeMillis() - 1L);
         hero.onHeartBeat(System.currentTimeMillis(), 50L);
 
         assertFalse(hero.isDead(), "到期后 SHALL 自动复活");

@@ -284,7 +284,10 @@ public class Hero extends GameUnit {
 
         // 对齐 C++ CSSHero::CheckDeadState（SSHero.cpp:1846-1850）：死亡满 ReliveTime 后自动复活。
         if (!isReliving()) {
-            beginReliving(getDeathTime() + reliveTimeMillis);
+            BattleLifecycleAccess session = getSession();
+            if (session != null) {
+                session.beginReliving(this, getDeathTime() + reliveTimeMillis);
+            }
             return;
         }
         if (System.currentTimeMillis() >= getReliveEndTimeMillis()) {

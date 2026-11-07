@@ -1,7 +1,8 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
 > 所有路径相对 `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/`（任务中另注明的除外）。
-> 本 change 为分期 change：本轮只勾选第 1 批，其余批次保持未勾，change 保持活动、暂不归档。
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、批次 3c），其余批次保持未勾，
+> change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
 
@@ -51,8 +52,24 @@
 
 - [ ] 5.1 批次 2：`BattleInfo` 的 `fromProto` / `fromCode` / `addBattleUser` / `removeBattleUser`
       迁出；纯数据 model / 值对象补 `InBattlePojo` 声明；落点 `battle/model/`、`battle/entry/`
-- [ ] 5.2 批次 3：`GameUnit` 伤害 / 死亡组（19 个）迁往新建 `BattleUnitCombatService`；
-      落点 `battle/combat/`
+- [x] 5.2 批次 3 按 design D8 拆为 3a / 3b / 3c；`sumDamageTakenForRobotAi` 与
+      `getRecentHeroAttackerObjGuidsForRobotAi` 按 D1 判为只读值查询保留，
+      `clearRecentDamageTakenRecords` 归 3a
+- [ ] 5.2a 批次 3a：`GameUnit` 伤害计算链（8 个）迁往 `BattleUnitCombatService`
+      （需注入 BUC / notify 依赖）；落点 `battle/combat/`
+- [ ] 5.2b 批次 3b：`GameUnit` 死亡复活多态链（6 个）迁入同 service，处理
+      `Hero.die` override 与 `checkDeadState` 模板方法；落点 `battle/combat/`
+- [x] 5.2c 批次 3c（本轮）：复活状态计时 2 个方法贫血化 + 注入范式 D7 落地
+- [x] 5.2c.1 新建 `battle/combat/BattleUnitCombatService.java`（`implements InBattleService`），
+      承接 `beginReliving` / `endReliving`；落点 `battle/combat/`
+- [x] 5.2c.2 `gameobject/unit/GameUnit.java` 补 `setReliving` / `setReliveEndTimeMillis`
+      访问器，删除 `beginReliving` / `endReliving` 两个业务方法；落点 `gameobject/unit/`
+- [x] 5.2c.3 `battle/world/BattleLifecycleAccess.java` 新增 2 个能力方法；
+      `battle/manager/BattleSession.java` 持有无状态 service 并实现单行委托（A1）；
+      不改 BUC extends、不改 9 接口契约测试
+- [x] 5.2c.4 改 `passive/effect/PassiveEffectRelive.java`、`gameobject/unit/Hero.java`
+      的 `checkDeadState` 与 3 个测试调用点走 `unit.getSession()`
+- [x] 5.2c.5 `BattleLayerContractTest` 的 `SERVICE_CLASSES` 纳入 `BattleUnitCombatService`
 - [ ] 5.3 批次 4：`GameUnit` 生命 / 法力 / 护盾组（6 个）并入批次 3 的 service；
       注意 `consumeHealth` 牵连 `notifyDamageTaken` / `die` 的调用链
 - [ ] 5.4 批次 5：`GameUnit` 移动组（12 个）迁往新建 `BattleUnitMovementService`；
@@ -91,3 +108,23 @@
 - **4.7**：与 artifacts 同一批本地提交完成，未 push。
 - **口径修正**：`canUseHero(int)` 经核实为基于自身字段的只读值查询（零调用点、C++ 对齐占位），
   按 D1 保留在 pojo 并在 2.5 登记；spec / design 已同步为「访问器 + 只读值查询」口径。
+
+## 验证记录（2026-11-07，批次 3c）
+
+- **D7 注入范式落地**：复用 `BattleLifecycleAccess` 新增 2 个能力方法；`BattleSession`
+  持有无状态 `BattleUnitCombatService` 并单行委托（A1）；`BattleUnitContext` 的 extends
+  列表与 9 窄接口契约测试均未改动，`BattleUnitContextContractTest` 5 用例全绿。
+- **5.2c 实证**：`GameUnit` 删除 `beginReliving` / `endReliving`，补 `setReliving` /
+  `setReliveEndTimeMillis`；`PassiveEffectRelive`（2 处）、`Hero.checkDeadState`（1 处）
+  与 3 个测试调用点改走 `unit.getSession()`；全库 grep 复核两方法定义零残留。
+- **定向**：**101 用例全绿**（契约 11 / BUC 契约 5 / `BattleUnitEventBridgeServiceTest` 6 /
+  `GameUnitTest` 39 / `HeroTest` 19 / `NPCTest` 15 / 复活相关 6）。
+- **模块 / 全模块**：`mvn -pl scene-server test` → 1085 / 0；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；
+  `checkstyle:check` 仍为 12 条存量违规（与前两轮相同的 5 个文件），本轮 10 个改动
+  Java 文件**零新增 WARN**；10 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D7 / D8、批次 3 拆 3a / 3b / 3c、Goals / Non-Goals / Risks /
+  Open Questions 同步；tasks 把 5.2 拆成 5.2a / 5.2b / 5.2c，本轮只勾 5.2c 相关项，
+  change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。

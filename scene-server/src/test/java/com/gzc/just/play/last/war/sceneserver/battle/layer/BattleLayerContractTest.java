@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
@@ -114,6 +115,7 @@ class BattleLayerContractTest {
     private static final List<Class<?>> SERVICE_CLASSES = List.of(
         VirtualThreadBattleMessageHandler.class,
         BattleSpecialActionAppService.class, BattleCombatAppService.class,
+        BattleUnitCombatService.class,
         BattleEffectChainService.class, BattleEntryAppService.class,
         BattleFinishRulesService.class, BattleGoodsRuleService.class, BattleGoodsService.class,
         BattleMovementAppService.class, BattlePathCacheService.class,

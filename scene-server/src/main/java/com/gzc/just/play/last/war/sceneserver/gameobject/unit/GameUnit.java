@@ -1740,6 +1740,11 @@ public abstract class GameUnit extends GameObject {
         return reliving;
     }
 
+    /** 设置回生态标记，由 battle/combat 的 service 写入。 */
+    public void setReliving(boolean reliving) {
+        this.reliving = reliving;
+    }
+
     /**
      * 取攻击距离（对齐 C++ GetFPData(eEffectCAte_AttackDist)）。
      *
@@ -1762,20 +1767,9 @@ public abstract class GameUnit extends GameObject {
         return reliveEndTimeMillis;
     }
 
-    /**
-     * 进入回生动作/中间态。
-     */
-    public void beginReliving(long reliveEndTimeMillis) {
-        this.reliving = true;
-        this.reliveEndTimeMillis = Math.max(0, reliveEndTimeMillis);
-    }
-
-    /**
-     * 结束回生动作/中间态。
-     */
-    public void endReliving() {
-        this.reliving = false;
-        this.reliveEndTimeMillis = 0;
+    /** 设置回生到期时间，由 battle/combat 的 service 写入。 */
+    public void setReliveEndTimeMillis(long reliveEndTimeMillis) {
+        this.reliveEndTimeMillis = reliveEndTimeMillis;
     }
 
     /**
