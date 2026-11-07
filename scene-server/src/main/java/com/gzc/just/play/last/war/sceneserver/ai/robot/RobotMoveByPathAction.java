@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -25,6 +26,7 @@ public class RobotMoveByPathAction extends ActionNode {
         BattlePlayerIntentLookup intent = RobotBtUtil.sessionOf(unit);
         BattleIdentityAccess identity = RobotBtUtil.sessionOf(unit);
         BattleMessageGateway gateway = RobotBtUtil.sessionOf(unit);
+        BattleConfigLookup config = RobotBtUtil.sessionOf(unit);
         if (intent == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -35,7 +37,7 @@ public class RobotMoveByPathAction extends ActionNode {
         }
 
         RobotPathRuntimeSupport.PathSelection selection =
-            RobotPathRuntimeSupport.selectInitialPathTarget(RobotBtUtil.sessionOf(unit), unit, mode);
+            RobotPathRuntimeSupport.selectInitialPathTarget(identity, config, intent, unit, mode);
         if (selection == null || selection.getTarget() == null) {
             intent.clearMoveByPath(playerGuid);
             return Result.FAILURE;

@@ -118,7 +118,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            session,
+            session, session, session, session, session, session,
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -228,7 +228,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            session,
+            session, session, session, session, session, session,
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -405,7 +405,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         BattleUnitTickSystem system = new BattleUnitTickSystem(
-            session,
+            session, session, session, session, session, session,
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -447,7 +447,7 @@ class BattleUnitTickSystemTickTest {
             actionStateSyncSystem,
             skillStateSyncSystem);
         return new BattleUnitTickSystem(
-            session,
+            session, session, session, session, session, session,
             session.getUnitRegistry(),
             lifecycleService,
             skillStateSyncSystem,
@@ -493,7 +493,8 @@ class BattleUnitTickSystemTickTest {
 
         private RecordingBattleUnitTickSystem(BattleSession session, long autoRemoveObjGuid,
             boolean failFirstUnitSkill) {
-            super(session, session.getUnitRegistry(), null, null, null, null);
+            super(session, session, session, session, session, session,
+                session.getUnitRegistry(), null, null, null, null);
             this.autoRemoveObjGuid = autoRemoveObjGuid;
             this.failFirstUnitSkill = failFirstUnitSkill;
         }

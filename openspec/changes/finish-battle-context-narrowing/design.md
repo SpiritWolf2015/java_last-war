@@ -188,6 +188,38 @@
 6 处改写后超长行折行、checkstyle 回到 12 条存量；定向 150 用例、模块全量 1086 用例、
 全模块 9 模块全绿；change 保持活动，5–6 节批次留后续。
 
+### D9 · 第 4 批（tasks 5.x）跨组字段类与静态方法链收窄
+
+本批对齐项目既有「多窄接口构造参数 + `BattleAssembler` 多传 session」模式
+（`SkillStateSyncSystem(BattleNotifyGateway, BattleIdentityAccess, ...)`、
+`MovementSyncSystem(BattleNotifyGateway, BattleUnitSpaceLookup, ...)`），按 D3 收窄 3 个目标文件：
+
+| 文件 | BUC 形态 | 收窄目标 |
+|---|---|---|
+| `BattleUnitTickSystem` | 字段 + 构造参数 | 6 字段 / 6 构造参数：`identity`（getBattleId）、`space`（getNavMap / processAutoAttack 首参）、`effectChain`（getPassiveSkillManager）、`config`（resolveNormalAttackSkillId / processAutoAttack 次参）、`messageGateway`（submitMessage / submitMove）、`notifyGateway`（notifyFuryStateChanged / notifySkillInfoChanged） |
+| `BattleMapNpcManager` | 字段 + 构造参数 | 6 字段 / 6 构造参数：`space`（setNavMap / resetPos / registerUnit / nextStaticNpcObjGuid）、`config`（getMapObjConfig / getAltarBornNpcConfig / getCommonWildMonsterConfig）、`effectChain`（getUnitFactory）、`notifyGateway`（getNotifyService）、`identity`（getMapId）、`lifecycle`（applyToSession 第二参） |
+| `RobotPathRuntimeSupport` | 7 个静态方法参数 | 按各方法实际能力域拆 `identity`（getMapId / getRandom）+ `config`（getRobotAiConfig）+ `intent`（getHeroRuntime）三个窄接口参数；`resolvePath(List, int)` 重载无 session，保持不变 |
+
+补充约束：
+
+- `getUnit` / `getSkillManager` 归父契约 `BattleUnitLookup`，而 `BattleUnitSpaceLookup extends
+  BattleUnitLookup`；`processAutoAttack` 首参传 `space` 即可，无需额外 `unitLookup` 字段
+- `CommonWildMonsterConfigManager.applyToSession(int, BattleLifecycleAccess)` 第二参是窄接口，
+  收窄后传 `lifecycle` 字段（原传 BUC）
+- `RobotPathRuntimeSupport` 7 个方法里 `selectInitialPathTarget` 需 identity + config + intent，
+  `getPathVec` / `resolvePath` / `resolveNodePosition` / `resolveNextNodeIndex` 需 identity + config，
+  `selectForwardTarget` 需 identity + intent，`isAtHome` 只需 intent；按「实际用到」逐个声明，
+  调用链层层传递，判空统一用首个参数
+- 调用点同步：`BattleAssembler` 两处构造多传 6 次 `session`；`RobotMoveByPathAction` 补
+  `BattleConfigLookup config` 局部变量并改传 `(identity, config, intent, unit, mode)`；
+  8 处测试构造调用点（含 `RecordingBattleUnitTickSystem` 的 `super(...)`）同步多传 6 次 session
+- 1 处 `resolveNextNodeIndex` 调用点（12 空格缩进）与 1 处 `super(...)` 旧签名在首轮脚本中
+  漏改，由 test-compile 暴露后补齐（编译兜底有效）
+
+**结果（第 4 批已完成）**：3 个目标文件零 BUC 类型引用，全库引用文件数 19 → 16；
+1 处改写后超长行折行、checkstyle 回到 12 条存量；定向 67 用例、模块全量 1086 用例、
+全模块 9 模块全绿；change 保持活动，第 6 节两个大文件与 7/8 节收尾留后续。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

@@ -50,11 +50,16 @@
 
 ## 5. 跨组字段类收窄（落点 `battle/system/`、`ai/robot/`）
 
-- [ ] 5.1 `battle/system/BattleUnitTickSystem.java`、`battle/manager/BattleMapNpcManager.java`：
-      字段 + 构造参数按 D3 拆为多个窄接口，`BattleAssembler` 传参同步
-- [ ] 5.2 `ai/robot/RobotPathRuntimeSupport.java`：7 个静态方法参数连锁，按各方法实际能力域收窄，
-      同步 `RobotMoveByPathAction` 调用点
-- [ ] 5.3 跑 `mvn -pl scene-server "-Dtest=BattleUnitTickSystemTickTest,StaticBuildingSpawnTest,SolderWaveSpawnTest" test`
+- [x] 5.1 两个字段类按既有「多窄接口构造参数」模式收窄（见 design D9）：
+      `BattleUnitTickSystem` 与 `BattleMapNpcManager` 各拆 6 字段 / 6 构造参数，
+      `BattleAssembler` 两处构造各多传 6 次 session；`applyToSession` 第二参改传 `lifecycle` 字段
+- [x] 5.2 `RobotPathRuntimeSupport` 7 个静态方法参数按实际能力域拆
+      `identity` / `config` / `intent` 三个窄接口（见 design D9），调用链层层传递；
+      `RobotMoveByPathAction` 补 `BattleConfigLookup config` 并改传 5 参；
+      8 处测试构造调用点（含 `RecordingBattleUnitTickSystem.super(...)`）同步
+- [x] 5.3 定向 67 用例全绿（按实际类名调整）；模块全量 1086 / 0；全模块 9 模块 SUCCESS
+- [x] 5.4 3 个目标文件零 BUC 类型引用；全库引用文件数 19 → 16；1 处超长行折行后
+      checkstyle 回到 12 条存量
 
 ## 6. 两个大文件逐段替换（每批跑 sight / spawn 回归）
 
@@ -157,4 +162,34 @@
 - **回写**：design 新增 D8（2 文件能力域映射、2 个死参数删除结论与补充约束）；
   tasks 勾选 4.1–4.4 并追加本记录；1.x 全量清单定稿与 5–6 节批次仍留后续，
   change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，第 4 批：跨组字段类收窄）
+
+- **调研（design D9）**：确认项目既有「多窄接口构造参数 + BattleAssembler 多传 session」
+  模式（`SkillStateSyncSystem` / `MovementSyncSystem`），本批对齐该模式；
+  `BattleAssembler` 本身用 `BattleSession` 类型，不在 19 个 BUC 引用文件内。
+- **5.1 实证**：`BattleUnitTickSystem` / `BattleMapNpcManager` 各拆 6 字段 / 6 构造参数；
+  `BattleMapNpcManager` 的 `applyToSession(mapId, session)` 第二参按
+  `BattleLifecycleAccess` 传 `lifecycle` 字段；`BattleAssembler` 两处构造各多传 6 次 session。
+- **5.2 实证**：`RobotPathRuntimeSupport` 7 个静态方法参数按实际能力域拆
+  `identity` / `config` / `intent`（`selectInitialPathTarget` 三个全用、`isAtHome` 只用 intent），
+  `resolvePath(List, int)` 重载保持；`RobotMoveByPathAction` 补 `config` 变量并改传 5 参。
+- **调用点同步**：8 处测试构造调用点多传 6 次 session；其中 1 处 `resolveNextNodeIndex`
+  调用点（12 空格缩进）与 `RecordingBattleUnitTickSystem.super(...)` 旧签名由
+  test-compile 暴露后补齐 —— 编译兜底再次生效。
+- **残留**：3 个目标文件零 `BattleUnitContext` 类型引用；全库引用文件数 **19 → 16**。
+- **格式收口**：`BattleUnitTickSystem:338` 一行 128 字符触发 1 条新增 LineLength WARN，
+  折行后 checkstyle 回到 12 条存量。
+- **定向 / 模块 / 全模块**：定向 `-Dtest=BattleUnitTickSystemTickTest,StaticBuildingSpawnTest,
+  SolderWaveSpawnTest,SolderBornHpAndMoveTest,BattleSpawnSystemDependencyTest,
+  BattleMapNpcManagerTest,BattleLayerContractTest,BattleUnitContextContractTest` →
+  **67 / 0 / 0**；`mvn -pl scene-server test` → **1086 / 0 / 0**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量**（scene-server）+ 2 条（central-server 存量），零新增 WARN；
+  8 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，2 个 md 纯 LF 无 BOM。
+- **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
+- **回写**：design 新增 D9（3 文件能力域映射、既有构造参数模式与调用点同步清单）；
+  tasks 勾选 5.1–5.4 并追加本记录；1.x 全量清单定稿、第 6 节两个大文件与 7/8 节
+  收尾仍留后续，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

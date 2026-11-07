@@ -11,7 +11,12 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem.CommonWildMonsterSpawnPoint;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider;
@@ -50,7 +55,17 @@ public class BattleMapNpcManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 
-    private final BattleUnitContext session;
+    private final BattleIdentityAccess identity;
+
+    private final BattleUnitSpaceLookup space;
+
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleConfigLookup config;
+
+    private final BattleNotifyGateway notifyGateway;
+
+    private final BattleLifecycleAccess lifecycle;
 
     private final BattleWorldLifecycleService worldLifecycleService;
 
@@ -74,10 +89,20 @@ public class BattleMapNpcManager {
      */
     private final Map<Long, Integer> baseBuildingCampByGuid = new HashMap<>();
 
-    public BattleMapNpcManager(BattleUnitContext session,
+    public BattleMapNpcManager(BattleIdentityAccess identity,
+        BattleUnitSpaceLookup space,
+        BattleEffectChainAccess effectChain,
+        BattleConfigLookup config,
+        BattleNotifyGateway notifyGateway,
+        BattleLifecycleAccess lifecycle,
         BattleWorldLifecycleService worldLifecycleService,
         BattleSpawnSystem spawnSystem) {
-        this.session = session;
+        this.identity = identity;
+        this.space = space;
+        this.effectChain = effectChain;
+        this.config = config;
+        this.notifyGateway = notifyGateway;
+        this.lifecycle = lifecycle;
         this.worldLifecycleService = worldLifecycleService;
         this.spawnSystem = spawnSystem;
     }
@@ -123,7 +148,7 @@ public class BattleMapNpcManager {
         }
 
         // 2.3 将导航网格设置到 BattleSession（供寻路、碰撞等系统使用）
-        session.setNavMap(navMap);
+        space.setNavMap(navMap);
 
         // 2.4 地图配置 `SMapCfg` 元信息（mapSize 等）已通过 GridNavMap.getWidth()/getHeight() 间接覆盖
         // 2.5 静态 NPC 配置 `SMapObjCfg` 由 `MapObjConfigManager` 独立管理，通过 `loadMapConfigNpc()` 消费
@@ -170,7 +195,7 @@ public class BattleMapNpcManager {
      * <ol>
      *   <li>通过 `MapObjConfigManager#getConfigs(mapId)` 读取静态 NPC 配置</li>
      *   <li>为每个配置创建 NPC 实例，设置位置和方向</li>
-     *   <li>通过 `session.registerUnit(npc)` 注册到战斗世界</li>
+     *   <li>通过 `space.registerUnit(npc)` 注册到战斗世界</li>
      * </ol>
      *
      * <p>注意：静态 NPC 的 objguid 取配置的 `objIdx`（对齐 C++ `AddNPC`：`un32ObjIdx >= 1` 时
@@ -191,7 +216,7 @@ public class BattleMapNpcManager {
         }
 
         // 3.2 读取地图对象配置（对齐 C++ `SMapObjCfg`）
-        MapObjConfigManager mgr = session.getMapObjConfig();
+        MapObjConfigManager mgr = config.getMapObjConfig();
         List<MapObjConfigManager.MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
         if (cfgs.isEmpty()) {
             LOGGER.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)",
@@ -203,7 +228,7 @@ public class BattleMapNpcManager {
         int created = 0;
         for (MapObjConfigManager.MapStaticNpcCfg cfg : cfgs) {
             // 对齐 C++ AddNPC：静态建筑的 objGUID 就是配置的 un32ObjIdx
-            long objGuid = session.nextStaticNpcObjGuid(cfg.objIdx());
+            long objGuid = space.nextStaticNpcObjGuid(cfg.objIdx());
             if (objGuid <= 0) {
                 LOGGER.warn("loadMapConfigNpc: failed to generate objGuid for static NPC, objIdx={}", cfg.objIdx());
                 continue;
@@ -216,12 +241,12 @@ public class BattleMapNpcManager {
 
             // 设置位置和方向
             Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
-            Position fixed = session.resetPos(spawnPos, objGuid, true, true, 8);
+            Position fixed = space.resetPos(spawnPos, objGuid, true, true, 8);
             npc.setPosition(fixed != null ? fixed : spawnPos);
             npc.setDirection(cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
-            if (!session.registerUnit(npc)) {
+            if (!space.registerUnit(npc)) {
                 LOGGER.error(
                     "[MAP_NPC] register static npc failed (duplicate objGuid): mapId={}, objIdx={}, objGuid={}",
                     effectiveMapId, cfg.objIdx(), objGuid);
@@ -282,7 +307,7 @@ public class BattleMapNpcManager {
         if (cfg == null || cfg.objTypeId() <= 0) {
             return null;
         }
-        return session.getUnitFactory().createNpc(
+        return effectChain.getUnitFactory().createNpc(
             objGuid,
             cfg.objTypeId(),
             "static-npc-" + cfg.objIdx(),
@@ -351,7 +376,7 @@ public class BattleMapNpcManager {
             // 4.4 获取该祭坛对应的路径ID和祭坛索引
             // 对齐 C++: `CSSCfgMgr::GetInstance().GetSSAltarBelongPathCfg(m_un32MapID, pNPC->GetObjGUID(), tAltarIdx)`
             int effectiveMapId = getEffectiveMapId();
-            AltarBornNpcConfigManager altarMgr = session.getAltarBornNpcConfig();
+            AltarBornNpcConfigManager altarMgr = config.getAltarBornNpcConfig();
             AltarBornNpcConfigManager.AltarBornNpcCfg altarCfg = altarMgr.getConfig(effectiveMapId, altarId);
 
             if (altarCfg != null && altarCfg.pathId() > 0) {
@@ -368,7 +393,7 @@ public class BattleMapNpcManager {
 
                 // 4.5 广播 "超级兵即将出发" 提示给所有玩家
                 // 对齐 C++: `this->BroadTipsByType(eTips_SuperNPCBorn)`
-                session.getNotifyService().broadcastGameTips(BattleNotifyService.TIPS_SUPER_NPC_BORN);
+                notifyGateway.getNotifyService().broadcastGameTips(BattleNotifyService.TIPS_SUPER_NPC_BORN);
 
                 // 4.6 设置超级兵出兵标记
                 // 对齐 C++: `m_SolderSev->SetAltarBrokenAboutSuperSolder(pathId, pNPC->GetObjGUID(), tAltarIdx)`
@@ -480,7 +505,7 @@ public class BattleMapNpcManager {
 
         // 6.2 初始化战斗参数配置（野怪刷新延迟、出兵间隔等）
         // 委托给 CommonWildMonsterConfigManager
-        session.getCommonWildMonsterConfig().applyToSession(mapId, session);
+        config.getCommonWildMonsterConfig().applyToSession(mapId, lifecycle);
 
         LOGGER.info("initBattleParamCfg success: mapId={}", mapId);
     }
@@ -499,7 +524,7 @@ public class BattleMapNpcManager {
         if (this.mapId > 0) {
             return this.mapId;
         }
-        Integer sessionMapId = session.getMapId();
+        Integer sessionMapId = identity.getMapId();
         return sessionMapId != null ? sessionMapId : 0;
     }
 

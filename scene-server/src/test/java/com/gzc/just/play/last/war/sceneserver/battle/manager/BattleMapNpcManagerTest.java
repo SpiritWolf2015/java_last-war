@@ -79,7 +79,8 @@ class BattleMapNpcManagerTest {
         lenient().when(mockSession.getMapObjConfig()).thenReturn(new MapObjConfigManager());
         lenient().when(mockSession.getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
         lenient().when(mockSession.getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
-        manager = new BattleMapNpcManager(mockSession, mockWorldLifecycleService, mockSpawnSystem);
+        manager = new BattleMapNpcManager(mockSession, mockSession, mockSession, mockSession, mockSession,
+            mockSession, mockWorldLifecycleService, mockSpawnSystem);
     }
 
     // ------------------------------------------------------------------------

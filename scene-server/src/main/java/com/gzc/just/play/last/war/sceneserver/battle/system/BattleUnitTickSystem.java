@@ -19,7 +19,12 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
@@ -41,7 +46,17 @@ public class BattleUnitTickSystem implements InBattleService {
 
     private static final long STAND_ATTACK_COOLDOWN_TAIL_MS = 100L;
 
-    private final BattleUnitContext session;
+    private final BattleIdentityAccess identity;
+
+    private final BattleUnitSpaceLookup space;
+
+    private final BattleEffectChainAccess effectChain;
+
+    private final BattleConfigLookup config;
+
+    private final BattleMessageGateway messageGateway;
+
+    private final BattleNotifyGateway notifyGateway;
 
     private final UnitRegistry unitRegistry;
 
@@ -56,13 +71,23 @@ public class BattleUnitTickSystem implements InBattleService {
     /** 上一 tick 仍处于冷却中的技能：objGuid -> skillId 集合，用于检测「剩余 CD 由 >0 变为 0」的边沿。 */
     private final Map<Long, Set<Integer>> coolingSkillIdsByUnit = new HashMap<>();
 
-    public BattleUnitTickSystem(BattleUnitContext session,
+    public BattleUnitTickSystem(BattleIdentityAccess identity,
+        BattleUnitSpaceLookup space,
+        BattleEffectChainAccess effectChain,
+        BattleConfigLookup config,
+        BattleMessageGateway messageGateway,
+        BattleNotifyGateway notifyGateway,
         UnitRegistry unitRegistry,
         BattleWorldLifecycleService worldLifecycleService,
         SkillStateSyncSystem skillStateSyncSystem,
         ActionStateSyncSystem actionStateSyncSystem,
         MovementSyncSystem movementSyncSystem) {
-        this.session = session;
+        this.identity = identity;
+        this.space = space;
+        this.effectChain = effectChain;
+        this.config = config;
+        this.messageGateway = messageGateway;
+        this.notifyGateway = notifyGateway;
         this.unitRegistry = unitRegistry;
         this.worldLifecycleService = worldLifecycleService;
         this.skillStateSyncSystem = skillStateSyncSystem;
@@ -86,7 +111,7 @@ public class BattleUnitTickSystem implements InBattleService {
             processUnitTick(unit, nowMillis, deltaMillis, autoRemoveObjGuids);
         } catch (Exception e) {
             LOGGER.error("[BATTLE_TICK] unit heartbeat failed: battleId={} unitId={}",
-                session.getBattleId(),
+                identity.getBattleId(),
                 unit != null ? unit.getObjectId() : 0,
                 e);
         }
@@ -111,11 +136,11 @@ public class BattleUnitTickSystem implements InBattleService {
     }
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
-        unit.setNavMap(session.getNavMap());
+        unit.setNavMap(space.getNavMap());
         unit.getCombatAccess().onHeartBeat(unit, nowMillis, deltaMillis);
 
-        if (session.getPassiveSkillManager() != null) {
-            session.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
+        if (effectChain.getPassiveSkillManager() != null) {
+            effectChain.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
         }
 
         unit.getCombatAccess().heartBeat(unit, nowMillis, (int) deltaMillis);
@@ -204,7 +229,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAutoAttackSupport.processAutoAttack(session, session, hero, null, null, nowMillis);
+        HeroAutoAttackSupport.processAutoAttack(space, config, hero, null, null, nowMillis);
     }
 
     protected void processHeroStandNormalAttack(GameUnit unit, long nowMillis) {
@@ -226,7 +251,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
-        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(session, hero);
+        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(config, hero);
         Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
             ? skillManager.ensureSkill(normalAttackSkillId)
             : null;
@@ -309,8 +334,8 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        Position nodePos =
-            RobotPathRuntimeSupport.resolveNodePosition(session, hero, robotAi.getPathIndex(), robotAi.getNodeIndex());
+        Position nodePos = RobotPathRuntimeSupport.resolveNodePosition(identity, config, hero,
+            robotAi.getPathIndex(), robotAi.getNodeIndex());
         if (nodePos == null) {
             robotAi.stopMoveByPath();
             return;
@@ -319,7 +344,8 @@ public class BattleUnitTickSystem implements InBattleService {
         if (!hero.isMoving()) {
             if (RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
                 Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
-                    session,
+                    identity,
+                    config,
                     hero,
                     robotAi.getPathIndex(),
                     robotAi.getNodeIndex(),
@@ -340,7 +366,8 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
-            session,
+            identity,
+            config,
             hero,
             robotAi.getPathIndex(),
             robotAi.getNodeIndex(),
@@ -351,7 +378,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         robotAi.stopMoveByPath();
-        session.submitMessage(hero.getUserId(), GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
+        messageGateway.submitMessage(hero.getUserId(), GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
     }
 
     private void issueMoveByPath(HeroRobotAiController robotAi,
@@ -363,14 +390,14 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         Position nextNode =
-            RobotPathRuntimeSupport.resolveNodePosition(session, hero, robotAi.getPathIndex(), nodeIndex);
+            RobotPathRuntimeSupport.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
         if (nextNode == null) {
             robotAi.stopMoveByPath();
             return;
         }
 
         robotAi.startMoveByPath(robotAi.getPathIndex(), nodeIndex, robotAi.isPathForward(), nowMillis);
-        if (!RobotMoveByPathAction.submitMove(session, hero.getUserId(), nextNode)) {
+        if (!RobotMoveByPathAction.submitMove(messageGateway, hero.getUserId(), nextNode)) {
             robotAi.stopMoveByPath();
         }
     }
@@ -382,14 +409,14 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (unit instanceof Hero hero && hero.getBehaviorAccess().checkFuryRunTimeout(hero, nowMillis)) {
-            session.notifyFuryStateChanged(hero.getObjectId());
-            session.notifySkillInfoChanged(hero.getObjectId());
+            notifyGateway.notifyFuryStateChanged(hero.getObjectId());
+            notifyGateway.notifySkillInfoChanged(hero.getObjectId());
         }
 
         // CD 到期没有任何其它触发源（技能不在 running，heartBeat 不会推进它），
         // 这里做边沿检测补发一次同步，否则客户端技能图标会一直停在灰态。
         if (unit instanceof Hero && hasSkillCooldownJustExpired(unit.getObjectId(), skillManager, nowMillis)) {
-            session.notifySkillInfoChanged(unit.getObjectId());
+            notifyGateway.notifySkillInfoChanged(unit.getObjectId());
         }
 
         skillStateSyncSystem.syncIfNeeded(unit);

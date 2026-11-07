@@ -3,7 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import java.util.List;
 import java.util.Random;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -21,37 +23,39 @@ public final class RobotPathRuntimeSupport {
     private RobotPathRuntimeSupport() {
     }
 
-    public static PathSelection selectInitialPathTarget(BattleUnitContext session, GameUnit unit, int mode) {
-        if (session == null || unit == null || unit.isDead()) {
+    public static PathSelection selectInitialPathTarget(BattleIdentityAccess identity, BattleConfigLookup config,
+        BattlePlayerIntentLookup intent, GameUnit unit, int mode) {
+        if (identity == null || unit == null || unit.isDead()) {
             return null;
         }
 
-        List<List<Position>> paths = getPathVec(session, unit);
+        List<List<Position>> paths = getPathVec(identity, config, unit);
         if (paths == null || paths.isEmpty()) {
             return null;
         }
 
         return switch (mode) {
-            case 1 -> selectForwardTarget(session, unit, paths);
+            case 1 -> selectForwardTarget(identity, intent, unit, paths);
             case 2 -> selectBackwardTarget(unit, paths);
             default -> null;
         };
     }
 
-    public static Position resolveNodePosition(BattleUnitContext session, GameUnit unit, int pathIndex, int nodeIndex) {
-        List<Position> path = resolvePath(session, unit, pathIndex);
+    public static Position resolveNodePosition(BattleIdentityAccess identity, BattleConfigLookup config,
+        GameUnit unit, int pathIndex, int nodeIndex) {
+        List<Position> path = resolvePath(identity, config, unit, pathIndex);
         if (path == null || nodeIndex < 0 || nodeIndex >= path.size()) {
             return null;
         }
         return path.get(nodeIndex);
     }
 
-    public static Integer resolveNextNodeIndex(BattleUnitContext session,
+    public static Integer resolveNextNodeIndex(BattleIdentityAccess identity, BattleConfigLookup config,
         GameUnit unit,
         int pathIndex,
         int currentNodeIndex,
         boolean forward) {
-        List<Position> path = resolvePath(session, unit, pathIndex);
+        List<Position> path = resolvePath(identity, config, unit, pathIndex);
         if (path == null || path.isEmpty()) {
             return null;
         }
@@ -70,13 +74,12 @@ public final class RobotPathRuntimeSupport {
         return dist2(unit, nodePos) <= PATH_NODE_REACH_DIST2;
     }
 
-    private static PathSelection selectForwardTarget(BattleUnitContext session,
-        GameUnit unit,
-        List<List<Position>> paths) {
+    private static PathSelection selectForwardTarget(BattleIdentityAccess identity,
+        BattlePlayerIntentLookup intent, GameUnit unit, List<List<Position>> paths) {
         int pathIndex;
         int nodeIndex;
-        if (isAtHome(session, unit)) {
-            Random rng = session.getRandom();
+        if (isAtHome(intent, unit)) {
+            Random rng = identity.getRandom();
             int choose = rng != null ? rng.nextInt(paths.size()) : 0;
             pathIndex = Math.max(0, Math.min(paths.size() - 1, choose));
             nodeIndex = 0;
@@ -116,19 +119,21 @@ public final class RobotPathRuntimeSupport {
         return new PathSelection(pathIndex, nodeIndex, false, path.get(nodeIndex));
     }
 
-    private static List<List<Position>> getPathVec(BattleUnitContext session, GameUnit unit) {
-        if (session == null || unit == null) {
+    private static List<List<Position>> getPathVec(BattleIdentityAccess identity,
+        BattleConfigLookup config, GameUnit unit) {
+        if (identity == null || unit == null) {
             return java.util.Collections.emptyList();
         }
-        Integer mapIdObj = session.getMapId();
+        Integer mapIdObj = identity.getMapId();
         int mapId = mapIdObj != null ? mapIdObj : 0;
         GameObjectCamp camp = unit.getCamp();
         int campId = camp != null ? camp.getCode() : 0;
-        return session.getRobotAiConfig().getPathVec(mapId, campId);
+        return config.getRobotAiConfig().getPathVec(mapId, campId);
     }
 
-    private static List<Position> resolvePath(BattleUnitContext session, GameUnit unit, int pathIndex) {
-        return resolvePath(getPathVec(session, unit), pathIndex);
+    private static List<Position> resolvePath(BattleIdentityAccess identity,
+        BattleConfigLookup config, GameUnit unit, int pathIndex) {
+        return resolvePath(getPathVec(identity, config, unit), pathIndex);
     }
 
     private static List<Position> resolvePath(List<List<Position>> paths, int pathIndex) {
@@ -139,11 +144,11 @@ public final class RobotPathRuntimeSupport {
         return path == null || path.isEmpty() ? null : path;
     }
 
-    private static boolean isAtHome(BattleUnitContext session, GameUnit unit) {
-        if (session == null || unit == null) {
+    private static boolean isAtHome(BattlePlayerIntentLookup intent, GameUnit unit) {
+        if (intent == null || unit == null) {
             return false;
         }
-        HeroRuntime rt = session.getHeroRuntime(unit.getObjectId());
+        HeroRuntime rt = intent.getHeroRuntime(unit.getObjectId());
         if (rt == null) {
             return false;
         }

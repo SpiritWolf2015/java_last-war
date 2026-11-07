@@ -38,8 +38,8 @@ class StaticBuildingSpawnTest {
         session.setUnitConfig(npcConfigWithBuildingCates());
         session.setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(session,
-            mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
+        BattleMapNpcManager manager = new BattleMapNpcManager(session, session, session, session, session,
+            session, mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
 
         int created = manager.loadMapConfigNpc();
 
@@ -64,8 +64,8 @@ class StaticBuildingSpawnTest {
         session.setUnitConfig(npcConfigWithBuildingCates());
         session.setMapObjConfig(new MapObjConfigManager());
 
-        BattleMapNpcManager manager = new BattleMapNpcManager(session,
-            mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
+        BattleMapNpcManager manager = new BattleMapNpcManager(session, session, session, session, session,
+            session, mock(BattleWorldLifecycleService.class), mock(BattleSpawnSystem.class));
         manager.loadMapConfigNpc();
 
         // 阵营 2 获胜时，败方基地是阵营 1 的基地（objIdx 1）
