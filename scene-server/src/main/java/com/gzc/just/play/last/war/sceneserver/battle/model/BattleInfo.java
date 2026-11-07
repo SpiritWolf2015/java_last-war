@@ -326,13 +326,6 @@ public class BattleInfo {
         playerInfos.put(userInfo.getUserId(), userInfo);
     }
 
-    public void removeBattleUser(Long userId) {
-        if (userId == null) {
-            return;
-        }
-        playerInfos.remove(userId);
-    }
-
     public long getDuration() {
         if (startTime > 0 && endTime > 0) {
             return endTime - startTime;

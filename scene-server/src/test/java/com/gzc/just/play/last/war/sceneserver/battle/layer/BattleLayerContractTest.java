@@ -8,7 +8,11 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,6 +87,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -134,6 +140,31 @@ class BattleLayerContractTest {
         UnitRegistry.class, PlayerRegistry.class);
 
     private static final List<Class<?>> POJO_CLASSES = List.of(BattleSeed.class, BattleUserInfo.class);
+
+    /**
+     * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
+     * 监听器集合原语与基于自身字段的纯值计算 helper。
+     *
+     * <p>按类显式登记，依据 design D1 / D8 / D11；未登记方法仍按前缀白名单判定，
+     * 故新增业务方法若未先迁移就会被 pojoClassesHaveNoBusinessMethods 拦下。
+     * 本名单 SHALL NOT 用于放行控制流 / 跨对象协作 / 时间 / IO / 状态变更业务方法。
+     */
+    private static final Map<Class<?>, Set<String>> D1_ALLOWED_METHODS = Map.of(
+        GameUnit.class, Set.of(
+            // D1 纯值计算：private static，无实例状态可改
+            "sanitizeOffset", "applyPositionOffset", "classifyHurtSourceType", "normalizePermille",
+            // D1 / D8 只读值查询：基于自身字段、不修改状态、不跨对象协作
+            "ifCanImpact", "sumDamageTakenForRobotAi",
+            // D11 状态刷新原语：按传入时间刷新自身字段，被 getter 与 combat service 共用
+            "updateShieldState",
+            // 监听器集合原语：等价于集合字段的 add 访问器
+            "addListener",
+            // 事件通知原语：单行监听器转发，由 battle/combat 与 battle/move 的 service 调用
+            "notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
+            "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved"),
+        Hero.class, Set.of(
+            // D1 纯值计算：道具特殊位 / 数量 / 狂暴状态的归一化
+            "normalizeGoodsSpecialFlag", "normalizeGoodsCount", "normalizeFuryState"));
 
     @Test
     @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")
@@ -300,9 +331,30 @@ class BattleLayerContractTest {
         }
     }
 
-    /** 判定方法是否为 pojo 允许的访问器或只读值查询。 */
+    @Test
+    @DisplayName("D1 登记原语在对应类确有声明，且不与前缀白名单重复")
+    void d1AllowedMethodsAreDeclaredAndNonRedundant() {
+        assertFalse(D1_ALLOWED_METHODS.isEmpty(), "D1 登记名单不应为空");
+        for (Map.Entry<Class<?>, Set<String>> entry : D1_ALLOWED_METHODS.entrySet()) {
+            Set<String> declared = Arrays.stream(entry.getKey().getDeclaredMethods())
+                .map(Method::getName)
+                .collect(Collectors.toSet());
+            for (String name : entry.getValue()) {
+                assertTrue(declared.contains(name),
+                    entry.getKey().getSimpleName() + "." + name + " 未在类中声明，登记项已失效");
+                assertFalse(name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
+                    || name.startsWith("has") || name.startsWith("can"),
+                    entry.getKey().getSimpleName() + "." + name + " 已被前缀白名单覆盖，登记冗余");
+            }
+        }
+    }
+
+    /** 判定方法是否为 pojo 允许的访问器、只读值查询或 D1 登记原语。 */
     private static boolean isAccessorOrValueQuery(Method method) {
         String name = method.getName();
+        if (D1_ALLOWED_METHODS.getOrDefault(method.getDeclaringClass(), Set.of()).contains(name)) {
+            return true;
+        }
         return name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
             || name.startsWith("has") || name.startsWith("can") || name.equals("equals")
             || name.equals("hashCode") || name.equals("toString");

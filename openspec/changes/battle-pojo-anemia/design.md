@@ -42,16 +42,19 @@ pojo（`BattleSeed`）的层次声明，`battle-layer-contract` 与 `battle-laye
   与 `DebuffEffect.java` 一并清理，见 D14
 - 批次 7a（已完成）：`GameUnit` 侧 9 个业务方法迁入 `BattleUnitCombatService`；
   经用户确认把批次 7 拆为 7a / 7b，见 D15
-- 本轮（批次 7b-1）：把 `initialize` / `destroy` / `onHeartBeat` 生命周期 override 链
+- 批次 7b-1（已完成）：把 `initialize` / `destroy` / `onHeartBeat` 生命周期 override 链
   从 `GameObject` 继承体系整体迁入 `BattleUnitCombatService` 按类型分发，删除 12 个方法定义，
   见 D16；经用户确认把 7b 再拆为 7b-1 / 7b-2 / 7b-3
+- 本轮（批次 7b-2a）：把 `BattleLayerContractTest.isAccessorOrValueQuery` 判定口径对齐 D1
+  （显式登记 18 个原语 / 只读值查询 / 纯值计算 helper），删除 3 个零调用死代码；
+  经用户确认把 7b-2 再拆为 7b-2a / 7b-2b，见 D17
 - 在 design 中固化全量方法清单与分批路线，作为后续 change 的路线
 
 **Non-Goals**
 
-- 本轮完成批次 7b-1（生命周期链迁移）；批次 2 / 7b-2 / 7b-3 仍留后续子批
-  （`BattleInfo`、Hero / NPC / GameUnit 剩余业务方法与死代码清理、4 个继承体系类补
-  `InBattlePojo` 声明与契约测试扩充，见 D16）
+- 本轮完成批次 7b-2a（判定口径对齐 + 死代码清理）；批次 2 / 7b-2b / 7b-3 仍留后续子批
+  （约 30 个生产活业务方法迁移、10 个仅测试调用方法处置、4 个继承体系类补
+  `InBattlePojo` 声明与契约测试扩充，见 D17）
 - 不改任何战斗语义、协议、数值、C++ 对齐结论、线程模型与 Dagger 装配拓扑
 - 不迁移零调用死代码；不新建进程级单例或全局反查表
 - 不给未贫血完成的类提前声明 `InBattlePojo`
@@ -500,6 +503,69 @@ override；4 个类距 `InBattlePojo` 声明仅剩 7b-2 / 7b-3 的差异化方�
 `ifCanImpact` / `updateShieldState` / `notifyXxx` 等非白名单方法。按 D5，本轮**不提前声明**
 `InBattlePojo`。
 
+### D17 · 批次 7b-2a：契约判定口径对齐与死代码清理
+
+**实测（全库 grep，未切片）**：7b-1 后 `GameObject` / `GameUnit` / `Hero` / `NPC` / `BattleInfo`
+共 **58 个非白名单方法**。`BattleLayerContractTest.pojoClassesHaveNoBusinessMethods()` 用
+`getDeclaredMethods()`，**private helper 也命中**，故 `sanitizeOffset` / `normalizeXxx` 等同样计入：
+
+| 分类 | 数量 | 说明 |
+|---|---|---|
+| LIVE（生产有调用） | 45 | 含约 18 个 D1 允许保留的原语 / 只读值查询 / 纯值计算 helper，约 27 个真业务方法 |
+| TEST-ONLY（仅测试调用） | 11 | 见下 |
+| DEAD（全库零调用） | 2 | `Hero.snapshotGoodsPassiveUniqueIds`、`BattleInfo.removeBattleUser` |
+
+补充核实：`GameUnit.removeListener` 的 3 处 `.removeListener(` 全属 `MoveManagerTest` 的
+`MoveManager.removeListener`（同名误计），`GameUnit` 版本**全库零调用** → 与上述 2 项合计
+**3 个真死代码**。TEST-ONLY 修正后为 **10 个**（8 个 Hero + 2 个 NPC）。
+
+**用户确认**：7b-2 实测规模仍大（约 30 个生产活业务方法、调用点数百处），经 AskUserQuestion
+拆为 **7b-2a / 7b-2b**，本轮做 7b-2a，不触碰生产活业务方法。
+
+**判定口径冲突与对齐**：`isAccessorOrValueQuery` 原本只认 `get` / `set` / `is` / `has` /
+`can` / `equals` / `hashCode` / `toString` 前缀，与 D1（允许状态刷新原语、事件通知原语、
+只读值查询、纯值计算）不一致——4 个类若纳入 `POJO_CLASSES` 会被误判。定稿：
+
+- 新增 `D1_ALLOWED_METHODS`（`Map<Class<?>, Set<String>>`），**按类显式登记 18 个** D1 允许的
+  原语，每项附 D1 / D8 / D11 依据注释：
+  - `GameUnit` 15 个：4 个 private static 纯值计算（`sanitizeOffset` / `applyPositionOffset` /
+    `classifyHurtSourceType` / `normalizePermille`）、2 个只读值查询（`ifCanImpact` /
+    `sumDamageTakenForRobotAi`，D1/D8）、`updateShieldState`（D11 状态刷新原语）、
+    `addListener`（监听器集合 add 原语）、7 个 `notifyXxx`（事件通知原语，单行监听器转发）
+  - `Hero` 3 个：`normalizeGoodsSpecialFlag` / `normalizeGoodsCount` / `normalizeFuryState`
+    （private 纯值计算）
+- `isAccessorOrValueQuery` 改为「显式登记 OR 前缀白名单」；**未登记方法仍按前缀判定**，
+  故新增业务方法若未先迁移依旧被拦下，名单 SHALL NOT 用于放行控制流 / 跨对象协作 /
+  时间 / IO / 状态变更方法
+- 新增第 12 个用例 `d1AllowedMethodsAreDeclaredAndNonRedundant()`：断言每个登记项在对应类
+  确有声明（防拼写失效）、且不被前缀白名单覆盖（防登记冗余）
+
+**死代码清理**：删除 `Hero.snapshotGoodsPassiveUniqueIds`、`BattleInfo.removeBattleUser`、
+`GameUnit.removeListener` 3 个零调用方法；顺手清理 `GameUnit` 中 3b 删除 `checkDeadState()`
+后遗留的孤立 Javadoc「检查死亡状态」与 `// 内部方法` 分节标题（规则 29）。
+
+**10 个仅测试调用方法按 D6 登记、本轮不删不迁**：`Hero` 的 `gainExperience` / `gainGold` /
+`spendGold` / `addKillNPC` / `addKillStreak` / `completeLoading` / `calculateBattlePower` /
+`reviveHero`（8 个）、`NPC` 的 `enableAI` / `disableAI`（2 个）。实证理由：
+
+- 生产零调用，但分布在 6 个测试文件（`HeroTest` / `NPCTest` / `BattleNotifyServiceTest` /
+  `GuideBattleEventRuleTest` / `BattleServiceFinishBattleReportTest`），既有专门验证其行为
+  （经验升级、金币消费、连杀、战斗力）的用例，也有构造场景的关键调用（引导战复活、
+  击杀数通知、战报金币）
+- 属 C++ 对齐的成长 / 经济 / 战绩 / AI 开关实现，`gainExperience` → `levelUp` 还有内部连锁；
+  本轮删除会损失测试覆盖或需改写无关测试，超出「口径对齐 + 死代码清理」范围
+- 按 D6「零调用项登记后按不留零调用代码处理；本轮不迁移、不改写、不假装覆盖」，登记到
+  **7b-2b** 与真业务方法一并迁移到 service（届时测试改走 service 保持覆盖），
+  **不提前登记进 `D1_ALLOWED_METHODS`**（它们不是 D1 原语）
+
+**`BattleInfo.java` 行尾**：该文件在仓库中是少见的纯 LF（git 已警告 `LF will be replaced by
+CRLF`）；一旦产生变更，spotless 的 `ratchetFrom` 会要求整文件转 CRLF。本轮 `spotless:apply`
+将其统一为 CRLF（与其余 Java 文件一致），`git diff --numstat` 仍为 `0 7`（仅删除 7 行，
+无行尾噪音）。
+
+**结果**：契约测试 11 → **12 用例**；4 个类尚未纳入 `POJO_CLASSES`（按 D5，7b-3 贫血完成后
+才声明）；change 保持活动不归档。
+
 ## 全量业务方法清单（121 个，含重载）
 
 **`battle/model`（9）**
@@ -544,7 +610,7 @@ override；4 个类距 `InBattlePojo` 声明仅剩 7b-2 / 7b-3 的差异化方�
 `clearHoldNpcState`、`applyOccupyPathMoveIfNeeded`、`initialize`、`destroy`、`onHeartBeat`、
 `checkDeadState`、`onDeath`、`resolveAiKind`、`enableAI`、`disableAI`
 
-## 分批方案（7 批，批次 7 拆 7a / 7b，7b 再拆 7b-1 / 7b-2 / 7b-3）
+## 分批方案（7 批，批次 7 拆 7a / 7b，7b 再拆 7b-1 / 7b-2 / 7b-3，7b-2 再拆 7b-2a / 7b-2b）
 
 | 批次 | 范围 | 承接落点 | 本轮 |
 |---|---|---|---|
@@ -558,12 +624,13 @@ override；4 个类距 `InBattlePojo` 声明仅剩 7b-2 / 7b-3 的差异化方�
 | 5b | 起步链 8 个 + `updateMove` + 11 helper + `UnitMovementState`（见 D13） | 同 service，值对象与状态机一次抽出 | **是（本轮）** |
 | 6 | `GameUnit` 属性修正 13 个 + 死代码清理 9 个（见 D14）；`heartBeat` 留 7a / 生命周期留 7b | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | **是（本轮）** |
 | 7a | `GameUnit` 侧剩余 9 个业务方法 + 8 个访问器（见 D15） | 并入 `BattleUnitCombatService` / `BattleCombatAccess` | 已完成 |
-| 7b-1 | 生命周期 override 链 12 个方法定义（见 D16） | 并入 `BattleUnitCombatService` / `BattleCombatAccess`，service 内按类型分发 | **是（本轮）** |
-| 7b-2 | `Hero`（30）+ `NPC`（10）+ `GameUnit` 剩余非白名单方法迁移、零生产调用死代码清理、契约判定口径对齐 D1 | 按模块拆分 | 否 |
+| 7b-1 | 生命周期 override 链 12 个方法定义（见 D16） | 并入 `BattleUnitCombatService` / `BattleCombatAccess`，service 内按类型分发 | 已完成 |
+| 7b-2a | 契约判定口径对齐 D1（显式登记 18 个原语）+ 3 个零调用死代码清理（见 D17） | `BattleLayerContractTest` / `GameUnit` / `Hero` / `BattleInfo` | **是（本轮）** |
+| 7b-2b | 约 30 个生产活业务方法迁移 + 10 个仅测试调用方法处置（见 D17） | 按模块拆分 | 否 |
 | 7b-3 | 批次 2 `BattleInfo` + 4 个继承体系类补 `InBattlePojo` 声明 + 契约测试扩充 + 全部勾选 / 主 spec / 归档 | `battle/entry` / `battle/model/` | 否 |
 
-每批独立跑定向回归；批次 2 / 7b-2 / 7b-3 均完成后统一给继承体系补 `InBattlePojo` 声明并扩充
-契约测试，随后才归档本 change 并同步主 spec。
+每批独立跑定向回归；批次 2 / 7b-2b / 7b-3 均完成后统一给继承体系补 `InBattlePojo` 声明并
+扩充契约测试，随后才归档本 change 并同步主 spec。
 
 ## Architecture Principles Compliance
 
@@ -604,8 +671,17 @@ override；4 个类距 `InBattlePojo` 声明仅剩 7b-2 / 7b-3 的差异化方�
   未保留两套状态入口；批量生成的 service 方法体 SHALL 以编译 + 全量测试验证字段读写等价。
 - **同名方法误伤**：批量改写调用点前 SHALL 核对 receiver 静态类型（D14 记录
   `HeroAttribute` 误改并回退），避免重演。
-- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1），
-  change 保持活动；主 spec 同步与归档留到批次 2 / 7b-2 / 7b-3 完成。
+- **分期 change 不归档**：tasks 只勾已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1、7b-2a），
+  change 保持活动；主 spec 同步与归档留到批次 2 / 7b-2b / 7b-3 完成。
+- **D1 登记名单不得放宽**：`D1_ALLOWED_METHODS` 只登记 D1 原语 / 只读值查询 / 纯值计算
+  helper；7b-2b 迁移业务方法时 SHALL NOT 把待迁方法塞进登记名单绕过断言（D17）。
+- **10 个仅测试调用方法**：已登记到 7b-2b，迁移时 SHALL 同步把 6 个测试文件的调用点改走
+  service，保持覆盖不静默删除（D17）。
+- **同名方法误计**：7b-2a 实测 `GameUnit.removeListener` 的 3 处点调用全属
+  `MoveManager.removeListener`；统计调用点 SHALL 按 receiver 静态类型复核，不能只按方法名计数。
+- **BattleInfo 清单偏差**：`fromProto` / `fromCode` 实际是嵌套枚举 `BattleType` 的静态方法
+  （非 `BattleInfo` 实例方法，`getDeclaredMethods()` 不含），7b-3 处理 BattleInfo 时 SHALL
+  按此修正全量清单，不把枚举方法计入待迁项。
 - **同名 `heartBeat` 边界**：7a 只迁 `GameUnit.heartBeat`；`SkillManager` / `Skill` /
   `AIController` / `BuffManager` 各自的 `heartBeat` 是别的对象的方法，全库 grep 已核实，
   7b-2 / 7b-3 处理剩余方法时 SHALL 继续按 receiver 静态类型区分（D14 教训）。
@@ -627,10 +703,11 @@ override；4 个类距 `InBattlePojo` 声明仅剩 7b-2 / 7b-3 的差异化方�
 D5 声明时机、D6 死代码处理、D7 注入范式、D8 批次 3 子批拆分、D9 渐进委托缝、
 D10 多态复现与委托缝收口、D11 批次 4 迁移、D12 批次 5 拆分、D13 批次 5b 状态机迁移、
 D14 批次 6 属性迁移与死代码清理、D15 批次 7 拆分与 7a 实施、D16 批次 7b-1 生命周期链
-迁移均已给出结论，无待确认项。3b 的多态复现已按 D10 定稿为 service 内 `instanceof` 分支；
-委托缝已随 5.2d 闭合；批次 4 的 `updateShieldState` 边界个案按 D11 保留为状态刷新原语；
-批次 5 的 `UnitMovementState` 值对象已按 D13 与完整移动状态机一次抽出；批次 6 的死代码
-清理已按用户确认提前到本轮完成（D14）；批次 7 按用户确认拆为 7a / 7b，7a 已完成
-`GameUnit` 侧剩余业务逻辑清零，7b 再拆 7b-1 / 7b-2 / 7b-3，7b-1 已完成生命周期 override
-链迁移（见 D15 / D16）；7b-2 处理差异化方法与契约判定口径，7b-3 补 `InBattlePojo` 声明
-与归档。
+迁移、D17 批次 7b-2a 契约判定口径对齐与死代码清理均已给出结论，无待确认项。3b 的多态
+复现已按 D10 定稿为 service 内 `instanceof` 分支；委托缝已随 5.2d 闭合；批次 4 的
+`updateShieldState` 边界个案按 D11 保留为状态刷新原语；批次 5 的 `UnitMovementState` 值对象
+已按 D13 与完整移动状态机一次抽出；批次 6 的死代码清理已按用户确认提前到本轮完成（D14）；
+批次 7 按用户确认拆为 7a / 7b，7a 已完成 `GameUnit` 侧剩余业务逻辑清零，7b 再拆
+7b-1 / 7b-2 / 7b-3，7b-1 已完成生命周期 override 链迁移（见 D15 / D16）；7b-2 再拆
+7b-2a / 7b-2b，7b-2a 已完成判定口径对齐与 3 个死代码清理、10 个仅测试调用方法登记留
+7b-2b（见 D17）；7b-2b 迁移差异化业务方法，7b-3 补 `InBattlePojo` 声明与归档。

@@ -1326,18 +1326,6 @@ public abstract class GameUnit extends GameObject {
         }
     }
 
-    /**
-     * 移除监听器
-     */
-    public void removeListener(GameUnitListener listener) {
-        listeners.remove(listener);
-    }
-
-    // 内部方法
-
-    /**
-     * 检查死亡状态
-     */
     // 通知方法
 
     /** 派发受击事件，由 battle/combat 的 service 调用。 */

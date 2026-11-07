@@ -1,6 +1,6 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1），其余批次保持未勾，
+> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1、7b-2a），其余批次保持未勾，
 > change 保持活动、暂不归档。
 
 ## 1. 调研与方案定稿
@@ -181,12 +181,23 @@
       消除 mock 单位触发的 `registerUnit initialize failed` error 日志
 - [x] 5.7.6 删除 3 个测试内部类 override（DummyUnit / TestNPC），`NPCTest.testAIProcessing`
       断言改 verify `mockAIController.heartBeat(...)`；`GameObjectTest` 测试桩去 `@Override`
-- [ ] 5.8 批次 7b-2：`Hero`（30）+ `NPC`（10）+ `GameUnit` 剩余非白名单业务方法迁移；
-      零生产调用死代码清理；`BattleLayerContractTest` 的 `isAccessorOrValueQuery` 判定
-      与 D1（状态刷新原语 / 事件通知原语登记）对齐
-- [ ] 5.9 批次 7b-3：批次 2 `BattleInfo`；4 个继承体系类补 `InBattlePojo` 声明，
-      `BattleLayerContractTest` 扩充纳入；全部 tasks 勾选、同步主 spec、归档 change
-- [ ] 5.10 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
+- [x] 5.8 批次 7b-2 按用户确认拆为 7b-2a / 7b-2b；本轮完成 7b-2a（见 design D17）
+- [x] 5.8.1 `BattleLayerContractTest` 新增 `D1_ALLOWED_METHODS`，按类显式登记 18 个
+      D1 原语 / 只读值查询 / 纯值计算 helper（GameUnit 15 + Hero 3），附 D1/D8/D11 依据
+- [x] 5.8.2 `isAccessorOrValueQuery` 改为「显式登记 OR 前缀白名单」，未登记方法仍拦；
+      新增第 12 个用例校验登记项存在且不冗余
+- [x] 5.8.3 删除 3 个零调用死代码：`Hero.snapshotGoodsPassiveUniqueIds`、
+      `BattleInfo.removeBattleUser`、`GameUnit.removeListener`（后者 3 处调用全属
+      `MoveManager.removeListener` 同名误计）；清理 `GameUnit` 3b 遗留孤立 Javadoc
+- [x] 5.8.4 10 个仅测试调用方法按 D6 登记到 7b-2b（8 个 Hero + 2 个 NPC），
+      本轮不删不迁；实证 6 个测试文件依赖与 `gainExperience` → `levelUp` 连锁
+- [x] 5.8.5 `spotless:apply` 把 `BattleInfo.java` 统一为 CRLF（项目标准形态），
+      git diff 仍为 `0 7` 无行尾噪音
+- [ ] 5.9 批次 7b-2b：迁移约 30 个生产活业务方法到对应 service，处置 10 个仅测试调用
+      方法（测试改走 service 保持覆盖）；不误删 C++ 对齐功能
+- [ ] 5.10 批次 7b-3：批次 2 `BattleInfo`；4 个继承体系类补 `InBattlePojo` 声明，
+      `POJO_CLASSES` 扩充纳入；全部 tasks 勾选、同步主 spec、归档 change
+- [ ] 5.11 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
 
 ## 6. 收尾（全部批次完成后）
 
@@ -409,4 +420,29 @@
 - **回写**：design 新增 D16、分批方案拆 7b-1 / 7b-2 / 7b-3、Goals / Non-Goals / Risks /
   Open Questions 同步；proposal 已完成批次补 7b-1；tasks 把 5.7 展开为 7b-1 子项并勾选、
   新增 5.8（7b-2）/ 5.9（7b-3）/ 5.10，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 7b-2a）
+
+- **5.8 实证**：`BattleLayerContractTest` 新增 `D1_ALLOWED_METHODS`（GameUnit 15 + Hero 3
+  共 18 个 D1 原语显式登记），`isAccessorOrValueQuery` 改为「登记 OR 前缀白名单」；
+  新增第 12 个用例校验登记项存在且不冗余，契约测试 11 → **12 用例全绿**。
+- **死代码**：删除 `Hero.snapshotGoodsPassiveUniqueIds` / `BattleInfo.removeBattleUser` /
+  `GameUnit.removeListener` 3 个零调用方法（全库含字符串零引用）；`removeListener` 的 3 处
+  点调用经核实全属 `MoveManager.removeListener` 同名误计。顺手清理 `GameUnit` 3b 遗留的
+  孤立 Javadoc 与 `// 内部方法` 标题。
+- **10 个仅测试调用方法**：按 D6 登记到 7b-2b，本轮不删不迁；实证 6 个测试文件依赖
+  （含 C++ 对齐的经验升级 / 金币 / 连杀 / 战斗力 / 引导战复活场景）与
+  `gainExperience` → `levelUp` 连锁，删除会损失覆盖或需改写无关测试。
+- **行尾**：`BattleInfo.java` 原为纯 LF，`spotless:apply` 统一为 CRLF 后 `git diff --numstat`
+  仍为 `0 7`（仅删 7 行，无行尾噪音）；`BattleLayerContractTest` 移除未使用的 `NPC` import。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1086 / 0 failures / 0 errors**（新增 1 个
+  契约用例）；全模块 `mvn test` → 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量违规**（scene-server）+ 2 条（central-server 存量），零新增 WARN；
+  4 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，3 个 md 纯 LF 无 BOM。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **回写**：design 新增 D17、分批方案拆 7b-2a / 7b-2b、Goals / Non-Goals / Risks /
+  Open Questions 同步；proposal 已完成批次补 7b-2a；tasks 把 5.8 展开为 7b-2a 子项并勾选、
+  新增 5.9（7b-2b）/ 5.10（7b-3）/ 5.11，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

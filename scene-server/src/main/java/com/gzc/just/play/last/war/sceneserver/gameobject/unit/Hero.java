@@ -580,10 +580,6 @@ public class Hero extends GameUnit {
         return removed != null ? removed : 0L;
     }
 
-    public java.util.Map<Integer, Long> snapshotGoodsPassiveUniqueIds() {
-        return new java.util.HashMap<>(goodsPassiveUniqueIds);
-    }
-
     public void setGoodsComposedAt(int pos, boolean ifComposed) {
 
         if (pos < 0 || pos >= goodsComposedFlags.length) {
