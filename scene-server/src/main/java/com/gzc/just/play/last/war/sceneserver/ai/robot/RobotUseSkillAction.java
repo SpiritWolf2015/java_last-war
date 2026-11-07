@@ -2,7 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -35,8 +36,9 @@ public class RobotUseSkillAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitContext session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead()) {
+        BattleUnitLookup lookup = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway gateway = RobotBtUtil.sessionOf(unit);
+        if (lookup == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
@@ -75,19 +77,19 @@ public class RobotUseSkillAction extends ActionNode {
                     okToUse = true;
                 } else {
                     long locked = unit.getLockedTargetObjGuid();
-                    GameUnit t = (locked > 0) ? session.getUnit(locked) : null;
+                    GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
                     okToUse = t != null && !t.isDead();
                 }
             }
             case 2 -> {
                 long locked = unit.getLockedTargetObjGuid();
-                GameUnit t = (locked > 0) ? session.getUnit(locked) : null;
+                GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
                 okToUse = (t != null && !t.isDead() && GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
                     && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
             }
             case 3 -> {
                 long locked = unit.getLockedTargetObjGuid();
-                GameUnit t = (locked > 0) ? session.getUnit(locked) : null;
+                GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
                 okToUse = (t != null && !t.isDead() && !GameObjectCamp.isEnemy(unit.getCamp(), t.getCamp()))
                     && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
             }
@@ -101,10 +103,10 @@ public class RobotUseSkillAction extends ActionNode {
         int goodsPos = resolveGoodsPosIfAny(unit, skillId);
         if (goodsPos >= 0) {
             GCToSS.UseGoods msg = GCToSS.UseGoods.newBuilder().setGoodspos(goodsPos).build();
-            session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE, msg.toByteArray());
+            gateway.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseGoods_VALUE, msg.toByteArray());
         } else {
             GCToSS.UseSkill msg = GCToSS.UseSkill.newBuilder().setSkillid(skillId).build();
-            session.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray());
+            gateway.submitMessage(playerGuid, GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, msg.toByteArray());
         }
 
         // 对齐 C++：如果临时改过锁定目标，释放后恢复到原状；无原锁定时则清空。

@@ -9,12 +9,19 @@
 
 ## 2. 小文件先行：1·2 组残留与局部变量（落点跟随被改类，每批跑定向测试）
 
-- [ ] 2.1 `effect/DamageEffect.java`、`buff/BuffManager.java`、`damage/DamageCalculator.java`、
-      `ai/robot/RobotMoveByPathAction.java`：局部变量跨组，按「多窄接口局部变量」收窄
-- [ ] 2.2 `skill/SkillManager.java`、`ai/robot/RobotUseSkillAction.java`、
-      `battle/combat/HeroAutoAttackSupport.java`：1·2 组残留，字段 / 局部变量 / 方法参数分别收窄
-- [ ] 2.3 跑 `mvn -pl scene-server "-Dtest=RangeEffectTest,DamageCalculatorTest,BuffManagerTest,GameUnitTest" test`
-      （按实际测试类名调整）
+- [x] 2.1 4 个文件局部变量跨组收窄（见 design D6）：`DamageEffect` →
+      `BattleEffectChainAccess` + `BattleUnitSpaceLookup`；`BuffManager` →
+      `BattleEffectChainAccess` + `BattleIdentityAccess`；`DamageCalculator` →
+      `BattleIdentityAccess` + `BattleUnitSpaceLookup`；`RobotMoveByPathAction` →
+      `BattlePlayerIntentLookup` + `BattleIdentityAccess` + `BattleMessageGateway`，
+      `selectInitialPathTarget` 按 D3 改传 `RobotBtUtil.sessionOf(unit)` 原始来源
+- [x] 2.2 3 个文件字段 / 局部变量 / 方法参数收窄（见 design D6）：`SkillManager` →
+      `BattleIdentityAccess`；`RobotUseSkillAction` → `BattleUnitLookup` + `BattleMessageGateway`；
+      `HeroAutoAttackSupport` 三个方法参数 → `BattleConfigLookup` / `BattleUnitLookup` /
+      `BattleUnitLookup` + `BattleConfigLookup` 双参数，同步 `BattleCombatAppService:269` 与
+      `BattleUnitTickSystem:207` 两个调用点各多传一次同一 session
+- [x] 2.3 定向回归 166 用例全绿（按实际类名调整）；模块全量 1086 / 0；全模块 9 模块 SUCCESS
+- [x] 2.4 7 个文件零 `BattleUnitContext` 类型引用；全库引用文件数 32 → 25
 
 ## 3. 继承体系字段收窄（落点 `effect/`）
 
@@ -62,3 +69,27 @@
 
 - [ ] 8.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
 - [ ] 8.2 本地提交（不 push）
+
+## 验证记录（2026-11-07，第 1 批：小文件先行）
+
+- **调研（design D6）**：实测全库 32 个文件引用 `BattleUnitContext`，比 change 建立时的 28 多 4 个
+  （`battle-pojo-anemia` 新增的 2 个 service 与 2 个窄接口）；第 1 批 7 个文件均为局部变量 /
+  方法参数，无字段 / 构造参数，按 D3 收窄到 9 个能力域接口与父契约 `BattleUnitLookup`。
+- **2.1 实证**：4 个文件按「多窄接口局部变量」拆变量，`RobotPathRuntimeSupport.selectInitialPathTarget`
+  仍属第 5 批（tasks 5.2），按 D3 改传 `RobotBtUtil.sessionOf(unit)` 原始来源、零签名改动。
+- **2.2 实证**：`HeroAutoAttackSupport.processAutoAttack` 同时需要 `getSkillManager`（`BattleUnitLookup`）
+  与 `getUnitConfig`/`getSkillConfig`（`BattleConfigLookup`），按 D3 拆为双窄接口参数；
+  2 个调用点各多传一次同一 session（隐式转型成立，不改调用方字段，其字段收窄留第 5 批）。
+- **残留**：7 个文件零 `BattleUnitContext` 类型引用（仅 `SkillManager` 一处过时 Javadoc 文本，
+  已改为 `UnitRegistry.registerUnit`）；全库引用文件数 **32 → 25**。
+- **定向 / 模块 / 全模块**：定向 `-Dtest=RangeEffectTest,DamageCalculatorTest,GameUnitTest,
+  SkillManagerTest,HeroAutoAttackSupportTest,BuffRuleTest,SkillCastSwitchTest,
+  RobotHighFreqNodesSemanticTest,BattleUnitContextContractTest,BattleLayerContractTest` →
+  **166 / 0 / 0**；`mvn -pl scene-server test` → **1086 / 0 / 0**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量**（scene-server）+ 2 条（central-server 存量），零新增 WARN；
+  9 个 Java 文件全 UTF-8 无 BOM / 纯 CRLF，2 个 md 纯 LF 无 BOM。
+- **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
+- **回写**：design 新增 D6（7 文件能力域映射与补充约束）；tasks 勾选 2.1–2.4 并追加本记录；
+  1.x 全量清单定稿与 3–6 节批次仍留后续，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。

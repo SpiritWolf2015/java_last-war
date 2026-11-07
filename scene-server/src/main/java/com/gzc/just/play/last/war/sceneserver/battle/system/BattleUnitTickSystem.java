@@ -204,7 +204,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAutoAttackSupport.processAutoAttack(session, hero, null, null, nowMillis);
+        HeroAutoAttackSupport.processAutoAttack(session, session, hero, null, null, nowMillis);
     }
 
     protected void processHeroStandNormalAttack(GameUnit unit, long nowMillis) {

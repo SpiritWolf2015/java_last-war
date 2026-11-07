@@ -5,7 +5,8 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
@@ -92,8 +93,9 @@ public class DamageEffect extends SkillEffect {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        BattleUnitContext session = caster != null ? caster.getSession() : null;
-        PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+        BattleEffectChainAccess effectChain = caster != null ? caster.getSession() : null;
+        BattleUnitSpaceLookup space = caster != null ? caster.getSession() : null;
+        PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
 
         for (GameUnit target : targets) {
@@ -108,7 +110,7 @@ public class DamageEffect extends SkillEffect {
             }
 
             // 对齐 C++ `CheckObjCanBeHurt`：允许 battle 自定义“可受击”规则（新手引导等）。
-            if (session != null && caster != null && !session.checkObjCanBeHurt(target, caster)) {
+            if (space != null && caster != null && !space.checkObjCanBeHurt(target, caster)) {
                 continue;
             }
 

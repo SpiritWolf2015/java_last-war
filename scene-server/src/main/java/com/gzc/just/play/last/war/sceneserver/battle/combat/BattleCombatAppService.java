@@ -266,7 +266,7 @@ public class BattleCombatAppService implements InBattleService {
         startAutoAttack(attacker, targetObjGuid, nowMillis);
         stopSkillChase(attacker);
 
-        HeroAutoAttackSupport.processAutoAttack(session, attacker, skillManager, normalAttackSkill, nowMillis);
+        HeroAutoAttackSupport.processAutoAttack(session, session, attacker, skillManager, normalAttackSkill, nowMillis);
     }
 
     private SkillRequestResolution resolveSkillRequestResolution(BattleSession session,

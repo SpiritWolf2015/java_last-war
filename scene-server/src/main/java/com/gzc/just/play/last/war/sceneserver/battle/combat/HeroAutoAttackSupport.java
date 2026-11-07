@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -45,12 +46,12 @@ public final class HeroAutoAttackSupport {
      *
      * @return 普攻技能 ID；解析不到返回 0（调用方按「无普攻技能」处理）
      */
-    public static int resolveNormalAttackSkillId(BattleUnitContext session, GameUnit unit) {
-        if (session == null || unit == null) {
+    public static int resolveNormalAttackSkillId(BattleConfigLookup config, GameUnit unit) {
+        if (config == null || unit == null) {
             return 0;
         }
-        UnitConfigManager unitConfig = session.getUnitConfig();
-        SkillConfigManager skillConfig = session.getSkillConfig();
+        UnitConfigManager unitConfig = config.getUnitConfig();
+        SkillConfigManager skillConfig = config.getSkillConfig();
         if (unitConfig == null || skillConfig == null) {
             return 0;
         }
@@ -96,12 +97,12 @@ public final class HeroAutoAttackSupport {
         return 0;
     }
 
-    public static void processAutoAttack(BattleUnitContext session,
+    public static void processAutoAttack(BattleUnitLookup unitLookup, BattleConfigLookup config,
         GameUnit attacker,
         SkillManager skillManager,
         Skill normalAttackSkill,
         long nowMillis) {
-        if (session == null || attacker == null) {
+        if (unitLookup == null || attacker == null) {
             return;
         }
 
@@ -112,8 +113,8 @@ public final class HeroAutoAttackSupport {
         }
 
         SkillManager effectiveSkillManager =
-            skillManager != null ? skillManager : session.getSkillManager(attacker.getObjectId());
-        int normalAttackSkillId = resolveNormalAttackSkillId(session, attacker);
+            skillManager != null ? skillManager : unitLookup.getSkillManager(attacker.getObjectId());
+        int normalAttackSkillId = resolveNormalAttackSkillId(config, attacker);
         Skill effectiveNormalAttackSkill = normalAttackSkill != null
             ? normalAttackSkill
             : (effectiveSkillManager != null && normalAttackSkillId > 0
@@ -125,7 +126,7 @@ public final class HeroAutoAttackSupport {
             return;
         }
 
-        GameUnit target = resolveCurrentTarget(session, attacker, heroAi, nowMillis);
+        GameUnit target = resolveCurrentTarget(unitLookup, attacker, heroAi, nowMillis);
         if (target == null) {
             clearAutoAttack(attacker);
             return;
@@ -174,11 +175,11 @@ public final class HeroAutoAttackSupport {
         return !skillManager.hasSameRunningSkill(normalAttackSkill.getSkillId());
     }
 
-    private static GameUnit resolveCurrentTarget(BattleUnitContext session,
+    private static GameUnit resolveCurrentTarget(BattleUnitLookup lookup,
         GameUnit attacker,
         HeroAiController heroAi,
         long nowMillis) {
-        if (session == null || attacker == null || heroAi == null) {
+        if (lookup == null || attacker == null || heroAi == null) {
             return null;
         }
 
@@ -192,7 +193,7 @@ public final class HeroAutoAttackSupport {
             return null;
         }
 
-        GameUnit target = session.getUnit(desiredTargetObjGuid);
+        GameUnit target = lookup.getUnit(desiredTargetObjGuid);
         if (target == null || target.isDead() || target.isReliving()
             || !GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
             return null;

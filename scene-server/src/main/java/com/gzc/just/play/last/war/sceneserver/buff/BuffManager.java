@@ -10,7 +10,8 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -101,7 +102,8 @@ public class BuffManager {
         if (!canAddBuff(effectConfig)) {
             return false;
         }
-        BattleUnitContext session = owner.getSession();
+        BattleEffectChainAccess effectChain = owner.getSession();
+        BattleIdentityAccess identity = owner.getSession();
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
@@ -213,8 +215,8 @@ public class BuffManager {
                     newest.refresh(currentTime);
 
                     // 第五阶段 child 对象化：刷新时由已注册的 `BuffSightObject` 向当前 watcher 统一重发 state=0。
-                    if (session != null) {
-                        session.getSightSystem().refreshBuffSightObject(newest, currentTime);
+                    if (effectChain != null) {
+                        effectChain.getSightSystem().refreshBuffSightObject(newest, currentTime);
                     }
 
                     LOGGER.debug("Refreshed Buff of unit {}: {} (effectId={}, stacks={})",
@@ -236,7 +238,7 @@ public class BuffManager {
         // ==================== 创建新 Buff 实例 ====================
 
         // 生成实例 uniqueId（uint32，客户端用它作为 buff 实例 id）
-        int instId = (session != null) ? session.nextUniqueEffectId() : nextBuffId++;
+        int instId = (identity != null) ? identity.nextUniqueEffectId() : nextBuffId++;
 
         // 创建 Buff 实例（使用 battle tick 的 currentTime 作为开始时间，避免 System.currentTimeMillis 带来的时间源不一致）
         BuffInstance buffInstance =
@@ -256,8 +258,8 @@ public class BuffManager {
         buffInstance.apply();
 
         // 第五阶段 child 对象化：把 Buff 作为显式 child sight object 注册并立即对当前 watcher Appear。
-        if (session != null && modelId > 0) {
-            session.getSightSystem().registerBuffSightObject(buffInstance, currentTime);
+        if (effectChain != null && modelId > 0) {
+            effectChain.getSightSystem().registerBuffSightObject(buffInstance, currentTime);
         }
 
         LOGGER.debug("Added Buff to unit {}: {} (effectId={})", owner.getObjectId(), effectConfig.getEffectName(),
@@ -304,10 +306,10 @@ public class BuffManager {
         }
 
         // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
-        BattleUnitContext session = owner != null ? owner.getSession() : null;
+        BattleEffectChainAccess effectChain = owner != null ? owner.getSession() : null;
         int modelId = (config != null) ? config.getEffectId() : 0;
-        if (session != null && modelId > 0) {
-            session.getSightSystem().unregisterBuffSightObject(buff);
+        if (effectChain != null && modelId > 0) {
+            effectChain.getSightSystem().unregisterBuffSightObject(buff);
         }
 
         // 移除 Buff 效果（在 remove 内部触发 endModelList/卸载属性/状态等）

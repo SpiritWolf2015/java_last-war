@@ -98,6 +98,35 @@
 `RobotBtUtil.sessionOf`、`SkillEffect` 基类契约、`UnitRegistry` Javadoc）
 在架构上必须提供全能力视图，列入 Non-Goals 并在 1.1 清单中显式标注，不静默放过。
 
+### D6 · 第 1 批（tasks 2.x）7 个文件收窄映射
+
+实测这 7 个文件的 `BattleUnitContext` 引用均为**局部变量 / 方法参数**，无字段、无构造参数
+（字段类留第 5 批），按 D3「多窄接口局部变量 / 工具方法参数按能力域收窄」处理：
+
+| 文件 | 引用形态 | 调用的能力 | 收窄目标 |
+|---|---|---|---|
+| `effect/DamageEffect.java` | 局部变量 1 处 | `getPassiveSkillManager` / `checkObjCanBeHurt` | `BattleEffectChainAccess` + `BattleUnitSpaceLookup` |
+| `buff/BuffManager.java` | 局部变量 2 处 | `getSightSystem` ×3 / `nextUniqueEffectId` | `BattleEffectChainAccess` + `BattleIdentityAccess` |
+| `damage/DamageCalculator.java` | 局部变量 2 处 | `getRandom` ×2 / `checkObjCanBeHurt` | `BattleIdentityAccess` + `BattleUnitSpaceLookup` |
+| `ai/robot/RobotMoveByPathAction.java` | 局部变量 1 处 | `clearMoveByPath` / `clearWantUseSkill` / `setMoveByPath`、`nowMillis`、`submitMove` | `BattlePlayerIntentLookup` + `BattleIdentityAccess` + `BattleMessageGateway` |
+| `skill/SkillManager.java` | 局部变量 1 处 | `getCurrentBattleTimeMillis` | `BattleIdentityAccess` |
+| `ai/robot/RobotUseSkillAction.java` | 局部变量 1 处 | `getUnit` ×3 / `submitMessage` ×2 | `BattleUnitLookup` + `BattleMessageGateway` |
+| `battle/combat/HeroAutoAttackSupport.java` | 方法参数 3 处 | `getUnitConfig` / `getSkillConfig`、`getSkillManager`、`getUnit` | `BattleConfigLookup`、`BattleUnitLookup`、`BattleUnitLookup` + `BattleConfigLookup`（双参数） |
+
+补充约束：
+
+- `RobotPathRuntimeSupport.selectInitialPathTarget(BattleUnitContext, ...)` 属第 5 批（tasks 5.2），
+  本轮按 D3 改传 `RobotBtUtil.sessionOf(unit)` 原始来源，零签名改动
+- `processAutoAttack` 双窄接口参数需同步 2 个调用点（`BattleCombatAppService:269`、
+  `BattleUnitTickSystem:207`）各多传一次同一 session；两处 `session` 为 `BattleUnitContext` /
+  `BattleSession`，隐式转型成立，不改调用方字段（其字段收窄留第 5 批）
+- `getUnit` / `getSkillManager` 归父契约 `BattleUnitLookup`（只读单位查询），不是 9 个能力域
+  接口之一；按 `BattleUnitContextContractTest` 的 `PARENT_CONTRACTS` 口径同样属于窄接口
+- 收窄后 7 个文件 SHALL NOT 再 import / 声明 `BattleUnitContext`；全库引用文件数 32 → 25
+
+**结果（第 1 批已完成）**：7 个文件零 BUC 类型引用，2 个调用点同步；定向 166 用例、
+模块全量 1086 用例、全模块 9 模块全绿；change 保持活动，3–6 节批次留后续（见 tasks 验证记录）。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

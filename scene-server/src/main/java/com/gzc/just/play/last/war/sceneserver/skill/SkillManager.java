@@ -10,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
@@ -54,7 +54,7 @@ public class SkillManager {
     /**
      * 世界查询：用于 AOE/范围技能在 battle 内扫描单位。
      *
-     * 说明：BattleUnitContext.registerUnit 会注入（同 battle 隔离）。
+     * 说明：UnitRegistry.registerUnit 会注入（同 battle 隔离）。
      */
     private final java.util.function.Supplier<java.util.Collection<GameUnit>> worldUnitsSupplier;
 
@@ -477,8 +477,8 @@ public class SkillManager {
     }
 
     private long resolveNowMillis() {
-        BattleUnitContext session = owner != null ? owner.getSession() : null;
-        long battleNow = session != null ? session.getCurrentBattleTimeMillis() : 0L;
+        BattleIdentityAccess identity = owner != null ? owner.getSession() : null;
+        long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }
 

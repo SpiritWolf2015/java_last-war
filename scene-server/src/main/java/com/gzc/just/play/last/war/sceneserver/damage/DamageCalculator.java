@@ -8,7 +8,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -159,8 +160,8 @@ public class DamageCalculator {
             result.setDamageReason("普通攻击");
             return result;
         }
-        BattleUnitContext session = attacker.getSession();
-        java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
+        BattleIdentityAccess identity = attacker.getSession();
+        java.util.Random rng = (identity != null) ? identity.getRandom() : ThreadLocalRandom.current();
 
         // 普通攻击伤害 = 物攻 * (0.8 - 1.2)
         int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + rng.nextFloat() * 0.4f));
@@ -238,9 +239,9 @@ public class DamageCalculator {
 
         // 对齐 C++ `CSSBattle::CheckObjCanBeHurt`：某些 battle（如引导）会禁止对特定目标造成 HP/MP 变化。
         // Java 侧用 battle session 的可插拔 checker 复刻该语义。
-        BattleUnitContext session =
-            attacker.getSession();
-        if (session != null && !session.checkObjCanBeHurt(defender, attacker)) {
+        BattleUnitSpaceLookup space = attacker.getSession();
+        BattleIdentityAccess identity = attacker.getSession();
+        if (space != null && !space.checkObjCanBeHurt(defender, attacker)) {
             return new DamageResult(attackerId, defenderId,
                 0, 0, 0, 0,
                 damageType, false, 1.0f,
@@ -248,7 +249,7 @@ public class DamageCalculator {
                 System.currentTimeMillis(), "无效目标");
         }
 
-        java.util.Random rng = (session != null) ? session.getRandom() : ThreadLocalRandom.current();
+        java.util.Random rng = (identity != null) ? identity.getRandom() : ThreadLocalRandom.current();
 
         // 2) 基础伤害值 + 技能结算加成数组（对齐 C++ SEffectInfo 的 Add/Mult CacuCate）
 
