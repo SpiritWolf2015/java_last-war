@@ -90,9 +90,9 @@ class BattleServiceFinishBattleReportTest {
         Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setLevel(7);
         hero.setGold(500);
-        assertTrue(hero.spendGold(120));
+        assertTrue(hero.getBehaviorAccess().spendGold(hero, 120));
         hero.setGems(10);
-        hero.applyBuyRebornSuccess(Hero.FIRST_BUY_REBORN_COST);
+        hero.getBehaviorAccess().applyBuyRebornSuccess(hero, Hero.FIRST_BUY_REBORN_COST);
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
         when(mgr.getBattleSession(battleId)).thenReturn(session);

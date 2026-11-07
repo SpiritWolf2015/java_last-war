@@ -33,7 +33,7 @@ public class BattleAiFactory {
         if (npc == null) {
             return AIConfig.createDefault();
         }
-        return switch (npc.resolveAiKind()) {
+        return switch (npc.getBehaviorAccess().resolveAiKind(npc)) {
             case SOLDIER -> AIConfig.createSoldierDefault();
             case WILD -> AIConfig.createWildDefault();
             case BUILDING -> AIConfig.createBuildingDefault();

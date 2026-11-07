@@ -11,10 +11,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
@@ -35,7 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public abstract class GameUnit extends GameObject {
+public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
     private final BattleUnitContext battleSession;
@@ -68,6 +71,15 @@ public abstract class GameUnit extends GameObject {
     public BattleMovementAccess getMovementAccess() {
         BattleUnitContext session = getSession();
         return session != null ? session : new BattleUnitMovementService();
+    }
+
+    /**
+     * 取得本场战斗的 behavior 能力入口（纯访问器，不含业务逻辑）。
+     * 未注入战斗上下文的 standalone 单位返回无状态的本地实现。
+     */
+    public BattleUnitBehaviorAccess getBehaviorAccess() {
+        BattleUnitContext session = getSession();
+        return session != null ? session : new BattleUnitBehaviorService();
     }
 
     /**
@@ -477,6 +489,35 @@ public abstract class GameUnit extends GameObject {
 
     private transient int hurtRecordPos = 0;
 
+    /** 受击记录锁，供 BattleUnitBehaviorService 同步写入（贫血化后状态仍在 pojo）。 */
+    public Object getHurtRecordLock() {
+        return hurtRecordLock;
+    }
+
+    public int getHurtRecordPos() {
+        return hurtRecordPos;
+    }
+
+    public void setHurtRecordPos(int hurtRecordPos) {
+        this.hurtRecordPos = hurtRecordPos;
+    }
+
+    public long[] getHurtTimesMillis() {
+        return hurtTimesMillis;
+    }
+
+    public int[] getHurtAmounts() {
+        return hurtAmounts;
+    }
+
+    public int[] getHurtSourceTypes() {
+        return hurtSourceTypes;
+    }
+
+    public long[] getHurtAttackerObjGuids() {
+        return hurtAttackerObjGuids;
+    }
+
     private transient double healthRecoverAccumulator = 0;
 
     private transient double manaRecoverAccumulator = 0;
@@ -823,7 +864,7 @@ public abstract class GameUnit extends GameObject {
 
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
 
-    private static int classifyHurtSourceType(GameUnit attacker) {
+    public static int classifyHurtSourceType(GameUnit attacker) {
         if (attacker == null) {
             return 1;
         }
@@ -838,28 +879,6 @@ public abstract class GameUnit extends GameObject {
             return 4;
         }
         return 1;
-    }
-
-    /** 记录受击样本供机器人 AI 判定，由 battle/combat 的 service 调用。 */
-    public void recordDamageTakenForRobotAi(int actualDamage, GameUnit attacker, long nowMillis) {
-        if (actualDamage <= 0) {
-            return;
-        }
-        if (nowMillis <= 0) {
-            nowMillis = System.currentTimeMillis();
-        }
-
-        int sourceType = classifyHurtSourceType(attacker);
-        long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
-
-        synchronized (hurtRecordLock) {
-            int idx = hurtRecordPos++ & (hurtTimesMillis.length - 1);
-            hurtTimesMillis[idx] = nowMillis;
-            hurtAmounts[idx] = actualDamage;
-            hurtSourceTypes[idx] = sourceType;
-            hurtAttackerObjGuids[idx] = attackerGuid;
-        }
-
     }
 
     /**
@@ -963,19 +982,6 @@ public abstract class GameUnit extends GameObject {
         }
 
         return result;
-    }
-
-    /**
-     * 清空最近受击记录，避免跨死亡/复活周期串脏数据。
-     */
-    public void clearRecentDamageTakenRecords() {
-        synchronized (hurtRecordLock) {
-            java.util.Arrays.fill(hurtTimesMillis, 0L);
-            java.util.Arrays.fill(hurtAmounts, 0);
-            java.util.Arrays.fill(hurtSourceTypes, 0);
-            java.util.Arrays.fill(hurtAttackerObjGuids, 0L);
-            hurtRecordPos = 0;
-        }
     }
 
     // ==================== 护盾（吸收伤害） ====================
@@ -1290,10 +1296,6 @@ public abstract class GameUnit extends GameObject {
         this.skillSyncState = state;
         this.skillSyncSkillId = Math.max(0, skillId);
         this.skillSyncTargetGuid = Math.max(0, targetGuid);
-    }
-
-    public void clearSkillSyncState() {
-        setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE, 0, 0);
     }
 
     /**

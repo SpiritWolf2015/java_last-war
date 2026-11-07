@@ -152,7 +152,7 @@ class GuideBattleEventRuleTest {
 
         rule.setHeroInvincible(defender.getObjectId(), true);
         defender.getCombatAccess().die(defender);
-        defender.reviveHero(100);
+        defender.getBehaviorAccess().reviveHero(defender, 100);
 
         int before = defender.getCurrentHealth();
 

@@ -23,16 +23,17 @@ class HeroRobotAiControllerTest {
     @DisplayName("英雄 AI 应可升级为机器人 AI，且升级幂等")
     void shouldPromoteHeroAiToRobotAiIdempotently() {
         Hero hero = newHero();
-        HeroRobotAiController robotAi = hero.ensureRobotAi();
+        HeroRobotAiController robotAi = hero.getBehaviorAccess().ensureRobotAi(hero);
         assertNotNull(robotAi);
         assertSame(robotAi, hero.getHeroAi(), "升级后英雄持有的应是机器人 AI 组件");
-        assertSame(robotAi, hero.ensureRobotAi(), "重复升级应返回同一实例");
+        assertSame(robotAi, hero.getBehaviorAccess().ensureRobotAi(hero), "重复升级应返回同一实例");
     }
 
     @Test
     @DisplayName("按路径移动：进入后应记录路径编号 / 节点 / 方向")
     void shouldManageMoveByPathOnRobotAi() {
-        HeroRobotAiController robotAi = newHero().ensureRobotAi();
+        Hero hero = newHero();
+        HeroRobotAiController robotAi = hero.getBehaviorAccess().ensureRobotAi(hero);
 
         assertFalse(robotAi.isMovingByPath(), "初始不应处于按路径移动中");
 
@@ -50,7 +51,8 @@ class HeroRobotAiControllerTest {
     @Test
     @DisplayName("按路径移动：路径编号或节点非法时不进入")
     void shouldNotStartMoveByPathWhenInvalid() {
-        HeroRobotAiController robotAi = newHero().ensureRobotAi();
+        Hero hero = newHero();
+        HeroRobotAiController robotAi = hero.getBehaviorAccess().ensureRobotAi(hero);
 
         robotAi.startMoveByPath(-1, 5, false, 1000L);
         assertFalse(robotAi.isMovingByPath(), "路径编号非法时不应进入");
@@ -62,7 +64,8 @@ class HeroRobotAiControllerTest {
     @Test
     @DisplayName("未创建行为树时心跳不应推进上次 tick 时间")
     void shouldNotAdvanceLastTickWithoutBehaviorTree() {
-        HeroRobotAiController robotAi = newHero().ensureRobotAi();
+        Hero hero = newHero();
+        HeroRobotAiController robotAi = hero.getBehaviorAccess().ensureRobotAi(hero);
 
         assertNotNull(robotAi);
 

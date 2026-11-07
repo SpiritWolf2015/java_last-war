@@ -169,7 +169,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
             if (unit == null) {
                 return;
             }
-            unit.clearRecentDamageTakenRecords();
+            unit.getBehaviorAccess().clearRecentDamageTakenRecords(unit);
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             int currentMana = unit.getCurrentMana();
             syncPlayerRevive(unit, currentHealth);
@@ -328,7 +328,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
             for (Long assistHeroObjGuid : assistHeroObjGuids) {
                 lifecycle.addHeroAssist(assistHeroObjGuid);
             }
-            victim.clearRecentDamageTakenRecords();
+            victim.getBehaviorAccess().clearRecentDamageTakenRecords(victim);
         }
 
         private long resolveAssistHeroObjGuid(long sourceObjGuid) {

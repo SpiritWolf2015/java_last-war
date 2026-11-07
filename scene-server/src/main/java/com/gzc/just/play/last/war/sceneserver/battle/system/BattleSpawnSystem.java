@@ -464,7 +464,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        npc.applyOccupyPathMoveIfNeeded();
+        npc.getBehaviorAccess().applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -779,7 +779,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        npc.applyOccupyPathMoveIfNeeded();
+        npc.getBehaviorAccess().applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -822,7 +822,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
-        npc.applyOccupyPathMoveIfNeeded();
+        npc.getBehaviorAccess().applyOccupyPathMoveIfNeeded(npc);
     }
 
     public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,

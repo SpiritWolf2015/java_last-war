@@ -112,11 +112,11 @@ class NPCTest {
         assertFalse(npc.isHasAI());
 
         // 启用AI
-        npc.enableAI();
+        npc.getBehaviorAccess().enableAI(npc);
         assertTrue(npc.isHasAI());
 
         // 禁用AI
-        npc.disableAI();
+        npc.getBehaviorAccess().disableAI(npc);
         assertFalse(npc.isHasAI());
 
         // 设置AI状态
@@ -178,7 +178,7 @@ class NPCTest {
     @DisplayName("测试AI处理")
     void testAIProcessing() {
         npc.getCombatAccess().initialize(npc);
-        npc.enableAI();
+        npc.getBehaviorAccess().enableAI(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
@@ -252,7 +252,7 @@ class NPCTest {
         assertTrue(npcString.contains("alive=true"));
 
         // 启用AI后再测试
-        npc.enableAI();
+        npc.getBehaviorAccess().enableAI(npc);
         npcString = npc.toString();
         assertTrue(npcString.contains("hasAI=true"));
     }
@@ -263,11 +263,11 @@ class NPCTest {
         npc.getCombatAccess().initialize(npc);
 
         // 禁用AI时，isHasAI应该返回false
-        npc.disableAI();
+        npc.getBehaviorAccess().disableAI(npc);
         assertFalse(npc.isHasAI());
 
         // 启用AI时，isHasAI应该返回true
-        npc.enableAI();
+        npc.getBehaviorAccess().enableAI(npc);
         assertTrue(npc.isHasAI());
 
         // 处理心跳不应抛出异常
@@ -280,7 +280,7 @@ class NPCTest {
     @DisplayName("测试NPC复杂场景")
     void testComplexNPCScenarios() {
         npc.getCombatAccess().initialize(npc);
-        npc.enableAI();
+        npc.getBehaviorAccess().enableAI(npc);
 
         // 设置掉落
         npc.setDropGoldRange(50, 150);
@@ -353,13 +353,11 @@ class NPCTest {
             super(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
         public void onDeath() {
             deathProcessed = true;
             // 记录掉落
             droppedGold = getDropGold();
             droppedExp = getDropExp();
-            super.onDeath(); // 调用父类方法
         }
 
         // 测试辅助方法

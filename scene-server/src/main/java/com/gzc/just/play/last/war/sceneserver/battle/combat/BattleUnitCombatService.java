@@ -145,7 +145,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", unit.getObjectId(),
             actualDamage, unit.getCurrentHealth(), absorbed);
 
-        unit.recordDamageTakenForRobotAi(actualDamage, attacker, now);
+        unit.getBehaviorAccess().recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
         unit.notifyDamageTaken(actualDamage);
 
         boolean died = false;
@@ -267,7 +267,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             actualDamage, unit.getCurrentHealth(), absorbed);
 
         if (actualDamage > 0) {
-            unit.recordDamageTakenForRobotAi(actualDamage, attacker, now);
+            unit.getBehaviorAccess().recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
             unit.notifyDamageTaken(actualDamage);
         }
 
@@ -353,7 +353,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setDeathCount(unit.getDeathCount() + 1);
         unit.setCurrentAttackerObjGuid(0);
         unit.setCurrentEnemyObjGuid(0);
-        unit.clearSkillSyncState();
+        unit.getBehaviorAccess().clearSkillSyncState(unit);
         clearShield(unit);
         unit.setUnderControl(false);
         unit.setStunned(false, 0);
@@ -363,7 +363,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.NormalHurt);
         unit.notifyDead(killer);
         if (unit instanceof Hero hero) {
-            hero.resetKillStreak();
+            hero.getBehaviorAccess().resetKillStreak(hero);
         }
     }
 
@@ -381,7 +381,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setDeathTime(0);
         unit.setCurrentAttackerObjGuid(0);
         unit.setCurrentEnemyObjGuid(0);
-        unit.clearSkillSyncState();
+        unit.getBehaviorAccess().clearSkillSyncState(unit);
         unit.setUnderControl(false);
         unit.setStunned(false, 0);
         unit.setSilenced(false, 0);
@@ -411,7 +411,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setDeathTime(0);
         unit.setCurrentAttackerObjGuid(0);
         unit.setCurrentEnemyObjGuid(0);
-        unit.clearSkillSyncState();
+        unit.getBehaviorAccess().clearSkillSyncState(unit);
         unit.setUnderControl(false);
         unit.setStunned(false, 0);
         unit.setSilenced(false, 0);
@@ -479,7 +479,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     private void checkNpcDeadState(NPC npc) {
         if (npc.getCurrentHealth() <= 0 && !npc.isDead()) {
             die(npc);
-            npc.onDeath();
+            npc.getBehaviorAccess().onDeath(npc);
         }
     }
 
@@ -879,7 +879,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setDead(false);
         unit.setCurrentHealth(unit.getMaxHealth());
         unit.setCurrentMana(unit.getMaxMana());
-        unit.activate();
+        unit.getBehaviorAccess().activate(unit);
         if (unit instanceof Hero hero) {
             LOGGER.info("Initialized Hero: userId={}, heroId={}, heroName={}, nickname={}",
                 hero.getUserId(), hero.getHeroTypeId(), hero.getHeroName(), hero.getNickname());
@@ -901,7 +901,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setAlive(false);
         unit.setDead(true);
         unit.getListeners().clear();
-        unit.deactivate();
+        unit.getBehaviorAccess().deactivate(unit);
     }
 
     /** 单位心跳钩子，按类型分发（迁移前 GameObject.onHeartBeat 链，见 D16）。 */

@@ -75,6 +75,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSys
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
@@ -87,8 +88,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -131,7 +134,8 @@ class BattleLayerContractTest {
         ActionStateSyncSystem.class, BattleEffectTickSystem.class, BattleGuideEventService.class,
         BattleHurtRuleService.class, BattleNotifyService.class, BattlePassiveTickSystem.class,
         BattleRobotAiTickSystem.class, BattleSightTickSystem.class, BattleSpawnSystem.class,
-        BattleUnitEventBridgeService.class, BattleUnitTickSystem.class, MovementSyncSystem.class,
+        BattleUnitEventBridgeService.class, BattleUnitTickSystem.class, BattleUnitBehaviorService.class,
+        MovementSyncSystem.class,
         RobotAiSystem.class, SightSystem.class, SkillStateSyncSystem.class,
         TargetSelectionService.class, BattlePlayerMembershipService.class,
         BattlePlayerRuntimeService.class, BattleWorldLifecycleService.class);
@@ -139,7 +143,9 @@ class BattleLayerContractTest {
     private static final List<Class<?>> DAO_CLASSES = List.of(
         UnitRegistry.class, PlayerRegistry.class);
 
-    private static final List<Class<?>> POJO_CLASSES = List.of(BattleSeed.class, BattleUserInfo.class);
+    private static final List<Class<?>> POJO_CLASSES = List.of(
+        BattleSeed.class, BattleUserInfo.class, BattleInfo.class,
+        GameObject.class, GameUnit.class, Hero.class, NPC.class);
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
@@ -164,7 +170,10 @@ class BattleLayerContractTest {
             "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved"),
         Hero.class, Set.of(
             // D1 纯值计算：道具特殊位 / 数量 / 狂暴状态的归一化
-            "normalizeGoodsSpecialFlag", "normalizeGoodsCount", "normalizeFuryState"));
+            "normalizeGoodsSpecialFlag", "normalizeGoodsCount", "normalizeFuryState"),
+        BattleInfo.class, Set.of(
+            // 容器 add 原语：等价于 playerInfos 字段的 put 访问器
+            "addBattleUser"));
 
     @Test
     @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")

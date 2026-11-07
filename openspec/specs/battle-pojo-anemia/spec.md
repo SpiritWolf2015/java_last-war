@@ -1,0 +1,67 @@
+# battle-pojo-anemia Specification
+
+## Purpose
+
+pojo 层贫血化契约：实现类只承载数据与访问器、业务逻辑迁入 service 且行为不变、
+贫血化分批验证且不迁移死代码。`GameObject` 继承体系（`GameObject` / `GameUnit` /
+`Hero` / `NPC`）与 `BattleInfo` 完全贫血后真实声明 `InBattlePojo`，由
+`BattleLayerContractTest` 的层次声明与「无业务方法」静态断言守卫。
+
+## Requirements
+### Requirement: pojo 层实现类 SHALL 只承载数据与访问器
+
+声明为 pojo 层的实现类 SHALL 只保留字段、构造器、状态访问器与基于自身字段的只读值查询，SHALL NOT 承载会修改状态、跨对象协作、触达时间或随机源、日志输出、消息广播或调用其它业务方法的逻辑。
+
+#### Scenario: 贫血化改造后无业务方法残留
+
+- **WHEN** 一个 pojo 层实现类完成贫血化改造
+- **THEN** 该类的公开方法 SHALL 全是状态访问器或纯值计算，且 SHALL NOT 保留被迁出方法的等价实现
+
+#### Scenario: 简单状态变更也计入业务逻辑
+
+- **WHEN** 一个 pojo 层类包含计数器自增之类的状态变更方法
+- **THEN** 该方法 SHALL 一并迁出，且 SHALL NOT 以「逻辑简单」为由保留
+
+#### Scenario: 未贫血完成的类不提前声明层次
+
+- **WHEN** 一个 pojo 候选类仍残留任一业务方法
+- **THEN** 它 SHALL NOT 声明为 pojo 层，且契约静态检查 SHALL NOT 把它计入已贫血清单
+
+### Requirement: 业务逻辑 SHALL 迁入 service 层且行为不变
+
+从 pojo 层迁出的业务逻辑 SHALL 由 service 层承接，调用方 SHALL 经 service 访问，且迁移前后运行期行为 SHALL 保持一致。
+
+#### Scenario: 调用方经 service 访问状态变更
+
+- **WHEN** 一个调用方需要变更 pojo 层对象持有的状态
+- **THEN** 它 SHALL 调用承接该逻辑的 service 方法，且 SHALL NOT 直接调用 pojo 上的业务方法
+
+#### Scenario: 迁移前后计数与联动结果一致
+
+- **WHEN** 一组状态统计逻辑由 pojo 迁入 service
+- **THEN** 相同输入下统计结果与相关对象联动 SHALL 与迁移前一致
+
+#### Scenario: service 经访问器操作状态
+
+- **WHEN** service 承接原本长在 pojo 上的状态变更
+- **THEN** 它 SHALL 经该对象的公开访问器读写状态，且 SHALL NOT 因此新增跨战斗的全局反查入口
+
+### Requirement: 贫血化 SHALL 分批验证且 SHALL NOT 迁移死代码
+
+贫血化 SHALL 按内聚的方法组分批实施，每批 SHALL 独立跑定向回归；零调用点的代码 SHALL NOT 被当作迁移对象。
+
+#### Scenario: 每批独立回归
+
+- **WHEN** 一个批次完成剥离、承接与调用点改造
+- **THEN** 该批次 SHALL 跑对应模块的定向测试，且 SHALL 在通过后才能进入下一批
+
+#### Scenario: 零调用项登记而不迁移
+
+- **WHEN** 某个候选业务方法或它的唯一调用方在全库无生产调用点
+- **THEN** 它 SHALL 被登记为死代码待清理，且 SHALL NOT 计入本轮迁移范围
+
+#### Scenario: 分批不改变战斗行为
+
+- **WHEN** 任一批次完成
+- **THEN** 战斗语义、协议、数值与 C++ 对齐结论 SHALL 与该批次前一致
+

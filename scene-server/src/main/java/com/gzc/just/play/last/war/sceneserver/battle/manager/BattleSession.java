@@ -48,6 +48,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSys
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
@@ -93,6 +94,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFacto
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
@@ -295,6 +297,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 战斗单位移动逻辑服务（无状态，本场一份）：承接 5a 迁出的移动状态变更。 */
     private final BattleUnitMovementService movementService = new BattleUnitMovementService();
+    private final BattleUnitBehaviorService behaviorService = new BattleUnitBehaviorService();
 
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
     private BattleHurtRuleService hurtRuleService;
@@ -1784,7 +1787,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
                 hero.setAssistCount(assistCount);
             }
         } else if (hero != null) {
-            hero.addAssist();
+            hero.getBehaviorAccess().addAssist(hero);
             assistCount = Math.max(0, hero.getAssistCount());
         } else {
             return;
@@ -2827,4 +2830,178 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return actorRuntime.getProcessingThread();
     }
 
+    @Override
+    public void activate(GameUnit unit) {
+        behaviorService.activate(unit);
+    }
+
+    @Override
+    public void deactivate(GameUnit unit) {
+        behaviorService.deactivate(unit);
+    }
+
+    @Override
+    public void recordDamageTakenForRobotAi(GameUnit unit, int actualDamage, GameUnit attacker, long nowMillis) {
+        behaviorService.recordDamageTakenForRobotAi(unit, actualDamage, attacker, nowMillis);
+    }
+
+    @Override
+    public void clearRecentDamageTakenRecords(GameUnit unit) {
+        behaviorService.clearRecentDamageTakenRecords(unit);
+    }
+
+    @Override
+    public void clearSkillSyncState(GameUnit unit) {
+        behaviorService.clearSkillSyncState(unit);
+    }
+
+    @Override
+    public void gainExperience(GameUnit unit, long amount) {
+        behaviorService.gainExperience(unit, amount);
+    }
+
+    @Override
+    public void levelUp(GameUnit unit) {
+        behaviorService.levelUp(unit);
+    }
+
+    @Override
+    public void gainGold(GameUnit unit, int amount) {
+        behaviorService.gainGold(unit, amount);
+    }
+
+    @Override
+    public boolean spendGold(GameUnit unit, int amount) {
+        return behaviorService.spendGold(unit, amount);
+    }
+
+    @Override
+    public void applyBuyRebornSuccess(GameUnit unit, int cost) {
+        behaviorService.applyBuyRebornSuccess(unit, cost);
+    }
+
+    @Override
+    public void addKillNPC(GameUnit unit) {
+        behaviorService.addKillNPC(unit);
+    }
+
+    @Override
+    public void addKillStreak(GameUnit unit) {
+        behaviorService.addKillStreak(unit);
+    }
+
+    @Override
+    public void resetKillStreak(GameUnit unit) {
+        behaviorService.resetKillStreak(unit);
+    }
+
+    @Override
+    public void addAssist(GameUnit unit) {
+        behaviorService.addAssist(unit);
+    }
+
+    @Override
+    public void selectHero(GameUnit unit) {
+        behaviorService.selectHero(unit);
+    }
+
+    @Override
+    public void completeLoading(GameUnit unit) {
+        behaviorService.completeLoading(unit);
+    }
+
+    @Override
+    public double calculateBattlePower(GameUnit unit) {
+        return behaviorService.calculateBattlePower(unit);
+    }
+
+    @Override
+    public void reviveHero(GameUnit unit, int healthPercent) {
+        behaviorService.reviveHero(unit, healthPercent);
+    }
+
+    @Override
+    public void clearGoodsSlot(GameUnit unit, int pos) {
+        behaviorService.clearGoodsSlot(unit, pos);
+    }
+
+    @Override
+    public void bindGoodsPassiveUniqueId(GameUnit unit, int passiveSkillId, long uniqueId) {
+        behaviorService.bindGoodsPassiveUniqueId(unit, passiveSkillId, uniqueId);
+    }
+
+    @Override
+    public long unbindGoodsPassiveUniqueId(GameUnit unit, int passiveSkillId) {
+        return behaviorService.unbindGoodsPassiveUniqueId(unit, passiveSkillId);
+    }
+
+    @Override
+    public void resetGoodsStateAt(GameUnit unit, int pos) {
+        behaviorService.resetGoodsStateAt(unit, pos);
+    }
+
+    @Override
+    public void swapGoodsSlots(GameUnit unit, int fromPos, int toPos) {
+        behaviorService.swapGoodsSlots(unit, fromPos, toPos);
+    }
+
+    @Override
+    public void resetFuryOnEnterBattle(GameUnit unit) {
+        behaviorService.resetFuryOnEnterBattle(unit);
+    }
+
+    @Override
+    public boolean tryEnterFuryRunState(GameUnit unit) {
+        return behaviorService.tryEnterFuryRunState(unit);
+    }
+
+    @Override
+    public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
+        return behaviorService.tryEnterFuryRunState(unit, currentTime);
+    }
+
+    @Override
+    public boolean checkFuryRunTimeout(GameUnit unit, long currentTime) {
+        return behaviorService.checkFuryRunTimeout(unit, currentTime);
+    }
+
+    @Override
+    public void demoteRobotAi(GameUnit unit) {
+        behaviorService.demoteRobotAi(unit);
+    }
+
+    @Override
+    public HeroRobotAiController ensureRobotAi(GameUnit unit) {
+        return behaviorService.ensureRobotAi(unit);
+    }
+
+    @Override
+    public void clearHoldNpcState(GameUnit unit) {
+        behaviorService.clearHoldNpcState(unit);
+    }
+
+    @Override
+    public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
+        behaviorService.applyOccupyPathMoveIfNeeded(unit);
+    }
+
+    @Override
+    public void onDeath(GameUnit unit) {
+        behaviorService.onDeath(unit);
+    }
+
+    @Override
+    public NPC.NpcAiKind resolveAiKind(GameUnit unit) {
+        return behaviorService.resolveAiKind(unit);
+    }
+
+    @Override
+    public void enableAI(GameUnit unit) {
+        behaviorService.enableAI(unit);
+    }
+
+    @Override
+    public void disableAI(GameUnit unit) {
+        behaviorService.disableAI(unit);
+    }
 }

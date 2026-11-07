@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 import java.io.Serializable;
 import java.util.UUID;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 游戏对象基类 - 所有游戏对象的基础类
  *
@@ -12,7 +14,7 @@ import java.util.UUID;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public abstract class GameObject implements Serializable {
+public abstract class GameObject implements Serializable, InBattlePojo {
     private static final long serialVersionUID = 1L;
 
     // 基础属性
@@ -265,22 +267,6 @@ public abstract class GameObject implements Serializable {
      */
     public boolean isAlive() {
         return active && !destroyed;
-    }
-
-    /**
-     * 激活对象
-     */
-    public void activate() {
-        this.active = true;
-        this.lastUpdateTime = System.currentTimeMillis();
-    }
-
-    /**
-     * 停用对象
-     */
-    public void deactivate() {
-        this.active = false;
-        this.lastUpdateTime = System.currentTimeMillis();
     }
 
     @Override

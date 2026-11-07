@@ -27,7 +27,7 @@ class RobotAiSystemTest {
         session.registerUnit(hero);
 
         CountingBehaviorTree tree = new CountingBehaviorTree(hero);
-        hero.ensureRobotAi().setBehaviorTree(tree);
+        hero.getBehaviorAccess().ensureRobotAi(hero).setBehaviorTree(tree);
 
         system.tick(1000L);
         system.tick(1050L);

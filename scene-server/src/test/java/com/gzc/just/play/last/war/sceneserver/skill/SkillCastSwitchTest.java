@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -42,6 +45,8 @@ class SkillCastSwitchTest {
     @BeforeEach
     void setUp() {
         when(owner.getCurrentMana()).thenReturn(200);
+        lenient().when(owner.getBehaviorAccess())
+            .thenReturn(mock(BattleUnitBehaviorAccess.class));
         when(owner.getCurrentHealth()).thenReturn(1000);
         when(owner.isDead()).thenReturn(false);
         when(owner.getPosX()).thenReturn(0.0);

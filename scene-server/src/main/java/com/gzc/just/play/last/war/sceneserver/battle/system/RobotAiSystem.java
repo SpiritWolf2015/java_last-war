@@ -51,7 +51,7 @@ public class RobotAiSystem implements InBattleService {
             if (!(unit instanceof Hero hero) || hero.getUserId() != playerGuid) {
                 continue;
             }
-            hero.demoteRobotAi();
+            hero.getBehaviorAccess().demoteRobotAi(hero);
         }
     }
 
@@ -125,7 +125,7 @@ public class RobotAiSystem implements InBattleService {
         if (!playerRegistry.isAiRobot(playerGuid)) {
             return;
         }
-        HeroRobotAiController robotAi = hero.ensureRobotAi();
+        HeroRobotAiController robotAi = hero.getBehaviorAccess().ensureRobotAi(hero);
         if (robotAi.getBehaviorTree() == null) {
             robotAi.setBehaviorTree(RobotHeroBehaviorTreeFactory.createForHero(hero));
         }

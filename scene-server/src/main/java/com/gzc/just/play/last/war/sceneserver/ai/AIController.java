@@ -122,7 +122,7 @@ public class AIController {
         if (!(owner instanceof NPC npc)) {
             return NpcStrategyType.DEFAULT;
         }
-        return switch (npc.resolveAiKind()) {
+        return switch (npc.getBehaviorAccess().resolveAiKind(npc)) {
             case SOLDIER -> NpcStrategyType.SOLDIER;
             case WILD -> NpcStrategyType.WILD;
             case BUILDING -> NpcStrategyType.BUILDING;
@@ -450,7 +450,7 @@ public class AIController {
         // - 普通建筑 LookForEnemy(..., ifChooseWildMonster=false) 不把“纯野怪”作为选敌。
         // - 召唤建筑（FatherHeroGUID>0，对应 Java masterGuid>0）允许攻击野怪。
         if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
-            boolean isWildEnemy = npcEnemy.resolveAiKind() == NPC.NpcAiKind.WILD;
+            boolean isWildEnemy = npcEnemy.getBehaviorAccess().resolveAiKind(npcEnemy) == NPC.NpcAiKind.WILD;
             boolean summonedBuilding = owner != null && owner.getMasterGuid() > 0;
             return isWildEnemy && !summonedBuilding;
         }

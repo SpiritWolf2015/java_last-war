@@ -128,12 +128,12 @@ class HeroTest {
         hero.getCombatAccess().initialize(hero);
 
         // 获得少量经验，不足以升级
-        hero.gainExperience(500);
+        hero.getBehaviorAccess().gainExperience(hero, 500);
         assertEquals(500L, hero.getExperience());
         assertEquals(1, hero.getLevel());
 
         // 获得足够经验升级
-        hero.gainExperience(600); // 总共1100，超过需要的1000
+        hero.getBehaviorAccess().gainExperience(hero, 600); // 总共1100，超过需要的1000
         assertEquals(2, hero.getLevel());
         assertEquals(100L, hero.getExperience()); // 1100 - 1000
         assertEquals(1200L, hero.getNextLevelExp()); // 1000 * 1.2
@@ -149,21 +149,21 @@ class HeroTest {
         hero.getCombatAccess().initialize(hero);
 
         // 获得金币
-        hero.gainGold(100);
+        hero.getBehaviorAccess().gainGold(hero, 100);
         assertEquals(100, hero.getGold());
 
         // 消费金币
-        assertTrue(hero.spendGold(50));
+        assertTrue(hero.getBehaviorAccess().spendGold(hero, 50));
         assertEquals(50, hero.getGold());
         assertEquals(50, hero.getGoldSpent());
 
         // 尝试消费超出余额的金币
-        assertFalse(hero.spendGold(100));
+        assertFalse(hero.getBehaviorAccess().spendGold(hero, 100));
         assertEquals(50, hero.getGold());
         assertEquals(50, hero.getGoldSpent());
 
         // 测试负值消费
-        assertFalse(hero.spendGold(-10));
+        assertFalse(hero.getBehaviorAccess().spendGold(hero, -10));
         assertEquals(50, hero.getGold());
     }
 
@@ -173,24 +173,24 @@ class HeroTest {
         hero.getCombatAccess().initialize(hero);
 
         // 增加连杀
-        hero.addKillStreak();
+        hero.getBehaviorAccess().addKillStreak(hero);
         assertEquals(1, hero.getKillStreak());
         assertEquals(1, hero.getMaxKillStreak());
 
-        hero.addKillStreak();
+        hero.getBehaviorAccess().addKillStreak(hero);
         assertEquals(2, hero.getKillStreak());
         assertEquals(2, hero.getMaxKillStreak());
 
         // 重置连杀
-        hero.resetKillStreak();
+        hero.getBehaviorAccess().resetKillStreak(hero);
         assertEquals(0, hero.getKillStreak());
         assertEquals(2, hero.getMaxKillStreak()); // 最高记录保持不变
 
         // 添加助攻
-        hero.addAssist();
+        hero.getBehaviorAccess().addAssist(hero);
         assertEquals(1, hero.getAssistCount());
 
-        hero.addAssist();
+        hero.getBehaviorAccess().addAssist(hero);
         assertEquals(2, hero.getAssistCount());
     }
 
@@ -199,12 +199,12 @@ class HeroTest {
     void testSelectionState() {
         // 测试英雄选择
         assertFalse(hero.isHeroChoosed());
-        hero.selectHero();
+        hero.getBehaviorAccess().selectHero(hero);
         assertTrue(hero.isHeroChoosed());
 
         // 测试加载完成
         assertFalse(hero.isLoadComplete());
-        hero.completeLoading();
+        hero.getBehaviorAccess().completeLoading(hero);
         assertTrue(hero.isLoadComplete());
 
         // 测试离线状态
@@ -224,7 +224,7 @@ class HeroTest {
 
         assertEquals(Hero.FIRST_BUY_REBORN_COST, hero.getBuyRebornCost());
         assertTrue(hero.canBuyRebornWithCost(hero.getBuyRebornCost()));
-        hero.applyBuyRebornSuccess(hero.getBuyRebornCost());
+        hero.getBehaviorAccess().applyBuyRebornSuccess(hero, hero.getBuyRebornCost());
         assertEquals(1, hero.getDiamondUsed());
         assertEquals(Hero.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
         assertEquals(2, hero.getBuyRebornTimes());
@@ -255,20 +255,20 @@ class HeroTest {
         hero.getCombatAccess().initialize(hero);
 
         // 初始战斗力
-        double initialPower = hero.calculateBattlePower();
+        double initialPower = hero.getBehaviorAccess().calculateBattlePower(hero);
         assertTrue(initialPower > 0);
         assertEquals(initialPower, hero.getBattlePower());
 
         // 消费金币（代表装备提升）后战斗力应该增加
-        hero.gainGold(1000);
-        hero.spendGold(500);
+        hero.getBehaviorAccess().gainGold(hero, 1000);
+        hero.getBehaviorAccess().spendGold(hero, 500);
 
-        double newPower = hero.calculateBattlePower();
+        double newPower = hero.getBehaviorAccess().calculateBattlePower(hero);
         assertTrue(newPower > initialPower);
 
         // 升级后战斗力应该增加
-        hero.gainExperience(2000); // 升2级
-        double levelUpPower = hero.calculateBattlePower();
+        hero.getBehaviorAccess().gainExperience(hero, 2000); // 升2级
+        double levelUpPower = hero.getBehaviorAccess().calculateBattlePower(hero);
         assertTrue(levelUpPower > newPower);
     }
 
@@ -278,8 +278,8 @@ class HeroTest {
         hero.getCombatAccess().initialize(hero);
 
         // 设置一个连杀数
-        hero.addKillStreak();
-        hero.addKillStreak();
+        hero.getBehaviorAccess().addKillStreak(hero);
+        hero.getBehaviorAccess().addKillStreak(hero);
         assertEquals(2, hero.getKillStreak());
 
         // 死亡
@@ -291,7 +291,7 @@ class HeroTest {
         assertEquals(0, hero.getKillStreak());
 
         // 复活
-        hero.reviveHero(50); // 复活时恢复50%生命值
+        hero.getBehaviorAccess().reviveHero(hero, 50); // 复活时恢复50%生命值
         assertFalse(hero.isDead());
         assertEquals(500, hero.getCurrentHealth()); // 1000的50%
 
@@ -359,19 +359,19 @@ class HeroTest {
         hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
         long oldExp = hero.getExperience();
-        hero.gainExperience(100);
+        hero.getBehaviorAccess().gainExperience(hero, 100);
         assertEquals(oldExp, hero.getExperience()); // 经验没增加
 
         // 离线状态下不能获得经验
-        hero.reviveHero(100); // 复活
+        hero.getBehaviorAccess().reviveHero(hero, 100); // 复活
         hero.setOffline(true);
         oldExp = hero.getExperience();
-        hero.gainExperience(100);
+        hero.getBehaviorAccess().gainExperience(hero, 100);
         assertEquals(oldExp, hero.getExperience()); // 经验没增加
 
         // 恢复正常状态后可以获得经验
         hero.setOffline(false);
-        hero.gainExperience(100);
+        hero.getBehaviorAccess().gainExperience(hero, 100);
         assertEquals(100L, hero.getExperience());
     }
 
@@ -384,12 +384,12 @@ class HeroTest {
         hero.getCombatAccess().die(hero);
         assertTrue(hero.isDead());
         int oldGold = hero.getGold();
-        hero.gainGold(100);
+        hero.getBehaviorAccess().gainGold(hero, 100);
         assertEquals(oldGold, hero.getGold()); // 金币没增加
 
         // 复活后可以正常获得金币
-        hero.reviveHero(100);
-        hero.gainGold(100);
+        hero.getBehaviorAccess().reviveHero(hero, 100);
+        hero.getBehaviorAccess().gainGold(hero, 100);
         assertEquals(100, hero.getGold());
     }
 
@@ -399,7 +399,7 @@ class HeroTest {
         hero.getCombatAccess().initialize(hero);
 
         // 一次获得大量经验，连续升级多次
-        hero.gainExperience(5000); // 足够升多级
+        hero.getBehaviorAccess().gainExperience(hero, 5000); // 足够升多级
 
         // 验证等级和经验计算正确
         assertTrue(hero.getLevel() > 1);

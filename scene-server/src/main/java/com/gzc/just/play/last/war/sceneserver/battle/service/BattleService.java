@@ -1049,7 +1049,7 @@ public class BattleService implements InBattleService {
                     heroUnit.setAttackDist(resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
                     heroUnit.setBornPos(x, y, z, angle);
-                    heroUnit.resetFuryOnEnterBattle();
+                    heroUnit.getBehaviorAccess().resetFuryOnEnterBattle(heroUnit);
 
                     if (!session.registerUnit(heroUnit)) {
                         LOGGER.error(

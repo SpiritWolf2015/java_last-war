@@ -5,12 +5,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 战斗信息类 - 增强版，包含所有被引用的方法
  *
  * <p>战斗状态现在使用独立的 {@link BattleState} 枚举，与 C++ ESSBattleState 完全对齐。
  */
-public class BattleInfo {
+public class BattleInfo implements InBattlePojo {
     private long battleId;
 
     /**

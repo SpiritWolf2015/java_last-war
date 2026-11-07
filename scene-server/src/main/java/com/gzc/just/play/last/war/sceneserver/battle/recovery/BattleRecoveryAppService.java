@@ -50,7 +50,7 @@ public class BattleRecoveryAppService implements InBattleService {
             // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
             session.notifyHeroReborn(heroObjGuid);
             hero.getCombatAccess().revive(hero, 100);
-            hero.applyBuyRebornSuccess(rebornCost);
+            hero.getBehaviorAccess().applyBuyRebornSuccess(hero, rebornCost);
 
             int posX = (int) Math.round(hero.getPosX());
             int posZ = (int) Math.round(hero.getPosZ());

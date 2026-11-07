@@ -1,7 +1,7 @@
 > 前置：本仓库默认 `JAVA_HOME` 指向 JDK 11，所有 `mvn` 命令前必须先
 > `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
-> 本 change 为分期 change：只勾选已完成批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1、7b-2a），其余批次保持未勾，
-> change 保持活动、暂不归档。
+> 本 change 为分期 change：全部批次（第 1 批、3c、3a、3b、5.2d、4、5a、5b、6、7a、7b-1、
+> 7b-2a、7b-2b、7b-3）均已完成并勾选，change 已归档并同步主 spec。
 
 ## 1. 调研与方案定稿
 
@@ -49,8 +49,10 @@
 
 ## 5. 后续批次（暂不实施，保持未勾）
 
-- [ ] 5.1 批次 2：`BattleInfo` 的 `fromProto` / `fromCode` / `addBattleUser` / `removeBattleUser`
-      迁出；纯数据 model / 值对象补 `InBattlePojo` 声明；落点 `battle/model/`、`battle/entry/`
+- [x] 5.1 批次 2（已在 7b-3 完成，见 D18）：`BattleInfo` 补 `InBattlePojo` 声明；
+      `addBattleUser` 按容器 add 原语登记、`removeBattleUser` 于 7b-2a 删除；
+      `fromProto` / `fromCode` 经核实为嵌套枚举 `BattleType` 的静态方法，不计入
+      `BattleInfo` 实例方法，全量清单已按此修正
 - [x] 5.2 批次 3 按 design D8 拆为 3a / 3b / 3c；`sumDamageTakenForRobotAi` 与
       `getRecentHeroAttackerObjGuidsForRobotAi` 按 D1 判为只读值查询保留，
       `clearRecentDamageTakenRecords` 归 3a
@@ -193,18 +195,30 @@
       本轮不删不迁；实证 6 个测试文件依赖与 `gainExperience` → `levelUp` 连锁
 - [x] 5.8.5 `spotless:apply` 把 `BattleInfo.java` 统一为 CRLF（项目标准形态），
       git diff 仍为 `0 7` 无行尾噪音
-- [ ] 5.9 批次 7b-2b：迁移约 30 个生产活业务方法到对应 service，处置 10 个仅测试调用
-      方法（测试改走 service 保持覆盖）；不误删 C++ 对齐功能
-- [ ] 5.10 批次 7b-3：批次 2 `BattleInfo`；4 个继承体系类补 `InBattlePojo` 声明，
-      `POJO_CLASSES` 扩充纳入；全部 tasks 勾选、同步主 spec、归档 change
-- [ ] 5.11 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
+- [x] 5.9 批次 7b-2b（本轮）：35 个业务方法迁入 `BattleUnitBehaviorService`，见 design D18
+- [x] 5.9.1 新建 `BattleUnitBehaviorAccess`（第 12 个窄接口，35 个方法）与
+      `BattleUnitBehaviorService`（`implements InBattleService, BattleUnitBehaviorAccess`）
+- [x] 5.9.2 `BattleUnitContext` extends 新接口，`BattleUnitContextContractTest` 11 → 12；
+      `BattleSession` 增 35 个单行委托（A1）；`GameUnit` 加 `getBehaviorAccess()` 纯访问器
+- [x] 5.9.3 删除 4 个类 35 个业务方法；补 6 组受击记录 getter、`classifyHurtSourceType`
+      改 public static、NPC 加 `setHasAI` / `getNpcTypeConfig`；静态常量经 `Hero.XXX` 限定
+- [x] 5.9.4 132 行调用点改走 `getBehaviorAccess()`；修复 4 处链式 receiver 误改、
+      35 处委托误改、51 行无参多逗号；10 个仅测试调用方法迁移保留覆盖
+- [x] 5.9.5 4 个测试文件的 mock 补 `lenient().when(getBehaviorAccess())` 兜底；
+      `GameObjectTest` 改用访问器组合、`NPCTest` 去失效 override
+- [x] 5.10 批次 7b-3（本轮）：见 design D18
+- [x] 5.10.1 `GameObject` / `GameUnit` / `Hero` / `NPC` / `BattleInfo` 补 `implements InBattlePojo`
+- [x] 5.10.2 `POJO_CLASSES` 2 → 7 类；`SERVICE_CLASSES` 纳入 `BattleUnitBehaviorService`；
+      `D1_ALLOWED_METHODS` 登记 `BattleInfo.addBattleUser`；契约测试 12 + BUC 5 全绿
+- [x] 5.10.3 修正全量清单偏差（`fromProto` / `fromCode` 为枚举方法、`removeBattleUser` 已删）
+- [x] 5.11 每批按第 3 / 4 节范式跑定向回归与静态校验，逐批勾选
 
 ## 6. 收尾（全部批次完成后）
 
-- [ ] 6.1 全部批次勾选、同步主 spec `battle-pojo-anemia`、归档 change
-- [ ] 6.2 归档说明注明「纯 Java 重构，无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
+- [x] 6.1 全部批次勾选、同步主 spec `battle-pojo-anemia`、归档 change
+- [x] 6.2 归档说明注明「纯 Java 重构，无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
       不同步 SceneServerAnalysis」
-- [ ] 6.3 本地提交（不 push）
+- [x] 6.3 本地提交（不 push）
 
 
 ## 验证记录（2026-11-07，第 1 批）
@@ -446,3 +460,32 @@
   Open Questions 同步；proposal 已完成批次补 7b-2a；tasks 把 5.8 展开为 7b-2a 子项并勾选、
   新增 5.9（7b-2b）/ 5.10（7b-3）/ 5.11，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，批次 7b-2b + 7b-3 收尾）
+
+- **5.9 实证**：新建 `BattleUnitBehaviorAccess`（35 个方法，第 12 个窄接口）与
+  `BattleUnitBehaviorService`（35 个方法 + 2 个 private helper）；`BattleUnitContext` extends、
+  `BattleUnitContextContractTest` 11 → 12、`BattleSession` 增 35 个单行委托、
+  `GameUnit` 加 `getBehaviorAccess()`。删除 4 个类 35 个业务方法，全库 grep 定义零残留。
+- **依赖处理**：`GameUnit` 补 6 组受击记录 getter、`classifyHurtSourceType` 改 public static；
+  `NPC` 加 `setHasAI` / `getNpcTypeConfig`；Hero 道具槽数组经 Lombok getter 访问；
+  `setHoldNpcState` 内联清理避免 service↔setter 递归。
+- **调用点**：132 行改走 `getBehaviorAccess()`；修复 4 处链式 receiver 误改、35 处委托误改、
+  51 行无参多逗号；`BattleSession` 委托逗号空格；4 个测试文件 mock 补 lenient stub。
+  10 个仅测试调用方法迁移保留覆盖。
+- **5.10 实证**：5 个类补 `implements InBattlePojo`；`POJO_CLASSES` 2 → 7、
+  `SERVICE_CLASSES` 纳入新 service、`D1_ALLOWED_METHODS` 登记 `BattleInfo.addBattleUser`；
+  `pojoClassesHaveNoBusinessMethods()` 对 7 类全通过，契约测试 12 + BUC 5 用例全绿。
+- **模块 / 全模块**：`mvn -pl scene-server test` → **1086 / 0 failures / 0 errors**；
+  全模块 `mvn test` → 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 因委托
+  逗号空格一度涨到 29 条（17 条新增），修复后回到 **12 条存量**（scene-server）
+  + 2 条（central-server 存量），零新增 WARN；Java 文件全 UTF-8 无 BOM / 纯 CRLF。
+- **openspec**：`validate battle-pojo-anemia --strict` 通过；`--changes` 14 passed / 0 failed。
+- **归档**：全部 tasks 勾选；`openspec archive battle-pojo-anemia` 生成主 spec
+  `battle-pojo-anemia` 并移入 `changes/archive/`；主 spec Purpose 由 TBD 补成真实描述；
+  纯 Java 重构无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节不同步 SceneServerAnalysis。
+- **回写**：design 新增 D18、分批表 7b-2a/2b/3 全部标已完成、Goals / Non-Goals / Risks /
+  Migration / Open Questions 同步；proposal 已完成批次补 7b-2b / 7b-3 并注明归档；
+  tasks 全部勾选、追加本记录。
+- **提交**：文档 + 归档 + 代码同一批本地提交，未 push。

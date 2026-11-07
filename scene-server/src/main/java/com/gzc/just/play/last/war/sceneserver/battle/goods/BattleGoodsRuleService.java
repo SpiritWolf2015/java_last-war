@@ -123,7 +123,7 @@ public class BattleGoodsRuleService implements InBattleService {
             return GoodsMutationResult.noop();
         }
 
-        hero.swapGoodsSlots(fromPos, toPos);
+        hero.getBehaviorAccess().swapGoodsSlots(hero, fromPos, toPos);
         return GoodsMutationResult.changed(false, true, false);
     }
 
@@ -332,7 +332,7 @@ public class BattleGoodsRuleService implements InBattleService {
                 Math.min(maxOverlap, currentCount + 1),
                 composed,
                 Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-            hero.resetGoodsStateAt(slot);
+            hero.getBehaviorAccess().resetGoodsStateAt(hero, slot);
             applyGoodsRuntimeOnInsert(hero, goodsCfg);
             return;
         }
@@ -342,7 +342,7 @@ public class BattleGoodsRuleService implements InBattleService {
             resolveBoughtGoodsCount(goodsCfg),
             composed,
             newSpecialFlag);
-        hero.resetGoodsStateAt(slot);
+        hero.getBehaviorAccess().resetGoodsStateAt(hero, slot);
         applyGoodsRuntimeOnInsert(hero, goodsCfg);
     }
 
@@ -363,7 +363,7 @@ public class BattleGoodsRuleService implements InBattleService {
             long uniqueId =
                 effectChain.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, System.currentTimeMillis());
             if (uniqueId > 0) {
-                hero.bindGoodsPassiveUniqueId(passiveSkillId, uniqueId);
+                hero.getBehaviorAccess().bindGoodsPassiveUniqueId(hero, passiveSkillId, uniqueId);
             }
         }
     }
@@ -377,7 +377,7 @@ public class BattleGoodsRuleService implements InBattleService {
             if (passiveSkillId == null || passiveSkillId <= 0 || hasRemainingGoodsPassive(hero, passiveSkillId)) {
                 continue;
             }
-            long uniqueId = hero.unbindGoodsPassiveUniqueId(passiveSkillId);
+            long uniqueId = hero.getBehaviorAccess().unbindGoodsPassiveUniqueId(hero, passiveSkillId);
             if (uniqueId > 0) {
                 effectChain.getPassiveSkillManager().removePassiveSkill(uniqueId);
             }
@@ -496,7 +496,7 @@ public class BattleGoodsRuleService implements InBattleService {
             }
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
                 hero.setGoodsComposedAt(slot, false);
-                hero.resetGoodsStateAt(slot);
+                hero.getBehaviorAccess().resetGoodsStateAt(hero, slot);
                 return;
             }
         }
@@ -507,7 +507,7 @@ public class BattleGoodsRuleService implements InBattleService {
 
         boolean clearSlot = specialFlag != Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL || currentCount <= 1;
         if (clearSlot) {
-            hero.clearGoodsSlot(slot);
+            hero.getBehaviorAccess().clearGoodsSlot(hero, slot);
             unmountGoodsPassiveSkills(hero, goodsCfg);
             return;
         }
@@ -518,7 +518,7 @@ public class BattleGoodsRuleService implements InBattleService {
             currentCount - 1,
             false,
             Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-        hero.resetGoodsStateAt(slot);
+        hero.getBehaviorAccess().resetGoodsStateAt(hero, slot);
     }
 
     private boolean tryAutoUseBoughtGoods(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {

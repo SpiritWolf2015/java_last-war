@@ -106,7 +106,8 @@ class GameObjectTest {
         assertFalse(gameObject.isActive());
 
         // 激活对象
-        gameObject.activate();
+        gameObject.setActive(true);
+        gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertTrue(gameObject.isActive());
         assertTrue(gameObject.isAlive());
         assertFalse(gameObject.isDestroyed());
@@ -118,7 +119,8 @@ class GameObjectTest {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        gameObject.deactivate();
+        gameObject.setActive(false);
+        gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertFalse(gameObject.isActive());
         assertFalse(gameObject.isAlive());
         assertFalse(gameObject.isDestroyed());
@@ -210,7 +212,8 @@ class GameObjectTest {
         gameObject.onHeartBeat(currentTime, deltaTime);
 
         // 激活对象后再处理心跳
-        gameObject.activate();
+        gameObject.setActive(true);
+        gameObject.setLastUpdateTime(System.currentTimeMillis());
         gameObject.onHeartBeat(currentTime + 100, deltaTime);
 
         // 测试对象会更新自己的lastUpdateTime

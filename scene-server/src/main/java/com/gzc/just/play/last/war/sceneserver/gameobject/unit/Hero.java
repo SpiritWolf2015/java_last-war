@@ -6,8 +6,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
  */
 @Data
 @lombok.EqualsAndHashCode(callSuper = false)
-public class Hero extends GameUnit {
+public class Hero extends GameUnit implements InBattlePojo {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Hero.class);
 
@@ -294,72 +294,6 @@ public class Hero extends GameUnit {
         return bornAngle;
     }
 
-    /**
-     * 获得经验
-     */
-    public void gainExperience(long amount) {
-        if (isDead() || offline) {
-            return;
-        }
-
-        experience += amount;
-        LOGGER.debug("Hero {} gained {} exp, current exp {}/{}",
-            userId, amount, experience, nextLevelExp);
-
-        // 检查升级
-        while (experience >= nextLevelExp) {
-            levelUp();
-        }
-    }
-
-    /**
-     * 升级
-     */
-    public void levelUp() {
-        level++;
-        experience -= nextLevelExp;
-        nextLevelExp = (long) (nextLevelExp * 1.2); // 下一级需要更多经验
-
-        // 提升属性
-        setMaxHealth((int) (getMaxHealth() * 1.1));
-        setMaxMana((int) (getMaxMana() * 1.1));
-        setAttack(getAttack() * 1.05);
-        setDefense(getDefense() * 1.05);
-
-        LOGGER.info("Hero {} leveled up to {}", userId, level);
-    }
-
-    /**
-     * 获得金币
-     */
-    public void gainGold(int amount) {
-        if (isDead()) {
-            return;
-        }
-
-        gold += amount;
-        LOGGER.debug("Hero {} gained {} gold, current gold {}", userId, amount, gold);
-    }
-
-    /**
-     * 消费金币
-     */
-    public boolean spendGold(int amount) {
-        if (amount < 0) {
-            return false;
-        }
-
-        if (gold < amount) {
-            LOGGER.warn("Hero {} gold insufficient: need {}, current {}", userId, amount, gold);
-            return false;
-        }
-
-        gold -= amount;
-        goldSpent += amount;
-        LOGGER.debug("Hero {} spent {} gold, remaining {}", userId, amount, gold);
-        return true;
-    }
-
     public int getAvailableGemsForReborn() {
         return Math.max(0, gems - diamondUsed);
     }
@@ -381,43 +315,6 @@ public class Hero extends GameUnit {
             && heroRebornTimes > 0
             && cost > 0
             && getAvailableGemsForReborn() >= cost;
-    }
-
-    public void applyBuyRebornSuccess(int cost) {
-        if (cost <= 0 || heroRebornTimes <= 0) {
-            return;
-        }
-        diamondUsed += cost;
-        heroRebornTimes = Math.max(0, heroRebornTimes - 1);
-        buyRebornTimes++;
-    }
-
-    /**
-     * 对齐 C++ `CSSHero::AddKillNPC()`：增加击杀NPC计数
-     */
-    public void addKillNPC() {
-        killNPC++;
-    }
-
-    /**
-     * 增加连杀
-     */
-    public void addKillStreak() {
-        killStreak++;
-        if (killStreak > maxKillStreak) {
-            maxKillStreak = killStreak;
-        }
-        LOGGER.debug("Hero {} kill streak: {}", userId, killStreak);
-    }
-
-    /**
-     * 重置连杀
-     */
-    public void resetKillStreak() {
-        if (killStreak > 0) {
-            LOGGER.debug("Hero {} kill streak reset, final streak: {}", userId, killStreak);
-        }
-        killStreak = 0;
     }
 
     // ==================== AI 扩展：工具方法 ====================
@@ -527,7 +424,7 @@ public class Hero extends GameUnit {
         int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
         int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
         if (normalizedGoodsTypeId <= 0 || normalizedCount <= 0) {
-            clearGoodsSlot(pos);
+            getBehaviorAccess().clearGoodsSlot(this, pos);
             return;
         }
 
@@ -545,39 +442,11 @@ public class Hero extends GameUnit {
         goodsComposedFlags[pos] = ifComposed && hasGoodsAt(pos);
     }
 
-    public void clearGoodsSlot(int pos) {
-        if (pos < 0 || pos >= goodsTypeIds.length) {
-            return;
-        }
-        goodsTypeIds[pos] = 0;
-        goodsSkillIds[pos] = 0;
-        goodsCounts[pos] = 0;
-        goodsSpecialFlags[pos] = GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
-        goodsComposedFlags[pos] = false;
-        goodsStates[pos] = GOODS_STATE_FREE;
-        goodsStateBeginTimeMillis[pos] = 0L;
-    }
-
     public long getGoodsPassiveUniqueId(int passiveSkillId) {
         if (passiveSkillId <= 0) {
             return 0L;
         }
         return goodsPassiveUniqueIds.getOrDefault(passiveSkillId, 0L);
-    }
-
-    public void bindGoodsPassiveUniqueId(int passiveSkillId, long uniqueId) {
-        if (passiveSkillId <= 0 || uniqueId <= 0) {
-            return;
-        }
-        goodsPassiveUniqueIds.put(passiveSkillId, uniqueId);
-    }
-
-    public long unbindGoodsPassiveUniqueId(int passiveSkillId) {
-        if (passiveSkillId <= 0) {
-            return 0L;
-        }
-        Long removed = goodsPassiveUniqueIds.remove(passiveSkillId);
-        return removed != null ? removed : 0L;
     }
 
     public void setGoodsComposedAt(int pos, boolean ifComposed) {
@@ -594,45 +463,6 @@ public class Hero extends GameUnit {
         }
         goodsStates[pos] = Math.max(0, state);
         goodsStateBeginTimeMillis[pos] = Math.max(0L, stateBeginTimeMillis);
-    }
-
-    public void resetGoodsStateAt(int pos) {
-        setGoodsStateAt(pos, GOODS_STATE_FREE, 0L);
-    }
-
-    public void swapGoodsSlots(int fromPos, int toPos) {
-        if (fromPos < 0 || fromPos >= goodsTypeIds.length || toPos < 0 || toPos >= goodsTypeIds.length
-            || fromPos == toPos) {
-            return;
-        }
-
-        int tmpTypeId = goodsTypeIds[fromPos];
-        goodsTypeIds[fromPos] = goodsTypeIds[toPos];
-        goodsTypeIds[toPos] = tmpTypeId;
-
-        int tmpSkillId = goodsSkillIds[fromPos];
-        goodsSkillIds[fromPos] = goodsSkillIds[toPos];
-        goodsSkillIds[toPos] = tmpSkillId;
-
-        int tmpCount = goodsCounts[fromPos];
-        goodsCounts[fromPos] = goodsCounts[toPos];
-        goodsCounts[toPos] = tmpCount;
-
-        int tmpSpecialFlag = goodsSpecialFlags[fromPos];
-        goodsSpecialFlags[fromPos] = goodsSpecialFlags[toPos];
-        goodsSpecialFlags[toPos] = tmpSpecialFlag;
-
-        boolean tmpComposed = goodsComposedFlags[fromPos];
-        goodsComposedFlags[fromPos] = goodsComposedFlags[toPos];
-        goodsComposedFlags[toPos] = tmpComposed;
-
-        int tmpState = goodsStates[fromPos];
-        goodsStates[fromPos] = goodsStates[toPos];
-        goodsStates[toPos] = tmpState;
-
-        long tmpBegin = goodsStateBeginTimeMillis[fromPos];
-        goodsStateBeginTimeMillis[fromPos] = goodsStateBeginTimeMillis[toPos];
-        goodsStateBeginTimeMillis[toPos] = tmpBegin;
     }
 
     private static int normalizeGoodsSpecialFlag(int specialFlag) {
@@ -759,67 +589,6 @@ public class Hero extends GameUnit {
         furyState = hasFullFuryValue() ? FURY_STATE_FULL : FURY_STATE_NULL;
     }
 
-    public void resetFuryOnEnterBattle() {
-        furyRuntimeInitialized = true;
-        furyValue = 0;
-        furyState = FURY_STATE_NULL;
-        furyRunStartTimeMillis = 0L;
-        clearSkillSyncState();
-    }
-
-    /**
-     * 对齐爆气入口：仅在“非怒气运行态 + Fury 满值”时进入怒气态，并清空 FuryValue。
-     */
-    public boolean tryEnterFuryRunState() {
-        return tryEnterFuryRunState(System.currentTimeMillis());
-    }
-
-    public boolean tryEnterFuryRunState(long currentTime) {
-        if (isDead() || isFuryRunState() || !hasFullFuryValue()) {
-            return false;
-        }
-        furyRuntimeInitialized = true;
-        furyState = FURY_STATE_RUN;
-        furyValue = 0;
-        furyRunStartTimeMillis = currentTime > 0L ? currentTime : System.currentTimeMillis();
-        clearSkillSyncState();
-        return true;
-    }
-
-    public boolean checkFuryRunTimeout(long currentTime) {
-        if (!isFuryRunState()) {
-            return false;
-        }
-
-        long now = currentTime > 0L ? currentTime : System.currentTimeMillis();
-        if (furyRunStartTimeMillis <= 0L) {
-            furyRunStartTimeMillis = now;
-            return false;
-        }
-        if (now - furyRunStartTimeMillis < FURY_RUN_DURATION_MS) {
-            return false;
-        }
-
-        furyRuntimeInitialized = true;
-        furyValue = 0;
-        furyState = FURY_STATE_NULL;
-        furyRunStartTimeMillis = 0L;
-        resetSelfSkillCooldowns();
-        return true;
-    }
-
-    private void resetSelfSkillCooldowns() {
-        BattleUnitSpaceLookup session =
-            getSession();
-        if (session == null) {
-            return;
-        }
-        com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager = session.getSkillManager(getObjectId());
-        if (skillManager != null) {
-            skillManager.resetAllCooldowns();
-        }
-    }
-
     private int normalizeFuryState(int furyState) {
         return switch (furyState) {
             case FURY_STATE_FULL -> FURY_STATE_FULL;
@@ -836,31 +605,6 @@ public class Hero extends GameUnit {
     }
 
     /**
-     * 增加助攻
-     */
-    public void addAssist() {
-
-        assistCount++;
-        LOGGER.debug("Hero {} assist count: {}", userId, assistCount);
-    }
-
-    /**
-     * 选择英雄
-     */
-    public void selectHero() {
-        this.heroChoosed = true;
-        LOGGER.info("Hero {} selected", userId);
-    }
-
-    /**
-     * 加载完成
-     */
-    public void completeLoading() {
-        this.loadComplete = true;
-        LOGGER.info("Hero {} load complete", userId);
-    }
-
-    /**
      * 设置离线
      */
     public void setOffline(boolean offline) {
@@ -870,37 +614,6 @@ public class Hero extends GameUnit {
         } else {
             LOGGER.info("Hero {} online", userId);
         }
-    }
-
-    /**
-     * 计算战斗力
-     */
-    public double calculateBattlePower() {
-        double power = 0;
-
-        // 基础属性贡献
-        power += getMaxHealth() * 0.1;
-        power += getMaxMana() * 0.05;
-        power += getAttack() * 2.0;
-        power += getDefense() * 1.5;
-        power += getSpeed() * 1.0;
-
-        // 等级贡献
-        power += level * 10;
-
-        // 金币贡献（代表装备）
-        power += goldSpent * 0.5;
-
-        this.battlePower = power;
-        return power;
-    }
-
-    /**
-     * 覆盖父类的revive方法，添加英雄特定逻辑
-     */
-    public void reviveHero(int healthPercent) {
-        getCombatAccess().revive(this, healthPercent);
-        killStreak = 0; // 复活时重置连杀
     }
 
     /**
@@ -928,24 +641,6 @@ public class Hero extends GameUnit {
      */
     public boolean isAiControlled() {
         return heroAi instanceof HeroRobotAiController;
-    }
-
-    /**
-     * 取消 AI 驱动：把 AI 组件降级回基类，丢弃机器人专属状态（行为树 / 按路径移动运行态）。
-     *
-     * <p>对齐 C++ {@code SetIfAI(FALSE)}：不再是 AI 英雄时，机器人专属状态一并失效。
-     */
-    public void demoteRobotAi() {
-        if (heroAi instanceof HeroRobotAiController) {
-            heroAi = new HeroAiController(this);
-        }
-    }
-
-    public HeroRobotAiController ensureRobotAi() {
-        if (!(heroAi instanceof HeroRobotAiController)) {
-            heroAi = new HeroRobotAiController(this);
-        }
-        return (HeroRobotAiController) heroAi;
     }
 
     @Override

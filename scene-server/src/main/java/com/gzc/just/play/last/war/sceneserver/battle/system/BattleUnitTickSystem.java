@@ -381,7 +381,7 @@ public class BattleUnitTickSystem implements InBattleService {
             skillManager.heartBeat(nowMillis, (int) deltaMillis);
         }
 
-        if (unit instanceof Hero hero && hero.checkFuryRunTimeout(nowMillis)) {
+        if (unit instanceof Hero hero && hero.getBehaviorAccess().checkFuryRunTimeout(hero, nowMillis)) {
             session.notifyFuryStateChanged(hero.getObjectId());
             session.notifySkillInfoChanged(hero.getObjectId());
         }

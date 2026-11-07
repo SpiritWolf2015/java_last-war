@@ -106,7 +106,7 @@ class BattleNotifyServiceTest {
         ownerHero.setPosX(0);
         ownerHero.setPosZ(0);
         ownerHero.setCurrentFuryValue(100);
-        ownerHero.tryEnterFuryRunState(1000L);
+        ownerHero.getBehaviorAccess().tryEnterFuryRunState(ownerHero, 1000L);
 
         Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
             1000, 100, session);
@@ -193,7 +193,7 @@ class BattleNotifyServiceTest {
         hero.setActive(true);
         hero.setCurrentMana(100);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
-        assertTrue(hero.tryEnterFuryRunState(1000L));
+        assertTrue(hero.getBehaviorAccess().tryEnterFuryRunState(hero, 1000L));
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6202L);
@@ -369,7 +369,7 @@ class BattleNotifyServiceTest {
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
-        assertTrue(hero.tryEnterFuryRunState(1000L));
+        assertTrue(hero.getBehaviorAccess().tryEnterFuryRunState(hero, 1000L));
         session.registerUnit(hero);
 
         Skill skillSlot1 = session.getSkillManager(heroGuid).ensureSkill(91001);
@@ -578,9 +578,9 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        hero.addKillNPC();
-        hero.addKillNPC();
-        hero.addKillNPC();
+        hero.getBehaviorAccess().addKillNPC(hero);
+        hero.getBehaviorAccess().addKillNPC(hero);
+        hero.getBehaviorAccess().addKillNPC(hero);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6402L);

@@ -7,6 +7,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
@@ -14,7 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
 /**
  * NPC类 - 非玩家控制的单位
@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public abstract class NPC extends GameUnit {
+public abstract class NPC extends GameUnit implements InBattlePojo {
 
     public enum NpcAiKind {
         DEFAULT, SOLDIER, WILD, BUILDING
@@ -147,18 +147,14 @@ public abstract class NPC extends GameUnit {
      */
     public void setHoldNpcState(boolean enabled, int objectType, long ownerGuid) {
         if (!enabled || objectType <= 0 || ownerGuid <= 0) {
-            clearHoldNpcState();
+            this.holdNpcHeadIconState = false;
+            this.holdNpcObjectType = 0;
+            this.holdNpcOwnerGuid = 0L;
             return;
         }
         this.holdNpcHeadIconState = true;
         this.holdNpcObjectType = objectType;
         this.holdNpcOwnerGuid = ownerGuid;
-    }
-
-    public void clearHoldNpcState() {
-        this.holdNpcHeadIconState = false;
-        this.holdNpcObjectType = 0;
-        this.holdNpcOwnerGuid = 0L;
     }
 
     public boolean hasHoldNpcState() {
@@ -173,12 +169,8 @@ public abstract class NPC extends GameUnit {
         return holdNpcOwnerGuid;
     }
 
-    /**
-     * 取本 NPC 类型配置。
-     * unitConfig 是进程级单例（Spring bean），经由 BattleUnitContext 持有；
-     * 未挂载到 session 时（单测/离线构造）返回 null，调用方按“无配置”处理。
-     */
-    private UnitConfigManager.UnitConfig resolveNpcTypeConfig() {
+    /** 读取 NPC 类型配置（只读查询，供 isXxx 与 behavior service 使用）。 */
+    public UnitConfigManager.UnitConfig getNpcTypeConfig() {
         BattleConfigLookup session = getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
@@ -193,7 +185,7 @@ public abstract class NPC extends GameUnit {
         if (getObjectType() != GameObjectType.BUILDING) {
             return false;
         }
-        UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
+        UnitConfigManager.UnitConfig cfg = getNpcTypeConfig();
         return cfg != null
             && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
             && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
@@ -216,32 +208,10 @@ public abstract class NPC extends GameUnit {
      * C++ `IfNPC_Building()`（只看 npcCate）保持一致。
      */
     public boolean isBaseBuilding() {
-        UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
+        UnitConfigManager.UnitConfig cfg = getNpcTypeConfig();
         return cfg != null
             && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
             && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
-    }
-
-    /**
-     * 按占位路径启动一次移动（对齐 C++ `SetOccupyPath` 的最小可运行行为）。
-     */
-    public void applyOccupyPathMoveIfNeeded() {
-        if (occupyPath == null || occupyPath.isEmpty()) {
-            return;
-        }
-        List<WorldPoint> waypoints = new ArrayList<>(occupyPath.size());
-        for (Position p : occupyPath) {
-            if (p == null) {
-                continue;
-            }
-            waypoints.add(new WorldPoint(p.getX(), p.getZ()));
-        }
-        if (waypoints.isEmpty()) {
-            return;
-        }
-        WorldPoint target = waypoints.get(waypoints.size() - 1);
-        getMovementAccess().moveToPositionWithPath(this, waypoints, target.x(), target.z(),
-            Math.max(0.1, getMoveSpeed()));
     }
 
     // AI相关
@@ -289,6 +259,10 @@ public abstract class NPC extends GameUnit {
      */
     public boolean isHasAI() {
         return hasAI;
+    }
+
+    public void setHasAI(boolean hasAI) {
+        this.hasAI = hasAI;
     }
 
     /**
@@ -361,11 +335,6 @@ public abstract class NPC extends GameUnit {
         this.dropExpMax = dropExpMax;
     }
 
-    /** NPC 死亡后的特殊处理，由 battle/combat 的 service 调用。 */
-    public void onDeath() {
-        LOGGER.info("NPC {} died: npcId={}, npcName={}", getObjectId(), npcTypeId, npcName);
-    }
-
     /**
      * 获取掉落的金币
      */
@@ -415,42 +384,6 @@ public abstract class NPC extends GameUnit {
     }
 
     /**
-     * 解析当前 NPC 的 AI 分型：对齐 C++ `CSSNPC::LoadNPCCfg/IfSolider` 主干。
-     */
-    public NpcAiKind resolveAiKind() {
-        if (getObjectType() == GameObjectType.BUILDING) {
-            return NpcAiKind.BUILDING;
-        }
-        if (getObjectType() == GameObjectType.SOLDIER) {
-            return NpcAiKind.SOLDIER;
-        }
-        if (getObjectType() == GameObjectType.MONSTER && belongAltar <= 0) {
-            return NpcAiKind.WILD;
-        }
-
-        UnitConfigManager.UnitConfig cfg = resolveNpcTypeConfig();
-        if (cfg != null) {
-            if (cfg.npcCate == 3) {
-                return NpcAiKind.BUILDING;
-            }
-            if (cfg.npcCate == 2) {
-                return NpcAiKind.SOLDIER;
-            }
-            if (cfg.npcCate == 1) {
-                return belongAltar > 0 ? NpcAiKind.SOLDIER : NpcAiKind.WILD;
-            }
-        }
-
-        if (belongAltar > 0) {
-            return NpcAiKind.SOLDIER;
-        }
-        if (getObjectType() == GameObjectType.MONSTER) {
-            return NpcAiKind.WILD;
-        }
-        return NpcAiKind.DEFAULT;
-    }
-
-    /**
      * 是否为NPC
      */
     @Override
@@ -463,23 +396,7 @@ public abstract class NPC extends GameUnit {
      */
     @Override
     public boolean isSoldier() {
-        return resolveAiKind() == NpcAiKind.SOLDIER;
-    }
-
-    /**
-     * 启用AI
-     */
-    public void enableAI() {
-        this.hasAI = true;
-        LOGGER.info("NPC {} AI enabled", getObjectId());
-    }
-
-    /**
-     * 禁用AI
-     */
-    public void disableAI() {
-        this.hasAI = false;
-        LOGGER.info("NPC {} AI disabled", getObjectId());
+        return getBehaviorAccess().resolveAiKind(this) == NpcAiKind.SOLDIER;
     }
 
     @Override

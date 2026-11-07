@@ -530,7 +530,7 @@ public class Skill {
             this.usingEffects.clear();
 
             if (caster != null) {
-                caster.clearSkillSyncState();
+                caster.getBehaviorAccess().clearSkillSyncState(caster);
             }
 
             LOGGER.debug("Skill {} force ended", config.getSkillName());
@@ -799,7 +799,7 @@ public class Skill {
 
         if (caster != null) {
 
-            caster.clearSkillSyncState();
+            caster.getBehaviorAccess().clearSkillSyncState(caster);
         }
 
         // 触发结束事件
