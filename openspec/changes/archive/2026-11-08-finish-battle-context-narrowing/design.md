@@ -40,6 +40,9 @@
   `BattleLifecycleAccess`）、聚合契约空组合、9 接口版契约测试、Dagger `BattleComponent`。
 - 聚合契约是 9 个窄接口的子类型，因此 `BattleUnitContext` 值可赋给任一窄接口变量；
   反向（窄接口 → 聚合契约）不成立，这是所有改法的类型基础。
+  （注：以上「9 个」为 2026-11-06 快照；`battle-pojo-anemia` 新增 3 个能力域接口后，
+  当前 `BattleUnitContext` extends **12 个能力域窄接口** + 3 个父契约，
+  `BattleUnitContextContractTest` 断言数同步为 12，见 tasks 7.4 与本 change 各批验证记录。）
 
 ## Goals / Non-Goals
 

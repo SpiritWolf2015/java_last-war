@@ -1,11 +1,17 @@
 ## 1. 调研与分组定稿
 
-- [ ] 1.1 全量固化 28 个残留文件的清单（永久保留 10 / 可收窄 18），按文件形态
+- [x] 1.1 全量固化 28 个残留文件的清单（永久保留 10 / 可收窄 18），按文件形态
       （字段 / 构造参数 / 局部变量 / 方法参数 / 返回类型）与能力域调用量分组，写入 `design.md`
-- [ ] 1.2 复核 10 个永久保留点的理由（契约本身 / `BattleSession` / `GameUnit.getSession()` /
+      —— design `Context` 第 3–35 行已固化分类表与 18 个可收窄文件降序清单；
+      「28」为 2026-11-06 change 建立时快照，最终 15 个的构成见 D6 / D11 与 6.3
+- [x] 1.2 复核 10 个永久保留点的理由（契约本身 / `BattleSession` / `GameUnit.getSession()` /
       `SightContext` / `BattleUnitFactory` / `Hero`·`NPC` 构造参数 / `RobotBtUtil.sessionOf` /
       `SkillEffect` 基类契约 / `UnitRegistry` Javadoc），显式标注不收窄，登记到 `design.md`
-- [ ] 1.3 复核 18 个可收窄文件的方法调用清单与工具方法间接依赖，按 D1 定稿 6 个批次的文件清单
+      —— design D5 逐点列明并列入 Non-Goals；6.1 另把 `SightSystem` 的 `SightContext`
+      构造来源登记为「BUC 提供方边界」（见 D11）
+- [x] 1.3 复核 18 个可收窄文件的方法调用清单与工具方法间接依赖，按 D1 定稿 6 个批次的文件清单
+      —— D1 定 6 批顺序，D6–D11 逐批给出能力域映射表、间接依赖（工具方法参数链 /
+      测试构造调用点 / `BattleAssembler` 装配）与实证结果；18 个文件全部收窄完成
 
 ## 2. 小文件先行：1·2 组残留与局部变量（落点跟随被改类，每批跑定向测试）
 
@@ -85,19 +91,25 @@
 
 ## 7. 验证
 
-- [ ] 7.1 每批命令前置 JDK 21：
+- [x] 7.1 每批命令前置 JDK 21：
       `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
-- [ ] 7.2 全模块 `mvn test`
-- [ ] 7.3 `mvn -pl scene-server spotless:apply` → `spotless:check`；
-      `mvn checkstyle:check` 本次改动文件无新增 WARN
-- [ ] 7.4 复核接口 `extends` 无环、无 `getInstance()` / 手写单例 / 裸虚拟线程；
-      `BattleUnitContextContractTest` 9 接口断言全过
-- [ ] 7.5 `openspec validate finish-battle-context-narrowing --strict` 与 `openspec validate --changes` 通过
+      —— 6 批与本次收尾的所有 mvn 命令均按此前置执行
+- [x] 7.2 全模块 `mvn test` —— 9 模块 SUCCESS；
+      `mvn -pl scene-server test` 1086 / 0 / 0
+- [x] 7.3 `mvn -pl scene-server spotless:apply` → `spotless:check` 通过；
+      `mvn checkstyle:check` 12（scene-server）+ 2（central-server）条存量、零新增 WARN
+- [x] 7.4 复核接口 `extends` 无环、无 `getInstance()` / 手写单例 / 裸虚拟线程；
+      `BattleUnitContextContractTest` **12 个**能力域接口断言全过（定向 17 / 0 / 0）
+      （原文「9 接口」为 change 建立时快照；`battle-pojo-anemia` 新增
+      `BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` 后为 12；
+      实证详见归档验证记录）
+- [x] 7.5 `openspec validate finish-battle-context-narrowing --strict` 与 `openspec validate --changes` 通过
+      （strict valid、`--changes` 13 passed / 0 failed）
 
 ## 8. 收尾
 
-- [ ] 8.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
-- [ ] 8.2 本地提交（不 push）
+- [x] 8.1 勾选 tasks、同步主 spec、归档（纯重构无 C++ 语义变更，归档说明注明不同步 SceneServerAnalysis）
+- [x] 8.2 本地提交（不 push）
 
 ## 验证记录（2026-11-07，第 1 批：小文件先行）
 
@@ -275,3 +287,26 @@
   修正）并补结果、Goals 加修正注记；tasks 勾选 6.1 / 6.3 并追加本记录；1.x 全量清单
   定稿与 7/8 节收尾仍留后续，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，第 7/8 节收尾与归档）
+
+- **1.x 复核**：design `Context` 第 3–35 行 28 文件分类表与 18 个可收窄文件降序清单、
+  D5 十个永久保留点逐点理由、D1 六批顺序、D6–D11 逐批能力域映射与间接依赖均已落地；
+  「28」「9 接口」为 2026-11-06 change 建立时快照，按实测在 1.1 / 7.4 / design 注记中校正。
+- **7.4 架构门禁实证**：`BattleUnitContext` extends 12 个能力域窄接口、无接口反向 extends
+  （无环）；`scene-server/src/main/java` 全库 `getInstance()` 0、手写单例 `INSTANCE` 0、
+  `startVirtualThread(` 0；`Thread.ofVirtual()` 仅 1 处（`BattleActorRuntime.java:51`），
+  属「虚拟线程使用规则」既有框架例外，非本 change 引入；
+  `BattleUnitContextContractTest` 12 接口断言全过（契约定向 17 / 0 / 0）。
+- **7.2 / 7.3 / 7.5 门禁**：契约定向 17 / 0 / 0；`mvn -pl scene-server test` 1086 / 0 / 0；
+  全模块 9 模块 SUCCESS；`spotless:check` 通过；checkstyle 12（scene-server）+ 2
+  （central-server）条存量、零新增 WARN；`git diff --check` 无错误；
+  `openspec validate finish-battle-context-narrowing --strict` 通过、`--changes` 13 / 0。
+- **编码**：本批仅 2 个 md 改动，均纯 LF / UTF-8 无 BOM；全 change 各批 Java 文件均
+  UTF-8 无 BOM / 纯 CRLF。
+- **8.1 归档说明**：纯 Java 重构，未改动任何战斗语义、协议、数值、C++ 对齐结论与线程模型；
+  按「移植文档沉淀规则」第 4 节，不涉及 C++ 语义移植，**不适用 SceneServerAnalysis 回写**
+  （details / 08 对照表 / 00 索引 / 01–07 主文档均不改动，不派 doc-syncer）。
+- **主 spec**：归档生成 `openspec/specs/battle-context-residual-closure/spec.md`，
+  archive 默认的 TBD Purpose 已补为真实描述。
+- **8.2 提交**：与 artifacts 同一批本地提交，未 push。
