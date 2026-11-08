@@ -7,7 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskMoveDir：方向解析 + 移动委托，失败告警。 */
@@ -15,10 +15,10 @@ public final class AskMoveDirMessageHandler implements BattleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AskMoveDirMessageHandler.class);
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleMovementMessageService service;
 
     @Inject
-    public AskMoveDirMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskMoveDirMessageHandler(BattleMovementMessageService service) {
         this.service = service;
     }
 

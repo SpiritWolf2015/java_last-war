@@ -4,16 +4,16 @@ import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskStopMove：无载荷，直接委托。 */
 public final class AskStopMoveMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleMovementMessageService service;
 
     @Inject
-    public AskStopMoveMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskStopMoveMessageHandler(BattleMovementMessageService service) {
         this.service = service;
     }
 

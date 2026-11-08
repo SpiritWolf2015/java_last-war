@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageS
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler.EnterBattleResult;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
@@ -40,7 +41,8 @@ class BattleMessageHandlerDispatchTest {
     /** 分发用例的服务 mock 载体：facade 与已拆分的能力域 service 各自独立，后续批次按需扩组件。 */
     private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
         BattleGoodsMessageService goods, BattleCombatMessageService combat,
-        BattleSpecialActionMessageService specialAction, BattleRecoveryMessageService recovery) {
+        BattleSpecialActionMessageService specialAction, BattleRecoveryMessageService recovery,
+        BattleMovementMessageService movement) {
     }
 
     /** 单个分发用例：处理器工厂、入站载荷、委托断言。 */
@@ -56,11 +58,12 @@ class BattleMessageHandlerDispatchTest {
     void dispatchesToService(DispatchCase testCase) throws Exception {
         ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
             mock(BattleGoodsMessageService.class), mock(BattleCombatMessageService.class),
-            mock(BattleSpecialActionMessageService.class), mock(BattleRecoveryMessageService.class));
+            mock(BattleSpecialActionMessageService.class), mock(BattleRecoveryMessageService.class),
+            mock(BattleMovementMessageService.class));
         BattleMessageOutbound outbound = mock(BattleMessageOutbound.class);
         when(mocks.facade().handleAskEnterBattle(any(), any(), any(), any(), any()))
             .thenReturn(mock(EnterBattleResult.class));
-        when(mocks.facade().handlePlayerMove(any(), any(), any()))
+        when(mocks.movement().handlePlayerMove(any(), any(), any()))
             .thenReturn(mock(MoveDirResult.class));
 
         BattleMessageHandler handler = testCase.factory().apply(mocks, outbound);
@@ -76,10 +79,10 @@ class BattleMessageHandlerDispatchTest {
         return Stream.of(
             c("AskEnterBattle", (m, o) -> new AskEnterBattleMessageHandler(m.facade(), o), EMPTY,
                 (m, o) -> verify(m.facade()).handleAskEnterBattle(any(), any(), any(), any(), any())),
-            c("AskMoveDir", (m, o) -> new AskMoveDirMessageHandler(m.facade()), moveDir,
-                (m, o) -> verify(m.facade()).handlePlayerMove(any(), any(), any())),
-            c("AskStopMove", (m, o) -> new AskStopMoveMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleStopMove(any())),
+            c("AskMoveDir", (m, o) -> new AskMoveDirMessageHandler(m.movement()), moveDir,
+                (m, o) -> verify(m.movement()).handlePlayerMove(any(), any(), any())),
+            c("AskStopMove", (m, o) -> new AskStopMoveMessageHandler(m.movement()), EMPTY,
+                (m, o) -> verify(m.movement()).handleStopMove(any())),
             c("AskBuyGoods", (m, o) -> new AskBuyGoodsMessageHandler(m.goods()), EMPTY,
                 (m, o) -> verify(m.goods()).handleBuyGoods(any(), any())),
             c("AskUseGoods", (m, o) -> new AskUseGoodsMessageHandler(m.goods()), EMPTY,
@@ -100,8 +103,8 @@ class BattleMessageHandlerDispatchTest {
                 (m, o) -> verify(m.facade()).handleLoadBattleComplete(any())),
             c("AskAbsorbMonster", (m, o) -> new AskAbsorbMonsterMessageHandler(m.specialAction()), EMPTY,
                 (m, o) -> verify(m.specialAction()).handleAbsorbMonster(any(), any())),
-            c("AskMovePos", (m, o) -> new AskMovePosMessageHandler(m.facade()), moveTar,
-                (m, o) -> verify(m.facade()).handleMoveToPosition(any(), anyDouble(), anyDouble())),
+            c("AskMovePos", (m, o) -> new AskMovePosMessageHandler(m.movement()), moveTar,
+                (m, o) -> verify(m.movement()).handleMoveToPosition(any(), anyDouble(), anyDouble())),
             c("AskLockTarget", (m, o) -> new AskLockTargetMessageHandler(m.combat()), EMPTY,
                 (m, o) -> verify(m.combat()).handleLockTarget(any(), any())),
             c("AskUseSkill", (m, o) -> new AskUseSkillMessageHandler(m.combat()), EMPTY,

@@ -142,6 +142,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
@@ -314,6 +315,7 @@ class BattleLayerContractTest {
         BattleFinishRulesService.class, BattleGoodsMessageService.class, BattleGoodsRuleService.class,
         BattleGoodsService.class,
         BattleMovementAppService.class, BattlePathCacheService.class,
+        BattleMovementMessageService.class,
         MoveRejectStateSyncService.class, NavigationService.class,
         BattlePhaseAppService.class, BattleRecoveryAppService.class,
         BattleRecoveryMessageService.class,

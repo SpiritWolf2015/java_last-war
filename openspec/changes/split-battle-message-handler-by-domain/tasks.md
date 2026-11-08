@@ -45,7 +45,7 @@
 - [x] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
 - [x] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
 - [x] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
-- [ ] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
+- [x] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
       `DEFAULT_MOVE_SPEED`（核实 `BattleMovementAppService` 是否已有等价常量）与 C++ 行号注释随组
 - [ ] 4.6 批 6 · 入场组（1 / 1）：`BattleEntryMessageService`；`EnterBattleResult` 提到
       `battle/model/EnterBattleResult`（`implements InBattlePojo`），改 `BattleEntryAppService`、
@@ -228,6 +228,60 @@
   `openspec validate`（--changes 13/0、--specs 86/0）全通过；
 
   5 文件 / 17 增 / 28 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
+
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 5 验证记录（2026-11-08）
+
+- 范围：`handlePlayerMove` / `handleMoveToPosition` / `handleStopMove` 3 方法 +
+
+  私有 `resolveBattleSession` + `DEFAULT_MOVE_SPEED` 常量（含 C++ HeroCfg.xml 行号 Javadoc）
+
+  → 新建 `BattleMovementMessageService`（`battle/move/`）；3 个 handler 改注入；
+
+  `SERVICE_CLASSES` 登记。
+
+- **常量迁移实测**：`BattleMovementAppService` 无等价常量（`normalizeMoveDir` 把速度当参数），
+
+  `BattleService` 有独立 `DEFAULT_HERO_MOVE_SPEED`（int 720）但 Javadoc 引用 facade 常量；
+
+  全库 3 处外部引用 `VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED`
+
+  （`GameUnitMoveBoundaryTest` / `MoveGateTest` 代码 + `BattleService` Javadoc）全部改为
+
+  `BattleMovementMessageService.DEFAULT_MOVE_SPEED`，C++ 行号引用完整保留。
+
+- `MoveGateTest` 9 处调用迁到新 `movementHandler` 实例（注入 battleSession / battleService mock），
+
+  7 个用例全通过；`GameUnitMoveBoundaryTest` 4 个用例全通过。
+
+- `DispatchTest`：`ServiceMocks` 扩为 6 组件，3 个 case 用 `m.movement()`（6 处），
+
+  `handlePlayerMove` 的 `when(...)` stub 同步改到 movement mock。
+
+- 同名干扰排除：`ReportGCMsgHandler` 私有 `handleStopMove`；`SkillEffect` / `FlyEffect` /
+
+  `BattleCommandExecutor` 各自的 `resolveBattleSession()`，均不属批 5，零改动。
+
+- facade 删除 3 块后 `battleService` / `battleSession` 字段仍被玩家状态组使用，保留。
+
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 406 / 测试 208 源文件，
+
+  Dagger 生成 `BattleMovementMessageService_Factory`）。
+
+- 回归（JDK 21）：定向 `MoveGateTest,GameUnitMoveBoundaryTest,GoodsAbsorbTest,RebornTest,
+
+  DispatchTest,BattleLayerContractTest` **65 / 0 / 0**；模块全量 **1088 / 0 / 0**；
+
+  全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  9 文件 / 41 增 / 99 删 + 1 个新增 Java 文件，行尾全纯 CRLF；
+
+  旧常量引用与 facade 移动方法零残留。
 
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
 

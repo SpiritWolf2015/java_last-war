@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -74,10 +75,14 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 批 5 迁出的移动消息服务。 */
+    private BattleMovementMessageService movementHandler;
+
     @BeforeEach
     void setUp() throws Exception {
         lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
         handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
+        movementHandler = new BattleMovementMessageService(battleSession, battleService);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "battleSession", battleSession);
 
@@ -121,7 +126,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
-        handler.handlePlayerMove(1L, 1.0, 0.0);
+        movementHandler.handlePlayerMove(1L, 1.0, 0.0);
 
         verify(movementAccess).stopMove(unit, false);
         verify(movementAccess, never()).startMove(eq(unit), any(), anyDouble());
@@ -139,7 +144,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
-        handler.handleMoveToPosition(1L, 10.0, 20.0);
+        movementHandler.handleMoveToPosition(1L, 10.0, 20.0);
 
         verify(movementAccess).stopMove(unit, false);
         verify(movementAccess, never()).moveToPosition(eq(unit), anyDouble(), anyDouble(), anyDouble());
@@ -158,7 +163,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
-        handler.handlePlayerMove(1L, 1.0, 0.0);
+        movementHandler.handlePlayerMove(1L, 1.0, 0.0);
 
         verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
@@ -178,7 +183,7 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosZ()).thenReturn(20.0);
         when(battleSession.getSightSystem()).thenReturn(null);
 
-        handler.handleMoveToPosition(1L, 10.0, 20.0);
+        movementHandler.handleMoveToPosition(1L, 10.0, 20.0);
 
         verify(movementAccess).stopMove(unit, false);
         verify(skillManager, never()).tryPrepareForMove();
@@ -199,8 +204,8 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
-        handler.handlePlayerMove(1L, 1.0, 0.0);
-        handler.handlePlayerMove(1L, 1.0, 0.0);
+        movementHandler.handlePlayerMove(1L, 1.0, 0.0);
+        movementHandler.handlePlayerMove(1L, 1.0, 0.0);
 
         verify(movementAccess, times(2)).stopMove(unit, false);
         verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
@@ -220,8 +225,8 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
-        handler.handlePlayerMove(1L, 1.0, 0.0);
-        handler.handlePlayerMove(1L, 1.0, 0.0);
+        movementHandler.handlePlayerMove(1L, 1.0, 0.0);
+        movementHandler.handlePlayerMove(1L, 1.0, 0.0);
 
         verify(movementAccess, times(2)).stopMove(unit, false);
         verify(enhancedBattleSessionManager, times(1)).broadcastToBattle(
@@ -241,11 +246,11 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     void moveTarShouldDelegateNavigationAfterGatePassed() {
         when(skillManager.tryPrepareForMove()).thenReturn(true);
 
-        handler.handleMoveToPosition(1L, 11.0, 21.0);
+        movementHandler.handleMoveToPosition(1L, 11.0, 21.0);
 
         verify(movementAccess, never()).stopMove(unit, false);
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0,
-                VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
+                BattleMovementMessageService.DEFAULT_MOVE_SPEED);
     }
 
 }

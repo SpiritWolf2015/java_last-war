@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -76,7 +76,7 @@ class GameUnitMoveBoundaryTest {
 
         double startX = hero.getPosX();
         hero.getMovementAccess().startMove(hero, new Vector3(1.0f, 0f, 0f),
-            VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED);
+            BattleMovementMessageService.DEFAULT_MOVE_SPEED);
         // 20 tick x 50ms = 1 秒
         for (int i = 0; i < 20; i++) {
             invokeUpdateMove(hero, System.currentTimeMillis(), 50);

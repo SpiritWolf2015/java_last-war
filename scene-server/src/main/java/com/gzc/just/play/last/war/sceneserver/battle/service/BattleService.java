@@ -1117,7 +1117,7 @@ public class BattleService implements InBattleService {
 
     /**
      * 英雄移动速度兜底：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}（世界单位/秒）。
-     * 与 {@code VirtualThreadBattleMessageHandler.DEFAULT_MOVE_SPEED} 同源。
+     * 与 {@code BattleMovementMessageService.DEFAULT_MOVE_SPEED} 同源。
      */
     private static final int DEFAULT_HERO_MOVE_SPEED = 720;
 

@@ -17,8 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -47,20 +45,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
     private static final int ERR_INVALID_DIR = 5;
 
     private static final double EPS = 1e-6;
-
-    /**
-     * 英雄移动速度：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}。
-     * <p>
-     * 单位是“世界单位 / 秒”，与 {@code GameUnit#updateMove} 的
-     * {@code moveDistance = speed * deltaTime / 1000.0} 以及 C++
-     * {@code SSMoveObject::CalculateStepMoveTarget} 的
-     * {@code dir * (GetNowMoveSped()/1000) * timeDiffMs} 完全一致。
-     * 客户端 {@code ConvertPosToVector3} 是 {@code pos / 100}，所以 720 约等于 7.2 m/s。
-     * <p>
-     * 早先写成 6.0（注释“m/s 粗略值”）实际是 6 世界单位/秒 = 0.06 m/s，
-     * 英雄看上去就是“原地旋转不动”。
-     */
-    public static final double DEFAULT_MOVE_SPEED = 720.0;
 
     /** 本场战斗根对象：由战斗对象图在构造时注入，替代原先按 playerId 反查其它战斗。 */
     private BattleSession battleSession;
@@ -124,35 +108,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
         Long characterId,
         Long clientTimeMillis) {
         return battleEntryAppService.enterBattle(userId, battleId, nickname, characterId, clientTimeMillis);
-    }
-
-    /**
-     * 处理玩家移动方向（GCToSS.AskMoveDir）
-     * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskMoveDir -> CSSAI_Hero::AskMoveDir
-     */
-    public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
-        BattleSession session = resolveBattleSession(userId);
-        if (session == null || session.getMovementAppService() == null) {
-            return BattleMovementAppService.normalizeMoveDir(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
-        }
-        return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
-    }
-
-    /**
-     * 定位玩家所在战斗的 BattleSession（per-battle service 的获取入口）。
-     *
-     * @param userId 玩家 guid
-     * @return 玩家所在战斗的会话；玩家不在战斗中时返回 null
-     */
-    private BattleSession resolveBattleSession(Long userId) {
-        if (userId == null || userId <= 0 || battleSession == null) {
-            return null;
-        }
-        BattleInfo battle = battleService.getUserBattle(userId);
-        if (battle == null || battle.getBattleId() <= 0) {
-            return null;
-        }
-        return battleSession;
     }
 
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
@@ -381,29 +336,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
         final long uid = userId;
         session.submitCommand(s -> s.handleGuideStepComp(uid, msg));
 
-    }
-
-    /**
-     * MoveTar：目标点移动。
-     */
-    public void handleMoveToPosition(Long userId, double x, double z) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        BattleSession session = resolveBattleSession(userId);
-        if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().moveTo(userId, x, z, DEFAULT_MOVE_SPEED);
-        }
-    }
-
-    public void handleStopMove(Long userId) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        BattleSession session = resolveBattleSession(userId);
-        if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().stopMove(userId);
-        }
     }
 
     public void handlePlayerDisconnect(Long userId) {
