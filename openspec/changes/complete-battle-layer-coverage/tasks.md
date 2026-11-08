@@ -111,11 +111,38 @@
       定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`，
       单独本地 commit（不 push），change 保持活动
 
-## 5. 批次 D · AI 行为树（待后续）
+## 5. 批次 D · AI 行为树（拆 D1 / D2）
 
-- [ ] 5.1 先定稿 55 个贫血 Condition / Action 节点的层次归属（design Open Questions）
-- [ ] 5.2 补声明 + 扩充契约测试
-- [ ] 5.3 定向 + 模块 / 全模块回归，单独本地 commit
+- [x] 5.1 深入实测（文件名口径）：D 批真实待归类 **78 个**（77 class + 1 enum，无接口）；
+      `ai` 13 + `ai.factory` 1 + `ai.robot` 64；零死代码、零混合行尾，1 个纯 LF `ai/NPCBehavior.java`；
+      E 批真实待归类 60 个（35 class + 23 interface + 2 enum），含 23 个接口与 13 个根对象/全局注册表
+- [x] 5.2 精确计算继承闭包：`BehaviorNode` 传递子类 **63 个**（`ai` 5 + `ai.robot` 58），
+      D2 独立类 15 个（`HeroRobotAiController extends HeroAiController` 归 D2）；
+      design Open Questions 的「55 个贫血节点」核实为 58 个 `extends` 节点
+- [x] 5.3 D14 双向依赖核实：反向 8 个（D 仅 `AIController`←`GameUnit`、`HeroAiController`←`Hero`，
+      均在 D2）、正向 9 个（E 为主）；63 个闭包类零既有契约、零 controller 引用、零反向持有
+- [x] 5.4 用户确认：D 拆两块，本轮只做 **D1 继承体系块**
+
+### D1 · BehaviorNode 继承体系（本轮）
+
+- [x] 5.5 只给 `BehaviorNode` 补 `implements InBattleService` + import（1 个生产文件）；
+      63 个类经 `isAssignableFrom` 间接覆盖（A 批 23 个 handler 间接继承先例）
+- [x] 5.6 契约测试 `SERVICE_CLASSES` +61、import +61（206 个全 ASCII 升序）；
+      `RobotAlwaysCondition` / `RobotHasLockedTargetCondition` 为 **package-private**，跨包不可 import，
+      显式登记为边界个案从清单移除（design D16），但经继承仍满足契约
+- [x] 5.7 反射复核 63 个类恰好 1 个 service 契约、2 个 package-private 类亦覆盖；
+      定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
+- [x] 5.8 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
+
+### D2 · 15 个独立类（待后续）
+
+- [ ] 5.9 `AIController` / `HeroAiController` 按 D14 登记边界个案（被 pojo 字段反向持有）
+- [ ] 5.10 `NPCBehavior.java` 按 D10 由纯 LF 转 CRLF；`RobotBtUtil` 亦为 package-private，需判定可见性
+- [ ] 5.11 其余 13 个独立类（`AIConfig` / `AIManager` / `AIState` / `BehaviorTree` / `BattleAiFactory` /
+      `RobotAiConfigManager` / `RobotAiConstants` / `RobotHeroBehaviorTreeFactory` /
+      `RobotPathRuntimeSupport` / `RobotSkillMemory` 等）补声明，定向 + 模块 / 全模块回归，单独本地 commit
+- [ ] 5.12 `RobotAcquireTargetAction` 持有 `TargetSelectionService`(service)，标 service 为同层允许，
+      标 pojo 会违规，按 service 处理
 
 ## 6. 批次 E · battle 核心残留与边界个案定稿（待后续）
 

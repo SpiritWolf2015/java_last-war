@@ -473,3 +473,49 @@ D14 双向依赖扫描（遍历已声明 20 个 pojo 与 6 个 dao 的字段 / �
   14 文件 / 70 增 / 15 删，全纯 CRLF
 - 批次 C（C1 + C2）全部完成；剩余批次 D（78 类，55 个贫血节点归属待定稿 +
   `AIController`/`HeroAiController` 冲突）、E（~55 类 + ~30 接口 + 全部边界个案定稿）留后续
+
+### D16 · 批次 D 拆 D1 / D2，继承体系经基类间接覆盖 + 2 个 package-private 边界个案
+
+**深入实测**（文件名口径，剔除已声明契约类）：D 批真实待归类 **78 个**（77 class + 1 enum，
+无接口），E 批 **60 个**（35 class + 23 interface + 2 enum）。此前粗测「E 55 类」把 35 个
+已声明契约类误计入，本轮按「未声明契约」精确过滤纠正。
+
+**继承闭包**（解析 `extends` 关系求传递闭包，不靠手数）：`BehaviorNode` 传递子类 **63 个**
+—— `ai` 包 5 个（`BehaviorNode` / `ActionNode` / `ConditionNode` / `SelectorNode` / `SequenceNode`）
++ `ai.robot` 58 个 `extends ConditionNode|ActionNode` 节点。design Open Questions 的
+「55 个贫血节点」核实为 **58 个 `extends` 节点**（方法基本只有 `tick(GameUnit, long)`）。
+D2 独立类 15 个，含 `HeroRobotAiController extends HeroAiController`（不属 BehaviorNode 体系）。
+
+**用户定范围**：D 拆两块，本轮只做 D1 继承体系块。只给 `BehaviorNode` 补
+`implements InBattleService`，63 个类经 `Class.isAssignableFrom` 间接覆盖——与 A 批
+`BattleMessageHandler extends InBattleController` + 23 个 handler 间接继承完全同构。
+替代方案（63 个文件逐个补声明）产生 126 行无业务价值 diff，不采纳。
+
+**预检**（改代码前，反射 + 静态）：63 个类零既有层次契约、零 controller 实现类引用、
+继承链根全部为 `BehaviorNode`、未被已声明 pojo/dao 反向持有（D14 双向核实）。
+D14 双向扫描在 D/E 上命中：反向 8 个（D 仅 `AIController`←`GameUnit`、
+`HeroAiController`←`Hero`，均在 D2）、正向 9 个（E 为主，标 pojo 才违规）。
+
+**实测漏项与修正**：`RobotAlwaysCondition` / `RobotHasLockedTargetCondition` 是
+**package-private**（`final class`，无 `public`），契约测试在 `battle.layer` 包无法 import，
+首次 testCompile 报错暴露。全量扫描 78 类确认仅这 2 个（另有 D2 的 `RobotBtUtil`）非 public。
+二者显式登记为边界个案、从 import 与 `SERVICE_CLASSES` 移除，但经继承仍满足
+`InBattleService.isAssignableFrom`（反射复核为 true），不放宽断言、不改可见性、不静默放过。
+**结论**：后续批次开工前 SHALL 检查目标类可见性，package-private 类不得放入跨包测试清单。
+
+**E 批实测结论**（供下一轮定范围）：60 = 23 个接口（`battle/world` 16 个窄接口与聚合契约
++ `sight` 4 + 其它 3，按 A 批 D3 均为边界个案）+ 13 个根对象/全局注册表
+（`BattleSession` 337 方法/227 业务且持有 34 个 service 字段、`GuideBattleSession`、
+`BattleActorRuntime`、`BattleSessionRegistry`/`UserNetRegistry` 等，`layer-class-mapping.md`
+已列为边界个案）+ 24 个可判定类；正向 9 / 反向 8 个双向冲突需逐个定稿。
+
+## 批次 D1 结果（2026-11-08）
+
+- 1 个生产文件 `BehaviorNode.java` 补 `InBattleService`；`SERVICE_CLASSES` +61、import +61
+  （206 个全 ASCII 升序）；`POJO_CLASSES` / `DAO_CLASSES` / `D1_ALLOWED_METHODS` /
+  `VALUE_OBJECT_PRIMITIVES` / `isAccessorOrValueQuery` **全部零改动**
+- 反射复核 63 个类恰好 1 个 service 契约、2 个 package-private 类亦经继承覆盖（D16）
+- 定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 `mvn test` BUILD SUCCESS；
+  spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过；
+  2 文件 / 87 增 / 2 删，全纯 CRLF
+- 剩余 **D2（15 个独立类）** 与批次 E 留后续

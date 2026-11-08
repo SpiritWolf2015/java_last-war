@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - 动作节点在遍历阶段只“产出动作”，不立即执行
  * - 复合节点负责从子树中选出最终动作
  */
-public abstract class BehaviorNode {
+public abstract class BehaviorNode implements InBattleService {
 
     /**
      * 节点类型

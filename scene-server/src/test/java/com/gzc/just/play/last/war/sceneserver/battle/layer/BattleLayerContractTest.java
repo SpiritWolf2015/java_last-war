@@ -19,6 +19,67 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAcquireTargetAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAttackingCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackingCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotBeHurtedCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotBuyItemAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotCheckAttackTargetCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotControlCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotCpBiggerCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotDeadCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotEnemyHeroAttackFriendHeroCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotEnemyHeroHPLowerCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotEnemyTargetHpLowerThanHitCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotFriendHeroHurtedCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotFullFuryCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotFuryExpersionAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotGameInStartTimeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasAbsorbMonsterCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpToBuyItemCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasEmptyAbsorbSlotCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasEnemyHeroCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasItemToBuyCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasSelfAltarCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasTargetCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHaveSkillByTypeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroInSpringCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroNumLowerCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotIdleAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotInAttackRangeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotLevelBiggerCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveToLockedTargetAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMovingCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyHeroCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNotBeHurtCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNotSilenceCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPrepareSkillCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPutAltarMonsterAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotRandomCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotRestrainCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSelfHPLowerCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillInDistCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillNotCdCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillOutDistCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillTypeCheckCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotStopMoveAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUseSkillAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
@@ -223,7 +284,30 @@ class BattleLayerContractTest {
         SwitchEffect.class, BattleEffectFactory.class,
         PassiveSkillConfigManager.class, PassiveSkillInstance.class, PassiveSkillManager.class,
         PassiveEffectBloodSeek.class, PassiveEffectFactory.class, PassiveEffectRebound.class,
-        PassiveEffectRelive.class, Skill.class, SkillEffect.class, SkillEffectFactory.class);
+        PassiveEffectRelive.class, Skill.class, SkillEffect.class, SkillEffectFactory.class,
+        BehaviorNode.class, ActionNode.class, ConditionNode.class, SelectorNode.class, SequenceNode.class,
+        RobotAbsorbAction.class, RobotAbsorbingCondition.class, RobotAcquireTargetAction.class,
+        RobotAttackingCondition.class, RobotAutoAttackAction.class,
+        RobotAutoAttackingCondition.class, RobotBeHurtedCondition.class, RobotBuyItemAction.class,
+        RobotCheckAttackTargetCondition.class, RobotControlCondition.class, RobotCpBiggerCondition.class,
+        RobotDeadCondition.class, RobotEnemyHeroAttackFriendHeroCondition.class,
+        RobotEnemyHeroHPLowerCondition.class, RobotEnemyTargetHpLowerThanHitCondition.class,
+        RobotFriendHeroHurtedCondition.class, RobotFullFuryCondition.class, RobotFuryExpersionAction.class,
+        RobotGameInStartTimeCondition.class, RobotHasAbsorbMonsterCondition.class,
+        RobotHasCpForAbsorbCondition.class, RobotHasCpToBuyItemCondition.class,
+        RobotHasEmptyAbsorbSlotCondition.class, RobotHasEnemyHeroCondition.class,
+        RobotHasItemToBuyCondition.class,
+        RobotHasSelfAltarCondition.class, RobotHasTargetCondition.class,
+        RobotHaveSkillByTypeCondition.class, RobotHeroInSpringCondition.class,
+        RobotHeroNumLowerCondition.class, RobotIdleAction.class, RobotInAttackRangeCondition.class,
+        RobotLevelBiggerCondition.class, RobotMonsterTypeCondition.class, RobotMoveByPathAction.class,
+        RobotMoveToLockedTargetAction.class, RobotMovingCondition.class, RobotNoEnemyCondition.class,
+        RobotNoEnemyHeroCondition.class, RobotNotBeHurtCondition.class, RobotNotSilenceCondition.class,
+        RobotPrepareSkillCondition.class, RobotPutAltarMonsterAction.class, RobotRandomCondition.class,
+        RobotRestrainCondition.class, RobotSelfHPLowerCondition.class, RobotSkillHasCostCondition.class,
+        RobotSkillInDistCondition.class, RobotSkillNotCdCondition.class, RobotSkillOutDistCondition.class,
+        RobotSkillTypeCheckCondition.class, RobotStopMoveAction.class, RobotTransHomeAction.class,
+        RobotTransHomeCondition.class, RobotUseSkillAction.class, RobotUsingSkillCondition.class);
 
     private static final List<Class<?>> DAO_CLASSES = List.of(
         UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class,
