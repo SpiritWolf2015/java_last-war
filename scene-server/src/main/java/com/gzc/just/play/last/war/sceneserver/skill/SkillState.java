@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 技能状态枚举
  *
@@ -9,7 +11,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public enum SkillState {
+public enum SkillState implements InBattlePojo {
 
     /**
      * 空闲状态 - 技能未在使用

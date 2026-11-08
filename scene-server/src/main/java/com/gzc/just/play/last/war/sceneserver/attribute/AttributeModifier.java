@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 属性修改器 - 用于应用临时的属性修改
  *
@@ -15,7 +17,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * @version 1.0
  * @since 2025-11-22
  */
-public class AttributeModifier {
+public class AttributeModifier implements InBattlePojo {
 
     public enum ModifierType {
         /** 固定值加成 */

@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 战斗结果
  *
@@ -9,7 +11,7 @@ package com.gzc.just.play.last.war.sceneserver.damage;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class CombatResult {
+public class CombatResult implements InBattlePojo {
 
     private final DamageResult damageResult;    // 伤害结果
 

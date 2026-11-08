@@ -97,14 +97,19 @@
 
 ### C2 · pojo 14 类 + 接口 4 边界定稿（待后续）
 
-- [ ] 4.8 pojo 零被拦 10 类（7 枚举 + `BuffEvent` / `CombatResult` / `DamageResult`）直接纳入
-- [ ] 4.9 pojo 轻量 4 类（`AttributeModifier` / `AttributeValue` / `PassiveSkillConfig` /
-      `PassiveEffectConfig`）需扩展 `VALUE_OBJECT_PRIMITIVES` 约 9 个方法，按 D13 定稿登记
-- [ ] 4.10 4 个接口（`AttributeListener` / `BuffEventListener` / `PassiveEffect` /
-      `SkillListener`）按 A 批 D3 留批次 E；Pojo/接口不纳入 C1
-- [ ] 4.11 4 个边界个案（`BuffManager` / `BattleSkillFactory` / `SkillManager` /
-      `StatusEffectManager`）留批次 E 与 `UnitRegistry` / `GameUnit` 运行态一起定稿
-- [ ] 4.12 补声明 + 扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit
+- [x] 4.8 全局实测（C2/D/E 共 165 个待归类，D14 双向依赖扫描命中 14 个）+ 用户确认拆子批本轮只做 C2；
+      `BuffEvent` 因持有 `BuffInstance`(C1 service) 登记为边界个案（design D15），本轮实际交付 **13 类**
+- [x] 4.9 13 个 pojo 补 `InBattlePojo`：10 个零被拦类（7 枚举 + `CombatResult` / `DamageResult`）+
+      4 个轻量类；`VALUE_OBJECT_PRIMITIVES` 按 D13 登记 9 个方法（`AttributeModifier` 2 /
+      `AttributeValue` 4 / `PassiveSkillConfig` 2 / `PassiveEffectConfig` 1），9 个方法体逐一实证
+- [x] 4.10 4 个接口（`AttributeListener` / `BuffEventListener` / `PassiveEffect` /
+      `SkillListener`）按 A 批 D3 留批次 E
+- [x] 4.11 4 个 C1 边界个案（`BuffManager` / `BattleSkillFactory` / `SkillManager` /
+      `StatusEffectManager`）+ `BuffEvent` 共 5 个留批次 E 与 `UnitRegistry` / `GameUnit` 运行态一起定稿
+- [x] 4.12 契约测试 `POJO_CLASSES` +13、import +13（145 个全升序）；`D1_ALLOWED_METHODS` /
+      `isAccessorOrValueQuery` / `DAO` / `SERVICE` 清单零改动；
+      定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`，
+      单独本地 commit（不 push），change 保持活动
 
 ## 5. 批次 D · AI 行为树（待后续）
 

@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 英雄属性类型枚举 - 定义所有可能的英雄属性
  *
@@ -9,7 +11,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * @version 1.0
  * @since 2025-11-22
  */
-public enum AttributeType {
+public enum AttributeType implements InBattlePojo {
     // 基础属性
     LEVEL("等级", "level", true), EXPERIENCE("经验", "experience", false),
 

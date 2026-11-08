@@ -434,3 +434,42 @@ controller/service 实现类），`pojoDoesNotDependOnUpperLayers` 不会因本�
 - 定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 `mvn test` BUILD SUCCESS；
   spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过
 - 批次 C 剩余 **C2（pojo 14 类 + 清单扩展 + 接口 4 定稿）** 与批次 D、E 留后续
+
+### D15 · C2 的 BuffEvent 边界个案（D14 双向核实的镜像命中）
+
+**全局实测**（文件名口径，C2/D/E 开工前）：剩余待归类 **165 个**（125 class / 30 interface /
+10 enum），1 个纯 LF 文件 `ai/NPCBehavior.java`（批次 D 按 D10 处理），零混合行尾。
+D14 双向依赖扫描（遍历已声明 20 个 pojo 与 6 个 dao 的字段 / 构造参数 / 方法签名）命中 14 个：
+`BattleUnitContext` / `GameUnitListener` / `ISSightLight` / `ISSightObject` / `SightContext` /
+`BuffManager` / `SkillManager` / `StatusEffectManager` / `BattleSkillFactory` 属已登记边界个案或接口；
+`SkillState` / `BattleState` / `UnitMovementState` 标 pojo 为同层持有，合法；
+**仅 `AIController` / `HeroAiController` 是 D 批需定稿的新冲突**（被 `GameUnit` / `Hero` 字段持有）。
+
+**C2 自己的镜像冲突**：`BuffEvent` 的字段 `buffInstance`、构造参数与 `getBuffInstance()` 返回类型
+均指向 `BuffInstance`（C1 已标 `InBattleService`）。给 `BuffEvent` 标 pojo 会触发
+`pojoDoesNotDependOnUpperLayers` 失败——方向与 C1 相反（C1 是「已声明 pojo/dao 反向持有新 service」，
+此处是「新 pojo 自身持有既有 service」），但同属 D14 结论覆盖的双向依赖。
+
+**用户定范围**：`BuffEvent` 显式登记为边界个案、零改动，留批次 E 与 `BuffManager` 等运行态一起定稿；
+本轮按 **13 个 pojo 类**交付。不改字段类型、不把纯事件对象错标 service、不放宽断言。
+全量反射复核其余 13 个类零上层引用（`/tmp/C2Deps.java`）。
+
+**C2 的 9 个登记方法语义实证**（按 D13 分类，注释与代码一致）：
+- `AttributeModifier.update(long)` 按传入时间判定并刷新 `active`；`deactivate()` 置 `active=false`
+- `AttributeValue.resetModification()` 清零修正值；`addModificationValue` / `addPercentModification`
+  等价字段累加 setter；`clone()` 返回新实例
+- `PassiveSkillConfig.addTriggerType` / `addPassiveEffect` 为集合 add 原语
+- `PassiveEffectConfig.clampPermille(int)` 为 private static 千分比钳制
+均为字段级原语 / 纯值计算 / 集合访问器，不含控制流编排、跨对象协作、时间 IO。
+
+## 批次 C2 结果（2026-11-08）
+
+- 13 个类补 `InBattlePojo` 声明落地；`POJO_CLASSES` +13、import +13（145 个全 ASCII 升序）
+- `VALUE_OBJECT_PRIMITIVES` 追加 4 个类共 9 个方法；`D1_ALLOWED_METHODS` /
+  `isAccessorOrValueQuery` / `DAO_CLASSES` / `SERVICE_CLASSES` **全部零改动**
+- `BuffEvent` 零改动并登记边界个案（D15）；反射复核 13 类共 **191 个 declared methods 零未放行**
+- 定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 `mvn test` BUILD SUCCESS；
+  spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过；
+  14 文件 / 70 增 / 15 删，全纯 CRLF
+- 批次 C（C1 + C2）全部完成；剩余批次 D（78 类，55 个贫血节点归属待定稿 +
+  `AIController`/`HeroAiController` 冲突）、E（~55 类 + ~30 接口 + 全部边界个案定稿）留后续

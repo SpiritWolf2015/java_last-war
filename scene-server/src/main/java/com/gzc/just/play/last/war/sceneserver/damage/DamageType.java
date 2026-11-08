@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 伤害类型枚举
  *
@@ -7,7 +9,7 @@ package com.gzc.just.play.last.war.sceneserver.damage;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public enum DamageType {
+public enum DamageType implements InBattlePojo {
     PHYSICAL(1, "物理伤害", 1.0f),      // 物理伤害
     MAGICAL(2, "魔法伤害", 1.0f),       // 魔法伤害
     PURE(3, "纯伤害", 1.0f),            // 纯伤害（无法被防御）

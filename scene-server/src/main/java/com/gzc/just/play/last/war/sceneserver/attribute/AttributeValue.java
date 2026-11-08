@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 属性值容器 - 用于存储单个属性的基础值和修改值
  *
@@ -9,7 +11,7 @@ package com.gzc.just.play.last.war.sceneserver.attribute;
  * @version 1.0
  * @since 2025-11-22
  */
-public class AttributeValue {
+public class AttributeValue implements InBattlePojo {
 
     private final AttributeType type;
 

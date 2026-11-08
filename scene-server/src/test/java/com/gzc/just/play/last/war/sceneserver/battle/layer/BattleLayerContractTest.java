@@ -20,6 +20,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.attribute.HeroAttribute;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
@@ -94,7 +97,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.buff.AttributeModificationRecord;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
+import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
 import com.gzc.just.play.last.war.sceneserver.effect.BuffEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.FlyEffect;
@@ -103,6 +109,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.RangeEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
@@ -128,13 +135,17 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.MapFileNavMapLoader;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.TriBlockDir;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRelive;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
@@ -151,6 +162,8 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistr
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -222,7 +235,11 @@ class BattleLayerContractTest {
         SightMsgType.class, SightType.class,
         GameObjectCamp.class, GameObjectType.class, Position.class, Vector3.class,
         GameUnitType.class, GoodsConfig.class, GoodsType.class, InventoryItem.class,
-        AStarPathResult.class, TriBlockDir.class, WorldPoint.class);
+        AStarPathResult.class, TriBlockDir.class, WorldPoint.class,
+        AttributeType.class, AttributeModifier.class, AttributeValue.class,
+        CombatResult.class, DamageResult.class, DamageType.class, StatusType.class,
+        PassiveSkillTriggerType.class, PassiveSkillConfig.class,
+        PassiveEffectType.class, PassiveEffectConfig.class, SkillState.class, SkillType.class);
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
@@ -272,7 +289,21 @@ class BattleLayerContractTest {
             // D13 状态刷新原语：等价 quantity 字段的 setter
             "addQuantity", "reduceQuantity",
             // D13 对象复制：返回新实例，不修改自身
-            "clone"));
+            "clone"),
+        AttributeModifier.class, Set.of(
+            // D13 状态刷新原语：deactivate 等价 active 字段的 setter；update 按传入时间判定并刷新 active
+            "update", "deactivate"),
+        AttributeValue.class, Set.of(
+            // D13 状态刷新原语：resetModification 清零自身修正值；add* 等价修正值字段的累加 setter
+            "resetModification", "addModificationValue", "addPercentModification",
+            // D13 对象复制：返回新实例，不修改自身
+            "clone"),
+        PassiveSkillConfig.class, Set.of(
+            // D13 容器 add 原语：等价于集合字段的 add 访问器
+            "addTriggerType", "addPassiveEffect"),
+        PassiveEffectConfig.class, Set.of(
+            // D13 纯值计算：基于自身字段的千分比钳制
+            "clampPermille"));
 
     @Test
     @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")

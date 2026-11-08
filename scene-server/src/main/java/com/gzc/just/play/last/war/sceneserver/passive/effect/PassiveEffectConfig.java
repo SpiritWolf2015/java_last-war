@@ -1,11 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 被动效果对象配置。
  * <p>
  * 对齐 C++ `lPassitiveEffectList[]` 中每个 effect 的参数块（简化版）。
  */
-public class PassiveEffectConfig {
+public class PassiveEffectConfig implements InBattlePojo {
 
     /**
      * 用于复用实例的 effectId（对齐 C++ effectId：同一个 passiveSkill 内多个触发可复用同一个对象）。

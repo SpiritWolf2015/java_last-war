@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
 /**
@@ -12,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * 对齐 C++ {@code SSPassiveSkilllCfg} 的核心字段：触发类型、冷却、触发概率、触发频率、
  * 以及触发时追加的主动技能效果链（AddEffectsFromCfg 语义）。
  */
-public class PassiveSkillConfig {
+public class PassiveSkillConfig implements InBattlePojo {
 
     public enum PassiveSkillTargetType {
         SELF, TRIGGER, BOTH

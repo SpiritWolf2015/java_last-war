@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 状态异常类型枚举
  *
@@ -11,7 +13,7 @@ package com.gzc.just.play.last.war.sceneserver.effect;
  * @version 1.0
  * @since 2025-11-22
  */
-public enum StatusType {
+public enum StatusType implements InBattlePojo {
     // 控制类状态
     STUN("眩晕", "无法行动和使用技能", 1), SILENCE("沉默", "无法使用技能", 2), FREEZE("冻结", "移动速度降为0", 3), KNOCK_BACK("击退", "被击退到远处",
         4), ROOT("禁锢", "无法移动", 5), POLYMORPH("变形", "属性临时改变", 6),

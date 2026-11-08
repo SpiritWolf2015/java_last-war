@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 伤害结果类
  */
-public class DamageResult {
+public class DamageResult implements InBattlePojo {
 
     // ===== 兼容两套调用风格：对象引用 + guid =====
     private GameUnit attacker;
