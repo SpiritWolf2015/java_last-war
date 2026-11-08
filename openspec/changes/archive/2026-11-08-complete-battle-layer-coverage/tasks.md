@@ -170,14 +170,19 @@
 - [x] 6.3.1 反射复核 24 类恰好 1 个契约、9 个 pojo 的 39 个方法零被拦；
       定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`，
       单独本地 commit（不 push），change 保持活动
-- [ ] 6.4 全部批次完成后：同步 `battle-layer-coverage-closure` 到 `openspec/specs/`，
-      `openspec validate` 通过、归档 change（归档说明注明「纯 Java 重构，无 C++ 语义变更」）
+- [x] 6.4 全部批次完成后：`openspec validate complete-battle-layer-coverage` 通过，
+      用 `openspec archive` 同步 `battle-layer-coverage-closure` 到 `openspec/specs/` 并归档 change；
+      归档说明注明「纯 Java 重构，无 C++ 语义变更，不同步 SceneServerAnalysis」
 
-## 7. 收尾：同步主 spec 并归档（全部批次完成后）
+## 7. 收尾：同步主 spec 并归档（已被 6.4 合并执行）
 
-- [ ] 7.1 5 批全部完成且逐批回归通过后，把 `battle-layer-coverage-closure` 同步到 `openspec/specs/`
-- [ ] 7.2 `openspec validate complete-battle-layer-coverage` 通过、`openspec archive` 归档
-- [ ] 7.3 归档说明注明「纯 Java 重构，无 C++ 语义变更，不同步 SceneServerAnalysis」
+- [x] 7.1 5 批全部完成且逐批回归通过后，把 `battle-layer-coverage-closure` 同步到 `openspec/specs/`
+      —— 由 6.4 的 `openspec archive` 自动完成
+- [x] 7.2 `openspec validate complete-battle-layer-coverage` 通过、`openspec archive` 归档
+      —— 由 6.4 执行
+- [x] 7.3 归档说明注明「纯 Java 重构，无 C++ 语义变更，不同步 SceneServerAnalysis」
+      —— 按 `移植文档沉淀规则.md` 第 4 节，本 change 为纯 Java 重构不涉及 C++ 语义，
+      不适用 `SceneServerAnalysis` 回写，已在 design 与 commit message 中注明
 
 ## 验证记录
 
