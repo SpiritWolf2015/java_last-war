@@ -1,0 +1,81 @@
+## 1. 建立 artifacts（本轮 · 定稿批）
+
+- [x] 1.1 建 `openspec/changes/split-battle-message-handler-by-domain/` 下 `proposal.md`、`design.md`、
+      `tasks.md`、`specs/battle-message-service-segregation/spec.md`（delta 用 `## ADDED Requirements`，
+      零语义变更不建 MODIFIED，依据 `fix-battle-spec-purpose-sections` D1）
+- [x] 1.2 proposal 写明 Why（<1000 字符）/ What / Capabilities / Impact（含 A1-A9 与
+      「change 保持活动不归档」说明）
+- [x] 1.3 design 写明 D1-D10、逐方法归属表、共享元素归属、装配 / 测试 / 门禁影响、
+      分批计划、Architecture Principles Compliance 16 项
+
+## 2. 前置实测（本轮 · 已完成，作为方案依据）
+
+- [x] 2.1 目标类实测：646 行、`@BattleScope` + `implements InBattleService`、`@Inject` 8 依赖；
+      34 方法 = 22 `handleXxx` + 11 `EnterBattleResult` 访问器 + 1 构造器（修正 design「33 个」快照）
+- [x] 2.2 调用点实测：93 处（生产 26 / 测试 67）；25 个 `*MessageHandler` 各 1 处委托；
+      8 个定向测试类约 32 个 `@Test`
+- [x] 2.3 逐方法 → 委托目标矩阵（7 个能力域）与私有辅助方法调用点实测
+- [x] 2.4 装配实测：`BattleComponent` / `BattleMessageRoutingModule`（`@Binds @IntoMap @IntKey` 4 表）/
+      `GuideBattleMessageRoutingModule` / `SpringBridgeModule`；Dagger 生成各 handler `_Factory`
+- [x] 2.5 连带约束核实：P0-1 空标记契约、P1-4 `SERVICE_CLASSES` 门禁、
+      `BattleLayerContractTest:543-546` 字段断言、`EnterBattleResult` 限定名引用点
+
+## 3. 方案定稿（本轮 · 全部定稿，不改 Java 代码）
+
+- [x] 3.1 D1：22 个方法归属 7 个 `BattleXxxMessageService`，逐方法 / 落点 / 注入依赖 / 私有元素表定稿
+- [x] 3.2 D2：`@BattleScope` + `implements InBattleService` + `@Inject`、落在既有能力域包、不新建包
+- [x] 3.3 D3：`EnterBattleResult` 提到 `battle/model/`（批 6 一次性迁移）、3 个私有辅助方法与
+      `DEFAULT_MOVE_SPEED` 随组、`battlePhaseAppService` 零调用待核实
+- [x] 3.4 D4：facade 全部迁出后删除，不留空壳；门禁清单与字段断言收尾处置
+- [x] 3.5 D5：25 个 handler 改注入类型、引导战特化 handler 归批 2
+- [x] 3.6 D6：Dagger 装配影响与「每批先跑 `mvn -pl scene-server -am clean compile -DskipTests`」门禁
+- [x] 3.7 D7：P1-4 门禁 `SERVICE_CLASSES` 逐批登记、批 8 移除 facade 项
+- [x] 3.8 D8：测试影响清单（8 定向测试 / 分发表 / 其余引用）定稿
+- [x] 3.9 D9：7 个能力域批 + 1 个收尾批的分批计划与每批固定动作定稿
+- [x] 3.10 D10：新增 Java 文件编码 / 行尾 / 格式口径定稿
+
+## 4. 实施批次（留后续轮次，本轮不勾选、不实施）
+
+> 每批固定动作：新建 service → 改对应 handler → `SERVICE_CLASSES` 登记 → 改对应测试 →
+> D6 编译验证 → 定向 + 模块全量 + 全模块回归 → spotless / checkstyle / diff --check /
+> openspec validate → 单独本地 commit（不 push）。change 全程保持活动。
+
+- [ ] 4.1 批 1 · 道具组（4 方法 / 4 handler）：`BattleGoodsMessageService`；试点验证全链路，
+      重点 `handleUseGoods` 的 `attack` 方法引用与 `GoodsAbsorbTest` 19 处调用
+- [ ] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
+- [ ] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
+- [ ] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
+- [ ] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
+      `DEFAULT_MOVE_SPEED`（核实 `BattleMovementAppService` 是否已有等价常量）与 C++ 行号注释随组
+- [ ] 4.6 批 6 · 入场组（1 / 1）：`BattleEntryMessageService`；`EnterBattleResult` 提到
+      `battle/model/EnterBattleResult`（`implements InBattlePojo`），改 `BattleEntryAppService`、
+      3 个定向测试与 `BattleMessageHandlerDispatchTest` 的限定名引用
+- [ ] 4.7 批 7 · 玩家状态组（9，最大）：`BattlePlayerStateMessageService`；`resolveHeroCamp`、
+      `handleQuickBattleEnd` 的 `submitCommand`、引导战特化 handler；核实 `battlePhaseAppService` 零调用
+- [ ] 4.8 批 8 · 收尾：删除 `VirtualThreadBattleMessageHandler`、门禁清单与字段断言清理、
+      全库残留归零、全量回归、同步主 spec、归档（注明「无 C++ 语义变更，不同步 SceneServerAnalysis」）
+
+## 5. 验证
+
+- [x] 5.1 本轮（纯方案文档，按 `fix-battle-spec-purpose-sections` 先例不跑 mvn）：
+      `openspec validate --changes` / `--specs` 通过、tasks 勾选复核、行尾与 git status 复核
+- [ ] 5.2 后续各批：定向 / 模块全量 / 全模块 `mvn test`、`spotless:check`、`checkstyle:check`、
+      `git diff --check`、`openspec validate`（均先 export JDK 21）——由各实施批次勾选
+- [ ] 5.3 批 8：全库 `VirtualThreadBattleMessageHandler` 残留归零、全部批次回归汇总
+
+## 6. 归档与提交（留后续）
+
+- [ ] 6.1 全部实施批次完成、tasks 全勾选后，同步 `battle-message-service-segregation` 主 spec 并归档
+- [ ] 6.2 归档说明注明：纯 Java 重构、无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md`
+      第 4 节**不适用** `SceneServerAnalysis` 回写
+- [ ] 6.3 各批单独本地 commit（不 push）；批 8 后报告最终 commit hash
+
+## 验证记录（本轮 · 定稿批）
+
+- 本轮（定稿批）：`openspec validate split-battle-message-handler-by-domain --strict` → valid；
+  `--changes` **13 / 0**（新增活动 change）、`--specs` **86 / 0**（主 spec 零改动，change 保持活动）；
+  proposal Why 段 591 字符（<1000）；4 个 artifacts 全纯 LF / UTF-8 无 BOM；
+  tasks **19 项勾选**（本轮定稿）、**13 项留后续**（实施 8 批 + 验证 2 + 归档 3）。
+- 纯方案文档，未跑 mvn / JDK 21（按 `fix-battle-spec-purpose-sections` 先例）；Java 代码零改动。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+  后续实施批次各自在本文件追加验证记录。
