@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 位置坐标类 - 表示游戏世界中的一个位置
  *
@@ -12,7 +14,7 @@ import lombok.NoArgsConstructor;
  */
 @Data
 @NoArgsConstructor
-public class Position {
+public class Position implements InBattlePojo {
     private double x;  // X坐标
 
     private double y;  // Y坐标

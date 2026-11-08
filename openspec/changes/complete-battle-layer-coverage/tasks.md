@@ -65,13 +65,13 @@
 - [x] 3.9 枚举静态工厂与 record 访问器判定定稿：`fromXxx` 按 `isEnum` + `static` 通用放行、
       record 组件访问器按 `isRecord` + 组件名通用放行；批次 A D4 的 `values`/`valueOf` 豁免保持不变
 - [x] 3.10 3 个接口（`GameUnitListener` / `GoodsUseListener` / `MoveListener`）按 A 批 D3 留批次 E
-- [ ] 3.11 11 个类补 `implements InBattlePojo` + import（11 文件全纯 CRLF，无 D10 处理）；
+- [x] 3.11 11 个类补 `implements InBattlePojo` + import（11 文件全纯 CRLF，无 D10 处理）；
       4 个零被拦类（`GoodsConfig` / `GoodsType` / `AStarPathResult` / `TriBlockDir`）直接纳入
-- [ ] 3.12 契约测试：`POJO_CLASSES` +11、import +11、`isAccessorOrValueQuery` 增加 D13 (1)(2)
+- [x] 3.12 契约测试：`POJO_CLASSES` +11、import +11、`isAccessorOrValueQuery` 增加 D13 (1)(2)(3)
       判定分支、新增 `VALUE_OBJECT_PRIMITIVES`（15 个名字）与配套断言；
       `D1_ALLOWED_METHODS` **零改动**
-- [ ] 3.13 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
-- [ ] 3.14 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
+- [x] 3.13 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
+- [x] 3.14 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
 
 ## 4. 批次 C · 战斗数值 / 效果体系（待后续）
 
@@ -144,3 +144,20 @@
 - 产物：design D13 +「值对象口径定稿结果」小节、本文件 3.8/3.9/3.10 勾选与 3.11–3.14 展开、
   proposal B2 状态；`openspec validate` 通过、单独本地 commit（不 push）、change 保持活动
 - B2 实施（3.11–3.14）留下一轮，按 D13 落点直接执行
+
+### 批次 B2 · 11 个 pojo 类 + 放行清单（2026-11-08）
+
+- 3.11 11 个类声明逐文件复核通过；107 个 group-3 import 全 ASCII 升序；
+      12 个 Java 文件全部纯 CRLF，`git diff --check` 无输出
+- 3.12 `D1_ALLOWED_METHODS` 声明行与注释零改动；新增 `VALUE_OBJECT_PRIMITIVES`
+      （`Vector3` 10 / `Position` 2 / `InventoryItem` 3，共 15 个名字）、
+      `isAccessorOrValueQuery` 三条 D13 分支、配套断言
+      `valueObjectPrimitivesAreDeclaredAndNonRedundant`
+- 反射探针复核：11 类共 **110 个 declared methods，零未放行**；
+      命中分布 = 白名单 / A 批 D4 枚举 / D13 清单 / D13 record / D13 枚举工厂 / synthetic
+- 3.13 定向 `BattleLayerContractTest` **13 / 0 / 0**（新增 1 条断言）；
+      模块全量 `mvn -pl scene-server test` **1087 / 0 / 0**；全模块 `mvn test` BUILD SUCCESS；
+      `mvn spotless:check` 通过、`mvn checkstyle:check` 零新增 WARN、
+      `git diff --check` 无输出、`openspec validate complete-battle-layer-coverage` → valid；
+      diff 12 文件 / 107 增 / 15 删
+- 3.14 见本 change 的本地 commit；change 保持活动，批次 C–E 留后续

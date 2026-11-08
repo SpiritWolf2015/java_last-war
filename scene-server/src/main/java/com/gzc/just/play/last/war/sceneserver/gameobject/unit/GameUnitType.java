@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 游戏单位类型枚举
  *
@@ -7,7 +9,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public enum GameUnitType {
+public enum GameUnitType implements InBattlePojo {
     HERO(1, "英雄", "Hero"), MONSTER(2, "野怪", "Monster"), NPC(3, "NPC", "NPC"), SOLDIER(4, "士兵", "Soldier"), MINION(5,
         "小兵", "Minion"), TOWER(6, "防御塔", "Tower"), UNKNOWN(0, "未知", "Unknown");
 

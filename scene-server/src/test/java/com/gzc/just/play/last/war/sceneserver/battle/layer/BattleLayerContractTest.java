@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -89,17 +91,28 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleS
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsManager;
+import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsUseSystem;
+import com.gzc.just.play.last.war.sceneserver.goods.InventoryItem;
 import com.gzc.just.play.last.war.sceneserver.move.MoveManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.MapFileNavMapLoader;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.TriBlockDir;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
@@ -173,7 +186,10 @@ class BattleLayerContractTest {
     private static final List<Class<?>> POJO_CLASSES = List.of(
         BattleSeed.class, BattleUserInfo.class, BattleInfo.class,
         GameObject.class, GameUnit.class, Hero.class, NPC.class,
-        SightMsgType.class, SightType.class);
+        SightMsgType.class, SightType.class,
+        GameObjectCamp.class, GameObjectType.class, Position.class, Vector3.class,
+        GameUnitType.class, GoodsConfig.class, GoodsType.class, InventoryItem.class,
+        AStarPathResult.class, TriBlockDir.class, WorldPoint.class);
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
@@ -202,6 +218,28 @@ class BattleLayerContractTest {
         BattleInfo.class, Set.of(
             // 容器 add 原语：等价于 playerInfos 字段的 put 访问器
             "addBattleUser"));
+
+    /**
+     * D13 值对象原语：基于自身字段的纯值计算、返回新对象的复制与等价字段 setter 的状态刷新原语。
+     *
+     * <p>按类显式登记，与 {@link #D1_ALLOWED_METHODS} 并列但互不影响；D1 名单及其注释口径保持不变。
+     * 本名单 SHALL NOT 用于放行控制流 / 跨对象协作 / 时间 / IO 等业务逻辑方法。
+     * 语言结构（record 组件访问器、枚举静态工厂）按结构通用判定，不在此登记。
+     */
+    private static final Map<Class<?>, Set<String>> VALUE_OBJECT_PRIMITIVES = Map.of(
+        Vector3.class, Set.of(
+            // D13 纯值计算：返回新对象或标量，不修改自身
+            "add", "subtract", "dot", "cross", "scale", "multiply", "normalized", "length", "angleTo",
+            // D13 状态刷新原语：原地归一化自身字段，等价向量值的 setter
+            "normalize"),
+        Position.class, Set.of(
+            // D13 纯值计算：基于自身坐标求距离与方向
+            "distance", "directionTo"),
+        InventoryItem.class, Set.of(
+            // D13 状态刷新原语：等价 quantity 字段的 setter
+            "addQuantity", "reduceQuantity",
+            // D13 对象复制：返回新实例，不修改自身
+            "clone"));
 
     @Test
     @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")
@@ -386,14 +424,46 @@ class BattleLayerContractTest {
         }
     }
 
-    /** 判定方法是否为 pojo 允许的访问器、只读值查询或 D1 登记原语。 */
+    @Test
+    @DisplayName("D13 值对象原语在对应类确有声明，且不与前缀白名单重复")
+    void valueObjectPrimitivesAreDeclaredAndNonRedundant() {
+        assertFalse(VALUE_OBJECT_PRIMITIVES.isEmpty(), "值对象原语清单不应为空");
+        for (Map.Entry<Class<?>, Set<String>> entry : VALUE_OBJECT_PRIMITIVES.entrySet()) {
+            Set<String> declared = Arrays.stream(entry.getKey().getDeclaredMethods())
+                .map(Method::getName)
+                .collect(Collectors.toSet());
+            for (String name : entry.getValue()) {
+                assertTrue(declared.contains(name),
+                    entry.getKey().getSimpleName() + "." + name + " 未在类中声明，登记项已失效");
+                assertFalse(name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
+                    || name.startsWith("has") || name.startsWith("can"),
+                    entry.getKey().getSimpleName() + "." + name + " 已被前缀白名单覆盖，登记冗余");
+            }
+        }
+    }
+
+    /** 判定方法是否为 pojo 允许的访问器、只读值查询、登记原语或语言结构。 */
     private static boolean isAccessorOrValueQuery(Method method) {
         String name = method.getName();
-        if (D1_ALLOWED_METHODS.getOrDefault(method.getDeclaringClass(), Set.of()).contains(name)) {
+        Class<?> owner = method.getDeclaringClass();
+        if (D1_ALLOWED_METHODS.getOrDefault(owner, Set.of()).contains(name)) {
             return true;
         }
         // 枚举由编译器生成的 values()/valueOf() 非 synthetic，属语言结构而非业务逻辑
-        if (method.getDeclaringClass().isEnum() && (name.equals("values") || name.equals("valueOf"))) {
+        if (owner.isEnum() && (name.equals("values") || name.equals("valueOf"))) {
+            return true;
+        }
+        // D13 值对象原语：按类显式登记的纯值计算 / 状态刷新 / 对象复制
+        if (VALUE_OBJECT_PRIMITIVES.getOrDefault(owner, Set.of()).contains(name)) {
+            return true;
+        }
+        // D13 record 组件访问器：编译器生成、无 get 前缀，等价 getter
+        if (owner.isRecord() && Arrays.stream(owner.getRecordComponents())
+            .map(RecordComponent::getName).anyMatch(component -> component.equals(name))) {
+            return true;
+        }
+        // D13 枚举静态工厂：fromXxx 静态查表，不修改状态、不跨对象协作
+        if (owner.isEnum() && Modifier.isStatic(method.getModifiers()) && name.startsWith("from")) {
             return true;
         }
         return name.startsWith("get") || name.startsWith("set") || name.startsWith("is")

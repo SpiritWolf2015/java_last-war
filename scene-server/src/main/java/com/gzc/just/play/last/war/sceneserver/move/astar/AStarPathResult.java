@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * A* 寻路结果。
  */
-public final class AStarPathResult {
+public final class AStarPathResult implements InBattlePojo {
 
     private final boolean success;
 

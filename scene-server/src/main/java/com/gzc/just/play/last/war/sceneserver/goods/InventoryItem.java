@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 背包物品项 - 表示背包中的一个物品
  *
@@ -7,7 +9,7 @@ package com.gzc.just.play.last.war.sceneserver.goods;
  * @version 1.0
  * @since 2025-11-22
  */
-public class InventoryItem {
+public class InventoryItem implements InBattlePojo {
 
     private final int goodsId;
 

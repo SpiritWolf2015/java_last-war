@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 物品类型枚举 - 定义游戏中所有的物品类型
  *
@@ -7,7 +9,7 @@ package com.gzc.just.play.last.war.sceneserver.goods;
  * @version 1.0
  * @since 2025-11-22
  */
-public enum GoodsType {
+public enum GoodsType implements InBattlePojo {
     // 装备
     WEAPON("武器", 1), ARMOR("防具", 2), HELMET("头盔", 3), BOOTS("靴子", 4), AMULET("护符", 5),
 

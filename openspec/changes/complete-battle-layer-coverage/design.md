@@ -384,3 +384,16 @@ controller/service 实现类），`pojoDoesNotDependOnUpperLayers` 不会因本�
   按「字段级原语、非业务方法」论证放行，不放宽 D1 既有口径
 - tasks 3.8 / 3.9 / 3.10 转为已完成（定稿），3.11–3.14 为 B2 实施子项；
   change 保持活动、不归档、不同步主 spec
+
+## 批次 B2 结果（2026-11-08）
+
+- 11 个类补 `InBattlePojo` 声明落地；`POJO_CLASSES` +11；`D1_ALLOWED_METHODS` 零改动（D12/D13 兑现）
+- 新增 `VALUE_OBJECT_PRIMITIVES`（15 个名字）+ `isAccessorOrValueQuery` 三条 D13 分支
+  （清单查表 / record 组件访问器 / 枚举 `fromXxx` 静态工厂）+ 配套断言
+  `valueObjectPrimitivesAreDeclaredAndNonRedundant`
+- 反射探针复核 11 类共 110 个 declared methods **零未放行**；四条放行分支与 A 批 D4 全部命中
+- 定向 13 / 0 / 0（新增 1 条断言）；模块全量 1087 / 0 / 0；全模块 BUILD SUCCESS；
+  spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过；
+  12 文件 / 107 增 / 15 删，无行尾噪音
+- 批次 B（A + B1 + B2）全部完成；剩余批次 C（47 类）、D（78 类）、
+  E（55 类 + 接口与边界个案定稿）留后续

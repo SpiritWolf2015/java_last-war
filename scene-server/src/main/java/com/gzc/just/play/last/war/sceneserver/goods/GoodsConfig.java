@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 物品配置 - 表示单个物品的配置
  *
@@ -9,7 +11,7 @@ package com.gzc.just.play.last.war.sceneserver.goods;
  * @version 1.0
  * @since 2025-11-22
  */
-public class GoodsConfig {
+public class GoodsConfig implements InBattlePojo {
 
     private final int goodsId;           // 物品ID
 

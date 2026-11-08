@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 三维向量类 - 增强版，包含常用向量运算。
  */
-public class Vector3 {
+public class Vector3 implements InBattlePojo {
     public static final Vector3 ZERO = new Vector3(0.0, 0.0, 0.0);
 
     public static final Vector3 ONE = new Vector3(1.0, 1.0, 1.0);
