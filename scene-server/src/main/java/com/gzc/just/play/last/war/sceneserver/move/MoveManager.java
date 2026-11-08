@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -27,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  * @version 1.0
  * @since 2025-11-22
  */
-public class MoveManager {
+public class MoveManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MoveManager.class);
 

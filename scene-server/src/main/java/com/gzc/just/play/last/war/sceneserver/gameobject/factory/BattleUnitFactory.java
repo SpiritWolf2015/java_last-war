@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.factory;
 
 import java.util.Objects;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -16,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
-public class BattleUnitFactory {
+public class BattleUnitFactory implements InBattleService {
 
     private final BattleUnitContext battleContext;
 

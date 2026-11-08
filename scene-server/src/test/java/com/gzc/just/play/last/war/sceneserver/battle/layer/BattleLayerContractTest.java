@@ -89,9 +89,17 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleS
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
+import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.goods.GoodsManager;
+import com.gzc.just.play.last.war.sceneserver.goods.GoodsUseSystem;
+import com.gzc.just.play.last.war.sceneserver.move.MoveManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.MapFileNavMapLoader;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
@@ -154,10 +162,13 @@ class BattleLayerContractTest {
         BattlePlayerRuntimeService.class, BattleWorldLifecycleService.class,
         SightNotifyService.class, CssSightMgr.class, CssSightSourceAdapter.class,
         BuffSightObject.class, GameUnitSightAdapter.class, LinkSightObject.class,
-        PassiveSightObject.class, RangeSightObject.class, VirtualSightObject.class);
+        PassiveSightObject.class, RangeSightObject.class, VirtualSightObject.class,
+        AStarPathFinder.class, MapFileNavMapLoader.class, NavMapManager.class,
+        BattleUnitFactory.class, GoodsUseSystem.class, MoveManager.class);
 
     private static final List<Class<?>> DAO_CLASSES = List.of(
-        UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class);
+        UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class,
+        GridNavMap.class, GoodsManager.class);
 
     private static final List<Class<?>> POJO_CLASSES = List.of(
         BattleSeed.class, BattleUserInfo.class, BattleInfo.class,

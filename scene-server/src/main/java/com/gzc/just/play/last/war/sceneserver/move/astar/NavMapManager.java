@@ -7,11 +7,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 导航网格管理器：按 mapId 缓存加载 C++ .map 静态阻挡，并构造 {@link GridNavMap}。
  */
 @Component
-public class NavMapManager {
+public class NavMapManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
 

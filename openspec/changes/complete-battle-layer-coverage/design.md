@@ -175,6 +175,57 @@ Spotless 按 CRLF 期望输出，于是逐行判差异（git 此前已提示
 
 **结论**：后续批次开工前 SHALL 先对目标文件实测行尾；若发现个别纯 LF 文件，
 SHALL 在改动前先按工作区约定转 CRLF，避免测试被 `validate` 阶段的 Spotless 挡住。
+批次 B 实测命中同类文件 `move/MoveManager.java`（纯 LF），按本决策在 B1 改动前处理。
+
+### D11 · 批次 B 拆 B1 / B2，并扩展 D2 的层归属准则
+
+**实测口径纠正**：批次 B 目录共 **26 个文件**，其中 4 个
+（`GameObject` / `GameUnit` / `Hero` / `NPC`）已在 `battle-pojo-anemia` 声明 `InBattlePojo`，
+不重复纳入 → 待归类仍是 **22 个**，与 proposal「22 类」一致。
+另：首轮全库清单里的 `EGameObjectCamp` 是「从正文捕获类型名」的误报，
+真实文件名是 `GameObjectCamp.java`（`CssSight.java` 的 import 亦为此名），本轮起一律以文件名口径为准。
+
+**实测结论**：22 个类去注释后全库核实，**零引用** 51 个 controller/service 实现类，
+**无零调用点死代码**（最冷 `GoodsUseSystem` 3 处、`GoodsManager` 4 处均有生产调用点），
+因此归 service / dao / pojo 均不存在反向穿透风险。
+
+**用户定范围**：批次 B 拆两块，本轮只做 **B1 = 8 个 service/dao 类**（零契约测试逻辑改动、
+纯声明补齐），**B2 = 11 个 pojo 类 + 值对象白名单口径**留后续。
+
+**D2 准则扩展**（`*Manager` / `*Loader` / `*Factory` 现准则未覆盖，按职责判定）：
+
+| 类 | 层 | 职责依据 |
+|---|---|---|
+| `AStarPathFinder` | service | 寻路算法编排（`findPath` / 启发式 / 路径压缩 / 二叉堆），持有 `GridNavMap` 但非纯状态索引 |
+| `MapFileNavMapLoader` | service | 读二进制地图并构建 `GridNavMap`，有 IO 与构建编排 |
+| `NavMapManager` | service | 按 mapId 加载 / 缓存导航图的编排（`loadOrDefault` + `missingLogged`） |
+| `BattleUnitFactory` | service | 单位运行时工厂，注入 `BattleUnitContext` 并创建 Hero / NPC |
+| `GoodsUseSystem` | service | 购买 / 使用 / 售卖 / 装备的业务编排与事件通知 |
+| `MoveManager` | service | 移动、碰撞、速度修正与移动事件通知（对齐 C++ `SSMoveMgr`） |
+| `GridNavMap` | dao | 纯状态容器：世界↔格子坐标、静态阻挡查询，字段为 `boolean[]` / `TriBlockDir[]` 数组 |
+| `GoodsManager` | dao | 物品配置的注册 / 查询仓储（对齐 C++ `SGoodsConfigMgr`），无业务编排 |
+
+**关键约束 · 反向依赖规避**：`NavMapManager` 字段持有
+`private final MapFileNavMapLoader loader = new MapFileNavMapLoader();`。
+若一个归 dao、一个归 service，`daoDoesNotDependOnUpperLayers` 的反射断言
+（`InBattleService.isAssignableFrom(字段类型)`）会直接判失败。
+故两者**同归 service**；`GridNavMap` 仅被 service 侧向下引用，归 dao 不反向。
+`GoodsUseSystem`(service) → `GoodsManager`(dao)、`AStarPathFinder`(service) → `GridNavMap`(dao)
+均为向下依赖，符合单向。
+
+**B2 待定稿项**（不在 B1 范围，登记以免静默放过）：
+`Vector3.normalize()` 原地改自身状态且有 11 个生产调用点、`Position.distance/directionTo`、
+`InventoryItem.addQuantity/reduceQuantity`、3 个枚举的 `fromCode/fromName` 静态工厂，
+均不在 `isAccessorOrValueQuery` 白名单；直接登记 `D1_ALLOWED_METHODS` 需对照
+`battle-pojo-anemia` D1「SHALL NOT 放行状态变更业务方法」与
+`GameUnit.updateShieldState` 刷新原语先例给出明确理由。
+
+### D12 · B1 只改声明与清单，不改契约判定逻辑
+
+B1 的 8 个类都是 service / dao，不进 `POJO_CLASSES`，因此
+`pojoClassesHaveNoBusinessMethods` / `D1_ALLOWED_METHODS` / D4 枚举例外**一律不触碰**；
+契约测试改动仅限 import 与两个类清单。这是「先做零争议块」的核心：
+把值对象白名单这类会放宽判定规则的决策整体隔离到 B2，避免 B1 引入规则性回归风险。
 
 ## Architecture Principles Compliance
 
@@ -245,3 +296,14 @@ SHALL 在改动前先按工作区约定转 CRLF，避免测试被 `validate` 阶
 - `mvn spotless:check`、`mvn checkstyle:check`（零新增 WARN）、`git diff --check`、
   `openspec validate complete-battle-layer-coverage` 全部通过
 - change 保持活动，批次 B–E 留后续
+
+## 批次 B1 结果（2026-11-08）
+
+- 8 个类声明落地：service 6 / dao 2；`NavMapManager` 与 `MapFileNavMapLoader` 同归 service
+  规避了 dao→service 反向依赖（D11），2 个 dao 类在声明重新核实后仍零 controller/service 引用
+- 契约测试 `SERVICE_CLASSES` +6、`DAO_CLASSES` +2；`isAccessorOrValueQuery` /
+  `D1_ALLOWED_METHODS` / D4 枚举例外**零改动**（D12）
+- `MoveManager.java` 按 D10 由纯 LF 转 CRLF，git diff 仍只显示 2 行真实改动
+- 定向 12 / 0 / 0；模块全量 1086 / 0 / 0；全模块 BUILD SUCCESS；
+  spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过
+- 批次 B 剩余 **11 个 pojo 类 + 值对象白名单定稿（B2）** 与批次 C–E 留后续

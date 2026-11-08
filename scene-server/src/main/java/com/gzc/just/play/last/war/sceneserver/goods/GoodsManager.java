@@ -9,6 +9,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+
 /**
  * 物品管理器 - 管理游戏中所有的物品配置
  *
@@ -23,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * @version 1.0
  * @since 2025-11-22
  */
-public class GoodsManager {
+public class GoodsManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GoodsManager.class);
 

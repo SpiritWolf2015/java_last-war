@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+
 /**
  * 简单的 2D 网格导航地图。
  * <p>
@@ -14,7 +16,7 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
  * - Java 当前阶段尚未实现“连续空间的静态碰撞检测”，为了避免寻路生成必撞路径，
  *   这里将 TriBlock 近似折算为“格子中心点不可走”。
  */
-public final class GridNavMap {
+public final class GridNavMap implements InBattleDao {
 
     private final double originX;
 

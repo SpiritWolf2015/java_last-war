@@ -12,6 +12,8 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 读取 C++ 侧导出的二进制地图阻挡文件（.map），并构建 {@link GridNavMap}。
  * <p>
@@ -23,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * <p>
  * 三角阻挡（TriBlock）在 C++ 里是从四邻静态方格派生出来的（SSCfgMgr::LoadMapStaticData）。
  */
-public final class MapFileNavMapLoader {
+public final class MapFileNavMapLoader implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapFileNavMapLoader.class);
 

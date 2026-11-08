@@ -38,11 +38,33 @@
 - [x] 2.8 回填本文件验证记录、proposal 批次进度（A → 已完成），单独本地 commit（不 push）；
       change 保持活动、不归档、不同步主 spec
 
-## 3. 批次 B · 空间 / 移动 / 道具 / gameobject 数据类（待后续）
+## 3. 批次 B · 空间 / 移动 / 道具 / gameobject 数据类（拆 B1 / B2）
 
-- [ ] 3.1 逐类画像与层次判定（约 22 个，含 `Vector3` 等有值计算方法的 pojo 候选）
-- [ ] 3.2 补声明 + 扩充契约测试（含 `pojoClassesHaveNoBusinessMethods` 对值计算类的判定）
-- [ ] 3.3 定向 + 模块 / 全模块回归，单独本地 commit
+- [x] 3.1 全量实测：目录 26 个文件 = **22 个待归类** + 4 个 Change 3 已声明 pojo
+      （`GameObject` / `GameUnit` / `Hero` / `NPC` 不重复纳入，proposal 的「22」口径正确）；
+      纠正 `EGameObjectCamp` 误报为真实文件名 `GameObjectCamp.java`；
+      22 个类去注释后**零引用** 51 个 controller/service 实现类、**无零调用点死代码**
+- [x] 3.2 用户确认：批次 B 拆两块，本轮只做 **B1（8 个 service/dao）**，
+      B2（11 个 pojo + 契约白名单口径）留后续
+
+### B1 · 8 个 service / dao 类（本轮）
+
+- [x] 3.3 层次定稿（design D11）：service 6 / dao 2，逐个给出职责依据与反向依赖规避
+- [x] 3.4 `MoveManager.java` 纯 LF 已按 design D10 转 CRLF
+- [x] 3.5 8 个类补 `implements` + import，扩充 `BattleLayerContractTest` 的
+      `SERVICE_CLASSES` / `DAO_CLASSES` 与 import；**未触碰** `isAccessorOrValueQuery`
+- [x] 3.6 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
+- [x] 3.7 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
+
+### B2 · 11 个 pojo 类与契约白名单定稿（待后续）
+
+- [ ] 3.8 定稿「值对象方法」口径：`Vector3.normalize()` 原地改状态（11 生产调用点、跨 5 文件）、
+      `Position.distance/directionTo`、`InventoryItem.addQuantity/reduceQuantity`、`AStarPathResult`；
+      对照 `battle-pojo-anemia` D1「SHALL NOT 放行状态变更业务方法」与
+      `GameUnit.updateShieldState` 刷新原语先例
+- [ ] 3.9 扩展枚举静态工厂豁免：`fromCode` / `fromName`（批次 A D4 只覆盖 `values` / `valueOf`）
+- [ ] 3.10 3 个接口（`GameUnitListener` / `GoodsUseListener` / `MoveListener`）按 A 批 D3 留批次 E
+- [ ] 3.11 补声明 + 扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit
 
 ## 4. 批次 C · 战斗数值 / 效果体系（待后续）
 
@@ -87,3 +109,19 @@
 **新增实测发现（design D10）**：`DefaultSightRegistryCenter.java` 是唯一纯 LF 文件，
 被 Spotless `ratchetFrom` 纳入检查后判整文件违规；已按 `core.autocrlf=true` 的工作区约定转回 CRLF，
 `git diff` 仍只显示 2 行真实改动。
+
+### 批次 B1 · 8 个 service / dao 类（2026-11-08）
+
+- 3.1 实测纠正：目录 26 文件 = 22 待归类 + 4 个 Change 3 已声明 pojo（不重复纳入）；
+  `EGameObjectCamp` 为误报，真实文件名 `GameObjectCamp.java`；22 个类零 controller/service 引用、无死代码
+- 3.3 层次定稿：service 6（`AStarPathFinder` / `MapFileNavMapLoader` / `NavMapManager` /
+  `BattleUnitFactory` / `GoodsUseSystem` / `MoveManager`）、dao 2（`GridNavMap` / `GoodsManager`）；
+  `NavMapManager` 与 `MapFileNavMapLoader` 同归 service 以规避 dao→service 反向依赖
+- 3.4 `MoveManager.java` 按 D10 由纯 LF 转 CRLF，`git diff --stat` 仍只显示 2 行真实改动
+- 3.5 8 个声明逐文件复核通过；2 个 dao 类在 6 个类变成 service 后重新核实仍零反向引用；
+  9 个 Java 文件全部纯 CRLF
+- 3.6 定向 `BattleLayerContractTest` **12 / 0 / 0**；模块全量 `mvn -pl scene-server test`
+  **1086 / 0 / 0**；全模块 `mvn test` BUILD SUCCESS；`mvn spotless:check` 通过、
+  `mvn checkstyle:check` 零新增 WARN、`git diff --check` 无输出、
+  `openspec validate complete-battle-layer-coverage` → valid；diff 12 文件 / 114 增 / 16 删
+- 3.7 见本 change 的本地 commit；change 保持活动，B2（11 个 pojo + 白名单）与 C–E 留后续
