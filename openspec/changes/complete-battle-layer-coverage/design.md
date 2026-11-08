@@ -519,3 +519,106 @@ D14 双向扫描在 D/E 上命中：反向 8 个（D 仅 `AIController`←`GameU
   spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过；
   2 文件 / 87 增 / 2 删，全纯 CRLF
 - 剩余 **D2（15 个独立类）** 与批次 E 留后续
+
+### D17 · 批次 D2 结果：12 纳入 + 3 边界个案
+
+**实测**（15 个独立类）：`RobotBtUtil` package-private（D16）、`NPCBehavior.java` 纯 LF（D10）、
+`HeroRobotAiController extends HeroAiController`；D14 双向预检反向恰 2 个
+（`AIController`←`GameUnit`、`HeroAiController`←`Hero`），正向零 controller 引用。
+
+**交付**：10 个 service（`AIConfig` / `AIManager` / `BehaviorTree` / `HeroRobotAiController` /
+`NPCBehavior` / `BattleAiFactory` / `RobotAiConfigManager` / `RobotHeroBehaviorTreeFactory` /
+`RobotPathRuntimeSupport` / `RobotSkillMemory`）与 2 个 pojo（`AIState` 枚举、
+`RobotAiConstants` 常量类）补声明；`SERVICE_CLASSES` +10、`POJO_CLASSES` +2、import +12。
+`AIController` / `HeroAiController` / `RobotBtUtil` 3 个登记边界个案、零改动，交 E 定稿。
+`NPCBehavior.java` 按 D10 转 CRLF；`HeroRobotAiController` 虽继承边界个案父类仍显式声明。
+
+**验证**：定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 BUILD SUCCESS；
+spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全通过；
+13 文件 / 47 增 / 14 删，全纯 CRLF；其它清单与判定逻辑零改动。
+
+### D18 · 批次 E 边界定稿（本轮只定稿，不实施）
+
+**精确口径**：文件名口径 + 反射 `isAssignableFrom`（不用「文本 implements」——后者会把
+D1 的 63 个继承覆盖类误算为剩余）。全库扫描 295 个类，**已覆盖 218 / 真实剩余 75**，
+其中加载失败 2 个（`sight.cssight.package-info` 等非类型文件，忽略）。
+75 = E 批 60 + 其它批次累计 15 个边界个案，两组清单完全对上。
+
+#### E-1 · 23 个接口：按 A 批 D3 永久不纳入
+
+`battle/world` 16 个能力域窄接口与聚合契约（`BattleCombatAccess` / `BattleConfigLookup` /
+`BattleEffectChainAccess` / `BattleGuideAccess` / `BattleIdentityAccess` / `BattleLifecycleAccess` /
+`BattleMessageGateway` / `BattleMovementAccess` / `BattleNotifyGateway` / `BattleOutboundGateway` /
+`BattlePlayerIntentLookup` / `BattlePlayerLookup` / `BattleUnitBehaviorAccess` /
+`BattleUnitContext` / `BattleUnitLookup` / `BattleUnitSpaceLookup`）、`sight` 4 个
+（`ISSightLight` / `ISSightObject` / `SightLightRegistry` / `SightObjectRegistry`）、
+其它 3 个（`BattleFinishSink` / `BattleCommand` / `HatePolicy`）。
+
+**依据**：四层契约针对实现类；接口由实现类经 `extends` 承载层次（A 批
+`BattleMessageHandler extends InBattleController` 先例），接口本身不声明层次。
+`BattleUnitContext` 另是 `finish-battle-context-narrowing` D5 的 10 个永久保留文件之一，
+改名 `BattleContextView` 仍登记为更后续候选，不在此处理。
+
+#### E-2 · 13 个根对象/全局注册表/装配件：按既有边界个案永久不纳入
+
+`BattleSession`（337 方法 / 227 业务，持有 34 个 service 字段，A1 明定战斗根对象 facade）、
+`GuideBattleSession`、`BattleActorRuntime`、`BattleSessionRegistry`、`UserNetRegistry`、
+`BattleSessionRuntimeFactory`、`EnhancedBattleSessionManager`、`BattleInbox`、
+`BattleCommandExecutor`、`BattleRuntimeContext`、`BattleThreadContext`、`HeroRuntime`、
+`SightContext`（BUC 提供方，A 批 D3/D5 已定稿）。
+
+**依据**：`layer-class-mapping.md` 边界个案 + `BattleSession拆分开发规则.md` 第 2 节职责白名单
+（战斗根对象只做线程边界 / 系统装配 / facade，不单独声明四层）+ 进程级全局注册表不属
+单场战斗对象图。给 `BattleSession` 标 service 还会与它持有的 34 个 service 字段形成
+service→service 同层合法但语义失真的结果，且 A1 明令禁止扩大其职责。
+
+#### E-3 · 24 个可判定类：层次建议（实施时按 D14 双向复核后落地）
+
+| 组 | 类 | 建议层 | 依据 |
+|---|---|---|---|
+| 纯数据 / 枚举（被拦 0） | `UserNetInfo`、`BattleMessageContext`、`BattlePlayer`、`BattleUserInfoId`、`UnitMovementState`、`MoveDirResult`、`DefaultHatePolicy`、`SessionLifecycleState`、`BattleState` | pojo | 零业务方法或无状态；`BattleState`/`UnitMovementState` 被 `BattleInfo`/`GameUnit` 字段持有，标 pojo 为同层合法，标 service 会触发 `pojoDoesNotDependOnUpperLayers` |
+| 充血无 service 字段 | `HeroAutoAttackSupport`、`HeroSkillChaseSupport`、`BattleEffectManager`、`BattleHeroTypeAssigner`、`BattleReconnectAssembler`、`BattleLifecycleState`、`BattleRecord`、`GuideBattleEventRule`、`BattleMath`、`BattleThreadGateHelper` | service | 业务编排 / 计算 / 规则；不进 POJO_CLASSES 故无需扩放行清单 |
+| 持有已声明 service 字段 | `BattleEffectChainFacade`、`BattleHeartbeatManager`、`BattleLifecycleCoordinator`、`BattleMapNpcManager`、`BattleTickDispatcher` | service | service→service 同层合法；标 pojo 会触发 `pojoDoesNotDependOnUpperLayers` |
+
+**实施期冲突清单**（D14 双向依赖，供 6.3 逐项收敛）：
+- 反向 8 个：`BattleUnitContext`←`GameUnit`/`Hero`/`NPC`、`ISSightLight`/`ISSightObject`←
+  `CssSight`/`DefaultSightRegistryCenter`、`SightContext`←`CssSight`、`BattleState`←`BattleInfo`、
+  `UnitMovementState`←`GameUnit` —— 均属 E-1/E-2 或 E-3 pojo 组，按同层合法处理
+- 正向 9 个：`BattleSession`(34)、`BattleTickDispatcher`、`BattleLifecycleCoordinator`、
+  `BattleMapNpcManager`、`BattleCommandExecutor`、`BattleSessionRuntimeFactory`、
+  `BattleEffectChainFacade`、`BattleHeartbeatManager` —— 标 service 同层合法
+- `BattleRecord` 有 6 个被拦方法，若归 pojo 需按 D13 登记；建议归 service 免扩清单
+
+#### E-4 · 累计 15 个边界个案汇总（75 − 60 = 15，全部永久不纳入）
+
+反射实测「全库未覆盖 75 − E 批 60」恰为下列 15 个，逐类定稿：
+
+| 来源 | 类 | 定稿理由 |
+|---|---|---|
+| B/C2 批（7 个接口） | `AttributeListener`、`BuffEventListener`、`GameUnitListener`、`GoodsUseListener`、`MoveListener`、`PassiveEffect`、`SkillListener` | 接口，按 A 批 D3 不纳入 |
+| C1 D14（4 个） | `BuffManager`、`BattleSkillFactory`、`SkillManager`、`StatusEffectManager` | 被 `GameUnit`/`UnitRegistry` 反向持有，标 service 触发断言 |
+| C2 D15（1 个） | `BuffEvent` | 字段/构造参数持有 `BuffInstance`(service)，标 pojo 触发断言 |
+| D2 D17（3 个） | `AIController`、`HeroAiController`、`RobotBtUtil` | 前二者被 pojo 反向持有，后者 package-private |
+
+**口径说明**：A 批 5 个接口（`ISSightLight` / `ISSightObject` / `SightContext` /
+`SightLightRegistry` / `SightObjectRegistry`）已计入 E-1/E-2 的 60 内，不重复累加；
+D1 D16 的 `RobotAlwaysCondition` / `RobotHasLockedTargetCondition` 经 `BehaviorNode`
+继承已被 `isAssignableFrom` 判为覆盖，不在 75 里，故不列入本表。
+全部按「不放宽断言、不改字段、不错标层次」显式登记，不静默放过。
+
+**结论**：E 批边界已定稿——23 接口 + 13 根对象/装配永久不纳入，24 个可判定类给出层次建议，
+累计 15 个边界个案归属明确。E 的代码实施（6.3）与后续归档（6.4）留下一轮，
+开工前仍按 D14 做双向依赖复核、按 D16 查可见性、按 D10 查行尾。
+
+## 批次 D2 与 E 边界定稿结果（2026-11-08）
+
+- D2：12 个类补声明（service 10 + pojo 2）；`SERVICE_CLASSES` +10、`POJO_CLASSES` +2、
+  import +12（218 个全 ASCII 升序）；3 个边界个案零改动；`NPCBehavior.java` 按 D10 转 CRLF；
+  其它清单与判定逻辑零改动；13 文件 / 47 增 / 14 删
+- D2 验证：定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 `mvn test` BUILD SUCCESS；
+  spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过
+- E 定稿：本轮**零 E 生产代码改动**，仅 design D18 + tasks 6.1/6.2 定稿 + proposal 状态；
+  23 接口 / 13 根对象永久不纳入，24 个可判定类层次建议与冲突清单已写实，
+  累计 15 个边界个案归属明确（D18）
+- 全库进度：反射 `isAssignableFrom` 口径 295 扫描 / 218 已覆盖 / 75 真实剩余
+  （E 60 + 边界个案 15）；待 6.3 实施 E 后同步主 spec 并归档（6.4）

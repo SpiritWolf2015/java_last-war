@@ -19,14 +19,23 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
+import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
+import com.gzc.just.play.last.war.sceneserver.ai.AIState;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.NPCBehavior;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAcquireTargetAction;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAttackingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackingCondition;
@@ -52,6 +61,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasItemToBuyConditio
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasSelfAltarCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasTargetCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHaveSkillByTypeCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroInSpringCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroNumLowerCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotIdleAction;
@@ -65,6 +75,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyHeroCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNotBeHurtCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNotSilenceCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPrepareSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPutAltarMonsterAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotRandomCondition;
@@ -72,6 +83,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotRestrainCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSelfHPLowerCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillInDistCondition;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillNotCdCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillOutDistCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillTypeCheckCondition;
@@ -307,7 +319,10 @@ class BattleLayerContractTest {
         RobotRestrainCondition.class, RobotSelfHPLowerCondition.class, RobotSkillHasCostCondition.class,
         RobotSkillInDistCondition.class, RobotSkillNotCdCondition.class, RobotSkillOutDistCondition.class,
         RobotSkillTypeCheckCondition.class, RobotStopMoveAction.class, RobotTransHomeAction.class,
-        RobotTransHomeCondition.class, RobotUseSkillAction.class, RobotUsingSkillCondition.class);
+        RobotTransHomeCondition.class, RobotUseSkillAction.class, RobotUsingSkillCondition.class,
+        AIConfig.class, AIManager.class, BehaviorTree.class, HeroRobotAiController.class,
+        NPCBehavior.class, BattleAiFactory.class, RobotAiConfigManager.class,
+        RobotHeroBehaviorTreeFactory.class, RobotPathRuntimeSupport.class, RobotSkillMemory.class);
 
     private static final List<Class<?>> DAO_CLASSES = List.of(
         UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class,
@@ -323,7 +338,8 @@ class BattleLayerContractTest {
         AttributeType.class, AttributeModifier.class, AttributeValue.class,
         CombatResult.class, DamageResult.class, DamageType.class, StatusType.class,
         PassiveSkillTriggerType.class, PassiveSkillConfig.class,
-        PassiveEffectType.class, PassiveEffectConfig.class, SkillState.class, SkillType.class);
+        PassiveEffectType.class, PassiveEffectConfig.class, SkillState.class, SkillType.class,
+        AIState.class, RobotAiConstants.class);
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、

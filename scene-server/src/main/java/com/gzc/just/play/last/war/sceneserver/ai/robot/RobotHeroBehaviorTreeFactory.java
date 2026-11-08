@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -11,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 /**
  * Hero 机器人行为树工厂：优先复用配置树，缺失时退回 Java 侧兜底战斗决策树。
  */
-public final class RobotHeroBehaviorTreeFactory {
+public final class RobotHeroBehaviorTreeFactory implements InBattleService {
 
     /**
      * 索敌半径系数，单位是【米】；使用方按 C++ 语义换算成世界单位：radius = factor * 100。

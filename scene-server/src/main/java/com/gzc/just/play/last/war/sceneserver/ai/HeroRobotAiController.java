@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -15,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * </ul>
  * 因此本类承接这两组状态，随英雄单位生命周期创建与销毁。
  */
-public class HeroRobotAiController extends HeroAiController {
+public class HeroRobotAiController extends HeroAiController implements InBattleService {
 
     /** 对齐 C++ battle actor 100ms 心跳：机器人行为树总驱动不应比基线更粗。 */
     private static final long AI_TICK_INTERVAL_MS = 100L;

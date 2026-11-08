@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import java.util.List;
 import java.util.Random;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * `MoveByPath(90005)` 的共享路径辅助逻辑。
  */
-public final class RobotPathRuntimeSupport {
+public final class RobotPathRuntimeSupport implements InBattleService {
 
     private static final double HOME_RANGE2 = 500.0 * 500.0;
 

@@ -1,11 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * AI配置类
  *
  * 定义AI的行为参数
  */
-public class AIConfig {
+public class AIConfig implements InBattleService {
 
     // 检测和攻击范围
     private float detectionRange = 300.0f;      // 检测范围

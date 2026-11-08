@@ -5,12 +5,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 机器人行为树运行时小内存：用于跨节点传递“准备技能/过滤结果/选择结果”。
  * <p>
  * 说明：当前 BehaviorTree 节点 tick 入参只有 unit，因此用 objGuid 做 key 存一份轻量黑板。
  */
-public final class RobotSkillMemory {
+public final class RobotSkillMemory implements InBattleService {
 
     private RobotSkillMemory() {
     }

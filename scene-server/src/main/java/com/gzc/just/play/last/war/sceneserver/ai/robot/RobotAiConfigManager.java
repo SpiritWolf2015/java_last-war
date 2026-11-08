@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -34,7 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * Java 侧优先用该配置构建 Hero 机器人行为树；若配置不完整/包含未支持节点，则回退到硬编码行为树。
  */
 @Component
-public final class RobotAiConfigManager {
+public final class RobotAiConfigManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotAiConfigManager.class);
 

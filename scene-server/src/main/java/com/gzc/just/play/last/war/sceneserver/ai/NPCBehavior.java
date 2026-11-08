@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -15,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * @author AI编程助手
  * @version 1.0
  */
-public class NPCBehavior {
+public class NPCBehavior implements InBattleService {
 
     private NPC npc;
 

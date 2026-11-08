@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.factory;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
-public class BattleAiFactory {
+public class BattleAiFactory implements InBattleService {
 
     /**
      * 按单位类型创建 NPC AI 控制器。

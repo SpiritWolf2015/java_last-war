@@ -134,22 +134,34 @@
       定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
 - [x] 5.8 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
 
-### D2 · 15 个独立类（待后续）
+### D2 · 15 个独立类（本轮完成 12 纳入 + 3 边界个案）
 
-- [ ] 5.9 `AIController` / `HeroAiController` 按 D14 登记边界个案（被 pojo 字段反向持有）
-- [ ] 5.10 `NPCBehavior.java` 按 D10 由纯 LF 转 CRLF；`RobotBtUtil` 亦为 package-private，需判定可见性
-- [ ] 5.11 其余 13 个独立类（`AIConfig` / `AIManager` / `AIState` / `BehaviorTree` / `BattleAiFactory` /
-      `RobotAiConfigManager` / `RobotAiConstants` / `RobotHeroBehaviorTreeFactory` /
-      `RobotPathRuntimeSupport` / `RobotSkillMemory` 等）补声明，定向 + 模块 / 全模块回归，单独本地 commit
-- [ ] 5.12 `RobotAcquireTargetAction` 持有 `TargetSelectionService`(service)，标 service 为同层允许，
-      标 pojo 会违规，按 service 处理
+- [x] 5.9 反射预检（D14 双向）：`AIController`←`GameUnit`、`HeroAiController`←`Hero` 被 pojo 字段
+      反向持有，标 service 会触发 `pojoDoesNotDependOnUpperLayers`；二者登记边界个案、零改动，交 E 定稿
+- [x] 5.10 `NPCBehavior.java` 按 D10 由纯 LF 转 CRLF；`RobotBtUtil` 为 package-private，
+      按 D16 登记边界个案（跨包不可 import），交 E 定稿
+- [x] 5.11 12 个类补声明：**service 10**（`AIConfig` / `AIManager` / `BehaviorTree` /
+      `HeroRobotAiController` / `NPCBehavior` / `BattleAiFactory` / `RobotAiConfigManager` /
+      `RobotHeroBehaviorTreeFactory` / `RobotPathRuntimeSupport` / `RobotSkillMemory`）、
+      **pojo 2**（`AIState` 枚举 / `RobotAiConstants` 常量类）；`SERVICE_CLASSES` +10、
+      `POJO_CLASSES` +2、import +12（218 个全升序）
+- [x] 5.12 `RobotAcquireTargetAction` 属 D1 闭包已标 service；D2 正向引用预检零 controller 实现类，
+      全部标 service 安全；`HeroRobotAiController extends HeroAiController` 显式声明（父类为边界个案）
+- [x] 5.13 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`；
+      3 个边界个案零改动复核；单独本地 commit（不 push），change 保持活动
 
-## 6. 批次 E · battle 核心残留与边界个案定稿（待后续）
+## 6. 批次 E · battle 核心残留与边界个案（边界已定稿，待实施）
 
-- [ ] 6.1 统一处理 `battle/world` 16 个能力域窄接口 / 聚合契约、sight 4 个接口的层次归属
-- [ ] 6.2 定稿 `BattleSession` / `GuideBattleSession` / `BattleActorRuntime`、
-      `BattleSessionRegistry` / `UserNetRegistry`、`HeroRuntime` 是否纳入
-- [ ] 6.3 补声明 + 扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit
+- [x] 6.1 精确分类（文件名口径 + 反射 `isAssignableFrom`）：E 批真实待归类 **60 个** =
+      23 接口 + 13 根对象/全局注册表/装配件 + 24 可判定类；全库真实剩余 75 个
+      （= E 60 + 其它批次累计 15 个边界个案），已覆盖 218 / 扫描 295
+- [x] 6.2 边界归属定稿见 **design D18**：23 接口按 A 批 D3 永久不纳入；
+      13 个根对象/装配按 `layer-class-mapping.md` 与 A1 永久不纳入；
+      24 个可判定类给出层次建议与双向依赖冲突清单；累计 15 个边界个案汇总定稿
+- [ ] 6.3 实施 E：按 D18 给 24 个可判定类补声明（含冲突项按 D14 收敛），
+      扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit（不 push）
+- [ ] 6.4 全部批次完成后：同步 `battle-layer-coverage-closure` 到 `openspec/specs/`，
+      `openspec validate` 通过、归档 change（归档说明注明「纯 Java 重构，无 C++ 语义变更」）
 
 ## 7. 收尾：同步主 spec 并归档（全部批次完成后）
 

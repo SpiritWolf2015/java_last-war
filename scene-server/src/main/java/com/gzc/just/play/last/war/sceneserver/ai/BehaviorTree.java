@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -11,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @author AI编程助手
  * @version 1.0
  */
-public class BehaviorTree {
+public class BehaviorTree implements InBattleService {
 
     private String treeId;
 
