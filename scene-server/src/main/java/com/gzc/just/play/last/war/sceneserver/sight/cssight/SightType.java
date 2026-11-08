@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 对齐 C++ ESightType 的最小枚举（视野判定机制）。
  *
@@ -14,6 +16,6 @@ package com.gzc.just.play.last.war.sceneserver.sight.cssight;
  *   <li>{@link #OB}：观察者/上帝视角，全图可见（对应 ESightType_OB）</li>
  * </ul>
  */
-public enum SightType {
+public enum SightType implements InBattlePojo {
     DEFAULT, OB
 }

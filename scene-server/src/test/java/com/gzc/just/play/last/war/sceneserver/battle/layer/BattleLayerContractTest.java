@@ -92,6 +92,19 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
+import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
+import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
+import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -138,14 +151,18 @@ class BattleLayerContractTest {
         MovementSyncSystem.class,
         RobotAiSystem.class, SightSystem.class, SkillStateSyncSystem.class,
         TargetSelectionService.class, BattlePlayerMembershipService.class,
-        BattlePlayerRuntimeService.class, BattleWorldLifecycleService.class);
+        BattlePlayerRuntimeService.class, BattleWorldLifecycleService.class,
+        SightNotifyService.class, CssSightMgr.class, CssSightSourceAdapter.class,
+        BuffSightObject.class, GameUnitSightAdapter.class, LinkSightObject.class,
+        PassiveSightObject.class, RangeSightObject.class, VirtualSightObject.class);
 
     private static final List<Class<?>> DAO_CLASSES = List.of(
-        UnitRegistry.class, PlayerRegistry.class);
+        UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class);
 
     private static final List<Class<?>> POJO_CLASSES = List.of(
         BattleSeed.class, BattleUserInfo.class, BattleInfo.class,
-        GameObject.class, GameUnit.class, Hero.class, NPC.class);
+        GameObject.class, GameUnit.class, Hero.class, NPC.class,
+        SightMsgType.class, SightType.class);
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
@@ -362,6 +379,10 @@ class BattleLayerContractTest {
     private static boolean isAccessorOrValueQuery(Method method) {
         String name = method.getName();
         if (D1_ALLOWED_METHODS.getOrDefault(method.getDeclaringClass(), Set.of()).contains(name)) {
+            return true;
+        }
+        // 枚举由编译器生成的 values()/valueOf() 非 synthetic，属语言结构而非业务逻辑
+        if (method.getDeclaringClass().isEnum() && (name.equals("values") || name.equals("valueOf"))) {
             return true;
         }
         return name.startsWith("get") || name.startsWith("set") || name.startsWith("is")

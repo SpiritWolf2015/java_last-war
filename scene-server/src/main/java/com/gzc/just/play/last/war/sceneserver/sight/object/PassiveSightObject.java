@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 /**
  * 第五阶段 child 对象化：把被动技能的 start-effect 可见性提升为显式 sight child object。
  */
-public final class PassiveSightObject implements ISSightObject {
+public final class PassiveSightObject implements InBattleService, ISSightObject {
 
     private final long sightGuid;
 

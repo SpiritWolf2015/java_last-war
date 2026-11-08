@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -8,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 /**
  * 第二阶段对象化落地：把 Link 从 `SightSystem` 私有 model 提升为真正的 sight object。
  */
-public final class LinkSightObject implements ISSightObject {
+public final class LinkSightObject implements InBattleService, ISSightObject {
 
     private final long linkObjGuid;
 

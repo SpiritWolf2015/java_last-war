@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -12,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 /**
  * 第二阶段对象化落地：把 Range 从 `SightSystem` 私有 model 提升为真正的 sight object/light。
  */
-public final class RangeSightObject implements ISSightObject, ISSightLight {
+public final class RangeSightObject implements InBattleService, ISSightObject, ISSightLight {
 
     private final long rangeObjGuid;
 

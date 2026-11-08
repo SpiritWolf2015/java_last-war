@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -8,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 /**
  * 第二阶段对象化落地：把 trap/private effect/level object 等虚拟对象提升为真正的 sight object。
  */
-public final class VirtualSightObject implements ISSightObject {
+public final class VirtualSightObject implements InBattleService, ISSightObject {
 
     public enum Category {
         TRAP, PRIVATE_EFFECT, LEVEL_OBJECT

@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.sight.cssight;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 对齐 C++ {@code ESysSightType} 的枚举（消息发送类型）。
  *
@@ -12,6 +14,6 @@ package com.gzc.just.play.last.war.sceneserver.sight.cssight;
  *   <li>{@link #DEFAULT}：使用默认视野判定（对应 ESysSightType_Default）</li>
  * </ul>
  */
-public enum SightMsgType {
+public enum SightMsgType implements InBattlePojo {
     ALL, SELF_AND_OB, OB_ONLY, DEFAULT
 }

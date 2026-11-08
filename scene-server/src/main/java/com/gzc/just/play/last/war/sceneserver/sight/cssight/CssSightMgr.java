@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -28,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
  * - 默认 sight 的距离判定 diff
  * - 反向索引：objGuid -> watchers（用于后续 AOI 定向发送）
  */
-public final class CssSightMgr {
+public final class CssSightMgr implements InBattleService {
 
     public static final int MAX_SIGHTS_PER_OBJECT = 3;
 

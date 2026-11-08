@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -28,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
  * 视野通知服务：承接 Unit / Range / Link 进入/离开视野时的协议拼装与发送，
  * 让对象出口与 `SightSystem` 共用同一套通知实现。
  */
-public final class SightNotifyService {
+public final class SightNotifyService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SightNotifyService.class);
 

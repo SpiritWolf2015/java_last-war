@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -23,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
  * <p>Java 侧直接将 {@code CssSight} 设计为独立类，与 C++ 设计完全对齐。
  * 调用者通过 {@code CssSight} 对象引用（对齐 C++ {@code CSSight*} 指针）来操作 sight 实例。
  */
-public class CssSight {
+public class CssSight implements InBattleDao {
 
     private final Map<Long, Set<Long>> watchers = new HashMap<>();
 

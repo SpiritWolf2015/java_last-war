@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -9,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 /**
  * 第五阶段 child 对象化：把 Buff 作为显式的 sight child object 挂到父单位下面。
  */
-public final class BuffSightObject implements ISSightObject {
+public final class BuffSightObject implements InBattleService, ISSightObject {
 
     private final long sightGuid;
 

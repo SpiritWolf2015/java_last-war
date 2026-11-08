@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -27,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
  */
 public final class CssSightSourceAdapter
     implements
+        InBattleService,
         CssSightMgr.WatcherSource,
         CssSightMgr.ObjectSource,
         CssSightMgr.EventSink {
