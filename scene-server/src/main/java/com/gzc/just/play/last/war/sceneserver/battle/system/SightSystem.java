@@ -16,6 +16,8 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
@@ -55,7 +57,11 @@ public class SightSystem implements InBattleService {
 
     private static final double MAX_SIGHT_RANGE = 3000.0;
 
-    private final BattleUnitContext session;
+    private final BattleOutboundGateway outbound;
+
+    private final BattleIdentityAccess identity;
+
+    private final BattlePlayerLookup playerView;
 
     private final BattlePlayerLookup playerLookup;
 
@@ -210,13 +216,15 @@ public class SightSystem implements InBattleService {
     public SightSystem(BattleUnitContext session,
         BattlePlayerLookup playerLookup, UnitRegistry unitRegistry) {
 
-        this.session = session;
+        this.outbound = session;
+        this.identity = session;
+        this.playerView = session;
         this.playerLookup = playerLookup;
         this.unitRegistry = unitRegistry;
         this.sightContext =
             new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(
                 session, () -> lastTickNowMillis, unitRegistry);
-        this.sightNotifyService = new SightNotifyService(session, this);
+        this.sightNotifyService = new SightNotifyService(outbound, this);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例
         this.obSight.setSightType(SightType.OB);
@@ -243,7 +251,7 @@ public class SightSystem implements InBattleService {
 
             @Override
             public boolean isObWatcher(long watcherGuid) {
-                return session.isPlayerObserver(watcherGuid);
+                return playerView.isPlayerObserver(watcherGuid);
             }
 
             @Override
@@ -697,7 +705,7 @@ public class SightSystem implements InBattleService {
             || playerToHeroObjGuid == null
             || units == null
             || !playerToHeroObjGuid.containsKey(watcherGuid)
-            || session.getBattleUnicastOutboundInternal() == null) {
+            || outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -812,7 +820,7 @@ public class SightSystem implements InBattleService {
     public void tick(long nowMillis,
         Map<Long, Long> playerToHeroObjGuid,
         Map<Long, GameUnit> units) {
-        if (session.getBattleUnicastOutboundInternal() == null) {
+        if (outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
         if (nowMillis - lastSightSyncMillis < SIGHT_SYNC_INTERVAL_MS) {
@@ -1022,7 +1030,7 @@ public class SightSystem implements InBattleService {
         Map<Long, Long> playerToHeroObjGuid,
         Map<Long, GameUnit> units) {
         // 召唤物出生后，向当前在视野内的玩家定向发送 GOAppear（并更新 playerVisibleObjGuids）。
-        if (unit == null || session.getBattleUnicastOutboundInternal() == null) {
+        if (unit == null || outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
         long objGuid = unit.getObjectId();
@@ -1046,7 +1054,7 @@ public class SightSystem implements InBattleService {
                 continue;
             }
 
-            boolean obWatcher = session.isPlayerObserver(playerGuid);
+            boolean obWatcher = playerView.isPlayerObserver(playerGuid);
 
             GameUnit observer = heroObjGuid > 0 ? units.get(heroObjGuid) : null;
             if (!obWatcher) {
@@ -1171,7 +1179,7 @@ public class SightSystem implements InBattleService {
         if (parentObjGuid <= 0) {
             return 0L;
         }
-        Long ownerPlayerGuid = session.resolvePlayerGuidByHeroObjGuid(parentObjGuid);
+        Long ownerPlayerGuid = playerView.resolvePlayerGuidByHeroObjGuid(parentObjGuid);
         return ownerPlayerGuid != null && ownerPlayerGuid > 0 ? ownerPlayerGuid : 0L;
     }
 
@@ -1253,7 +1261,7 @@ public class SightSystem implements InBattleService {
         if (preferredNowMillis > 0L) {
             return preferredNowMillis;
         }
-        long battleNow = session.getCurrentBattleTimeMillis();
+        long battleNow = identity.getCurrentBattleTimeMillis();
         if (battleNow > 0L) {
             return battleNow;
         }
@@ -1294,9 +1302,9 @@ public class SightSystem implements InBattleService {
             return;
         }
 
-        if (session.getBattleUnicastOutboundInternal() == null) {
-            if (session.getBattleOutboundInternal() != null) {
-                session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, otherMsgId);
+        if (outbound.getBattleUnicastOutboundInternal() == null) {
+            if (outbound.getBattleOutboundInternal() != null) {
+                outbound.getBattleOutboundInternal().broadcast(identity.getBattleId(), msg, otherMsgId);
             }
             return;
         }
@@ -1315,7 +1323,7 @@ public class SightSystem implements InBattleService {
         }
 
         // 确保对象自己的 owner 至少能收到（例如视野未初始化的首帧）。
-        Long owner = session.resolvePlayerGuidByHeroObjGuid(objGuid);
+        Long owner = playerView.resolvePlayerGuidByHeroObjGuid(objGuid);
         if (owner != null && owner > 0) {
             // owner 也需要通过 specialGroup 检查
             if (sightObject != null && sightObject.getSpecialGroup() > 0) {
@@ -1338,7 +1346,7 @@ public class SightSystem implements InBattleService {
             if (playerGuid == null || playerGuid <= 0) {
                 continue;
             }
-            session.getBattleUnicastOutboundInternal().sendToUser(playerGuid, otherMsgId, payload);
+            outbound.getBattleUnicastOutboundInternal().sendToUser(playerGuid, otherMsgId, payload);
         }
     }
 
@@ -1377,8 +1385,8 @@ public class SightSystem implements InBattleService {
         if (msg == null || msgId <= 0) {
             return;
         }
-        if (session.getBattleOutboundInternal() != null) {
-            session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, msgId);
+        if (outbound.getBattleOutboundInternal() != null) {
+            outbound.getBattleOutboundInternal().broadcast(identity.getBattleId(), msg, msgId);
         }
     }
 
@@ -1422,8 +1430,8 @@ public class SightSystem implements InBattleService {
             sendMsgToWatchers(msg, msgId, allWatchers, delayTimeMs);
         } else {
             // 立即广播
-            if (session.getBattleOutboundInternal() != null) {
-                session.getBattleOutboundInternal().broadcast(session.getBattleId(), msg, msgId);
+            if (outbound.getBattleOutboundInternal() != null) {
+                outbound.getBattleOutboundInternal().broadcast(identity.getBattleId(), msg, msgId);
             }
         }
     }
@@ -1456,7 +1464,7 @@ public class SightSystem implements InBattleService {
         if (msg == null || msgId <= 0 || watcherGuids == null || watcherGuids.isEmpty()) {
             return;
         }
-        if (session.getBattleUnicastOutboundInternal() == null) {
+        if (outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -1475,7 +1483,7 @@ public class SightSystem implements InBattleService {
             if (watcherGuid == null || watcherGuid <= 0) {
                 continue;
             }
-            session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msgId, payload);
+            outbound.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msgId, payload);
         }
     }
 
@@ -1492,14 +1500,14 @@ public class SightSystem implements InBattleService {
             DelayedSendMsg msg = delayedSendMsgQueue.peek();
             if (msg != null && msg.isReady(nowMillis)) {
                 delayedSendMsgQueue.poll(); // 移除并发送
-                if (session.getBattleUnicastOutboundInternal() == null) {
+                if (outbound.getBattleUnicastOutboundInternal() == null) {
                     continue;
                 }
                 for (Long watcherGuid : msg.targetPlayerGuids) {
                     if (watcherGuid == null || watcherGuid <= 0) {
                         continue;
                     }
-                    session.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msg.msgId, msg.msgBytes);
+                    outbound.getBattleUnicastOutboundInternal().sendToUser(watcherGuid, msg.msgId, msg.msgBytes);
                 }
             } else {
                 break; // 后续消息都未到期
@@ -1516,13 +1524,13 @@ public class SightSystem implements InBattleService {
      */
     public Set<Long> getObWatchers() {
         Set<Long> obWatchers = new HashSet<>();
-        if (session == null || playerLookup == null) {
+        if (identity == null || playerLookup == null) {
             return obWatchers;
         }
         // 直接从 PlayerRegistry 获取 OB 观众，不依赖 currentWatcherGuids（tick 时序）
         // 对齐 C++：OB 观众无论是否在 AOI watcher 列表里，都应收到 SendMsgToSelfAndOB 消息
         for (Long playerGuid : playerLookup.getPlayerToHeroObjGuidMap().keySet()) {
-            if (playerGuid != null && playerGuid > 0 && session.isPlayerObserver(playerGuid)) {
+            if (playerGuid != null && playerGuid > 0 && playerView.isPlayerObserver(playerGuid)) {
                 obWatchers.add(playerGuid);
             }
         }
@@ -1737,7 +1745,7 @@ public class SightSystem implements InBattleService {
             }
 
             // OB：上帝视角全图可见
-            if (session.isPlayerObserver(playerGuid)) {
+            if (playerView.isPlayerObserver(playerGuid)) {
                 out.add(playerGuid);
                 continue;
             }
@@ -1846,7 +1854,7 @@ public class SightSystem implements InBattleService {
         // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
         // SPECIAL 分组 Range 不挂载 CAMP Light，避免跨容器泄漏。
         int campGroup = 0;
-        if (specialGroup == 0 && session != null && unitRegistry != null) {
+        if (specialGroup == 0 && identity != null && unitRegistry != null) {
             GameUnit caster = unitRegistry.getUnitsMap().get(casterGuid);
             GameObjectCamp camp = caster != null ? caster.getCamp() : null;
             if (camp != null && camp != GameObjectCamp.ALL_PEACE) {
@@ -2026,7 +2034,7 @@ public class SightSystem implements InBattleService {
         if (sightObject == null || sightObject.getPos() == null) {
             return;
         }
-        if (session.getBattleUnicastOutboundInternal() == null) {
+        if (outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -2050,7 +2058,7 @@ public class SightSystem implements InBattleService {
                 }
             }
             watchers.addAll(getWatchersForPosition(sightObject.getPos()));
-            Long owner = session.resolvePlayerGuidByHeroObjGuid(sightObject.getCasterGuid());
+            Long owner = playerView.resolvePlayerGuidByHeroObjGuid(sightObject.getCasterGuid());
             if (owner != null && isWatcherEligibleForAoi(owner)) {
                 watchers.add(owner);
             }
@@ -2102,7 +2110,7 @@ public class SightSystem implements InBattleService {
         }
 
         // fallback：优先 SPECIAL / OB，再回落 CAMP/DEFAULT，保持与 tick 路径一致。
-        if (session.isPlayerObserver(watcherGuid)) {
+        if (playerView.isPlayerObserver(watcherGuid)) {
             return obSight;
         }
 
@@ -2254,7 +2262,7 @@ public class SightSystem implements InBattleService {
      * 该方法会检查所有现有视野对象，将新观察者可见的对象立即标记为 Appear。
      */
     private void triggerImmediateCheckForWatcher(long playerGuid) {
-        if (playerGuid <= 0 || session.getBattleUnicastOutboundInternal() == null) {
+        if (playerGuid <= 0 || outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -2530,7 +2538,7 @@ public class SightSystem implements InBattleService {
         if (sightObject == null || sightObject.getTargetGuid() <= 0) {
             return;
         }
-        if (session.getBattleUnicastOutboundInternal() == null) {
+        if (outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
 
@@ -2709,7 +2717,7 @@ public class SightSystem implements InBattleService {
         // owner-only：把对象先 seed 到 owner 的 visible 集合里。
         if (sightObject.getCategory() == VirtualSightObject.Category.TRAP
             || sightObject.getCategory() == VirtualSightObject.Category.PRIVATE_EFFECT) {
-            Long playerGuid = session.resolvePlayerGuidByHeroObjGuid(sightObject.getOwnerObjGuid());
+            Long playerGuid = playerView.resolvePlayerGuidByHeroObjGuid(sightObject.getOwnerObjGuid());
             if (playerGuid != null && isWatcherEligibleForAoi(playerGuid)) {
                 Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new HashSet<>());
                 addVisibleObjectForWatcher(playerGuid, sightObject.getSightGuid(), visible);

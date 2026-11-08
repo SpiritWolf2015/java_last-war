@@ -63,15 +63,25 @@
 
 ## 6. 两个大文件逐段替换（每批跑 sight / spawn 回归）
 
-- [ ] 6.1 `battle/system/SightSystem.java`（39 处调用、2700+ 行）：按方法组逐段收窄，
-      每段跑 `mvn -pl scene-server "-Dtest=Sight*Test" test`
+- [x] 6.1 `battle/system/SightSystem.java`（36 处调用、2872 行）按 D4 / D11 逐段收窄，
+      每段跑 sight 定向 109 / 0 / 0：
+      - [x] 6.1.1 段 1：加 `outbound` / `identity` 窄接口字段（保留 BUC 字段保证中间可编译）、
+            `SightNotifyService` 改传 `outbound`，替换广播组 18 处
+      - [x] 6.1.2 段 2：替换 `playerView` 组 9 处 + `identity` 组 4 处 + 2 处判空；
+            首版误用既有 `playerLookup` 字段暴露 2 failures + 1 error，补 `playerView = session` 修正
+      - [x] 6.1.3 段 3：删 `session` 字段与赋值，零 `session.<call>` 残留，构造内局部 BUC
+            仅供 `new SightContext`；22 处构造调用点 / 装配零改动
+      - [x] 6.1.4 经用户确认：「构造签名保留 BUC 参数、调用全收窄」务实收口，
+            `SightContext` 是 D5 永久保留文件、lambda 捕获本类字段无法外移（见 design D11）
 - [x] 6.2 `BattleSpawnSystem`（41 处调用、6 组）按 D4 逐段收窄（见 design D10）：
       段 1 骨架 + `config`/`identity` 组 → 定向 15 / 0；段 2 `space`/`effectChain` 组
       → 定向 15 / 0；段 3 `outbound`/`guide` 组 + 删 BUC 字段 / 构造参数改 6 窄接口
       + `BattleAssembler` 与 9 处测试构造同步 → 定向 17 / 0；模块全量 1086 / 0
-- [ ] 6.3 复核 `BattleAssembler` 装配参数与全库 `BattleUnitContext` 残留数（目标：仅 10 个永久保留文件）
-      —— 本批已复核装配与测试构造同步；残留数 16 → 15，待 6.1 `SightSystem` 完成后
-      再做最终复核（当前 15 个文件含 6.1 的 `SightSystem`）
+- [x] 6.3 复核 `BattleAssembler` 装配参数与全库 `BattleUnitContext` 残留数：
+      本批构造签名未改、装配与 22 处构造调用点零改动（无需同步）；最终残留数 **15**，
+      目标按 design D11 如实修正为「10 个 D5 永久保留 + `SightSystem` 的 SightContext
+      构造来源 + 4 个 `battle-pojo-anemia` 新增 service / 窄接口（后两者仅 Javadoc 文本）」，
+      SHALL NOT 静默记为「仅 10 个永久保留文件」
 
 ## 7. 验证
 
@@ -225,4 +235,43 @@
 - **回写**：design 新增 D10 并补结果；tasks 勾选 6.2、把 6.3 拆为「本批装配复核已完成 /
   最终残留复核待 6.1」并追加本记录；6.1 `SightSystem`、1.x 全量清单定稿与 7/8 节
   收尾仍留后续，change 保持活动不归档。
+- **提交**：与 artifacts 同一批本地提交，未 push。
+
+## 验证记录（2026-11-07，第 6 批：SightSystem 逐段收窄）
+
+- **调研（design D11）**：`SightSystem` 2872 行、22 处构造调用点、36 处 session 调用；
+  发现 `SightContext` 构造首参必须是 `BattleUnitContext`（D5 永久保留文件，其 session 被
+  `BuffSightObject` / `GameUnitSightAdapter` / `RangeSightObject` / `VirtualSightObject`
+  4 个 sight 实现类使用，lambda `() -> lastTickNowMillis` 捕获本类字段无法外移），
+  SightSystem 无法零 BUC 引用；经用户确认采用「构造签名保留 BUC 参数、删 session 字段、
+  调用全收窄」务实收口，不改 D5 文件 / 装配拓扑 / 22 处调用点。
+- **段 1 实证**：加 `outbound` / `identity` 字段（保留 BUC 字段与构造参数保证中间可编译）、
+  `SightNotifyService` 改传 `outbound`、替换广播组 18 处（unicast 12 + outbound 6）
+  → sight 定向 **109 / 0 / 0**。
+- **段 2 实证**：替换 `playerLookup` 组 9 处 + `identity` 组 4 处 + 2 处判空；首版误把
+  9 处改走既有 `playerLookup`（`session.getPlayerRegistry()`，测试里为 null / 未 stub）
+  导致 2 failures + 1 error（`SendMsgToAllWatcherCallTest` NPE、
+  `SightSystemTest.getObWatchers` expected 2 but was 0）；新增 `playerView = session`
+  BUC 转型视图后回归 **109 / 0 / 0**；既有 `playerLookup.getPlayerToHeroObjGuidMap()`
+  7 处保持不动。
+- **段 3 实证**：删 `session` 字段与 `this.session = session;` 赋值，构造内局部 BUC 仅供
+  `new SightContext(session, ...)`；零 `session.<call>` 残留、BUC 字段 0 / 构造参数 1
+  → sight 定向 **109 / 0 / 0**。
+- **残留**：全库 BUC 引用文件数仍为 **15**（10 个 D5 永久保留 + SightSystem 的 SightContext
+  构造来源 + 4 个 `battle-pojo-anemia` 新增的 service / 窄接口，其中 2 个仅 Javadoc 文本，
+  第 1 批 D6 已登记）；6.3 目标按 D11 如实修正，不静默记为「仅 10 个」。
+- **定向 / 模块 / 全模块**：sight 定向 `-Dtest=SightSystemTest,SightSystemIntegrationTest,
+  SightSystemDelaySendTest,SendMsgToAllWatcherCallTest,AddSightObjectCallTest,
+  AddSightLightCallTest,AddChildSightObjectCallTest,AddUserToSightImmediateCheckTest,
+  RemoveUserFromSightCallTest,RemoveUserFromSightTest,CssSightMgrDoSightDiffIntegrationTest,
+  CssSightMgrExtraLightTest,CssSightSourceAdapterTest,BattleLayerContractTest,
+  BattleUnitContextContractTest` 三段各 **109 / 0 / 0**；
+  `mvn -pl scene-server test` → **1086 / 0 / 0**；全模块 9 模块 `SUCCESS`。
+- **静态**：`spotless:apply` → `check` 通过、`git diff --check` 无错误；checkstyle 保持
+  **12 条存量**（scene-server）+ 2 条（central-server 存量），零新增 WARN（本批无超长行）；
+  1 个 Java 文件 UTF-8 无 BOM / 纯 CRLF，2 个 md 纯 LF 无 BOM。
+- **openspec**：`validate finish-battle-context-narrowing --strict` 通过；`--changes` 13 passed / 0 failed。
+- **回写**：design 新增 D11（SightContext 硬约束、3 字段同源映射、段 2 语义坑、6.3 目标
+  修正）并补结果、Goals 加修正注记；tasks 勾选 6.1 / 6.3 并追加本记录；1.x 全量清单
+  定稿与 7/8 节收尾仍留后续，change 保持活动不归档。
 - **提交**：与 artifacts 同一批本地提交，未 push。

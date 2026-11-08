@@ -46,6 +46,9 @@
 **Goals:**
 
 - 让 18 个残留消费方只依赖窄接口，聚合契约只被 10 个永久保留文件引用
+  （6.1 实测修正：`SightSystem` 因 `SightContext` 构造硬约束仍保留 1 处 BUC 构造参数，
+  重分类为「BUC 提供方边界」；最终 15 个引用文件 = 10 永久保留 + 该来源 +
+  4 个 `battle-pojo-anemia` 新增的 service / 窄接口，见 D11 与第 1 批 D6）
 - 保持 `SkillEffect` 基类绑定契约不变，只收窄 4 个 Effect 子类字段
 - 两个大文件逐段替换、逐批跑回归，避免一次性全量改写
 - 保持战斗语义、协议、数值与 C++ 对齐结论完全不变
@@ -255,6 +258,72 @@
 16 → 15；3 段各自 spawn 定向回归全绿（15 / 15 / 17 用例），模块全量 1086 用例、
 全模块 9 模块全绿；`BattleAssembler` 与 9 处测试构造调用点同步完成；
 `SightSystem`（6.1）仍留后续，change 保持活动。
+
+### D11 · 第 6 批（tasks 6.1）SightSystem 逐段收窄与 SightContext 硬约束
+
+**实测**：`SightSystem` 2872 行、22 处构造调用点（1 装配 + 21 测试）。字段与构造参数中
+`BattlePlayerLookup playerLookup` 已在前期批次收窄完毕（其值来自 `session.getPlayerRegistry()`，
+是 `PlayerRegistry` 类型，供 7 处 `getPlayerToHeroObjGuidMap()` 使用），本批保留不动。
+36 处 `session.xxx` 调用的能力域映射：
+
+| 新增窄接口字段 | 方法 | 处数 | 赋值来源 |
+|---|---|---|---|
+| `outbound`（`BattleOutboundGateway`） | `getBattleUnicastOutboundInternal` / `getBattleOutboundInternal` | 18 | `session` |
+| `playerView`（`BattlePlayerLookup`） | `isPlayerObserver` / `resolvePlayerGuidByHeroObjGuid` | 9 | `session` |
+| `identity`（`BattleIdentityAccess`） | `getBattleId` / `getCurrentBattleTimeMillis` | 4 | `session` |
+
+三个新增字段均直接由构造参数 `session` 转型赋值（BUC 是全部窄接口的父类型），与旧
+`session.xxx` 调用**指向同一对象**、行为严格等价；SHALL NOT 复用既有 `playerLookup`
+字段顶替（见下方段 2 语义坑）。
+
+另有 2 处 `session == null` 判空（`getObWatchers` 与 campGroup 分支）与 1 处
+`new SightNotifyService(session, this)`（`SightNotifyService` 构造首参已是
+`BattleOutboundGateway`）。
+
+**硬约束（本批新发现）**：`SightSystem:216` 必须 `new SightContext(session,
+() -> lastTickNowMillis, unitRegistry)`——`SightContext` 是 D5 的 10 个永久保留文件之一，
+构造首参必须是 `BattleUnitContext`；其 `session` 被 `BuffSightObject` /
+`GameUnitSightAdapter` / `RangeSightObject` / `VirtualSightObject` 4 个 sight 实现类真实调用
+（`getSightNotifyService()` 依赖 `session.getSightSystem()`，`getPlayerLookup()` 直接返回
+session），且 lambda `() -> lastTickNowMillis` 捕获本类实例字段、无法把 SightContext 构造
+外移到装配层。故 `SightSystem` **无法做到零 BUC 引用**。
+
+**决策（用户确认，务实收口）**：构造签名保持不变（`BattleUnitContext session,
+BattlePlayerLookup playerLookup, UnitRegistry unitRegistry`，22 处调用点零改动），删除
+`session` 字段，构造内局部 BUC 参数仅供 `new SightContext`；`SightNotifyService` 改传
+`outbound` 窄接口；36 处调用收窄到 `outbound` / `playerView` / `identity` 三个新增字段，
+既有 `playerLookup` 字段保留供 `getPlayerToHeroObjGuidMap()` 使用；2 处判空改用 `identity`。
+结果：SightSystem 仅构造签名保留 1 处 BUC 引用，字段级与调用级零 BUC，符合「消费方只依赖
+窄接口」精神；不触碰 D5 永久保留文件、不改装配拓扑、不动 22 处调用点。
+
+**段 2 语义坑（实测教训）**：首版把 9 处 `session.isPlayerObserver` /
+`resolvePlayerGuidByHeroObjGuid` 直接改走既有 `playerLookup` 字段，定向回归出现
+2 failures + 1 error（`SendMsgToAllWatcherCallTest` NPE、`SightSystemTest.getObWatchers`
+expected 2 but was 0）——测试构造传入的 `playerLookup`（`session.getPlayerRegistry()`）为
+null 或未 stub，与 `BattleSession.isPlayerObserver` 的 mock stub 不等价。修正为新增
+`playerView = session`（BUC 转型视图），9 处改走它后回归全绿。**结论**：D3「同一来源指向
+多个窄接口变量」必须严格同源，SHALL NOT 用「虽实现同接口但来源不同」的既有字段顶替。
+
+**对 6.3 目标的修正**：全库 BUC 引用文件数仍为 **15**，构成经逐文件实测为
+10 个 D5 永久保留文件 + `SightSystem`（SightContext 构造来源，由「可收窄消费方」重分类为
+「BUC 提供方边界」，与 `GameUnit.getSession()` 同类）+ 4 个 `battle-pojo-anemia` 新增的
+service / 窄接口（`BattleUnitCombatService` / `BattleUnitMovementService` /
+`BattleCombatAccess` / `BattleMovementAccess`，后两者仅 Javadoc 文本，第 1 批 D6 已登记）。
+design 开头 Goals 与 tasks 6.3 的「仅 10 个永久保留文件」按实测修正，不静默把 6.1
+记为「零残留」。
+
+**分段（D4，逐段跑 sight 定向回归，中间保持可编译：先加窄接口字段并保留 BUC 字段）**：
+- 段 1：加 `outbound` / `identity` 字段与构造赋值（保留 `session` 字段）、
+  `SightNotifyService` 改传 `outbound`，替换广播组 18 处 → sight 定向 109 / 0 / 0
+- 段 2：替换 `playerView` 组 9 处 + `identity` 组 4 处 + 2 处判空；暴露并修正 playerLookup
+  语义坑（补 `playerView = session` 字段）→ sight 定向 109 / 0 / 0
+- 段 3：删 `session` 字段与 `this.session = session;` 赋值，确认零 `session.` 调用残留，
+  跑模块全量 / 全模块 / 静态校验 → sight 定向 109 / 0 / 0
+
+**结果**：SightSystem 零 `session` 字段、零 `session.<call>` 调用，仅构造参数保留 1 处
+BUC（供 `new SightContext`）；22 处构造调用点与 `BattleAssembler` 装配零改动；全库引用
+文件数 15（构成见上）；模块全量 1086 / 0 / 0、全模块 9 模块 SUCCESS、checkstyle
+12 + 2 条存量零新增、spotless / diff check / openspec 全通过。详见 tasks 第 6 批验证记录。
 
 ## Architecture Principles Compliance
 
