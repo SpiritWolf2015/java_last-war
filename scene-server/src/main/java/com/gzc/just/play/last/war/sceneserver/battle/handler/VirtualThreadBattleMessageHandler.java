@@ -392,46 +392,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
     }
 
     /**
-     * AskBuyGoods：对齐 C++ 购买长尾语义，入口层仅保留参数校验并委托给 goods 子域服务。
-     */
-    public void handleBuyGoods(Long userId, Integer typeId) {
-        if (userId == null || userId <= 0 || typeId == null || typeId <= 0) {
-            return;
-        }
-        battleGoodsService.buyGoods(userId, typeId);
-    }
-
-    /**
-     * AskUseGoods：入口层仅保留参数校验，并通过 goods 子域服务 + combat bridge 复用技能释放链路。
-     */
-    public void handleUseGoods(Long userId, Integer goodsPos) {
-        if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
-            return;
-        }
-        battleGoodsService.useGoods(userId, goodsPos, battleCombatAppService::attack);
-    }
-
-    /**
-     * AskSellGoods：对齐 C++ `AskSelGoods`，入口层仅保留参数校验并委托给 goods 子域服务。
-     */
-    public void handleSellGoods(Long userId, Integer goodsPos) {
-        if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
-            return;
-        }
-        battleGoodsService.sellGoods(userId, goodsPos);
-    }
-
-    /**
-     * AskMoveGoods：对齐 C++ `AskMoveGoods`，入口层仅保留参数校验并委托给 goods 子域服务。
-     */
-    public void handleMoveGoods(Long userId, Integer fromPos, Integer toPos) {
-        if (userId == null || userId <= 0 || fromPos == null || fromPos < 0 || toPos == null || toPos < 0) {
-            return;
-        }
-        battleGoodsService.moveGoods(userId, fromPos, toPos);
-    }
-
-    /**
      * AskBuyRebornHero：入口层仅保留参数校验，并委托给 recovery 子域服务。
      */
     public void handleBuyRebornHero(Long userId) {

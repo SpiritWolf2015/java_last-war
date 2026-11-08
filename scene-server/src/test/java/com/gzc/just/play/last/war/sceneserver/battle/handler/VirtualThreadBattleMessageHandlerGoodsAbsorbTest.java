@@ -20,6 +20,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
@@ -57,6 +58,9 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 批 1 迁出的道具消息服务；absorb / gas 用例仍走 facade（批 3 再迁）。 */
+    private BattleGoodsMessageService goodsHandler;
+
     /** 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置。 */
     private final UnitConfigManager unitCfg = new UnitConfigManager();
 
@@ -79,8 +83,10 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
 
-        ReflectionTestUtils.setField(handler, "battleCombatAppService",
-            org.mockito.Mockito.mock(BattleCombatAppService.class));
+        BattleCombatAppService battleCombatAppService =
+            org.mockito.Mockito.mock(BattleCombatAppService.class);
+        ReflectionTestUtils.setField(handler, "battleCombatAppService", battleCombatAppService);
+        goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
         lenient().when(battleSession.getPassiveSkillConfig()).thenReturn(new PassiveSkillConfigManager());
@@ -114,7 +120,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyGoods(1L, 5566);
+        goodsHandler.handleBuyGoods(1L, 5566);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -170,7 +176,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyGoods(1L, 5588);
+        goodsHandler.handleBuyGoods(1L, 5588);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -182,7 +188,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertEquals(1, realPassiveManager.snapshotInstances().size(),
             "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
 
-        handler.handleSellGoods(1L, 0);
+        goodsHandler.handleSellGoods(1L, 0);
         commandCaptor.getAllValues().get(1).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
 
@@ -216,12 +222,12 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyGoods(1L, 5590);
+        goodsHandler.handleBuyGoods(1L, 5590);
         commandCaptor.getValue().execute(battleSession);
 
         assertEquals(200, hero.getCritRate(), "rate 类 goods effect 应同时叠加 value + percent");
 
-        handler.handleSellGoods(1L, 0);
+        goodsHandler.handleSellGoods(1L, 0);
         commandCaptor.getAllValues().get(1).execute(battleSession);
 
         assertEquals(0, hero.getCritRate(), "卖出后应完整回退 value + percent 的联合加成");
@@ -266,21 +272,21 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyGoods(1L, 88211);
+        goodsHandler.handleBuyGoods(1L, 88211);
         commandCaptor.getValue().execute(battleSession);
         assertEquals(1, realPassiveManager.snapshotInstances().size());
 
-        handler.handleBuyGoods(1L, 88212);
+        goodsHandler.handleBuyGoods(1L, 88212);
         commandCaptor.getAllValues().get(1).execute(battleSession);
         assertEquals(1, realPassiveManager.snapshotInstances().size(), "相同 passiveSkillId 的第二件物品不应重复挂载被动");
 
-        handler.handleSellGoods(1L, 0);
+        goodsHandler.handleSellGoods(1L, 0);
         commandCaptor.getAllValues().get(2).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(1, realPassiveManager.snapshotInstances().size(), "仍有同被动物品在背包里时，不应提前卸载被动");
         assertTrue(hero.getGoodsPassiveUniqueId(passiveSkillId) > 0);
 
-        handler.handleSellGoods(1L, 1);
+        goodsHandler.handleSellGoods(1L, 1);
         commandCaptor.getAllValues().get(3).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后才应卸载 goods passive");
@@ -333,7 +339,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyGoods(1L, 6101);
+        goodsHandler.handleBuyGoods(1L, 6101);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -378,7 +384,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyGoods(1L, 8202);
+        goodsHandler.handleBuyGoods(1L, 8202);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -407,7 +413,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleUseGoods(1L, 2);
+        goodsHandler.handleUseGoods(1L, 2);
 
         verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never())
             .attack(1L, 9001);
@@ -439,7 +445,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleUseGoods(1L, 2);
+        goodsHandler.handleUseGoods(1L, 2);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -468,7 +474,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleUseGoods(1L, 2);
+        goodsHandler.handleUseGoods(1L, 2);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -504,7 +510,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleSellGoods(1L, 3);
+        goodsHandler.handleSellGoods(1L, 3);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -534,7 +540,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleMoveGoods(1L, 1, 4);
+        goodsHandler.handleMoveGoods(1L, 1, 4);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");

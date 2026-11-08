@@ -118,6 +118,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
@@ -305,7 +306,8 @@ class BattleLayerContractTest {
         BattleUnitCombatService.class,
         BattleUnitMovementService.class,
         BattleEffectChainService.class, BattleEntryAppService.class,
-        BattleFinishRulesService.class, BattleGoodsRuleService.class, BattleGoodsService.class,
+        BattleFinishRulesService.class, BattleGoodsMessageService.class, BattleGoodsRuleService.class,
+        BattleGoodsService.class,
         BattleMovementAppService.class, BattlePathCacheService.class,
         MoveRejectStateSyncService.class, NavigationService.class,
         BattlePhaseAppService.class, BattleRecoveryAppService.class,

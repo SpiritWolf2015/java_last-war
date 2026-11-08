@@ -40,7 +40,7 @@
 > D6 编译验证 → 定向 + 模块全量 + 全模块回归 → spotless / checkstyle / diff --check /
 > openspec validate → 单独本地 commit（不 push）。change 全程保持活动。
 
-- [ ] 4.1 批 1 · 道具组（4 方法 / 4 handler）：`BattleGoodsMessageService`；试点验证全链路，
+- [x] 4.1 批 1 · 道具组（4 方法 / 4 handler）：`BattleGoodsMessageService`；试点验证全链路，
       重点 `handleUseGoods` 的 `attack` 方法引用与 `GoodsAbsorbTest` 19 处调用
 - [ ] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
 - [ ] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
@@ -79,3 +79,26 @@
 - 纯方案文档，未跑 mvn / JDK 21（按 `fix-battle-spec-purpose-sections` 先例）；Java 代码零改动。
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
   后续实施批次各自在本文件追加验证记录。
+
+### 批 1 验证记录（2026-11-08）
+
+- 范围：4 个道具方法 → 新建 `BattleGoodsMessageService`（`battle/goods/`）；
+  4 个 `Ask*GoodsMessageHandler` 改注入；`SERVICE_CLASSES` 登记新类。
+- **实施决策**：facade 只删 4 个方法体，保留 8 参构造器与全部字段
+  （`battleGoodsService` 暂时未使用，统一在批 8 清理），避免每批扰动构造器与 Dagger Factory。
+- **两处跨批耦合处置**：
+  ① `GoodsAbsorbTest` 同时测批 1 的 4 个道具方法（16 处）与批 3 的
+     `handleAbsorbMonster` / `handleGasExplosion`（3 处）→ 新增 `goodsHandler` 实例承载 16 处，
+     3 处仍走 facade；`battleCombatAppService` mock 同时注入两处，保证 4 处 `verify(attack)` 不失效。
+  ② `BattleMessageHandlerDispatchTest` 22 个 case 原统一 mock facade → 引入 `ServiceMocks`
+     载体（facade + goods），4 个道具 case 用 `m.goods()`、其余 18 个用 `m.facade()`；
+     该载体为后续批次按需扩组件，避免每批重构测试结构。
+- `ReportGCMsgHandler` 的 4 个私有同名 `handleXxxGoods`（自解析协议）实测不属于批 1，零改动。
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 402 / 测试 208 源文件，
+  Dagger 生成 `BattleGoodsMessageService_Factory`）。
+- 回归（JDK 21）：定向 `GoodsAbsorbTest,DispatchTest,BattleLayerContractTest` **52 / 0 / 0**；
+  模块全量 **1088 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+  8 文件 / 99 增 / 124 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。

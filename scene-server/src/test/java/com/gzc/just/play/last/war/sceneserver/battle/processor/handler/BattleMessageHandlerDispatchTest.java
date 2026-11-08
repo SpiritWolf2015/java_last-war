@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
@@ -33,27 +34,33 @@ class BattleMessageHandlerDispatchTest {
 
     private static final byte[] EMPTY = new byte[0];
 
+    /** 分发用例的服务 mock 载体：facade 与已拆分的能力域 service 各自独立，后续批次按需扩组件。 */
+    private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
+        BattleGoodsMessageService goods) {
+    }
+
     /** 单个分发用例：处理器工厂、入站载荷、委托断言。 */
     private record DispatchCase(String name,
-        BiFunction<VirtualThreadBattleMessageHandler, BattleMessageOutbound, BattleMessageHandler> factory,
+        BiFunction<ServiceMocks, BattleMessageOutbound, BattleMessageHandler> factory,
         byte[] payload,
-        BiConsumer<VirtualThreadBattleMessageHandler, BattleMessageOutbound> verify) {
+        BiConsumer<ServiceMocks, BattleMessageOutbound> verify) {
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("dispatchCases")
     @DisplayName("每个 msgId 委托到唯一对应的 service 方法")
     void dispatchesToService(DispatchCase testCase) throws Exception {
-        VirtualThreadBattleMessageHandler service = mock(VirtualThreadBattleMessageHandler.class);
+        ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
+            mock(BattleGoodsMessageService.class));
         BattleMessageOutbound outbound = mock(BattleMessageOutbound.class);
-        when(service.handleAskEnterBattle(any(), any(), any(), any(), any()))
+        when(mocks.facade().handleAskEnterBattle(any(), any(), any(), any(), any()))
             .thenReturn(mock(EnterBattleResult.class));
-        when(service.handlePlayerMove(any(), any(), any()))
+        when(mocks.facade().handlePlayerMove(any(), any(), any()))
             .thenReturn(mock(MoveDirResult.class));
 
-        BattleMessageHandler handler = testCase.factory().apply(service, outbound);
+        BattleMessageHandler handler = testCase.factory().apply(mocks, outbound);
         handler.handle(1L, 0, testCase.payload(), null);
-        testCase.verify().accept(service, outbound);
+        testCase.verify().accept(mocks, outbound);
     }
 
     private static Stream<DispatchCase> dispatchCases() {
@@ -62,56 +69,56 @@ class BattleMessageHandlerDispatchTest {
         byte[] moveTar = GCToSS.MoveTar.newBuilder()
             .setPos(GCToSS.Pos.newBuilder().setX(1F).setZ(2F)).build().toByteArray();
         return Stream.of(
-            c("AskEnterBattle", (s, o) -> new AskEnterBattleMessageHandler(s, o), EMPTY,
-                (s, o) -> verify(s).handleAskEnterBattle(any(), any(), any(), any(), any())),
-            c("AskMoveDir", (s, o) -> new AskMoveDirMessageHandler(s), moveDir,
-                (s, o) -> verify(s).handlePlayerMove(any(), any(), any())),
-            c("AskStopMove", (s, o) -> new AskStopMoveMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleStopMove(any())),
-            c("AskBuyGoods", (s, o) -> new AskBuyGoodsMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleBuyGoods(any(), any())),
-            c("AskUseGoods", (s, o) -> new AskUseGoodsMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleUseGoods(any(), any())),
-            c("AskSellGoods", (s, o) -> new AskSellGoodsMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleSellGoods(any(), any())),
-            c("AskMoveGoods", (s, o) -> new AskMoveGoodsMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleMoveGoods(any(), any(), any())),
-            c("AskBuyRebornHero", (s, o) -> new AskBuyRebornHeroMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleBuyRebornHero(any())),
-            c("AskTrySelectHero", (s, o) -> new AskTrySelectHeroMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleTrySelectHero(any(), any())),
-            c("AskSelectHero", (s, o) -> new AskSelectHeroMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleSelectHero(any(), any())),
-            c("AskSelectRunePage", (s, o) -> new AskSelectRunePageMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleSelectRunePage(any(), any())),
-            c("ReportLoadBattleComplete", (s, o) -> new ReportLoadBattleCompleteMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleLoadBattleComplete(any())),
-            c("AskAbsorbMonster", (s, o) -> new AskAbsorbMonsterMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleAbsorbMonster(any(), any())),
-            c("AskMovePos", (s, o) -> new AskMovePosMessageHandler(s), moveTar,
-                (s, o) -> verify(s).handleMoveToPosition(any(), anyDouble(), anyDouble())),
-            c("AskLockTarget", (s, o) -> new AskLockTargetMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleLockTarget(any(), any())),
-            c("AskUseSkill", (s, o) -> new AskUseSkillMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handlePlayerAttack(any(), any(), any())),
-            c("AskQuickBattleEnd", (s, o) -> new AskQuickBattleEndMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleQuickBattleEnd(any())),
-            c("AskGuideStepComp", (s, o) -> new AskGuideStepCompMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleGuideStepComp(any(), any())),
-            c("AskGasExplosion", (s, o) -> new AskGasExplosionMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleGasExplosion(any())),
-            c("ReportAltarStrawSolder", (s, o) -> new ReportAltarStrawSolderMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handleReportAltarStrawSolder(any(), any())),
-            c("AskAttack", (s, o) -> new AskAttackMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handlePlayerAttack(any(), any(), any())),
-            c("AskAutoAttack", (s, o) -> new AskAutoAttackMessageHandler(s), EMPTY,
-                (s, o) -> verify(s).handlePlayerAttack(any(), any(), any())));
+            c("AskEnterBattle", (m, o) -> new AskEnterBattleMessageHandler(m.facade(), o), EMPTY,
+                (m, o) -> verify(m.facade()).handleAskEnterBattle(any(), any(), any(), any(), any())),
+            c("AskMoveDir", (m, o) -> new AskMoveDirMessageHandler(m.facade()), moveDir,
+                (m, o) -> verify(m.facade()).handlePlayerMove(any(), any(), any())),
+            c("AskStopMove", (m, o) -> new AskStopMoveMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleStopMove(any())),
+            c("AskBuyGoods", (m, o) -> new AskBuyGoodsMessageHandler(m.goods()), EMPTY,
+                (m, o) -> verify(m.goods()).handleBuyGoods(any(), any())),
+            c("AskUseGoods", (m, o) -> new AskUseGoodsMessageHandler(m.goods()), EMPTY,
+                (m, o) -> verify(m.goods()).handleUseGoods(any(), any())),
+            c("AskSellGoods", (m, o) -> new AskSellGoodsMessageHandler(m.goods()), EMPTY,
+                (m, o) -> verify(m.goods()).handleSellGoods(any(), any())),
+            c("AskMoveGoods", (m, o) -> new AskMoveGoodsMessageHandler(m.goods()), EMPTY,
+                (m, o) -> verify(m.goods()).handleMoveGoods(any(), any(), any())),
+            c("AskBuyRebornHero", (m, o) -> new AskBuyRebornHeroMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleBuyRebornHero(any())),
+            c("AskTrySelectHero", (m, o) -> new AskTrySelectHeroMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleTrySelectHero(any(), any())),
+            c("AskSelectHero", (m, o) -> new AskSelectHeroMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleSelectHero(any(), any())),
+            c("AskSelectRunePage", (m, o) -> new AskSelectRunePageMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleSelectRunePage(any(), any())),
+            c("ReportLoadBattleComplete", (m, o) -> new ReportLoadBattleCompleteMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleLoadBattleComplete(any())),
+            c("AskAbsorbMonster", (m, o) -> new AskAbsorbMonsterMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleAbsorbMonster(any(), any())),
+            c("AskMovePos", (m, o) -> new AskMovePosMessageHandler(m.facade()), moveTar,
+                (m, o) -> verify(m.facade()).handleMoveToPosition(any(), anyDouble(), anyDouble())),
+            c("AskLockTarget", (m, o) -> new AskLockTargetMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleLockTarget(any(), any())),
+            c("AskUseSkill", (m, o) -> new AskUseSkillMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handlePlayerAttack(any(), any(), any())),
+            c("AskQuickBattleEnd", (m, o) -> new AskQuickBattleEndMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleQuickBattleEnd(any())),
+            c("AskGuideStepComp", (m, o) -> new AskGuideStepCompMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleGuideStepComp(any(), any())),
+            c("AskGasExplosion", (m, o) -> new AskGasExplosionMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleGasExplosion(any())),
+            c("ReportAltarStrawSolder", (m, o) -> new ReportAltarStrawSolderMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handleReportAltarStrawSolder(any(), any())),
+            c("AskAttack", (m, o) -> new AskAttackMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handlePlayerAttack(any(), any(), any())),
+            c("AskAutoAttack", (m, o) -> new AskAutoAttackMessageHandler(m.facade()), EMPTY,
+                (m, o) -> verify(m.facade()).handlePlayerAttack(any(), any(), any())));
     }
 
     private static DispatchCase c(String name,
-        BiFunction<VirtualThreadBattleMessageHandler, BattleMessageOutbound, BattleMessageHandler> factory,
+        BiFunction<ServiceMocks, BattleMessageOutbound, BattleMessageHandler> factory,
         byte[] payload,
-        BiConsumer<VirtualThreadBattleMessageHandler, BattleMessageOutbound> verify) {
+        BiConsumer<ServiceMocks, BattleMessageOutbound> verify) {
         return new DispatchCase(name, factory, payload, verify);
     }
 }
