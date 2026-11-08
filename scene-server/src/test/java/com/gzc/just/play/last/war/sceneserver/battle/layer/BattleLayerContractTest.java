@@ -4,17 +4,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.RecordComponent;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -132,6 +140,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
@@ -294,6 +303,7 @@ class BattleLayerContractTest {
         VirtualThreadBattleMessageHandler.class,
         BattleSpecialActionAppService.class, BattleCombatAppService.class,
         BattleUnitCombatService.class,
+        BattleUnitMovementService.class,
         BattleEffectChainService.class, BattleEntryAppService.class,
         BattleFinishRulesService.class, BattleGoodsRuleService.class, BattleGoodsService.class,
         BattleMovementAppService.class, BattlePathCacheService.class,
@@ -438,6 +448,27 @@ class BattleLayerContractTest {
             "clampPermille"));
 
     @Test
+    @DisplayName("全库实现任一层次契约的 public 类 SHALL 已登记在四层清单中")
+    void everyContractImplementorIsRegistered() throws Exception {
+        Set<Class<?>> listed = new HashSet<>();
+        listed.addAll(CONTROLLER_CLASSES);
+        listed.addAll(SERVICE_CLASSES);
+        listed.addAll(DAO_CLASSES);
+        listed.addAll(POJO_CLASSES);
+        List<String> missing = new ArrayList<>();
+        for (Class<?> cls : scanSceneServerClasses()) {
+            if (cls.isInterface() || !Modifier.isPublic(cls.getModifiers())) {
+                continue;
+            }
+            if (CONTRACTS.stream().anyMatch(contract -> contract.isAssignableFrom(cls))
+                && !listed.contains(cls)) {
+                missing.add(cls.getName());
+            }
+        }
+        assertTrue(missing.isEmpty(), "classes declaring a layer contract but not registered: " + missing);
+    }
+
+    @Test
     @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")
     void everyTouchedClassDeclaresExactlyOneLayer() {
         List<Class<?>> all = new ArrayList<>();
@@ -554,6 +585,40 @@ class BattleLayerContractTest {
         assertEquals(101L, first.getBattleId());
         assertEquals(202L, second.getBattleId());
         assertFalse(first.getBattleType() == second.getBattleType());
+    }
+
+    /** 扫描 sceneserver 包下全部顶层类（纯 JDK，跳过内部类；接口与非 public 类由调用方过滤）。 */
+    private static List<Class<?>> scanSceneServerClasses() throws Exception {
+        String pkg = "com.gzc.just.play.last.war.sceneserver";
+        String path = pkg.replace('.', '/');
+        ClassLoader loader = BattleLayerContractTest.class.getClassLoader();
+        List<Class<?>> result = new ArrayList<>();
+        List<String> unloadable = new ArrayList<>();
+        for (URL root : Collections.list(loader.getResources(path))) {
+            if (!"file".equals(root.getProtocol())) {
+                unloadable.add(root.toString());
+                continue;
+            }
+            Path dir = Paths.get(root.toURI());
+            try (Stream<Path> walk = Files.walk(dir)) {
+                for (Path file : walk.filter(p -> p.toString().endsWith(".class")).toList()) {
+                    String relative = dir.relativize(file).toString();
+                    String name = relative.substring(0, relative.length() - ".class".length())
+                        .replace(File.separatorChar, '.');
+                    if (name.contains("$")) {
+                        continue;
+                    }
+                    try {
+                        result.add(Class.forName(pkg + "." + name, false, loader));
+                    } catch (ClassNotFoundException | LinkageError e) {
+                        unloadable.add(name);
+                    }
+                }
+            }
+        }
+        assertTrue(unloadable.isEmpty(), "classpath roots or classes could not be loaded: " + unloadable);
+        assertFalse(result.isEmpty(), "classpath scan returned no classes under sceneserver");
+        return result;
     }
 
     /** 检查类的字段、构造参数与方法签名，确保不引用上层契约的实现类型。 */
