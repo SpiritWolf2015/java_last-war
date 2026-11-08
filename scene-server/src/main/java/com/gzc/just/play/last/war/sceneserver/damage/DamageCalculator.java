@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -22,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @version 1.0.0
  * @since 2025-11-22
  */
-public class DamageCalculator {
+public class DamageCalculator implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DamageCalculator.class);
 

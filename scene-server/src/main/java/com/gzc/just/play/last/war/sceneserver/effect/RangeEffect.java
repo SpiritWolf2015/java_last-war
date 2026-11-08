@@ -7,6 +7,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -26,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - Update：按 intervalTime 跳频扫描 battle 内单位（圆形范围），命中目标后触发 intervalNextEffectIds
  * - End：可触发 endNextEffectIds（由基类 SkillEffect 统一处理）
  */
-public class RangeEffect extends SkillEffect {
+public class RangeEffect extends SkillEffect implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 

@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.skill;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -20,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public abstract class SkillEffect implements GameUnit.MoveHolder {
+public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolder {
 
     protected EffectConfig config;          // 效果配置
 

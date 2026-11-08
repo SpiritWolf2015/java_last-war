@@ -397,3 +397,40 @@ controller/service 实现类），`pojoDoesNotDependOnUpperLayers` 不会因本�
   12 文件 / 107 增 / 15 删，无行尾噪音
 - 批次 B（A + B1 + B2）全部完成；剩余批次 C（47 类）、D（78 类）、
   E（55 类 + 接口与边界个案定稿）留后续
+
+### D14 · 批次 C 实测盲点：反向依赖需双向核实，4 个 service 类登记为边界个案
+
+**问题**：D11 之前的实测只检查「待归类类是否引用已声明的 controller/service 实现类」
+（批次 C 47 个类全部零引用），**没有反向检查**「已声明的 pojo/dao 是否通过字段或方法签名
+引用待归类类」。批次 C1 给 29 个类补 `InBattleService` 后，定向测试暴露 2 个 FAILURE：
+
+| 新 service 类 | 反向持有方 | 触发断言 |
+|---|---|---|
+| `BuffManager` | `GameUnit`(pojo) 字段 `buffManager` | `pojoDoesNotDependOnUpperLayers` |
+| `BattleSkillFactory` | `UnitRegistry`(dao) 字段 + 构造参数 `skillFactory` | `daoDoesNotDependOnUpperLayers` |
+| `SkillManager` | `UnitRegistry` 方法 `getSkillManager` 返回类型 | 同上 |
+| `StatusEffectManager` | `UnitRegistry` 方法 `getStatusEffectManager` 返回类型 | 同上 |
+
+全量反射扫描（`/tmp/DepProbe.java`，遍历 20 个 pojo 的字段/构造参数与 6 个 dao 的
+字段/构造参数/方法签名）确认恰好 4 个冲突类，无遗漏。这些是**既有运行态耦合**，不是 C1 引入；
+但一旦声明层次就会违反主规格「依赖单向」。
+
+**用户定范围**：4 个显式登记为边界个案、恢复原状并从契约清单移除，本轮按 **25 个 service 类**
+交付；4 个留批次 E 与 `UnitRegistry` / `GameUnit` 运行态一起定稿。不改字段、不改语义、
+不放宽契约断言（替代方案「改字段让 29 个全纳入」超出纯声明补齐范围；
+「4 个归 dao」与既有 dao 判定不一致且语义偏差，均不采纳）。
+
+**结论（后续批次适用）**：每批补声明前 SHALL 做**双向**依赖核实——既要查待归类类引用谁，
+也要查已声明的 pojo/dao 是否通过字段、构造参数、方法参数与返回类型引用待归类类；
+被反向持有的类 SHALL 先登记为边界个案，不得为凑齐数量而错标层次或放宽断言。
+
+## 批次 C1 结果（2026-11-08）
+
+- 25 个类补 `InBattleService` 声明落地（含 `SkillEffect` 基类 + 8 个 `extends` 子类、
+  3 个 `implements PassiveEffect` 实现类）；`SERVICE_CLASSES` +25、import +25 全 ASCII 升序
+- 4 个边界个案零改动并登记（D14）；`POJO_CLASSES` / `DAO_CLASSES` /
+  `VALUE_OBJECT_PRIMITIVES` / `D1_ALLOWED_METHODS` / `isAccessorOrValueQuery` **全部零改动**
+- `HeroAttribute.java` 按 D10 由纯 LF 转 CRLF；26 个 Java 文件全纯 CRLF
+- 定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 `mvn test` BUILD SUCCESS；
+  spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过
+- 批次 C 剩余 **C2（pojo 14 类 + 清单扩展 + 接口 4 定稿）** 与批次 D、E 留后续

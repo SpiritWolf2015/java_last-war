@@ -3,13 +3,14 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 属性修改记录
  * 用于记录和恢复单位属性的修改
  */
-public class AttributeModificationRecord {
+public class AttributeModificationRecord implements InBattleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(AttributeModificationRecord.class);
 
     // 记录的属性修改值

@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.buff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class BuffInstance {
+public class BuffInstance implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 

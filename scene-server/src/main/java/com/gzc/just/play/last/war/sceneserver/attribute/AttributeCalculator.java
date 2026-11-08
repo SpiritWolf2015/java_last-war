@@ -6,6 +6,7 @@ import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -19,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class AttributeCalculator {
+public class AttributeCalculator implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AttributeCalculator.class);
 

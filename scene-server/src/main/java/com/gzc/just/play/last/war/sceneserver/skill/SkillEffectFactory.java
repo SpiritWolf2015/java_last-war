@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -32,7 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class SkillEffectFactory {
+public class SkillEffectFactory implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillEffectFactory.class);
 

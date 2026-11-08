@@ -1,11 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 吸血追踪（对齐 C++ `SSPassitiveEffect_BloodSeek`）。
  */
-public class PassiveEffectBloodSeek implements PassiveEffect {
+public class PassiveEffectBloodSeek implements InBattleService, PassiveEffect {
 
     private final PassiveEffectConfig cfg;
 

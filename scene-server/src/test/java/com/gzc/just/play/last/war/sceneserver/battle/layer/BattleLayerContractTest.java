@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
+import com.gzc.just.play.last.war.sceneserver.attribute.HeroAttribute;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
@@ -90,6 +92,19 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeSe
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.buff.AttributeModificationRecord;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
+import com.gzc.just.play.last.war.sceneserver.effect.BuffEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.FlyEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.RangeEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.StatusEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect;
+import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -113,6 +128,13 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.MapFileNavMapLoader;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.TriBlockDir;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRelive;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
@@ -126,6 +148,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter;
+import com.gzc.just.play.last.war.sceneserver.skill.Skill;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -177,7 +202,15 @@ class BattleLayerContractTest {
         BuffSightObject.class, GameUnitSightAdapter.class, LinkSightObject.class,
         PassiveSightObject.class, RangeSightObject.class, VirtualSightObject.class,
         AStarPathFinder.class, MapFileNavMapLoader.class, NavMapManager.class,
-        BattleUnitFactory.class, GoodsUseSystem.class, MoveManager.class);
+        BattleUnitFactory.class, GoodsUseSystem.class, MoveManager.class,
+        AttributeCalculator.class, HeroAttribute.class, AttributeModificationRecord.class,
+        BuffInstance.class, DamageCalculator.class,
+        BuffEffect.class, DamageEffect.class, FlyEffect.class, HealEffect.class,
+        LeadingEffect.class, LinkEffect.class, RangeEffect.class, StatusEffect.class,
+        SwitchEffect.class, BattleEffectFactory.class,
+        PassiveSkillConfigManager.class, PassiveSkillInstance.class, PassiveSkillManager.class,
+        PassiveEffectBloodSeek.class, PassiveEffectFactory.class, PassiveEffectRebound.class,
+        PassiveEffectRelive.class, Skill.class, SkillEffect.class, SkillEffectFactory.class);
 
     private static final List<Class<?>> DAO_CLASSES = List.of(
         UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class,

@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.effect.factory;
 
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
@@ -22,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有。
  */
-public class BattleEffectFactory {
+public class BattleEffectFactory implements InBattleService {
 
     private final SkillEffectFactory effectFactoryDelegate = new SkillEffectFactory();
 

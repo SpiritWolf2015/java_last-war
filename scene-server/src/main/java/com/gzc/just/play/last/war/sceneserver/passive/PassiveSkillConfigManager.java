@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.common.config.cs.SNextSkillEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
@@ -27,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
  * payload 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，本类只读取解码后的共享 POJO 字段。
  */
 @Component
-public class PassiveSkillConfigManager {
+public class PassiveSkillConfigManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
 

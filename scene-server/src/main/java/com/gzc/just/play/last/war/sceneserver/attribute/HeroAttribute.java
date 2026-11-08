@@ -8,6 +8,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 英雄属性管理器 - 管理英雄的所有属性
  *
@@ -23,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * @version 1.0
  * @since 2025-11-22
  */
-public class HeroAttribute {
+public class HeroAttribute implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroAttribute.class);
 

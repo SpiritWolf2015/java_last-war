@@ -73,11 +73,38 @@
 - [x] 3.13 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
 - [x] 3.14 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
 
-## 4. 批次 C · 战斗数值 / 效果体系（待后续）
+## 4. 批次 C · 战斗数值 / 效果体系（拆 C1 / C2）
 
-- [ ] 4.1 逐类画像与层次判定（约 47 个，`effect/` `skill/` `buff/` `damage/` `attribute/` `passive/`）
-- [ ] 4.2 补声明 + 扩充契约测试
-- [ ] 4.3 定向 + 模块 / 全模块回归，单独本地 commit
+- [x] 4.1 全库实测（文件名口径）：47 个文件 = 36 class / 7 enum / 4 interface；
+      纠正 `ordinal` 误报为 `PassiveSkillTriggerType.java`；全部未声明层次契约、
+      零引用 80 个 controller/service 实现类、零死代码；2 个纯 LF 文件
+      （`HeroAttribute` / `StatusEffectManager`）；反射探针按被拦方法数定量分为
+      service 29 / pojo 零被拦 10 / pojo 轻量 4 / 接口 4
+- [x] 4.2 用户确认：按层拆，本轮只做 **C1 · service 侧 29 类**；pojo 14 与接口 4 留后续
+
+### C1 · service 侧（本轮，实际 25 类）
+
+- [x] 4.3 2 个纯 LF 文件按 D10 转 CRLF（`HeroAttribute` 保留；`StatusEffectManager` 因列入
+      边界个案已恢复原状）；29 个类补 `implements InBattleService` + import，
+      含 `SkillEffect` 基类 + 8 个 `extends` 子类、3 个 `implements PassiveEffect` 实现类
+- [x] 4.4 扩充 `BattleLayerContractTest`：`SERVICE_CLASSES` +29、import +29（4 个锚点按 ASCII）
+- [x] 4.5 **实测发现反向依赖并收敛范围**（design D14）：`BuffManager` / `BattleSkillFactory` /
+      `SkillManager` / `StatusEffectManager` 被既有 pojo/dao 字段与方法签名反向持有，
+      标 service 后触发 `pojoDoesNotDependOnUpperLayers` / `daoDoesNotDependOnUpperLayers` 失败；
+      用户确认「登记边界个案，本轮交 25 类」，4 个恢复原状并从清单移除
+- [x] 4.6 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
+- [x] 4.7 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
+
+### C2 · pojo 14 类 + 接口 4 边界定稿（待后续）
+
+- [ ] 4.8 pojo 零被拦 10 类（7 枚举 + `BuffEvent` / `CombatResult` / `DamageResult`）直接纳入
+- [ ] 4.9 pojo 轻量 4 类（`AttributeModifier` / `AttributeValue` / `PassiveSkillConfig` /
+      `PassiveEffectConfig`）需扩展 `VALUE_OBJECT_PRIMITIVES` 约 9 个方法，按 D13 定稿登记
+- [ ] 4.10 4 个接口（`AttributeListener` / `BuffEventListener` / `PassiveEffect` /
+      `SkillListener`）按 A 批 D3 留批次 E；Pojo/接口不纳入 C1
+- [ ] 4.11 4 个边界个案（`BuffManager` / `BattleSkillFactory` / `SkillManager` /
+      `StatusEffectManager`）留批次 E 与 `UnitRegistry` / `GameUnit` 运行态一起定稿
+- [ ] 4.12 补声明 + 扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit
 
 ## 5. 批次 D · AI 行为树（待后续）
 

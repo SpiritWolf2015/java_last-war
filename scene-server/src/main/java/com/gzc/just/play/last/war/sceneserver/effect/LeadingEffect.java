@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * - Update：若施法者死亡/被控（眩晕/沉默）则失败中断；到期则成功结束
  * - End：广播最终状态；success 时由 {@link SkillEffect#end()} 统一触发 endNextEffects，同时停止依赖效果
  */
-public class LeadingEffect extends SkillEffect {
+public class LeadingEffect extends SkillEffect implements InBattleService {
 
     // NotifySkillModelLeading.state：0=开始，1=结束，2=失败（对齐客户端注释）
     private static final int STATE_BEGIN = 0;
