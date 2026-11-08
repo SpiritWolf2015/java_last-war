@@ -56,15 +56,22 @@
 - [x] 3.6 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
 - [x] 3.7 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
 
-### B2 · 11 个 pojo 类与契约白名单定稿（待后续）
+### B2 · 11 个 pojo 类与契约白名单定稿（口径已定稿，待实施）
 
-- [ ] 3.8 定稿「值对象方法」口径：`Vector3.normalize()` 原地改状态（11 生产调用点、跨 5 文件）、
-      `Position.distance/directionTo`、`InventoryItem.addQuantity/reduceQuantity`、`AStarPathResult`；
-      对照 `battle-pojo-anemia` D1「SHALL NOT 放行状态变更业务方法」与
-      `GameUnit.updateShieldState` 刷新原语先例
-- [ ] 3.9 扩展枚举静态工厂豁免：`fromCode` / `fromName`（批次 A D4 只覆盖 `values` / `valueOf`）
-- [ ] 3.10 3 个接口（`GameUnitListener` / `GoodsUseListener` / `MoveListener`）按 A 批 D3 留批次 E
-- [ ] 3.11 补声明 + 扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit
+- [x] 3.8 值对象口径实测与定稿（design D13）：反射探针与契约测试同源，11 类零上层依赖、
+      4 类零被拦、7 类共 22 个方法被拦；定为「新增独立 `VALUE_OBJECT_PRIMITIVES` 清单 +
+      语言结构按 `isRecord` / `isEnum` 通用判定，`D1_ALLOWED_METHODS` 与注释不动」；
+      状态刷新原语按「字段级原语、非业务方法」论证，不放宽 D1 口径
+- [x] 3.9 枚举静态工厂与 record 访问器判定定稿：`fromXxx` 按 `isEnum` + `static` 通用放行、
+      record 组件访问器按 `isRecord` + 组件名通用放行；批次 A D4 的 `values`/`valueOf` 豁免保持不变
+- [x] 3.10 3 个接口（`GameUnitListener` / `GoodsUseListener` / `MoveListener`）按 A 批 D3 留批次 E
+- [ ] 3.11 11 个类补 `implements InBattlePojo` + import（11 文件全纯 CRLF，无 D10 处理）；
+      4 个零被拦类（`GoodsConfig` / `GoodsType` / `AStarPathResult` / `TriBlockDir`）直接纳入
+- [ ] 3.12 契约测试：`POJO_CLASSES` +11、import +11、`isAccessorOrValueQuery` 增加 D13 (1)(2)
+      判定分支、新增 `VALUE_OBJECT_PRIMITIVES`（15 个名字）与配套断言；
+      `D1_ALLOWED_METHODS` **零改动**
+- [ ] 3.13 定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`
+- [ ] 3.14 回填验证记录与 proposal 进度，单独本地 commit（不 push），change 保持活动
 
 ## 4. 批次 C · 战斗数值 / 效果体系（待后续）
 
@@ -125,3 +132,15 @@
   `mvn checkstyle:check` 零新增 WARN、`git diff --check` 无输出、
   `openspec validate complete-battle-layer-coverage` → valid；diff 12 文件 / 114 增 / 16 删
 - 3.7 见本 change 的本地 commit；change 保持活动，B2（11 个 pojo + 白名单）与 C–E 留后续
+
+### 值对象口径定稿（2026-11-08，本轮只定稿不改代码）
+
+- 用户定范围：**只定口径不改代码**；零 Java 文件改动，HEAD 保持 `29347e48`
+- 反射探针实测：11 个 pojo 候选零上层依赖、4 个零被拦、7 个共 **22 个方法**被拦；
+  11 文件全纯 CRLF；3 个接口按 A 批 D3 留批次 E
+- 口径定稿（design D13）：新增独立 `VALUE_OBJECT_PRIMITIVES` 清单（15 个名字）+
+  语言结构按 `isRecord` / `isEnum` 通用判定；`D1_ALLOWED_METHODS` 与注释零改动；
+  状态刷新原语按「字段级原语、非业务方法」论证放行
+- 产物：design D13 +「值对象口径定稿结果」小节、本文件 3.8/3.9/3.10 勾选与 3.11–3.14 展开、
+  proposal B2 状态；`openspec validate` 通过、单独本地 commit（不 push）、change 保持活动
+- B2 实施（3.11–3.14）留下一轮，按 D13 落点直接执行

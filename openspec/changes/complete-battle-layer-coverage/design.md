@@ -227,6 +227,71 @@ B1 的 8 个类都是 service / dao，不进 `POJO_CLASSES`，因此
 契约测试改动仅限 import 与两个类清单。这是「先做零争议块」的核心：
 把值对象白名单这类会放宽判定规则的决策整体隔离到 B2，避免 B1 引入规则性回归风险。
 
+### D13 · 值对象原语口径定稿（B2 实施依据，本轮只定稿不改代码）
+
+**实测方法**：用 Java 反射探针直接调用 `getDeclaredMethods()` / `isSynthetic()` / `isEnum()`，
+与 `BattleLayerContractTest.pojoClassesHaveNoBusinessMethods` 完全同源。
+首轮用 `javap -p` 文本解析时把构造器（javap 显示为类名）和枚举 `values`/`valueOf`
+（编译后是 `extends java.lang.Enum`）误判为被拦，反射探针纠正后结论如下。
+
+**实测结论**：11 个 pojo 候选全部**零上层依赖**（字段 / 构造参数均不引用 51 个
+controller/service 实现类），`pojoDoesNotDependOnUpperLayers` 不会因本批失败；
+11 个文件全纯 CRLF，无 D10 行尾例外。
+
+| 类别 | 类 | 被拦方法（反射口径） | 数量 |
+|---|---|---|---|
+| 零被拦 | `GoodsConfig`、`GoodsType`、`AStarPathResult`、`TriBlockDir` | — | 0 |
+| 语言结构 · record 组件访问器 | `WorldPoint` | `x()` / `z()` | 2 |
+| 语言结构 · 枚举静态工厂 | `GameObjectCamp`、`GameObjectType`、`GameUnitType` | `fromCode` / `fromName` | 4 |
+| 纯值计算（返回新对象 / 标量） | `Vector3`、`Position` | `Vector3` 的 `add`/`subtract`/`dot`/`cross`/`scale`/`multiply`/`normalized`/`length`/`angleTo`、`Position.distance`/`directionTo` | 12 |
+| 状态刷新原语（原地改自身） | `Vector3`、`InventoryItem` | `normalize`、`addQuantity` / `reduceQuantity` | 3 |
+| 对象复制 | `InventoryItem` | `clone` | 1 |
+
+合计 **22 个被拦方法**；`Vector3.multiply` 有两个重载，按名字去重后需显式登记 **15 个**。
+方法体已实证：`addQuantity` = `this.quantity += amount`、
+`reduceQuantity` = `this.quantity = Math.max(0, this.quantity - amount)`、
+`clone` 返回新实例不改自身、`fromCode` 为遍历 `values()` 的静态查表。
+
+**口径决策 · 新增独立清单，`D1_ALLOWED_METHODS` 不动**
+
+`D1_ALLOWED_METHODS` 及其注释（「SHALL NOT 放行控制流 / 跨对象协作 / 时间 / IO /
+状态变更业务方法」）**保持不变**，不为值对象放宽既有贫血化约束。改在契约测试新增并列机制：
+
+1. **语言结构按结构通用判定**（无需登记）：
+   - record 组件访问器：`method.getDeclaringClass().isRecord()` 且方法名等于任一
+     `getRecordComponents()[i].getName()` → 放行（`WorldPoint.x/z`）
+   - 枚举静态工厂：`isEnum()` 且 `Modifier.isStatic(mod)` 且方法名以 `from` 开头 → 放行
+     （`fromCode` / `fromName`；批次 A D4 已豁免 `values` / `valueOf`，本条是补充，不重复）
+2. **值对象原语按类显式登记**：新增 `VALUE_OBJECT_PRIMITIVES: Map<Class<?>, Set<String>>`，
+   登记 15 个名字 —— `Vector3`（`add`, `subtract`, `dot`, `cross`, `scale`, `multiply`,
+   `normalized`, `length`, `normalize`, `angleTo`）、`Position`（`distance`, `directionTo`）、
+   `InventoryItem`（`addQuantity`, `reduceQuantity`, `clone`）。
+3. **配套断言**：新增一条与 `d1AllowedMethodsAreDeclaredAndNonRedundant` 同构的测试，
+   校验每个登记项在对应类确有 declared method、且不以 `get/set/is/has/can` 开头
+   （不与通用白名单冗余）。清单注释 SHALL 明确「只登记基于自身字段的纯值计算 /
+   返回新对象的复制 / 等价字段 setter 的状态刷新原语，SHALL NOT 放行控制流、跨对象协作、时间、IO」。
+
+**状态刷新原语为何不违反 D1 口径**（关键论证）
+
+- `Vector3.normalize()` 仅读写自身 `x/y/z`，无跨对象协作 / 时间 / IO / 控制流；
+  11 个生产调用点（跨 5 文件）均为纯数值语义。
+- `InventoryItem.addQuantity` / `reduceQuantity` 等价于 `quantity` 字段的 setter；
+  `clone()` 返回新实例、不修改自身。
+- 三者都是**值对象自身的字段级原语**，与既有 `GameUnit.updateShieldState`
+  （按传入时间刷新自身字段）、`addListener`（集合字段 add 访问器）同类；
+  D1 禁止的是「状态变更**业务方法**」（含业务编排 / 跨对象协作），不是字段级访问原语。
+  用**独立清单**表达这一区分，既不放宽 D1 注释，也不把这些方法伪装成贫血化产物。
+- 替代方案（把 22 个方法登记进 D1）会与 D1 注释直接冲突，不采纳；
+  替代方案（先贫血化迁出 `normalize` 等）会改动 11 个生产调用点、超出「纯声明补齐」范围，不采纳。
+
+**B2 实施落点**（下一轮，不在本轮）
+
+- 11 个类补 `implements InBattlePojo` + import（全纯 CRLF，无 D10 处理）
+- `POJO_CLASSES` +11、`isAccessorOrValueQuery` 增加上述 (1)(2) 判定分支、
+  新增 `VALUE_OBJECT_PRIMITIVES` 与配套断言；`D1_ALLOWED_METHODS` **零改动**
+- 4 个零被拦类无需任何登记，直接纳入；3 个接口按 A 批 D3 留批次 E
+- 定向 + 模块 / 全模块回归、`openspec validate`、单独本地 commit（不 push）
+
 ## Architecture Principles Compliance
 
 对照 `openspec/architecture-principles.md` 代码评审检查清单 1-16 逐条核对：
@@ -307,3 +372,15 @@ B1 的 8 个类都是 service / dao，不进 `POJO_CLASSES`，因此
 - 定向 12 / 0 / 0；模块全量 1086 / 0 / 0；全模块 BUILD SUCCESS；
   spotless / checkstyle（零新增 WARN）/ `git diff --check` / `openspec validate` 全部通过
 - 批次 B 剩余 **11 个 pojo 类 + 值对象白名单定稿（B2）** 与批次 C–E 留后续
+
+## 值对象口径定稿结果（2026-11-08，本轮）
+
+- 用户定范围：**只定口径不改代码**；本轮零 Java 文件改动，HEAD 保持 `29347e48`
+- 反射探针（与契约测试同源）实测：11 个 pojo 候选零上层依赖、4 个零被拦、
+  7 个共 **22 个方法**被 `pojoClassesHaveNoBusinessMethods` 拦下；11 文件全纯 CRLF
+- 口径定稿见 **D13**：新增独立 `VALUE_OBJECT_PRIMITIVES` 清单（15 个名字）+ 语言结构
+  按 `isRecord` / `isEnum` 通用判定，`D1_ALLOWED_METHODS` 与注释**零改动**
+- 状态刷新原语（`Vector3.normalize`、`InventoryItem.addQuantity/reduceQuantity`）
+  按「字段级原语、非业务方法」论证放行，不放宽 D1 既有口径
+- tasks 3.8 / 3.9 / 3.10 转为已完成（定稿），3.11–3.14 为 B2 实施子项；
+  change 保持活动、不归档、不同步主 spec
