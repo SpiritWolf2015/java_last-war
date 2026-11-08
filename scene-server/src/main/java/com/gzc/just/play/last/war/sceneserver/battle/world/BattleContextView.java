@@ -8,7 +8,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
  * 本接口退化为纯继承组合：12 个能力域窄接口的方法经由 extends 提供，自身不再声明方法；
  * 由 BattleSession 统一实现。运行时对象 SHALL 依赖所需的窄接口，SHALL NOT 直接依赖本聚合契约。
  */
-public interface BattleUnitContext extends BattleConfigLookup, BattleNotifyGateway,
+public interface BattleContextView extends BattleConfigLookup, BattleNotifyGateway,
     BattleUnitSpaceLookup, BattlePlayerIntentLookup, BattleEffectChainAccess,
     BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess, BattleLifecycleAccess,
     BattleCombatAccess, BattleMovementAccess, BattleUnitBehaviorAccess {

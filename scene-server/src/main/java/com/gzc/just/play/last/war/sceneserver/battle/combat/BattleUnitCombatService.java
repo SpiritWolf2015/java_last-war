@@ -10,8 +10,8 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -254,7 +254,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++：暴击时额外广播 NotifyBlastHurt（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleUnitContext s = unit.getSession();
+            BattleContextView s = unit.getSession();
             if (s == null && attacker != null) {
                 s = attacker.getSession();
             }
@@ -272,7 +272,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
-        BattleUnitContext session = attacker != null ? attacker.getSession() : unit.getSession();
+        BattleContextView session = attacker != null ? attacker.getSession() : unit.getSession();
         if (session == null) {
             session = unit.getSession();
         }
@@ -429,7 +429,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
     private void resetPositionAfterRevive(GameUnit unit) {
-        BattleUnitContext session = unit.getSession();
+        BattleContextView session = unit.getSession();
         if (session == null) {
             return;
         }
@@ -780,7 +780,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (oldAttackSpeed == newAttackSpeed) {
             return;
         }
-        BattleUnitContext session = unit.getSession();
+        BattleContextView session = unit.getSession();
         if (session == null) {
             return;
         }

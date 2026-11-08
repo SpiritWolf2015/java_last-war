@@ -2,7 +2,7 @@
 
 ## Purpose
 
-战斗上下文聚合契约 `BattleUnitContext` 的引用边界闭环：只有架构上必须提供全能力视图的位置（契约本身、`BattleSession`、`GameUnit.getSession()`、`SightContext` 等 `getSession()` 提供者、`sessionOf` 来源、效果基类绑定契约）SHALL 引用聚合契约；其余战斗级 service、运行时对象与继承体系 SHALL 只依赖其实际使用的能力域窄接口。收窄 SHALL 按方法组分批逐段验证，SHALL NOT 改变战斗语义、协议、数值与 C++ 对齐结论。
+战斗上下文聚合契约 `BattleContextView` 的引用边界闭环：只有架构上必须提供全能力视图的位置（契约本身、`BattleSession`、`GameUnit.getSession()`、`SightContext` 等 `getSession()` 提供者、`sessionOf` 来源、效果基类绑定契约）SHALL 引用聚合契约；其余战斗级 service、运行时对象与继承体系 SHALL 只依赖其实际使用的能力域窄接口。收窄 SHALL 按方法组分批逐段验证，SHALL NOT 改变战斗语义、协议、数值与 C++ 对齐结论。
 
 ## Requirements
 ### Requirement: 战斗上下文聚合契约 SHALL 只被架构上必须的全能力视图引用

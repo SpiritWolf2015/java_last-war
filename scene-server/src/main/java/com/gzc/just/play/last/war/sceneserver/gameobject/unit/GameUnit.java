@@ -16,9 +16,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -41,7 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
-    private final BattleUnitContext battleSession;
+    private final BattleContextView battleSession;
 
     /** 锁定目标 objguid：对齐 C++ CSSGameUnit::GetLockedTargetGUID / ClearLockedTargetGUID，0 表示未锁定。 */
     private long lockedTargetObjGuid;
@@ -51,7 +51,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      *
      * <p>构造时未注入战斗上下文时返回 null（当前仅测试直接 new 单位时出现）。
      */
-    public BattleUnitContext getSession() {
+    public BattleContextView getSession() {
         return battleSession;
     }
 
@@ -60,7 +60,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 未注入战斗上下文的 standalone 单位返回无状态的本地实现。
      */
     public BattleCombatAccess getCombatAccess() {
-        BattleUnitContext session = getSession();
+        BattleContextView session = getSession();
         return session != null ? session : new BattleUnitCombatService();
     }
 
@@ -69,7 +69,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 未注入战斗上下文的 standalone 单位返回无状态的本地实现。
      */
     public BattleMovementAccess getMovementAccess() {
-        BattleUnitContext session = getSession();
+        BattleContextView session = getSession();
         return session != null ? session : new BattleUnitMovementService();
     }
 
@@ -78,7 +78,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 未注入战斗上下文的 standalone 单位返回无状态的本地实现。
      */
     public BattleUnitBehaviorAccess getBehaviorAccess() {
-        BattleUnitContext session = getSession();
+        BattleContextView session = getSession();
         return session != null ? session : new BattleUnitBehaviorService();
     }
 
@@ -155,7 +155,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     /**
      * 召唤物总寿命（ms）。
      * <p>
-     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleUnitContext 统一回收）。
+     * 对齐 C++ `SetObjTotalLife`：当寿命到期时应自动消失（BattleContextView 统一回收）。
      * 0 表示不限制寿命。
      */
     private int summonTotalLifeTimeMs = 0;
@@ -816,7 +816,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     public GameUnit(long objectId, GameObjectType objectType, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed,
-        BattleUnitContext battleSession) {
+        BattleContextView battleSession) {
         super(objectId, objectType, camp);
         this.battleSession = battleSession;
         this.maxHealth = maxHealth;

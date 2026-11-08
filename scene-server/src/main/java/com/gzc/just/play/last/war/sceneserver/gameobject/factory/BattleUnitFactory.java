@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.factory;
 import java.util.Objects;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -12,16 +12,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 单位运行时工厂：承接 Hero / 小兵 / 野怪 / 召唤物 / 静态建筑 NPC 的创建。
  *
  * <p>对齐 design D4：单位带运行时参数（objGuid、类型、坐标、属性）创建，构造器注入不适用；
- * 由本工厂在装配期注入战斗级依赖 {@link BattleUnitContext}，对外只暴露带运行时参数的创建方法。
+ * 由本工厂在装配期注入战斗级依赖 {@link BattleContextView}，对外只暴露带运行时参数的创建方法。
  * 调用方 SHALL NOT 再直接 new 单位并把战斗根对象传入。
  *
  * <p>per-battle 实例：每场战斗一份，由 BattleSession 持有，后续阶段迁入 BattleComponent 图。
  */
 public class BattleUnitFactory implements InBattleService {
 
-    private final BattleUnitContext battleContext;
+    private final BattleContextView battleContext;
 
-    public BattleUnitFactory(BattleUnitContext battleContext) {
+    public BattleUnitFactory(BattleContextView battleContext) {
         this.battleContext = Objects.requireNonNull(battleContext, "battleContext");
     }
 

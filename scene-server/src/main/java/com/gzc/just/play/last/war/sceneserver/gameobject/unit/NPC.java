@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -239,7 +239,7 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
 
     public NPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed,
-        BattleUnitContext battleSession) {
+        BattleContextView battleSession) {
         super(objectId, GameObjectType.NPC, camp, maxHealth, maxMana, attack, defense, speed,
             battleSession);
 

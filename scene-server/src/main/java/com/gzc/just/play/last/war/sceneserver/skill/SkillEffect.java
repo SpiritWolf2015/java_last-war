@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -58,7 +58,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
     protected transient Vector3 chainDir;
 
     /** 显式绑定的 battle session：优先于 `unitId -> session` 静态反查。 */
-    protected transient BattleUnitContext boundSession;
+    protected transient BattleContextView boundSession;
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
     protected long uniqueId;
@@ -136,11 +136,11 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         return onUpdate(currentTime, tickSpan);
     }
 
-    public void bindBattleSession(BattleUnitContext battleSession) {
+    public void bindBattleSession(BattleContextView battleSession) {
         this.boundSession = battleSession;
     }
 
-    protected BattleUnitContext resolveBattleSession() {
+    protected BattleContextView resolveBattleSession() {
         if (boundSession != null) {
             return boundSession;
         }
@@ -201,7 +201,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
 
-        BattleUnitContext session = resolveBattleSession();
+        BattleContextView session = resolveBattleSession();
         if (session == null) {
             return;
         }
@@ -254,7 +254,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
 
-        BattleUnitContext session = resolveBattleSession();
+        BattleContextView session = resolveBattleSession();
         if (session == null) {
             return;
         }
@@ -282,7 +282,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         if (caster == null) {
             return;
         }
-        BattleUnitContext session =
+        BattleContextView session =
             caster.getSession();
         if (session == null) {
             return;
@@ -303,7 +303,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
 
-        BattleUnitContext session = resolveBattleSession();
+        BattleContextView session = resolveBattleSession();
         if (session == null) {
             return;
         }

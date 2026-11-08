@@ -132,16 +132,16 @@ SHALL NOT 是完整的战斗根对象。
 - **AND** SHALL NOT 复用另一场战斗的回调实例
 
 ### Requirement: 运行时动态对象持有的战斗级引用 SHALL 收窄为窄接口
-对齐 design D5 与 C++ CSSGameUnit 构造器带 CSSBattle*：单位持有战斗级引用是 C++ 原生形态，SHALL NOT 消除；但其类型 SHALL 收窄为 BattleUnitContext，SHALL NOT 依赖具体战斗根类。
+对齐 design D5 与 C++ CSSGameUnit 构造器带 CSSBattle*：单位持有战斗级引用是 C++ 原生形态，SHALL NOT 消除；但其类型 SHALL 收窄为 BattleContextView，SHALL NOT 依赖具体战斗根类。
 
 #### Scenario: 运行时对象取用战斗能力
 - **WHEN** effect / passive / skill / AI 节点经 GameUnit.getSession() 取用战斗能力
-- **THEN** SHALL 只依赖 BattleUnitContext 声明的方法
+- **THEN** SHALL 只依赖 BattleContextView 声明的方法
 - **AND** SHALL NOT 声明 BattleSession 类型字段或局部变量
 
 #### Scenario: 战斗根对象实现窄接口
 - **WHEN** BattleSession 装配
-- **THEN** SHALL 实现 BattleUnitContext 并满足其全部方法
+- **THEN** SHALL 实现 BattleContextView 并满足其全部方法
 - **AND** 每场战斗 SHALL 使用同一份实例
 
 ### Requirement: 运行时动态对象 SHALL 由战斗级工厂创建
@@ -170,7 +170,7 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 - **AND** SHALL NOT 直接 new 或调用静态工厂入口，SHALL NOT 传入战斗根对象
 
 ### Requirement: 战斗级 service SHALL 依赖窄接口而非战斗根对象
-战斗级 service 的字段与构造参数 SHALL 声明为 BattleUnitContext 等窄接口，SHALL NOT 声明为 BattleSession 具体类型；BattleSession 实现这些契约并提供统一能力入口。
+战斗级 service 的字段与构造参数 SHALL 声明为 BattleContextView 等窄接口，SHALL NOT 声明为 BattleSession 具体类型；BattleSession 实现这些契约并提供统一能力入口。
 
 #### Scenario: service 取用战斗能力
 - **WHEN** 战斗级 service 需要读写战斗状态或对外下发

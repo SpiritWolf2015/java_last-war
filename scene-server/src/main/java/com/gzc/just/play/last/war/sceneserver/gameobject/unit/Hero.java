@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -192,7 +192,7 @@ public class Hero extends GameUnit implements InBattlePojo {
     }
 
     public Hero(long objectId, long userId, int heroTypeId, String heroName, String nickname,
-        GameObjectCamp camp, int maxHealth, int maxMana, BattleUnitContext battleSession) {
+        GameObjectCamp camp, int maxHealth, int maxMana, BattleContextView battleSession) {
         // speed 对齐 C++ HeroCfg.xml 的 n32BaseMoveSpeed=720（世界单位/秒）；
         // 早先是占位值 5，会让 moveSpeed=min(speed, 5) 恒为 5，英雄等于走不动。
         super(objectId, GameObjectType.HERO, camp, maxHealth, maxMana, 50, 10, 720, battleSession);

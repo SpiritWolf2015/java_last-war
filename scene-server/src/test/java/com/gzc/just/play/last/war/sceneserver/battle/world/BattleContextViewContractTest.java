@@ -24,8 +24,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
  * <p>用反射比对聚合契约与 11 个能力域窄接口的方法签名，锁住 2.1 / 2.2 与消息网关拆分的结构成果：
  * 方法不丢失、不重复声明、调用方只需依赖窄接口。
  */
-@DisplayName("BattleUnitContext 能力域契约")
-class BattleUnitContextContractTest {
+@DisplayName("BattleContextView 能力域契约")
+class BattleContextViewContractTest {
 
     private static final List<Class<?>> CAPABILITY_INTERFACES = List.of(
         BattleConfigLookup.class, BattleNotifyGateway.class, BattleUnitSpaceLookup.class,
@@ -56,7 +56,7 @@ class BattleUnitContextContractTest {
         for (Class<?> parent : PARENT_CONTRACTS) {
             provided.addAll(allSignatures(parent));
         }
-        Set<String> missing = new LinkedHashSet<>(allSignatures(BattleUnitContext.class));
+        Set<String> missing = new LinkedHashSet<>(allSignatures(BattleContextView.class));
         missing.removeAll(provided);
         assertTrue(missing.isEmpty(), "聚合契约中未被能力域接口覆盖的方法: " + missing);
     }
@@ -68,7 +68,7 @@ class BattleUnitContextContractTest {
         for (Class<?> iface : CAPABILITY_INTERFACES) {
             capabilityDeclared.addAll(declaredSignatures(iface));
         }
-        Set<String> orphan = new LinkedHashSet<>(declaredSignatures(BattleUnitContext.class));
+        Set<String> orphan = new LinkedHashSet<>(declaredSignatures(BattleContextView.class));
         orphan.removeAll(capabilityDeclared);
         assertTrue(orphan.isEmpty(), "聚合契约中存在不属于任何能力域窄接口的方法: " + orphan);
     }
@@ -76,7 +76,7 @@ class BattleUnitContextContractTest {
     @Test
     @DisplayName("聚合契约 SHALL NOT 重复声明 3 个父契约的方法")
     void contextShouldNotRedeclareParentMethods() {
-        Set<String> declared = declaredSignatures(BattleUnitContext.class);
+        Set<String> declared = declaredSignatures(BattleContextView.class);
         for (Class<?> parent : PARENT_CONTRACTS) {
             for (String signature : declaredSignatures(parent)) {
                 assertFalse(declared.contains(signature),
@@ -101,14 +101,14 @@ class BattleUnitContextContractTest {
     /** 返回接口的全部 public 方法签名（含继承）。 */
     private static Set<String> allSignatures(Class<?> type) {
         return Arrays.stream(type.getMethods())
-            .map(BattleUnitContextContractTest::signature)
+            .map(BattleContextViewContractTest::signature)
             .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /** 返回接口自身声明的方法签名（不含继承）。 */
     private static Set<String> declaredSignatures(Class<?> type) {
         return Arrays.stream(type.getDeclaredMethods())
-            .map(BattleUnitContextContractTest::signature)
+            .map(BattleContextViewContractTest::signature)
             .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

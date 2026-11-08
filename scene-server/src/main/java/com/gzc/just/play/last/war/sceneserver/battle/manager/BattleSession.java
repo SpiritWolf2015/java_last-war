@@ -58,6 +58,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -69,7 +70,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitContext;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -109,7 +109,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
  * 每个战斗会话对应一个虚拟线程
  */
 public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
-    BattleOutboundGateway, BattleUnitContext,
+    BattleOutboundGateway, BattleContextView,
     BattleConfigLookup, BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
     BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
     BattleLifecycleAccess {
@@ -2521,17 +2521,17 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return sightSystem;
     }
 
-    /** 效果运行时工厂（由 BattleUnitContext 契约暴露）。 */
+    /** 效果运行时工厂（由 BattleContextView 契约暴露）。 */
     public BattleEffectFactory getEffectFactory() {
         return effectFactory;
     }
 
-    /** AI 运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
+    /** AI 运行时工厂（由 BattleContextView 契约暴露给运行时对象）。 */
     public BattleAiFactory getAiFactory() {
         return aiFactory;
     }
 
-    /** 单位运行时工厂（由 BattleUnitContext 契约暴露给运行时对象）。 */
+    /** 单位运行时工厂（由 BattleContextView 契约暴露给运行时对象）。 */
     public BattleUnitFactory getUnitFactory() {
         return unitFactory;
     }
