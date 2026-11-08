@@ -45,7 +45,10 @@
 | dao | `InBattleDao` | `battle/world/*Registry`、状态仓储 | 战斗状态访问（内存仓储，不引持久化 DAO） |
 | pojo | `InBattlePojo` | `battle/model/`、`gameobject/` | 纯数据载体 |
 
-- 四个契约接口位于 `battle/layer/`，当前为空标记接口，重构完成后再按各层需要补充方法。
+- 四个契约接口位于 `battle/layer/`，按 ISP 永久保持为空标记接口，不声明任何方法：
+  战斗内类形态差异大，强迫实现公共方法会引入用不到的契约；层间能力方法由角色子接口
+  （如 `BattleMessageHandler`、`battle/world` 能力域窄接口）承载，
+  「重构完成后补充方法」候选已定稿关闭，四个接口只负责标识层次。
 - 战斗内新增或重构触及的类 SHALL 实现且只实现一个层次契约接口；进程级 Spring 入口类（`service/`、`util/` 包）不纳入。
 - 依赖 SHALL 沿 controller → service → dao → pojo 单向，SHALL NOT 反向依赖或跨层穿透。
 - 层次契约 SHALL NOT 提供跨战斗全局反查入口；战斗级实例由 `@BattleScope` 对象图持有。
