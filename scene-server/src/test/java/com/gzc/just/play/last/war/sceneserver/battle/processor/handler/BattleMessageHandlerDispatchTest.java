@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler.EnterBattleResult;
@@ -36,7 +37,7 @@ class BattleMessageHandlerDispatchTest {
 
     /** 分发用例的服务 mock 载体：facade 与已拆分的能力域 service 各自独立，后续批次按需扩组件。 */
     private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
-        BattleGoodsMessageService goods) {
+        BattleGoodsMessageService goods, BattleCombatMessageService combat) {
     }
 
     /** 单个分发用例：处理器工厂、入站载荷、委托断言。 */
@@ -51,7 +52,7 @@ class BattleMessageHandlerDispatchTest {
     @DisplayName("每个 msgId 委托到唯一对应的 service 方法")
     void dispatchesToService(DispatchCase testCase) throws Exception {
         ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
-            mock(BattleGoodsMessageService.class));
+            mock(BattleGoodsMessageService.class), mock(BattleCombatMessageService.class));
         BattleMessageOutbound outbound = mock(BattleMessageOutbound.class);
         when(mocks.facade().handleAskEnterBattle(any(), any(), any(), any(), any()))
             .thenReturn(mock(EnterBattleResult.class));
@@ -97,10 +98,10 @@ class BattleMessageHandlerDispatchTest {
                 (m, o) -> verify(m.facade()).handleAbsorbMonster(any(), any())),
             c("AskMovePos", (m, o) -> new AskMovePosMessageHandler(m.facade()), moveTar,
                 (m, o) -> verify(m.facade()).handleMoveToPosition(any(), anyDouble(), anyDouble())),
-            c("AskLockTarget", (m, o) -> new AskLockTargetMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleLockTarget(any(), any())),
-            c("AskUseSkill", (m, o) -> new AskUseSkillMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handlePlayerAttack(any(), any(), any())),
+            c("AskLockTarget", (m, o) -> new AskLockTargetMessageHandler(m.combat()), EMPTY,
+                (m, o) -> verify(m.combat()).handleLockTarget(any(), any())),
+            c("AskUseSkill", (m, o) -> new AskUseSkillMessageHandler(m.combat()), EMPTY,
+                (m, o) -> verify(m.combat()).handlePlayerAttack(any(), any(), any())),
             c("AskQuickBattleEnd", (m, o) -> new AskQuickBattleEndMessageHandler(m.facade()), EMPTY,
                 (m, o) -> verify(m.facade()).handleQuickBattleEnd(any())),
             c("AskGuideStepComp", (m, o) -> new AskGuideStepCompMessageHandler(m.facade()), EMPTY,
@@ -109,10 +110,10 @@ class BattleMessageHandlerDispatchTest {
                 (m, o) -> verify(m.facade()).handleGasExplosion(any())),
             c("ReportAltarStrawSolder", (m, o) -> new ReportAltarStrawSolderMessageHandler(m.facade()), EMPTY,
                 (m, o) -> verify(m.facade()).handleReportAltarStrawSolder(any(), any())),
-            c("AskAttack", (m, o) -> new AskAttackMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handlePlayerAttack(any(), any(), any())),
-            c("AskAutoAttack", (m, o) -> new AskAutoAttackMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handlePlayerAttack(any(), any(), any())));
+            c("AskAttack", (m, o) -> new AskAttackMessageHandler(m.combat()), EMPTY,
+                (m, o) -> verify(m.combat()).handlePlayerAttack(any(), any(), any())),
+            c("AskAutoAttack", (m, o) -> new AskAutoAttackMessageHandler(m.combat()), EMPTY,
+                (m, o) -> verify(m.combat()).handlePlayerAttack(any(), any(), any())));
     }
 
     private static DispatchCase c(String name,

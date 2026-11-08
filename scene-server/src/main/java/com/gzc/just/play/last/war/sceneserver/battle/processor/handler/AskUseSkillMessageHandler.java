@@ -5,16 +5,16 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskUseSkill：解析 skillId 并委托攻击。 */
 public final class AskUseSkillMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleCombatMessageService service;
 
     @Inject
-    public AskUseSkillMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskUseSkillMessageHandler(BattleCombatMessageService service) {
         this.service = service;
     }
 

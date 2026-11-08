@@ -424,31 +424,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
     }
 
     /**
-     * 正式开打后：处理玩家攻击/用技能。
-
-     *
-     * 现阶段实现目标：
-     * - 支持 LockTar 锁定目标 + UseSkill 触发一次伤害
-     * - 广播 HPChange（robot-client 已有 handler，可观测）
-     */
-    public void handlePlayerAttack(Long userId, Long targetIdIgnored, Integer skillId) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        battleCombatAppService.attack(userId, skillId != null ? skillId : 0);
-    }
-
-    /**
-     * GCToSS.LockTar：锁定目标。
-     */
-    public void handleLockTarget(Long userId, Long targetObjGuid) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        battleCombatAppService.lockTarget(userId, targetObjGuid != null ? targetObjGuid : 0L);
-    }
-
-    /**
      * MoveTar：目标点移动。
      */
     public void handleMoveToPosition(Long userId, double x, double z) {

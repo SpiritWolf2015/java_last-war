@@ -5,16 +5,16 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskLockTarget：解析目标 guid 并委托。 */
 public final class AskLockTargetMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleCombatMessageService service;
 
     @Inject
-    public AskLockTargetMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskLockTargetMessageHandler(BattleCombatMessageService service) {
         this.service = service;
     }
 

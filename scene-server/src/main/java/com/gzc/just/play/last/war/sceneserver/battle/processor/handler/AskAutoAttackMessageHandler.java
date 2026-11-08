@@ -4,16 +4,16 @@ import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskAutoAttack：skillId=0 表示普攻，按单位配置表解析普攻技能。 */
 public final class AskAutoAttackMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleCombatMessageService service;
 
     @Inject
-    public AskAutoAttackMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskAutoAttackMessageHandler(BattleCombatMessageService service) {
         this.service = service;
     }
 

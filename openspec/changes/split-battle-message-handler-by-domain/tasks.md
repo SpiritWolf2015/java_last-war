@@ -42,7 +42,7 @@
 
 - [x] 4.1 批 1 · 道具组（4 方法 / 4 handler）：`BattleGoodsMessageService`；试点验证全链路，
       重点 `handleUseGoods` 的 `attack` 方法引用与 `GoodsAbsorbTest` 19 处调用
-- [ ] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
+- [x] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
 - [ ] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
 - [ ] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
 - [ ] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
@@ -102,3 +102,44 @@
   `openspec validate`（--changes 13/0、--specs 86/0）全通过；
   8 文件 / 99 增 / 124 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 2 验证记录（2026-11-08）
+
+- 范围：`handlePlayerAttack` / `handleLockTarget` 2 方法 → 新建
+
+  `BattleCombatMessageService`（`battle/combat/`）；4 个复用 handler
+
+  （AskAttack / AskUseSkill / AskAutoAttack → handlePlayerAttack，AskLockTarget → handleLockTarget）
+
+  改注入新 service；`SERVICE_CLASSES` 登记。
+
+- 实测：`ReportGCMsgHandler` 另有私有同名 `handleLockTarget`（自解析协议），不属批 2，零改动；
+
+  `GoodsAbsorbTest` 不触及这 2 个方法，零改动（批 1 的 16 处 goodsHandler 调用回归仍通过）。
+
+- `DispatchTest`：`ServiceMocks` 扩为 3 组件（facade / goods / combat），
+
+  4 个 case 改用 `m.combat()`（8 处），其余 18 个仍用 `m.facade()`。
+
+- facade 删除 2 个方法后，`battleCombatAppService` 字段在生产代码零引用，
+
+  但 `GoodsAbsorbTest` 仍以 setField/getField 用于 `verify(attack)`，故保留至批 8 统一清理。
+
+- 行尾修正：本文件批 1 追加段落原为 CRLF、主体为 LF，本轮统一收敛为纯 LF（内容不变）。
+
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 403 / 测试 208 源文件，
+
+  Dagger 生成 `BattleCombatMessageService_Factory`）。
+
+- 回归（JDK 21）：定向 `DispatchTest,GoodsAbsorbTest,BattleLayerContractTest` **52 / 0 / 0**；
+
+  模块全量 **1088 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  7 文件 / 25 增 / 47 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
+
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+

@@ -107,6 +107,7 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.attribute.HeroAttribute;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
@@ -303,6 +304,7 @@ class BattleLayerContractTest {
     private static final List<Class<?>> SERVICE_CLASSES = List.of(
         VirtualThreadBattleMessageHandler.class,
         BattleSpecialActionAppService.class, BattleCombatAppService.class,
+        BattleCombatMessageService.class,
         BattleUnitCombatService.class,
         BattleUnitMovementService.class,
         BattleEffectChainService.class, BattleEntryAppService.class,
