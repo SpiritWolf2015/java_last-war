@@ -4,6 +4,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 
@@ -20,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext
  *   <li>{@link #guardVoid} / {@link #guardBoolean} — 参数校验 + 门禁投递合一</li>
  * </ul>
  */
-public final class BattleThreadGateHelper {
+public final class BattleThreadGateHelper implements InBattleService {
 
     private final BattleThreadContext context;
 

@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 战斗状态枚举 - 与 C++ ESSBattleState 完全对齐。
  *
@@ -14,7 +16,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
  *
  * <p>已删除 C++ 中不存在的状态：WAITING、CANCELLED
  */
-public enum BattleState {
+public enum BattleState implements InBattlePojo {
     SELECTING_HERO(0),   // 选择英雄阶段（对应 C++ eSSBS_SelectHero）
     SELECTING_RUNE(1),   // 选择符文阶段（对应 C++ eSSBS_SelectRune）
     LOADING(2),          // 加载阶段（对应 C++ eSSBS_Loading）

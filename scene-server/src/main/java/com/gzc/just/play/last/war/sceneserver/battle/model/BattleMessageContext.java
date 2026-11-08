@@ -2,10 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
 
 import io.netty.channel.ChannelHandlerContext;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * 战斗消息上下文。
  */
-public class BattleMessageContext {
+public class BattleMessageContext implements InBattlePojo {
     private final long playerId;
 
     private final int messageId;

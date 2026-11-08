@@ -3,11 +3,13 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
 import java.io.Serializable;
 import java.util.Objects;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * BattleUserInfo的复合主键类
  * 由battleId和userId组成
  */
-public class BattleUserInfoId implements Serializable {
+public class BattleUserInfoId implements InBattlePojo, Serializable {
 
     private static final long serialVersionUID = 1L;
 

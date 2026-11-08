@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * BattleSession 生命周期状态枚举（内部状态机，不与 C++ 对齐）。
  *
@@ -9,7 +11,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
  *   <li>{@code SessionLifecycleState}：Session 线程生命周期状态，管理 prepare/pause/resume/stop</li>
  * </ul>
  */
-public enum SessionLifecycleState {
+public enum SessionLifecycleState implements InBattlePojo {
     /** Session 创建后、尚未开始接收 tick。 */
     PREPARING,
 

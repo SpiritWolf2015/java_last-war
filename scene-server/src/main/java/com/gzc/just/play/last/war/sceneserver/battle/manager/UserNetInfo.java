@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
+
 /**
  * Scene 侧的用户网络信息表：对齐 C++ 的 guid -> (gsid,gcnid)
  * - guid：稳定用户标识
@@ -8,7 +10,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
  * <p>
  * 需要在 OneUserOnline/Offline、NotifyUsetNetInfoChange 等事件中更新。
  */
-public final class UserNetInfo {
+public final class UserNetInfo implements InBattlePojo {
     /**
      * Gate 服务器 ID（gsid）
      */

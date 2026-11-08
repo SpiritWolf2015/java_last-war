@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.util;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
-public final class BattleMath {
+public final class BattleMath implements InBattleService {
 
     private BattleMath() {
     }

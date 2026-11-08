@@ -622,3 +622,42 @@ D1 D16 的 `RobotAlwaysCondition` / `RobotHasLockedTargetCondition` 经 `Behavio
   累计 15 个边界个案归属明确（D18）
 - 全库进度：反射 `isAssignableFrom` 口径 295 扫描 / 218 已覆盖 / 75 真实剩余
   （E 60 + 边界个案 15）；待 6.3 实施 E 后同步主 spec 并归档（6.4）
+
+### D19 · E 实施：24 类声明与 import 分组踩坑
+
+**实施前置**（D14/D16/D10 全部复核通过，无范围收敛）：15 个 service 类被已声明
+pojo/dao 反向持有数 0；9 个 pojo 类的字段/构造参数零 controller/service 引用；
+9 个 pojo 类经 `isAccessorOrValueQuery` 零被拦方法；24 类全 public、全纯 CRLF。
+D18 定稿的「反向 2 个」（`BattleState`←`BattleInfo`、`UnitMovementState`←`GameUnit`）
+复核为 **pojo→pojo 同层合法**，不触发 `pojoDoesNotDependOnUpperLayers`（该断言只拦
+`InBattleController`/`InBattleService`），故无需登记边界个案。
+
+**5 个已有 implements 的类**追加层次契约到首位（`BattleUserInfoId implements Serializable`、
+`DefaultHatePolicy implements HatePolicy`、`BattleRecord implements Serializable`、
+`GuideBattleEventRule implements BiPredicate<GameUnit, GameUnit>`、
+`BattleTickDispatcher implements LongConsumer`）——空标记接口与既有接口并列，
+「恰好一个层次契约」断言仍成立。
+
+**import 分组踩坑**：`BattleMessageContext.java` 原本只有第三方 import
+`io.netty.channel.ChannelHandlerContext`，用「package 行后插入」把
+`InBattlePojo` 插到了 `io.netty` 之前，破坏 `java|javax,,com.gzc` 三组顺序，
+`spotless:check` 报错暴露。修正为第三方在前、本工程在后、组间空一行。
+**结论**：无 group3 import 的文件补本工程 import 时，SHALL 先检查是否存在
+第三方 import（org / io / lombok / jakarta），存在则须插在第三方组之后；
+不能一律用 package 行替换。其余 8 个「第三方在前」的文件经 `spotless:check`
+确认分组正确（首批检查脚本曾把正确分组误报为异常，已用工具校验纠正）。
+
+## 批次 E 实施结果（2026-11-08）
+
+- 24 个类补声明：9 pojo + 15 service；`SERVICE_CLASSES` +15（共 164）、
+  `POJO_CLASSES` +9（共 44）、import +24（共 242 全 ASCII 升序）；
+  `DAO_CLASSES` / `D1_ALLOWED_METHODS` / `VALUE_OBJECT_PRIMITIVES` /
+  `isAccessorOrValueQuery` **全部零改动**
+- 反射复核 24 类恰好 1 个契约、9 个 pojo 的 39 个方法零被拦；
+  `BattleMessageContext` import 分组按 D19 修正
+- 定向 13 / 0 / 0；模块全量 1087 / 0 / 0；全模块 `mvn test` BUILD SUCCESS；
+  spotless / checkstyle（精确核实改动文件零新增 WARN）/ `git diff --check` /
+  `openspec validate` 全部通过；25 文件 / 91 增 / 26 删，全纯 CRLF
+- 全库进度：全部 5 个批次（A/B1/B2/C1/C2/D1/D2/E）实施完成；
+  剩余 36 个 E 边界个案（23 接口 + 13 根对象/装配）与累计 15 个边界个案按 D18
+  **永久不纳入**，属设计定稿而非遗漏；change 仍待 6.4 同步主 spec 并归档

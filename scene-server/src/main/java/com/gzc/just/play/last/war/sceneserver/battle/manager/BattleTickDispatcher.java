@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import java.util.Objects;
 import java.util.function.LongConsumer;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
@@ -17,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem
  * {@link BattleSession} 的 6 个 phase facade 委托到本对象，
  * 使 phase 系统只有一处持有者，且子类仍可经 facade 覆写扩展。
  */
-public final class BattleTickDispatcher implements LongConsumer {
+public final class BattleTickDispatcher implements InBattleService, LongConsumer {
 
     private final BattleRobotAiTickSystem robotAiTickSystem;
 

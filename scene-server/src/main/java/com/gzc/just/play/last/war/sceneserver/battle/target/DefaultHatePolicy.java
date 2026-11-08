@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.target;
 
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 默认仇恨策略：对齐 C++ `CSSGameUnit::GetHateLevel` 的主干类型优先级。
  */
 @Component
-public class DefaultHatePolicy implements HatePolicy {
+public class DefaultHatePolicy implements InBattlePojo, HatePolicy {
 
     @Override
     public int getHateLevel(BattleUnitSpaceLookup session, GameUnit self, GameUnit enemy) {

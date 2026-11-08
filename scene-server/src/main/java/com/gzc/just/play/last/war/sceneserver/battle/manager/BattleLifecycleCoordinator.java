@@ -5,6 +5,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
  * <p>运行态由 {@link BattleLifecycleState} 持有，本类只保留流程决策；
  * phase 系统调用经 {@link BattleSession} 的 facade 委托到 {@link BattleTickDispatcher}。
  */
-public class BattleLifecycleCoordinator {
+public class BattleLifecycleCoordinator implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleLifecycleCoordinator.class);
 

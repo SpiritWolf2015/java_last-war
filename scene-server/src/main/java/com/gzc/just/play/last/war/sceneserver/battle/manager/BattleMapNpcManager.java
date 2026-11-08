@@ -8,6 +8,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem.CommonWildMonsterSpawnPoint;
@@ -51,7 +52,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  *   <li>`InitBattleParamCfg()` → {@link #initBattleParamCfg()}</li>
  * </ul>
  */
-public class BattleMapNpcManager {
+public class BattleMapNpcManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMapNpcManager.class);
 

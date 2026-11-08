@@ -8,6 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 战斗记录（对应C++的SBattleResult）
  * 记录战斗的详细结果信息
@@ -15,7 +17,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class BattleRecord implements Serializable {
+public class BattleRecord implements InBattleService, Serializable {
     private static final long serialVersionUID = 1L;
 
     // ==================== 战斗基本信息 ====================

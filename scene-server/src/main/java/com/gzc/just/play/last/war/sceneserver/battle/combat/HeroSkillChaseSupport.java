@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -10,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 /**
  * `CSSAI_Hero`“锁定目标 + 持续追击施法”链的公共判定辅助。
  */
-public final class HeroSkillChaseSupport {
+public final class HeroSkillChaseSupport implements InBattleService {
 
     private HeroSkillChaseSupport() {
     }

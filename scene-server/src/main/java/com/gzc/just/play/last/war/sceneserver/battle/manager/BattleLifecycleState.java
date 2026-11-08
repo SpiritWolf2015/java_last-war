@@ -1,12 +1,14 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+
 /**
  * 战斗生命周期状态：承接状态机、tick 计数与调试节流状态。
  *
  * <p>把生命周期运行态从 {@link BattleLifecycleCoordinator} 中抽出，
  * 使编排器只保留流程决策，状态由本对象统一持有；同一场战斗只有一份实例。
  */
-public class BattleLifecycleState {
+public class BattleLifecycleState implements InBattleService {
 
     private SessionLifecycleState battleState = SessionLifecycleState.PREPARING;
 

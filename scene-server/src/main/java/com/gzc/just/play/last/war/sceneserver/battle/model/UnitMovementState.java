@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
 
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
  * 字段为 public 且无行为，便于 service 逐句对齐迁移前的字段读写语义；本类 SHALL NOT
  * 承载任何计算、分支或跨对象协作。
  */
-public class UnitMovementState {
+public class UnitMovementState implements InBattlePojo {
 
     /** 寻路失败节流窗口（毫秒）。 */
     public static final long PATHFIND_FAIL_THROTTLE_MS = 150;

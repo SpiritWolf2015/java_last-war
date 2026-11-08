@@ -158,8 +158,18 @@
 - [x] 6.2 边界归属定稿见 **design D18**：23 接口按 A 批 D3 永久不纳入；
       13 个根对象/装配按 `layer-class-mapping.md` 与 A1 永久不纳入；
       24 个可判定类给出层次建议与双向依赖冲突清单；累计 15 个边界个案汇总定稿
-- [ ] 6.3 实施 E：按 D18 给 24 个可判定类补声明（含冲突项按 D14 收敛），
-      扩充契约测试，定向 + 模块 / 全模块回归，单独本地 commit（不 push）
+- [x] 6.3 实施 E（本轮）：按 D18 给 **24 个可判定类**补声明 —— 9 个 pojo
+      （`UserNetInfo` / `BattleMessageContext` / `BattlePlayer` / `BattleUserInfoId` /
+      `UnitMovementState` / `MoveDirResult` / `DefaultHatePolicy` / `SessionLifecycleState` /
+      `BattleState`）+ 15 个 service（10 个充血 + 5 个持有 service 字段）；
+      `SERVICE_CLASSES` +15、`POJO_CLASSES` +9、import +24（242 个全升序）；
+      D14 双向预检零冲突、D16 可见性全 public、D10 行尾全 CRLF 无需转换；
+      5 个已有 implements 的类（`BattleUserInfoId` / `DefaultHatePolicy` / `BattleRecord` /
+      `GuideBattleEventRule` / `BattleTickDispatcher`）追加层次契约到首位；
+      `BattleMessageContext` 的 `io.netty` 第三方 import 分组踩坑按 D19 修正
+- [x] 6.3.1 反射复核 24 类恰好 1 个契约、9 个 pojo 的 39 个方法零被拦；
+      定向 + 模块 / 全模块回归、spotless / checkstyle / `git diff --check` / `openspec validate`，
+      单独本地 commit（不 push），change 保持活动
 - [ ] 6.4 全部批次完成后：同步 `battle-layer-coverage-closure` 到 `openspec/specs/`，
       `openspec validate` 通过、归档 change（归档说明注明「纯 Java 重构，无 C++ 语义变更」）
 

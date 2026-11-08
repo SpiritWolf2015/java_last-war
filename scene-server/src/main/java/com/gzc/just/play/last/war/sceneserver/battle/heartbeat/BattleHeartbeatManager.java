@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 /**
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
  * 对应C++的OnBattleHeartBeat
  */
 @Component
-public class BattleHeartbeatManager {
+public class BattleHeartbeatManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeartbeatManager.class);
 

@@ -100,19 +100,39 @@ import com.gzc.just.play.last.war.sceneserver.attribute.HeroAttribute;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
+import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.heartbeat.BattleHeartbeatManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleMessageContext;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
@@ -158,11 +178,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -322,7 +346,12 @@ class BattleLayerContractTest {
         RobotTransHomeCondition.class, RobotUseSkillAction.class, RobotUsingSkillCondition.class,
         AIConfig.class, AIManager.class, BehaviorTree.class, HeroRobotAiController.class,
         NPCBehavior.class, BattleAiFactory.class, RobotAiConfigManager.class,
-        RobotHeroBehaviorTreeFactory.class, RobotPathRuntimeSupport.class, RobotSkillMemory.class);
+        RobotHeroBehaviorTreeFactory.class, RobotPathRuntimeSupport.class, RobotSkillMemory.class,
+        HeroAutoAttackSupport.class, HeroSkillChaseSupport.class, BattleEffectManager.class,
+        BattleHeroTypeAssigner.class, BattleReconnectAssembler.class, BattleLifecycleState.class,
+        BattleRecord.class, GuideBattleEventRule.class, BattleMath.class, BattleThreadGateHelper.class,
+        BattleEffectChainFacade.class, BattleHeartbeatManager.class, BattleLifecycleCoordinator.class,
+        BattleMapNpcManager.class, BattleTickDispatcher.class);
 
     private static final List<Class<?>> DAO_CLASSES = List.of(
         UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class,
@@ -339,7 +368,10 @@ class BattleLayerContractTest {
         CombatResult.class, DamageResult.class, DamageType.class, StatusType.class,
         PassiveSkillTriggerType.class, PassiveSkillConfig.class,
         PassiveEffectType.class, PassiveEffectConfig.class, SkillState.class, SkillType.class,
-        AIState.class, RobotAiConstants.class);
+        AIState.class, RobotAiConstants.class,
+        UserNetInfo.class, BattleMessageContext.class, BattlePlayer.class, BattleUserInfoId.class,
+        UnitMovementState.class, MoveDirResult.class, DefaultHatePolicy.class,
+        SessionLifecycleState.class, BattleState.class);
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、

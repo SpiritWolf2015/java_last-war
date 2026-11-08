@@ -6,6 +6,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -19,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  * </ul>
  *
  */
-public class BattleEffectManager {
+public class BattleEffectManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEffectManager.class);
 
