@@ -5,16 +5,16 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskAbsorbMonster：解析 removeid 并委托。 */
 public final class AskAbsorbMonsterMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleSpecialActionMessageService service;
 
     @Inject
-    public AskAbsorbMonsterMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskAbsorbMonsterMessageHandler(BattleSpecialActionMessageService service) {
         this.service = service;
     }
 

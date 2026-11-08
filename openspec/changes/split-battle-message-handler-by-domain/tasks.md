@@ -43,7 +43,7 @@
 - [x] 4.1 批 1 · 道具组（4 方法 / 4 handler）：`BattleGoodsMessageService`；试点验证全链路，
       重点 `handleUseGoods` 的 `attack` 方法引用与 `GoodsAbsorbTest` 19 处调用
 - [x] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
-- [ ] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
+- [x] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
 - [ ] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
 - [ ] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
       `DEFAULT_MOVE_SPEED`（核实 `BattleMovementAppService` 是否已有等价常量）与 C++ 行号注释随组
@@ -140,6 +140,48 @@
   `openspec validate`（--changes 13/0、--specs 86/0）全通过；
 
   7 文件 / 25 增 / 47 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
+
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 3 验证记录（2026-11-08）
+
+- 范围：`handleAbsorbMonster` / `handleGasExplosion` 2 方法 → 新建
+
+  `BattleSpecialActionMessageService`（`battle/action/`）；2 个 handler 改注入；
+
+  `SERVICE_CLASSES` 登记。
+
+- `GoodsAbsorbTest` 3 处 absorb/gas 调用迁到新 `specialActionHandler` 实例
+
+  （复用 @BeforeEach 已构造并注入 battleCommandExecutor 的
+
+  `BattleSpecialActionAppService` 真实实例）；16 个用例全通过，批 1 / 2 回归不回退。
+
+- `DispatchTest`：`ServiceMocks` 扩为 4 组件（facade / goods / combat / specialAction），
+
+  2 个 case 用 `m.specialAction()`（4 处）。
+
+- `ReportGCMsgHandler` 另有私有同名 `handleAbsorbMonster` / `handleGasExplosion`
+
+  （自解析协议），实测不属批 3，零改动。
+
+- facade 删除 2 个方法后，`battleSpecialActionAppService` 字段在生产代码零引用，
+
+  保留至批 8 统一清理；`GoodsAbsorbTest` 的 setField 仍保留（无害）。
+
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 404 / 测试 208 源文件，
+
+  Dagger 生成 `BattleSpecialActionMessageService_Factory`）。
+
+- 回归（JDK 21）：定向 `GoodsAbsorbTest,DispatchTest,BattleLayerContractTest` **52 / 0 / 0**；
+
+  模块全量 **1088 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  6 文件 / 26 增 / 37 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
 
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
 

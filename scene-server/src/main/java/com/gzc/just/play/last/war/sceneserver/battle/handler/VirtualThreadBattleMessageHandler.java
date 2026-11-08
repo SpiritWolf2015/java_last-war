@@ -403,27 +403,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
     }
 
     /**
-     * AskAbsorbMonster：入口层仅保留参数校验，并委托给 special action 子域服务。
-     */
-    public void handleAbsorbMonster(Long userId, Integer removeSlot) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        int slot = (removeSlot != null && removeSlot >= 0) ? removeSlot : 0;
-        battleSpecialActionAppService.absorbMonster(userId, slot);
-    }
-
-    /**
-     * AskGasExplosion：最小闭环对齐 C++ 爆气入口。
-     */
-    public void handleGasExplosion(Long userId) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        battleSpecialActionAppService.gasExplosion(userId);
-    }
-
-    /**
      * MoveTar：目标点移动。
      */
     public void handleMoveToPosition(Long userId, double x, double z) {

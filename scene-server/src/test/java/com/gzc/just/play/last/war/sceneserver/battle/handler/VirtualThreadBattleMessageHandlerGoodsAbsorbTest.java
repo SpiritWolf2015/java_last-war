@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
@@ -58,8 +59,11 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
-    /** 批 1 迁出的道具消息服务；absorb / gas 用例仍走 facade（批 3 再迁）。 */
+    /** 批 1 迁出的道具消息服务。 */
     private BattleGoodsMessageService goodsHandler;
+
+    /** 批 3 迁出的特殊行为消息服务。 */
+    private BattleSpecialActionMessageService specialActionHandler;
 
     /** 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置。 */
     private final UnitConfigManager unitCfg = new UnitConfigManager();
@@ -82,6 +86,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
+        specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
         BattleCombatAppService battleCombatAppService =
             org.mockito.Mockito.mock(BattleCombatAppService.class);
@@ -588,7 +593,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleAbsorbMonster(1L, 1);
+        specialActionHandler.handleAbsorbMonster(1L, 1);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -615,7 +620,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleGasExplosion(1L);
+        specialActionHandler.handleGasExplosion(1L);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -675,7 +680,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleGasExplosion(1L);
+        specialActionHandler.handleGasExplosion(1L);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
