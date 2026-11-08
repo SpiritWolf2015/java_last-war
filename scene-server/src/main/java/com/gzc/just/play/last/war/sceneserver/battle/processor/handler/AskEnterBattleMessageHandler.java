@@ -5,19 +5,19 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
 
 /** AskEnterBattle：进战结果回包 + 委托。 */
 public final class AskEnterBattleMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleEntryMessageService service;
 
     private final BattleMessageOutbound outbound;
 
     @Inject
-    public AskEnterBattleMessageHandler(VirtualThreadBattleMessageHandler service,
+    public AskEnterBattleMessageHandler(BattleEntryMessageService service,
         BattleMessageOutbound outbound) {
         this.service = service;
         this.outbound = outbound;

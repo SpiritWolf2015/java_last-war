@@ -117,6 +117,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFac
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
@@ -140,6 +141,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
@@ -312,6 +314,7 @@ class BattleLayerContractTest {
         BattleUnitCombatService.class,
         BattleUnitMovementService.class,
         BattleEffectChainService.class, BattleEntryAppService.class,
+        BattleEntryMessageService.class,
         BattleFinishRulesService.class, BattleGoodsMessageService.class, BattleGoodsRuleService.class,
         BattleGoodsService.class,
         BattleMovementAppService.class, BattlePathCacheService.class,
@@ -379,6 +382,7 @@ class BattleLayerContractTest {
 
     private static final List<Class<?>> POJO_CLASSES = List.of(
         BattleSeed.class, BattleUserInfo.class, BattleInfo.class,
+        EnterBattleResult.class,
         GameObject.class, GameUnit.class, Hero.class, NPC.class,
         SightMsgType.class, SightType.class,
         GameObjectCamp.class, GameObjectType.class, Position.class, Vector3.class,

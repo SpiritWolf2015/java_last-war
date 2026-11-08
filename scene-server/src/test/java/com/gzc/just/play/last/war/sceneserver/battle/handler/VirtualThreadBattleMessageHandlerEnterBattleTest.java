@@ -12,8 +12,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,9 +36,13 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 批 6 迁出的入场消息服务。 */
+    private BattleEntryMessageService entryHandler;
+
     @BeforeEach
     void setUp() {
         handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
+        entryHandler = new BattleEntryMessageService(battleEntryAppService);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "battleSession", battleSession);
         ReflectionTestUtils.setField(handler, "battleEntryAppService", battleEntryAppService);
@@ -49,16 +55,16 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         long userId = 2001L;
         long fixedTime = 1774942756134L; // Fixed timestamp to avoid mismatch
 
-        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult =
-            new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        EnterBattleResult mockResult =
+            new EnterBattleResult();
         mockResult.setErrorCode(0);
         mockResult.setReconnect(false);
 
         when(battleEntryAppService.enterBattle(userId, battleId, "alice", 70001L, fixedTime))
             .thenReturn(mockResult);
 
-        VirtualThreadBattleMessageHandler.EnterBattleResult result =
-            handler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
+        EnterBattleResult result =
+            entryHandler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
 
         assertTrue(result.isSuccess());
         verify(battleEntryAppService).enterBattle(userId, battleId, "alice", 70001L, fixedTime);
@@ -70,16 +76,16 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
         long battleId = 1002L;
         long userId = 2002L;
 
-        VirtualThreadBattleMessageHandler.EnterBattleResult mockResult =
-            new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        EnterBattleResult mockResult =
+            new EnterBattleResult();
         mockResult.setErrorCode(0);
         mockResult.setReconnect(true);
 
         when(battleEntryAppService.enterBattle(userId, battleId, "bob", 80001L, null))
             .thenReturn(mockResult);
 
-        VirtualThreadBattleMessageHandler.EnterBattleResult result =
-            handler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
+        EnterBattleResult result =
+            entryHandler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
 
         assertTrue(result.isSuccess());
         assertTrue(result.isReconnect());

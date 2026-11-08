@@ -47,7 +47,7 @@
 - [x] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
 - [x] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
       `DEFAULT_MOVE_SPEED`（核实 `BattleMovementAppService` 是否已有等价常量）与 C++ 行号注释随组
-- [ ] 4.6 批 6 · 入场组（1 / 1）：`BattleEntryMessageService`；`EnterBattleResult` 提到
+- [x] 4.6 批 6 · 入场组（1 / 1）：`BattleEntryMessageService`；`EnterBattleResult` 提到
       `battle/model/EnterBattleResult`（`implements InBattlePojo`），改 `BattleEntryAppService`、
       3 个定向测试与 `BattleMessageHandlerDispatchTest` 的限定名引用
 - [ ] 4.7 批 7 · 玩家状态组（9，最大）：`BattlePlayerStateMessageService`；`resolveHeroCamp`、
@@ -282,6 +282,56 @@
   9 文件 / 41 增 / 99 删 + 1 个新增 Java 文件，行尾全纯 CRLF；
 
   旧常量引用与 facade 移动方法零残留。
+
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 6 验证记录（2026-11-08）
+
+- 范围：`handleAskEnterBattle` → 新建 `BattleEntryMessageService`（`battle/entry/`）；
+
+  `EnterBattleResult` 从 `VirtualThreadBattleMessageHandler.EnterBattleResult` 提到顶层
+
+  `battle/model/EnterBattleResult`（`implements InBattlePojo`）；1 个 handler 改注入（两参构造）。
+
+- **门禁双登记**：新 service 进 `SERVICE_CLASSES`，新 pojo 进 `POJO_CLASSES`
+
+  （P1-4 `everyContractImplementorIsRegistered` 强制）；`pojoClassesHaveNoBusinessMethods`
+
+  复核 11 个 getter/setter + `isSuccess()` 均符合访问器白名单，字段类型 `GSToGC.*` 不触上层契约。
+
+- **限定名引用全量改**：`BattleEntryAppService`（3 处 + import）、
+
+  `EnterBattleTest`（6 处限定名 + 2 处调用）、`BattleMessageHandlerDispatchTest`（import + stub + verify）
+
+  全部改为顶层 `EnterBattleResult`；`ERR_OK` 随 `isSuccess()` 迁入新类（自带常量），
+
+  facade 的 `ERR_OK` 常量删除、`GSToGC` 未使用 import 由 spotless 清理。
+
+- `EnterBattleTest` 2 处调用迁到新 `entryHandler` 实例（注入 `battleEntryAppService` mock），
+
+  2 个用例全通过；`DispatchTest` 的 `ServiceMocks` 扩为 7 组件，1 个 case 用 `m.entry()`（2 处），
+
+  `when(...handleAskEnterBattle)` stub 同步改到 entry mock。
+
+- `ReportGCMsgHandler` 私有同名 `handleAskEnterBattle` 实测不属批 6，零改动。
+
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 407 / 测试 208 源文件，
+
+  Dagger 生成 `BattleEntryMessageService_Factory`）。
+
+- 回归（JDK 21）：定向 `EnterBattleTest,GoodsAbsorbTest,RebornTest,MoveGateTest,
+
+  GameUnitMoveBoundaryTest,DispatchTest,BattleLayerContractTest` **67 / 0 / 0**；
+
+  模块全量 **1088 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  6 文件 / 32 增 / 95 删 + 2 个新增 Java 文件，行尾全纯 CRLF；
+
+  旧内部类限定名与 facade 入场成员零残留。
 
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
 

@@ -6,7 +6,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
@@ -33,8 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class VirtualThreadBattleMessageHandler implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadBattleMessageHandler.class);
-
-    private static final int ERR_OK = 0;
 
     private static final int ERR_INVALID_BATTLE = 2;
 
@@ -95,19 +92,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
         this.battleCombatAppService = battleCombatAppService;
         this.battleEntryAppService = battleEntryAppService;
         this.battlePhaseAppService = battlePhaseAppService;
-    }
-
-    /**
-
-     * 处理玩家进入战斗请求（GCToSS.AskEnterBattle）
-     * C++ 对应：CSSBattleMgr::OnMsgFromGC_AskEnterBattle -> CSSBattle::PostMsgToGC_EnterBattleState
-     */
-    public EnterBattleResult handleAskEnterBattle(Long userId,
-        Long battleId,
-        String nickname,
-        Long characterId,
-        Long clientTimeMillis) {
-        return battleEntryAppService.enterBattle(userId, battleId, nickname, characterId, clientTimeMillis);
     }
 
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
@@ -410,64 +394,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
             return 0;
         }
         return unit.getCamp().getCode();
-    }
-
-    // ===== 结果封装 =====
-
-    public static class EnterBattleResult {
-        private int errorCode;
-
-        private boolean reconnect;
-
-        private GSToGC.NotifyReconnectInfo reconnectInfo;
-
-        private GSToGC.HeroList heroList;
-
-        private GSToGC.BattleStateChange battleStateChange;
-
-        public int getErrorCode() {
-            return errorCode;
-        }
-
-        public void setErrorCode(int errorCode) {
-            this.errorCode = errorCode;
-        }
-
-        public boolean isReconnect() {
-            return reconnect;
-        }
-
-        public void setReconnect(boolean reconnect) {
-            this.reconnect = reconnect;
-        }
-
-        public GSToGC.NotifyReconnectInfo getReconnectInfo() {
-            return reconnectInfo;
-        }
-
-        public void setReconnectInfo(GSToGC.NotifyReconnectInfo reconnectInfo) {
-            this.reconnectInfo = reconnectInfo;
-        }
-
-        public GSToGC.HeroList getHeroList() {
-            return heroList;
-        }
-
-        public void setHeroList(GSToGC.HeroList heroList) {
-            this.heroList = heroList;
-        }
-
-        public GSToGC.BattleStateChange getBattleStateChange() {
-            return battleStateChange;
-        }
-
-        public void setBattleStateChange(GSToGC.BattleStateChange battleStateChange) {
-            this.battleStateChange = battleStateChange;
-        }
-
-        public boolean isSuccess() {
-            return errorCode == ERR_OK;
-        }
     }
 
 }

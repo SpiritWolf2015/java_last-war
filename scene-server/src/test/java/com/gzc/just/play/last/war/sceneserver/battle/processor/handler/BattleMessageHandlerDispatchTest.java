@@ -17,9 +17,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler.EnterBattleResult;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
@@ -42,7 +43,7 @@ class BattleMessageHandlerDispatchTest {
     private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
         BattleGoodsMessageService goods, BattleCombatMessageService combat,
         BattleSpecialActionMessageService specialAction, BattleRecoveryMessageService recovery,
-        BattleMovementMessageService movement) {
+        BattleMovementMessageService movement, BattleEntryMessageService entry) {
     }
 
     /** 单个分发用例：处理器工厂、入站载荷、委托断言。 */
@@ -59,9 +60,9 @@ class BattleMessageHandlerDispatchTest {
         ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
             mock(BattleGoodsMessageService.class), mock(BattleCombatMessageService.class),
             mock(BattleSpecialActionMessageService.class), mock(BattleRecoveryMessageService.class),
-            mock(BattleMovementMessageService.class));
+            mock(BattleMovementMessageService.class), mock(BattleEntryMessageService.class));
         BattleMessageOutbound outbound = mock(BattleMessageOutbound.class);
-        when(mocks.facade().handleAskEnterBattle(any(), any(), any(), any(), any()))
+        when(mocks.entry().handleAskEnterBattle(any(), any(), any(), any(), any()))
             .thenReturn(mock(EnterBattleResult.class));
         when(mocks.movement().handlePlayerMove(any(), any(), any()))
             .thenReturn(mock(MoveDirResult.class));
@@ -77,8 +78,8 @@ class BattleMessageHandlerDispatchTest {
         byte[] moveTar = GCToSS.MoveTar.newBuilder()
             .setPos(GCToSS.Pos.newBuilder().setX(1F).setZ(2F)).build().toByteArray();
         return Stream.of(
-            c("AskEnterBattle", (m, o) -> new AskEnterBattleMessageHandler(m.facade(), o), EMPTY,
-                (m, o) -> verify(m.facade()).handleAskEnterBattle(any(), any(), any(), any(), any())),
+            c("AskEnterBattle", (m, o) -> new AskEnterBattleMessageHandler(m.entry(), o), EMPTY,
+                (m, o) -> verify(m.entry()).handleAskEnterBattle(any(), any(), any(), any(), any())),
             c("AskMoveDir", (m, o) -> new AskMoveDirMessageHandler(m.movement()), moveDir,
                 (m, o) -> verify(m.movement()).handlePlayerMove(any(), any(), any())),
             c("AskStopMove", (m, o) -> new AskStopMoveMessageHandler(m.movement()), EMPTY,

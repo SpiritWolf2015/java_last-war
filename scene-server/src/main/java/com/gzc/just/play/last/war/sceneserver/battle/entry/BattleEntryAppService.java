@@ -5,13 +5,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 
@@ -41,13 +41,13 @@ public class BattleEntryAppService implements InBattleService {
     @Autowired
     private BattleReconnectAssembler battleReconnectAssembler;
 
-    public VirtualThreadBattleMessageHandler.EnterBattleResult enterBattle(Long userId,
+    public EnterBattleResult enterBattle(Long userId,
         Long battleId,
         String nickname,
         Long characterId,
         Long clientTimeMillis) {
-        VirtualThreadBattleMessageHandler.EnterBattleResult result =
-            new VirtualThreadBattleMessageHandler.EnterBattleResult();
+        EnterBattleResult result =
+            new EnterBattleResult();
         result.setErrorCode(ERR_OK);
 
         if (battleId == null || battleId <= 0) {
