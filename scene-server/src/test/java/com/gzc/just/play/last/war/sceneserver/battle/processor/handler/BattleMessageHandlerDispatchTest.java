@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattle
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 
 /**
  * 22 个战斗内消息的 handler 分发语义回归：逐个验证 protobuf 解析后委托到正确的 service 方法。
@@ -39,7 +40,7 @@ class BattleMessageHandlerDispatchTest {
     /** 分发用例的服务 mock 载体：facade 与已拆分的能力域 service 各自独立，后续批次按需扩组件。 */
     private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
         BattleGoodsMessageService goods, BattleCombatMessageService combat,
-        BattleSpecialActionMessageService specialAction) {
+        BattleSpecialActionMessageService specialAction, BattleRecoveryMessageService recovery) {
     }
 
     /** 单个分发用例：处理器工厂、入站载荷、委托断言。 */
@@ -55,7 +56,7 @@ class BattleMessageHandlerDispatchTest {
     void dispatchesToService(DispatchCase testCase) throws Exception {
         ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
             mock(BattleGoodsMessageService.class), mock(BattleCombatMessageService.class),
-            mock(BattleSpecialActionMessageService.class));
+            mock(BattleSpecialActionMessageService.class), mock(BattleRecoveryMessageService.class));
         BattleMessageOutbound outbound = mock(BattleMessageOutbound.class);
         when(mocks.facade().handleAskEnterBattle(any(), any(), any(), any(), any()))
             .thenReturn(mock(EnterBattleResult.class));
@@ -87,8 +88,8 @@ class BattleMessageHandlerDispatchTest {
                 (m, o) -> verify(m.goods()).handleSellGoods(any(), any())),
             c("AskMoveGoods", (m, o) -> new AskMoveGoodsMessageHandler(m.goods()), EMPTY,
                 (m, o) -> verify(m.goods()).handleMoveGoods(any(), any(), any())),
-            c("AskBuyRebornHero", (m, o) -> new AskBuyRebornHeroMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleBuyRebornHero(any())),
+            c("AskBuyRebornHero", (m, o) -> new AskBuyRebornHeroMessageHandler(m.recovery()), EMPTY,
+                (m, o) -> verify(m.recovery()).handleBuyRebornHero(any())),
             c("AskTrySelectHero", (m, o) -> new AskTrySelectHeroMessageHandler(m.facade()), EMPTY,
                 (m, o) -> verify(m.facade()).handleTrySelectHero(any(), any())),
             c("AskSelectHero", (m, o) -> new AskSelectHeroMessageHandler(m.facade()), EMPTY,

@@ -44,7 +44,7 @@
       重点 `handleUseGoods` 的 `attack` 方法引用与 `GoodsAbsorbTest` 19 处调用
 - [x] 4.2 批 2 · 战斗组（2 / 2）：`BattleCombatMessageService`；核对 `handlePlayerAttack` 多 handler 复用
 - [x] 4.3 批 3 · 特殊行为组（2 / 2）：`BattleSpecialActionMessageService`
-- [ ] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
+- [x] 4.4 批 4 · 回生组（1 / 1）：`BattleRecoveryMessageService`；`sendFreeStateSnapshotNow` 回调随组
 - [ ] 4.5 批 5 · 移动组（3 / 3）：`BattleMovementMessageService`；`resolveBattleSession`、
       `DEFAULT_MOVE_SPEED`（核实 `BattleMovementAppService` 是否已有等价常量）与 C++ 行号注释随组
 - [ ] 4.6 批 6 · 入场组（1 / 1）：`BattleEntryMessageService`；`EnterBattleResult` 提到
@@ -182,6 +182,52 @@
   `openspec validate`（--changes 13/0、--specs 86/0）全通过；
 
   6 文件 / 26 增 / 37 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
+
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 4 验证记录（2026-11-08）
+
+- 范围：`handleBuyRebornHero` + 私有回调 `sendFreeStateSnapshotNow` → 新建
+
+  `BattleRecoveryMessageService`（`battle/recovery/`）；1 个 handler 改注入；
+
+  `SERVICE_CLASSES` 登记。
+
+- **实测简化 design D1**：`sendFreeStateSnapshotNow` 只用回调参数 `session`，
+
+  不依赖 facade 的 `battleSession` 字段 → 新 service 仅注入 `battleRecoveryAppService`
+
+  一个依赖（design 表格写的第二个依赖 `battleSession` 去掉），符合不引入无用依赖。
+
+- `RebornTest` 2 处调用迁到新 `recoveryHandler` 实例（复用 @BeforeEach 已构造并注入
+
+  battleCommandExecutor 的 `BattleRecoveryAppService` 真实实例），2 个用例全通过；
+
+  回生回调经 `battleSession.getMoveRejectStateSyncService()` 的语义保持不变。
+
+- `DispatchTest`：`ServiceMocks` 扩为 5 组件
+
+  （facade / goods / combat / specialAction / recovery），1 个 case 用 `m.recovery()`（2 处）。
+
+- `ReportGCMsgHandler` 另有私有同名 `handleBuyRebornHero`（自解析协议），实测不属批 4，零改动。
+
+- facade 删除方法 + 回调后，`battleRecoveryAppService` 字段在生产代码零引用，
+
+  保留至批 8 统一清理。
+
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 405 / 测试 208 源文件，
+
+  Dagger 生成 `BattleRecoveryMessageService_Factory`）。
+
+- 回归（JDK 21）：定向 `RebornTest,GoodsAbsorbTest,DispatchTest,BattleLayerContractTest`
+
+  **54 / 0 / 0**；模块全量 **1088 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  5 文件 / 17 增 / 28 删 + 1 个新增 Java 文件，行尾全纯 CRLF。
 
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
 

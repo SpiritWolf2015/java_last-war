@@ -155,14 +155,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
         return battleSession;
     }
 
-    /** 回显 Free 状态快照（回生等入口的回调）：先取本场的回显服务，未装配则跳过。 */
-    private void sendFreeStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
-        if (session == null || session.getMoveRejectStateSyncService() == null) {
-            return;
-        }
-        session.getMoveRejectStateSyncService().sendFreeStateSnapshotNow(session, objGuid, unit);
-    }
-
     public void handleSelectCharacter(Long userId, Long characterId, Integer heroTypeId) {
         if (userId == null || userId <= 0) {
             return;
@@ -388,17 +380,6 @@ public class VirtualThreadBattleMessageHandler implements InBattleService {
 
         final long uid = userId;
         session.submitCommand(s -> s.handleGuideStepComp(uid, msg));
-
-    }
-
-    /**
-     * AskBuyRebornHero：入口层仅保留参数校验，并委托给 recovery 子域服务。
-     */
-    public void handleBuyRebornHero(Long userId) {
-        if (userId == null || userId <= 0) {
-            return;
-        }
-        battleRecoveryAppService.buyRebornHero(userId, this::sendFreeStateSnapshotNow);
 
     }
 

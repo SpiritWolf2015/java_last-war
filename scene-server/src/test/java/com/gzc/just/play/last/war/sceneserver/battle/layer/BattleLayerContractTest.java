@@ -175,6 +175,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.GuideStep
 import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportAltarStrawSolderMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportLoadBattleCompleteMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
@@ -315,6 +316,7 @@ class BattleLayerContractTest {
         BattleMovementAppService.class, BattlePathCacheService.class,
         MoveRejectStateSyncService.class, NavigationService.class,
         BattlePhaseAppService.class, BattleRecoveryAppService.class,
+        BattleRecoveryMessageService.class,
         BattleService.class, BattleSyncAllBattleInfoService.class, BattleSpaceService.class,
         ActionStateSyncSystem.class, BattleEffectTickSystem.class, BattleGuideEventService.class,
         BattleHurtRuleService.class, BattleNotifyService.class, BattlePassiveTickSystem.class,

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -50,6 +51,9 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 批 4 迁出的回生消息服务。 */
+    private BattleRecoveryMessageService recoveryHandler;
+
     @BeforeEach
     void setUp() {
         handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
@@ -64,6 +68,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
         ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
+        recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService);
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
@@ -99,7 +104,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyRebornHero(1L);
+        recoveryHandler.handleBuyRebornHero(1L);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -135,7 +140,7 @@ class VirtualThreadBattleMessageHandlerRebornTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleBuyRebornHero(1L);
+        recoveryHandler.handleBuyRebornHero(1L);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");

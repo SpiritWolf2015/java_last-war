@@ -5,16 +5,16 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 
 /** AskBuyRebornHero：仅校验载荷并委托。 */
 public final class AskBuyRebornHeroMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattleRecoveryMessageService service;
 
     @Inject
-    public AskBuyRebornHeroMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskBuyRebornHeroMessageHandler(BattleRecoveryMessageService service) {
         this.service = service;
     }
 
