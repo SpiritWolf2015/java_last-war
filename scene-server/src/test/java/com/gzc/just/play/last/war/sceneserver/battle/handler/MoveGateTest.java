@@ -37,7 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Move 输入门禁：USING 且不可停时拒绝移动并停止当前位移")
-class VirtualThreadBattleMessageHandlerMoveGateTest {
+class MoveGateTest {
 
     @Mock
     private BattleService battleService;

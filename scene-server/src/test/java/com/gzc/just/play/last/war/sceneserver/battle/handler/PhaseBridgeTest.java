@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("战前 phase 消息处理桥接")
-class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
+class PhaseBridgeTest {
 
     @Mock
     private BattleService battleService;

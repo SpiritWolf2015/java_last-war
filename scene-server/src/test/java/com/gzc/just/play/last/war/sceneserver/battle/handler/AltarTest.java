@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("16397 祭坛业务消息路由")
-class VirtualThreadBattleMessageHandlerAltarTest {
+class AltarTest {
 
     @Mock
     private BattleService battleService;

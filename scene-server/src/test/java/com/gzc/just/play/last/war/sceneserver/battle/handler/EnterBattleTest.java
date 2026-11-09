@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AskEnterBattle 最小闭环")
-class VirtualThreadBattleMessageHandlerEnterBattleTest {
+class EnterBattleTest {
 
     @Mock
     private BattleService battleService;

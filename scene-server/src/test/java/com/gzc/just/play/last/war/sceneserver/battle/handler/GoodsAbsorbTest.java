@@ -43,7 +43,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Buy/Use/Absorb 消息处理最小闭环")
-class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
+class GoodsAbsorbTest {
 
     @Mock
     private BattleService battleService;

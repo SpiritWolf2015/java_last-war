@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Guide步骤消息驱动事件规则切换")
-class VirtualThreadBattleMessageHandlerGuideStepTest {
+class GuideStepTest {
 
     @Mock
     private BattleService battleService;

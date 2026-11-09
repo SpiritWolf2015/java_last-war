@@ -35,7 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AskBuyRebornHero 资源语义闭环")
-class VirtualThreadBattleMessageHandlerRebornTest {
+class RebornTest {
 
     @Mock
     private BattleService battleService;
