@@ -18,7 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,263 +29,38 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
-import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
-import com.gzc.just.play.last.war.sceneserver.ai.AIState;
-import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
-import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
-import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.NPCBehavior;
-import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
-import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
-import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAcquireTargetAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAttackingCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAutoAttackingCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotBeHurtedCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotBuyItemAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotCheckAttackTargetCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotControlCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotCpBiggerCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotDeadCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotEnemyHeroAttackFriendHeroCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotEnemyHeroHPLowerCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotEnemyTargetHpLowerThanHitCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotFriendHeroHurtedCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotFullFuryCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotFuryExpersionAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotGameInStartTimeCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasAbsorbMonsterCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpToBuyItemCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasEmptyAbsorbSlotCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasEnemyHeroCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasItemToBuyCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasSelfAltarCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasTargetCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHaveSkillByTypeCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroBehaviorTreeFactory;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroInSpringCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHeroNumLowerCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotIdleAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotInAttackRangeCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotLevelBiggerCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveToLockedTargetAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMovingCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNoEnemyHeroCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNotBeHurtCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotNotSilenceCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPrepareSkillCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPutAltarMonsterAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotRandomCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotRestrainCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSelfHPLowerCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillInDistCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillNotCdCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillOutDistCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillTypeCheckCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotStopMoveAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotTransHomeCondition;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUseSkillAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
-import com.gzc.just.play.last.war.sceneserver.attribute.HeroAttribute;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
-import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
-import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
-import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
-import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
-import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.heartbeat.BattleHeartbeatManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.SessionLifecycleState;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleMessageContext;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRecord;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
-import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
-import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
-import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
-import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskAbsorbMonsterMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskAttackMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskAutoAttackMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskBuyGoodsMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskBuyRebornHeroMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskEnterBattleMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskGasExplosionMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskGuideStepCompMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskLockTargetMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskMoveDirMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskMoveGoodsMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskMovePosMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskQuickBattleEndMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskSelectHeroMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskSelectRunePageMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskSellGoodsMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskStopMoveMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskTrySelectHeroMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskUseGoodsMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.AskUseSkillMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.GuideStepCompGuideMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportAltarStrawSolderMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportLoadBattleCompleteMessageHandler;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleGuideEventService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHurtRuleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
-import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
-import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleThreadGateHelper;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
-import com.gzc.just.play.last.war.sceneserver.buff.AttributeModificationRecord;
-import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
-import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
-import com.gzc.just.play.last.war.sceneserver.effect.BuffEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.FlyEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.LeadingEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.RangeEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.StatusEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
-import com.gzc.just.play.last.war.sceneserver.effect.SwitchEffect;
-import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
-import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
-import com.gzc.just.play.last.war.sceneserver.goods.GoodsManager;
-import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
-import com.gzc.just.play.last.war.sceneserver.goods.GoodsUseSystem;
 import com.gzc.just.play.last.war.sceneserver.goods.InventoryItem;
-import com.gzc.just.play.last.war.sceneserver.move.MoveManager;
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
-import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
-import com.gzc.just.play.last.war.sceneserver.move.astar.MapFileNavMapLoader;
-import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
-import com.gzc.just.play.last.war.sceneserver.move.astar.TriBlockDir;
-import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRelive;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
-import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
-import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
-import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
-import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.RangeSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
-import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter;
-import com.gzc.just.play.last.war.sceneserver.skill.Skill;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
  *
  * <p>覆盖 {@code battle-layer-contract} 与 {@code battle-layer-dao-service-declaration} 的
- * 全部 scenario。用反射枚举本 change 触及的战斗内类清单，不依赖 classpath 扫描库；
- * 新增战斗内类时须同步加入清单，否则该检查会提示遗漏。
+ * 全部 scenario。用纯 JDK 反射扫描 sceneserver 包下全部顶层类，按层次契约自动分层，
+ * 不依赖 classpath 扫描库；新增战斗内类只要声明层次契约即自动纳入，SHALL NOT 手工登记。
  */
 @DisplayName("战斗内四层契约：层次声明与单向依赖静态检查")
 class BattleLayerContractTest {
@@ -293,111 +68,36 @@ class BattleLayerContractTest {
     private static final List<Class<?>> CONTRACTS = List.of(
         InBattleController.class, InBattleService.class, InBattleDao.class, InBattlePojo.class);
 
-    private static final List<Class<?>> CONTROLLER_CLASSES = List.of(
-        BattleMessageRouter.class, BattleMessageOutbound.class,
-        AskAbsorbMonsterMessageHandler.class, AskAttackMessageHandler.class,
-        AskAutoAttackMessageHandler.class, AskBuyGoodsMessageHandler.class,
-        AskBuyRebornHeroMessageHandler.class, AskEnterBattleMessageHandler.class,
-        AskGasExplosionMessageHandler.class, AskGuideStepCompMessageHandler.class,
-        AskLockTargetMessageHandler.class, AskMoveDirMessageHandler.class,
-        AskMoveGoodsMessageHandler.class, AskMovePosMessageHandler.class,
-        AskQuickBattleEndMessageHandler.class, AskSelectHeroMessageHandler.class,
-        AskSelectRunePageMessageHandler.class, AskSellGoodsMessageHandler.class,
-        AskStopMoveMessageHandler.class, AskTrySelectHeroMessageHandler.class,
-        AskUseGoodsMessageHandler.class, AskUseSkillMessageHandler.class,
-        GuideStepCompGuideMessageHandler.class, ReportAltarStrawSolderMessageHandler.class,
-        ReportLoadBattleCompleteMessageHandler.class);
+    /** 按层次契约分组的四层实现类：由 classpath 扫描生成，新增类声明契约即自动纳入。 */
+    private static final Map<Class<?>, List<Class<?>>> LAYER_CLASSES = initLayerClasses();
 
-    private static final List<Class<?>> SERVICE_CLASSES = List.of(
-        BattleSpecialActionAppService.class, BattleCombatAppService.class,
-        BattleSpecialActionMessageService.class,
-        BattleCombatMessageService.class,
-        BattleUnitCombatService.class,
-        BattleUnitMovementService.class,
-        BattleEffectChainService.class, BattleEntryAppService.class,
-        BattleEntryMessageService.class,
-        BattleFinishRulesService.class, BattleGoodsMessageService.class, BattleGoodsRuleService.class,
-        BattleGoodsService.class,
-        BattleMovementAppService.class, BattlePathCacheService.class,
-        BattleMovementMessageService.class,
-        MoveRejectStateSyncService.class, NavigationService.class,
-        BattlePhaseAppService.class, BattleRecoveryAppService.class,
-        BattleRecoveryMessageService.class,
-        BattlePlayerStateMessageService.class, BattleService.class,
-        BattleSyncAllBattleInfoService.class, BattleSpaceService.class,
-        ActionStateSyncSystem.class, BattleEffectTickSystem.class, BattleGuideEventService.class,
-        BattleHurtRuleService.class, BattleNotifyService.class, BattlePassiveTickSystem.class,
-        BattleRobotAiTickSystem.class, BattleSightTickSystem.class, BattleSpawnSystem.class,
-        BattleUnitEventBridgeService.class, BattleUnitTickSystem.class, BattleUnitBehaviorService.class,
-        MovementSyncSystem.class,
-        RobotAiSystem.class, SightSystem.class, SkillStateSyncSystem.class,
-        TargetSelectionService.class, BattlePlayerMembershipService.class,
-        BattlePlayerRuntimeService.class, BattleWorldLifecycleService.class,
-        SightNotifyService.class, CssSightMgr.class, CssSightSourceAdapter.class,
-        BuffSightObject.class, GameUnitSightAdapter.class, LinkSightObject.class,
-        PassiveSightObject.class, RangeSightObject.class, VirtualSightObject.class,
-        AStarPathFinder.class, MapFileNavMapLoader.class, NavMapManager.class,
-        BattleUnitFactory.class, GoodsUseSystem.class, MoveManager.class,
-        AttributeCalculator.class, HeroAttribute.class, AttributeModificationRecord.class,
-        BuffInstance.class, DamageCalculator.class,
-        BuffEffect.class, DamageEffect.class, FlyEffect.class, HealEffect.class,
-        LeadingEffect.class, LinkEffect.class, RangeEffect.class, StatusEffect.class,
-        SwitchEffect.class, BattleEffectFactory.class,
-        PassiveSkillConfigManager.class, PassiveSkillInstance.class, PassiveSkillManager.class,
-        PassiveEffectBloodSeek.class, PassiveEffectFactory.class, PassiveEffectRebound.class,
-        PassiveEffectRelive.class, Skill.class, SkillEffect.class, SkillEffectFactory.class,
-        BehaviorNode.class, ActionNode.class, ConditionNode.class, SelectorNode.class, SequenceNode.class,
-        RobotAbsorbAction.class, RobotAbsorbingCondition.class, RobotAcquireTargetAction.class,
-        RobotAttackingCondition.class, RobotAutoAttackAction.class,
-        RobotAutoAttackingCondition.class, RobotBeHurtedCondition.class, RobotBuyItemAction.class,
-        RobotCheckAttackTargetCondition.class, RobotControlCondition.class, RobotCpBiggerCondition.class,
-        RobotDeadCondition.class, RobotEnemyHeroAttackFriendHeroCondition.class,
-        RobotEnemyHeroHPLowerCondition.class, RobotEnemyTargetHpLowerThanHitCondition.class,
-        RobotFriendHeroHurtedCondition.class, RobotFullFuryCondition.class, RobotFuryExpersionAction.class,
-        RobotGameInStartTimeCondition.class, RobotHasAbsorbMonsterCondition.class,
-        RobotHasCpForAbsorbCondition.class, RobotHasCpToBuyItemCondition.class,
-        RobotHasEmptyAbsorbSlotCondition.class, RobotHasEnemyHeroCondition.class,
-        RobotHasItemToBuyCondition.class,
-        RobotHasSelfAltarCondition.class, RobotHasTargetCondition.class,
-        RobotHaveSkillByTypeCondition.class, RobotHeroInSpringCondition.class,
-        RobotHeroNumLowerCondition.class, RobotIdleAction.class, RobotInAttackRangeCondition.class,
-        RobotLevelBiggerCondition.class, RobotMonsterTypeCondition.class, RobotMoveByPathAction.class,
-        RobotMoveToLockedTargetAction.class, RobotMovingCondition.class, RobotNoEnemyCondition.class,
-        RobotNoEnemyHeroCondition.class, RobotNotBeHurtCondition.class, RobotNotSilenceCondition.class,
-        RobotPrepareSkillCondition.class, RobotPutAltarMonsterAction.class, RobotRandomCondition.class,
-        RobotRestrainCondition.class, RobotSelfHPLowerCondition.class, RobotSkillHasCostCondition.class,
-        RobotSkillInDistCondition.class, RobotSkillNotCdCondition.class, RobotSkillOutDistCondition.class,
-        RobotSkillTypeCheckCondition.class, RobotStopMoveAction.class, RobotTransHomeAction.class,
-        RobotTransHomeCondition.class, RobotUseSkillAction.class, RobotUsingSkillCondition.class,
-        AIConfig.class, AIManager.class, BehaviorTree.class, HeroRobotAiController.class,
-        NPCBehavior.class, BattleAiFactory.class, RobotAiConfigManager.class,
-        RobotHeroBehaviorTreeFactory.class, RobotPathRuntimeSupport.class, RobotSkillMemory.class,
-        HeroAutoAttackSupport.class, HeroSkillChaseSupport.class, BattleEffectManager.class,
-        BattleHeroTypeAssigner.class, BattleReconnectAssembler.class, BattleLifecycleState.class,
-        BattleRecord.class, GuideBattleEventRule.class, BattleMath.class, BattleThreadGateHelper.class,
-        BattleEffectChainFacade.class, BattleHeartbeatManager.class, BattleLifecycleCoordinator.class,
-        BattleMapNpcManager.class, BattleTickDispatcher.class);
+    /** 扫描 sceneserver 包，把 public 非接口且实现任一层次契约的类按契约分组。 */
+    private static Map<Class<?>, List<Class<?>>> initLayerClasses() {
+        Map<Class<?>, List<Class<?>>> result = new LinkedHashMap<>();
+        for (Class<?> contract : CONTRACTS) {
+            result.put(contract, new ArrayList<>());
+        }
+        try {
+            for (Class<?> cls : scanSceneServerClasses()) {
+                if (cls.isInterface() || !Modifier.isPublic(cls.getModifiers())) {
+                    continue;
+                }
+                for (Class<?> contract : CONTRACTS) {
+                    if (contract.isAssignableFrom(cls)) {
+                        result.get(contract).add(cls);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to scan battle layer classes", e);
+        }
+        return result;
+    }
 
-    private static final List<Class<?>> DAO_CLASSES = List.of(
-        UnitRegistry.class, PlayerRegistry.class, CssSight.class, DefaultSightRegistryCenter.class,
-        GridNavMap.class, GoodsManager.class);
-
-    private static final List<Class<?>> POJO_CLASSES = List.of(
-        BattleSeed.class, BattleUserInfo.class, BattleInfo.class,
-        EnterBattleResult.class,
-        GameObject.class, GameUnit.class, Hero.class, NPC.class,
-        SightMsgType.class, SightType.class,
-        GameObjectCamp.class, GameObjectType.class, Position.class, Vector3.class,
-        GameUnitType.class, GoodsConfig.class, GoodsType.class, InventoryItem.class,
-        AStarPathResult.class, TriBlockDir.class, WorldPoint.class,
-        AttributeType.class, AttributeModifier.class, AttributeValue.class,
-        CombatResult.class, DamageResult.class, DamageType.class, StatusType.class,
-        PassiveSkillTriggerType.class, PassiveSkillConfig.class,
-        PassiveEffectType.class, PassiveEffectConfig.class, SkillState.class, SkillType.class,
-        AIState.class, RobotAiConstants.class,
-        UserNetInfo.class, BattleMessageContext.class, BattlePlayer.class, BattleUserInfoId.class,
-        UnitMovementState.class, MoveDirResult.class, DefaultHatePolicy.class,
-        SessionLifecycleState.class, BattleState.class);
+    /** 返回声明指定层次契约的全部实现类（扫描生成，非手工清单）。 */
+    private static List<Class<?>> layerClasses(Class<?> contract) {
+        return LAYER_CLASSES.get(contract);
+    }
 
     /**
      * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
@@ -486,35 +186,10 @@ class BattleLayerContractTest {
         "getcurrent", "currentbattle", "global", "lookup", "resolvebattle", "getbattlebyid");
 
     @Test
-    @DisplayName("全库实现任一层次契约的 public 类 SHALL 已登记在四层清单中")
-    void everyContractImplementorIsRegistered() throws Exception {
-        Set<Class<?>> listed = new HashSet<>();
-        listed.addAll(CONTROLLER_CLASSES);
-        listed.addAll(SERVICE_CLASSES);
-        listed.addAll(DAO_CLASSES);
-        listed.addAll(POJO_CLASSES);
-        List<String> missing = new ArrayList<>();
-        for (Class<?> cls : scanSceneServerClasses()) {
-            if (cls.isInterface() || !Modifier.isPublic(cls.getModifiers())) {
-                continue;
-            }
-            if (CONTRACTS.stream().anyMatch(contract -> contract.isAssignableFrom(cls))
-                && !listed.contains(cls)) {
-                missing.add(cls.getName());
-            }
-        }
-        assertTrue(missing.isEmpty(), "classes declaring a layer contract but not registered: " + missing);
-    }
-
-    @Test
-    @DisplayName("本 change 触及的每个战斗内类恰好实现一个层次契约")
+    @DisplayName("扫描得到的每个战斗内类恰好实现一个层次契约")
     void everyTouchedClassDeclaresExactlyOneLayer() {
-        List<Class<?>> all = new ArrayList<>();
-        all.addAll(CONTROLLER_CLASSES);
-        all.addAll(SERVICE_CLASSES);
-        all.addAll(DAO_CLASSES);
-        all.addAll(POJO_CLASSES);
-        for (Class<?> cls : all) {
+        for (Class<?> cls : allLayerClasses()) {
+
             long declared = CONTRACTS.stream().filter(contract -> contract.isAssignableFrom(cls)).count();
             assertEquals(1, declared, cls.getName() + " must declare exactly one layer contract");
         }
@@ -523,7 +198,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("消息入口类只声明 controller 层")
     void controllerClassesDeclareOnlyController() {
-        for (Class<?> cls : CONTROLLER_CLASSES) {
+        for (Class<?> cls : layerClasses(InBattleController.class)) {
             assertTrue(InBattleController.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleService.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleDao.class.isAssignableFrom(cls), cls.getName());
@@ -534,7 +209,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("service 层类只声明 InBattleService")
     void serviceClassesDeclareOnlyService() {
-        for (Class<?> cls : SERVICE_CLASSES) {
+        for (Class<?> cls : layerClasses(InBattleService.class)) {
             assertTrue(InBattleService.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleController.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleDao.class.isAssignableFrom(cls), cls.getName());
@@ -545,7 +220,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("dao 层类只声明 InBattleDao")
     void daoClassesDeclareOnlyDao() {
-        for (Class<?> cls : DAO_CLASSES) {
+        for (Class<?> cls : layerClasses(InBattleDao.class)) {
             assertTrue(InBattleDao.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleController.class.isAssignableFrom(cls), cls.getName());
             assertFalse(InBattleService.class.isAssignableFrom(cls), cls.getName());
@@ -569,7 +244,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("pojo 层不反向依赖 controller / service 层")
     void pojoDoesNotDependOnUpperLayers() {
-        for (Class<?> pojo : POJO_CLASSES) {
+        for (Class<?> pojo : layerClasses(InBattlePojo.class)) {
             for (Field field : pojo.getDeclaredFields()) {
                 assertFalse(isUpperLayer(field.getType()),
                     pojo.getName() + " field " + field.getName() + " must not depend on upper layers");
@@ -587,7 +262,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("service 层不反向依赖 controller 层")
     void serviceDoesNotDependOnController() {
-        for (Class<?> cls : SERVICE_CLASSES) {
+        for (Class<?> cls : layerClasses(InBattleService.class)) {
             assertNoUpperLayerTypes(cls, List.of(InBattleController.class));
         }
     }
@@ -595,7 +270,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("dao 层不反向依赖 controller / service 层")
     void daoDoesNotDependOnUpperLayers() {
-        for (Class<?> cls : DAO_CLASSES) {
+        for (Class<?> cls : layerClasses(InBattleDao.class)) {
             assertNoUpperLayerTypes(cls, List.of(InBattleController.class, InBattleService.class));
         }
     }
@@ -603,7 +278,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("controller 层不直接持有战斗状态容器；service 层不含 playerId 反查依赖")
     void upperLayersDoNotBypassServiceBoundary() {
-        for (Class<?> controller : CONTROLLER_CLASSES) {
+        for (Class<?> controller : layerClasses(InBattleController.class)) {
             for (Field field : controller.getDeclaredFields()) {
                 assertFalse(field.getType() == UnitRegistry.class || field.getType() == BattleSession.class,
                     controller.getName() + " field " + field.getName() + " must not hold a battle state container");
@@ -692,13 +367,12 @@ class BattleLayerContractTest {
         assertEquals(0, secondUser.getKills());
     }
 
-    /** 四层清单的全部实现类，供跨战斗状态与全局反查断言复用。 */
+    /** 扫描得到的全部四层实现类，供跨战斗状态与全局反查断言复用。 */
     private static List<Class<?>> allLayerClasses() {
         List<Class<?>> all = new ArrayList<>();
-        all.addAll(CONTROLLER_CLASSES);
-        all.addAll(SERVICE_CLASSES);
-        all.addAll(DAO_CLASSES);
-        all.addAll(POJO_CLASSES);
+        for (Class<?> contract : CONTRACTS) {
+            all.addAll(layerClasses(contract));
+        }
         return all;
     }
 
@@ -794,7 +468,7 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("pojo 层实现类不承载业务逻辑")
     void pojoClassesHaveNoBusinessMethods() {
-        for (Class<?> pojo : POJO_CLASSES) {
+        for (Class<?> pojo : layerClasses(InBattlePojo.class)) {
             for (Method method : pojo.getDeclaredMethods()) {
                 if (method.isSynthetic()) {
                     continue;
