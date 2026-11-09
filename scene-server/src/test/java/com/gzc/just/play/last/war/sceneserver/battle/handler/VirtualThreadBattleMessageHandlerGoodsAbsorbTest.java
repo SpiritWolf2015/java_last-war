@@ -57,10 +57,11 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
     @Mock
     private BattleSession battleSession;
 
-    private VirtualThreadBattleMessageHandler handler;
-
     /** 批 1 迁出的道具消息服务。 */
     private BattleGoodsMessageService goodsHandler;
+
+    /** 使用道具时复用技能释放链路的战斗服务 mock，供 verify(attack) 直接校验。 */
+    private BattleCombatAppService battleCombatAppService;
 
     /** 批 3 迁出的特殊行为消息服务。 */
     private BattleSpecialActionMessageService specialActionHandler;
@@ -70,9 +71,6 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
     @BeforeEach
     void setUp() {
-        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
-        ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
@@ -81,16 +79,13 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         BattleGoodsService battleGoodsService = new BattleGoodsService();
         ReflectionTestUtils.setField(battleGoodsService, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(handler, "battleGoodsService", battleGoodsService);
 
         BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(handler, "battleSpecialActionAppService", battleSpecialActionAppService);
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
-        BattleCombatAppService battleCombatAppService =
+        battleCombatAppService =
             org.mockito.Mockito.mock(BattleCombatAppService.class);
-        ReflectionTestUtils.setField(handler, "battleCombatAppService", battleCombatAppService);
         goodsHandler = new BattleGoodsMessageService(battleGoodsService, battleCombatAppService);
 
         // 进程级单例在容器场景由 factory 注入；mock session 场景显式给一份真实配置
@@ -420,14 +415,14 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
 
         goodsHandler.handleUseGoods(1L, 2);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never())
+        verify(battleCombatAppService, never())
             .attack(1L, 9001);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L,
+        verify(battleCombatAppService).attack(1L,
             9001);
 
         assertEquals(1, hero.getGoodsCountAt(2));
@@ -456,7 +451,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService")).attack(1L,
+        verify(battleCombatAppService).attack(1L,
             9002);
 
         assertEquals(1, hero.getGoodsCountAt(2));
@@ -485,7 +480,7 @@ class VirtualThreadBattleMessageHandlerGoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        verify((BattleCombatAppService) ReflectionTestUtils.getField(handler, "battleCombatAppService"), never())
+        verify(battleCombatAppService, never())
             .attack(1L, 9003);
 
         assertEquals(1, hero.getGoodsCountAt(2));

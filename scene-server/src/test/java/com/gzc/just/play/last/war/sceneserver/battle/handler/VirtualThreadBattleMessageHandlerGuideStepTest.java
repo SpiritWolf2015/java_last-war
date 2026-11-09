@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
@@ -39,16 +38,11 @@ class VirtualThreadBattleMessageHandlerGuideStepTest {
     @Mock
     private BattleSession battleSession;
 
-    private VirtualThreadBattleMessageHandler handler;
-
     /** 批 7 迁出的玩家状态消息服务。 */
     private BattlePlayerStateMessageService playerStateHandler;
 
     @BeforeEach
     void setUp() {
-        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
-        ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
         playerStateHandler = new BattlePlayerStateMessageService(battleService, battleSession);
 
         when(battleInfo.getBattleId()).thenReturn(101L);

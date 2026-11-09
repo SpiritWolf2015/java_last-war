@@ -49,16 +49,11 @@ class VirtualThreadBattleMessageHandlerRebornTest {
     @Mock
     private BattleSession battleSession;
 
-    private VirtualThreadBattleMessageHandler handler;
-
     /** 批 4 迁出的回生消息服务。 */
     private BattleRecoveryMessageService recoveryHandler;
 
     @BeforeEach
     void setUp() {
-        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
-        ReflectionTestUtils.setField(handler, "battleService", (Object) battleService);
-        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
 
         BattleCommandExecutor battleCommandExecutor = new BattleCommandExecutor();
         ReflectionTestUtils.setField(battleCommandExecutor, "battleService", battleService);
@@ -67,7 +62,6 @@ class VirtualThreadBattleMessageHandlerRebornTest {
 
         BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
-        ReflectionTestUtils.setField(handler, "battleRecoveryAppService", battleRecoveryAppService);
         recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService);
 
         MoveRejectStateSyncService moveRejectStateSyncService =

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -34,18 +33,12 @@ class VirtualThreadBattleMessageHandlerEnterBattleTest {
     @Mock
     private com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService battleEntryAppService;
 
-    private VirtualThreadBattleMessageHandler handler;
-
     /** 批 6 迁出的入场消息服务。 */
     private BattleEntryMessageService entryHandler;
 
     @BeforeEach
     void setUp() {
-        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         entryHandler = new BattleEntryMessageService(battleEntryAppService);
-        ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
-        ReflectionTestUtils.setField(handler, "battleEntryAppService", battleEntryAppService);
     }
 
     @Test

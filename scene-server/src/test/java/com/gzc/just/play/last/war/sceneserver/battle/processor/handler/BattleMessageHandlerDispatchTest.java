@@ -19,7 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionM
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
@@ -31,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMe
 /**
  * 22 个战斗内消息的 handler 分发语义回归：逐个验证 protobuf 解析后委托到正确的 service 方法。
  *
- * <p>替代 5.2 删除的旧 switch 路径用例。参数值正确性由既有 {@code VirtualThreadBattleMessageHandler*Test}
+ * <p>替代 5.2 删除的旧 switch 路径用例。参数值正确性由各能力域 service 的定向测试
  * 覆盖，本测试只锁定「msgId → handler → service 方法」这一层映射；载荷统一用最小合法值，
  * 其中 {@code MoveDir} / {@code MoveTar} 须带嵌套字段才能触发委托。
  */
@@ -41,8 +40,8 @@ class BattleMessageHandlerDispatchTest {
     private static final byte[] EMPTY = new byte[0];
 
     /** 分发用例的服务 mock 载体：facade 与已拆分的能力域 service 各自独立，后续批次按需扩组件。 */
-    private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
-        BattleGoodsMessageService goods, BattleCombatMessageService combat,
+    private record ServiceMocks(BattleGoodsMessageService goods,
+        BattleCombatMessageService combat,
         BattleSpecialActionMessageService specialAction, BattleRecoveryMessageService recovery,
         BattleMovementMessageService movement, BattleEntryMessageService entry,
         BattlePlayerStateMessageService playerState) {
@@ -59,8 +58,8 @@ class BattleMessageHandlerDispatchTest {
     @MethodSource("dispatchCases")
     @DisplayName("每个 msgId 委托到唯一对应的 service 方法")
     void dispatchesToService(DispatchCase testCase) throws Exception {
-        ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
-            mock(BattleGoodsMessageService.class), mock(BattleCombatMessageService.class),
+        ServiceMocks mocks = new ServiceMocks(mock(BattleGoodsMessageService.class),
+            mock(BattleCombatMessageService.class),
             mock(BattleSpecialActionMessageService.class), mock(BattleRecoveryMessageService.class),
             mock(BattleMovementMessageService.class), mock(BattleEntryMessageService.class),
             mock(BattlePlayerStateMessageService.class));

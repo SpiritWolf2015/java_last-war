@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 方向移动结果 DTO：承载 MoveDir 请求的归一化方向与速度。
  * <p>
  * 由 {@link BattleMovementAppService} 产出，
- * {@link com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler} 透传给协议层。
+ * {@link BattleMovementMessageService} 透传给协议层。
  */
 public class MoveDirResult implements InBattlePojo {
 

@@ -124,7 +124,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesSer
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.heartbeat.BattleHeartbeatManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
@@ -308,7 +307,6 @@ class BattleLayerContractTest {
         ReportLoadBattleCompleteMessageHandler.class);
 
     private static final List<Class<?>> SERVICE_CLASSES = List.of(
-        VirtualThreadBattleMessageHandler.class,
         BattleSpecialActionAppService.class, BattleCombatAppService.class,
         BattleSpecialActionMessageService.class,
         BattleCombatMessageService.class,
@@ -587,9 +585,14 @@ class BattleLayerContractTest {
                     controller.getName() + " field " + field.getName() + " must not hold a battle state container");
             }
         }
-        for (Field field : VirtualThreadBattleMessageHandler.class.getDeclaredFields()) {
-            assertFalse(field.getType() == EnhancedBattleSessionManager.class,
-                "service must not resolve battle sessions by playerId");
+        for (Class<?> service : List.of(BattleGoodsMessageService.class, BattleCombatMessageService.class,
+            BattleSpecialActionMessageService.class, BattleRecoveryMessageService.class,
+            BattleMovementMessageService.class, BattleEntryMessageService.class,
+            BattlePlayerStateMessageService.class)) {
+            for (Field field : service.getDeclaredFields()) {
+                assertFalse(field.getType() == EnhancedBattleSessionManager.class,
+                    "service must not resolve battle sessions by playerId");
+            }
         }
     }
 

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
@@ -73,18 +72,13 @@ class VirtualThreadBattleMessageHandlerMoveGateTest {
     @Mock
     private NavigationService navigationService;
 
-    private VirtualThreadBattleMessageHandler handler;
-
     /** 批 5 迁出的移动消息服务。 */
     private BattleMovementMessageService movementHandler;
 
     @BeforeEach
     void setUp() throws Exception {
         lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
-        handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         movementHandler = new BattleMovementMessageService(battleSession, battleService);
-        ReflectionTestUtils.setField(handler, "battleService", battleService);
-        ReflectionTestUtils.setField(handler, "battleSession", battleSession);
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);

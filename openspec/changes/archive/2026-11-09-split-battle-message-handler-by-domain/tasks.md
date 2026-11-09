@@ -52,23 +52,23 @@
       3 个定向测试与 `BattleMessageHandlerDispatchTest` 的限定名引用
 - [x] 4.7 批 7 · 玩家状态组（9，最大）：`BattlePlayerStateMessageService`；`resolveHeroCamp`、
       `handleQuickBattleEnd` 的 `submitCommand`、引导战特化 handler；核实 `battlePhaseAppService` 零调用
-- [ ] 4.8 批 8 · 收尾：删除 `VirtualThreadBattleMessageHandler`、门禁清单与字段断言清理、
+- [x] 4.8 批 8 · 收尾：删除 `VirtualThreadBattleMessageHandler`、门禁清单与字段断言清理、
       全库残留归零、全量回归、同步主 spec、归档（注明「无 C++ 语义变更，不同步 SceneServerAnalysis」）
 
 ## 5. 验证
 
 - [x] 5.1 本轮（纯方案文档，按 `fix-battle-spec-purpose-sections` 先例不跑 mvn）：
       `openspec validate --changes` / `--specs` 通过、tasks 勾选复核、行尾与 git status 复核
-- [ ] 5.2 后续各批：定向 / 模块全量 / 全模块 `mvn test`、`spotless:check`、`checkstyle:check`、
+- [x] 5.2 后续各批：定向 / 模块全量 / 全模块 `mvn test`、`spotless:check`、`checkstyle:check`、
       `git diff --check`、`openspec validate`（均先 export JDK 21）——由各实施批次勾选
-- [ ] 5.3 批 8：全库 `VirtualThreadBattleMessageHandler` 残留归零、全部批次回归汇总
+- [x] 5.3 批 8：全库 `VirtualThreadBattleMessageHandler` 残留归零、全部批次回归汇总
 
 ## 6. 归档与提交（留后续）
 
-- [ ] 6.1 全部实施批次完成、tasks 全勾选后，同步 `battle-message-service-segregation` 主 spec 并归档
-- [ ] 6.2 归档说明注明：纯 Java 重构、无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md`
+- [x] 6.1 全部实施批次完成、tasks 全勾选后，同步 `battle-message-service-segregation` 主 spec 并归档
+- [x] 6.2 归档说明注明：纯 Java 重构、无 C++ 语义变更，按 `.codebuddy/rules/移植文档沉淀规则.md`
       第 4 节**不适用** `SceneServerAnalysis` 回写
-- [ ] 6.3 各批单独本地 commit（不 push）；批 8 后报告最终 commit hash
+- [x] 6.3 各批单独本地 commit（不 push）；批 8 后报告最终 commit hash
 
 ## 验证记录（本轮 · 定稿批）
 
@@ -426,4 +426,79 @@
   facade 9 方法与 8 handler 旧 facade 引用零残留，临时脚本已删。
 
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 8 验证记录（2026-11-09，收尾）
+
+- 前置实测：全库 `VirtualThreadBattleMessageHandler` 残留 **11 文件 / 32 行**（facade 本体、
+
+  `MoveDirResult` 的 `{@link}`、7 个测试的字段 / `new` / setField、门禁 import / 清单项 /
+
+  字段断言、DispatchTest import / ServiceMocks / Javadoc）；7 个测试 `handler.` 使用点全为 0；
+
+  Dagger 模块零 facade 引用（`design:165` 定稿：`@Binds` 绑的是 25 个 handler，不是 facade）。
+
+- 实施（4.8）：
+
+  ① 删除 `VirtualThreadBattleMessageHandler.java`（92 行壳，含死常量 / 8 参构造器 / 过时 Javadoc）；
+
+  ② 7 个测试删 `handler` 字段、`new VirtualThreadBattleMessageHandler(null×8)`、
+
+     全部 `ReflectionTestUtils.setField(handler, ...)`（均为死代码，各 service 实例早已独立构造）；
+
+  ③ `GoodsAbsorbTest` 编译修复：4 处 `ReflectionTestUtils.getField(handler,
+
+     "battleCombatAppService")` 从 facade 反射取 mock 做 `verify(attack)` → 把该 mock 从
+
+     `@BeforeEach` 局部变量提升为字段（带 Javadoc），4 处 verify 直接引用，语义不变。
+
+     首次 D6 `testCompile` 因此失败，修复后通过；
+
+  ④ `MoveDirResult` Javadoc 的 `{@link ...facade}` 改指同包 `{@link BattleMovementMessageService}`；
+
+  ⑤ 门禁删 import / `SERVICE_CLASSES` 的 facade 项；`upperLayersDoNotBypassServiceBoundary`
+
+     对 facade 的字段断言按 D4 选项一改为对 **7 个新 service** 的等效检查（保留门禁价值）；
+
+  ⑥ `DispatchTest` 删 import、`ServiceMocks` 的 facade 组件与 mock 参数（8→7 组件）、
+
+     Javadoc 改通用表述；spotless:apply 清理各测试未使用的 `ReflectionTestUtils` 等 import。
+
+- **checkstyle 修复**：删 `handler` 字段后 Javadoc 前残留双空行，触发 7 条
+
+  `RegexpMultiline`（`(?
+){3,}`「不允许连续两个以上的空行」）→ 压成单空行后 WARN 归零。
+
+- D6：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 + 测试 208 源文件，
+
+  Dagger 生成 7 个新 service 的 `_Factory`，facade 的 `_Factory` 已消失）。
+
+- **残留归零（5.3）**：全库 `scene-server/src` 中 facade 的**类型引用归零**
+
+  （import / new / `.class` / 字段 / setField / getField / `{@link}` / ServiceMocks 全部清除）；
+
+  仅剩 **7 处测试类名 class 声明**（`VirtualThreadBattleMessageHandler*Test`）为历史命名残留。
+
+  保留理由：D8 定稿「测试 SHALL 只改注入类型 / 限定名引用」；surefire 靠文件名匹配，改名
+
+  无功能收益；`GoodsAbsorbTest` 跨 2 个 service，新名需逐个决策，不在收尾批扩大范围。
+
+  登记为后续命名候选，可与 P2-6（命名措辞残留）合并处理。
+
+- 回归（JDK 21）：定向 10 测试类 **72 / 0 / 0**；模块全量 **1088 / 0 / 0**；
+
+  全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  **11 文件 / 22 增 / 154 删**（含删除 facade 92 行），Java 文件全纯 CRLF。
+
+- 归档与提交（6.1 / 6.2 / 6.3）：同步 `battle-message-service-segregation` 主 spec、
+
+  修正归档生成的 TBD Purpose、change 归档；见最终本地 commit（不 push，由用户推送）。
+
+  **6.2 说明**：本 change 为纯 Java 四层架构重构、无 C++ 语义变更，按
+
+  `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节**不适用** `SceneServerAnalysis` 回写。
 
