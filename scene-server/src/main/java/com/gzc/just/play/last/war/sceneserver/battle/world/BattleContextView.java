@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 /**
- * 战斗单位上下文：运行时动态对象经 GameUnit.getSession() 持有的一组能力契约。
+ * 战斗单位能力视图：运行时动态对象经 GameUnit.getSession() 持有的一组能力契约。
  *
  * <p>对齐 design D5 / C++ CSSGameUnit 构造器带 CSSBattle*：单位持有战斗级引用是 C++ 原生形态，
  * 要收窄的是类型——从具体战斗根类收成单位实际需要的那组能力。

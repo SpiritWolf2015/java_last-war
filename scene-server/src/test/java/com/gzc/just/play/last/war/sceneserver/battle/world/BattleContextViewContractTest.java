@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 
 /**
- * 战斗上下文能力域契约的结构守卫。
+ * 战斗能力视图契约的结构守卫。
  *
  * <p>用反射比对聚合契约与 13 个能力域窄接口的方法签名，锁住 2.1 / 2.2 与消息网关拆分的结构成果：
  * 方法不丢失、不重复声明、调用方只需依赖窄接口。

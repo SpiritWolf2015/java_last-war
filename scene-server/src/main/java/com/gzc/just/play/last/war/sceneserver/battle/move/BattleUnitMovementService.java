@@ -816,7 +816,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         int ty = map.toCellY(state.moveTargetZ);
 
         // 动态阻挡：站立单位 -> 圆形障碍（半径叠加）。
-        // 注意：这里必须与 BattleContextView.isDynamicBlockedAt 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
+        // 注意：这里必须与本类私有 isDynamicBlockedAt(...) 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
         ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getAllUnits();
         if (units != null && !units.isEmpty() && unit.getImpactType() != GameUnit.ImpactType.NO_IMPACT) {
