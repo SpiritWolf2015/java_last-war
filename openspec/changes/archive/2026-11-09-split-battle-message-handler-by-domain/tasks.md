@@ -465,8 +465,7 @@
 
 - **checkstyle 修复**：删 `handler` 字段后 Javadoc 前残留双空行，触发 7 条
 
-  `RegexpMultiline`（`(?
-){3,}`「不允许连续两个以上的空行」）→ 压成单空行后 WARN 归零。
+  `RegexpMultiline`（`(\r?\n){3,}`「不允许连续两个以上的空行」）→ 压成单空行后 WARN 归零。
 
 - D6：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 + 测试 208 源文件，
 
