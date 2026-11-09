@@ -145,7 +145,7 @@ class RobotHighFreqNodesSemanticTest {
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         hero.setGoodsSlot(0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
@@ -659,7 +659,7 @@ class RobotHighFreqNodesSemanticTest {
         heal.setSkillType(SkillType.HEAL);
         session.getSkillConfig().addSkillConfig(heal);
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
 
         RobotSkillTypeCheckCondition cond =
@@ -809,7 +809,7 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(hero);
 
         RobotGameInStartTimeCondition cond = new RobotGameInStartTimeCondition("GameInStartTime");
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
 
         mem.setStartWaitMillis(5000);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "等待窗口内应成功");
@@ -893,7 +893,7 @@ class RobotHighFreqNodesSemanticTest {
         teamSkill.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
         session.getSkillConfig().addSkillConfig(teamSkill);
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(enemySkillId, teamSkillId), System.currentTimeMillis());
 
         RobotHaveSkillByTypeCondition teamCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{4});
@@ -1119,8 +1119,8 @@ class RobotHighFreqNodesSemanticTest {
         cfg.setCastRange(15f);
         session.getSkillConfig().addSkillConfig(cfg);
 
-        RobotSkillMemory.clear(heroGuid);
-        RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
+        session.robotSkillMemoryStore().clear(heroGuid);
+        session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
         RobotSkillOutDistCondition cond = new RobotSkillOutDistCondition("SkillOutDist", 0);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "进入施法距离后不应继续追击");

@@ -6,10 +6,10 @@ P1-3 的 req3 隔离强化新增断言抓到 `RobotSkillMemory.MEM`（`RobotSkil
 
 ## What Changes
 
-- 定稿「把机器人行为树运行时状态从进程级静态 Map 改为战斗级实例状态」的修复方案：状态落点、注入方式、12+ 调用点改造、清理钩子、门禁登记移除与分批计划。
-- 本轮**只定稿、不改 Java 代码、不归档**；change 保持活动，后续批次实施。
+- 把机器人行为树运行时状态从进程级静态 Map 改为战斗级实例状态：新建 `BattleRobotSkillMemoryAccess` 窄接口、`BattleSession` 持有实例、`RobotSkillMemory` 去 static、12 个节点经 `RobotBtUtil.memoryOf(unit)` 访问、清理钩子改走本场实例、移除门禁已知缺口登记。
+- 定稿批曾计划分 4 批；因项目禁止静态兼容桥接、调用点必须整组切换，实施时一次改完并归档。
 
 ## Impact
 
-- 后续实施预计触及 `RobotSkillMemory`、`BattleSession`、12+ 个 `Robot*Condition/Action`、以及 `BattleLayerContractTest` 的 `KNOWN_CROSS_BATTLE_STATE_GAPS` 登记移除。
-- 纯 Java 架构重构，不改变客户端协议、数值与 C++ 对齐结论；若实施中涉及 C++ 语义核对，归档时按规则回写 `SceneServerAnalysis`。
+- 触及 `RobotSkillMemory`、`BattleSession`、`BattleContextView`、12 个 `Robot*Condition/Action`、4 个节点测试、`BattleLayerContractTest`、`BattleContextViewContractTest` 与新建窄接口，共 22 个既有文件 + 1 个新文件。
+- 纯 Java 架构重构，不改变客户端协议、数值与 C++ 对齐结论；归档说明注明「无 C++ 语义变更，不适用 `SceneServerAnalysis` 回写」。

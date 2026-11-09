@@ -217,20 +217,20 @@ class RobotSkillSelectionTest {
         session.registerUnit(enemy);
         ensureEnemySkill(session, heroGuid, skillId, 15f);
         session.setLockedTarget(playerGuid, enemyGuid);
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
 
         BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
         assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(30f, move.getPos().getX(), 1e-3);
-        assertEquals(skillId, RobotSkillMemory.of(heroGuid).getSelectedSkillId(), "PrepareSkill 链应保留本轮选中的技能");
+        assertEquals(skillId, session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "PrepareSkill 链应保留本轮选中的技能");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE),
             "超距追击阶段不应提前提交 AskUseSkill");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
     }
 
     @Test

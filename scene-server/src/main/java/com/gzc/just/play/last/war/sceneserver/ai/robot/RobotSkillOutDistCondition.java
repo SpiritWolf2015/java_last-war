@@ -52,7 +52,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
             return d2 > range * range ? Result.SUCCESS : Result.FAILURE;
         }
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
+        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

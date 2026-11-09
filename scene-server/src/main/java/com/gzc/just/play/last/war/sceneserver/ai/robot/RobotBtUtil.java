@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -19,6 +20,17 @@ final class RobotBtUtil {
             return null;
         }
         return unit.getSession();
+    }
+
+    /**
+     * 取本场战斗的机器人行为树状态（按单位 objGuid）。
+     *
+     * <p>状态容器由战斗对象图持有；无 session（单测未注册）时返回 null，由节点既有
+     * null 兜底处理，SHALL NOT 回退到进程级静态表。
+     */
+    static RobotSkillMemory.Memory memoryOf(GameUnit unit) {
+        BattleRobotSkillMemoryAccess access = sessionOf(unit);
+        return access == null ? null : access.robotSkillMemoryStore().of(unit.getObjectId());
     }
 
     /**

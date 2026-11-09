@@ -475,11 +475,10 @@ class BattleLayerContractTest {
     /**
      * 已知违规的跨战斗共享状态：SHALL 由后续 change 修复并从本清单移除，SHALL NOT 新增登记项。
      *
-     * <p>唯一项为进程级全局黑板；本清单只让新增断言在当前基线可闭环，不代表该状态合规。
+     * <p>当前为空；发现新的跨战斗共享状态 SHALL 先登记再修复，不代表该状态合规。
      * 登记项 SHALL 在目标类确有声明，由 fourLayerClassesHoldNoCrossBattleState 校验。
      */
-    private static final Map<Class<?>, Set<String>> KNOWN_CROSS_BATTLE_STATE_GAPS = Map.of(
-        RobotSkillMemory.class, Set.of("MEM"));
+    private static final Map<Class<?>, Set<String>> KNOWN_CROSS_BATTLE_STATE_GAPS = Map.of();
 
     /** 全局反查入口的方法名关键词（小写比较）；返回自身类型的静态工厂不在此列。 */
     private static final List<String> GLOBAL_LOOKUP_NAMES = List.of(

@@ -76,7 +76,7 @@ class RobotSelfNoTargetSkillChainTest {
         int goodsPos = 2;
         hero.setGoodsSlot(goodsPos, noTargetSkillId, 1);
 
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0), "PrepareSkill 应构造候选");
@@ -84,7 +84,7 @@ class RobotSelfNoTargetSkillChainTest {
         RobotSkillInDistCondition inDist = new RobotSkillInDistCondition("SkillInDist");
         assertEquals(ConditionNode.Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
 
-        assertEquals(noTargetSkillId, RobotSkillMemory.of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
+        assertEquals(noTargetSkillId, session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
 
         RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
         assertEquals(ActionNode.Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");

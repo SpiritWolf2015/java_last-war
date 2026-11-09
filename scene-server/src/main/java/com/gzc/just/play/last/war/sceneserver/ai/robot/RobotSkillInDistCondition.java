@@ -34,7 +34,7 @@ public class RobotSkillInDistCondition extends ConditionNode {
         GameUnit target = (locked > 0) ? session.getUnit(locked) : null;
         boolean hasValidTarget = target != null && !target.isDead();
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
+        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

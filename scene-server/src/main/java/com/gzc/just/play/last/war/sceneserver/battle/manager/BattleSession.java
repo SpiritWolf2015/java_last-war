@@ -70,6 +70,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -112,7 +113,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     BattleOutboundGateway, BattleContextView,
     BattleConfigLookup, BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
     BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
-    BattleLifecycleAccess {
+    BattleLifecycleAccess, BattleRobotSkillMemoryAccess {
 
     /**
      * 战斗出站广播（GS->GC），由外部（EnhancedBattleSessionManager）注入。
@@ -134,6 +135,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
     private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
+
+    /** 本场战斗的机器人行为树运行时状态容器，随战斗对象图创建与释放。 */
+    private final RobotSkillMemory robotSkillMemory = new RobotSkillMemory();
 
     private final long battleId;
 
@@ -546,6 +550,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public RobotAiConfigManager getRobotAiConfig() {
         return robotAiConfig;
+    }
+
+    @Override
+    public RobotSkillMemory robotSkillMemoryStore() {
+        return robotSkillMemory;
     }
 
     public void setRobotAiConfig(RobotAiConfigManager robotAiConfig) {
@@ -2187,7 +2196,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             clearStandAttack(playerGuid);
         }
 
-        RobotSkillMemory.clear(objGuid);
+        robotSkillMemory.clear(objGuid);
 
     }
 

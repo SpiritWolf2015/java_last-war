@@ -228,12 +228,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 91031L;
         Hero hero = new Hero(heroGuid, 901L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         session.registerUnit(hero);
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotHasItemToBuyCondition cond = new RobotHasItemToBuyCondition("HasItemToBuy");
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0), "初始购买序列应有物品可买");
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(heroGuid);
+        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         mem.advanceBuyItemIndex();
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0), "推进到第二个物品后仍应可买");
@@ -241,7 +241,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         mem.advanceBuyItemIndex();
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 0), "推进到 0 终止位后应判定无物品可买");
 
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
         session.unregisterUnit(heroGuid, "end");
     }
 
@@ -308,8 +308,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         org.junit.jupiter.api.Assumptions.assumeTrue(skillId > 0, "未找到 canTargetSelf/requiresTarget=false 的技能配置，跳过该用例");
 
-        RobotSkillMemory.clear(heroGuid);
-        RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
+        session.robotSkillMemoryStore().clear(heroGuid);
+        session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
         RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
         assertEquals(ActionNode.Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");
@@ -357,8 +357,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         int goodsTypeId = 835001;
         hero.setGoodsSlot(goodsPos, goodsTypeId, goodsSkillId, 1);
 
-        RobotSkillMemory.clear(heroGuid);
-        RobotSkillMemory.of(heroGuid).setSelectedSkillId(goodsSkillId);
+        session.robotSkillMemoryStore().clear(heroGuid);
+        session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(goodsSkillId);
 
         RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 2);
         assertEquals(ActionNode.Result.RUNNING, act.tick(hero, 0));
@@ -417,18 +417,18 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         // 非 fury：取 slot0/1
         hero.setFuryRunState(false);
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0));
-        var mem = RobotSkillMemory.of(heroGuid);
+        var mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertTrue(mem.getCandidates().contains(skillA), "非 fury 时应包含 slot0/1 的技能");
         assertFalse(mem.getCandidates().contains(skillB), "非 fury 时不应包含 fury 槽位技能");
 
         // fury：取 slot2/3
         hero.setFuryRunState(true);
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0));
-        mem = RobotSkillMemory.of(heroGuid);
+        mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertTrue(mem.getCandidates().contains(skillB), "fury 时应包含 slot2/3 的技能");
 
@@ -473,11 +473,11 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         skillManager.learnSkill(
             new com.gzc.just.play.last.war.sceneserver.skill.Skill(cfgMgr.getSkillConfig(runtimeSkillId), hero));
 
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0));
 
-        var mem = RobotSkillMemory.of(heroGuid);
+        var mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertTrue(
             mem.getCandidates().containsAll(List.of(runtimeSkillId, heroCfgSkillId, goodsSkillId, absorbSkillId)),
@@ -531,12 +531,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.registerUnit(hero);
 
         hero.setFuryRunState(false);
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 0));
 
-        var mem = RobotSkillMemory.of(heroGuid);
+        var mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertFalse(mem.getCandidates().contains(transHomeSkillId), "回城脚本技能不应进入通用候选");
         assertTrue(mem.getCandidates().contains(normalSkillId), "普通英雄技能仍应保留在候选中");
@@ -588,12 +588,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.registerUnit(hero);
         hero.setCurrentMana(60);
 
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0));
 
-        var mem = RobotSkillMemory.of(heroGuid);
+        var mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertTrue(mem.getCandidates().contains(expensiveSkillId), "PrepareSkill 后应保留高耗蓝技能候选");
         assertTrue(mem.getCandidates().contains(affordableSkillId), "PrepareSkill 后应保留低耗蓝技能候选");
@@ -645,12 +645,12 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         hero.setCurrentMana(60);
         hero.setCurrentHealth(40);
 
-        RobotSkillMemory.clear(heroGuid);
+        session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0));
 
-        var mem = RobotSkillMemory.of(heroGuid);
+        var mem = session.robotSkillMemoryStore().of(heroGuid);
         assertNotNull(mem);
         assertTrue(mem.getCandidates().contains(healthCostSkillId), "PrepareSkill 后应保留耗血技能候选");
 
@@ -696,8 +696,8 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         assertNull(session.getLockedTarget(playerGuid), "前置条件：初始不应存在锁定目标");
 
-        RobotSkillMemory.clear(heroGuid);
-        RobotSkillMemory.of(heroGuid).setSelectedSkillId(skillId);
+        session.robotSkillMemoryStore().clear(heroGuid);
+        session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
         RobotUseSkillAction act = new RobotUseSkillAction("UseSkill", 1);
         assertEquals(ActionNode.Result.RUNNING, act.tick(hero, 0), "释放后应进入 RUNNING（对齐现有 Java 行为）");

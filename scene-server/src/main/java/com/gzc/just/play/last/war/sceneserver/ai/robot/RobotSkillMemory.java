@@ -9,13 +9,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
  * 机器人行为树运行时小内存：用于跨节点传递“准备技能/过滤结果/选择结果”。
- * <p>
- * 说明：当前 BehaviorTree 节点 tick 入参只有 unit，因此用 objGuid 做 key 存一份轻量黑板。
+ *
+ * <p>按战斗对象图持有（BattleSession 构造时创建），节点经所属战斗的窄接口访问，
+ * 不同战斗的状态互不共享；SHALL NOT 使用进程级静态表。
  */
 public final class RobotSkillMemory implements InBattleService {
-
-    private RobotSkillMemory() {
-    }
 
     static final class Memory {
         private long lastPrepareAtMillis;
@@ -83,20 +81,20 @@ public final class RobotSkillMemory implements InBattleService {
 
     }
 
-    private static final ConcurrentHashMap<Long, Memory> MEM = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Memory> mem = new ConcurrentHashMap<>();
 
-    static Memory of(long heroObjGuid) {
+    public Memory of(long heroObjGuid) {
         if (heroObjGuid <= 0) {
             return null;
         }
-        return MEM.computeIfAbsent(heroObjGuid, k -> new Memory());
+        return mem.computeIfAbsent(heroObjGuid, k -> new Memory());
     }
 
-    public static void clear(long heroObjGuid) {
+    public void clear(long heroObjGuid) {
         if (heroObjGuid <= 0) {
             return;
         }
-        MEM.remove(heroObjGuid);
+        mem.remove(heroObjGuid);
     }
 
 }

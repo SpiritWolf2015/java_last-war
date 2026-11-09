@@ -36,7 +36,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
 
-        RobotSkillMemory.Memory mem = RobotSkillMemory.of(unit.getObjectId());
+        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }
