@@ -16,9 +16,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -461,6 +463,29 @@ class BattleLayerContractTest {
             // D13 纯值计算：基于自身字段的千分比钳制
             "clampPermille"));
 
+    /**
+     * 允许保留的静态字段：进程级无状态用途，不承载战斗运行态，按类与字段名显式登记。
+     *
+     * <p>唯一项为告警节流开关；确属跨战斗共享状态的静态字段 SHALL NOT 登记在此。
+     * 每项 SHALL 在目标类确有声明，由 fourLayerClassesHoldNoCrossBattleState 校验。
+     */
+    private static final Map<Class<?>, Set<String>> ALLOWED_STATIC_STATE = Map.of(
+        DamageCalculator.class, Set.of("LEGACY_DAMAGE_API_WARNED"));
+
+    /**
+     * 已知违规的跨战斗共享状态：SHALL 由后续 change 修复并从本清单移除，SHALL NOT 新增登记项。
+     *
+     * <p>唯一项为进程级全局黑板；本清单只让新增断言在当前基线可闭环，不代表该状态合规。
+     * 登记项 SHALL 在目标类确有声明，由 fourLayerClassesHoldNoCrossBattleState 校验。
+     */
+    private static final Map<Class<?>, Set<String>> KNOWN_CROSS_BATTLE_STATE_GAPS = Map.of(
+        RobotSkillMemory.class, Set.of("MEM"));
+
+    /** 全局反查入口的方法名关键词（小写比较）；返回自身类型的静态工厂不在此列。 */
+    private static final List<String> GLOBAL_LOOKUP_NAMES = List.of(
+        "getinstance", "getbybattle", "forbattle", "ofbattle", "findbybattle", "findby",
+        "getcurrent", "currentbattle", "global", "lookup", "resolvebattle", "getbattlebyid");
+
     @Test
     @DisplayName("全库实现任一层次契约的 public 类 SHALL 已登记在四层清单中")
     void everyContractImplementorIsRegistered() throws Exception {
@@ -597,6 +622,47 @@ class BattleLayerContractTest {
     }
 
     @Test
+    @DisplayName("四层实现类 SHALL NOT 持有跨战斗共享运行态（静态可变字段）")
+    void fourLayerClassesHoldNoCrossBattleState() {
+        assertStaticStateRegistrationsAreDeclared(ALLOWED_STATIC_STATE);
+        assertStaticStateRegistrationsAreDeclared(KNOWN_CROSS_BATTLE_STATE_GAPS);
+        for (Class<?> cls : allLayerClasses()) {
+            for (Field field : cls.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                boolean mutable = !Modifier.isFinal(field.getModifiers())
+                    || isMutableStaticState(field.getType());
+                if (!mutable) {
+                    continue;
+                }
+                boolean exempt = ALLOWED_STATIC_STATE.getOrDefault(cls, Set.of()).contains(field.getName())
+                    || KNOWN_CROSS_BATTLE_STATE_GAPS.getOrDefault(cls, Set.of()).contains(field.getName());
+                assertTrue(exempt,
+                    cls.getName() + " field " + field.getName() + " holds cross-battle shared state");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("四层实现类 SHALL NOT 暴露静态全局反查入口")
+    void fourLayerClassesExposeNoGlobalLookup() {
+        for (Class<?> cls : allLayerClasses()) {
+            for (Method method : cls.getDeclaredMethods()) {
+                if (!Modifier.isStatic(method.getModifiers()) || !Modifier.isPublic(method.getModifiers())) {
+                    continue;
+                }
+                String lowerName = method.getName().toLowerCase(Locale.ROOT);
+                boolean lookup = GLOBAL_LOOKUP_NAMES.stream().anyMatch(lowerName::contains)
+                    || method.getReturnType() == BattleSession.class
+                    || method.getReturnType() == UnitRegistry.class;
+                assertFalse(lookup,
+                    cls.getName() + "." + method.getName() + " must not expose a global battle lookup");
+            }
+        }
+    }
+
+    @Test
     @DisplayName("两场战斗的 pojo 实例状态互不影响")
     void twoBattlesHaveIsolatedPojoState() {
         BattleSeed first = new BattleSeed(101L, "Battle-A", 112L, BattleInfo.BattleType.MATCH, null, null);
@@ -604,6 +670,60 @@ class BattleLayerContractTest {
         assertEquals(101L, first.getBattleId());
         assertEquals(202L, second.getBattleId());
         assertFalse(first.getBattleType() == second.getBattleType());
+
+        BattleInfo firstBattle = new BattleInfo();
+        BattleInfo secondBattle = new BattleInfo();
+        firstBattle.setBattleId(101L);
+        firstBattle.setStatus(BattleState.IN_PROGRESS);
+        secondBattle.setBattleId(202L);
+        secondBattle.setStatus(BattleState.LOADING);
+        assertEquals(101L, firstBattle.getBattleId());
+        assertEquals(202L, secondBattle.getBattleId());
+        assertEquals(BattleState.IN_PROGRESS, firstBattle.getStatus());
+        assertEquals(BattleState.LOADING, secondBattle.getStatus());
+
+        BattleUserInfo firstUser = new BattleUserInfo();
+        BattleUserInfo secondUser = new BattleUserInfo();
+        firstUser.setUserId(1001L);
+        firstUser.setKills(5);
+        secondUser.setUserId(2002L);
+        assertEquals(1001L, firstUser.getUserId());
+        assertEquals(2002L, secondUser.getUserId());
+        assertEquals(5, firstUser.getKills());
+        assertEquals(0, secondUser.getKills());
+    }
+
+    /** 四层清单的全部实现类，供跨战斗状态与全局反查断言复用。 */
+    private static List<Class<?>> allLayerClasses() {
+        List<Class<?>> all = new ArrayList<>();
+        all.addAll(CONTROLLER_CLASSES);
+        all.addAll(SERVICE_CLASSES);
+        all.addAll(DAO_CLASSES);
+        all.addAll(POJO_CLASSES);
+        return all;
+    }
+
+    /** 判定静态字段类型是否为可承载运行态的可变容器。 */
+    private static boolean isMutableStaticState(Class<?> type) {
+        if (Collection.class.isAssignableFrom(type) || Map.class.isAssignableFrom(type)) {
+            return true;
+        }
+        String name = type.getName();
+        return name.startsWith("java.util.concurrent.atomic.")
+            || name.contains("Cache") || name.contains("Registry");
+    }
+
+    /** 校验静态状态 / 已知缺口登记项在目标类确有声明，防止登记腐化。 */
+    private static void assertStaticStateRegistrationsAreDeclared(Map<Class<?>, Set<String>> registry) {
+        for (Map.Entry<Class<?>, Set<String>> entry : registry.entrySet()) {
+            Set<String> declared = Arrays.stream(entry.getKey().getDeclaredFields())
+                .map(Field::getName)
+                .collect(Collectors.toSet());
+            for (String name : entry.getValue()) {
+                assertTrue(declared.contains(name),
+                    entry.getKey().getSimpleName() + "." + name + " 未在类中声明，登记项已失效");
+            }
+        }
     }
 
     /** 扫描 sceneserver 包下全部顶层类（纯 JDK，跳过内部类；接口与非 public 类由调用方过滤）。 */
