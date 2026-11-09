@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 
 /**
  * 22 个战斗内消息的 handler 分发语义回归：逐个验证 protobuf 解析后委托到正确的 service 方法。
@@ -43,7 +44,8 @@ class BattleMessageHandlerDispatchTest {
     private record ServiceMocks(VirtualThreadBattleMessageHandler facade,
         BattleGoodsMessageService goods, BattleCombatMessageService combat,
         BattleSpecialActionMessageService specialAction, BattleRecoveryMessageService recovery,
-        BattleMovementMessageService movement, BattleEntryMessageService entry) {
+        BattleMovementMessageService movement, BattleEntryMessageService entry,
+        BattlePlayerStateMessageService playerState) {
     }
 
     /** 单个分发用例：处理器工厂、入站载荷、委托断言。 */
@@ -60,7 +62,8 @@ class BattleMessageHandlerDispatchTest {
         ServiceMocks mocks = new ServiceMocks(mock(VirtualThreadBattleMessageHandler.class),
             mock(BattleGoodsMessageService.class), mock(BattleCombatMessageService.class),
             mock(BattleSpecialActionMessageService.class), mock(BattleRecoveryMessageService.class),
-            mock(BattleMovementMessageService.class), mock(BattleEntryMessageService.class));
+            mock(BattleMovementMessageService.class), mock(BattleEntryMessageService.class),
+            mock(BattlePlayerStateMessageService.class));
         BattleMessageOutbound outbound = mock(BattleMessageOutbound.class);
         when(mocks.entry().handleAskEnterBattle(any(), any(), any(), any(), any()))
             .thenReturn(mock(EnterBattleResult.class));
@@ -94,14 +97,14 @@ class BattleMessageHandlerDispatchTest {
                 (m, o) -> verify(m.goods()).handleMoveGoods(any(), any(), any())),
             c("AskBuyRebornHero", (m, o) -> new AskBuyRebornHeroMessageHandler(m.recovery()), EMPTY,
                 (m, o) -> verify(m.recovery()).handleBuyRebornHero(any())),
-            c("AskTrySelectHero", (m, o) -> new AskTrySelectHeroMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleTrySelectHero(any(), any())),
-            c("AskSelectHero", (m, o) -> new AskSelectHeroMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleSelectHero(any(), any())),
-            c("AskSelectRunePage", (m, o) -> new AskSelectRunePageMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleSelectRunePage(any(), any())),
-            c("ReportLoadBattleComplete", (m, o) -> new ReportLoadBattleCompleteMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleLoadBattleComplete(any())),
+            c("AskTrySelectHero", (m, o) -> new AskTrySelectHeroMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleTrySelectHero(any(), any())),
+            c("AskSelectHero", (m, o) -> new AskSelectHeroMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleSelectHero(any(), any())),
+            c("AskSelectRunePage", (m, o) -> new AskSelectRunePageMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleSelectRunePage(any(), any())),
+            c("ReportLoadBattleComplete", (m, o) -> new ReportLoadBattleCompleteMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleLoadBattleComplete(any())),
             c("AskAbsorbMonster", (m, o) -> new AskAbsorbMonsterMessageHandler(m.specialAction()), EMPTY,
                 (m, o) -> verify(m.specialAction()).handleAbsorbMonster(any(), any())),
             c("AskMovePos", (m, o) -> new AskMovePosMessageHandler(m.movement()), moveTar,
@@ -110,14 +113,14 @@ class BattleMessageHandlerDispatchTest {
                 (m, o) -> verify(m.combat()).handleLockTarget(any(), any())),
             c("AskUseSkill", (m, o) -> new AskUseSkillMessageHandler(m.combat()), EMPTY,
                 (m, o) -> verify(m.combat()).handlePlayerAttack(any(), any(), any())),
-            c("AskQuickBattleEnd", (m, o) -> new AskQuickBattleEndMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleQuickBattleEnd(any())),
-            c("AskGuideStepComp", (m, o) -> new AskGuideStepCompMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleGuideStepComp(any(), any())),
+            c("AskQuickBattleEnd", (m, o) -> new AskQuickBattleEndMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleQuickBattleEnd(any())),
+            c("AskGuideStepComp", (m, o) -> new AskGuideStepCompMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleGuideStepComp(any(), any())),
             c("AskGasExplosion", (m, o) -> new AskGasExplosionMessageHandler(m.specialAction()), EMPTY,
                 (m, o) -> verify(m.specialAction()).handleGasExplosion(any())),
-            c("ReportAltarStrawSolder", (m, o) -> new ReportAltarStrawSolderMessageHandler(m.facade()), EMPTY,
-                (m, o) -> verify(m.facade()).handleReportAltarStrawSolder(any(), any())),
+            c("ReportAltarStrawSolder", (m, o) -> new ReportAltarStrawSolderMessageHandler(m.playerState()), EMPTY,
+                (m, o) -> verify(m.playerState()).handleReportAltarStrawSolder(any(), any())),
             c("AskAttack", (m, o) -> new AskAttackMessageHandler(m.combat()), EMPTY,
                 (m, o) -> verify(m.combat()).handlePlayerAttack(any(), any(), any())),
             c("AskAutoAttack", (m, o) -> new AskAutoAttackMessageHandler(m.combat()), EMPTY,

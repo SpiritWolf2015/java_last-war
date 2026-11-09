@@ -179,6 +179,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportAlt
 import com.gzc.just.play.last.war.sceneserver.battle.processor.handler.ReportLoadBattleCompleteMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
@@ -322,7 +323,8 @@ class BattleLayerContractTest {
         MoveRejectStateSyncService.class, NavigationService.class,
         BattlePhaseAppService.class, BattleRecoveryAppService.class,
         BattleRecoveryMessageService.class,
-        BattleService.class, BattleSyncAllBattleInfoService.class, BattleSpaceService.class,
+        BattlePlayerStateMessageService.class, BattleService.class,
+        BattleSyncAllBattleInfoService.class, BattleSpaceService.class,
         ActionStateSyncSystem.class, BattleEffectTickSystem.class, BattleGuideEventService.class,
         BattleHurtRuleService.class, BattleNotifyService.class, BattlePassiveTickSystem.class,
         BattleRobotAiTickSystem.class, BattleSightTickSystem.class, BattleSpawnSystem.class,

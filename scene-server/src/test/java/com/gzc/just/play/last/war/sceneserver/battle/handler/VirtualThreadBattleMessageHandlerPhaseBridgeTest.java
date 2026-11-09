@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,11 +41,15 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 批 7 迁出的玩家状态消息服务。 */
+    private BattlePlayerStateMessageService playerStateHandler;
+
     @BeforeEach
     void setUp() {
         handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "battleSession", battleSession);
+        playerStateHandler = new BattlePlayerStateMessageService(battleService, battleSession);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
@@ -56,7 +61,7 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleSelectRunePage(1L, 2);
+        playerStateHandler.handleSelectRunePage(1L, 2);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -71,7 +76,7 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleLoadBattleComplete(1L);
+        playerStateHandler.handleLoadBattleComplete(1L);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");
@@ -91,7 +96,7 @@ class VirtualThreadBattleMessageHandlerPhaseBridgeTest {
         ArgumentCaptor<BattleCommand> commandCaptor = ArgumentCaptor.forClass(BattleCommand.class);
         when(battleSession.submitCommand(commandCaptor.capture())).thenReturn(true);
 
-        handler.handleLoadBattleComplete(1L);
+        playerStateHandler.handleLoadBattleComplete(1L);
 
         BattleCommand cmd = commandCaptor.getValue();
         assertNotNull(cmd, "应提交 battle command");

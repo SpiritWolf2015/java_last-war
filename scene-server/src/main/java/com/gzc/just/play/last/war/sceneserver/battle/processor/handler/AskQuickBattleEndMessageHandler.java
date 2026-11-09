@@ -4,16 +4,16 @@ import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 
 /** AskQuickBattleEnd：无载荷，直接委托（胜方 = 发起者英雄阵营）。 */
 public final class AskQuickBattleEndMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattlePlayerStateMessageService service;
 
     @Inject
-    public AskQuickBattleEndMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskQuickBattleEndMessageHandler(BattlePlayerStateMessageService service) {
         this.service = service;
     }
 

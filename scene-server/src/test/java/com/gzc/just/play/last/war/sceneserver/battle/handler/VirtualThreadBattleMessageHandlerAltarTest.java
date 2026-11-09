@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,11 +39,15 @@ class VirtualThreadBattleMessageHandlerAltarTest {
 
     private VirtualThreadBattleMessageHandler handler;
 
+    /** 批 7 迁出的玩家状态消息服务。 */
+    private BattlePlayerStateMessageService playerStateHandler;
+
     @BeforeEach
     void setUp() {
         handler = new VirtualThreadBattleMessageHandler(null, null, null, null, null, null, null, null);
         ReflectionTestUtils.setField(handler, "battleService", battleService);
         ReflectionTestUtils.setField(handler, "battleSession", battleSession);
+        playerStateHandler = new BattlePlayerStateMessageService(battleService, battleSession);
 
         when(battleInfo.getBattleId()).thenReturn(101L);
         when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
@@ -62,7 +67,7 @@ class VirtualThreadBattleMessageHandlerAltarTest {
             .setType(22001)
             .build();
 
-        handler.handleReportAltarStrawSolder(1L, msg);
+        playerStateHandler.handleReportAltarStrawSolder(1L, msg);
 
         verify(battleSession).reportAltarStrawSolder(1L, 102, 22001);
     }

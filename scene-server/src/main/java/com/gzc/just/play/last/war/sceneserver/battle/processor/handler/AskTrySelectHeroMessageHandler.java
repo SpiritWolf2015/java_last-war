@@ -7,18 +7,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 
 /** AskTrySelectHero：记录流程日志并委托。 */
 public final class AskTrySelectHeroMessageHandler implements BattleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AskTrySelectHeroMessageHandler.class);
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattlePlayerStateMessageService service;
 
     @Inject
-    public AskTrySelectHeroMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskTrySelectHeroMessageHandler(BattlePlayerStateMessageService service) {
         this.service = service;
     }
 

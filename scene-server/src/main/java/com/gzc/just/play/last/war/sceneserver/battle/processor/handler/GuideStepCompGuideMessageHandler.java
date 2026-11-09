@@ -7,8 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 
 /**
  * 引导战专属的 AskGuideStepComp 覆盖处理器。
@@ -20,10 +20,10 @@ public final class GuideStepCompGuideMessageHandler implements BattleMessageHand
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideStepCompGuideMessageHandler.class);
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattlePlayerStateMessageService service;
 
     @Inject
-    public GuideStepCompGuideMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public GuideStepCompGuideMessageHandler(BattlePlayerStateMessageService service) {
         this.service = service;
     }
 

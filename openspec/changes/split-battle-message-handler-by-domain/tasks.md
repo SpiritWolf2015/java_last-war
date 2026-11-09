@@ -50,7 +50,7 @@
 - [x] 4.6 批 6 · 入场组（1 / 1）：`BattleEntryMessageService`；`EnterBattleResult` 提到
       `battle/model/EnterBattleResult`（`implements InBattlePojo`），改 `BattleEntryAppService`、
       3 个定向测试与 `BattleMessageHandlerDispatchTest` 的限定名引用
-- [ ] 4.7 批 7 · 玩家状态组（9，最大）：`BattlePlayerStateMessageService`；`resolveHeroCamp`、
+- [x] 4.7 批 7 · 玩家状态组（9，最大）：`BattlePlayerStateMessageService`；`resolveHeroCamp`、
       `handleQuickBattleEnd` 的 `submitCommand`、引导战特化 handler；核实 `battlePhaseAppService` 零调用
 - [ ] 4.8 批 8 · 收尾：删除 `VirtualThreadBattleMessageHandler`、门禁清单与字段断言清理、
       全库残留归零、全量回归、同步主 spec、归档（注明「无 C++ 语义变更，不同步 SceneServerAnalysis」）
@@ -332,6 +332,98 @@
   6 文件 / 32 增 / 95 删 + 2 个新增 Java 文件，行尾全纯 CRLF；
 
   旧内部类限定名与 facade 入场成员零残留。
+
+- 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
+
+### 批 7 验证记录（2026-11-09）
+
+- 范围：9 个玩家状态方法（handleSelectCharacter / handleTrySelectHero / handleSelectHero /
+
+  handleSelectRunePage / handleLoadBattleComplete / handleReportAltarStrawSolder /
+
+  handleGuideStepComp / handlePlayerDisconnect / handleQuickBattleEnd）+ 私有 `resolveHeroCamp`
+
+  → 新建 `BattlePlayerStateMessageService`（`battle/service/`，与 `BattleService` 同包）；
+
+  `@Inject` 构造仅 2 依赖 `battleService` + `battleSession`（与 D1 一致）；
+
+  C++ 行号 Javadoc（祭坛 / Guide 步骤 / 快速结束）逐字保留。
+
+- **实测修正 design D1 的 handler 数**：注入 facade 的玩家状态 message handler 只有 **8 个**
+
+  （AskGuideStepComp / AskQuickBattleEnd / AskSelectHero / AskSelectRunePage /
+
+  AskTrySelectHero / GuideStepCompGuide / ReportAltarStrawSolder / ReportLoadBattleComplete）。
+
+  `handleSelectCharacter` 与 `handlePlayerDisconnect` 无任何 handler / 测试调用点，是 facade 自身
+
+  的死方法；按 D1「9 方法全迁」随组迁移（迁移后仍零调用点），不在本批做删除决策。
+
+- **死代码不迁移（留批 8 随 facade 删除）**：`findBattleUser` 私有辅助全库零调用点；
+
+  `ERR_INVALID_BATTLE` / `ERR_JOIN_FAILED` / `ERR_NOT_IN_BATTLE` / `ERR_INVALID_DIR` / `EPS`
+
+  5 个常量各仅定义处 1 处；D1 私有辅助清单本就只有 `resolveHeroCamp` / `LOGGER`。
+
+  facade 从 399 行削到 **92 行**，仅剩字段 / 8 参构造器 / 死常量 / 类 Javadoc 壳。
+
+- `battlePhaseAppService` 在 facade 生产代码零方法调用（仅字段 + 构造器参数），
+
+  Dagger 仍经 `SpringBridgeModule` / `BattleSessionRuntimeFactory` 提供；移除属批 8
+
+  （删 facade + 收尾 DI 图），本批按前 6 批口径不动构造器。
+
+- **同名干扰排除**：`BattleEntryAppService.handlePlayerDisconnect`（独立实现）、
+
+  `BattleSession` / `BattleGuideEventService.handleGuideStepComp`、
+
+  `ReportGCMsgHandler` 6 个私有同名、`BattleService.handlePlayerDisconnection` /
+
+  `handleSelectHeroPhase`、`BattlePhaseAppService` 的日志字符串，均不属批 7，零改动。
+
+- 3 个 facade 定向测试：`AltarTest` / `GuideStepTest` / `PhaseBridgeTest` 各新增
+
+  `playerStateHandler` 实例（直接构造注入 battleService / battleSession mock），
+
+  调用点 1 / 1 / 3 处迁过去；原 `handler` 声明 + `new` + setField 保留（与前批一致，批 8 清理）。
+
+- `DispatchTest`：`ServiceMocks` 扩为 8 组件（facade / goods / combat / specialAction /
+
+  recovery / movement / entry / playerState），7 个 case 的 factory + verify 改用
+
+  `m.playerState()`（14 处），全库 `m.facade()` 归零。
+
+- 门禁：`SERVICE_CLASSES` 登记新类（P1-4 `everyContractImplementorIsRegistered` 通过）；
+
+  `:588` 对 facade 字段的断言不受影响（本批不动 facade 字段）。
+
+- **checkstyle 如实登记**：新 service 初版逐字复制 facade，缺 6 个方法 Javadoc 与 LOGGER 字段
+
+  Javadoc → 报 `MissingJavadocMethod`×6 + `JavadocVariable`×1；已补齐 7 处 Javadoc 与既有
+
+  6 个 MessageService 写法对齐。补齐后新 service 仅剩 14 条 `JavadocStyle`
+
+  （「首句应以句号结尾」），根因是 checkstyle 只认英文 `.` 不认中文 `。`，是本系列 7 个
+
+  service + 全库中文 Javadoc 的既有同构 WARN（severity=warning、不阻断构建）；
+
+  另发现批 5 遗留 `BattleMovementMessageService:76` 同类 1 条，均留批 8 收尾统一评估。
+
+- D6 编译：`mvn -pl scene-server -am clean test-compile` BUILD SUCCESS（主 409 / 测试 208
+
+  源文件，Dagger 生成 `BattlePlayerStateMessageService_Factory`）。
+
+- 回归（JDK 21）：定向 10 个测试类（本批 3 + 前 6 批回归 + Dispatch + 门禁）**72 / 0 / 0**；
+
+  模块全量 **1088 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**（9 模块全绿）。
+
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 86/0）全通过；
+
+  14 文件 / 66 增 / 353 删 + 1 个新增 Java 文件，行尾全纯 CRLF；
+
+  facade 9 方法与 8 handler 旧 facade 引用零残留，临时脚本已删。
 
 - 提交：见本 change 的本地 commit（change 保持活动、未归档、未 push，由用户推送）。
 

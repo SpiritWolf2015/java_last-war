@@ -5,16 +5,16 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.handler.VirtualThreadBattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 
 /** AskSelectRunePage：解析符文页并委托。 */
 public final class AskSelectRunePageMessageHandler implements BattleMessageHandler {
 
-    private final VirtualThreadBattleMessageHandler service;
+    private final BattlePlayerStateMessageService service;
 
     @Inject
-    public AskSelectRunePageMessageHandler(VirtualThreadBattleMessageHandler service) {
+    public AskSelectRunePageMessageHandler(BattlePlayerStateMessageService service) {
         this.service = service;
     }
 
