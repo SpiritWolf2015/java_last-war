@@ -190,3 +190,38 @@ private static boolean isAccessorOrValueQuery(Method method) {
 
   9 项 stale 在对应批次实施时 SHALL 用更严规则（跨对象调用 / 方法体行数 / 状态机分支）复核，不静默略过。
 
+## 批 1 实施：护盾组 + summon 组（2026-11-09）
+
+按用户选择的「拆子批、本轮只做一块」，把 D2 批 1 拆成三块，本轮完成前两块：
+
+| 子块 | 范围 | 实测 | 状态 |
+|---|---|---|---|
+| 1a 护盾组 | `getShieldValue` / `hasShield` / `updateShieldState` | `getShieldValue` 生产零调用、仅 3 处测试；`hasShield` **全库零调用**；伤害链 `BattleUnitCombatService` 早已用 `updateShieldState(now)` + `getShieldValueRaw()` | **已完成** |
+| 1b summon 组 | `setSummonTotalLife` / `getSummonRestLifeTimeMs` | 2 个生产 + 1 个测试调用点**全部已传 nowMillis**（`startTime` / `snapshotNowMillis` / `1000`），方法体里的 `System.currentTimeMillis()` 只是 `nowMillis <= 0` 时的回退 | **已完成** |
+| 1c AttributeModifier 组 | `isExpired` / `getRemainingDuration` | 盘点调用点统计有同名噪声（`StatusEffectManager` 调的是 `StatusEffect.getRemainingDuration`），真实范围需重测 | 留后续 |
+| 1d 控制状态组 | 5 个 `isXxx`（惰性过期 + getter 副作用） | **62 生产 + 50 测试**调用点，分散 10+ 文件；需先定「惰性过期 → 显式刷新 / 调用方传时间」方案 | 留后续 |
+
+### 1a/1b 具体改动
+
+- 删 `GameUnit.getShieldValue()` / `hasShield()` 及其 Javadoc 引用（后者改为「SHALL NOT 在读取路径触发系统时间副作用」）；
+
+  保留 `updateShieldState(long)`（已合规、D1 登记）与 `getShieldValueRaw()`（纯访问器）。
+
+- `GameUnitTest` 3 处 `getShieldValue()` → `getShieldValueRaw()`；`testShieldExpire` 的 `Thread.sleep(20)` 保留
+
+  （伤害链仍按自身 now 刷新护盾，读取改 Raw 后语义等价），测试行为零变化。
+
+- `setSummonTotalLife` / `getSummonRestLifeTimeMs` 去掉 `long now = (nowMillis > 0) ? nowMillis : System.currentTimeMillis()`
+
+  回退，改为 `long now = nowMillis;`；**零调用点改动、零签名改动**。
+
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` 的 GameUnit 集合移除 4 项，登记 **28 → 24**。
+
+### 剩余时间源分布（供 1c/1d/批 2）
+
+`GameUnit` 里还剩 9 处 `System.currentTimeMillis`：1 处在**构造器**（初始化时间戳字段，spec req1 允许构造器，
+
+不是违规）、1 处 `sumDamageTakenForRobotAi`（D1 已登记例外，属批 2）、2 处 `getRecentAttacker*`（批 2 组）、
+
+5 处 `isStunned/isSilenced/isRooted/isBlinded/isDisarmed`（1d 组）。即护盾/summon 两组的时间源已清零。
+

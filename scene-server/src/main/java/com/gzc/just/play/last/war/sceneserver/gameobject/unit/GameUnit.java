@@ -678,7 +678,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
             return;
         }
 
-        long now = (nowMillis > 0) ? nowMillis : System.currentTimeMillis();
+        long now = nowMillis;
         this.summonExpireAtMillis = now + (long) life;
     }
 
@@ -686,7 +686,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         if (summonExpireAtMillis <= 0) {
             return 0;
         }
-        long now = (nowMillis > 0) ? nowMillis : System.currentTimeMillis();
+        long now = nowMillis;
         long rest = summonExpireAtMillis - now;
         if (rest <= 0) {
             return 0;
@@ -986,22 +986,12 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     // ==================== 护盾（吸收伤害） ====================
 
-    public int getShieldValue() {
-        updateShieldState(System.currentTimeMillis());
-        return shieldValue;
-    }
-
     /**
      * 读取护盾原始值（不触发过期刷新），供 battle/combat 的 service 在伤害计算链内使用。
-     * 计算链自己按传入的战斗时间调用 updateShieldState，避免 getShieldValue 的系统时间副作用。
+     * 计算链自己按传入的战斗时间调用 updateShieldState，SHALL NOT 在读取路径触发系统时间副作用。
      */
     public int getShieldValueRaw() {
         return shieldValue;
-    }
-
-    public boolean hasShield() {
-        updateShieldState(System.currentTimeMillis());
-        return shieldValue > 0;
     }
 
     /** 刷新护盾过期状态，由 battle/combat 的 service 调用。 */

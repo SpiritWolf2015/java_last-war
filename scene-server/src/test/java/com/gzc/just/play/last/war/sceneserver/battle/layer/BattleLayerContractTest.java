@@ -197,9 +197,8 @@ class BattleLayerContractTest {
      */
     private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
         GameUnit.class, Set.of(
-            "getImpactType", "getImpactGroupId", "canCollideWith", "setSummonTotalLife",
-            "getSummonRestLifeTimeMs", "getRecentHeroAttackerObjGuidsForRobotAi",
-            "getRecentAttackerObjGuidsForAssist", "getShieldValue", "hasShield",
+            "getImpactType", "getImpactGroupId", "canCollideWith",
+            "getRecentHeroAttackerObjGuidsForRobotAi", "getRecentAttackerObjGuidsForAssist",
             "isStunned", "isSilenced", "isRooted", "isBlinded", "isDisarmed"),
         Hero.class, Set.of(
             "getGoodsNotifyCountAt", "setGoodsSlot", "setCurrentFuryValue", "setFuryState"),
