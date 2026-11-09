@@ -1,0 +1,143 @@
+## Context
+
+用户指出 `GameUnit#getRecentAttackerObjGuidsForAssist` 等业务逻辑仍在 POJO 类里，质疑「四层架构重构完毕」的说法。实证确认质疑成立，本 change 先做**全库贫血化差距盘点定稿**，不改 Java、不归档，为后续分批实施提供范围依据。
+
+### 纠正之前的口径
+
+| 说法 | 实际 |
+|---|---|
+| 「四层架构重构闭环」 | 只是我自己梳理出的候选清单（P0-1 / P0-2 / P1-3 / P1-4 / P1-5 / P2-6 + 两个后续方向）做完，属**自我设限** |
+| `battle-pojo-anemia` 目标 | 从未按「方法体是否含业务逻辑」验收过；收敛的是**声明契约**（层次归属、扫描门禁、依赖单向、隔离），不是 POJO 内容 |
+| P1-5 `align-battle-pojo-anemia-exceptions` | 把现状写进 spec 当「例外」承认（「登记的原语视为访问器等价形态」），**把漏的门禁制度化**，且只覆盖已登记的 40 项，未覆盖靠 `get` 前缀蒙混的未登记方法 |
+| P1-5 `remove-dead-pojo-primitives` | 只删了 3 个零调用死方法（清单 43→40），未触及活跃业务逻辑 |
+
+### 根因：门禁按名字前缀判定
+
+`scene-server/src/test/.../battle/layer/BattleLayerContractTest.java:517-542`：
+
+```java
+private static boolean isAccessorOrValueQuery(Method method) {
+    ...
+    return name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
+        || name.startsWith("has") || name.startsWith("can") || name.equals("equals")
+        || name.equals("hashCode") || name.equals("toString");
+}
+```
+
+`pojoClassesHaveNoBusinessMethods` 遍历 `layerClasses(InBattlePojo.class)` 的 `getDeclaredMethods()`，逐个交给上述判定。**只看方法名，不读方法体**，因此任何叫 `getXxx` 的领域逻辑都直接放行。
+
+`battle-pojo-anemia` spec req1 字面：「SHALL 只保留字段、构造器、状态访问器与基于自身字段的只读值查询，SHALL NOT 承载会修改状态、跨对象协作、触达时间或随机源…」。下列实证方法明确违反。
+
+**代码内已有自认证据**：`GameUnit.getShieldValueRaw()` 的 Javadoc 写着「计算链自己按传入的战斗时间调用 `updateShieldState`，避免 `getShieldValue` 的系统时间副作用」——即开发者已知 `getShieldValue` 有系统时间副作用，却加了 Raw 版本绕过而非迁出，贫血化并未完成。
+
+## 盘点方法
+
+1. **pojo 层类集合**：源码里显式 `implements InBattlePojo` 的类 + 传递继承 pojo 基类的子类，共 **45 个**（与扫描驱动门禁的 `InBattlePojo` 分层一致）。
+2. **方法块解析**：按花括号深度切分每个类的方法体（去注释与字符串字面量），不依赖名字前缀。
+3. **确定性违规标记**（命中任一即列入）：
+   - 触达时间 / 随机源：`System.currentTimeMillis` / `nanoTime` / `Random` / `ThreadLocalRandom`；
+   - getter / is / has / can 方法体里 `this.field = ...`（**读操作带副作用**）；
+   - `synchronized` 块；
+   - C++ 对齐分支（`SS*::` / `CSS*` / `.cpp:` 引用 + 多分支）；
+   - 控制流 `if|for|while|switch` >= 6。
+4. **误报剔除**：枚举静态查表（`getByTypeId` / `getCode` / `isEquipment` 等）、语言结构（`equals` / `hashCode` / `toString` / `values` / `valueOf`）、多字段直写 setter、纯字段分发（如 `GameUnit.getAttribute` 的 45 行 switch 只读自身字段）、已在 `D1_ALLOWED_METHODS` / `VALUE_OBJECT_PRIMITIVES` 登记的 40 项。
+5. **调用点**：全库 `.java`（生产 / 测试分离）按 `.methodName(` 统计，排除定义所在文件。
+
+### 规模
+
+| 指标 | 值 |
+|---|---|
+| `GameUnit` | 1923 行 / 236 个 public/protected 方法 |
+| 靠 `get/set/is/has/can` 前缀过关 | **223 个** |
+| 全库粗筛命中 | 62 个 |
+| **确定性违反 req1** | **28 个**（下表） |
+| 45 个 pojo 类中含确定性违规的类 | 8 个（GameUnit / Hero / NPC / GameObject / GameObjectCamp / AttributeModifier / DefaultHatePolicy / BattleInfo 等） |
+
+## 确定性违规清单（28 个）
+
+`标记`：time=触达时间/随机源，side=读方法带状态副作用，sync=synchronized，cpp=C++ 对齐分支，ctrl6=控制流≥6。调用点为生产/测试次数。
+
+| 类.方法 | 行 | 标记 | main | test |
+|---|---|---|---|---|
+| `AttributeModifier.isExpired` | 185 | time+side | 4 | 0 |
+| `AttributeModifier.getRemainingDuration` | 194 | time+side | 1 | 0 |
+| `DefaultHatePolicy.getHateLevel` | 17 | ctrl6（57 行仇恨策略 + `session.getUnit` 跨对象） | 1 | 0 |
+| `GameObject.setPosition` | 224 | time（`System.currentTimeMillis`） | 12 | 138 |
+| `GameObjectCamp.isEnemy` | 53 | ctrl6 | 38 | 30 |
+| `GameUnit.getImpactType` | 292 | ctrl6 | 4 | 5 |
+| `GameUnit.getImpactGroupId` | 307 | ctrl6 + **C++ `SSNPC::GetDefalutImpactGruopID` 对齐** | 5 | 4 |
+| `GameUnit.canCollideWith` | 367 | side（碰撞规则） | 3 | 1 |
+| `GameUnit.setSummonTotalLife` | 672 | time | 1 | 1 |
+| `GameUnit.getSummonRestLifeTimeMs` | 685 | time+side | 1 | 0 |
+| `GameUnit.getRecentHeroAttackerObjGuidsForRobotAi` | 927 | time+sync+ctrl6 | 2 | 0 |
+| **`GameUnit.getRecentAttackerObjGuidsForAssist`** | **960** | **time+sync**（时间窗 + `Set` 聚合，助攻结算） | **1** | **1** |
+| `GameUnit.getShieldValue` | 989 | time+cpp+side（Javadoc 自认副作用） | 0 | 3 |
+| `GameUnit.hasShield` | 1002 | time+side | 0 | 0 |
+| `GameUnit.isStunned` | 1581 | time+side | 22 | 24 |
+| `GameUnit.isSilenced` | 1588 | time+side | 12 | 17 |
+| `GameUnit.isRooted` | 1595 | time+side | 12 | 2 |
+| `GameUnit.isBlinded` | 1602 | time+side | 8 | 4 |
+| `GameUnit.isDisarmed` | 1609 | time+side | 8 | 3 |
+| `Hero.getGoodsNotifyCountAt` | 351 | ctrl6 | 1 | 0 |
+| `Hero.setGoodsSlot` | 417 | ctrl6（27 行道具槽状态机） | 3 | 18 |
+| `Hero.setCurrentFuryValue` | 522 | time+ctrl6 | 0 | 7 |
+| `Hero.setFuryState` | 552 | time+ctrl6（狂暴状态机） | 3 | 1 |
+| `NPC.getWmBornPos` | 103 | side+ctrl6 | 1 | 2 |
+| `NPC.setWmBornPos` | 108 | ctrl6 | 1 | 1 |
+| `NPC.getOccupyPath` | 116 | side+ctrl6（路径列表处理） | 6 | 4 |
+| `NPC.getDropGold` | 341 | time+side（`Random` / `ThreadLocalRandom` + `session.getRandom`） | 0 | 3 |
+| `NPC.getDropExp` | 357 | time+side | 0 | 3 |
+
+补充实证（未计入 28 但同属充血）：`GameUnit.getAttribute`（:1373，45 行 switch 字段分发，12 main / 29 test）、`GameUnit.isEnemy/isAlly`（:1516/:1526，跨对象阵营判定，37/2 main）、`BattleInfo.setDuration`（:338，`endTime = startTime + duration` 派生计算，9 main / 43 test）、`Hero.setAbsorbSlot` / `NPC.getDropGold` 等状态机与掉落计算。另有 `BattleInfo.getAllBattleInfos()` 返回 `new HashMap<>()` 标注「简化实现」的占位死代码。
+
+## Decisions
+
+### D1 · 验收准则改为按方法体特征
+
+后续贫血化验收 SHALL NOT 以 `get/set/is/has/can` 前缀作为「访问器」的充分条件。判定 SHALL 至少覆盖：触达时间/随机源、读方法体写自身字段（副作用）、`synchronized`、跨对象协作调用、控制流阈值、C++ 对齐分支。实现路径二选一（实施批先实测）：① 源码文本特征扫描（无新依赖，精度靠规则迭代）；② 字节码分析（spring-core 的 repackaged ASM 已在依赖链上，精度高但引入测试侧复杂度）。
+
+### D2 · 分批方案（后续实施批次，本轮不实施）
+
+按内聚方法组 + 调用点归属切分，每批独立定向 / 模块 / 全模块回归 + 单独本地 commit：
+
+1. **批 0（前置）**：先落地 D1 的门禁改造，让门禁能报出 28 个漏网；不改生产代码。以报出的清单为准复核本盘点。
+2. **批 1 · 时间源/状态副作用组**：`isStunned/isSilenced/isRooted/isBlinded/isDisarmed`、`getShieldValue/hasShield`、`updateShieldState`、`summon` 生命期、`AttributeModifier.isExpired/getRemainingDuration` —— 统一把「当前时间」改为由调用方传入（战斗时间），消去 getter 副作用；调用点最多（22/12/12/8/8 main），需按调用链分批。
+3. **批 2 · 伤害记录/助攻组**：`getRecentAttackerObjGuidsForAssist`、`getRecentHeroAttackerObjGuidsForRobotAi`、`sumDamageTakenForRobotAi`、`classifyHurtSourceType` —— 伤害记录聚合迁到 `BattleUnitEventBridgeService` / 专门的 `battle/combat` 查询 service；`hurtRecord` 数组与锁随状态对象迁移或改由 service 持有。
+4. **批 3 · 碰撞/阵营/Impact 组**：`getImpactGroupId`（含 C++ `SSNPC::GetDefalutImpactGruopID` 对齐）、`getImpactType`、`canCollideWith`、`isEnemy/isAlly`、`GameObjectCamp.isEnemy/isAlly` —— 迁到 `battle/combat` / `battle/space` 规则 service，C++ 行号引用随迁移保留。
+5. **批 4 · 掉落/随机组**：`NPC.getDropGold/getDropExp`、`setDropGoldRange/setDropExpRange` —— 随机源 SHALL 来自战斗级 `BattleIdentityAccess.getRandom()`，逻辑迁到 `battle/spawn` service。
+6. **批 5 · 状态机/槽位组**：`Hero.setGoodsSlot/setAbsorbSlot/setFuryState/setCurrentFuryValue/getGoodsNotifyCountAt`、`NPC.getOccupyPath/setOccupyPath/getWmBornPos/setWmBornPos/setHoldNpcState`、`GameObject.setPosition/setDirection` —— 按 Hero / NPC / GameObject 三组分别迁到对应 service。
+7. **批 6 · 策略类**：`DefaultHatePolicy.getHateLevel`（57 行仇恨策略 + 跨对象查询）—— 该类本身应重新判层（更像 service 而非 pojo），或把策略体迁到 `battle/target` service。
+8. **批 7 · 收尾**：门禁验收（按 D1）、`D1_ALLOWED_METHODS` / `VALUE_OBJECT_PRIMITIVES` 与 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档。
+
+**相邻小组可由用户按轮次合并**；每轮仍先实测该组范围再定本轮拆法。
+
+### D3 · 口径纠正（后续处理，本轮不改）
+
+`align-battle-pojo-anemia-exceptions` 在 `battle-pojo-anemia` req1 补的「例外」条款，把「已登记的 40 项」合法化，但没解决「未登记但靠前缀蒙混」的 28 项。后续实施到批 7 时 SHALL 复核该条款：要么把剩余例外收敛为真正少量、要么改回严格表述。本轮不改 spec，避免与尚未实施的迁移冲突。
+
+### D4 · C++ 语义与文档回写
+
+`getImpactGroupId` 等含 C++ 行号引用的方法迁移时 SHALL 保留 C++ 引用；若实施中触发 C++ 语义核对，归档时按 `.codebuddy/rules/移植文档沉淀规则.md` 回写 `SceneServerAnalysis`。本轮纯盘点、无 C++ 语义变更。
+
+### D5 · 行尾与编码
+
+本轮无 Java 改动；新建 change artifacts 纯 LF / UTF-8 无 BOM。盘点脚本为临时文件，跑完即删，不入库。
+
+### Architecture Principles Compliance
+
+| 原则 | 结论 |
+|---|---|
+| SRP | 盘点指出充血职责，后续按内聚组迁到 service |
+| A6 / 完整移植 | C++ 对齐分支随迁移保留，不丢语义 |
+| A1-A9 | 本轮不改线程模型、不引入全局结构、不改层次契约、不放宽断言、不新增依赖 |
+| 规则 29 | 本 change 如实登记之前「闭环」结论的错误，不掩盖 |
+
+## Risks / Trade-offs
+
+- 28 个是**确定性**违规的下界；粗筛 62 个里还有 `getAttribute`（45 行分发）、`isEnemy/isAlly`（跨对象）、`BattleInfo.setDuration`（派生计算）等边界项，实施批 SHALL 按 D1 门禁报出的实际清单为准复核，不静默略过。
+- 部分方法调用点极多（`GameObject.setPosition` 12 main / 138 test、`isStunned` 22/24、`GameObjectCamp.isEnemy` 38/30），迁移 SHALL 保持签名或提供等价 service 入口，避免测试大面积改写；这也是分批的依据。
+- 门禁改造（批 0）若用源码文本扫描，规则需迭代；若用字节码，需评估 spring-core ASM 的 API 稳定性。两者都不应反过来放宽既有断言。
+
+## Non-Goals
+
+本轮不实施任何迁移、不改 Java / 门禁 / 主 spec requirement 文本、不跑 mvn、不归档；不顺手做 P1-4 之后的其它候选。change 保持活动，后续实施批次继续在此推进。
