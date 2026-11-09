@@ -10,7 +10,7 @@
 
 ## 2. 实施（留后续轮次，本轮不勾选、不实施）
 
-- [ ] 2.1 批 0：落地 D1 门禁改造（按方法体特征而非前缀），让门禁报出 28 个漏网；不改生产代码
+- [x] 2.1 批 0：落地 D1 门禁改造（按方法体特征而非前缀），让门禁报出 28 个漏网；不改生产代码
 - [ ] 2.2 批 1：时间源 / 状态副作用组（isStunned 系列、getShieldValue、summon 生命期、AttributeModifier 过期）
 - [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
@@ -27,3 +27,36 @@
 - [ ] 3.3 归档说明注明：纯 Java 贫血化重构；若涉及 C++ 语义核对，按 `.codebuddy/rules/移植文档沉淀规则.md` 回写 `SceneServerAnalysis`
 
 （定稿批验证：`openspec validate --strict` valid、`--changes` / `--specs` 通过、tasks 勾选复核、行尾与 git status 复核；纯盘点定稿按 `fix-battle-spec-purpose-sections` 先例不跑 mvn。后续批次各自追加验证记录）
+
+### 批 0 验证记录（2026-11-09）
+
+- 实施（2.1）：`BattleLayerContractTest.java` **单文件 184 增 / 29 删**、纯 CRLF（703/703），
+
+  门禁由名字前缀判定改为源码方法体特征扫描 + 28 项已知缺口登记双向核对；
+
+  删除 `isAccessorOrValueQuery`；production 代码零改动。
+
+- 精确复核：detected=19、登记=28、0 项未登记；9 项 stale 为盘点 45 行窗口噪声，
+
+  按「不隐形放过」原则保留完整登记，反向校验改为「登记项仍有方法声明」（详见 design 批 0 实施修正）。
+
+- 负向验证：① 临时删 `GameUnit.getRecentAttackerObjGuidsForAssist` 登记项 → 定向失败并报出该方法；
+
+  ② 临时加不存在登记项 `__NEG_VERIFY__` → 定向失败并报出占位名；两次恢复后基线全绿。
+
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+
+  定向 `BattleLayerContractTest` **15 / 0 / 0**（门禁条数不变）；模块全量 **BUILD SUCCESS**；
+
+  全模块 `mvn test` **BUILD SUCCESS**。
+
+- 静态校验：`spotless:check` / `checkstyle:check`（契约测试零新增 WARN）/
+
+  `git diff --check` / `openspec validate`（--changes 13/0、--specs 94/0）全通过；
+
+  无探针 / 临时脚本残留。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  28 项缺口仍开放，后续批次继续在此 change 推进。
+

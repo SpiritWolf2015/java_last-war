@@ -141,3 +141,52 @@ private static boolean isAccessorOrValueQuery(Method method) {
 ## Non-Goals
 
 本轮不实施任何迁移、不改 Java / 门禁 / 主 spec requirement 文本、不跑 mvn、不归档；不顺手做 P1-4 之后的其它候选。change 保持活动，后续实施批次继续在此推进。
+
+## 批 0 实施修正（2026-11-09）
+
+- **实现路径**：design D1 的路径① 源码文本特征扫描（无新依赖、与盘点脚本同口径、报出清单可直接复核）；不用字节码 / ASM（spring-core 的 repackaged ASM 属内部 API）。
+
+- **门禁改造落地**：`BattleLayerContractTest.pojoClassesHaveNoBusinessMethods` 从
+
+  `getDeclaredMethods() + isAccessorOrValueQuery`（名字前缀）改为「源码方法体特征扫描 + 28 项已知缺口登记双向核对」；
+
+  删除不再被调用的 `isAccessorOrValueQuery`。新增 `KNOWN_POJO_BUSINESS_METHODS`（28 项）与
+
+  `pojoSourceRoot` / `methodBodies` / `stripLine` / `hasBusinessFeature` / `detectPojoBusinessMethodsByBody` 等辅助。
+
+- **判定口径**（不依赖名字前缀）：触达时间/随机源、`synchronized`、get/is/has/can 方法体写自身字段（读操作副作用）、
+
+  控制流 >= 6、非访问器前缀且控制流 >= 3；剔除语言结构、枚举静态查表、以及已在
+
+  `D1_ALLOWED_METHODS` / `VALUE_OBJECT_PRIMITIVES` 登记的 40 项例外。
+
+- **精确复核**：`detectPojoBusinessMethodsByBody()` 实测 detected = **19**，登记 = 28，
+
+  **0 项未登记**；9 项 stale（盘点脚本以「方法名起 45 行」窗口统计控制流导致虚高，精确按花括号切分后不再命中）：
+
+  `GameObjectCamp.isEnemy`、`GameUnit.canCollideWith`、`GameUnit.getImpactType`、
+
+  `Hero.getGoodsNotifyCountAt`、`Hero.setCurrentFuryValue`、`Hero.setGoodsSlot`、
+
+  `NPC.getOccupyPath`、`NPC.getWmBornPos`、`NPC.setWmBornPos`。
+
+- **处置（重要）**：这 9 项里有真业务方法（`Hero.setGoodsSlot` 27 行道具槽状态机、
+
+  `NPC.getOccupyPath` 路径列表处理等），SHALL NOT 因规则精度不足而隐形放过。故**保留 28 项完整登记**，
+
+  把反向校验从「登记项必须被 detected 命中」改为「登记项在目标类仍有 `getDeclaredMethods()` 声明」——
+
+  迁移删方法后仍会提醒移除登记（双向约束不弱化），同时避免把真业务方法从登记里误删。
+
+- **门禁能力（两个方向均经负向验证）**：正向「detected 里每个方法必须在登记里」防新增未登记充血方法；
+
+  反向「登记项必须仍有声明」防登记腐化。负向验证分别临时删 1 项登记、临时加 1 个不存在的登记项，
+
+  两次定向均如预期失败并精确报出目标名，恢复后全绿。
+
+- **结论**：28 项缺口**仍然开放**。批 0 只让门禁具备按方法体特征识别的能力并显式登记，
+
+  **未迁移任何方法、未改生产代码**。后续批次按 D2 推进，每迁移一个方法从登记移除一项；
+
+  9 项 stale 在对应批次实施时 SHALL 用更严规则（跨对象调用 / 方法体行数 / 状态机分支）复核，不静默略过。
+

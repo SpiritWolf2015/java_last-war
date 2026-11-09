@@ -5,11 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.RecordComponent;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,10 +19,13 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -45,12 +48,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageS
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.goods.InventoryItem;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
@@ -182,6 +189,26 @@ class BattleLayerContractTest {
     private static final List<String> GLOBAL_LOOKUP_NAMES = List.of(
         "getinstance", "getbybattle", "forbattle", "ofbattle", "findbybattle", "findby",
         "getcurrent", "currentbattle", "global", "lookup", "resolvebattle", "getbattlebyid");
+
+    /**
+     * 已知 pojo 充血方法缺口：由 pojo-anemia-gap-audit 全库盘点登记（按方法体特征识别，
+     * 不看名字前缀）。后续批次每迁移一个方法 SHALL 同步移除一项；新增未登记的充血方法
+     * SHALL 被 pojoClassesHaveNoBusinessMethods 拦下。
+     */
+    private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
+        GameUnit.class, Set.of(
+            "getImpactType", "getImpactGroupId", "canCollideWith", "setSummonTotalLife",
+            "getSummonRestLifeTimeMs", "getRecentHeroAttackerObjGuidsForRobotAi",
+            "getRecentAttackerObjGuidsForAssist", "getShieldValue", "hasShield",
+            "isStunned", "isSilenced", "isRooted", "isBlinded", "isDisarmed"),
+        Hero.class, Set.of(
+            "getGoodsNotifyCountAt", "setGoodsSlot", "setCurrentFuryValue", "setFuryState"),
+        NPC.class, Set.of(
+            "getWmBornPos", "setWmBornPos", "getOccupyPath", "getDropGold", "getDropExp"),
+        GameObject.class, Set.of("setPosition"),
+        GameObjectCamp.class, Set.of("isEnemy"),
+        AttributeModifier.class, Set.of("isExpired", "getRemainingDuration"),
+        DefaultHatePolicy.class, Set.of("getHateLevel"));
 
     @Test
     @DisplayName("扫描得到的每个战斗内类恰好实现一个层次契约")
@@ -464,17 +491,31 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("pojo 层实现类不承载业务逻辑")
+    @DisplayName("pojo 层含业务特征的方法 SHALL 全部登记为已知贫血化缺口")
     void pojoClassesHaveNoBusinessMethods() {
-        for (Class<?> pojo : layerClasses(InBattlePojo.class)) {
-            for (Method method : pojo.getDeclaredMethods()) {
-                if (method.isSynthetic()) {
-                    continue;
+        Map<Class<?>, Set<String>> detected = detectPojoBusinessMethodsByBody();
+        List<String> unregistered = new ArrayList<>();
+        for (Map.Entry<Class<?>, Set<String>> entry : detected.entrySet()) {
+            Set<String> known = KNOWN_POJO_BUSINESS_METHODS.getOrDefault(entry.getKey(), Set.of());
+            for (String name : entry.getValue()) {
+                if (!known.contains(name)) {
+                    unregistered.add(entry.getKey().getSimpleName() + "." + name);
                 }
-                assertTrue(isAccessorOrValueQuery(method),
-                    pojo.getName() + "." + method.getName() + " must be a plain accessor in a pojo");
             }
         }
+        assertTrue(unregistered.isEmpty(), "未登记的 pojo 业务方法: " + unregistered);
+        List<String> stale = new ArrayList<>();
+        for (Map.Entry<Class<?>, Set<String>> entry : KNOWN_POJO_BUSINESS_METHODS.entrySet()) {
+            Set<String> declared = Arrays.stream(entry.getKey().getDeclaredMethods())
+                .map(Method::getName)
+                .collect(Collectors.toSet());
+            for (String name : entry.getValue()) {
+                if (!declared.contains(name)) {
+                    stale.add(entry.getKey().getSimpleName() + "." + name);
+                }
+            }
+        }
+        assertTrue(stale.isEmpty(), "已失效的贫血化缺口登记（方法已迁移或改名）: " + stale);
     }
 
     @Test
@@ -513,33 +554,147 @@ class BattleLayerContractTest {
         }
     }
 
-    /** 判定方法是否为 pojo 允许的访问器、只读值查询、登记原语或语言结构。 */
-    private static boolean isAccessorOrValueQuery(Method method) {
-        String name = method.getName();
-        Class<?> owner = method.getDeclaringClass();
-        if (D1_ALLOWED_METHODS.getOrDefault(owner, Set.of()).contains(name)) {
-            return true;
+    /** 定位 scene-server 源码根：兼容从模块目录或仓库根目录运行测试。 */
+    private static Path pojoSourceRoot() {
+        Path module = Paths.get("src/main/java");
+        if (Files.isDirectory(module)) {
+            return module;
         }
-        // 枚举由编译器生成的 values()/valueOf() 非 synthetic，属语言结构而非业务逻辑
-        if (owner.isEnum() && (name.equals("values") || name.equals("valueOf"))) {
-            return true;
+        Path repo = Paths.get("scene-server/src/main/java");
+        if (Files.isDirectory(repo)) {
+            return repo;
         }
-        // D13 值对象原语：按类显式登记的纯值计算 / 状态刷新 / 对象复制
-        if (VALUE_OBJECT_PRIMITIVES.getOrDefault(owner, Set.of()).contains(name)) {
-            return true;
+        throw new IllegalStateException("cannot locate scene-server sources from " + Paths.get("").toAbsolutePath());
+    }
+
+    /** 扫描 pojo 层源码，按方法体特征识别承载业务逻辑的方法（SHALL NOT 依赖名字前缀）。 */
+    private static Map<Class<?>, Set<String>> detectPojoBusinessMethodsByBody() {
+        Path root = pojoSourceRoot();
+        Map<Class<?>, Set<String>> result = new LinkedHashMap<>();
+        for (Class<?> pojo : layerClasses(InBattlePojo.class)) {
+            Path file = root.resolve(pojo.getName().replace('.', File.separatorChar) + ".java");
+            if (!Files.exists(file)) {
+                continue;
+            }
+            try {
+                String src = Files.readString(file).replaceAll("(?s)/\\*.*?\\*/", "");
+                for (Map.Entry<String, List<String>> entry : methodBodies(src).entrySet()) {
+                    String name = entry.getKey();
+                    if (isLanguageStructure(name) || isRegisteredException(pojo, name)
+                        || (pojo.isEnum() && isEnumLookup(name))) {
+                        continue;
+                    }
+                    boolean hit = entry.getValue().stream().anyMatch(body -> hasBusinessFeature(name, body));
+                    if (hit) {
+                        result.computeIfAbsent(pojo, k -> new LinkedHashSet<>()).add(name);
+                    }
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("failed to read " + file, e);
+            }
         }
-        // D13 record 组件访问器：编译器生成、无 get 前缀，等价 getter
-        if (owner.isRecord() && Arrays.stream(owner.getRecordComponents())
-            .map(RecordComponent::getName).anyMatch(component -> component.equals(name))) {
-            return true;
+        return result;
+    }
+
+    /** 按花括号深度切分源码里的方法体；同名重载合并为列表。 */
+    private static Map<String, List<String>> methodBodies(String src) {
+        Map<String, List<String>> result = new LinkedHashMap<>();
+        List<String> lines = src.lines().collect(Collectors.toList());
+        Pattern signature = Pattern.compile(
+            "^\\s*(?:public|protected|private)\\s+(?:static\\s+)?(?:final\\s+)?"
+                + "[\\w<>,.?\\[\\]]+\\s+(\\w+)\\s*\\(");
+        int i = 0;
+        while (i < lines.size()) {
+            Matcher matcher = signature.matcher(lines.get(i));
+            if (!matcher.find()) {
+                i++;
+                continue;
+            }
+            String name = matcher.group(1);
+            int depth = 0;
+            boolean seen = false;
+            int bodyStart = -1;
+            int j = i;
+            for (; j < lines.size(); j++) {
+                String line = stripLine(lines.get(j));
+                for (int k = 0; k < line.length(); k++) {
+                    char c = line.charAt(k);
+                    if (c == '{') {
+                        depth++;
+                        seen = true;
+                        if (bodyStart < 0) {
+                            bodyStart = j;
+                        }
+                    } else if (c == '}') {
+                        depth--;
+                    }
+                }
+                if (seen && depth <= 0) {
+                    break;
+                }
+            }
+            if (j >= lines.size()) {
+                break;
+            }
+            result.computeIfAbsent(name, k -> new ArrayList<>())
+                .add(String.join("\n", lines.subList(bodyStart, j + 1)));
+            i = j + 1;
         }
-        // D13 枚举静态工厂：fromXxx 静态查表，不修改状态、不跨对象协作
-        if (owner.isEnum() && Modifier.isStatic(method.getModifiers()) && name.startsWith("from")) {
-            return true;
+        return result;
+    }
+
+    /** 去掉行内字符串 / 字符字面量与行注释，避免花括号与控制流关键字误判。 */
+    private static String stripLine(String line) {
+        return line.replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"")
+            .replaceAll("'(?:\\\\.|[^'\\\\])*'", "''")
+            .replaceAll("//.*", "");
+    }
+
+    /** 判定方法体是否含 pojo 不应承载的业务特征（与 pojo-anemia-gap-audit 盘点口径一致）。 */
+    private static boolean hasBusinessFeature(String name, String body) {
+        String b = stripLine(body);
+        boolean time = b.contains("System.currentTimeMillis") || b.contains("System.nanoTime")
+            || b.contains("ThreadLocalRandom") || b.contains("java.util.Random");
+        boolean sync = b.contains("synchronized");
+        boolean writeInRead = isReadPrefix(name)
+            && Pattern.compile("\\bthis\\.\\w+\\s*=(?!=)").matcher(b).find();
+        int control = countMatches(Pattern.compile("\\b(if|for|while|switch|synchronized|try|catch)\\b"), b);
+        boolean nonAccessorName = !isAccessorPrefix(name) && !isLanguageStructure(name) && control >= 3;
+        return time || sync || writeInRead || control >= 6 || nonAccessorName;
+    }
+
+    private static boolean isReadPrefix(String name) {
+        return name.startsWith("get") || name.startsWith("is")
+            || name.startsWith("has") || name.startsWith("can");
+    }
+
+    private static int countMatches(Pattern pattern, String text) {
+        Matcher matcher = pattern.matcher(text);
+        int count = 0;
+        while (matcher.find()) {
+            count++;
         }
+        return count;
+    }
+
+    private static boolean isAccessorPrefix(String name) {
         return name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
-            || name.startsWith("has") || name.startsWith("can") || name.equals("equals")
-            || name.equals("hashCode") || name.equals("toString");
+            || name.startsWith("has") || name.startsWith("can");
+    }
+
+    private static boolean isLanguageStructure(String name) {
+        return name.equals("equals") || name.equals("hashCode") || name.equals("toString")
+            || name.equals("values") || name.equals("valueOf") || name.equals("clone");
+    }
+
+    private static boolean isEnumLookup(String name) {
+        return name.equals("getCode") || name.equals("getName") || name.equals("getValue")
+            || name.equals("getDescription") || name.equals("getEnglishName") || name.startsWith("from");
+    }
+
+    private static boolean isRegisteredException(Class<?> pojo, String name) {
+        return D1_ALLOWED_METHODS.getOrDefault(pojo, Set.of()).contains(name)
+            || VALUE_OBJECT_PRIMITIVES.getOrDefault(pojo, Set.of()).contains(name);
     }
 
     private static boolean isUpperLayer(Class<?> type) {
