@@ -118,14 +118,6 @@ public class AttributeValue implements InBattlePojo {
     }
 
     /**
-     * 重置所有修改值到0
-     */
-    public void resetModification() {
-        this.modificationValue = 0;
-        this.percentModification = 0;
-    }
-
-    /**
      * 克隆当前属性值
      */
     public AttributeValue clone() {

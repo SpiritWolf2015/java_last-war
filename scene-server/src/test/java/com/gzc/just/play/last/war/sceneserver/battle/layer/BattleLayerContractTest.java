@@ -144,16 +144,14 @@ class BattleLayerContractTest {
             // D13 纯值计算：基于自身坐标求距离与方向
             "distance", "directionTo"),
         InventoryItem.class, Set.of(
-            // D13 状态刷新原语：等价 quantity 字段的 setter
-            "addQuantity", "reduceQuantity",
             // D13 对象复制：返回新实例，不修改自身
             "clone"),
         AttributeModifier.class, Set.of(
             // D13 状态刷新原语：deactivate 等价 active 字段的 setter；update 按传入时间判定并刷新 active
             "update", "deactivate"),
         AttributeValue.class, Set.of(
-            // D13 状态刷新原语：resetModification 清零自身修正值；add* 等价修正值字段的累加 setter
-            "resetModification", "addModificationValue", "addPercentModification",
+            // D13 状态刷新原语：add* 等价修正值字段的累加 setter
+            "addModificationValue", "addPercentModification",
             // D13 对象复制：返回新实例，不修改自身
             "clone"),
         PassiveSkillConfig.class, Set.of(

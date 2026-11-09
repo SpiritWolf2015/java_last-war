@@ -60,14 +60,6 @@ public class InventoryItem implements InBattlePojo {
         this.quantity = Math.max(0, quantity);
     }
 
-    public void addQuantity(int amount) {
-        this.quantity += amount;
-    }
-
-    public void reduceQuantity(int amount) {
-        this.quantity = Math.max(0, this.quantity - amount);
-    }
-
     public int getLevel() {
         return level;
     }
