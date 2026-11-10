@@ -1296,26 +1296,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     private long disarmEndTime = 0;
 
     /**
-     * 检查是否为敌人
-     */
-    public boolean isEnemy(GameUnit other) {
-        if (other == null) {
-            return false;
-        }
-        return GameObjectCamp.isEnemy(this.getCamp(), other.getCamp());
-    }
-
-    /**
-     * 检查是否为友军
-     */
-    public boolean isAlly(GameUnit other) {
-        if (other == null) {
-            return false;
-        }
-        return GameObjectCamp.isAlly(this.getCamp(), other.getCamp());
-    }
-
-    /**
      * 获取物理攻击力
      */
     public int getPhysicalAttack() {

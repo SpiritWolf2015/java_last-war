@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -107,6 +108,11 @@ class RangeEffectTest {
         }
     }
 
+    private static void markEnemies(GameUnit caster, GameUnit target) {
+        when(caster.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
+        when(target.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
+    }
+
     @Test
     @DisplayName("interval扫描：范围内目标触发intervalNextEffectIds")
     void intervalScanTriggersTargetsInRange() {
@@ -135,8 +141,8 @@ class RangeEffectTest {
         when(outRange.isDead()).thenReturn(false);
         when(outRange.getPosition()).thenReturn(new Position(10, 0, 0));
 
-        when(caster.isEnemy(inRange)).thenReturn(true);
-        when(caster.isEnemy(outRange)).thenReturn(true);
+        markEnemies(caster, inRange);
+        markEnemies(caster, outRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -189,7 +195,7 @@ class RangeEffectTest {
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
 
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -241,7 +247,7 @@ class RangeEffectTest {
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
 
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -295,7 +301,7 @@ class RangeEffectTest {
         when(inRange.getObjectId()).thenReturn(50002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -343,7 +349,7 @@ class RangeEffectTest {
         when(inRange.getObjectId()).thenReturn(60002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -390,7 +396,7 @@ class RangeEffectTest {
         when(inRange.getObjectId()).thenReturn(70002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -446,7 +452,7 @@ class RangeEffectTest {
         when(targetAtCenter.getObjectId()).thenReturn(80002L);
         when(targetAtCenter.isDead()).thenReturn(false);
         when(targetAtCenter.getPosition()).thenReturn(new Position(5, 0, 5));
-        when(caster.isEnemy(targetAtCenter)).thenReturn(true);
+        markEnemies(caster, targetAtCenter);
 
         session.registerUnit(caster);
         session.registerUnit(targetAtCenter);
@@ -495,7 +501,7 @@ class RangeEffectTest {
         when(inRange.getObjectId()).thenReturn(90002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -560,7 +566,7 @@ class RangeEffectTest {
         when(inRange.getObjectId()).thenReturn(100002L);
         when(inRange.isDead()).thenReturn(false);
         when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
-        when(caster.isEnemy(inRange)).thenReturn(true);
+        markEnemies(caster, inRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -639,8 +645,8 @@ class RangeEffectTest {
         when(monster.getPosition()).thenReturn(new Position(2, 0, 0));
         when(monster.getObjectType()).thenReturn(GameObjectType.MONSTER);
 
-        when(caster.isEnemy(building)).thenReturn(true);
-        when(caster.isEnemy(monster)).thenReturn(true);
+        markEnemies(caster, building);
+        markEnemies(caster, monster);
 
         session.registerUnit(caster);
         session.registerUnit(building);

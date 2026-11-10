@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -49,7 +49,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
             if (!(other instanceof NPC npc) || other == unit || other.isDead()) {
                 continue;
             }
-            if (GameObjectCamp.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (CampRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
             if (!isAltarBuilding(npc)) {

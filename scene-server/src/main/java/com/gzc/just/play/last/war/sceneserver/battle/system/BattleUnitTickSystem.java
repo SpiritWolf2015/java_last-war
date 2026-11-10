@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -28,7 +29,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -272,7 +272,7 @@ public class BattleUnitTickSystem implements InBattleService {
         long lockedTargetObjGuid = hero.getLockedTargetObjGuid();
         GameUnit target = lockedTargetObjGuid > 0L ? unitRegistry.getUnit(lockedTargetObjGuid) : null;
         if (target == null || target.isDead() || target.isReliving()
-            || !GameObjectCamp.isEnemy(hero.getCamp(), target.getCamp())) {
+            || !CampRelationService.isEnemy(hero.getCamp(), target.getCamp())) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }

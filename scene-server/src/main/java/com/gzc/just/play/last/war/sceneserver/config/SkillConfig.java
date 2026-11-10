@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -522,8 +523,8 @@ public class SkillConfig {
         boolean same = caster.getObjectId() == target.getObjectId();
         GameObjectCamp casterCamp = caster.getCamp();
         GameObjectCamp targetCamp = target.getCamp();
-        boolean enemy = GameObjectCamp.isEnemy(casterCamp, targetCamp);
-        boolean ally = GameObjectCamp.isAlly(casterCamp, targetCamp);
+        boolean enemy = CampRelationService.isEnemy(casterCamp, targetCamp);
+        boolean ally = CampRelationService.isAlly(casterCamp, targetCamp);
 
         switch (cate) {
             case SELF:

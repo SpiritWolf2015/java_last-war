@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -95,6 +96,11 @@ class FlyEffectTest {
         return u;
     }
 
+    private static void markEnemies(GameUnit caster, GameUnit target) {
+        when(caster.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
+        when(target.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
+    }
+
     @Test
     @DisplayName("FOLLOW：到达命中时刻后触发hitNextEffectIds（最小闭环）")
     void triggersHitNextEffectsWhenArrived_follow() {
@@ -105,7 +111,7 @@ class FlyEffectTest {
 
         GameUnit target = mockUnit(30002L, 10, 0);
 
-        when(caster.isEnemy(target)).thenReturn(true);
+        markEnemies(caster, target);
 
         session.registerUnit(caster);
         session.registerUnit(target);
@@ -148,8 +154,8 @@ class FlyEffectTest {
         GameUnit t1 = mockUnit(40002L, 5, 0);
         GameUnit t2 = mockUnit(40003L, 10, 0);
 
-        when(caster.isEnemy(t1)).thenReturn(true);
-        when(caster.isEnemy(t2)).thenReturn(true);
+        markEnemies(caster, t1);
+        markEnemies(caster, t2);
 
         session.registerUnit(caster);
         session.registerUnit(t1);
@@ -196,8 +202,8 @@ class FlyEffectTest {
         GameUnit t1 = mockUnit(50002L, 5, 0);
         GameUnit t2 = mockUnit(50003L, 10, 0);
 
-        when(caster.isEnemy(t1)).thenReturn(true);
-        when(caster.isEnemy(t2)).thenReturn(true);
+        markEnemies(caster, t1);
+        markEnemies(caster, t2);
 
         session.registerUnit(caster);
         session.registerUnit(t1);
@@ -240,8 +246,8 @@ class FlyEffectTest {
         GameUnit a = mockUnit(60002L, 10, 0);
         GameUnit b = mockUnit(60003L, 15, 0);
 
-        when(caster.isEnemy(a)).thenReturn(true);
-        when(caster.isEnemy(b)).thenReturn(true);
+        markEnemies(caster, a);
+        markEnemies(caster, b);
 
         session.registerUnit(caster);
         session.registerUnit(a);
@@ -333,7 +339,7 @@ class FlyEffectTest {
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
         GameUnit t1 = mockUnit(80002L, 0, 0);
-        when(caster.isEnemy(t1)).thenReturn(true);
+        markEnemies(caster, t1);
 
         session.registerUnit(caster);
         session.registerUnit(t1);
@@ -376,7 +382,7 @@ class FlyEffectTest {
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
         GameUnit t1 = mockUnit(55002L, 5, 0);
-        when(caster.isEnemy(t1)).thenReturn(true);
+        markEnemies(caster, t1);
 
         session.registerUnit(caster);
         session.registerUnit(t1);
@@ -416,8 +422,8 @@ class FlyEffectTest {
 
         GameUnit inRange = mockUnit(93002L, 5, 0);
         GameUnit outRange = mockUnit(93003L, 30, 0);
-        when(caster.isEnemy(inRange)).thenReturn(true);
-        when(caster.isEnemy(outRange)).thenReturn(true);
+        markEnemies(caster, inRange);
+        markEnemies(caster, outRange);
 
         session.registerUnit(caster);
         session.registerUnit(inRange);
@@ -457,7 +463,7 @@ class FlyEffectTest {
         when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
 
         GameUnit target = mockUnit(91002L, 20, 0);
-        when(caster.isEnemy(target)).thenReturn(true);
+        markEnemies(caster, target);
 
         session.registerUnit(caster);
         session.registerUnit(target);
@@ -501,7 +507,7 @@ class FlyEffectTest {
 
         GameUnit target = mockUnit(92012L, 10, 0);
         when(target.getOnHitPosition()).thenReturn(new Position(6, 0, 0));
-        when(caster.isEnemy(target)).thenReturn(true);
+        markEnemies(caster, target);
 
         session.registerUnit(caster);
         session.registerUnit(target);
@@ -538,7 +544,7 @@ class FlyEffectTest {
         when(caster.getEmitPosition()).thenReturn(new Position(9, 0, 0));
 
         GameUnit target = mockUnit(92102L, 10, 0);
-        when(caster.isEnemy(target)).thenReturn(true);
+        markEnemies(caster, target);
 
         session.registerUnit(caster);
         session.registerUnit(target);
@@ -580,8 +586,8 @@ class FlyEffectTest {
         GameUnit t1 = mockUnit(92002L, 5, 0);
         GameUnit t2 = mockUnit(92003L, 10, 0);
 
-        when(caster.isEnemy(t1)).thenReturn(true);
-        when(caster.isEnemy(t2)).thenReturn(true);
+        markEnemies(caster, t1);
+        markEnemies(caster, t2);
 
         // t1 标记 destroyed
         when(t1.isDestroyed()).thenReturn(true);
@@ -632,8 +638,8 @@ class FlyEffectTest {
         when(monster.getObjectType()).thenReturn(GameObjectType.MONSTER);
         when(monster.isNPC()).thenReturn(true);
 
-        when(caster.isEnemy(building)).thenReturn(true);
-        when(caster.isEnemy(monster)).thenReturn(true);
+        markEnemies(caster, building);
+        markEnemies(caster, monster);
 
         session.registerUnit(caster);
         session.registerUnit(building);

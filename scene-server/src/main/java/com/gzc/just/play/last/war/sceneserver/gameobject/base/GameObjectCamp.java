@@ -46,43 +46,4 @@ public enum GameObjectCamp implements InBattlePojo {
         return ALL_PEACE; // 默认返回 ALL_PEACE，对齐 C++ 的 eGOCamp_AllPeace = 0
     }
 
-    /**
-     * 判断两个阵营是否为敌对关系
-     * 注意：C++ 中可能没有这样的静态方法，这里保留原逻辑但使用新枚举值
-     */
-    public static boolean isEnemy(GameObjectCamp camp1, GameObjectCamp camp2) {
-        if (camp1 == null || camp2 == null) {
-            return false;
-        }
-        // ALL_PEACE（所有友方/和平）不与任何阵营敌对
-        if (camp1 == ALL_PEACE || camp2 == ALL_PEACE) {
-            return false;
-        }
-        // ALL_ENEMY（所有敌人）与所有阵营敌对（除了自己）
-        if (camp1 == ALL_ENEMY || camp2 == ALL_ENEMY) {
-            return true;
-        }
-        // 不同阵营且都不是 ALL_PEACE/ALL_ENEMY 时，视为敌对
-        return camp1 != camp2;
-    }
-
-    /**
-     * 判断两个阵营是否为友方关系
-     * 注意：C++ 中可能没有这样的静态方法，这里保留原逻辑但使用新枚举值
-     */
-    public static boolean isAlly(GameObjectCamp camp1, GameObjectCamp camp2) {
-        if (camp1 == null || camp2 == null) {
-            return false;
-        }
-        // ALL_PEACE（所有友方/和平）与所有阵营为友
-        if (camp1 == ALL_PEACE || camp2 == ALL_PEACE) {
-            return true;
-        }
-        // ALL_ENEMY（所有敌人）不与任何阵营为友
-        if (camp1 == ALL_ENEMY || camp2 == ALL_ENEMY) {
-            return false;
-        }
-        // 相同阵营且都不是 ALL_PEACE/ALL_ENEMY 时，视为友方
-        return camp1 == camp2;
-    }
 }

@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
@@ -81,7 +82,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
 
         GameObjectCamp oc = observer.getCamp();
         GameObjectCamp tc = target.getCamp();
-        if (oc == null || tc == null || !GameObjectCamp.isEnemy(oc, tc)) {
+        if (oc == null || tc == null || !CampRelationService.isEnemy(oc, tc)) {
             return false;
         }
         return !observer.canRevealInvisibleForSight();

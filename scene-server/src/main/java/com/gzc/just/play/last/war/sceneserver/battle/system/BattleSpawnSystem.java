@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
@@ -202,7 +203,7 @@ public class BattleSpawnSystem implements InBattleService {
         if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
             return false;
         }
-        if (GameObjectCamp.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
+        if (CampRelationService.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
             return false;
         }
 

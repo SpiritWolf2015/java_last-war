@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -36,7 +36,7 @@ public class RobotEnemyTargetHpLowerThanHitCondition extends ConditionNode {
         if (target == null || target.isDead()) {
             return Result.FAILURE;
         }
-        if (!GameObjectCamp.isEnemy(unit.getCamp(), target.getCamp())) {
+        if (!CampRelationService.isEnemy(unit.getCamp(), target.getCamp())) {
             return Result.FAILURE;
         }
 

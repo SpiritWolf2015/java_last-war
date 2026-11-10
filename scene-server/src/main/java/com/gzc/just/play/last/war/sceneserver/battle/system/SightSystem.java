@@ -16,6 +16,7 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -1070,7 +1071,7 @@ public class SightSystem implements InBattleService {
                 if (unit.isInvisibleForSight()) {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
-                    if (oc != null && tc != null && GameObjectCamp.isEnemy(oc, tc)
+                    if (oc != null && tc != null && CampRelationService.isEnemy(oc, tc)
                         && !observer.canRevealInvisibleForSight()) {
                         continue;
                     }

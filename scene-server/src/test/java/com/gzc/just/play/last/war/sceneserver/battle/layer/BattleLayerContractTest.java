@@ -52,7 +52,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -199,7 +198,6 @@ class BattleLayerContractTest {
         NPC.class, Set.of(
             "getWmBornPos", "setWmBornPos", "getOccupyPath", "getDropGold", "getDropExp"),
         GameObject.class, Set.of("setPosition"),
-        GameObjectCamp.class, Set.of("isEnemy"),
         DefaultHatePolicy.class, Set.of("getHateLevel"));
 
     @Test

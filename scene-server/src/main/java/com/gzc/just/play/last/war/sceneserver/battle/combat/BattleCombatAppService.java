@@ -12,10 +12,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -249,7 +249,7 @@ public class BattleCombatAppService implements InBattleService {
             stopAutoAttack(attacker);
             return;
         }
-        if (!GameObjectCamp.isEnemy(attacker.getCamp(), target.getCamp())) {
+        if (!CampRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_NORMAL_ATK] target is not enemy: battleId={} userId={} attacker={} target={} "
                     + "attackerCamp={} targetCamp={}",
@@ -294,7 +294,7 @@ public class BattleCombatAppService implements InBattleService {
             GameUnit lockedTarget = session.getUnit(lockedTargetObjGuid);
             if (isAliveAndTargetAllowed(cfg, attacker, lockedTarget)) {
                 return SkillRequestResolution.of(lockedTarget, lockedTargetObjGuid,
-                    GameObjectCamp.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
+                    CampRelationService.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
             }
         }
 
@@ -312,7 +312,7 @@ public class BattleCombatAppService implements InBattleService {
             GameUnit enemyTarget = enemyTargetObjGuid > 0L ? session.getUnit(enemyTargetObjGuid) : null;
             if (enemyTarget != null
                 && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)
-                && GameObjectCamp.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
+                && CampRelationService.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
                 return SkillRequestResolution.of(enemyTarget, enemyTargetObjGuid, true);
             }
         }

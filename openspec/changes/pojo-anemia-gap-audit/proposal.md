@@ -15,3 +15,14 @@
 - 仅 openspec change 目录（4 个 artifacts）；production 与测试代码零改动。
 - 归档后新增主 spec `battle-pojo-anemia-gap-closure`；本轮不归档。
 - 纯盘点定稿、无 C++ 语义变更，不适用 `SceneServerAnalysis` 回写。
+
+## 已完成实施批次（随每批同步）
+
+本 change 定稿后保持活动，按 D2 分批实施，每批独立回归与本地 commit（不 push）：
+
+批 0 门禁改造 → 1a 护盾组 / 1b summon 组 → 1c AttributeModifier 组 → 1d 控制状态组
+（2.2c-0 定稿 + 2.2c-1a/1b/1c）→ 批 2 助攻/伤害记录组 → 批 3a 碰撞/Impact 组 →
+**批 3b 阵营组（本批）**。
+
+仍开放：批 4 掉落/随机、批 5 状态机/槽位、批 6 策略类、批 7 收尾/归档。
+各批实施细节与验证记录见 `tasks.md` 与 `design.md`；全部批次完成后才同步主 spec 并归档。

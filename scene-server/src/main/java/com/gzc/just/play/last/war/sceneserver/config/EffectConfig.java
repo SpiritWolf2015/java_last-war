@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -1117,9 +1118,9 @@ public class EffectConfig {
         }
         switch (getTargetType()) {
             case ENEMY:
-                return caster.isEnemy(target);
+                return CampRelationService.isEnemy(caster, target);
             case ALLY:
-                return caster == target || caster.isAlly(target);
+                return caster == target || CampRelationService.isAlly(caster, target);
             case SELF:
                 return caster == target;
             case ALL:

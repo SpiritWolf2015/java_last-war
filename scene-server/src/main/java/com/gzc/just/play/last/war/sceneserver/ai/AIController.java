@@ -14,10 +14,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -186,7 +186,7 @@ public class AIController {
                 continue;
             }
 
-            if (!GameObjectCamp.isEnemy(owner.getCamp(), unit.getCamp())) {
+            if (!CampRelationService.isEnemy(owner.getCamp(), unit.getCamp())) {
                 continue;
             }
 
@@ -327,7 +327,7 @@ public class AIController {
         GameUnit candidate = session.getUnit(enemyGuid);
         if (candidate == null
             || candidate.isDead()
-            || !GameObjectCamp.isEnemy(owner.getCamp(), candidate.getCamp())
+            || !CampRelationService.isEnemy(owner.getCamp(), candidate.getCamp())
             || !candidate.isHero()) {
             owner.setCurrentEnemyObjGuid(0);
             currentTarget = null;
@@ -1022,7 +1022,7 @@ public class AIController {
             return;
         }
 
-        if (!GameObjectCamp.isEnemy(owner.getCamp(), target.getCamp())) {
+        if (!CampRelationService.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
         BattleUnitSpaceLookup session = owner.getSession();

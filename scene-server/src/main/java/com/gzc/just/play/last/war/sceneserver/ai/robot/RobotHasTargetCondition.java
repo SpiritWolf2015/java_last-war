@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -87,9 +87,9 @@ public class RobotHasTargetCondition extends ConditionNode {
 
         return switch (targetType) {
             case 1 -> other.getObjectType() == GameObjectType.BUILDING
-                && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
-            case 2 -> other.isHero() && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
-            case 3 -> other.isSoldier() && GameObjectCamp.isEnemy(self.getCamp(), other.getCamp());
+                && CampRelationService.isEnemy(self.getCamp(), other.getCamp());
+            case 2 -> other.isHero() && CampRelationService.isEnemy(self.getCamp(), other.getCamp());
+            case 3 -> other.isSoldier() && CampRelationService.isEnemy(self.getCamp(), other.getCamp());
             case 4 -> other.getObjectType() == GameObjectType.MONSTER;
             default -> false;
         };

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -250,7 +251,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
 
-        if (!caster.isEnemy(hitTarget)) {
+        if (!CampRelationService.isEnemy(caster, hitTarget)) {
             return;
         }
 

@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -36,7 +36,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         long locked = unit.getLockedTargetObjGuid();
         GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead() && lockedUnit.isHero()
-            && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+            && CampRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 
@@ -53,7 +53,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             if (!other.isHero() || other.isDead()) {
                 continue;
             }
-            if (!GameObjectCamp.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (!CampRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
             double d2 = RobotBtUtil.dist2(unit, other);

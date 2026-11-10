@@ -7,10 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -61,7 +61,7 @@ public class TargetSelectionService implements InBattleService {
             logNoAttackTarget(identity, attacker, playerGuid, "locked-target-dead", locked);
             return 0L;
         }
-        if (!GameObjectCamp.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
+        if (!CampRelationService.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
             logNoAttackTarget(identity, attacker, playerGuid, "locked-target-not-enemy", locked);
             return 0L;
         }
@@ -94,7 +94,7 @@ public class TargetSelectionService implements InBattleService {
             if (unit == null || unit.isDead() || unit.getObjectId() == attacker.getObjectId()) {
                 continue;
             }
-            if (!GameObjectCamp.isEnemy(attacker.getCamp(), unit.getCamp())) {
+            if (!CampRelationService.isEnemy(attacker.getCamp(), unit.getCamp())) {
                 continue;
             }
 

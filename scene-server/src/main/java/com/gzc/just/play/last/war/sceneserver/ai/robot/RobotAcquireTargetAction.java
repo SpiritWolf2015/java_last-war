@@ -4,11 +4,11 @@ import java.util.Objects;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -52,7 +52,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         long locked = unit.getLockedTargetObjGuid();
         GameUnit lockedUnit = (locked > 0) ? spaceSession.getUnit(locked) : null;
         if (lockedUnit != null && !lockedUnit.isDead()
-            && GameObjectCamp.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+            && CampRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 

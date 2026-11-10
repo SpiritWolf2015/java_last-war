@@ -19,7 +19,7 @@
 - [x] 2.2c-1c 批 2（本轮）：行为复核完成，时间基准同源、无 tick 外依赖，方案 B 成立不回退，1d 闭环
 - [x] 2.3 批 2（本轮）：4 个查询方法迁 BattleUnitBehaviorService，6 调用点 + 测试改造，门禁双登记各移除 2 项
 - [x] 2.4a 批 3a：碰撞 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐；GameUnit 4 方法迁静态规则 service）
-- [ ] 2.4b 批 3b：阵营组（GameObjectCamp.isEnemy/isAlly、GameUnit.isEnemy/isAlly；静态纯函数处置口径待定）
+- [x] 2.4b 批 3b：阵营组（GameObjectCamp.isEnemy/isAlly、GameUnit.isEnemy/isAlly；口径定为完整迁移，见 design D6）
 - [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
 - [ ] 2.6 批 5：状态机 / 槽位组（Hero / NPC / GameObject 三小组）
 - [ ] 2.7 批 6：策略类 DefaultHatePolicy.getHateLevel 重新判层 / 迁移
@@ -270,4 +270,25 @@
   （`fix-hero-auto-attack-and-relive` 的 overview Purpose placeholder，已提交历史 change，与本批无关）。
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
   3b 阵营组及批 4–7 仍开放。
+
+### 批 3（3b）验证记录（2026-11-10）
+
+- 口径：用户拍板「完整迁移」（design D6），排除「值对象原语放行」（重演 P1-5 制度化）。
+- 实施：2 新增文件（`CampRelationService` / `CampRelationServiceTest`）+ 31 改动文件；
+  `GameObjectCamp` 收敛纯值枚举、`GameUnit` 删 2 实例方法；生产 39 处调用点改静态直调、
+  30 处 mock 桩改 `markEnemies`；门禁 KNOWN **12 -> 11**（移除 `GameObjectCamp.isEnemy` stale 登记）。
+- C++ 核对：`CFunction::IfEnemy`（FBAll_Const.h:2935）/ `CSSGameObject::IfEnemy`（SSGameObject.cpp:118）
+  为原型，发现奇偶分组 vs 不同即敌对的既有语义差异；本轮行为不变、不修，
+  design 留【待确认】，归档时按 tasks 3.3 回写 `SceneServerAnalysis` 并另开 change。
+- 回归（JDK 21）：D6 `clean test-compile` **BUILD SUCCESS**；定向 14 类 **134 / 0 / 0 / 0**；
+  模块全量 **1094 / 0 / 0 / 0**（3a 基线 1091 + 新增 3）；全模块 `mvn test` **BUILD SUCCESS**。
+  门禁负向验证（加回 stale 登记）如预期失败并精确报出方法名，恢复后基线绿。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 0 新增 WARN）/ `git diff --check` /
+  `openspec validate pojo-anemia-gap-audit --strict` valid 全通过；改动与新增 Java 文件纯 CRLF、
+  文档纯 LF、无临时文件残留。
+- 如实登记：`openspec validate --changes --specs` 报 **106 passed / 1 failed**，唯一 failed 是
+  `fix-hero-auto-attack-and-relive` 的 overview Purpose placeholder（已提交的历史 change，与本批无关），
+  留该 change 自行处理；本批不因此放宽或改他人 change。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+  批 4–7 与 C++ 阵营语义【待确认】差异仍开放。
 

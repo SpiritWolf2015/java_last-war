@@ -4,8 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -45,7 +45,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (!around.isHero()) {
                 continue;
             }
-            if (GameObjectCamp.isEnemy(unit.getCamp(), around.getCamp())) {
+            if (CampRelationService.isEnemy(unit.getCamp(), around.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, around) > scanR2) {
@@ -63,7 +63,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (enemy == null || enemy.isDead() || !enemy.isHero()) {
                 continue;
             }
-            if (!GameObjectCamp.isEnemy(unit.getCamp(), enemy.getCamp())) {
+            if (!CampRelationService.isEnemy(unit.getCamp(), enemy.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, enemy) <= watchR2) {

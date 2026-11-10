@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -38,7 +38,7 @@ public class RobotAutoAttackingCondition extends ConditionNode {
         long lockedTarget = unit.getLockedTargetObjGuid();
         GameUnit target = (lockedTarget > 0) ? spaceSession.getUnit(lockedTarget) : null;
         if (target == null || target.isDead() || target.isReliving()
-            || !GameObjectCamp.isEnemy(unit.getCamp(), target.getCamp())) {
+            || !CampRelationService.isEnemy(unit.getCamp(), target.getCamp())) {
             intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }

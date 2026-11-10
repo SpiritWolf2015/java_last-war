@@ -123,6 +123,30 @@ private static boolean isAccessorOrValueQuery(Method method) {
 
 本轮无 Java 改动；新建 change artifacts 纯 LF / UTF-8 无 BOM。盘点脚本为临时文件，跑完即删，不入库。
 
+### D6 · 3b 阵营组静态纯函数处置口径（2026-11-10 用户拍板）
+
+`GameObjectCamp.isEnemy/isAlly` 是枚举（pojo 层）里的两个 `static` 纯函数：只读两个入参、
+无状态、不触达时间/随机源、不写自身字段，控制流仅 3；门禁按方法体特征（`is` 前缀、
+控制流 < 6、无 `writeInRead`）**detected 根本不命中**，它只是批 0 明确的 9 项 stale 登记之一。
+`GameUnit.isEnemy/isAlly` 则是「跨对象协作」（读 `other.getCamp()` 后委托静态），属 req1 明确禁止。
+
+两个候选口径：
+
+- 按「值对象原语」放行（把 `GameObjectCamp.isEnemy/isAlly` 加进 `VALUE_OBJECT_PRIMITIVES`）：
+  改动小，但等于把盘点点名的漏网制度化，重演 P1-5 `align-battle-pojo-anemia-exceptions`
+  被否掉的结论，与本 change 立项目的冲突。
+- 完整迁到静态规则 service：对齐 3a 的 `BattleUnitImpactService`，最彻底、无制度化放行。
+
+**用户拍板选「完整迁移」**。落地口径：新建 `CampRelationService`（`battle/space`，
+`implements InBattleService`，4 个静态纯判定），`GameObjectCamp` 收敛为纯值枚举、
+`GameUnit` 删 2 个实例方法；`KNOWN_POJO_BUSINESS_METHODS` 移除 `GameObjectCamp.isEnemy` stale 登记。
+C++ 对齐注释随迁移保留（D4）。
+
+`GameUnit.isEnemy/isAlly` 不保留委托壳：委托 service 会让 pojo 反向依赖上层，
+且批 3（3a）已否掉「POJO 跨对象协作」的委托形态。30 处依赖这两个实例方法的
+mock 桩（`FlyEffectTest` 18 + `RangeEffectTest` 12）改用测试侧 `markEnemies` 辅助方法
+显式 stub 双方 `getCamp()`，不触及生产语义。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -686,4 +710,89 @@ SHALL NOT 把系统时间副作用放回 getter。
 按「值对象原语」放行会重演 P1-5 被否掉的「把漏的门禁制度化」，需用户拍板）、批 4 掉落/随机、
 批 5 状态机/槽位、批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
 以及 docs 历史测试类名残留、构造器时间源、40 项活跃放行登记。
+
+## 批 3（3b）阵营组实施（2026-11-10）
+
+按用户拍板的「完整迁移」（D6），本轮一次做完 3b（3a 已单独成批）。
+
+### 实测范围（与盘点 / 3a 记录的差异）
+
+| 方法 | 生产 / 测试调用点 | 门禁登记 |
+|---|---|---|
+| `GameObjectCamp.isEnemy` | 36 / 0（`GameUnit` 内部 1 处随方法删除消失） | `KNOWN` 有 1 项 stale |
+| `GameObjectCamp.isAlly` | 2 / 0（同上 1 处） | 未登记（盘点漏项） |
+| `GameUnit.isEnemy(GameUnit)` | 3（`SkillEffect` / `EffectConfig`×2） | 未登记（`is` 前缀过关） |
+| `GameUnit.isAlly(GameUnit)` | 1（`EffectConfig`） | 未登记 |
+| `GameUnit.isEnemy/isAlly` 的 mock 桩 | 0 / 30（`FlyEffectTest` 18 + `RangeEffectTest` 12） | — |
+
+盘点把 `GameUnit.isEnemy/isAlly` 记为 37/2 main 是 `.isEnemy(` 同名噪声（把 36 处
+`GameObjectCamp.isEnemy` 静态调用算到实例方法头上）；3a 已纠正为 3/0，本轮再次实测确认。
+门禁的 `GameObjectCamp.isEnemy` 是批 0 的 stale 登记（`detected` 不命中），
+故 3b 的门禁销项只是移除 1 项误报登记，**12 -> 11**，不涉及 `detected` 减少。
+
+### 改动清单
+
+- 新增 `battle/space/CampRelationService.java`：`implements InBattleService`，4 个静态纯判定
+  （`isEnemy/isAlly` 各两个重载：按 `GameObjectCamp` 与按 `GameUnit`），逻辑逐句迁移，
+  C++ 对齐注释随迁保留；`GameUnit` 重载保留原 `other == null -> false` 分支。
+- 新增 `battle/space/CampRelationServiceTest.java`：3 个 @Test 覆盖 4 个方法全部分支
+  （null / ALL_PEACE / ALL_ENEMY 自反 / 不同阵营 / 同阵营 / 单位委托 / null other）。
+  迁移前这 4 个方法**无直接单测**（仅被生产调用点与 mock 桩间接覆盖），本类补齐分支覆盖，
+  作为「行为逐句迁移、不变」的实证。
+- `GameObjectCamp` 删 2 个静态方法及 Javadoc，收敛为枚举常量 + `getCode` + `fromCode` 的纯值枚举；
+  `GameUnit` 删 2 个实例方法及 Javadoc（保留 `import GameObjectCamp`，构造器仍用）。
+- 生产 39 处调用点改静态直调：36 处 `GameObjectCamp.isEnemy/isAlly` → `CampRelationService.xxx`
+  （24 个文件，含 `RobotPrepareSkillCondition` 的全限定名调用），3 处 `caster.isEnemy/isAlly`
+  → `CampRelationService.isEnemy/isAlly(caster, target)`；按文件实际需要增删
+  `GameObjectCamp` import、补 `CampRelationService` import（本工程组 ASCII 升序）。
+- 测试 30 处 `when(caster.isEnemy(X)).thenReturn(true)` → `markEnemies(caster, X)`
+  （两个测试类各加 1 个私有辅助方法，stub `getCamp()` 为 `CAMP_1` / `CAMP_2`）；
+  两个测试类全部用例为 `TargetType.ENEMY`，无 ALLY 场景需同阵营。
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 `GameObjectCamp.class, Set.of("isEnemy")`（12 -> 11），
+  同时删去不再使用的 `GameObjectCamp` import。
+
+### C++ 语义核对（只读）与【待确认】
+
+`cpp_lastwar` 侧存在对应实现，非纯 Java 自造：
+
+- `CFunction::IfEnemy(INT32, INT32)`（`CommonCPlus/Include/FBAll_Const.h:2935`，全局静态函数）
+  对应 `GameObjectCamp.isEnemy`；`CSSGameObject::IfEnemy`（`SSGameObject.cpp:118`）对应 `GameUnit.isEnemy`；
+  `SSSkillEffect.cpp:90-92` 以 `IfEnemy` 及其取反表达敌方 / 友方。
+- **既有语义差异**：C++ 为「`0` 为和平、相同不敌对、`left%2 == right%2` 同奇偶分组不敌对」，
+  Java 为「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有敌对、其余不同即敌对」。
+  例如 C++ 的 `CAMP_1` 与 `CAMP_3` 不敌对，Java 判为敌对。
+
+**【待确认】** 该差异是否为有意的 Java 侧简化、还是移植偏差，本轮未做对抗验证；
+本轮是贫血化重构，遵守行为不变，**SHALL NOT** 顺手修正该差异。
+按 `.codebuddy/rules/移植文档沉淀规则.md` 规则 5 留此段落，
+归档时（tasks 3.3）回写 `SceneServerAnalysis` 并另开 change 登记偏差，不静默放过。
+
+### 规则 29 注释修正
+
+迁移过来的 `// ALL_ENEMY（所有敌人）与所有阵营敌对（除了自己）` 与实现矛盾
+（实现未排除两侧同为 `ALL_ENEMY`，`isEnemy(ALL_ENEMY, ALL_ENEMY)` 返回 true）。
+按规则 29 修正为「（实现不排除两侧同为 ALL_ENEMY）」，并由
+`CampRelationServiceTest.isEnemyByCampShouldMatchLegacyBehavior` 锁住该既有行为。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` 双向核对绿（15 条断言）；负向验证「临时加回
+  `GameObjectCamp.isEnemy` stale 登记（用全限定类名避免补 import）」→ 定向失败并精确报出
+  `[GameObjectCamp.isEnemy]`，恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 14 类 **134 / 0 / 0 / 0**（含新增 `CampRelationServiceTest`）；
+  模块全量 `mvn -pl scene-server test` **1094 / 0 / 0 / 0**（3a 基线 1091 + 新增 3）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；32 个改动 Java 文件与 2 个新增 Java 文件均纯 CRLF / UTF-8 无 BOM；
+  临时脚本 `tmp_3b_camp_migrate.py` / `tmp_3b_neg.py` 跑完即删，无残留。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关，同 3a 如实登记）。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 4 掉落/随机、批 5 状态机/槽位、批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+以及本批登记的 C++ 阵营语义【待确认】差异。
 
