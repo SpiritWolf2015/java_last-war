@@ -371,11 +371,7 @@ class GameUnitMovementStabilityTest {
     private static final class NoImpactUnit extends DummyUnit {
         NoImpactUnit(long objectId, GameObjectCamp camp) {
             super(objectId, GameObjectType.HERO, camp);
-        }
-
-        @Override
-        public ImpactType getImpactType() {
-            return ImpactType.NO_IMPACT;
+            setImpactType(ImpactType.NO_IMPACT);
         }
     }
 }

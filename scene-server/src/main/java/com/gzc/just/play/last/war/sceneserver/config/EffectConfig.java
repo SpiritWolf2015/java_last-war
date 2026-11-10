@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -1092,7 +1093,7 @@ public class EffectConfig {
         }
 
         GameObjectType type = target.getObjectType();
-        GameUnit.ImpactGroup impactGroup = target.getImpactGroupId();
+        GameUnit.ImpactGroup impactGroup = BattleUnitImpactService.getImpactGroupId(target);
         boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == GameUnit.ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;

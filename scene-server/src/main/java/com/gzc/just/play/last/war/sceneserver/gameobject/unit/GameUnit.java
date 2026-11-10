@@ -235,6 +235,16 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         this.impactGroupOverride = impactGroup;
     }
 
+    /** 碰撞类型覆盖字段的只读访问器：供 battle/space 碰撞规则服务读取。 */
+    public ImpactType getImpactTypeOverride() {
+        return impactTypeOverride;
+    }
+
+    /** 碰撞组覆盖字段的只读访问器：供 battle/space 碰撞规则服务读取。 */
+    public ImpactGroup getImpactGroupOverride() {
+        return impactGroupOverride;
+    }
+
     /**
      * 配置覆盖投射物发射偏移（对齐 C++ `GetEmitPos`）。
      */
@@ -282,107 +292,11 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     }
 
     /**
-     * 默认碰撞类型：
-
-     * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
-     * - 其他：组碰撞
-     */
-    public ImpactType getImpactType() {
-        ImpactType override = impactTypeOverride;
-        if (override != null) {
-            return override;
-        }
-        GameObjectType t = getObjectType();
-        if (t == GameObjectType.BUILDING) {
-            return ImpactType.ALL;
-        }
-        return ImpactType.GROUP;
-    }
-
-    /**
-     * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
-     */
-    public ImpactGroup getImpactGroupId() {
-        ImpactGroup g = impactGroupOverride;
-
-        if (g == null) {
-            GameObjectType t = getObjectType();
-            if (t == GameObjectType.HERO) {
-                g = ImpactGroup.HERO;
-            } else if (t == GameObjectType.SOLDIER) {
-                g = ImpactGroup.SOLDIER;
-            } else if (t == GameObjectType.MONSTER) {
-                g = ImpactGroup.WILD;
-            } else if (t == GameObjectType.BUILDING) {
-                g = ImpactGroup.ALL;
-            } else if (t == GameObjectType.NPC) {
-                // 当前 Java 侧尚未细分 NPC 子类，先按士兵组近似。
-                g = ImpactGroup.SOLDIER;
-            } else {
-                g = ImpactGroup.NONE;
-            }
-        }
-
-        // 对齐 C++ SSNPC::GetDefalutImpactGruopID：
-        // - 野怪（WideAnimal）若 belongAltar>0，则“祭坛兵”碰撞组按 SOLDIER 处理。
-        // 说明：impactGroupOverride 通常来自 NPCCfg（npcCate=WideAnimal => WILD），这里在其基础上做运行时覆盖。
-        if (this instanceof NPC npc && npc.getBelongAltar() > 0) {
-            if (g == ImpactGroup.WILD) {
-                return ImpactGroup.SOLDIER;
-            }
-        }
-
-        return g;
-    }
-
-    /**
      * 对齐 C++ `GetColRadius`：动态碰撞半径（世界坐标）。
      */
     public double getCollisionRadius() {
         double v = collisionRadiusOverride;
         return Double.isNaN(v) ? DEFAULT_UNIT_RADIUS : v;
-    }
-
-    /**
-     * 对齐 C++ `IfCanImpact`：是否参与动态碰撞。
-     */
-    public boolean ifCanImpact() {
-        return isActive()
-            && !isDestroyed()
-            && !isDead()
-            && getCollisionRadius() > 0
-            && getImpactType() != ImpactType.NO_IMPACT;
-    }
-
-    /**
-     * 对齐 C++ `IfPosImpact`：碰撞规则（Group/All/NoImpact）。
-     * <p>
-     * 说明：
-     * - mover=GROUP：仅与“同组 + ALL组(建筑等)”碰撞
-     * - mover=ALL：与所有可碰撞体碰撞
-     * - mover=NO_IMPACT：不与任何对象碰撞
-     */
-    public boolean canCollideWith(GameUnit obstacle) {
-        if (obstacle == null) {
-            return false;
-        }
-
-        ImpactType moverType = getImpactType();
-        if (moverType == ImpactType.NO_IMPACT) {
-            return false;
-        }
-        if (obstacle.getImpactType() == ImpactType.NO_IMPACT) {
-            return false;
-        }
-
-        if (moverType == ImpactType.GROUP) {
-            ImpactGroup mg = getImpactGroupId();
-            ImpactGroup og = obstacle.getImpactGroupId();
-            return og == mg || og == ImpactGroup.ALL;
-        }
-
-        // mover=ALL
-        return true;
     }
 
     // 战斗相关

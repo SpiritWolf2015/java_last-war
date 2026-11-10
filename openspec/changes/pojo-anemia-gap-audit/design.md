@@ -603,3 +603,87 @@ SHALL NOT 把系统时间副作用放回 getter。
 
 `synchronized` 聚合逻辑全部归 service，门禁 KNOWN 15 / D1 17 项双向核对绿。批 3 碰撞/阵营/Impact 组待推进。
 
+## 批 3（3a）碰撞 / Impact 组实施（2026-11-10）
+
+本轮按用户选择的「只做 3a 碰撞/Impact」，**3b 阵营组留后续**。
+
+### 实测范围（与盘点口径的差异）
+
+| 方法 | 生产 / 测试调用点 | 处置 |
+|---|---|---|
+| `GameUnit.getImpactType` | 5 / ~6 | 迁 service |
+| `GameUnit.getImpactGroupId` | 5 / ~4 | 迁 service，含 C++ `SSNPC::GetDefalutImpactGruopID` 对齐 |
+| `GameUnit.canCollideWith` | 3 / 1 | 迁 service |
+| `GameUnit.ifCanImpact` | 4 / 1 | **连带扩展**（见下） |
+
+盘点把 `GameObjectCamp.isEnemy` 记为 38 main / 30 test，实测为 **36 / 0**；`GameObjectCamp.isAlly` 实测 2 / 0。
+这 4 个阵营方法连同 `GameUnit.isEnemy/isAlly`（3 / 0）一并留 3b，本轮不动。现成承接点
+`BattleSpaceService.isDynamicBlockedAt` 已内联同样的 `getImpactType/getImpactGroupId` 判定，迁移后改走同一份规则。
+
+### 承接形态：两处实测纠错
+
+1. **先按批 2 的 access 模式实现，模块全量暴露 23 failures / 10 errors**。
+   形态为新建 `BattleUnitImpactAccess` 窄接口、`BattleContextView extends` 之、`BattleSession` 委托、
+   `GameUnit.getImpactAccess()` 返回本场实例。但 7+ 测试类（`FlyEffectTest` / `RangeEffectTest` /
+   `SkillManagerTest` / `SkillMasterRemapTest` / `GuideBattleEventRuleTest` / `BattleHurtRuleServiceTest` /
+   `SummonEffectNotifyTest`）以 `mock(GameUnit.class)` 作参数，`getImpactAccess()` 在 mock 上返回 null
+   → `SkillConfig` / `EffectConfig` / `GuideBattleEventRule` 调用点 NPE；`BattleContextViewContractTest`
+   硬编码的 13 个能力域接口清单也未同步。逐个补桩需改 30+ 处且易漏。
+
+2. **改为静态规则 service 直调**（最终形态）。这 4 个方法都是**无状态纯判定**——只读 unit 自身的
+   `impactTypeOverride` / `impactGroupOverride` / `objectType` / 状态位，不依赖本场上下文，"经 unit 取
+   本场 access" 是不必要的间接层。故撤销 access 间接层（删窄接口、恢复 `BattleContextView` / `BattleSession`、
+   删 `GameUnit.getImpactAccess()`），`BattleUnitImpactService` 提供 4 个 `static` 方法，调用点直接
+   `BattleUnitImpactService.xxx(unit, ...)`。mock 单位不再参与能力入口，7+ 测试类**零改动**，
+   且没有放宽任何门禁（未把漏网制度化）。
+
+`BattleUnitImpactService` 位于 `battle/space`，`implements InBattleService`（空标记契约），
+方法全静态且无状态字段；这符合「无状态规则工具类」定位，同时满足四层契约对新增类的要求。
+
+### 连带扩展：第 4 个方法 `ifCanImpact`
+
+`ifCanImpact()` 是 `getImpactType()` 在 `GameUnit` 内的唯一调用方。删除 `getImpactType()` 后若只把方法体
+改成委托 service，它就变成「POJO 跨对象协作」，与 `battle-pojo-anemia` req1 及本 change 目标直接冲突；
+它本身也属 Impact 组（对齐 C++ `IfCanImpact`）。故一并迁出。这是相对 28 项清单的 **1 项扩展**，
+理由与形态如实登记，不静默略过。相应地 `D1_ALLOWED_METHODS` 里 `ifCanImpact` 的登记项移除
+（新门禁按方法体特征不再命中它，该登记已失效）。
+
+### 改动清单
+
+- 新增 `battle/space/BattleUnitImpactService.java`：4 个静态纯判定，C++ 对齐注释
+  （`SSMoveObjectImpactType_ALL` / `GetDefalutImpactGruopID` / `IfPosImpact` / `IfCanImpact`）全部随迁保留。
+- `GameUnit`：删 4 个方法；新增 `getImpactTypeOverride()` / `getImpactGroupOverride()` 两个纯 getter
+  （供 service 读覆盖字段）；保留 `setImpactType` / `setImpactGroupId` setter 与两个枚举。
+- 生产 **16 处**调用点改静态直调：`NavigationService` 3、`BattleUnitMovementService` 6、
+  `BattleSpaceService` 4、`EffectConfig` 1、`SkillConfig` 1、`GuideBattleEventRule` 1。
+  `BattleSpaceService` 与 service 同包免 import，其余 6 个文件补 import。
+- 测试 5 文件：门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 GameUnit 3 项（**15 -> 12**）、
+  `D1_ALLOWED_METHODS` 移除 `ifCanImpact`（**17 -> 16**）；`UnitCollisionConfigFromCsCfgTest` 4 处、
+  `NpcBelongAltarImpactGroupOverrideTest` 2 处改静态调用；`GameUnitMovementStabilityTest.NoImpactUnit`
+  由覆写 `getImpactType()` 改为构造器 `setImpactType(NO_IMPACT)`；`NavigationServiceTest` 的 mock 桩
+  从 `getImpactType()` 改到 `getImpactTypeOverride()`。
+- 6 处替换后超 120 字符的行按规则 7 折行（断在 `||` / `&&` / `?` 之前）。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` **15 / 0 / 0**，双向核对绿（detected 随方法删除同步减少）。
+  负向验证：临时加回已失效登记项 `GameUnit.getImpactType` → 定向失败并精确报出该方法名，
+  恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 14 个测试类（含此前失败的 7 个）**152 / 0 / 0**；
+  模块全量 `mvn -pl scene-server test` **1091 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN，全库 16 条为存量）/
+  `git diff --check` / `openspec validate pojo-anemia-gap-audit --strict` **valid** 全通过；
+  改动 Java 文件与新增文件均保持纯 CRLF / UTF-8 无 BOM，无临时脚本残留。
+- `openspec validate --changes --specs` 报 **1 个既有 failed**：`fix-hero-auto-attack-and-relive`
+  的 overview Purpose 仍是 placeholder（已提交的历史 change `eb94583f` 引入，与本批无关），
+  留该 change 自行处理；本批不因此放宽或改他人 change。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+3b 阵营组（`GameObjectCamp.isEnemy/isAlly` 静态纯函数的处置口径：迁 service 需改 38 处静态调用点；
+按「值对象原语」放行会重演 P1-5 被否掉的「把漏的门禁制度化」，需用户拍板）、批 4 掉落/随机、
+批 5 状态机/槽位、批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+以及 docs 历史测试类名残留、构造器时间源、40 项活跃放行登记。
+

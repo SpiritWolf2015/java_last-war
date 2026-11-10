@@ -118,8 +118,6 @@ class BattleLayerContractTest {
         GameUnit.class, Set.of(
             // D1 纯值计算：private static，无实例状态可改
             "sanitizeOffset", "applyPositionOffset", "normalizePermille",
-            // D1 / D8 只读值查询：基于自身字段、不修改状态、不跨对象协作
-            "ifCanImpact",
             // D11 状态刷新原语：按传入时间刷新自身字段，被 getter 与 combat service 共用
             "updateShieldState",
             // 监听器集合原语：等价于集合字段的 add 访问器
@@ -196,8 +194,6 @@ class BattleLayerContractTest {
      * SHALL 被 pojoClassesHaveNoBusinessMethods 拦下。
      */
     private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
-        GameUnit.class, Set.of("getImpactType", "getImpactGroupId", "canCollideWith"),
-
         Hero.class, Set.of(
             "getGoodsNotifyCountAt", "setGoodsSlot", "setCurrentFuryValue", "setFuryState"),
         NPC.class, Set.of(

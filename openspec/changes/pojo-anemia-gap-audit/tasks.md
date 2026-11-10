@@ -18,7 +18,8 @@
 - [x] 2.2c-1b 批 1（本轮）：新增 2 个 heartBeat 刷新验收测试，含负向验证
 - [x] 2.2c-1c 批 2（本轮）：行为复核完成，时间基准同源、无 tick 外依赖，方案 B 成立不回退，1d 闭环
 - [x] 2.3 批 2（本轮）：4 个查询方法迁 BattleUnitBehaviorService，6 调用点 + 测试改造，门禁双登记各移除 2 项
-- [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
+- [x] 2.4a 批 3a：碰撞 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐；GameUnit 4 方法迁静态规则 service）
+- [ ] 2.4b 批 3b：阵营组（GameObjectCamp.isEnemy/isAlly、GameUnit.isEnemy/isAlly；静态纯函数处置口径待定）
 - [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
 - [ ] 2.6 批 5：状态机 / 槽位组（Hero / NPC / GameObject 三小组）
 - [ ] 2.7 批 6：策略类 DefaultHatePolicy.getHateLevel 重新判层 / 迁移
@@ -248,4 +249,25 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   批 3 碰撞/阵营/Impact 组起仍开放。
+
+### 批 3（3a）验证记录（2026-11-10）
+
+- 实施：13 文件改动 + 1 新增（共 14 个 Java 文件）；`GameUnit` 删 4 个充血方法、加 2 个纯 getter，
+  新增 `battle/space/BattleUnitImpactService`（4 个静态纯判定，C++ 对齐注释随迁保留）。
+- 形态纠错两处（design 已如实登记）：① 先按批 2 的 access 模式实现，模块全量暴露 23 failures / 10 errors
+  （7+ 测试类 `mock(GameUnit.class)` 的 `getImpactAccess()` 返回 null 导致 NPE +
+  `BattleContextViewContractTest` 硬编码 13 接口清单未同步）；② 改为静态规则 service 直调，
+  撤销 access 间接层，7+ 测试类零改动、门禁零放宽。
+- 连带扩展：`ifCanImpact()` 作为 `getImpactType()` 的内部调用方一并迁出（避免残留 POJO 跨对象协作），
+  相对 28 项清单 +1，理由见 design。
+- 门禁：KNOWN **15 -> 12**、D1 **17 -> 16**，15 条断言全绿；负向验证（临时加已失效登记项
+  `GameUnit.getImpactType`）如预期失败并精确报出，恢复后基线绿。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 14 类 **152 / 0 / 0**；模块全量 **1091 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 0 新增 WARN）/ `git diff --check` /
+  `openspec validate pojo-anemia-gap-audit --strict` valid 全通过；纯 CRLF、无临时文件残留。
+- 如实登记：`openspec validate --changes --specs` 有 1 个**既有** failed
+  （`fix-hero-auto-attack-and-relive` 的 overview Purpose placeholder，已提交历史 change，与本批无关）。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+  3b 阵营组及批 4–7 仍开放。
 

@@ -62,7 +62,7 @@ class NavigationServiceTest {
         when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
-        when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
+        when(unit.getImpactTypeOverride()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<WorldPoint>> pathCaptor =
@@ -87,13 +87,11 @@ class NavigationServiceTest {
         when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
-        when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.ALL);
+        when(unit.getImpactTypeOverride()).thenReturn(GameUnit.ImpactType.ALL);
 
         when(unit.getCollisionRadius()).thenReturn(0.4);
-        when(unit.canCollideWith(obstacle)).thenReturn(true);
 
         when(obstacle.isMoving()).thenReturn(false);
-        when(obstacle.ifCanImpact()).thenReturn(true);
         when(obstacle.isDead()).thenReturn(false);
         when(obstacle.isDestroyed()).thenReturn(false);
         when(obstacle.isActive()).thenReturn(true);
@@ -115,7 +113,7 @@ class NavigationServiceTest {
         when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
-        when(unit.getImpactType()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
+        when(unit.getImpactTypeOverride()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
 
         navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
 

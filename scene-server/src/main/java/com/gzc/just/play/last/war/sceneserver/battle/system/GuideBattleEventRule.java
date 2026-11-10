@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -192,6 +193,6 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return true;
         }
-        return unit.getImpactGroupId() == GameUnit.ImpactGroup.ALL;
+        return BattleUnitImpactService.getImpactGroupId(unit) == GameUnit.ImpactGroup.ALL;
     }
 }

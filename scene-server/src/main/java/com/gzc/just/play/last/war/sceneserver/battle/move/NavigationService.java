@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
@@ -113,7 +114,8 @@ public class NavigationService implements InBattleService {
 
     private List<AStarPathFinder.CircleObstacle> collectDynamicObstacles(BattleSession session, GameUnit unit) {
         List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
-        if (session == null || unit == null || unit.getImpactType() == GameUnit.ImpactType.NO_IMPACT) {
+        if (session == null || unit == null
+            || BattleUnitImpactService.getImpactType(unit) == GameUnit.ImpactType.NO_IMPACT) {
             return obstacles;
         }
 
@@ -134,10 +136,11 @@ public class NavigationService implements InBattleService {
             if (obstacle.isMoving()) {
                 continue;
             }
-            if (!obstacle.ifCanImpact() || obstacle.isDead() || obstacle.isDestroyed() || !obstacle.isActive()) {
+            if (!BattleUnitImpactService.ifCanImpact(obstacle) || obstacle.isDead()
+                || obstacle.isDestroyed() || !obstacle.isActive()) {
                 continue;
             }
-            if (!unit.canCollideWith(obstacle)) {
+            if (!BattleUnitImpactService.canCollideWith(unit, obstacle)) {
                 continue;
             }
 

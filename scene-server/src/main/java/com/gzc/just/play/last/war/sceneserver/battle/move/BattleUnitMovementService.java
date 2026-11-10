@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -741,7 +742,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (session == null) {
             return false;
         }
-        if (unit.getImpactType() == GameUnit.ImpactType.NO_IMPACT) {
+        if (BattleUnitImpactService.getImpactType(unit) == GameUnit.ImpactType.NO_IMPACT) {
             return false;
         }
 
@@ -763,7 +764,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             if (id <= 0 || id == unit.getObjectId()) {
                 continue;
             }
-            if (!u.ifCanImpact()) {
+            if (!BattleUnitImpactService.ifCanImpact(u)) {
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
@@ -771,7 +772,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 continue;
             }
             // 对齐 C++：Group/All/NoImpact 碰撞规则
-            if (!unit.canCollideWith(u)) {
+            if (!BattleUnitImpactService.canCollideWith(unit, u)) {
                 continue;
             }
 
@@ -819,7 +820,8 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         // 注意：这里必须与本类私有 isDynamicBlockedAt(...) 的碰撞规则一致（Group/All/NoImpact），否则寻路与移动阶段会分叉。
         ArrayList<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
         var units = session.getAllUnits();
-        if (units != null && !units.isEmpty() && unit.getImpactType() != GameUnit.ImpactType.NO_IMPACT) {
+        if (units != null && !units.isEmpty()
+            && BattleUnitImpactService.getImpactType(unit) != GameUnit.ImpactType.NO_IMPACT) {
             double moverRadius = unit.getCollisionRadius();
             if (moverRadius <= 0) {
                 moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
@@ -833,10 +835,10 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (id <= 0 || id == unit.getObjectId()) {
                     continue;
                 }
-                if (!u.ifCanImpact() || u.isMoving()) {
+                if (!BattleUnitImpactService.ifCanImpact(u) || u.isMoving()) {
                     continue;
                 }
-                if (!unit.canCollideWith(u)) {
+                if (!BattleUnitImpactService.canCollideWith(unit, u)) {
                     continue;
                 }
 
