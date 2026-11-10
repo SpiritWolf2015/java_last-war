@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
@@ -731,6 +732,51 @@ class GameUnitTest {
         } finally {
             session.unregisterUnit(unit.getObjectId(), "test-end");
         }
+    }
+
+    @Test
+    @DisplayName("heartBeat 应按传入的战斗时间刷新 5 个控制状态的过期标记")
+    void heartBeatShouldRefreshExpiredControlStates() {
+        long now = 10_000L;
+        gameUnit.setStunned(true, now - 1);
+        gameUnit.setSilenced(true, now - 1);
+        gameUnit.setRooted(true, now - 1);
+        gameUnit.setBlinded(true, now - 1);
+        gameUnit.setDisarmed(true, now - 1);
+
+        // getter 为纯读：刷新前仍返回 true（不触达系统时间、不自行清理）
+        assertTrue(gameUnit.isStunned());
+        assertTrue(gameUnit.isSilenced());
+        assertTrue(gameUnit.isRooted());
+        assertTrue(gameUnit.isBlinded());
+        assertTrue(gameUnit.isDisarmed());
+
+        new BattleUnitCombatService().heartBeat(gameUnit, now, 50);
+
+        assertFalse(gameUnit.isStunned());
+        assertFalse(gameUnit.isSilenced());
+        assertFalse(gameUnit.isRooted());
+        assertFalse(gameUnit.isBlinded());
+        assertFalse(gameUnit.isDisarmed());
+    }
+
+    @Test
+    @DisplayName("heartBeat 在控制状态未到期时 SHALL 保留状态")
+    void heartBeatShouldKeepActiveControlStates() {
+        long now = 10_000L;
+        gameUnit.setStunned(true, now + 5_000);
+        gameUnit.setSilenced(true, now + 5_000);
+        gameUnit.setRooted(true, now + 5_000);
+        gameUnit.setBlinded(true, now + 5_000);
+        gameUnit.setDisarmed(true, now + 5_000);
+
+        new BattleUnitCombatService().heartBeat(gameUnit, now, 50);
+
+        assertTrue(gameUnit.isStunned());
+        assertTrue(gameUnit.isSilenced());
+        assertTrue(gameUnit.isRooted());
+        assertTrue(gameUnit.isBlinded());
+        assertTrue(gameUnit.isDisarmed());
     }
 
     private static Skill createDeterministicNormalAttackSkill(GameUnit caster) {

@@ -15,7 +15,7 @@
 - [x] 2.2b AttributeModifier 过期组（本轮：判定搬 service、删 2 个时间源方法）
 - [x] 2.2c-0 1d 方案定稿（本轮：方案 B tick 刷新 + getter 纯读，62+50 调用点分组、C++ 核对、分批与验收准则写入 design）
 - [x] 2.2c-1a 批 0 实施（本轮）：复用既有 updateControlStates 补 disarmed、5 个 getter 净化、登记 22->17
-- [ ] 2.2c-1b 批 1：新增 tick 刷新验收测试（构造过期状态，跑 heartBeat 后断言 5 个状态清除）
+- [x] 2.2c-1b 批 1（本轮）：新增 2 个 heartBeat 刷新验收测试，含负向验证
 - [ ] 2.2c-1c 批 2：行为复核，若依赖查询即时清理则按 design 回退方案 A 并记录
 - [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
@@ -172,4 +172,28 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   2.2c-1b 验收测试与 2.2c-1c 行为复核仍开放。
+
+### 2.2c-1b 验证记录（2026-11-10）
+
+- 实施：`GameUnitTest.java` 单文件 46 增、纯 CRLF（810/810）；新增
+
+  `heartBeatShouldRefreshExpiredControlStates` / `heartBeatShouldKeepActiveControlStates`，
+
+  @Test 数 39 -> 41；production 代码零改动、门禁登记保持 17 项。
+
+- 负向验证：临时删 `disarmed` 刷新分支 → 验收用例断言失败（无编译错误），恢复后基线绿。
+
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+
+  定向 `GameUnitTest,BattleLayerContractTest` **56 / 0 / 0**；模块全量 **BUILD SUCCESS**；
+
+  全模块 `mvn test` **BUILD SUCCESS**。
+
+- 静态校验：`spotless:check` / `checkstyle:check`（零新增 WARN）/ `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 94/0）全通过；无临时文件残留。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  2.2c-1c 行为复核及批 2–7 仍开放。
 

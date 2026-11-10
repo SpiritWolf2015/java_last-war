@@ -466,3 +466,42 @@ spec req1 显式允许「构造器」，门禁的 `methodBodies` 不解析构造
 
 - **2.2c-1c 批 2**：行为复核；若发现某调用链依赖「查询即时清理」，按 2.2c-0 准则回退方案 A 并记录，不静默放过。
 
+## 2.2c-1b 批 1 验收测试（2026-11-10）
+
+在 `GameUnitTest`（复用已构造的 `gameUnit` 字段与 `TestGameUnit`）追加 2 个 @Test，
+
+不新建文件；用 `new BattleUnitCombatService().heartBeat(gameUnit, now, 50)` 直接触发
+
+`updateControlStates`，避开 `BattleSession` 内部 combatService 依赖（该 service 有无参构造、无字段依赖，
+
+`heartBeat` 里的 buffManager/护盾对新建单位均为空操作）。
+
+| 用例 | 断言 |
+|---|---|
+| `heartBeatShouldRefreshExpiredControlStates` | 设 5 个状态 `endTime = now - 1`；**刷新前** 5 个 `isXxx()` 仍为 true（证明 getter 纯读、不触达系统时间、不自行清理）；跑 `heartBeat(now)` 后 5 个均为 false |
+| `heartBeatShouldKeepActiveControlStates` | 设 5 个状态 `endTime = now + 5000`；跑 `heartBeat(now)` 后 5 个仍为 true（未到期不误清） |
+
+- **负向验证**：临时删掉 `updateControlStates` 的 `disarmed` 分支，
+
+  `heartBeatShouldRefreshExpiredControlStates` 如预期断言失败（无编译错误），恢复后基线绿——
+
+  证明验收测试确实覆盖新增的第 5 个状态，不是恒真断言。
+
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` 保持 **17 项**（本批只加测试，不改生产代码 / 登记）。
+
+- `GameUnitTest` @Test 数 **39 -> 41**；定向 56/0/0、模块全量 / 全模块 `mvn test` BUILD SUCCESS；
+
+  `spotless:check` / `checkstyle:check`（零新增 WARN）/ `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 94/0）全通过；单文件 46 增、纯 CRLF、无临时文件。
+
+### 剩余
+
+**2.2c-1c 批 2**：行为复核——确认无调用链依赖「查询即时清理」（本批 2 个验收用例 +
+
+定向覆盖 50 个测试调用点的 8 个测试类全绿，已给出较强证据）；若后续发现依赖，
+
+按 2.2c-0 准则回退方案 A 并记录。之后按 D2 推进批 2 助攻/伤害记录组、批 3 碰撞/阵营组、
+
+批 4 掉落组、批 5 状态机/槽位组、批 6 策略类、批 7 收尾。
+
