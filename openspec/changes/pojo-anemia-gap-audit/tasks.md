@@ -14,7 +14,9 @@
 - [x] 2.2a 护盾组 + summon 组（本轮：删 getShieldValue/hasShield、去 summon 系统时间回退）
 - [x] 2.2b AttributeModifier 过期组（本轮：判定搬 service、删 2 个时间源方法）
 - [x] 2.2c-0 1d 方案定稿（本轮：方案 B tick 刷新 + getter 纯读，62+50 调用点分组、C++ 核对、分批与验收准则写入 design）
-- [ ] 2.2c-1 1d 实施：按定稿方案改造 5 个 isXxx 及其调用链
+- [x] 2.2c-1a 批 0 实施（本轮）：复用既有 updateControlStates 补 disarmed、5 个 getter 净化、登记 22->17
+- [ ] 2.2c-1b 批 1：新增 tick 刷新验收测试（构造过期状态，跑 heartBeat 后断言 5 个状态清除）
+- [ ] 2.2c-1c 批 2：行为复核，若依赖查询即时清理则按 design 回退方案 A 并记录
 - [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
 - [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
@@ -144,4 +146,30 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   2.2c-1 实施仍开放，下轮继续。
+
+### 2.2c-1a 验证记录（2026-11-10）
+
+- 实施：3 文件 / 9 增 17 删、纯 CRLF（1903/1903、954/954、700/700）；production 行为零变化，
+
+  112 个调用点零改动、零签名改动；GameUnit 新增 1 个纯 getter `getDisarmEndTime`。
+
+- 纠偏：定稿的「新增 refreshControlStates」改为「复用既有 `BattleUnitCombatService.updateControlStates`
+
+  补 disarmed 分支」（design 已如实登记，为本 change 第三处实测纠错）。
+
+- 门禁：移除 5 项登记，**22 -> 17**；5 个 getter 方法体均为 `return field;`，detected 不再命中，双向核对仍绿。
+
+- 负向验证：临时把 `isStunned()` 改回惰性过期 → 定向失败并报出该方法名，恢复后基线绿。
+
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+
+  定向 8 个测试类 **93 / 0 / 0**；模块全量 **BUILD SUCCESS**；全模块 `mvn test` **BUILD SUCCESS**。
+
+- 静态校验：`spotless:check` / `checkstyle:check`（3 个改动文件零新增 WARN）/
+
+  `git diff --check` / `openspec validate`（--changes 13/0、--specs 94/0）全通过；无临时文件残留。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  2.2c-1b 验收测试与 2.2c-1c 行为复核仍开放。
 

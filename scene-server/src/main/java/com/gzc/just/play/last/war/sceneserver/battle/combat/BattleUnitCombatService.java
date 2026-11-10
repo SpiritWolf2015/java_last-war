@@ -864,6 +864,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (unit.isBlinded() && currentTime >= unit.getBlindEndTime()) {
             unit.setBlinded(false, 0L);
         }
+        if (unit.isDisarmed() && currentTime >= unit.getDisarmEndTime()) {
+            unit.setDisarmed(false, 0L);
+        }
         if (unit.isMoving() && unit.getMoveMode() != GameUnit.MoveMode.FORCE) {
             if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
                 unit.getMovementAccess().stopMove(unit, false);

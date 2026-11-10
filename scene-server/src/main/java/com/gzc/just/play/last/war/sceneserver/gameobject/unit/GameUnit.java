@@ -1139,6 +1139,11 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         return blindEndTime;
     }
 
+    /** 读取缴械结束时间，由 battle/combat 的 service 使用。 */
+    public long getDisarmEndTime() {
+        return disarmEndTime;
+    }
+
     /** 读取血量恢复累加器，由 battle/combat 的 service 使用。 */
     public double getHealthRecoverAccumulator() {
         return healthRecoverAccumulator;
@@ -1569,37 +1574,22 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     // 控制效果应用方法
     // 控制状态检查方法
     public boolean isStunned() {
-        if (stunned && System.currentTimeMillis() >= stunEndTime) {
-            stunned = false;
-        }
         return stunned;
     }
 
     public boolean isSilenced() {
-        if (silenced && System.currentTimeMillis() >= silenceEndTime) {
-            silenced = false;
-        }
         return silenced;
     }
 
     public boolean isRooted() {
-        if (rooted && System.currentTimeMillis() >= rootEndTime) {
-            rooted = false;
-        }
         return rooted;
     }
 
     public boolean isBlinded() {
-        if (blinded && System.currentTimeMillis() >= blindEndTime) {
-            blinded = false;
-        }
         return blinded;
     }
 
     public boolean isDisarmed() {
-        if (disarmed && System.currentTimeMillis() >= disarmEndTime) {
-            disarmed = false;
-        }
         return disarmed;
     }
 

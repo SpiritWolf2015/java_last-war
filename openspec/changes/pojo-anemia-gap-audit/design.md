@@ -406,3 +406,63 @@ spec req1 显式允许「构造器」，门禁的 `methodBodies` 不解析构造
 
   均按 D2 原计划，不因 1d 定稿改动顺序。
 
+## 2.2c-1 批 0 实施（2026-11-10）
+
+### 纠正 2.2c-0 定稿的形态（第三处实测纠错）
+
+定稿写「`battle/system` 下无任何控制状态刷新逻辑，需在 `BattleUnitTickSystem` 新增
+
+`refreshControlStates`、`GameUnit` 零新增方法」——**不准确**。实施前追调用链发现：
+
+`BattleUnitTickSystem.processUnitHeartbeat`（:138）→ `unit.getCombatAccess().heartBeat(unit, nowMillis, ...)`（:146）
+
+→ `BattleUnitCombatService.heartBeat`（:845）→ `updateControlStates(unit, currentTime)`（:854），
+
+后者**每 tick 已按 currentTime 清理 4 个控制状态**（stun/silence/root/blind），只漏 `disarmed`。
+
+定稿时只 grep 了 `battle/system` 目录下的 `isStunned`，没追 `getCombatAccess()` 跨到 `battle/combat` 的链，属实测口径遗漏。
+
+### 实际实施形态（比定稿更简、行为更不变）
+
+- **复用既有刷新**：`BattleUnitCombatService.updateControlStates` 补 `disarmed` 分支
+
+  （`unit.isDisarmed() && currentTime >= unit.getDisarmEndTime()` → `setDisarmed(false, 0L)`）；
+
+  **零新增 service 方法**。`GameUnit` 补 1 个纯 `get` 访问器 `getDisarmEndTime()`（补齐 5 个 endTime getter 的对称缺口，门禁不报）。
+
+- 5 个 `isXxx()` 方法体净化为 `return field;`（删 `System.currentTimeMillis()` 与 `field=false` 写入）；
+
+  **112 个调用点零改动、零签名改动**。
+
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 5 项，登记 **22 -> 17**；detected 随方法体净化同步减少，双向核对仍绿。
+
+### 行为分析与负向验证
+
+- 改前：`isXxx()` 每次查询惰性清过期 + 每 tick `updateControlStates` 又清一遍（重复）；改后：纯读 + 每 tick 统一清 5 个。
+
+  同 tick 内状态一致，最多 1 tick（50ms）延迟；且 `disarmed` 从「只有 getter 惰性清」变为「tick 也清」，是补漏而非回归。
+
+- 定向 93/0/0 覆盖 50 个测试调用点集中的 8 个测试类（`LeadingEffectTest` / `LinkEffectTest` /
+
+  `SkillManagerTest` / `SkillCastSwitchTest` / `BuffRuleTest` / `MoveGateTest` 等），全绿证明行为不变。
+
+- 负向验证：临时把 `isStunned()` 改回带 `System.currentTimeMillis()` 的惰性过期，
+
+  定向如预期失败并报出 `isStunned`，恢复后基线绿——门禁仍能拦住回退的充血 getter。
+
+### GameUnit 剩余时间源（4 处，均非本批）
+
+1 处构造器（spec 允许）、1 处 `sumDamageTakenForRobotAi`（D1 已登记例外）、
+
+2 处 `getRecentAttacker*`（批 2 组）。护盾 / summon / 控制状态三组已清零。
+
+### 剩余子批
+
+- **2.2c-1b 批 1**：新增 tick 刷新验收测试——构造 `stunned=true` 且 `stunEndTime <= nowMillis` 的单位，
+
+  跑一次 `heartBeat(unit, nowMillis, ...)` 后断言 5 个状态均被清除、且刷新前 `isStunned()` 仍为 true
+
+  （证明刷新时机与「同 tick 一致」语义）。
+
+- **2.2c-1c 批 2**：行为复核；若发现某调用链依赖「查询即时清理」，按 2.2c-0 准则回退方案 A 并记录，不静默放过。
+
