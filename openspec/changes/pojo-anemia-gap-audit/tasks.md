@@ -13,7 +13,7 @@
 - [x] 2.1 批 0：落地 D1 门禁改造（按方法体特征而非前缀），让门禁报出 28 个漏网；不改生产代码
 - [x] 2.2a 护盾组 + summon 组（本轮：删 getShieldValue/hasShield、去 summon 系统时间回退）
 - [x] 2.2b AttributeModifier 过期组（本轮：判定搬 service、删 2 个时间源方法）
-- [ ] 2.2c-0 1d 方案定稿：5 个 isXxx 的「惰性过期 -> 显式刷新/传时间」方案、112 调用点分组、Skill.java 无战斗时间源约束、tick 刷新点设计
+- [x] 2.2c-0 1d 方案定稿（本轮：方案 B tick 刷新 + getter 纯读，62+50 调用点分组、C++ 核对、分批与验收准则写入 design）
 - [ ] 2.2c-1 1d 实施：按定稿方案改造 5 个 isXxx 及其调用链
 - [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
@@ -118,4 +118,30 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   1d 控制状态组（2.2c-0 方案定稿 + 2.2c-1 实施）与构造器时间源仍开放。
+
+### 2.2c-0 方案定稿验证记录（2026-11-10）
+
+- 本轮**不改 Java / 不跑 mvn**（纯方案定稿，按 `fix-battle-spec-purpose-sections` 先例）。
+
+- 实测纠正上轮误判：`Skill.java` 12 处调用里 8 处所在方法已有 `currentTime` 参数，
+
+  并非「拿不到战斗时间」；`isBlockedByRuntimeStatus()` 仅 1 处调用链。
+
+- C++ 只读核对：`cpp_lastwar/SceneServer` 无 5 个控制状态对应字段，属 Java 自造，
+
+  「完整复刻 C++ 语义」不适用，方案以行为不变 + pojo 贫血 + 最小改动为准。
+
+- 现成刷新点：`BattleUnitTickSystem.tick(nowMillis, deltaMillis)` 遍历所有单位（:98/:120）。
+
+- 方案定稿：**B（tick 显式刷新 + getter 纯读）**；排除 A（getter 仍写字段、门禁无法销项）；
+
+  刷新逻辑放 service、GameUnit 零新增方法、112 调用点零改动；2.2c-1 拆批 0/1/2 并含回退到 A 的准则。
+
+- 验证：`openspec validate pojo-anemia-gap-audit --strict` valid、`--changes` / `--specs` 通过、
+
+  tasks 勾选复核、文档纯 LF、git status 复核。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  2.2c-1 实施仍开放，下轮继续。
 

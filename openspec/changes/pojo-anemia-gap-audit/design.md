@@ -274,3 +274,135 @@ spec req1 显式允许「构造器」，门禁的 `methodBodies` 不解析构造
 
 （4 生产 + 11 测试），超出 1c 范围，留后续批次与 1d 的 tick 刷新点设计一并处理。
 
+## 2.2c-0 1d 控制状态组方案定稿（2026-11-10）
+
+本轮**不改 Java**，只把 1d 的实施方案、调用链分组、验收准则定死，供 2.2c-1 实施。
+
+### 实测纠正上轮的判断
+
+上轮记「`Skill.java` 有 11 处调用但拿不到战斗时间（0 处 `getCurrentBattleTimeMillis`）」**不准确**：
+
+`Skill.java` 实际 12 处调用，其中 8 处在 `startCast(long currentTime, ...)` / `canCast(long currentTime)` 里
+
+**已有 currentTime 参数**，只有 `isBlockedByRuntimeStatus()` 的 4 处无时间参数；而该方法只被
+
+`startCast`（:160）调用，加参数链路极短。上轮"0 处"是按整文件搜时间 API 得出的，没看方法签名，属实测口径错误，此处更正。
+
+### C++ 语义核对（只读，本轮完成）
+
+`cpp_lastwar/SceneServer` 全库无 `IsStun` / `m_bStun` / `IsSilence` / `IsRoot` / `IsBlind` / `IsDisarm` 等
+
+对应字段——5 个控制状态是 **Java 自造**（`BuffInstance` 把 buff 效果映射成 `GameUnit` 的 5 个布尔 + endTime 字段），
+
+不是 C++ 移植产物。故「完整复刻 C++ 语义」在 1d 不适用，方案选择以**行为不变 + pojo 贫血 + 最小改动**为准；
+
+`setStunned(true, startTime + effectConfig.getDuration())`（`BuffInstance:289`）的时间基准是 buff 的 startTime。
+
+### 调用点全量清单
+
+生产 **62** 处 / 16 文件：
+
+| 文件 | 处数 | 时间可用性 |
+|---|---|---|
+| `Skill.java` | 12 | 8 处所在方法已有 `currentTime` 参数；4 处经 `isBlockedByRuntimeStatus()` 加参数可解 |
+| `AIController.java` | 7 | 已有 `currentTime`（3 处时间相关） |
+| `BattleUnitCombatService.java` | 6 | `getCurrentBattleTimeMillis()` 12 处 |
+| `BattleUnitMovementService.java` | 6 | 11 处时间相关 |
+| `BattleCombatAppService.java` | 5 | 18 处时间相关 |
+| `SkillManager.java` | 4 | 4 处时间相关 |
+| `HeroAutoAttackSupport.java` | 4 | 10 处时间相关 |
+| `HeroSkillChaseSupport.java` | 4 | 同上体系 |
+| `LeadingEffect` / `LinkEffect` / `Robot*Condition` / `Battle*AppService` 等 | 14 | 机器人侧有 `RobotBtUtil.nowMillis(sessionOf(unit), unit)` 既有先例 |
+
+测试 **50** 处 / 10 文件：`LeadingEffectTest` 18、`LinkEffectTest` 10、`SkillMasterRemapTest` 5、
+
+`SkillCastSwitchTest` 4、`SkillManagerTest` 3，其余 5 个文件各 2。
+
+### 现成刷新点（关键证据）
+
+`BattleUnitTickSystem.tick(nowMillis, deltaMillis)`（`battle/system/BattleUnitTickSystem.java:98`）遍历
+
+`unitRegistry.getAllUnits()`，逐单位调 `processUnitTick(unit, nowMillis, ...)`（:120）；
+
+`processUnitHeartbeat(unit, nowMillis, ...)` 是每单位每 tick 的第一个动作。**这是天然的显式刷新点**，
+
+且 `battle/system` 下此前无任何控制状态刷新逻辑（现状完全靠 getter 惰性清理）。
+
+### 三方案对比与选择
+
+| | 方案 A：getter 加 nowMillis | 方案 B：tick 刷新 + getter 纯读（**推荐**） | 方案 C：混合 |
+|---|---|---|---|
+| getter 形态 | `isStunned(long now)`，**仍写字段**清过期 | `isStunned()` 纯 `return field` | 两者并存 |
+| 时间源 | 调用方传 | tick 的 nowMillis | 两者 |
+| pojo 触达时间源 | 否 | 否 | 否 |
+| **pojo 读方法写字段** | **仍是**（门禁 `writeInRead` 仍会报） | 否 | 否 |
+| 调用点改动 | 112 处全改 | **0 处** | 0 + 少量 |
+| 行为 | 与现状等价 | 过期状态最多残留 1 tick（50ms） | 同 B |
+| 改动面 | 最大 | 最小 | 中 |
+
+**方案 A 不彻底**：只是把时间源挪到参数，getter 仍在查询时 `stunned = false`，
+
+门禁的「读方法带状态副作用」判定依旧命中，无法从 `KNOWN_POJO_BUSINESS_METHODS` 移除这 5 项，
+
+不满足本 change 的目标，故排除。
+
+**选方案 B**，配套缓解：刷新放在 `processUnitTick` 最前（`processUnitHeartbeat` 之前），
+
+保证每 tick 开始就按 nowMillis 清理；同 tick 内状态一致反而更符合帧语义。
+
+### 具体实施形态（2.2c-1 按此落地）
+
+1. **刷新逻辑放 service，`GameUnit` 零新增方法**（避免新增非访问器前缀方法被门禁 `nonAccessorName` 报）：
+
+   `BattleUnitTickSystem` 新增私有 `refreshControlStates(GameUnit unit, long nowMillis)`，
+
+   用已有的 `isXxx()` + `getStunEndTime()` 等 getter 判定，过期则调已有的 `setXxx(false, 0)` setter；
+
+   在 `processUnitTick` 开头调用。这些 getter/setter 都是访问器前缀，门禁不报。
+
+2. `GameUnit` 的 5 个 `isXxx()` 方法体改为纯 `return field;`（删 `System.currentTimeMillis()` 与字段写入）。
+
+3. 门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除这 5 项，登记 **22 -> 17**；
+
+   `detected` 随方法体净化同步减少，双向核对仍绿。
+
+4. **112 个调用点零改动**：方案 B 下所有 `isXxx()` 签名不变，编译通过即证明覆盖面。
+
+### 2.2c-1 分批计划
+
+- 批 0：按上述形态实施 `BattleUnitTickSystem.refreshControlStates` + 5 个 getter 净化 + 门禁登记移除；
+
+  不改任何调用点。定向 `BattleLayerContractTest` + `BattleUnitTickSystemTest`（若无则 `MoveGateTest` 等）。
+
+- 批 1：新增验收测试——构造 `stunned=true` 且 `stunEndTime <= nowMillis` 的单位，
+
+  跑一次 `tick(nowMillis, ...)` 后断言 `isStunned() == false`、且 tick 前 `isStunned()` 仍为 true
+
+  （证明刷新时机与「同 tick 一致」语义）；覆盖 5 个状态。
+
+- 批 2：模块全量 / 全模块回归 + 静态校验；若发现某调用链依赖「查询即时清理」导致测试失败，
+
+  按 design 记录**回退到方案 A**（并接受 getter 加参数但仍写字段、需保留 5 项登记的代价），不静默放过。
+
+### 验收准则
+
+- 5 个 `isXxx()` 方法体只有 `return field;`，无时间源、无字段写入；
+
+- 门禁 detected 不再命中这 5 项，登记 22 -> 17 且双向核对全绿；
+
+- 112 个调用点零改动；新增 tick 刷新验收测试覆盖 5 个状态；
+
+- 战斗语义、协议、数值与现有 1050+ 测试结论不变；
+
+- 若 1-tick 延迟被证明不可接受，按批 2 回退方案 A 并在 design 记录理由。
+
+### 如实登记：仍开放项
+
+- `AttributeModifier` 3 个构造器的 `startTime = System.currentTimeMillis()`（spec 允许构造器，
+
+  15 个 `new` 调用点），与 1d 无直接依赖，留批 2/后续统一处理时间基准；
+
+- 批 2 助攻/伤害记录组、批 3 碰撞/阵营组、批 4 掉落组、批 5 状态机/槽位组、批 6 策略类、批 7 收尾，
+
+  均按 D2 原计划，不因 1d 定稿改动顺序。
+
