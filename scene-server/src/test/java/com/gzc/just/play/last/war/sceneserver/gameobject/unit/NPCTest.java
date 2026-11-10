@@ -69,12 +69,6 @@ class NPCTest {
         assertFalse(npc.isHasAI());
         assertEquals(0, npc.getAiState());
 
-        // 验证掉落设置
-        assertEquals(0, npc.getDropGoldMin());
-        assertEquals(0, npc.getDropGoldMax());
-        assertEquals(0, npc.getDropExpMin());
-        assertEquals(0, npc.getDropExpMax());
-
         // 验证基础属性
         assertEquals(800, npc.getMaxHealth());
         assertEquals(800, npc.getCurrentHealth());
@@ -122,56 +116,6 @@ class NPCTest {
         // 设置AI状态
         npc.setAiState(5);
         assertEquals(5, npc.getAiState());
-    }
-
-    @Test
-    @DisplayName("测试掉落金币设置")
-    void testDropGoldSettings() {
-        // 设置掉落范围
-        npc.setDropGoldRange(10, 50);
-        assertEquals(10, npc.getDropGoldMin());
-        assertEquals(50, npc.getDropGoldMax());
-
-        // 测试范围修正（确保max >= min）
-        npc.setDropGoldRange(100, 50);
-        assertEquals(100, npc.getDropGoldMin());
-        assertEquals(100, npc.getDropGoldMax());
-
-        // 测试获取掉落金币（设置为10-50范围）
-        npc.setDropGoldRange(10, 50);
-        for (int i = 0; i < 100; i++) {
-            int gold = npc.getDropGold();
-            assertTrue(gold >= 10 && gold <= 50);
-        }
-
-        // 测试固定掉落（min == max）
-        npc.setDropGoldRange(25, 25);
-        assertEquals(25, npc.getDropGold());
-    }
-
-    @Test
-    @DisplayName("测试掉落经验设置")
-    void testDropExpSettings() {
-        // 设置掉落范围
-        npc.setDropExpRange(20, 80);
-        assertEquals(20, npc.getDropExpMin());
-        assertEquals(80, npc.getDropExpMax());
-
-        // 测试范围修正（确保max >= min）
-        npc.setDropExpRange(200, 100);
-        assertEquals(200, npc.getDropExpMin());
-        assertEquals(200, npc.getDropExpMax());
-
-        // 测试获取掉落经验（设置为20-80范围）
-        npc.setDropExpRange(20, 80);
-        for (int i = 0; i < 100; i++) {
-            int exp = npc.getDropExp();
-            assertTrue(exp >= 20 && exp <= 80);
-        }
-
-        // 测试固定掉落（min == max）
-        npc.setDropExpRange(40, 40);
-        assertEquals(40, npc.getDropExp());
     }
 
     @Test
@@ -282,10 +226,6 @@ class NPCTest {
         npc.getCombatAccess().initialize(npc);
         npc.getBehaviorAccess().enableAI(npc);
 
-        // 设置掉落
-        npc.setDropGoldRange(50, 150);
-        npc.setDropExpRange(30, 100);
-
         // 处理一次心跳
         long currentTime = System.currentTimeMillis();
         npc.getCombatAccess().onHeartBeat(npc, currentTime, 1000);
@@ -297,12 +237,6 @@ class NPCTest {
         // 死亡并验证
         npc.getCombatAccess().die(npc);
         assertTrue(npc.isDead());
-
-        // 验证掉落值在正确范围内
-        int droppedGold = npc.getDropGold();
-        int droppedExp = npc.getDropExp();
-        assertTrue(droppedGold >= 50 && droppedGold <= 150);
-        assertTrue(droppedExp >= 30 && droppedExp <= 100);
     }
 
     @Test
@@ -344,10 +278,6 @@ class NPCTest {
     private static class TestNPC extends NPC {
         private boolean deathProcessed = false;
 
-        private int droppedGold = 0;
-
-        private int droppedExp = 0;
-
         public TestNPC(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
             int maxHealth, int maxMana, double attack, double defense, double speed) {
             super(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed);
@@ -355,9 +285,6 @@ class NPCTest {
 
         public void onDeath() {
             deathProcessed = true;
-            // 记录掉落
-            droppedGold = getDropGold();
-            droppedExp = getDropExp();
         }
 
         // 测试辅助方法
@@ -365,18 +292,8 @@ class NPCTest {
             return deathProcessed;
         }
 
-        public int getDroppedGold() {
-            return droppedGold;
-        }
-
-        public int getDroppedExp() {
-            return droppedExp;
-        }
-
         public void resetTestState() {
             deathProcessed = false;
-            droppedGold = 0;
-            droppedExp = 0;
         }
     }
 }

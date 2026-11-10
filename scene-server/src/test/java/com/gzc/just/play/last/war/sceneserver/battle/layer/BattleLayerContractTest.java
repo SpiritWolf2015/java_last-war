@@ -196,7 +196,7 @@ class BattleLayerContractTest {
         Hero.class, Set.of(
             "getGoodsNotifyCountAt", "setGoodsSlot", "setCurrentFuryValue", "setFuryState"),
         NPC.class, Set.of(
-            "getWmBornPos", "setWmBornPos", "getOccupyPath", "getDropGold", "getDropExp"),
+            "getWmBornPos", "setWmBornPos", "getOccupyPath"),
         GameObject.class, Set.of("setPosition"),
         DefaultHatePolicy.class, Set.of("getHateLevel"));
 

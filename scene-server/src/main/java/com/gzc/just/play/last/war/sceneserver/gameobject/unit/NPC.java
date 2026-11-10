@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -220,15 +219,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
 
     private int aiState;                // AI状态
 
-    // 掉落相关
-    private int dropGoldMin;            // 掉落金币最小值
-
-    private int dropGoldMax;            // 掉落金币最大值
-
-    private int dropExpMin;             // 掉落经验最小值
-
-    private int dropExpMax;             // 掉落经验最大值
-
     /**
      * 构造函数
      */
@@ -247,11 +237,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
         this.npcName = npcName;
         this.hasAI = false;
         this.aiState = 0;
-
-        this.dropGoldMin = 0;
-        this.dropGoldMax = 0;
-        this.dropExpMin = 0;
-        this.dropExpMax = 0;
     }
 
     /**
@@ -277,110 +262,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
      */
     public void setAiState(int aiState) {
         this.aiState = aiState;
-    }
-
-    /**
-     * 获取掉落金币最小值
-     */
-    public int getDropGoldMin() {
-        return dropGoldMin;
-    }
-
-    /**
-     * 设置掉落金币最小值
-     */
-    public void setDropGoldMin(int dropGoldMin) {
-        this.dropGoldMin = dropGoldMin;
-    }
-
-    /**
-     * 获取掉落金币最大值
-     */
-    public int getDropGoldMax() {
-        return dropGoldMax;
-    }
-
-    /**
-     * 设置掉落金币最大值
-     */
-    public void setDropGoldMax(int dropGoldMax) {
-        this.dropGoldMax = dropGoldMax;
-    }
-
-    /**
-     * 获取掉落经验最小值
-     */
-    public int getDropExpMin() {
-        return dropExpMin;
-    }
-
-    /**
-     * 设置掉落经验最小值
-     */
-    public void setDropExpMin(int dropExpMin) {
-        this.dropExpMin = dropExpMin;
-    }
-
-    /**
-     * 获取掉落经验最大值
-     */
-    public int getDropExpMax() {
-        return dropExpMax;
-    }
-
-    /**
-     * 设置掉落经验最大值
-     */
-    public void setDropExpMax(int dropExpMax) {
-        this.dropExpMax = dropExpMax;
-    }
-
-    /**
-     * 获取掉落的金币
-     */
-    public int getDropGold() {
-        if (dropGoldMin >= dropGoldMax) {
-            return dropGoldMin;
-        }
-        int range = dropGoldMax - dropGoldMin;
-        BattleIdentityAccess session =
-            getSession();
-        java.util.Random rng =
-            (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
-        return dropGoldMin + rng.nextInt(range);
-
-    }
-
-    /**
-     * 获取掉落的经验
-     */
-    public int getDropExp() {
-        if (dropExpMin >= dropExpMax) {
-            return dropExpMin;
-        }
-        int range = dropExpMax - dropExpMin;
-        BattleIdentityAccess session =
-            getSession();
-        java.util.Random rng =
-            (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
-        return dropExpMin + rng.nextInt(range);
-
-    }
-
-    /**
-     * 设置掉落金币范围
-     */
-    public void setDropGoldRange(int min, int max) {
-        this.dropGoldMin = min;
-        this.dropGoldMax = Math.max(min, max);
-    }
-
-    /**
-     * 设置掉落经验范围
-     */
-    public void setDropExpRange(int min, int max) {
-        this.dropExpMin = min;
-        this.dropExpMax = Math.max(min, max);
     }
 
     /**

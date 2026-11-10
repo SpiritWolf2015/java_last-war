@@ -147,6 +147,31 @@ C++ 对齐注释随迁移保留（D4）。
 mock 桩（`FlyEffectTest` 18 + `RangeEffectTest` 12）改用测试侧 `markEnemies` 辅助方法
 显式 stub 双方 `getCamp()`，不触及生产语义。
 
+### D7 · 批 4 掉落/随机组口径改为删除死代码（2026-11-10 用户拍板）
+
+D2 定稿假设这 4 个方法是「有随机源需要收敛的活跃逻辑」，计划迁 `battle/spawn` service。
+实施前全库实测推翻该假设：
+
+| 项 | 实测 |
+|---|---|
+| `getDropGold` / `getDropExp` / `setDropGoldRange` / `setDropExpRange` 生产调用 | 全为 0（全库 `src/main` 只有定义） |
+| 4 个 min/max 字段 | 零外部引用（无配置注入、无反射） |
+| C++ 对应 | 无：`cpp_lastwar/SceneServer` 全库无掉落金币/经验区间计算（`SSHero::ChangeExp` 是英雄升级经验、连杀奖励是 `c_n32EndXxxReward`），属 Java 自造未接线功能 |
+| 现成死亡钩子 | `BattleSpawnSystem.onWildMonsterDead` / `onAltarBornSoldierDead` 只维护刷新状态与计数，不发放掉落 |
+| 承接点 | design 说迁 `battle/spawn` service，该目录不存在；野怪刷新实际在 `battle/system/BattleSpawnSystem` |
+| 随机源 | `getSession()` → `BattleContextView`（`BattleIdentityAccess` 子接口，已有 `getRandom()` / `nextRandomInt(int)`）；`session == null -> ThreadLocalRandom` 回退正是 `NPCTest` 走的路径，去掉会破坏测试 |
+
+即这 4 个方法是**生产零调用、C++ 无对应、字段零引用的孤立功能**，不是移植产物。
+按 `.codebuddy/rules/`「禁止照抄无调用点的死代码」精神，本组不迁 service、不新建目录。
+
+**用户拍板选「删除死代码」**：删除 4 方法 + 4 字段 + 8 访问器 + 构造器初始化 + 仅本组使用的
+`BattleIdentityAccess` import，以及 `NPCTest` 里专门测掉落的两个 @Test 与相关断言/内部类字段；
+门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 `getDropGold` / `getDropExp`（**11 -> 9**）。
+排除「迁 service」（为一个生产没人调的方法新建目录/类，过度工程）与「保留并放行」。
+
+`NPCTest.TestNPC` 里 `deathProcessed` / `onDeath()` / `isDeathProcessed()` / `resetTestState()`
+是既有零调用测试结构，与掉落组无直接依赖，**不在本批范围**，如实登记、不静默扩大删除面。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -795,4 +820,60 @@ SHALL NOT 把系统时间副作用放回 getter。
 批 4 掉落/随机、批 5 状态机/槽位、批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 以及本批登记的 C++ 阵营语义【待确认】差异。
+
+## 批 4 掉落/随机组实施（2026-11-10）
+
+按用户拍板的「删除死代码」（D7），本轮清理 D2 批 4。实测范围与定稿假设的差异见 D7 表格。
+
+### 改动清单
+
+- `NPC.java`：删 4 个掉落字段（`dropGoldMin/Max`、`dropExpMin/Max`）、构造器 4 行初始化、
+  8 个 getter/setter、`getDropGold()` / `getDropExp()`（含 `ThreadLocalRandom` 回退与
+  `BattleIdentityAccess` 引用）、`setDropGoldRange()` / `setDropExpRange()`，
+  以及仅本组使用的 `import BattleIdentityAccess`；共 **119 行删除**。
+- `NPCTest.java`：删 `testNPCCreation` 的 4 个掉落断言、`testDropGoldSettings` /
+  `testDropExpSettings` 两个 @Test、`testComplexNPCScenarios` 的掉落设置与验证、
+  `TestNPC` 内部类的 `droppedGold/droppedExp` 字段与 `getDroppedGold/getDroppedExp` 及
+  `onDeath()` / `resetTestState()` 里的掉落行；共 **82 行删除**。
+  `TestNPC` 的 `deathProcessed` / `onDeath()` / `isDeathProcessed()` / `resetTestState()`
+  既有零调用结构保留（D7 已登记，不在本批范围）。
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` NPC 组移除 `getDropGold` / `getDropExp`（**11 -> 9**）。
+
+### 行为影响
+
+生产调用点为 0，故 **production 行为零变化**；`NPC` 构造器不再初始化 4 个已删字段，
+`NPCTest` 剩余业务断言不变（仅移除对死代码的断言）。`NPCTest` 的 @Test 数 **15 -> 13**，
+模块全量 **1094 -> 1092**。
+
+### 全库零引用实证
+
+删除前 `grep -rn` 覆盖 12 个方法名 + 4 个字段名（排除 `target`、`NPC.java`、`NPCTest.java`、
+门禁文件）**零命中**；删除后对 `NPC.java` / `NPCTest.java` 的残留复核同样清零。
+`BattleIdentityAccess` import 删除后 `NPC.java` 该符号计数为 0，其余 import 均有活跃使用。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` 双向核对绿（15 条断言）；负向验证「临时加回
+  `getDropGold` / `getDropExp` 登记」→ 定向失败并精确报出 `[NPC.getDropGold, NPC.getDropExp]`，
+  恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 8 类 **77 / 0 / 0 / 0**（门禁 + `NPCTest` + NPC/野怪/配置相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（3b 基线 1094 - 2）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；3 个改动 Java 文件纯 CRLF / UTF-8 无 BOM、无连续空行、
+  文件末尾单个换行；临时脚本 `tmp_3c_drop_remove.py` / `tmp_4_neg.py` 跑完即删。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关，同 3a/3b 如实登记）。
+- C++ 语义：本批为纯 Java 死代码清理，**无 C++ 语义变更**；归档说明按 tasks 3.3 注明，
+  不适用 `SceneServerAnalysis` 回写，但「C++ 无对应实现」的只读核对结论已在本章与 D7 登记，
+  供后续批次参考。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 5 状态机/槽位组、批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+批 3b 登记的 C++ 阵营语义【待确认】差异；以及本批如实登记的
+`NPCTest.TestNPC` 既有零调用测试结构（若后续要清理需另开批次）。
 

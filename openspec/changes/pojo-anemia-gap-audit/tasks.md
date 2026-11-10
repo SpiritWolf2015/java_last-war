@@ -20,7 +20,7 @@
 - [x] 2.3 批 2（本轮）：4 个查询方法迁 BattleUnitBehaviorService，6 调用点 + 测试改造，门禁双登记各移除 2 项
 - [x] 2.4a 批 3a：碰撞 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐；GameUnit 4 方法迁静态规则 service）
 - [x] 2.4b 批 3b：阵营组（GameObjectCamp.isEnemy/isAlly、GameUnit.isEnemy/isAlly；口径定为完整迁移，见 design D6）
-- [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
+- [x] 2.5 批 4：掉落 / 随机组（口径改为删除死代码，见 design D7；原拟迁 service）
 - [ ] 2.6 批 5：状态机 / 槽位组（Hero / NPC / GameObject 三小组）
 - [ ] 2.7 批 6：策略类 DefaultHatePolicy.getHateLevel 重新判层 / 迁移
 - [ ] 2.8 批 7：门禁验收、放行清单与 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档
@@ -291,4 +291,22 @@
   留该 change 自行处理；本批不因此放宽或改他人 change。
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
   批 4–7 与 C++ 阵营语义【待确认】差异仍开放。
+
+### 批 4 验证记录（2026-11-10）
+
+- 口径：用户拍板「删除死代码」（design D7）。实测推翻 D2 定稿假设：4 方法生产零调用、
+  4 字段零外部引用、C++ 无对应实现、`battle/spawn` 目录不存在、`ThreadLocalRandom` 回退被测试依赖。
+- 实施：3 文件 / 201 行净删除（`NPC.java` 119、`NPCTest.java` 82、门禁 1 增 1 删）；
+  删 4 字段 + 8 访问器 + 4 方法 + 构造器初始化 + 仅本组 import；门禁 KNOWN **11 -> 9**。
+  `NPCTest.TestNPC` 的既有零调用结构不在本批范围，如实登记。
+- 行为：生产零调用，production 行为零变化；`NPCTest` 删 2 个专门测掉落的 @Test（15 -> 13）。
+- 回归（JDK 21）：D6 `clean test-compile` **BUILD SUCCESS**；定向 8 类 **77 / 0 / 0 / 0**；
+  模块全量 **1092 / 0 / 0 / 0**（3b 基线 1094 - 2）；全模块 `mvn test` **BUILD SUCCESS**。
+  门禁负向验证（加回已删方法登记）如预期失败并精确报出，恢复后基线绿。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 0 新增 WARN）/ `git diff --check` /
+  `openspec validate pojo-anemia-gap-audit --strict` valid 全通过；改动 Java 文件纯 CRLF、
+  文档纯 LF、无临时文件残留。
+- C++ 语义：纯 Java 死代码清理、无 C++ 语义变更，归档说明按 tasks 3.3 注明，不回写 SceneServerAnalysis。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+  批 5–7 与批 3b 的 C++ 阵营语义【待确认】差异仍开放。
 
