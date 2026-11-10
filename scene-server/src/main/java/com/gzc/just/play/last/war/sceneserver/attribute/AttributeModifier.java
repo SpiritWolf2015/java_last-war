@@ -178,29 +178,6 @@ public class AttributeModifier implements InBattlePojo {
     }
 
     /**
-     * 检查修改器是否已过期
-     *
-     * @return 如果已过期，返回true
-     */
-    public boolean isExpired() {
-        return !active || System.currentTimeMillis() >= endTime;
-    }
-
-    /**
-     * 获取剩余持续时间（毫秒）
-     *
-     * @return 剩余时间，如果已过期返回0，如果永久返回-1
-     */
-    public long getRemainingDuration() {
-        if (duration < 0) {
-            return -1; // 永久修改
-        }
-
-        long remaining = endTime - System.currentTimeMillis();
-        return Math.max(0, remaining);
-    }
-
-    /**
      * 手动停用修改器
      */
     public void deactivate() {
@@ -212,6 +189,6 @@ public class AttributeModifier implements InBattlePojo {
         return String.format(
             "AttributeModifier{name='%s', type=%s, value=%.1f, percent=%.1f%%, duration=%dms, active=%b}",
             name, attributeType.getDisplayName(), value, percentValue * 100,
-            getRemainingDuration(), active);
+            duration, active);
     }
 }

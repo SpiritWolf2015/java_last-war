@@ -206,7 +206,6 @@ class BattleLayerContractTest {
             "getWmBornPos", "setWmBornPos", "getOccupyPath", "getDropGold", "getDropExp"),
         GameObject.class, Set.of("setPosition"),
         GameObjectCamp.class, Set.of("isEnemy"),
-        AttributeModifier.class, Set.of("isExpired", "getRemainingDuration"),
         DefaultHatePolicy.class, Set.of("getHateLevel"));
 
     @Test

@@ -279,13 +279,18 @@ public class HeroAttribute implements InBattleService {
         }
     }
 
+    /** 判定修改器是否过期：过期判定属业务逻辑，SHALL 由 service 层承载，pojo 只暴露访问器。 */
+    private boolean isModifierExpired(AttributeModifier modifier) {
+        return !modifier.isActive() || System.currentTimeMillis() >= modifier.getEndTime();
+    }
+
     /**
      * 获取所有活跃的修改器
      */
     public List<AttributeModifier> getActiveModifiers() {
         List<AttributeModifier> active = new ArrayList<>();
         for (AttributeModifier modifier : modifiers) {
-            if (!modifier.isExpired()) {
+            if (!isModifierExpired(modifier)) {
                 active.add(modifier);
             }
         }
@@ -298,7 +303,7 @@ public class HeroAttribute implements InBattleService {
     public List<AttributeModifier> getModifiersForAttribute(AttributeType type) {
         List<AttributeModifier> result = new ArrayList<>();
         for (AttributeModifier modifier : modifiers) {
-            if (modifier.getAttributeType() == type && !modifier.isExpired()) {
+            if (modifier.getAttributeType() == type && !isModifierExpired(modifier)) {
                 result.add(modifier);
             }
         }

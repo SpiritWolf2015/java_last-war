@@ -225,3 +225,52 @@ private static boolean isAccessorOrValueQuery(Method method) {
 
 5 处 `isStunned/isSilenced/isRooted/isBlinded/isDisarmed`（1d 组）。即护盾/summon 两组的时间源已清零。
 
+## 批 1（1c AttributeModifier 组）实施（2026-11-10）
+
+### 实测纠正 1c 的真实范围
+
+上轮盘点把 `AttributeModifier.isExpired/getRemainingDuration` 记为 4 / 1 个调用点，实测**含同名噪声**：
+
+| 调用点 | 实际类型 |
+|---|---|
+| `HeroAttribute:288/301` `modifier.isExpired()` | `AttributeModifier`（**真实**，2 处） |
+| `StatusEffectManager:376` `effect.getRemainingDuration()` | `StatusEffect`，非本类 |
+| `BuffSightObject:61` `buff.isExpired()` | `BuffInstance`，非本类 |
+| `PassiveSightObject:63` `passive.isExpired()` | `PassiveSkillInstance`，非本类 |
+
+即 `AttributeModifier.getRemainingDuration()` **生产外部调用为 0**（仅自身 `toString()` 用），
+
+`isExpired()` 真实调用只有 2 处。`HeroAttribute implements InBattleService`，
+
+且已有 `updateModifiers(long currentTime)` + `modifier.update(currentTime)` 的传时间模式。
+
+### 关键约束与方案
+
+`AttributeModifier.update(long)` 过期时置 `active=false`，但 `updateModifiers(long)` **全库无生产调用点**——
+
+过期移除目前完全靠 `isExpired()` 惰性判定，因此**不能**简单把 `isExpired()` 换成 `isActive()`（会漏清理）。
+
+`getActiveModifiers()` / `getModifiersForAttribute()` 生产零调用、仅 4 处测试，故采用：
+
+- **把过期判定整体搬到 service**：`HeroAttribute` 新增私有 `isModifierExpired(AttributeModifier)`，
+
+  逻辑逐字不变（`!isActive() || System.currentTimeMillis() >= getEndTime()`），2 处调用改用它；
+
+  service 层触达时间源符合 spec req1（该条只约束 pojo 层），`getActiveModifiers()` 等签名与 4 处测试零改动。
+
+- `AttributeModifier` 删 `isExpired()` / `getRemainingDuration()` 及 Javadoc；`toString()` 改用 `duration` 字段；
+
+  保留 `update(long)` / `deactivate()`（D13 登记）与 `isActive()` / `getEndTime()` 等访问器，变纯数据 + 访问器。
+
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 2 项，登记 **24 -> 22**。
+
+### 如实登记：构造器仍有时间源
+
+`AttributeModifier` 的 3 个构造器里各有 `this.startTime = System.currentTimeMillis()`（共 3 处）。
+
+spec req1 显式允许「构造器」，门禁的 `methodBodies` 不解析构造器故不报，与 `GameUnit` 构造器同理，
+
+**不是漏网**。若要完全消去系统时间需给 3 个构造器加 `nowMillis` 并改 **15 个 `new AttributeModifier` 调用点**
+
+（4 生产 + 11 测试），超出 1c 范围，留后续批次与 1d 的 tick 刷新点设计一并处理。
+

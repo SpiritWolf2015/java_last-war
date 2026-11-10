@@ -12,8 +12,9 @@
 
 - [x] 2.1 批 0：落地 D1 门禁改造（按方法体特征而非前缀），让门禁报出 28 个漏网；不改生产代码
 - [x] 2.2a 护盾组 + summon 组（本轮：删 getShieldValue/hasShield、去 summon 系统时间回退）
-- [ ] 2.2b AttributeModifier 过期组（isExpired/getRemainingDuration，真实调用点需重测同名噪声）
-- [ ] 2.2c 5 个 isXxx 控制状态组（62 生产 + 50 测试调用点，需先定「惰性过期 -> 显式刷新」方案）
+- [x] 2.2b AttributeModifier 过期组（本轮：判定搬 service、删 2 个时间源方法）
+- [ ] 2.2c-0 1d 方案定稿：5 个 isXxx 的「惰性过期 -> 显式刷新/传时间」方案、112 调用点分组、Skill.java 无战斗时间源约束、tick 刷新点设计
+- [ ] 2.2c-1 1d 实施：按定稿方案改造 5 个 isXxx 及其调用链
 - [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
 - [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
@@ -89,4 +90,32 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   1c（AttributeModifier）与 1d（控制状态组）仍开放，后续子批继续在此 change 推进。
+
+### 批 1（1c）验证记录（2026-11-10）
+
+- 实施：3 文件 / 8 增 27 删、纯 CRLF（194/194、420/420、701/701）；production 行为零变化，
+
+  零签名改动、4 处 HeroAttribute 测试零改动。
+
+- 门禁同步：移除 `AttributeModifier.isExpired` / `getRemainingDuration` 2 项登记，**24 -> 22**；
+
+  detected 随方法删除同步减少，双向核对仍绿（15 条断言全过）。
+
+- 残留复核：`AttributeModifier` 的 `isExpired/getRemainingDuration` 声明归零、两个方法的时间源清零；
+
+  3 处构造器时间源按 spec 显式允许保留并如实登记（15 个 new 调用点留后续，design 已记录）。
+
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+
+  定向 `BattleLayerContractTest,HeroAttributeTest,BuffRuleTest` **53 / 0 / 0**；
+
+  模块全量 `mvn -pl scene-server test` **BUILD SUCCESS**；全模块 `mvn test` **BUILD SUCCESS**。
+
+- 静态校验：`spotless:check` / `checkstyle:check`（3 个改动文件零新增 WARN）/
+
+  `git diff --check` / `openspec validate`（--changes 13/0、--specs 94/0）全通过；无临时脚本残留。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  1d 控制状态组（2.2c-0 方案定稿 + 2.2c-1 实施）与构造器时间源仍开放。
 
