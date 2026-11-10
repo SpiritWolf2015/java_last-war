@@ -52,7 +52,8 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
                 continue;
             }
 
-            Set<Long> heroAttackers = around.getRecentHeroAttackerObjGuidsForRobotAi(HURT_WINDOW_MS, now);
+            Set<Long> heroAttackers = around.getBehaviorAccess()
+            .getRecentHeroAttackerObjGuidsForRobotAi(around, HURT_WINDOW_MS, now);
             for (Long attackerGuid : heroAttackers) {
                 if (attackerGuid <= 0) {
                     continue;

@@ -1,9 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -860,128 +858,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         this.lastManaConsumeTimeMillis = now;
         this.healthRecoverRate = 1.0;  // 每秒1点
         this.manaRecoverRate = 1.0;    // 每秒1点
-    }
-
-    // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
-
-    public static int classifyHurtSourceType(GameUnit attacker) {
-        if (attacker == null) {
-            return 1;
-        }
-        if (attacker.isSoldier()) {
-            return 2;
-        }
-        if (attacker.isHero()) {
-            return 3;
-        }
-        if (attacker
-            .getObjectType() == com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType.BUILDING) {
-            return 4;
-        }
-        return 1;
-    }
-
-    /**
-     * 统计指定时间窗内的受击总量（用于 RobotAICfg 80013 BeHurted 条件）。
-     *
-     * @param windowMs 时间窗（ms）
-     * @param sourceFilter 伤害来源过滤：1 任意 / 2 兵 / 3 英雄 / 4 建筑
-     * @param nowMillis 当前时间（ms）
-     */
-    public int sumDamageTakenForRobotAi(long windowMs, int sourceFilter, long nowMillis) {
-        if (windowMs < 0) {
-            windowMs = 0;
-        }
-        if (nowMillis <= 0) {
-            nowMillis = System.currentTimeMillis();
-        }
-
-        long from = nowMillis - windowMs;
-        int sum = 0;
-
-        synchronized (hurtRecordLock) {
-            for (int i = 0; i < hurtTimesMillis.length; i++) {
-                long t = hurtTimesMillis[i];
-                if (t <= 0 || t < from || t > nowMillis) {
-                    continue;
-                }
-
-                int st = hurtSourceTypes[i];
-                if (sourceFilter != 1 && st != sourceFilter) {
-                    continue;
-                }
-
-                int v = hurtAmounts[i];
-                if (v > 0) {
-                    sum += v;
-                }
-            }
-        }
-
-        return sum;
-    }
-
-    /**
-     * 获取时间窗内“英雄来源伤害”的攻击者 GUID 集合（用于 RobotAICfg 80020/80021）。
-     */
-    public Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(long windowMs, long nowMillis) {
-        if (windowMs < 0) {
-            windowMs = 0;
-        }
-        if (nowMillis <= 0) {
-            nowMillis = System.currentTimeMillis();
-        }
-
-        long from = nowMillis - windowMs;
-        Set<Long> result = new HashSet<>();
-
-        synchronized (hurtRecordLock) {
-            for (int i = 0; i < hurtTimesMillis.length; i++) {
-                long t = hurtTimesMillis[i];
-                if (t <= 0 || t < from || t > nowMillis) {
-                    continue;
-                }
-                if (hurtSourceTypes[i] != 3) {
-                    continue;
-                }
-                long guid = hurtAttackerObjGuids[i];
-                if (guid > 0) {
-                    result.add(guid);
-                }
-            }
-        }
-
-        return result;
-    }
-
-    /**
-     * 获取时间窗内的最近伤害来源对象 GUID 集合（用于助攻结算）。
-     */
-    public Set<Long> getRecentAttackerObjGuidsForAssist(long windowMs, long nowMillis) {
-        if (windowMs < 0) {
-            windowMs = 0;
-        }
-        if (nowMillis <= 0) {
-            nowMillis = System.currentTimeMillis();
-        }
-
-        long from = nowMillis - windowMs;
-        Set<Long> result = new HashSet<>();
-
-        synchronized (hurtRecordLock) {
-            for (int i = 0; i < hurtTimesMillis.length; i++) {
-                long t = hurtTimesMillis[i];
-                if (t <= 0 || t < from || t > nowMillis) {
-                    continue;
-                }
-                long guid = hurtAttackerObjGuids[i];
-                if (guid > 0) {
-                    result.add(guid);
-                }
-            }
-        }
-
-        return result;
     }
 
     // ==================== 护盾（吸收伤害） ====================

@@ -543,3 +543,63 @@ SHALL NOT 把系统时间副作用放回 getter。
 
 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档）。
 
+## 批 2 助攻/伤害记录组实施（2026-11-10）
+
+### 承接点已现成（实施前实测）
+
+`BattleUnitBehaviorAccess` 接口注释即写「承接…受击记录逻辑」，已有
+
+`recordDamageTakenForRobotAi` / `clearRecentDamageTakenRecords`；`BattleUnitBehaviorService` 实现它，
+
+用 `unit.getHurtRecordLock()` / `getHurtTimesMillis()` 等 pojo 访问器写入 `hurtRecord`；
+
+`GameUnit.getBehaviorAccess()` 返回本场实例（standalone 回退 `new BattleUnitBehaviorService()`）。
+
+`BattleUnitEventBridgeServiceTest` 甚至已 mock 了 `behaviorAccess`。故 4 个查询方法整体搬到该 service 即可，
+
+`GameUnit` 只留 `hurtRecord` 字段与访问器（贫血化：数据 + 访问器在 pojo，读写逻辑在 service）。
+
+### 改动
+
+- `BattleUnitBehaviorAccess` +4 方法签名、`BattleUnitBehaviorService` +4 实现（方法体逐句迁移，隐式 this 换成显式 unit）；
+
+  `BattleSession` +4 个 `behaviorService.xxx(...)` 委托（因其实现该窄接口，编译期强制）。
+
+- `GameUnit` 删 `classifyHurtSourceType`（static）/ `sumDamageTakenForRobotAi` / `getRecentHeroAttackerObjGuidsForRobotAi` /
+
+  `getRecentAttackerObjGuidsForAssist` 及其 Javadoc；`hurtRecord` 数组/锁/访问器保留。
+
+- 6 个生产调用点改走 `unit.getBehaviorAccess().xxx(unit, ...)`：`RobotBeHurtedCondition` /
+
+  `RobotNotBeHurtCondition` / `RobotEnemyHeroAttackFriendHeroCondition` / `RobotFriendHeroHurtedCondition` /
+
+  `BattleUnitBehaviorService` 内部（`GameUnit.classifyHurtSourceType` → 实例方法）/ `BattleUnitEventBridgeService:317`。
+
+- 测试 `BattleUnitEventBridgeServiceTest` 的 stub 从 `victim.getRecentAttackerObjGuidsForAssist(...)` 改到
+
+  `behaviorAccess.getRecentAttackerObjGuidsForAssist(victim, ...)`。
+
+- 门禁两处登记同步：`KNOWN_POJO_BUSINESS_METHODS` 移除 2 项（**17 -> 15**），`D1_ALLOWED_METHODS` 移除
+
+  `classifyHurtSourceType` / `sumDamageTakenForRobotAi` 2 项（**19 -> 17**）；detected 随方法删除同步减少，双向核对绿。
+
+### 过程纠错（如实登记）
+
+1. **删除区间误命中**：`受击记录（机器人 AI：BeHurted 80013）` 分节注释在 `GameUnit` 出现两次
+
+   （L475 字段区、L865 方法区），首次脚本取了第一处，把 L475→L987 共 515 行（含构造器与 getter）一并删除，
+
+   编译报 `getCurrentHealth/getMaxHealth` 找不到。`git checkout HEAD -- GameUnit.java` 恢复后改取第二处、
+
+   精确删除 122 行（4 个方法分节），重跑编译通过。
+
+2. **接口实现类补委托**：新增 4 个接口方法后 `BattleSession`（实现 `BattleUnitBehaviorAccess`）编译期报未实现，
+
+   按现有 `recordDamageTakenForRobotAi` 委托形态补 4 个 `behaviorService.xxx(...)` 委托。
+
+### 结论
+
+`GameUnit` 剩余 `System.currentTimeMillis` **仅 1 处**（构造器，spec 允许）；伤害记录/助攻组时间源与
+
+`synchronized` 聚合逻辑全部归 service，门禁 KNOWN 15 / D1 17 项双向核对绿。批 3 碰撞/阵营/Impact 组待推进。
+

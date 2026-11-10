@@ -51,7 +51,8 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (RobotBtUtil.dist2(unit, around) > scanR2) {
                 continue;
             }
-            enemyHeroAttackers.addAll(around.getRecentHeroAttackerObjGuidsForRobotAi(HURT_WINDOW_MS, now));
+            enemyHeroAttackers.addAll(around.getBehaviorAccess()
+                .getRecentHeroAttackerObjGuidsForRobotAi(around, HURT_WINDOW_MS, now));
         }
 
         for (Long attackerGuid : enemyHeroAttackers) {

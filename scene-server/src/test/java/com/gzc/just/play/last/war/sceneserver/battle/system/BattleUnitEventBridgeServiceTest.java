@@ -263,7 +263,7 @@ class BattleUnitEventBridgeServiceTest {
         BattleUnitBehaviorAccess behaviorAccess = mock(BattleUnitBehaviorAccess.class);
         when(victim.getBehaviorAccess()).thenReturn(behaviorAccess);
         when(victim.getObjectId()).thenReturn(victimObjGuid);
-        when(victim.getRecentAttackerObjGuidsForAssist(eq(10_000L), anyLong()))
+        when(behaviorAccess.getRecentAttackerObjGuidsForAssist(eq(victim), eq(10_000L), anyLong()))
             .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));
 
         when(session.getUnit(killerHeroObjGuid)).thenReturn(killer);

@@ -17,7 +17,7 @@
 - [x] 2.2c-1a 批 0 实施（本轮）：复用既有 updateControlStates 补 disarmed、5 个 getter 净化、登记 22->17
 - [x] 2.2c-1b 批 1（本轮）：新增 2 个 heartBeat 刷新验收测试，含负向验证
 - [x] 2.2c-1c 批 2（本轮）：行为复核完成，时间基准同源、无 tick 外依赖，方案 B 成立不回退，1d 闭环
-- [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
+- [x] 2.3 批 2（本轮）：4 个查询方法迁 BattleUnitBehaviorService，6 调用点 + 测试改造，门禁双登记各移除 2 项
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
 - [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
 - [ ] 2.6 批 5：状态机 / 槽位组（Hero / NPC / GameObject 三小组）
@@ -220,4 +220,32 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   批 2–7 仍开放。
+
+### 批 2 验证记录（2026-11-10）
+
+- 实施：11 文件 / 147 增 137 删、纯 CRLF；production 行为零变化（方法体逐句迁移），
+
+  6 个生产调用点 + 1 处测试改走 `getBehaviorAccess()`；`GameUnit` 删 4 方法、剩构造器 1 处合规时间源。
+
+- 门禁：KNOWN 17->15、D1 19->17，detected 同步减少，双向核对绿；负向验证（临时加已失效登记项）
+
+  如预期失败并恢复基线绿。
+
+- 过程纠错两处：① 重复分节注释导致误删 515 行 → `git checkout` 恢复后精确删 122 行；
+
+  ② 接口新增方法致 `BattleSession` 未实现 → 补 4 个委托（design 已如实登记）。
+
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+
+  定向 `BattleLayerContractTest,BattleUnitEventBridgeServiceTest,RobotHighFreqNodesSemanticTest,GameUnitTest`
+
+  **100 / 0 / 0**；模块全量 **BUILD SUCCESS**；全模块 `mvn test` **BUILD SUCCESS**。
+
+- 静态校验：`spotless:check` / `checkstyle:check`（零新增 WARN）/ `git diff --check` /
+
+  `openspec validate`（--changes 13/0、--specs 94/0）全通过；无临时文件残留。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  批 3 碰撞/阵营/Impact 组起仍开放。
 

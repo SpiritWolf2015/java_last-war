@@ -2,7 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.system;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +56,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         if (nowMillis <= 0) {
             nowMillis = System.currentTimeMillis();
         }
-        int sourceType = GameUnit.classifyHurtSourceType(attacker);
+        int sourceType = classifyHurtSourceType(attacker);
         long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
         synchronized (unit.getHurtRecordLock()) {
             int pos = unit.getHurtRecordPos();
@@ -445,5 +447,104 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     public void disableAI(GameUnit unit) {
         ((NPC) unit).setHasAI(false);
         LOGGER.info("NPC {} AI disabled", unit.getObjectId());
+    }
+
+    @Override
+    public int classifyHurtSourceType(GameUnit attacker) {
+        if (attacker == null) {
+            return 1;
+        }
+        if (attacker.isSoldier()) {
+            return 2;
+        }
+        if (attacker.isHero()) {
+            return 3;
+        }
+        if (attacker.getObjectType() == GameObjectType.BUILDING) {
+            return 4;
+        }
+        return 1;
+    }
+
+    @Override
+    public int sumDamageTakenForRobotAi(GameUnit unit, long windowMs, int sourceFilter, long nowMillis) {
+        if (windowMs < 0) {
+            windowMs = 0;
+        }
+        if (nowMillis <= 0) {
+            nowMillis = System.currentTimeMillis();
+        }
+        long from = nowMillis - windowMs;
+        int sum = 0;
+        synchronized (unit.getHurtRecordLock()) {
+            for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
+                long t = unit.getHurtTimesMillis()[i];
+                if (t <= 0 || t < from || t > nowMillis) {
+                    continue;
+                }
+                int st = unit.getHurtSourceTypes()[i];
+                if (sourceFilter != 1 && st != sourceFilter) {
+                    continue;
+                }
+                int v = unit.getHurtAmounts()[i];
+                if (v > 0) {
+                    sum += v;
+                }
+            }
+        }
+        return sum;
+    }
+
+    @Override
+    public Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(GameUnit unit, long windowMs, long nowMillis) {
+        if (windowMs < 0) {
+            windowMs = 0;
+        }
+        if (nowMillis <= 0) {
+            nowMillis = System.currentTimeMillis();
+        }
+        long from = nowMillis - windowMs;
+        Set<Long> result = new HashSet<>();
+        synchronized (unit.getHurtRecordLock()) {
+            for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
+                long t = unit.getHurtTimesMillis()[i];
+                if (t <= 0 || t < from || t > nowMillis) {
+                    continue;
+                }
+                if (unit.getHurtSourceTypes()[i] != 3) {
+                    continue;
+                }
+                long guid = unit.getHurtAttackerObjGuids()[i];
+                if (guid > 0) {
+                    result.add(guid);
+                }
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public Set<Long> getRecentAttackerObjGuidsForAssist(GameUnit unit, long windowMs, long nowMillis) {
+        if (windowMs < 0) {
+            windowMs = 0;
+        }
+        if (nowMillis <= 0) {
+            nowMillis = System.currentTimeMillis();
+        }
+        long from = nowMillis - windowMs;
+        Set<Long> result = new HashSet<>();
+        synchronized (unit.getHurtRecordLock()) {
+            for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
+                long t = unit.getHurtTimesMillis()[i];
+                if (t <= 0 || t < from || t > nowMillis) {
+                    continue;
+                }
+                long guid = unit.getHurtAttackerObjGuids()[i];
+                if (guid > 0) {
+                    result.add(guid);
+                }
+            }
+        }
+        return result;
     }
 }

@@ -314,8 +314,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
 
             long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
             Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
-            for (Long attackerObjGuid : victim.getRecentAttackerObjGuidsForAssist(ASSIST_WINDOW_MILLIS,
-                System.currentTimeMillis())) {
+            for (Long attackerObjGuid : victim.getBehaviorAccess()
+                .getRecentAttackerObjGuidsForAssist(victim, ASSIST_WINDOW_MILLIS, System.currentTimeMillis())) {
                 long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
                 if (assistHeroObjGuid <= 0L
                     || assistHeroObjGuid == killerHeroObjGuid

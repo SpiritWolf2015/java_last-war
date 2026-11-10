@@ -35,7 +35,8 @@ public class RobotBeHurtedCondition extends ConditionNode {
         long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
 
-        int sum = unit.sumDamageTakenForRobotAi(windowMs, sourceFilter, now);
+        int sum = unit.getBehaviorAccess()
+            .sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, now);
         int maxHp = unit.getMaxHealth();
         if (maxHp <= 0) {
             return Result.FAILURE;

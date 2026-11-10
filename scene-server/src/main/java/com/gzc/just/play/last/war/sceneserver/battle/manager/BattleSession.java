@@ -2855,6 +2855,26 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
+    public int classifyHurtSourceType(GameUnit attacker) {
+        return behaviorService.classifyHurtSourceType(attacker);
+    }
+
+    @Override
+    public int sumDamageTakenForRobotAi(GameUnit unit, long windowMs, int sourceFilter, long nowMillis) {
+        return behaviorService.sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, nowMillis);
+    }
+
+    @Override
+    public Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(GameUnit unit, long windowMs, long nowMillis) {
+        return behaviorService.getRecentHeroAttackerObjGuidsForRobotAi(unit, windowMs, nowMillis);
+    }
+
+    @Override
+    public Set<Long> getRecentAttackerObjGuidsForAssist(GameUnit unit, long windowMs, long nowMillis) {
+        return behaviorService.getRecentAttackerObjGuidsForAssist(unit, windowMs, nowMillis);
+    }
+
+    @Override
     public void clearRecentDamageTakenRecords(GameUnit unit) {
         behaviorService.clearRecentDamageTakenRecords(unit);
     }

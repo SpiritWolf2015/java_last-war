@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.world;
 
+import java.util.Set;
+
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -83,4 +85,12 @@ public interface BattleUnitBehaviorAccess {
     void enableAI(GameUnit unit);
 
     void disableAI(GameUnit unit);
+
+    int classifyHurtSourceType(GameUnit attacker);
+
+    int sumDamageTakenForRobotAi(GameUnit unit, long windowMs, int sourceFilter, long nowMillis);
+
+    Set<Long> getRecentHeroAttackerObjGuidsForRobotAi(GameUnit unit, long windowMs, long nowMillis);
+
+    Set<Long> getRecentAttackerObjGuidsForAssist(GameUnit unit, long windowMs, long nowMillis);
 }
