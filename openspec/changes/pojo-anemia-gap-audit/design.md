@@ -256,6 +256,41 @@ D8 把批 5 拆为 5a / 5b / 5c。实施 5c（Hero 组）前全库实测，发�
 - 排除「整体迁 service」（贫血更彻底但改动 7+8 处测试，超出本轮）与
   「本轮先定稿」（用户要求继续实施）。
 
+### D11 · 批 5c-1 道具槽组迁移形态与门禁 D1 补判定（2026-11-10 用户拍板）
+
+承接 D10 登记的遗留：批 5c-2 完成后 KNOWN 剩 Hero 2 项
+（`getGoodsNotifyCountAt` / `setGoodsSlot`）+ `DefaultHatePolicy.getHateLevel`。
+
+实测与承接条件：
+
+- `setGoodsSlot` 有 **6 个重载**（5 个薄转发 + 1 个 6 参数核心版本）；核心版本含
+  `normalizeGoodsSpecialFlag` / `normalizeGoodsCount` 归一化、7 个槽位数组字段写入、
+  以及 `getBehaviorAccess().clearGoodsSlot(this, pos)` **跨对象协作**（pojo → service）。
+- `Hero` 带 `@Data`（lombok），7 个槽位数组的 public 访问器已存在，
+  `BattleUnitBehaviorService.clearGoodsSlot` 已在用 `hero.getGoodsTypeIds()[pos] = 0` 直接写；
+  静态 service 无需新增 raw 访问器。
+- 18 处测试调用的 hero **全是 `new Hero(...)` 真实对象**（非 mock），
+  3a 的 `mock(GameUnit.class)` 能力入口 NPE 坑不适用；`BattleGoodsRuleService` 是实例 service
+  （3 个构造器依赖），并入它会让 18 处测试难以构造，故选静态规则 service。
+- C++ 对应 `CSSHero::m_asGoodsRunTimeData[]`（`SSHero.cpp` 大量逻辑），属移植产物。
+
+**用户拍板选「静态规则 service 全迁 + 补门禁」**：
+
+- 新建 `battle/goods/HeroGoodsSlotService`（`implements InBattleService`，6 个静态重载 +
+  2 个归一化 helper），对齐 3a `BattleUnitImpactService` / 3b `CampRelationService` 先例；
+  21 处调用点（3 生产 + 18 测试）改静态直调；`Hero` 删 6 重载 + 2 helper。
+- `getGoodsNotifyCountAt` 按盘点误报纠正（3 行只读值查询、方法保留、销登记）；
+  `setAbsorbSlot` 合规多字段 setter，原地保留；D1 Hero 组移除 2 个已迁走的 helper。
+- **补 design D1 要求的「跨对象协作」判定**：`hasBusinessFeature` 新增
+  `getBehaviorAccess().` / `getCombatAccess().` / `getImpactAccess().` 检测。
+  实测全库 127 处能力调用中 pojo 层仅 3 处：`Hero.setGoodsSlot`（本批已迁）、
+  `GameUnit.setAttackSpeed`、`NPC.isSoldier`——后两者按「不隐形放过」登记为 KNOWN 缺口，
+  留后续批次迁移；**未放宽任何门禁断言**。
+- 实施纠错（如实登记）：原计划把 `GameUnit.setAttackSpeed` 补进 `D1_ALLOWED_METHODS`
+  （事件通知原语），但 `d1AllowedMethodsAreDeclaredAndNonRedundant` 禁止 `set` 前缀登记
+  → 实测报「登记冗余」。经用户拍板改为登记到 `KNOWN_POJO_BUSINESS_METHODS`（承认其为
+  待迁移的跨对象协作），D1 恢复原样、门禁断言零放宽。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -1118,5 +1153,62 @@ SHALL NOT 把系统时间副作用放回 getter。
 批 5c-1 道具槽组（`setGoodsSlot` 6 重载 + 跨对象协作迁 `BattleGoodsRuleService`、
 `getGoodsNotifyCountAt` / `setAbsorbSlot`，**需补门禁「跨对象协作」判定**）、
 批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+批 3b 登记的 C++ 阵营语义【待确认】差异。
+
+## 批 5c-1 道具槽组实施（2026-11-10）
+
+按用户拍板「静态规则 service 全迁 + 补门禁」（D11），批 5（5a / 5b / 5c）至此全部完成。
+
+### 改动清单
+
+- 新增 `battle/goods/HeroGoodsSlotService.java`：`implements InBattleService`，
+  6 个静态 `setGoodsSlot(Hero hero, ...)` 重载（逐句迁移核心逻辑，用 lombok 数组访问器写字段，
+  `clearGoodsSlot` 改走 `hero.getBehaviorAccess().clearGoodsSlot(hero, pos)`），
+  2 个 private static 归一化 helper 随迁。
+- `Hero.java`：删 6 个 `setGoodsSlot` 重载与 2 个 normalize helper，共 65 行；
+  `getGoodsNotifyCountAt` / `setAbsorbSlot` / `getGoods*` getter 族 / `normalizeFuryState`
+  全部保留。
+- 21 处调用点改静态直调：`BattleGoodsRuleService` 3 处（同包免 import）、
+  5 个测试文件 18 处（补 import）。
+- 门禁 `BattleLayerContractTest`：
+  - `KNOWN_POJO_BUSINESS_METHODS` 销 `getGoodsNotifyCountAt` / `setGoodsSlot` 2 项，
+    新增 `GameUnit.setAttackSpeed` / `NPC.isSoldier` 2 项（补判定暴露的真实缺口），
+    净 3 项不变但内容收敛为「真跨对象协作」。
+  - `D1_ALLOWED_METHODS` Hero 组移除 2 个已迁 helper，仅剩 `normalizeFuryState`；
+    GameUnit 组恢复原样（未新增 set 前缀登记）。
+  - `hasBusinessFeature` 补「跨对象协作」判定（见 D11）；补回 `NPC` import（批 5b 曾删除）。
+
+### 行为影响
+
+逐句迁移，production 行为不变：6 个重载的转发关系、归一化、槽位写入顺序、
+`keepRuntime` 判定与 `clearGoodsSlot` 委托全部一致；21 处调用点仅换调用入口。
+`getGoodsNotifyCountAt` / `setAbsorbSlot` 未改动，C++ 对齐注释随 Hero 保留。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` 双向核对绿（15 条断言）；补判定后 detected 新增
+  `GameUnit.setAttackSpeed` / `NPC.isSoldier` 均由 KNOWN 承接，未隐形放过。
+- 负向验证：临时移除 `GameUnit.setAttackSpeed` 的 KNOWN 登记 → 定向失败并精确报出
+  `[GameUnit.setAttackSpeed]`（证明新增跨对象协作判定生效），恢复后基线绿；
+  **未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**
+  （首次因同包 import 被 spotless 拦下，删除后通过）；
+  定向 8 类 **144 / 0 / 0 / 0**（门禁 + goods/absorb/notify/robot 相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（批 5c-2 基线持平）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；8 个改动 + 1 个新增 Java 文件均纯 CRLF / UTF-8 无 BOM；
+  全库残留复核：`Hero` 内 `setGoodsSlot` / `normalizeGoods*` 归零，21 处静态调用全覆盖。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关）。
+- C++ 语义：纯 Java 逻辑迁移、**无 C++ 语义变更**；C++ 对应关系（`m_asGoodsRunTimeData`）
+  已在 D11 登记，归档说明按 tasks 3.3 注明，不适用 `SceneServerAnalysis` 回写。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`GameUnit.setAttackSpeed` / `NPC.isSoldier` 两项新登记的跨对象协作缺口（留后续批次迁移）；
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 批 3b 登记的 C++ 阵营语义【待确认】差异。

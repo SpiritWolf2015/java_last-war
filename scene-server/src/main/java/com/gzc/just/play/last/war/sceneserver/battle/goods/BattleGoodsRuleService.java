@@ -325,7 +325,7 @@ public class BattleGoodsRuleService implements InBattleService {
             && currentTypeId == goodsCfg.goodsTypeId
             && currentSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
             && newSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
-            hero.setGoodsSlot(
+            HeroGoodsSlotService.setGoodsSlot(hero,
                 slot,
                 goodsCfg.goodsTypeId,
                 newSkillId,
@@ -336,7 +336,7 @@ public class BattleGoodsRuleService implements InBattleService {
             applyGoodsRuntimeOnInsert(hero, goodsCfg);
             return;
         }
-        hero.setGoodsSlot(slot,
+        HeroGoodsSlotService.setGoodsSlot(hero, slot,
             goodsCfg.goodsTypeId,
             newSkillId,
             resolveBoughtGoodsCount(goodsCfg),
@@ -512,7 +512,7 @@ public class BattleGoodsRuleService implements InBattleService {
             return;
         }
 
-        hero.setGoodsSlot(slot,
+        HeroGoodsSlotService.setGoodsSlot(hero, slot,
             currentTypeId,
             currentSkillId,
             currentCount - 1,

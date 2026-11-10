@@ -21,12 +21,12 @@
 - [x] 2.4a 批 3a：碰撞 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐；GameUnit 4 方法迁静态规则 service）
 - [x] 2.4b 批 3b：阵营组（GameObjectCamp.isEnemy/isAlly、GameUnit.isEnemy/isAlly；口径定为完整迁移，见 design D6）
 - [x] 2.5 批 4：掉落 / 随机组（口径改为删除死代码，见 design D7；原拟迁 service）
-- [ ] 2.6 批 5：状态机 / 槽位组（Hero / NPC / GameObject 三小组，按 5a/5b/5c 拆分，见 design D8）
+- [x] 2.6 批 5：状态机 / 槽位组（Hero / NPC / GameObject 三小组，按 5a/5b/5c 拆分，见 design D8）
   - [x] 2.6a 批 5a：GameObject 组（setPosition 时间源去除）
   - [x] 2.6b 批 5b：NPC 组（口径改为纠正盘点误报，见 design D9；原拟迁 service）
-  - [ ] 2.6c 批 5c：Hero 组（拆 5c-1/5c-2 两块，见 design D10）
+  - [x] 2.6c 批 5c：Hero 组（拆 5c-1/5c-2 两块，见 design D10）
     - [x] 2.6c-2 Fury 组（本轮：setFuryState 去冗余时间源 + setCurrentFuryValue 误报纠正）
-    - [ ] 2.6c-1 道具槽组（setGoodsSlot 6 重载 + 跨对象协作迁 service + 补门禁判定 + getGoodsNotifyCountAt/setAbsorbSlot）
+    - [x] 2.6c-1 道具槽组（静态规则 service 全迁 + 补门禁跨对象协作判定，见 design D11）
 - [ ] 2.7 批 6：策略类 DefaultHatePolicy.getHateLevel 重新判层 / 迁移
 - [ ] 2.8 批 7：门禁验收、放行清单与 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档
 - [ ] 2.9 每批独立定向 / 模块全量 / 全模块回归 + 单独本地 commit（不 push）
@@ -369,3 +369,24 @@
   文档纯 LF、无临时文件残留。
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
   批 5c-1 道具槽组、批 6 策略类、批 7 收尾仍开放。
+
+### 批 5c-1 验证记录（2026-11-10）
+
+- 范围：用户拍板「静态规则 service 全迁 + 补门禁」（design D11）；2.6 / 2.6c / 2.6c-1 全部勾选，
+  批 5 完整闭环。
+- 实施：新增 `HeroGoodsSlotService`（6 静态重载 + 2 helper），`Hero` 删 65 行；21 处调用点
+  （3 生产 + 18 测试）改静态直调；门禁 KNOWN 销 2 项 + 登记 2 项真实跨对象协作缺口、
+  D1 Hero 移除 2 helper、`hasBusinessFeature` 补跨对象协作判定。
+- 实施纠错：原拟 `GameUnit.setAttackSpeed` 补 D1 登记，实测 `d1AllowedMethods...` 禁止 set 前缀
+  → 经用户拍板改登记 KNOWN 缺口，D1 恢复原样、门禁断言零放宽（design D11 如实登记）。
+- 行为：逐句迁移，production 行为不变；`getGoodsNotifyCountAt` / `setAbsorbSlot` 方法保留。
+- 回归（JDK 21）：D6 `clean test-compile` **BUILD SUCCESS**（首次同包 import 被 spotless 拦下，
+  删除后通过）；定向 8 类 **144 / 0 / 0 / 0**；模块全量 **1092 / 0 / 0 / 0**（批 5c-2 基线持平）；
+  全模块 `mvn test` **BUILD SUCCESS**。负向验证（移除 setAttackSpeed 登记）如预期失败
+  并精确报出，恢复后基线绿。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 0 新增 WARN）/ `git diff --check` /
+  `openspec validate pojo-anemia-gap-audit --strict` valid 全通过；改动 Java 文件纯 CRLF、
+  文档纯 LF、无临时文件残留；全库残留复核归零、21 处静态调用全覆盖。
+- C++ 语义：无 C++ 语义变更，归档说明按 tasks 3.3 注明，不回写 SceneServerAnalysis。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+  批 6 策略类、批 7 收尾、以及新登记的 GameUnit.setAttackSpeed / NPC.isSoldier 缺口仍开放。

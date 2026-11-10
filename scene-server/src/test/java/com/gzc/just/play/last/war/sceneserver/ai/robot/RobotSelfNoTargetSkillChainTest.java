@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -74,7 +75,7 @@ class RobotSelfNoTargetSkillChainTest {
 
         // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
         int goodsPos = 2;
-        hero.setGoodsSlot(goodsPos, noTargetSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
 
         session.robotSkillMemoryStore().clear(heroGuid);
 

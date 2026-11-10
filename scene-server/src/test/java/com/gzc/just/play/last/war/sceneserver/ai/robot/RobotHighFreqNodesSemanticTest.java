@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -146,14 +147,14 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(hero);
 
         RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
-        hero.setGoodsSlot(0, firstSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
         hero.getBehaviorAccess().clearGoodsSlot(hero, 0);
-        hero.setGoodsSlot(0, secondSkillId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, secondSkillId, 1);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
         assertTrue(mem.getCandidates().contains(secondSkillId), "应立即看到本帧新的候选技能");
@@ -930,7 +931,7 @@ class RobotHighFreqNodesSemanticTest {
 
         Hero hero = new Hero(1921L, 920L, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
         session.registerUnit(hero);
-        hero.setGoodsSlot(0, childGoodsTypeId, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
         hero.setPersonalCp(2);

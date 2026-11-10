@@ -55,6 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.goods.InventoryItem;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
@@ -123,8 +124,8 @@ class BattleLayerContractTest {
             "notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
             "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved"),
         Hero.class, Set.of(
-            // D1 纯值计算：道具特殊位 / 数量 / 狂暴状态的归一化
-            "normalizeGoodsSpecialFlag", "normalizeGoodsCount", "normalizeFuryState"),
+            // D1 纯值计算：狂暴状态归一化（道具槽两个 helper 已随 setGoodsSlot 迁到 HeroGoodsSlotService）
+            "normalizeFuryState"),
         BattleInfo.class, Set.of(
             // 容器 add 原语：等价于 playerInfos 字段的 put 访问器
             "addBattleUser"));
@@ -191,8 +192,8 @@ class BattleLayerContractTest {
      * SHALL 被 pojoClassesHaveNoBusinessMethods 拦下。
      */
     private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
-        Hero.class, Set.of(
-            "getGoodsNotifyCountAt", "setGoodsSlot"),
+        GameUnit.class, Set.of("setAttackSpeed"),
+        NPC.class, Set.of("isSoldier"),
         DefaultHatePolicy.class, Set.of("getHateLevel"));
 
     @Test
@@ -645,7 +646,9 @@ class BattleLayerContractTest {
             && Pattern.compile("\\bthis\\.\\w+\\s*=(?!=)").matcher(b).find();
         int control = countMatches(Pattern.compile("\\b(if|for|while|switch|synchronized|try|catch)\\b"), b);
         boolean nonAccessorName = !isAccessorPrefix(name) && !isLanguageStructure(name) && control >= 3;
-        return time || sync || writeInRead || control >= 6 || nonAccessorName;
+        boolean cross = b.contains("getBehaviorAccess().") || b.contains("getCombatAccess().")
+            || b.contains("getImpactAccess().");
+        return time || sync || writeInRead || control >= 6 || nonAccessorName || cross;
     }
 
     private static boolean isReadPrefix(String name) {

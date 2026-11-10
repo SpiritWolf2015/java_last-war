@@ -394,54 +394,6 @@ public class Hero extends GameUnit implements InBattlePojo {
         return goodsStateBeginTimeMillis[pos];
     }
 
-    public void setGoodsSlot(int pos, int skillId, int count) {
-        setGoodsSlot(pos, skillId, skillId, count, false, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-    }
-
-    public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed) {
-        setGoodsSlot(pos, skillId, skillId, count, ifComposed, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-    }
-
-    public void setGoodsSlot(int pos, int skillId, int count, boolean ifComposed, int specialFlag) {
-        setGoodsSlot(pos, skillId, skillId, count, ifComposed, specialFlag);
-    }
-
-    public void setGoodsSlot(int pos, int goodsTypeId, int skillId, int count) {
-        setGoodsSlot(pos, goodsTypeId, skillId, count, false, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-    }
-
-    public void setGoodsSlot(int pos, int goodsTypeId, int skillId, int count, boolean ifComposed) {
-        setGoodsSlot(pos, goodsTypeId, skillId, count, ifComposed, GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
-    }
-
-    public void setGoodsSlot(int pos, int goodsTypeId, int skillId, int count, boolean ifComposed, int specialFlag) {
-        if (pos < 0 || pos >= goodsTypeIds.length) {
-            return;
-        }
-
-        int normalizedGoodsTypeId = Math.max(0, goodsTypeId);
-        int normalizedSkillId = Math.max(0, skillId);
-        int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
-        int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
-        if (normalizedGoodsTypeId <= 0 || normalizedCount <= 0) {
-            getBehaviorAccess().clearGoodsSlot(this, pos);
-            return;
-        }
-
-        boolean keepRuntime = goodsTypeIds[pos] == normalizedGoodsTypeId
-            && goodsSkillIds[pos] == normalizedSkillId
-            && hasGoodsAt(pos);
-        goodsTypeIds[pos] = normalizedGoodsTypeId;
-        goodsSkillIds[pos] = normalizedSkillId;
-        goodsCounts[pos] = normalizedCount;
-        goodsSpecialFlags[pos] = normalizedSpecialFlag;
-        if (!keepRuntime) {
-            goodsStates[pos] = GOODS_STATE_FREE;
-            goodsStateBeginTimeMillis[pos] = 0L;
-        }
-        goodsComposedFlags[pos] = ifComposed && hasGoodsAt(pos);
-    }
-
     public long getGoodsPassiveUniqueId(int passiveSkillId) {
         if (passiveSkillId <= 0) {
             return 0L;
@@ -463,23 +415,6 @@ public class Hero extends GameUnit implements InBattlePojo {
         }
         goodsStates[pos] = Math.max(0, state);
         goodsStateBeginTimeMillis[pos] = Math.max(0L, stateBeginTimeMillis);
-    }
-
-    private static int normalizeGoodsSpecialFlag(int specialFlag) {
-        return switch (specialFlag) {
-            case GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY,
-                GOODS_SPECIFICA_FLAG_INFINITE_USE,
-                GOODS_SPECIFICA_FLAG_PENDING -> specialFlag;
-            default -> GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
-        };
-    }
-
-    private static int normalizeGoodsCount(int count, int specialFlag) {
-        if (specialFlag == GOODS_SPECIFICA_FLAG_INFINITE_USE
-            || specialFlag == GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
-            return Math.max(1, count);
-        }
-        return Math.max(0, count);
     }
 
     public int getAbsorbMonsterTypeId(int slot) {

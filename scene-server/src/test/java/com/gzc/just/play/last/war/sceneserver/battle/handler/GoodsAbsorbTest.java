@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppServi
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
@@ -299,8 +300,8 @@ class GoodsAbsorbTest {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(3);
-        hero.setGoodsSlot(1, 5101, 1);
-        hero.setGoodsSlot(2, 5102, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 1, 5101, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 5102, 1);
 
         UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
         childCfg.skillId = 95101;
@@ -362,7 +363,7 @@ class GoodsAbsorbTest {
     void buyGoodsShouldRejectWhenUniqueTypeAlreadyOwned() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(5);
-        hero.setGoodsSlot(0, 8201, 98201, 1);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, 8201, 98201, 1);
 
         UnitConfigManager.GoodsBuyConfig ownedCfg = new UnitConfigManager.GoodsBuyConfig();
         ownedCfg.skillId = 98201;
@@ -405,7 +406,7 @@ class GoodsAbsorbTest {
     void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.setGoodsSlot(2, 9901, 9001, 2);
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9901, 9001, 2);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -435,7 +436,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：无限使用物品成功释放后不应扣减槽位")
     void useGoodsShouldKeepInfiniteUseItemAfterCommandExecutes() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.setGoodsSlot(2, 9902, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9902, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         hero.setGoodsStateAt(2, SkillState.USING.getValue(), 1234L);
 
@@ -466,7 +467,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：InvalidButNotDestory 物品不应走普通使用链")
     void useGoodsShouldRejectInvalidButNotDestroyItem() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.setGoodsSlot(2, 9903, 9003, 1, false, Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9903, 9003, 1, false, Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -495,7 +496,7 @@ class GoodsAbsorbTest {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setPersonalCp(1);
-        hero.setGoodsSlot(3, 9931, 9301, 2, true);
+        HeroGoodsSlotService.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
         hero.setGoodsStateAt(3, SkillState.USING.getValue(), System.currentTimeMillis());
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -529,9 +530,9 @@ class GoodsAbsorbTest {
     @DisplayName("AskMoveGoods：应交换整段物品运行态而不是重置展示字段")
     void moveGoodsShouldSwapFullGoodsRuntime() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        hero.setGoodsSlot(1, 9941, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotService.setGoodsSlot(hero, 1, 9941, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
         hero.setGoodsStateAt(1, SkillState.USING.getValue(), 1111L);
-        hero.setGoodsSlot(4, 9942, 9402, 2);
+        HeroGoodsSlotService.setGoodsSlot(hero, 4, 9942, 9402, 2);
         hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), 2222L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);

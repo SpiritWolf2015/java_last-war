@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -252,7 +253,7 @@ class BattleNotifyServiceTest {
 
         Hero hero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100, session);
-        hero.setGoodsSlot(0, 93011, 93111, 2, false);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
         session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
@@ -361,10 +362,10 @@ class BattleNotifyServiceTest {
 
         Hero hero =
             new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.setGoodsSlot(0, 93001, 93101, 2, true);
+        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         hero.setGoodsComposedAt(0, true);
         hero.setGoodsStateAt(0, 2, 1234L);
-        hero.setGoodsSlot(2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
