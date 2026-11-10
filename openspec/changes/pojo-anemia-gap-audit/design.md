@@ -172,6 +172,35 @@ D2 定稿假设这 4 个方法是「有随机源需要收敛的活跃逻辑」�
 `NPCTest.TestNPC` 里 `deathProcessed` / `onDeath()` / `isDeathProcessed()` / `resetTestState()`
 是既有零调用测试结构，与掉落组无直接依赖，**不在本批范围**，如实登记、不静默扩大删除面。
 
+### D8 · 批 5 拆为 5a/5b/5c 与 GameObject 组口径（2026-11-10 用户拍板）
+
+D2 批 5 计划「按 Hero / NPC / GameObject 三组分别迁到对应 service」。实施前实测：
+该组是 change 内最大的一组（3 类 / 12 方法 / ~46 main + ~170 test 调用点），
+且 8 项门禁登记里只有 `setFuryState`、`GameObject.setPosition` 是真正按方法体特征
+命中的时间源违规，其余 6 项是批 0 明确的 stale 登记（45 行窗口虚高）。
+按用户一贯的拆批节奏，**本轮只做 GameObject 组（5a）**，5b NPC 组 / 5c Hero 组留后续轮次。
+
+GameObject 组的实测与口径：
+
+- `setPosition(Position)` 的违规**仅**是方法体里一行 `this.lastUpdateTime = System.currentTimeMillis()`；
+  其余 3 行是纯字段赋值，`setDirection(Vector3)` 是纯 setter（合规，未登记）。
+- `lastUpdateTime` 字段由构造器初始化为 `createTime`，且 `BattleUnitBehaviorService:42/48`
+  已显式调用 `setLastUpdateTime(System.currentTimeMillis())` 维护；
+  `getLastUpdateTime()` **生产零调用**（仅 `GameObjectTest` 与 getter 自身），
+  `GameObjectTest` 也没有断言依赖 `setPosition` 更新时间戳（:68 设位置后 :77 仅断言
+  `>= createTime`，构造时已相等）。
+- 结论：该时间源是**冗余副作用**。按批 1b（summon 去系统时间回退）先例，
+  直接删掉这一行即可让 `setPosition` 变纯字段写入、门禁 `detected` 不再命中，
+  **零调用点改动**（12 main / 122 test 全部不动）、production 行为不变。
+- 不采用「迁 service」：为一行冗余时间源新建 service 并让 122 处测试改调用入口，
+  收益远低于成本；也不采用「给 setPosition 加 nowMillis 参数」（同样要改 134 个调用点）。
+- 门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 `GameObject.class, Set.of("setPosition")`，
+  并删掉随之不再使用的 `GameObject` import；登记 **9 -> 8**。
+
+`setPosition` 方法本身保留（签名与 3 行字段写入不变），故本批负向验证改为
+「临时把时间源加回方法体 → 门禁正向校验应报未登记充血方法 `GameObject.setPosition`」，
+而非前几批的「加回已删方法的 stale 登记」（方法未删，该形态不适用）。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -876,4 +905,52 @@ SHALL NOT 把系统时间副作用放回 getter。
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 批 3b 登记的 C++ 阵营语义【待确认】差异；以及本批如实登记的
 `NPCTest.TestNPC` 既有零调用测试结构（若后续要清理需另开批次）。
+
+## 批 5a GameObject 组实施（2026-11-10）
+
+按用户拍板「本轮只做 GameObject 组」（D8），5b NPC / 5c Hero 留后续。
+
+### 改动清单
+
+- `GameObject.setPosition(Position)`：删 `this.lastUpdateTime = System.currentTimeMillis();`
+  一行；方法签名与其余 3 行字段写入不变，`setDirection` 纯 setter 不动。
+- `BattleLayerContractTest`：`KNOWN_POJO_BUSINESS_METHODS` 移除
+  `GameObject.class, Set.of("setPosition")`（**9 -> 8**），并删掉不再使用的
+  `import ...gameobject.base.GameObject`。共 2 文件 / 3 行删除，**零调用点改动**。
+
+### 行为影响与实证
+
+- `getLastUpdateTime()` 生产零调用；`lastUpdateTime` 已由 `BattleUnitBehaviorService:42/48`
+  显式维护；`GameObjectTest` 无断言依赖 `setPosition` 更新时间戳。故删除该行是
+  **零行为变化**，12 个生产 / 122 个测试调用点零改动。
+- `GameObject` 剩余 `System.currentTimeMillis` **仅构造器 1 处**（`createTime` 初始化，
+  spec req1 显式允许构造器，门禁 `methodBodies` 不解析构造器故不报）。
+- 门禁 `detected` 不再命中 `setPosition`（无时间源、无控制流、读方法无字段写副作用）。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` 双向核对绿（15 条断言）；负向验证「临时把时间源加回
+  `setPosition` 方法体」→ 定向失败并精确报出未登记的 `GameObject.setPosition`，
+  恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 7 类 **88 / 0 / 0 / 0**（门禁 + `GameObjectTest` + 位置/移动/视野相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（批 4 基线持平，无 @Test 增删）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；2 个改动 Java 文件纯 CRLF / UTF-8 无 BOM。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关，同 3a/3b/4 如实登记）。
+- C++ 语义：纯 Java 时间源净化、**无 C++ 语义变更**，归档说明按 tasks 3.3 注明，
+  不适用 `SceneServerAnalysis` 回写。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 5b NPC 组（`getWmBornPos` / `setWmBornPos` / `getOccupyPath` + `setOccupyPath` /
+`setHoldNpcState`，C++ `SetWMBornPos` / `SetOccupyPath` / `SetHoldNPCState` 对应）、
+批 5c Hero 组（`getGoodsNotifyCountAt` / `setGoodsSlot` 6 重载 / `setCurrentFuryValue` /
+`setFuryState` + `setAbsorbSlot`，现成承接点 `battle/goods/BattleGoodsRuleService`）、
+批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+批 3b 登记的 C++ 阵营语义【待确认】差异。
 

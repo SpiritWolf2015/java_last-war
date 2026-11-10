@@ -225,7 +225,6 @@ public abstract class GameObject implements Serializable, InBattlePojo {
         this.posX = position.getX();
         this.posY = position.getY();
         this.posZ = position.getZ();
-        this.lastUpdateTime = System.currentTimeMillis();
     }
 
     /**

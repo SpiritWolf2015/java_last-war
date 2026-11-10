@@ -51,7 +51,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMe
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -197,7 +196,6 @@ class BattleLayerContractTest {
             "getGoodsNotifyCountAt", "setGoodsSlot", "setCurrentFuryValue", "setFuryState"),
         NPC.class, Set.of(
             "getWmBornPos", "setWmBornPos", "getOccupyPath"),
-        GameObject.class, Set.of("setPosition"),
         DefaultHatePolicy.class, Set.of("getHateLevel"));
 
     @Test
