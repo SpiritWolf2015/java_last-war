@@ -505,3 +505,41 @@ spec req1 显式允许「构造器」，门禁的 `methodBodies` 不解析构造
 
 批 4 掉落组、批 5 状态机/槽位组、批 6 策略类、批 7 收尾。
 
+## 2.2c-1c 批 2 行为复核（2026-11-10）：方案 B 成立，1d 闭环
+
+本轮**不改 Java / 不跑 mvn**（纯复核，复用 2.2c-1a/1b 的三级回归结论 + 本轮调用链/时间基准实证）。
+
+### 复核项与结论
+
+| 复核项 | 实证 | 结论 |
+|---|---|---|
+| 时间基准一致性 | `BattleActorRuntime:129` `tickConsumer.accept(System.currentTimeMillis())` 驱动主循环；`BattleLifecycleCoordinator.updateBattleState(nowMillis)` → `setCurrentBattleTimeMillis(nowMillis)` 与各 tick 系统同源；`BuffManager:245` 把 `currentTime` 传给 `createBuffInstance`，`endTime = startTime + duration`；护盾 / summon 同基准 | setter 的 endTime 与 `updateControlStates(currentTime)` **同源**，无提前/延后清理漂移 |
+| tick 外读取路径 | 62 个生产调用点全在 AI / skill / combat / move 逻辑链；`grep` sight / handler / broadcast / notify / network 下无 `isXxx()` 直接读取 | 无「网络下行 / 视野判定」等 tick 外决策依赖即时清理 |
+| 无时间参数路径 | `Skill.isBlockedByRuntimeStatus()`（4 处）在 `Skill.heartBeat(long currentTime, int tickSpan)`（:160）里，由 `SkillManager.heartBeat` → `BattleUnitTickSystem.processUnitSkill` 驱动 | 仍在 tick 链上 |
+| 刷新时机 | `processUnitHeartbeat` 是每单位每 tick 第一个动作，`getCombatAccess().heartBeat(...)` → `updateControlStates` 在其中 | 同 tick 内状态一致；过期最多残留 1 tick（50ms） |
+| 回归证据 | 2.2c-1b 定向 56/0/0（含 50 个测试调用点集中的 8 个测试类）、1a 定向 93/0/0、模块全量 / 全模块 `mvn test` 全绿；门禁 17 项双向核对绿，5 个 `isXxx` 已销项 | 行为未回归 |
+
+### 结论
+
+**方案 B（tick 显式刷新 + getter 纯读）成立，SHALL NOT 回退方案 A。**
+
+唯一残留差异是「两次 tick 之间（≤50ms）查询可能返回已过期 true」，但时间基准同源、
+
+所有决策路径均在 tick 链上、刷新在每 tick 开头，且全量测试绿——无调用链依赖「查询即时清理」。
+
+若未来新增 tick 外直读控制状态的路径，SHALL 先补一次显式刷新或改走带 `nowMillis` 的 service 判定，
+
+SHALL NOT 把系统时间副作用放回 getter。
+
+**1d 控制状态组至此闭环**：5 个 getter 纯读、过期清理由既有 service 每 tick 承担、
+
+2 个验收测试覆盖 5 个状态、门禁登记 22 -> 17（本组销 5 项）。
+
+### 后续（按 D2 原计划，顺序不变）
+
+批 2 助攻/伤害记录组、批 3 碰撞/阵营/Impact 组、批 4 掉落/随机组、批 5 状态机/槽位组、
+
+批 6 策略类 `DefaultHatePolicy.getHateLevel`、批 7 收尾（门禁验收、放行清单与
+
+`battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档）。
+

@@ -16,7 +16,7 @@
 - [x] 2.2c-0 1d 方案定稿（本轮：方案 B tick 刷新 + getter 纯读，62+50 调用点分组、C++ 核对、分批与验收准则写入 design）
 - [x] 2.2c-1a 批 0 实施（本轮）：复用既有 updateControlStates 补 disarmed、5 个 getter 净化、登记 22->17
 - [x] 2.2c-1b 批 1（本轮）：新增 2 个 heartBeat 刷新验收测试，含负向验证
-- [ ] 2.2c-1c 批 2：行为复核，若依赖查询即时清理则按 design 回退方案 A 并记录
+- [x] 2.2c-1c 批 2（本轮）：行为复核完成，时间基准同源、无 tick 外依赖，方案 B 成立不回退，1d 闭环
 - [ ] 2.3 批 2：伤害记录 / 助攻组（getRecentAttacker* / sumDamageTaken* / classifyHurtSourceType）
 - [ ] 2.4 批 3：碰撞 / 阵营 / Impact 组（含 C++ SSNPC::GetDefalutImpactGruopID 对齐）
 - [ ] 2.5 批 4：掉落 / 随机组（NPC.getDropGold/getDropExp）
@@ -196,4 +196,28 @@
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
 
   2.2c-1c 行为复核及批 2–7 仍开放。
+
+### 2.2c-1c 验证记录（2026-11-10）
+
+- 本轮纯复核，**不改 Java / 不跑 mvn**（按 `fix-battle-spec-purpose-sections` 先例）；
+
+  复用 2.2c-1a/1b 的三级回归结论，新增调用链与时间基准实证。
+
+- 关键证据：`BattleActorRuntime:129` 用 `System.currentTimeMillis()` 驱动主循环，
+
+  tick 的 `nowMillis` 与 buff `startTime/endTime`、护盾、summon 同源；
+
+  62 个生产调用点无 sight/网络下行/handler 的 tick 外直读；
+
+  `Skill.isBlockedByRuntimeStatus()` 在 `Skill.heartBeat(currentTime, ...)` tick 链上。
+
+- 结论：方案 B 成立，SHALL NOT 回退方案 A；1d 控制状态组闭环（门禁 22->17，本组销 5 项）。
+
+- 验证：`openspec validate pojo-anemia-gap-audit --strict` valid、`--changes` / `--specs` 通过、
+
+  tasks 勾选复核、文档纯 LF、git status 复核。
+
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+  批 2–7 仍开放。
 
