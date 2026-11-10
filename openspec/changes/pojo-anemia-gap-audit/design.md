@@ -224,6 +224,38 @@ D2 批 5 计划「按 Hero / NPC / GameObject 三组分别迁到对应 service�
 与「按值对象原语放行」（重演 P1-5 被否掉的制度化，D3 已批评；本批是纠正误报，
 **不新增任何放行登记项**）。
 
+### D10 · 批 5c 拆为 5c-1/5c-2 与 Fury 时间源口径（2026-11-10 用户拍板）
+
+D8 把批 5 拆为 5a / 5b / 5c。实施 5c（Hero 组）前全库实测，发现它是 change 内最复杂的一组：
+4 项 KNOWN 里只有 `setFuryState` 被门禁 detected 命中（`System.currentTimeMillis()`），
+其余 3 项（`getGoodsNotifyCountAt` / `setGoodsSlot` / `setCurrentFuryValue`）是批 0 stale 登记。
+
+关键实测：
+
+- **Fury 时间源是冗余副作用**：`setFuryState(FURY_STATE_RUN)` 里写
+  `furyRunStartTimeMillis = System.currentTimeMillis()`，但 3 个生产调用点
+  （`BattleUnitBehaviorService:299/316/339`）后面 service 都紧接着显式
+  `setFuryRunStartTimeMillis(...)`（:300 设 0、:318 传 `currentTime`、:340 设 0）立即覆盖它。
+  该字段被 `BattleUnitBehaviorService:330/334` 用于 `now - start < FURY_RUN_DURATION_MS` 超时判定，
+  但生产路径的赋值来源是 service 传入的 `currentTime`，不是 pojo 内的系统时间。
+- **C++ 对齐**：`CSSHero::ChangeFuryState`（`SSHero.cpp:1368-1381`）用
+  `m_tFuryMilsec = GetUTCMiliSecond()` 记录狂暴起点；Java 侧由 service 层用传入 `currentTime`
+  承担，去掉 pojo 内时间源不改变生产行为，且 C++ 语义仍由 service 保持。
+- **门禁 D1 缺口（如实登记，留 5c-1 处理）**：`hasBusinessFeature` 未实现 design D1 要求的
+  「跨对象协作」判定，`setGoodsSlot` 6 参数版本里的
+  `getBehaviorAccess().clearGoodsSlot(this, pos)`（pojo → service）检测不到。
+  故本批 **SHALL NOT** 移除 `setGoodsSlot` 登记（否则等于隐形放过真充血方法），
+  留批 5c-1 迁 service 时补门禁判定并一并销项。
+
+按用户一贯的拆批节奏，**本轮只做 5c-2 Fury 组**：
+
+- **用户拍板选「去冗余时间源」**（按批 5a `setPosition` 先例）：删除 `setFuryState` 里
+  `if (furyRunStartTimeMillis <= 0L) { ... System.currentTimeMillis(); }` 一块，
+  **零生产调用点改动**、production 行为不变；`setCurrentFuryValue` 按盘点误报纠正
+  （生产零调用、方法保留，逐方法复核依据见实施章节）；门禁 KNOWN **5 -> 3**。
+- 排除「整体迁 service」（贫血更彻底但改动 7+8 处测试，超出本轮）与
+  「本轮先定稿」（用户要求继续实施）。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -1028,6 +1060,63 @@ SHALL NOT 把系统时间副作用放回 getter。
 
 批 5c Hero 组（`getGoodsNotifyCountAt` / `setGoodsSlot` 6 重载 / `setCurrentFuryValue` /
 `setFuryState` + `setAbsorbSlot`，现成承接点 `battle/goods/BattleGoodsRuleService`）、
+批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+批 3b 登记的 C++ 阵营语义【待确认】差异。
+
+## 批 5c-2 Fury 组实施（2026-11-10）
+
+按用户拍板「只做 Fury 组·去冗余时间源」（D10），5c-1 道具槽组留后续。
+
+### 逐方法复核（批 0 要求的更严规则）
+
+| 方法 | 复核 | 结论 |
+|---|---|---|
+| `setFuryState(int)` | 原 21 行 → 删 3 行后 18 行；2 个 if 分支（RUN/NULL/FULL 三态）；写自身 4 字段；原唯一时间源已被 service 层覆盖（见 D10）；无跨对象协作、无随机源 | 删除时间源后为纯字段状态刷新，合规；KNOWN 销项 |
+| `setCurrentFuryValue(int)` | 12 行、2 个 if；钳制 `furyValue`、按 `hasFullFuryValue()` 派生 `furyState`，全部为自身字段读写；调 `getMaxFuryValue()` / `isFuryRunState()` / `hasFullFuryValue()` 均为自身字段只读查询；无时间/随机源、无跨对象协作；**生产零调用**（仅 7 处测试） | 多字段状态刷新原语（同 D13 `AttributeModifier.update` / `deactivate`），合规；stale 登记纠正 |
+| `setFuryRunState(boolean)` | 7 行、2 个 if；写 3 自身字段 / 调 `setFuryState`；未登记、detected false | 保持原样；7 处测试调用点零改动 |
+| `normalizeFuryState(int)` | D1 已登记（纯值归一化） | 保持原样 |
+
+### 行为影响与实证
+
+- 3 个生产 `setFuryState` 调用点（`BattleUnitBehaviorService:299/316/339`）后 service 均显式
+  设置 `furyRunStartTimeMillis`，删除 pojo 内赋值**不改变任何生产路径的字段终值**。
+- `setFuryRunState(true)`（仅 7 处测试）走 `setFuryState(RUN)` 后不再自动设起始时间；
+  定向 8 类（含全部 7 处调用所在测试）**145 / 0 / 0 / 0** 全绿，无需补偿测试。
+- C++ `CSSHero::ChangeFuryState` 的 `m_tFuryMilsec = GetUTCMiliSecond()` 语义由
+  `BattleUnitBehaviorService.tryEnterFuryRunState(unit, currentTime)` 的 `currentTime` 承担，对齐关系保留。
+
+### 改动清单
+
+- `Hero.setFuryState`：删 `if (furyRunStartTimeMillis <= 0L) { furyRunStartTimeMillis = System.currentTimeMillis(); }`
+  一块（3 行）；方法签名与其余逻辑不变。
+- `BattleLayerContractTest`：`KNOWN_POJO_BUSINESS_METHODS` Hero 组移除
+  `setCurrentFuryValue` / `setFuryState` 2 项（**5 -> 3**，现剩
+  `getGoodsNotifyCountAt` / `setGoodsSlot` + `DefaultHatePolicy.getHateLevel`）。
+- **其余零改动**：`setCurrentFuryValue` / `setFuryRunState` / `normalizeFuryState` 方法保留，
+  `setGoodsSlot` 登记保留（D1 缺口留 5c-1），未新增任何放行登记项。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁基线：销 2 项后 `BattleLayerContractTest` 双向核对绿（15 条断言）。
+- 负向验证：临时把时间源加回 `setFuryState` → 定向失败并精确报出未登记的
+  `Hero.setFuryState`，恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 8 类 **145 / 0 / 0 / 0**（门禁 + 全部 7 处 `setFuryRunState` 测试所在类 + fury/notify 相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（批 5b 基线持平）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；2 个改动 Java 文件纯 CRLF / UTF-8 无 BOM。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关，同 3a/3b/4/5a/5b 如实登记）。
+- C++ 语义：本批未改变狂暴时间基准（service 传入 `currentTime`），**无 C++ 语义变更**；
+  C++ 对齐证据已在 D10 与本章登记，归档说明按 tasks 3.3 注明，不适用 `SceneServerAnalysis` 回写。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 5c-1 道具槽组（`setGoodsSlot` 6 重载 + 跨对象协作迁 `BattleGoodsRuleService`、
+`getGoodsNotifyCountAt` / `setAbsorbSlot`，**需补门禁「跨对象协作」判定**）、
 批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 批 3b 登记的 C++ 阵营语义【待确认】差异。

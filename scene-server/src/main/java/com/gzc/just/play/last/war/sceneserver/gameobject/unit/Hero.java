@@ -554,9 +554,6 @@ public class Hero extends GameUnit implements InBattlePojo {
         int normalizedState = normalizeFuryState(furyState);
         this.furyState = normalizedState;
         if (normalizedState == FURY_STATE_RUN) {
-            if (furyRunStartTimeMillis <= 0L) {
-                furyRunStartTimeMillis = System.currentTimeMillis();
-            }
             this.furyValue = 0;
             return;
         }

@@ -192,7 +192,7 @@ class BattleLayerContractTest {
      */
     private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
         Hero.class, Set.of(
-            "getGoodsNotifyCountAt", "setGoodsSlot", "setCurrentFuryValue", "setFuryState"),
+            "getGoodsNotifyCountAt", "setGoodsSlot"),
         DefaultHatePolicy.class, Set.of("getHateLevel"));
 
     @Test
