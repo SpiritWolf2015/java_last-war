@@ -23,7 +23,8 @@
 批 0 门禁改造 → 1a 护盾组 / 1b summon 组 → 1c AttributeModifier 组 → 1d 控制状态组
 （2.2c-0 定稿 + 2.2c-1a/1b/1c）→ 批 2 助攻/伤害记录组 → 批 3a 碰撞/Impact 组 →
 批 3b 阵营组 → 批 4 掉落/随机组（口径改为删除死代码，见 design D7）→
-**批 5a GameObject 组（本批，时间源去除，见 design D8）**。
+批 5a GameObject 组（时间源去除，见 design D8）→
+**批 5b NPC 组（本批，纠正盘点误报，见 design D9）**。
 
-仍开放：批 5b NPC 组 / 5c Hero 组、批 6 策略类、批 7 收尾/归档。
+仍开放：批 5c Hero 组、批 6 策略类、批 7 收尾/归档。
 各批实施细节与验证记录见 `tasks.md` 与 `design.md`；全部批次完成后才同步主 spec 并归档。

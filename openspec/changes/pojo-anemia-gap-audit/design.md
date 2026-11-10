@@ -201,6 +201,29 @@ GameObject 组的实测与口径：
 「临时把时间源加回方法体 → 门禁正向校验应报未登记充血方法 `GameObject.setPosition`」，
 而非前几批的「加回已删方法的 stale 登记」（方法未删，该形态不适用）。
 
+### D9 · 批 5b NPC 组口径改为纠正盘点误报（2026-11-10 用户拍板）
+
+D2 批 5 计划「按 Hero / NPC / GameObject 三组分别迁到对应 service」，D8 把批 5 拆为
+5a / 5b / 5c。实施 5b 前全库实测 + 门禁判定模拟推翻「这 3 项是充血方法」的假设：
+
+- 5 个方法（`getWmBornPos` / `setWmBornPos` / `getOccupyPath` / `setOccupyPath` /
+  `setHoldNpcState`）按门禁 `hasBusinessFeature` 口径 **detected 全部 false**：
+  无时间/随机源、无 `synchronized`、读方法不写自身字段、控制流最多 3（< 6）、
+  且全为 get/set 前缀。3 项 KNOWN 登记是批 0 明确的 9 项 stale 之一（45 行窗口虚高）。
+- 逐方法按批 0 要求的更严规则复核，结论见「批 5b 实施」章节的复核表：
+  本质是值对象防御性拷贝（`getWmBornPos` / `getOccupyPath`，与
+  `VALUE_OBJECT_PRIMITIVES` 的 `InventoryItem.clone`、`Vector3.add` 同类）与
+  多字段 setter / 带条件的多字段赋值（`setWmBornPos` / `setOccupyPath` / `setHoldNpcState`，
+  盘点本身把「多字段直写 setter」列为误报剔除项）。
+- 字段零外部直接引用（外部全走 getter/setter），C++ 对齐注释齐全，
+  `CSSAI_Soldier::SetOccupyPath` 亦是「将数据拷贝保存下来」的拷贝语义。
+
+**用户拍板选「纠正盘点误报」**：移除 3 项 stale 登记（**8 -> 5**）及随之不再使用的
+`NPC` import，**零生产代码改动**；按批 0「不静默略过」原则在 design 逐方法登记复核依据。
+排除「迁 service」（为合规的值对象原语建无谓间接层、需暴露 Raw 访问器、改 22 个调用点）
+与「按值对象原语放行」（重演 P1-5 被否掉的制度化，D3 已批评；本批是纠正误报，
+**不新增任何放行登记项**）。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -954,3 +977,57 @@ SHALL NOT 把系统时间副作用放回 getter。
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 批 3b 登记的 C++ 阵营语义【待确认】差异。
 
+## 批 5b NPC 组实施（2026-11-10）
+
+按用户拍板「纠正盘点误报」（D9），本轮零生产代码改动，只纠正门禁登记 + 逐方法复核登记。
+
+### 实测与复核（批 0 要求的更严规则）
+
+| 方法 | 更严规则复核 | 结论 |
+|---|---|---|
+| `getWmBornPos()` | 3 行；仅读自身 `wmBornPos`，调 `Position` 值对象 getter；返回 `new Position` 深拷贝；无跨业务对象协作、无时间/随机、无状态分支 | 值对象防御性拷贝，合规（同 `InventoryItem.clone`） |
+| `setWmBornPos(Position)` | 6 行；1 个 null 兜底分支；深拷贝写入自身字段；无跨对象、无时间源 | 等价字段 setter，合规 |
+| `getOccupyPath()` | 12 行；`null/empty` 兜底 + 1 个 for + 1 个 null 跳过；列表深拷贝 + `unmodifiableList`；只读自身 `occupyPath` | 值对象容器复制，合规 |
+| `setOccupyPath(List)` | 13 行；同上拷贝逻辑写入自身字段 | 等价容器字段 setter，合规 |
+| `setHoldNpcState(...)` | 10 行；1 个 if 分支（启用/清空两态）联动写 3 个自身字段；无状态枚举、无时间/随机、无跨对象调用 | 带条件的多字段 setter（盘点误报剔除项），合规 |
+
+共同结论：5 个方法均属 spec req1 允许的「字段 / 状态访问器 / 基于自身字段的只读值查询」，
+不含跨对象业务协作、时间/随机源、状态机或大段算法；盘点把 3 个登记项标为 ctrl6 是
+45 行窗口把相邻方法控制流算进来的虚高，属误报。C++ 对齐注释原地保留
+（`CSSNPC::m_WMBornPos` / `CSSAI_Soldier::SetOccupyPath` / `SetHoldNPCState`）。
+
+### 改动清单
+
+- `BattleLayerContractTest`：`KNOWN_POJO_BUSINESS_METHODS` 移除
+  `NPC.class, Set.of("getWmBornPos", "setWmBornPos", "getOccupyPath")`（**8 -> 5**，
+  现剩 Hero 4 + DefaultHatePolicy 1），并删掉不再使用的 `import ...gameobject.unit.NPC`。
+- **生产代码零改动**：`NPC.java` 与 HEAD 完全一致（`git diff` 为空），
+  5 个方法及 C++ 对齐注释原地保留；**未新增任何 D1 / VALUE_OBJECT_PRIMITIVES 放行登记项**。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁基线：移除 3 项登记后 `BattleLayerContractTest` 双向核对绿（15 条断言），
+  **实证 detected 不命中这 3 个方法**（stale 确认）。
+- 负向验证：临时给 `getOccupyPath()` 方法体加 `System.currentTimeMillis();`
+  → 定向失败并精确报出未登记的 `NPC.getOccupyPath`，恢复后基线绿；
+  **未放宽任何断言**，且证明销项后门禁仍能拦住该方法回退为充血。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 8 类 **55 / 0 / 0 / 0**（门禁 + `NPCTest` + NPC 巡逻/刷新/通知/祭坛相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（批 5a 基线持平）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；门禁文件纯 CRLF，文档纯 LF。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关，同 3a/3b/4/5a 如实登记）。
+- C++ 语义：本批无 Java 生产代码改动、**无 C++ 语义变更**；C++ 对应关系
+  （`SetWMBornPos` / `SetOccupyPath` / `SetHoldNPCState`）已在本章登记，
+  归档说明按 tasks 3.3 注明，不适用 `SceneServerAnalysis` 回写。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 5c Hero 组（`getGoodsNotifyCountAt` / `setGoodsSlot` 6 重载 / `setCurrentFuryValue` /
+`setFuryState` + `setAbsorbSlot`，现成承接点 `battle/goods/BattleGoodsRuleService`）、
+批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+批 3b 登记的 C++ 阵营语义【待确认】差异。
