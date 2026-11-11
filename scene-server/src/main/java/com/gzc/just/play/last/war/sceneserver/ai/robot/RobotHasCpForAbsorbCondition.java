@@ -40,8 +40,8 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
         }
 
         GameUnit target = session.getUnit(locked);
-        // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
-        if (!(target instanceof NPC npc) || target.isDead() || target.getCamp() != GameObjectCamp.CAMP_3) {
+        // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350）
+        if (!(target instanceof NPC npc) || target.isDead() || target.getCamp() != GameObjectCamp.ALL_ENEMY) {
             return Result.FAILURE;
         }
 

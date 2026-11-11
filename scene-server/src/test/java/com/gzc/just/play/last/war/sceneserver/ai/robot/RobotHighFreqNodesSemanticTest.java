@@ -433,7 +433,7 @@ class RobotHighFreqNodesSemanticTest {
         long monsterGuid = 2904L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
-        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
+        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
 
@@ -469,7 +469,7 @@ class RobotHighFreqNodesSemanticTest {
         session.getUnitConfig().registerNpcConfig(30002, monsterCfg);
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
-        NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
+        NPC monster = new NPC(monsterGuid, 30002, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
 
@@ -768,10 +768,10 @@ class RobotHighFreqNodesSemanticTest {
         session.getUnitConfig().registerNpcConfig(bigNpcTypeId, bigCfg);
 
         NPC small =
-            new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
+            new NPC(smallMonsterGuid, smallNpcTypeId, "Small", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
                 // 匿名内部类
             };
-        NPC big = new NPC(bigMonsterGuid, bigNpcTypeId, "Big", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
+        NPC big = new NPC(bigMonsterGuid, bigNpcTypeId, "Big", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
 

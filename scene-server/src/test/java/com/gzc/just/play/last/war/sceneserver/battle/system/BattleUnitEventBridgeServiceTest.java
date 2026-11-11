@@ -217,7 +217,7 @@ class BattleUnitEventBridgeServiceTest {
         NPC wildMonster = mock(NPC.class);
         lenient().when(wildMonster.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
-        when(wildMonster.getCamp()).thenReturn(GameObjectCamp.CAMP_3);
+        when(wildMonster.getCamp()).thenReturn(GameObjectCamp.ALL_ENEMY);
 
         GameUnitListener listener = service.createListener(55011L);
         listener.onKillAchieved(killer, building);

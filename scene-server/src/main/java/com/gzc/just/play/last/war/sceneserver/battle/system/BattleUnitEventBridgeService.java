@@ -302,8 +302,8 @@ public class BattleUnitEventBridgeService implements InBattleService {
                 return false;
             }
             GameObjectCamp camp = npc.getCamp();
-            // 对齐 C++：CAMP_3 对应原 MONSTER，ALL_PEACE 对应原 NEUTRAL
-            return camp != null && camp != GameObjectCamp.CAMP_3 && camp != GameObjectCamp.ALL_PEACE;
+            // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350），ALL_PEACE 对应原 NEUTRAL
+            return camp != null && camp != GameObjectCamp.ALL_ENEMY && camp != GameObjectCamp.ALL_PEACE;
         }
 
         private void syncPlayerAssist(GameUnit attacker, GameUnit victim) {

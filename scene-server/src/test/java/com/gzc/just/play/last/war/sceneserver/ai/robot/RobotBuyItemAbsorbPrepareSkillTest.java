@@ -189,7 +189,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
         hero.setAbsorbSlot(1, 30001, 40001);
 
-        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.CAMP_3, 500, 0, 10, 0, 1, session) {
+        NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
         monster.setPosition(new Position(5, 0, 0));

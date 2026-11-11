@@ -187,3 +187,78 @@ Java 根：`C:/lastWar/Server_2015021/java_last-war/scene-server/src/main/java/c
    （前者是通知目标、后者是通知调用点归属），非冲突，未改动既有条目。
 4. `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留等
    change 内「仍开放」项，不属本轮 C++ 语义回写范围，未纳入本文。
+
+## 11. 阵营敌对判定语义对齐：验证与修正结论（2026-11-11，change `verify-align-cpp-camp-semantics`）
+
+> 本章为「只增」补充章节，承接 §8.1 的【待确认】销项（原文保留不删），结构按 `details/00-索引与写作约定.md` 固定结构组织。
+> 结论来源：change `design.md`（阶段 A 对抗矩阵 / 阶段 B 门禁 / 阶段 C 实施 / 阶段 D 回归、D7）、`proposal.md`、`specs/camp-relation-semantics/spec.md`、`tasks.md`。
+> 本轮为**纯 Java 阵营语义对齐修正**，C++ 侧零变更、只读核对；引用 C++ 一律绝对路径。
+
+### 11.1 背景与范围（含 §8.1 销项声明）
+
+批 3b（`pojo-anemia-gap-audit`）按「行为不变」逐句迁移阵营判定，把「C++ 奇偶分组不敌对 vs Java 不同即敌对」标为【待确认】。本 change 承接该开放项：只读全链路考古 + `-1/0/1..6` 全组合对抗矩阵判定差异是否在实际战斗暴露，结论「暴露、需修正」后按 A6 完整复刻 C++ 语义。本章不覆盖 §1~§10 既有内容。
+
+**§8.1【待确认】销项（规则 5，原文保留不删）**：该差异已由 change `verify-align-cpp-camp-semantics` 用 `-1/0/1..6` 全组合对抗矩阵验证，**确认在实际战斗中暴露**；**已于 change `verify-align-cpp-camp-semantics` 修正**，修正后的 Java 落点见 11.3（`CampRelationService.isEnemy/isAlly` 逐句对齐 C++ 奇偶分组 + 野怪 camp `CAMP_3 → ALL_ENEMY`）；残余偏差按规则 5 留 11.8【待确认】，须另开 change。
+
+### 11.2 结论摘要（已对抗验证，确定结论）
+
+1. **差异确实暴露**：全组合共 **13 个差异组合**（见 11.4）；英雄 `CAMP_1/CAMP_2` 与野怪 `CAMP_3` 同时存在、经 39 处生产调用面判定 ⇒ 实际战斗暴露（阶段 B：需修正）。
+2. **已修正**：判定语义逐句对齐 C++ 奇偶分组、`isAlly` 改为敌对取反（见 11.3）。
+3. **camp 分配同步修正（用户拍板扩大范围，D7）**：普通野怪 `CAMP_3 → ALL_ENEMY`，6 处野怪标记同步（见 11.3）。
+4. **回归全绿**：定向 12 类 163/0/0/0、模块全量 1094/0/0/0、全模块 `mvn test`、spotless / checkstyle / `git diff --check` / `openspec validate --strict` 全通过（见 11.6）。
+5. **仍有残余偏差**：吸附条件等价、端到端联调环境，按规则 5 留【待确认】、须另开 change（见 11.8），**不写成已对齐**。
+
+### 11.3 关键类与 Java 落点
+
+| 职责 | 修正前 | 修正后 Java 落点 |
+|---|---|---|
+| 敌对判定 | 不同阵营即敌对 + `ALL_ENEMY` 全敌对 | `CampRelationService.isEnemy(GameObjectCamp,GameObjectCamp)`：取 `getCode()`，0 / 相同 / 同奇偶分组不敌对，其余敌对 |
+| 友方判定 | 独立 `ALL_ENEMY` 特判 | `CampRelationService.isAlly(GameObjectCamp,GameObjectCamp)` = `!isEnemy(...)` |
+| 单位级委托 | 读 `getCamp()` 后委托 | 不变（`isEnemy/isAlly(GameUnit,GameUnit)`） |
+| 普通野怪 camp | `CAMP_3` | `ALL_ENEMY`（`BattleSpawnSystem.java:864`） |
+| 野怪标记判断（6 处） | `camp == CAMP_3` | `camp == ALL_ENEMY`（清单见 11.4） |
+
+`GameObjectCamp` 枚举常量与 `fromCode` 行为不变；`toGuideCamp`、英雄 `CAMP_1/CAMP_2` 分配不变。修正只落在 `battle/space/CampRelationService.java` 方法体，不新增生产类、不触碰 `BattleSession`（design D6）。
+
+### 11.4 技术细节（验证链与差异边界）
+
+- **13 个差异组合**：`(-1,-1)`、`(1,3)`、`(1,5)`、`(2,4)`、`(2,6)`、`(3,1)`、`(3,5)`、`(4,2)`、`(4,6)`、`(5,1)`、`(5,3)`、`(6,2)`、`(6,4)`（`isEnemy` 与 `isAlly` 各 13 个、集合相同）。
+- **取模等价**：Java `%` 与 C++ 同为向零取模，`ALL_ENEMY(-1) % 2 == -1`，与 `1..6` 模值均不同 ⇒ 与所有普通阵营敌对；两侧同为 `ALL_ENEMY` 因「相同」不敌对。
+- **关键边界**：`(1,3)` 英雄 vs 野怪 C++ 不敌对 / 现状敌对 / 对齐后不敌对；`(-1,-1)` C++ 不敌对（原 `CampRelationServiceTest` 锁的 true 已按 C++ 更新为 false、登记为有意行为变更）；`(0,0)` / `(1,1)` 恒不敌对；`null` 入参不敌对 / 不友方。
+- **camp 分配证据（D7）**：C++ 普通野怪 `eGOCamp_AllEnemy(-1)`（`SSBattle_Scene.cpp:350`）；C++ 全 SceneServer 中 `eGOCamp_3` **仅出现在枚举定义**（`stdafx.h:234`）、无使用；吸附条件用 `CFunction::IfEnemy(怪物camp, 英雄camp)`（`SSAI_Hero.cpp:338`）而非 camp 常量。Java 6 处 `camp == CAMP_3` 是自造的野怪标记。
+- **6 处野怪标记**：`RobotAbsorbAction.java:55`、`RobotAbsorbingCondition.java:48`、`RobotHasCpForAbsorbCondition.java:44`、`RobotMonsterTypeCondition.java:53`、`BattleSpecialActionAppService.java:47`、`BattleUnitEventBridgeService.java:306`；各处 `instanceof NPC` / `isDead()` / `getBelongAltar()` 条件保留，改动最小。
+- **调用面**：`CampRelationService.isEnemy/isAlly` 全库 39 处生产调用面（27 文件，AI 选敌 / 视野 / 技能效果命中 / 机器人决策），均为只读判定、无签名变化。
+
+### 11.5 设计原因（D7 范围扩大）
+
+若严格按原 Non-Goals 只改判定规则、不改 camp 分配，则对齐后 `isEnemy(CAMP_1, CAMP_3)=不敌对`、`isEnemy(CAMP_2, CAMP_3)=敌对` ⇒ 两队英雄对野怪行为不对称，与 C++「野怪(-1) 与所有英雄敌对」净语义相反。按 apply 流程「实现揭示设计问题须暂停上报」，用户拍板扩大范围同步修 camp 分配（A6 正确性优先）。备选「按 `objectType == MONSTER` 重写 6 处」「6 处改 `CampRelationService.isEnemy(target, hero)` 完整对齐 `SSAI_Hero.cpp:338`」均因改动面 / 超出本 change 被否决，后者按 tasks 5.2 另开 change。
+
+### 11.6 回归实证
+
+- 测试夹具同步：7 处野怪夹具 `CAMP_3 → ALL_ENEMY`、`AIManagerTest` owner `CAMP_3 → CAMP_2`（保持「两阵营 NPC 互为敌对」意图）；均为行为变更配套、非生产缺陷。
+- 定向 12 类 **163/0/0/0**（`BattleLayerContractTest` 15、`CampRelationServiceTest` 5、`TargetSelectionServiceTest`、`AIManagerTest`、`SightSystemTest`、`GoodsAbsorbTest`、`RobotHighFreqNodesSemanticTest` 等）；模块全量 `mvn -pl scene-server test` **1094/0/0/0**（批 7 基线 1092 + 2）；全模块 `mvn test` BUILD SUCCESS。
+- 静态校验：`mvn spotless:check` / `mvn checkstyle:check` / `git diff --check` / `openspec validate verify-align-cpp-camp-semantics --strict` 全通过；`openspec validate --changes --specs` 的 1 个 failed 为既有历史 change 的 Purpose placeholder，与本 change 无关、如实登记。
+
+### 11.7 优点 / 局限 / 坑点
+
+- 优点：判定语义与 C++ 逐句一致，消除 13 个组合的不确定；野怪与两队英雄对称敌对；`isAlly` 与敌对严格互补，不再有两套独立特判。
+- 局限：吸附条件仍是阵营常量近似（见 11.8）；端到端联调未启动。
+- 坑点：① `-1 % 2 = -1`（向零取模）是 `ALL_ENEMY` 与普通阵营恒敌对的根因，勿误写成「奇数阵营」；② 两侧同为 `ALL_ENEMY` 因「相同」不敌对，原「`ALL_ENEMY` 自反为敌对」断言须按 C++ 更新；③ 6 处野怪标记只是等价替换，勿误记为已与 `SSAI_Hero.cpp:338` 的 `IfEnemy` 等价。
+
+### 11.8 【待确认 / 残余偏差】（规则 5，须另开 change，不得写成确定结论）
+
+1. **吸附条件的完整敌对判定等价**：C++ 语义是 `CFunction::IfEnemy(怪物camp, 英雄camp)`（`SSAI_Hero.cpp:338`），Java 侧仍以「阵营常量标记（现为 `ALL_ENEMY`）」近似，未做完整敌对判定等价。按 change `tasks.md` 5.2 另开 change 登记，本轮**未写成「已对齐」**。质疑点：标记替换后是否覆盖 `IfEnemy` 的全部边界（含 `-1` 自反、同奇偶）尚无对抗验证。
+2. **端到端联调环境**：真实 `robot-client` 联调因 Nacos `127.0.0.1:8848` 不可达未启动，当前以定向测试运行日志（surefire）作等价实证；如需端到端复现须先启动 Nacos。质疑点：单测 / 定向日志能否完全替代真实链路的选敌 / 视野 / 技能命中行为，未经联调确认。
+
+### 11.9 源码定位（C++ 一律绝对路径，只读）
+
+| 项 | 绝对路径 | 行号 |
+|---|---|---|
+| `EGameObjectCamp` 枚举（`AllEnemy=-1` / `AllPeace=0` / `1..6`） | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/stdafx.h` | 228-238（`eGOCamp_3` :234，仅定义无使用） |
+| `CFunction::IfEnemy` | `C:/lastWar/Server_2015021/cpp_lastwar/CommonCPlus/Include/FBAll_Const.h` | 2935-2943 |
+| `CSSGameObject::IfEnemy`（null→false，委托 `CFunction::IfEnemy`） | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameObject.cpp` | 111-119 |
+| 敌方 / 友方取反表达 | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSSkillEffect.cpp` | 90 / 92 |
+| 普通野怪 `eGOCamp_AllEnemy(-1)` | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSBattle_Scene.cpp` | 350 |
+| 吸附条件 `IfEnemy(怪物camp, 英雄camp)` | `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSAI_Hero.cpp` | 338 |
+
+Java 根：`C:/lastWar/Server_2015021/java_last-war/scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/`；本轮生产改动 9 个 Java 文件（`battle/space/CampRelationService.java`、`battle/system/BattleSpawnSystem.java`、`ai/robot/RobotAbsorbAction.java`、`ai/robot/RobotAbsorbingCondition.java`、`ai/robot/RobotHasCpForAbsorbCondition.java`、`ai/robot/RobotMonsterTypeCondition.java`、`battle/action/BattleSpecialActionAppService.java`、`battle/system/BattleUnitEventBridgeService.java` 等）+ 测试夹具；行号见 change `design.md` 阶段 C。

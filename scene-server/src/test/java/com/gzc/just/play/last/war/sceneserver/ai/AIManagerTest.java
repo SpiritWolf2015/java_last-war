@@ -20,7 +20,7 @@ class AIManagerTest {
     void testAiControllerDetectEnemyAndChase() {
         BattleSession session = BattleSessions.create(1L, "ai-test");
 
-        NPC owner = new NPC(1001L, 1, "owner", GameObjectCamp.CAMP_3, 200, 0, 20, 5, 4, session) {
+        NPC owner = new NPC(1001L, 1, "owner", GameObjectCamp.CAMP_2, 200, 0, 20, 5, 4, session) {
             // 匿名内部类，NPC不再是抽象类，无需实现processAI
         };
 

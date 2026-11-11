@@ -44,7 +44,7 @@ public class RobotAbsorbingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
-        return target.getCamp() == GameObjectCamp.CAMP_3 ? Result.SUCCESS : Result.FAILURE;
+        // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350）
+        return target.getCamp() == GameObjectCamp.ALL_ENEMY ? Result.SUCCESS : Result.FAILURE;
     }
 }

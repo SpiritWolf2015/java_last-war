@@ -43,8 +43,8 @@ public class BattleSpecialActionAppService implements InBattleService {
             }
 
             GameUnit targetUnit = session.getUnit(lockedTarget);
-            // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
-            if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.CAMP_3) {
+            // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350）
+            if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.ALL_ENEMY) {
                 return;
             }
 

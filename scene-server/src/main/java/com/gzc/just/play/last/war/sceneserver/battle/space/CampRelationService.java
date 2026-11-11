@@ -7,18 +7,20 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * 单位阵营关系规则服务：无状态，按两个阵营枚举或两个单位的阵营字段判定敌对 / 友方关系。
  *
- * <p>承接自 GameObjectCamp 的 isEnemy/isAlly 与 GameUnit 的 isEnemy/isAlly，逻辑逐句迁移；
- * C++ 对齐注释随迁移保留。判定均为静态纯函数，不依赖战斗上下文，调用方无需持有本场 service 实例。
+ * <p>承接自 GameObjectCamp 的 isEnemy/isAlly 与 GameUnit 的 isEnemy/isAlly；判定语义按
+ * change verify-align-cpp-camp-semantics 对齐 C++ CFunction::IfEnemy 的奇偶分组规则。
+ * 判定均为静态纯函数，不依赖战斗上下文，调用方无需持有本场 service 实例。
  */
 public class CampRelationService implements InBattleService {
 
     /**
      * 判断两个阵营是否为敌对关系。
      *
-     * <p>对齐 C++ CFunction::IfEnemy（CommonCPlus/Include/FBAll_Const.h:2935）。C++ 以
-     * 「0 为和平、相同不敌对、同奇偶分组不敌对」判定，Java 侧为
-     * 「ALL_PEACE 不敌对、ALL_ENEMY 与所有敌对、其余不同即敌对」，两者存在既有语义差异；
-     * 本方法按 Java 现状逐句迁移，行为不变。
+     * <p>对齐 C++ CFunction::IfEnemy（CommonCPlus/Include/FBAll_Const.h:2935）：
+     * 「0 为和平、相同阵营、同奇偶分组均不敌对，其余敌对」。本方法按 C++ 语义逐句对齐，
+     * 修正此前「不同阵营即敌对 + ALL_ENEMY 特判」的实现偏差（见 change
+     * verify-align-cpp-camp-semantics）。Java 的 `%` 与 C++ 一致为向零取模，
+     * ALL_ENEMY(-1) % 2 == -1，与 1..6 的模值均不同，故与所有普通阵营敌对。
      *
      * @param camp1 阵营一
      * @param camp2 阵营二
@@ -28,23 +30,24 @@ public class CampRelationService implements InBattleService {
         if (camp1 == null || camp2 == null) {
             return false;
         }
-        // ALL_PEACE（所有友方/和平）不与任何阵营敌对
-        if (camp1 == GameObjectCamp.ALL_PEACE || camp2 == GameObjectCamp.ALL_PEACE) {
+        int left = camp1.getCode();
+        int right = camp2.getCode();
+        // 对齐 C++：0（ALL_PEACE）为和平、相同阵营不敌对
+        if (left == 0 || right == 0 || left == right) {
             return false;
         }
-        // ALL_ENEMY（所有敌人）与所有阵营敌对（实现不排除两侧同为 ALL_ENEMY）
-        if (camp1 == GameObjectCamp.ALL_ENEMY || camp2 == GameObjectCamp.ALL_ENEMY) {
-            return true;
+        // 对齐 C++：同奇偶分组不敌对（负数取模向零，ALL_ENEMY(-1) % 2 == -1）
+        if (left % 2 == right % 2) {
+            return false;
         }
-        // 不同阵营且都不是 ALL_PEACE/ALL_ENEMY 时，视为敌对
-        return camp1 != camp2;
+        return true;
     }
 
     /**
      * 判断两个阵营是否为友方关系。
      *
-     * <p>对齐 C++ CFunction::IfEnemy 的反向判定（SSSkillEffect.cpp:92 以取反方式表达友方）；
-     * Java 侧为独立实现，本方法按现状逐句迁移，行为不变。
+     * <p>对齐 C++ SSSkillEffect.cpp:92 以 `FALSE == CFunction::IfEnemy(...)` 表达友方：
+     * 友方结果 SHALL 与敌对结果相反；null 入参保持不友方。
      *
      * @param camp1 阵营一
      * @param camp2 阵营二
@@ -54,16 +57,7 @@ public class CampRelationService implements InBattleService {
         if (camp1 == null || camp2 == null) {
             return false;
         }
-        // ALL_PEACE（所有友方/和平）与所有阵营为友
-        if (camp1 == GameObjectCamp.ALL_PEACE || camp2 == GameObjectCamp.ALL_PEACE) {
-            return true;
-        }
-        // ALL_ENEMY（所有敌人）不与任何阵营为友
-        if (camp1 == GameObjectCamp.ALL_ENEMY || camp2 == GameObjectCamp.ALL_ENEMY) {
-            return false;
-        }
-        // 相同阵营且都不是 ALL_PEACE/ALL_ENEMY 时，视为友方
-        return camp1 == camp2;
+        return !isEnemy(camp1, camp2);
     }
 
     /**

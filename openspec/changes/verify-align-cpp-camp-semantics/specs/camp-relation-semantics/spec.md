@@ -47,3 +47,14 @@
 #### Scenario: null 输入不友方
 - **WHEN** 任一阵营入参缺失，或单位级判定的被判定单位缺失
 - **THEN** 结果 SHALL 为不友方
+
+### Requirement: 普通野怪阵营 SHALL 对齐 C++ eGOCamp_AllEnemy
+系统生成普通野怪单位时 SHALL 赋予 `ALL_ENEMY(-1)` 阵营（对齐 C++ `SSBattle_Scene.cpp:350`），且以阵营值识别野怪的判断 SHALL 随之以 `ALL_ENEMY` 为准，SHALL NOT 依赖 `CAMP_3` 作为野怪标记。
+
+#### Scenario: 野怪与两队英雄均敌对
+- **WHEN** 普通野怪（`ALL_ENEMY(-1)`）与 `CAMP_1` 或 `CAMP_2` 英雄判定敌对
+- **THEN** 结果 SHALL 均为敌对，两队行为对称
+
+#### Scenario: 野怪标记判断
+- **WHEN** 以阵营值判断目标是否为可吸附 / 可处理的普通野怪
+- **THEN** 判断 SHALL 以 `ALL_ENEMY(-1)` 为准，SHALL NOT 依赖 `CAMP_3`

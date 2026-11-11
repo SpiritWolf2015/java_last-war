@@ -861,7 +861,7 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             npcTypeId,
             npcName,
-            GameObjectCamp.CAMP_3,  // 对齐 C++ 的 eGOCamp_3
+            GameObjectCamp.ALL_ENEMY,  // 对齐 C++ SSBattle_Scene.cpp:350 野怪 eGOCamp_AllEnemy = -1
             1000,
             0,
             30,

@@ -51,8 +51,8 @@ public class RobotAbsorbAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
-        if (target.getCamp() != GameObjectCamp.CAMP_3) {
+        // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350）
+        if (target.getCamp() != GameObjectCamp.ALL_ENEMY) {
             return Result.FAILURE;
         }
 

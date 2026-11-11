@@ -49,8 +49,8 @@ public class RobotMonsterTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        // 对齐 C++：NPC 怪物属于 CAMP_3 阵营
-        if (target.getCamp() != GameObjectCamp.CAMP_3 || npc.getBelongAltar() > 0) {
+        // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350）
+        if (target.getCamp() != GameObjectCamp.ALL_ENEMY || npc.getBelongAltar() > 0) {
             return Result.FAILURE;
         }
 

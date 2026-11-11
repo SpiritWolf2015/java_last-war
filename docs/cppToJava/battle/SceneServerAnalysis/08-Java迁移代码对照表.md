@@ -2065,3 +2065,26 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 - `design.md` / `proposal.md` / `tasks.md`（2.8）仍把批 7 记为「仍开放 / 待归档」，但本轮只读复核确认
   `NpcAiKindService` 与攻速通知迁移已落地、生产调用点齐全——属文档滞后、非代码缺陷，由主 agent 决定。
 - 本文既有 `## 4` ~ `## 12` 重复章节（§22.4 越界发现第 2 条已登记），本轮未处理；新增内容统一追加在文末 §23。
+
+### 23.4 批 3b 阵营语义差异销项与本轮对齐项状态（2026-11-11，change `verify-align-cpp-camp-semantics`）
+
+> 补充 §23.1 表格中「阵营敌对 / 友方判定」行的对齐状态（原文「⚠️ 见 23.2【待确认】」及 §23.2 原文保留不删）；本节为「只增」补充，不覆盖既有条目。
+> 下表 C++ 原件沿用 §23.1 简写风格，完整绝对路径见 `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` §11.9。
+
+**§23.2【待确认】销项（规则 5，原文保留不删）**：该差异已由 change `verify-align-cpp-camp-semantics` 用 `-1/0/1..6` 全组合对抗矩阵验证，**确认在实际战斗中暴露**（13 个差异组合：`(-1,-1)`、`(1,3)`、`(1,5)`、`(2,4)`、`(2,6)`、`(3,1)`、`(3,5)`、`(4,2)`、`(4,6)`、`(5,1)`、`(5,3)`、`(6,2)`、`(6,4)`；英雄 `CAMP_1/CAMP_2` 与野怪 `CAMP_3` 同时存在、经 39 处生产调用面判定）；**已于 change `verify-align-cpp-camp-semantics` 修正**，修正后的 Java 落点见下表（`CampRelationService.isEnemy/isAlly` 逐句对齐 C++ `CFunction::IfEnemy` 奇偶分组 + 野怪 camp `CAMP_3 → ALL_ENEMY`）；残余偏差按下文【待确认 / 残余偏差】留待另开 change，未写成已对齐。
+
+| 对齐项 | C++ 原件 | 修正前 | 修正后 Java 落点 | 状态 |
+|---|---|---|---|---|
+| 敌对判定语义 | `CFunction::IfEnemy`（`CommonCPlus/Include/FBAll_Const.h:2935`） | 不同阵营即敌对 + `ALL_ENEMY` 全敌对 | `CampRelationService.isEnemy(GameObjectCamp,GameObjectCamp)` 取 `getCode()`，0 / 相同 / 同奇偶不敌对 | ✅ 已对齐（A6，13 组合全通过） |
+| 友方判定语义 | `SSSkillEffect.cpp:92` 取反 | 独立 `ALL_ENEMY` 特判 | `isAlly = !isEnemy` | ✅ 已对齐 |
+| 普通野怪 camp 分配 | `SSBattle_Scene.cpp:350` `eGOCamp_AllEnemy(-1)` | `CAMP_3` | `ALL_ENEMY`（`BattleSpawnSystem.java:864`） | ✅ 已对齐（D7 范围扩大） |
+| 6 处野怪标记判断 | C++ 无 `eGOCamp_3` 使用（`stdafx.h:234` 仅定义） | `camp == CAMP_3` | `camp == ALL_ENEMY`：`RobotAbsorbAction.java:55`、`RobotAbsorbingCondition.java:48`、`RobotHasCpForAbsorbCondition.java:44`、`RobotMonsterTypeCondition.java:53`、`BattleSpecialActionAppService.java:47`、`BattleUnitEventBridgeService.java:306` | ✅ 标记等价替换；⚠️ 完整敌对判定等价见下文【待确认】 |
+
+- 单位级 `isEnemy/isAlly(GameUnit,GameUnit)` 委托、`GameObjectCamp` 枚举常量与 `fromCode`、`toGuideCamp`、英雄 `CAMP_1/CAMP_2` 分配均不变；39 处生产调用面无签名变化。
+- 回归：定向 12 类 163/0/0/0、模块全量 1094/0/0/0、全模块 `mvn test`、spotless / checkstyle / `git diff --check` / `openspec validate --strict` 全通过。
+- 完整验证链、13 个差异组合、设计原因与 C++ 绝对路径见 `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` §11；`03-C++单位与伤害结算.md` 附录已同步销项。
+
+**【待确认 / 残余偏差】（规则 5，不得写成确定结论，须另开 change）**
+
+1. 吸附条件：C++ 语义是 `CFunction::IfEnemy(怪物camp, 英雄camp)` 敌对判定（`SSAI_Hero.cpp:338`），Java 侧仍以「阵营常量标记（现为 `ALL_ENEMY`）」近似，未做完整敌对判定等价；按 change `tasks.md` 5.2 另开 change 登记，本次**不写成「已对齐」**。
+2. 联调环境：真实 `robot-client` 端到端联调因 Nacos `127.0.0.1:8848` 不可达未启动，当前以定向测试运行日志作等价实证；如需端到端复现须先启动 Nacos。
