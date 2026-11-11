@@ -104,7 +104,7 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试10: 应用固定值修改器")
     void testApplyFixedValueModifier() {
-        AttributeModifier modifier = new AttributeModifier("test_mod", "测试修改", AttributeType.ATTACK, 50, -1);
+        AttributeModifier modifier = new AttributeModifier("test_mod", "测试修改", AttributeType.ATTACK, 50, -1, 0L);
         heroAttribute.applyModifier(modifier);
 
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);
@@ -114,7 +114,7 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试11: 应用百分比修改器")
     void testApplyPercentModifier() {
-        AttributeModifier modifier = new AttributeModifier("test_mod", "百分比修改", AttributeType.ATTACK, 0.5, -1, true);
+        AttributeModifier modifier = new AttributeModifier("test_mod", "百分比修改", AttributeType.ATTACK, 0.5, -1, true, 0L);
         heroAttribute.applyModifier(modifier);
 
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);
@@ -124,7 +124,7 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试12: 移除修改器")
     void testRemoveModifier() {
-        AttributeModifier modifier = new AttributeModifier("test_mod", "测试修改", AttributeType.ATTACK, 50, -1);
+        AttributeModifier modifier = new AttributeModifier("test_mod", "测试修改", AttributeType.ATTACK, 50, -1, 0L);
         heroAttribute.applyModifier(modifier);
 
         double withModifier = heroAttribute.getAttribute(AttributeType.ATTACK);
@@ -138,8 +138,8 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试13: 获取活跃修改器")
     void testGetActiveModifiers() {
-        AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成", AttributeType.ATTACK, 50, -1);
-        AttributeModifier modifier2 = new AttributeModifier("mod2", "防御加成", AttributeType.DEFENSE, 20, -1);
+        AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成", AttributeType.ATTACK, 50, -1, 0L);
+        AttributeModifier modifier2 = new AttributeModifier("mod2", "防御加成", AttributeType.DEFENSE, 20, -1, 0L);
 
         heroAttribute.applyModifier(modifier1);
         heroAttribute.applyModifier(modifier2);
@@ -151,8 +151,8 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试14: 获取特定属性的修改器")
     void testGetModifiersForAttribute() {
-        AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成1", AttributeType.ATTACK, 50, -1);
-        AttributeModifier modifier2 = new AttributeModifier("mod2", "攻击加成2", AttributeType.ATTACK, 30, -1);
+        AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成1", AttributeType.ATTACK, 50, -1, 0L);
+        AttributeModifier modifier2 = new AttributeModifier("mod2", "攻击加成2", AttributeType.ATTACK, 30, -1, 0L);
 
         heroAttribute.applyModifier(modifier1);
         heroAttribute.applyModifier(modifier2);
@@ -164,8 +164,8 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试15: 清除所有修改器")
     void testClearAllModifiers() {
-        AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成", AttributeType.ATTACK, 50, -1);
-        AttributeModifier modifier2 = new AttributeModifier("mod2", "防御加成", AttributeType.DEFENSE, 20, -1);
+        AttributeModifier modifier1 = new AttributeModifier("mod1", "攻击加成", AttributeType.ATTACK, 50, -1, 0L);
+        AttributeModifier modifier2 = new AttributeModifier("mod2", "防御加成", AttributeType.DEFENSE, 20, -1, 0L);
 
         heroAttribute.applyModifier(modifier1);
         heroAttribute.applyModifier(modifier2);
@@ -234,7 +234,7 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试扩展7: 混合修改器应用")
     void testApplyMixedModifier() {
-        AttributeModifier modifier = new AttributeModifier("mixed_mod", "混合修改", AttributeType.ATTACK, 20, 0.2, -1);
+        AttributeModifier modifier = new AttributeModifier("mixed_mod", "混合修改", AttributeType.ATTACK, 20, 0.2, -1, 0L);
         heroAttribute.applyModifier(modifier);
 
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);
@@ -287,7 +287,7 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试扩展12: 修改器ID移除")
     void testRemoveModifierById() {
-        AttributeModifier modifier = new AttributeModifier("unique_mod_id", "测试", AttributeType.ATTACK, 50, -1);
+        AttributeModifier modifier = new AttributeModifier("unique_mod_id", "测试", AttributeType.ATTACK, 50, -1, 0L);
         heroAttribute.applyModifier(modifier);
 
         heroAttribute.removeModifier("unique_mod_id");
