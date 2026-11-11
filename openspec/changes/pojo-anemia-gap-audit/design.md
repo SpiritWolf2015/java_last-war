@@ -291,6 +291,33 @@ D8 把批 5 拆为 5a / 5b / 5c。实施 5c（Hero 组）前全库实测，发�
   → 实测报「登记冗余」。经用户拍板改为登记到 `KNOWN_POJO_BUSINESS_METHODS`（承认其为
   待迁移的跨对象协作），D1 恢复原样、门禁断言零放宽。
 
+### D12 · 批 6 仇恨策略类重新判层（2026-11-10 用户拍板）
+
+D2 批 6 给两个候选：「该类本身应重新判层（更像 service 而非 pojo）」或
+「把策略体迁到 `battle/target` service」。实施前全库实测：
+
+- `DefaultHatePolicy`（`battle/target/`）`implements InBattlePojo, HatePolicy` + `@Component`，
+  **无字段**（无状态策略对象），仅 `getHateLevel`（57 行、14 个 if、含
+  `session.getUnit(atkGuid)` 跨对象查询）+ `isBuilding` 两个方法；门禁 `detected=True`
+  （control≥6），是**真违规**（非 stale）。
+- 有真实生产调用链：`TargetSelectionService:108` 经 `HatePolicy` 接口调用
+  `hatePolicy.getHateLevel(...)`；构造点 1 生产（`RobotAcquireTargetAction:31`）+ 2 测试，
+  **不是死代码**，不能删。
+- C++ 对应 `CSSGameUnit::GetHateLevel`（`SSGameUnit.cpp:355`）的主干类型优先级，
+  Java 以 1/2/3/4/6/7/8 对齐，属移植产物，语义需保持不变。
+- `HatePolicy` 不是层次契约（门禁 `CONTRACTS` 只有 4 个），
+  `TargetSelectionService implements InBattleService`（`@Service`）已在同包。
+
+**用户拍板选「重新判层为 service」**：把 `implements InBattlePojo` 改为
+`implements InBattleService`（1 行 + import），类与 57 行策略体原地保留；
+门禁 `KNOWN_POJO_BUSINESS_METHODS` 移除 `DefaultHatePolicy.getHateLevel` 登记与
+`DefaultHatePolicy` import（**3 -> 2**）。属**纠正架构归属**而非代码搬迁：
+无状态策略规则本就属 service 层（同 3a/3b/5c-1 的静态规则 service），
+判层后不再被 pojo 门禁扫描，方法体在 service 层合规。
+零调用点改动、C++ 注释与逻辑不变、**未放宽任何门禁断言**。
+排除「迁策略体到静态 service / 并入 TargetSelectionService」：为已合规归属的规则
+再做一次搬迁收益低于成本，且会动 `HatePolicy` 调用链。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -1210,5 +1237,56 @@ SHALL NOT 把系统时间副作用放回 getter。
 
 批 6 `DefaultHatePolicy.getHateLevel`、批 7 收尾/归档；
 `GameUnit.setAttackSpeed` / `NPC.isSoldier` 两项新登记的跨对象协作缺口（留后续批次迁移）；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
+批 3b 登记的 C++ 阵营语义【待确认】差异。
+
+## 批 6 仇恨等级组实施（2026-11-10）
+
+按用户拍板「重新判层为 service」（D12），本轮零调用点改动。
+
+### 改动清单
+
+- `DefaultHatePolicy.java`：`import ...InBattlePojo` → `InBattleService`；
+  `implements InBattlePojo, HatePolicy` → `implements InBattleService, HatePolicy`。
+  类 Javadoc（C++ `CSSGameUnit::GetHateLevel` 对齐）、`@Component`、
+  `getHateLevel` 57 行策略体、`isBuilding` 全部原地保留。
+- `BattleLayerContractTest`：`KNOWN_POJO_BUSINESS_METHODS` 移除
+  `DefaultHatePolicy.class, Set.of("getHateLevel")`（**3 -> 2**，现剩
+  `GameUnit.setAttackSpeed` / `NPC.isSoldier`），并删不再使用的
+  `DefaultHatePolicy` import。
+
+### 门禁影响（实证）
+
+- `everyTouchedClassDeclaresExactlyOneLayer`：`DefaultHatePolicy` 仍恰好实现 1 个
+  层次契约（InBattleService）✓；`serviceClassesDeclareOnlyService` 通过
+  （`HatePolicy` 非层次契约、类无字段）。
+- `pojoClassesHaveNoBusinessMethods`：`layerClasses(InBattlePojo.class)` 不再包含
+  `DefaultHatePolicy`，`getHateLevel` 不再属 pojo 扫描范围 ✓；
+  KNOWN 减少 1 项且无 stale / unregistered。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` 双向核对绿（15 条断言）。
+- 负向验证：临时把 `DefaultHatePolicy` 改回 `implements InBattlePojo`
+  → 定向失败并精确报出未登记的 `[DefaultHatePolicy.getHateLevel]`
+  （证明销项依赖判层、门禁仍能拦住回退），恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**；
+  定向 6 类 **120 / 0 / 0 / 0**（门禁 + `TargetSelectionServiceTest` /
+  `BattleCombatAppServiceTargetingTest` / robot / AI 相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（批 5c-1 基线持平）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 **0** 新增 WARN）/
+  `git diff --check` 全通过；2 个改动 Java 文件纯 CRLF / UTF-8 无 BOM。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；`--changes --specs` **106 passed / 1 failed**
+  （`fix-hero-auto-attack-and-relive` 既有 Purpose placeholder，与本批无关）。
+- C++ 语义：零逻辑改动、**无 C++ 语义变更**；C++ 对应关系已在 D12 登记，
+  归档说明按 tasks 3.3 注明，不适用 `SceneServerAnalysis` 回写。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+
+### 仍开放
+
+批 7 收尾/归档（门禁验收、放行清单与 `battle-pojo-anemia` 主 spec 例外口径复核、
+全库残留归零、全量回归、同步主 spec、归档）；
+`GameUnit.setAttackSpeed` / `NPC.isSoldier` 两项跨对象协作缺口；
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 批 3b 登记的 C++ 阵营语义【待确认】差异。

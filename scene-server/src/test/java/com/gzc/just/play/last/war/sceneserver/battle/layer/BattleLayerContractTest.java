@@ -48,7 +48,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageS
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -193,8 +192,7 @@ class BattleLayerContractTest {
      */
     private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
         GameUnit.class, Set.of("setAttackSpeed"),
-        NPC.class, Set.of("isSoldier"),
-        DefaultHatePolicy.class, Set.of("getHateLevel"));
+        NPC.class, Set.of("isSoldier"));
 
     @Test
     @DisplayName("扫描得到的每个战斗内类恰好实现一个层次契约")

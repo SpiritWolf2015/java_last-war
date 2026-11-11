@@ -27,7 +27,7 @@
   - [x] 2.6c 批 5c：Hero 组（拆 5c-1/5c-2 两块，见 design D10）
     - [x] 2.6c-2 Fury 组（本轮：setFuryState 去冗余时间源 + setCurrentFuryValue 误报纠正）
     - [x] 2.6c-1 道具槽组（静态规则 service 全迁 + 补门禁跨对象协作判定，见 design D11）
-- [ ] 2.7 批 6：策略类 DefaultHatePolicy.getHateLevel 重新判层 / 迁移
+- [x] 2.7 批 6：策略类 DefaultHatePolicy（口径：重新判层为 service，见 design D12）
 - [ ] 2.8 批 7：门禁验收、放行清单与 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档
 - [ ] 2.9 每批独立定向 / 模块全量 / 全模块回归 + 单独本地 commit（不 push）
 
@@ -390,3 +390,22 @@
 - C++ 语义：无 C++ 语义变更，归档说明按 tasks 3.3 注明，不回写 SceneServerAnalysis。
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
   批 6 策略类、批 7 收尾、以及新登记的 GameUnit.setAttackSpeed / NPC.isSoldier 缺口仍开放。
+
+### 批 6 验证记录（2026-11-10）
+
+- 范围：用户拍板「重新判层为 service」（design D12）；实测确认 `DefaultHatePolicy`
+  是无状态策略对象、被错判为 pojo，`getHateLevel` 真违规（57 行 / 14 if / control≥6）、
+  有生产调用链与 C++ `CSSGameUnit::GetHateLevel` 对应，非死代码。
+- 实施：2 文件 / 2 行改动；`DefaultHatePolicy` 的 `implements InBattlePojo` →
+  `InBattleService`（含 import），类与策略体原地保留、C++ 注释不变、零调用点改动；
+  门禁 KNOWN **3 -> 2** 并删未用 import。
+- 行为：production 零变化；判层后类归入 service 组、不再被 pojo 门禁扫描。
+- 回归（JDK 21）：D6 `clean test-compile` **BUILD SUCCESS**；定向 6 类 **120 / 0 / 0 / 0**；
+  模块全量 **1092 / 0 / 0 / 0**（批 5c-1 基线持平）；全模块 `mvn test` **BUILD SUCCESS**。
+  负向验证（临时改回 InBattlePojo）如预期失败并精确报出未登记充血方法，恢复后基线绿。
+- 静态校验：`spotless:check` / `checkstyle:check`（改动文件 0 新增 WARN）/ `git diff --check` /
+  `openspec validate pojo-anemia-gap-audit --strict` valid 全通过；改动 Java 文件纯 CRLF、
+  文档纯 LF、无临时文件残留。
+- C++ 语义：零逻辑改动、无 C++ 语义变更，归档说明按 tasks 3.3 注明，不回写 SceneServerAnalysis。
+- 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
+  批 7 收尾/归档与两项跨对象协作缺口仍开放。

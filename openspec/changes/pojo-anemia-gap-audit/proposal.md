@@ -26,7 +26,8 @@
 批 5a GameObject 组（时间源去除，见 design D8）→
 批 5b NPC 组（纠正盘点误报，见 design D9）→
 批 5c-2 Fury 组（去冗余时间源，见 design D10）→
-**批 5c-1 道具槽组（本批，静态 service 全迁 + 补门禁，见 design D11）**。
+批 5c-1 道具槽组（静态 service 全迁 + 补门禁，见 design D11）→
+**批 6 仇恨策略类（本批，重新判层为 service，见 design D12）**。
 
-批 5（5a / 5b / 5c）至此全部完成。仍开放：批 6 策略类、批 7 收尾/归档。
+批 5（5a / 5b / 5c）至此全部完成。仍开放：批 7 收尾/归档。
 各批实施细节与验证记录见 `tasks.md` 与 `design.md`；全部批次完成后才同步主 spec 并归档。
