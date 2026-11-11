@@ -2088,3 +2088,18 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 
 1. 吸附条件：C++ 语义是 `CFunction::IfEnemy(怪物camp, 英雄camp)` 敌对判定（`SSAI_Hero.cpp:338`），Java 侧仍以「阵营常量标记（现为 `ALL_ENEMY`）」近似，未做完整敌对判定等价；按 change `tasks.md` 5.2 另开 change 登记，本次**不写成「已对齐」**。
 2. 联调环境：真实 `robot-client` 端到端联调因 Nacos `127.0.0.1:8848` 不可达未启动，当前以定向测试运行日志作等价实证；如需端到端复现须先启动 Nacos。
+
+### 23.5 吸附条件敌对判定等价销项（2026-11-11，change `align-absorb-condition-if-enemy`，口径 A：保留野怪标记 + 追加 isEnemy）
+
+> 补充 §23.1 表格「6 处野怪标记判断」行的对齐状态——该行（:2081）的「完整敌对判定等价见下文【待确认】」标注与 §23.4 的【待确认 / 残余偏差】第 1 条**原文均保留不删**；本节为「只增」补充，不覆盖既有条目。
+> 结论来源：change `align-absorb-condition-if-enemy`；C++ 绝对路径与完整验证链见 `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` §11.9 / §11.10。
+
+**§23.4【待确认 / 残余偏差】第 1 条销项（规则 5，原文保留不删）**：该条「吸附条件：C++ 是 `CFunction::IfEnemy(怪物camp, 英雄camp)`（`SSAI_Hero.cpp:338`）、Java 只以 `ALL_ENEMY` 标记近似」已由 change `align-absorb-condition-if-enemy` 完成第二轮 C++ 全库考古 + 7 例对抗测试并修正，对齐状态与关键落点见下表；**第 2 条（联调环境：Nacos `127.0.0.1:8848` 不可达、真实 `robot-client` 未启动）仍为【待确认】、本轮不销项**（只销「吸附条件敌对判定等价」这一条）。
+
+| 对齐项 | C++ 原件 | 本轮修正后 Java 落点 | 状态 |
+|---|---|---|---|
+| 吸附目标两层判定（口径 A） | `CSSAI_Hero::AskAbsorbMonster`（`SSAI_Hero.cpp:318-393`）`IfWildNPC()`（:327）+ `IfEnemy`（:338）；`IfWildNPC()` 是 NPC 配置分类 `eNPCCate_WideAnimal`（`SSNPC.h:56-60`）、非阵营判断；`IfEnemy` 为附加敌对校验 | **保留** `camp == ALL_ENEMY` 野怪标记层（近似 `IfWildNPC()`，D7 裁决），在其后**追加** `CampRelationService.isEnemy(target, hero)` 完整复刻两层；**野怪标记未被删除、未被 isEnemy 替换** | ✅ 已对齐（口径 A，7 例对抗测试） |
+
+- **Java 5 处落点（生产）**：`RobotAbsorbAction.java:55-62`、`RobotAbsorbingCondition.java:48-53`、`RobotHasCpForAbsorbCondition.java:44-51`、`RobotMonsterTypeCondition.java:53-60`、`BattleSpecialActionAppService.java:47-54`；两层注释分别引用 `SSAI_Hero.cpp:327` / `:338`。排除 `BattleUnitEventBridgeService.java:306` 的 `shouldCountLastHit`（对应 `SSNPC.cpp:359` LastHit 统计，非吸附条件、无英雄单位，保持不动）。
+- **C++ 边界**：`CFunction::IfEnemy`（`FBAll_Const.h:2935-2943`）为「0 / 相同 / 同奇偶不敌对，其余敌对」；`-1 % 2 == -1` ⇒ `IfEnemy(ALL_ENEMY(-1), 英雄 1..6)` 恒 true，C++ 该层对真野怪是恒真冗余层；4 个行为树条件（`SSBTreeAct_Absorb.cpp:14` / `SSBTreeCon_MonsterType.cpp:20` / `SSBTreeCon_HasCpForAbsorb.cpp:17-20` / `SSBTreeCon_Absorbing.cpp:9`）只用 `IfWildNPC()` / `IfAbsorbing()`、**没有** `IfEnemy`，`IfEnemy` 只在服务端 `AskAbsorbMonster`。
+- **行为不变结论 / 可观察契约**：现有配置下追加校验对野怪恒真、系统可观察行为不变；但「与英雄敌对却非野怪标记的 CAMP_2 / CAMP_4 / CAMP_6 敌方士兵**仍被野怪标记层拒绝**」是区分口径 A 与「仅以敌对判定替换野怪标记」的可观察契约，已由 `AbsorbTargetEnemyCheckTest`（7 例：`isEnemy` 奇偶边界 + 3 个 Condition 真实 `tick()` 端点）与 delta spec `absorb-monster-target-check` 固化。同步销项于 `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` §11.10 与 `03-C++单位与伤害结算.md` 附录补充。

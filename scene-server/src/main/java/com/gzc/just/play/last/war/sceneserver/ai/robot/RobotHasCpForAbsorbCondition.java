@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -40,8 +41,12 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
         }
 
         GameUnit target = session.getUnit(locked);
-        // 对齐 C++：野怪为 eGOCamp_AllEnemy(-1)（SSBattle_Scene.cpp:350）
+        // 对齐 C++ IfWildNPC()（SSAI_Hero.cpp:327）：Java 以野怪阵营标记近似 NPC 分类
         if (!(target instanceof NPC npc) || target.isDead() || target.getCamp() != GameObjectCamp.ALL_ENEMY) {
+            return Result.FAILURE;
+        }
+        // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
+        if (!CampRelationService.isEnemy(target, hero)) {
             return Result.FAILURE;
         }
 

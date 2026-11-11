@@ -105,4 +105,20 @@ class CampRelationServiceTest {
         assertFalse(CampRelationService.isEnemy(self, other));
         assertTrue(CampRelationService.isAlly(self, other));
     }
+
+    @Test
+    @DisplayName("ALL_ENEMY 野怪对 CAMP_1..CAMP_6 英雄恒敌对（吸附追加校验恒真）")
+    void allEnemyWildMonsterShouldBeEnemyToEveryHeroCamp() {
+        for (int heroCode : new int[] {1, 2, 3, 4, 5, 6}) {
+            GameObjectCamp heroCamp = GameObjectCamp.fromCode(heroCode);
+            assertTrue(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, heroCamp),
+                "ALL_ENEMY 与英雄 camp " + heroCode + " 应敌对");
+            assertTrue(CampRelationService.isEnemy(heroCamp, GameObjectCamp.ALL_ENEMY),
+                "对称性：英雄 camp " + heroCode + " 与 ALL_ENEMY 应敌对");
+        }
+        // 对齐 C++ IfEnemy：相同阵营 / ALL_PEACE 均不敌对
+        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_ENEMY));
+        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_PEACE));
+        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_PEACE, GameObjectCamp.ALL_ENEMY));
+    }
 }

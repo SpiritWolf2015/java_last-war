@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -453,6 +454,49 @@ class RobotHighFreqNodesSemanticTest {
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(monsterGuid, "end");
+    }
+
+    @Test
+    @DisplayName("口径 A 对抗：野怪放行，非野怪的敌对 NPC（敌方士兵）仍被拒")
+    void absorbingShouldKeepWildMarkAndRejectHostileNonWildNpc() {
+        TestSession session = new TestSession(20012L, "robot-absorb-two-layer");
+
+        long playerGuid = 916L;
+        long heroGuid = 1917L;
+        long targetGuid = 2916L;
+
+        Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
+        session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
+        session.registerUnit(hero);
+        hero.setSkillSyncState(SkillState.USING, 90009, targetGuid);
+
+        RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
+
+        // 野怪标记（ALL_ENEMY）+ 敌对关系同时满足：追加校验恒 true，结果与对齐前一致
+        NPC wild = new NPC(targetGuid, 30001, "Wild", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
+            // 匿名内部类
+        };
+        session.registerUnit(wild);
+        session.setLockedTarget(playerGuid, targetGuid);
+        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "野怪应放行");
+        session.unregisterUnit(targetGuid, "swap");
+
+        // 与英雄敌对但非野怪标记的 NPC：野怪标记层必须拦下，
+        // 防止「仅以 isEnemy 替代野怪标记」的替换口径放行敌方士兵
+        for (GameObjectCamp hostileCamp : new GameObjectCamp[] {
+            GameObjectCamp.CAMP_2, GameObjectCamp.CAMP_4, GameObjectCamp.CAMP_6}) {
+            NPC soldier = new NPC(targetGuid, 30001, "Soldier", hostileCamp, 500, 0, 10, 0, 1, session) {
+                // 匿名内部类
+            };
+            session.registerUnit(soldier);
+            session.setLockedTarget(playerGuid, targetGuid);
+            assertTrue(CampRelationService.isEnemy(soldier, hero), "前置：该 NPC 与英雄确为敌对");
+            assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16),
+                "敌对但非野怪标记的 NPC 不得被吸附：" + hostileCamp);
+            session.unregisterUnit(targetGuid, "swap");
+        }
+
+        session.unregisterUnit(heroGuid, "end");
     }
 
     @Test
