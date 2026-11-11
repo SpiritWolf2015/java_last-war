@@ -693,7 +693,7 @@ class GameUnitTest {
         TestGameUnit unit =
             new TestGameUnit(300L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 500, 100, 50, 100, session);
         unit.getCombatAccess().initialize(unit);
-        unit.setAttackSpeed(100);
+        unit.getCombatAccess().addAttackSpeed(unit, 100 - unit.getAttackSpeed());
         session.registerUnit(unit);
 
         SkillManager skillManager = session.getSkillManager(unit.getObjectId());
@@ -720,7 +720,7 @@ class GameUnitTest {
             assertEquals(SkillState.RELEASING, skill.getState());
 
             setBattleTime(session, 1100L);
-            unit.setAttackSpeed(200);
+            unit.getCombatAccess().addAttackSpeed(unit, 200 - unit.getAttackSpeed());
 
             skill.heartBeat(1299L, 199);
             assertEquals(SkillState.RELEASING, skill.getState(), "真实属性入口改攻速后，release 完成点应被推迟");

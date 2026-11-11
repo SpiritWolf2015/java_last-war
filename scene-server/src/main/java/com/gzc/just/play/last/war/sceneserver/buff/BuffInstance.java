@@ -238,7 +238,7 @@ public class BuffInstance implements InBattleService {
             case ATTACK_SPEED_BOOST: {
                 int delta = (int) effectConfig.getBaseValue();
                 modificationRecord.recordAttackSpeed(delta);
-                target.setAttackSpeed(target.getAttackSpeed() + delta);
+                target.getCombatAccess().addAttackSpeed(target, delta);
                 break;
             }
             case CRIT_BOOST: {

@@ -272,14 +272,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
         return true;
     }
 
-    /**
-     * 对齐 C++ `IfSolider()`：普通 Soldier 与“祭坛归属野怪”都按 Soldier 语义处理。
-     */
-    @Override
-    public boolean isSoldier() {
-        return getBehaviorAccess().resolveAiKind(this) == NpcAiKind.SOLDIER;
-    }
-
     @Override
     public String toString() {
         return String.format("NPC{id=%d, npcId=%d, npcName=%s, camp=%s, hp=%d/%d, hasAI=%b, alive=%b}",

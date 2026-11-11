@@ -2027,3 +2027,41 @@ commits `f0e2ceee` → `f4c8b440`（2026-11-03），58 个文件，+1820 / -738�
    `Hero#isAiControlled()` + 玩家级 `PlayerRegistry#playerIsAiRobot`——与 C++「玩家级 `ifAI` + 英雄级 `m_bIfAI`」同构。
 
 
+
+## 23. POJO 贫血化治理的 C++ 对齐结论与 Java 落点（2026-11-10，change `pojo-anemia-gap-audit`，待归档）
+
+> 纯 Java 贫血化治理（POJO 充血方法迁 service / 盘点误报纠正 / 自造死代码清理），**C++ 侧零语义变更、行为不变**；
+> 按 `.codebuddy/rules/移植文档沉淀规则.md` 规则 1 回写。完整论证、逐批形态、C++ 原件绝对路径与【待确认】见
+> `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md`（其 §9 用绝对路径 `C:/lastWar/Server_2015021/cpp_lastwar/` 定位全部 C++ 原件）。本节只登记对齐状态与关键 Java 落点。
+
+### 23.1 对齐状态与关键 Java 落点
+
+| 涉及项 | 批次 | C++ 原件 | Java 落点 | 对齐状态 |
+|---|---|---|---|---|
+| Impact / 碰撞判定 | 3a | `SSNPC::GetDefalutImpactGruopID`、`SSMoveObjectImpactType_ALL`、`IfPosImpact`、`IfCanImpact`（`cpp_lastwar/SceneServer/SSBattleMgr/`） | `battle/space/BattleUnitImpactService`（4 静态纯判定） | ✅ 逐句迁移、行为不变，C++ 对齐注释随迁保留 |
+| 阵营敌对 / 友方判定 | 3b | `CFunction::IfEnemy`（`CommonCPlus/Include/FBAll_Const.h:2935`）、`CSSGameObject::IfEnemy`（`SSGameObject.cpp:118`）、`SSSkillEffect.cpp:90-92` | `battle/space/CampRelationService`（4 静态纯判定）；`GameObjectCamp` 收敛纯值枚举、`GameUnit` 删 2 个实例方法 | ⚠️ 迁移行为不变，但**存在既有语义差异，见 23.2【待确认】** |
+| 掉落金币 / 经验 | 4 | **C++ 全库无对应**（`SSHero::ChangeExp` 是英雄升级经验、连杀奖励是 `c_n32EndXxxReward`） | 无（删除 `NPC.getDropGold/getDropExp/setDrop*Range` 4 字段 + 8 访问器 + 4 方法） | ✅ 自造未接线死代码已删；`BattleSpawnSystem.onWildMonsterDead/onAltarBornSoldierDead` 只维护刷新状态、不发放掉落 |
+| NPC 出生点 / 路径 / 头顶图标 | 5b | `SetWMBornPos`（`SSBattle_Scene.cpp:357`）、`GetWMBornPos`（`SSAI_Wild.cpp:88`）、`CSSAI_Soldier::SetOccupyPath`（`SSAI_Soldier.cpp:20`，调用 `SSBattle_Func.cpp:139` / `SSBattle_Scene.cpp:456`）、`SetHoldNPCState`（`SSBattle_AskHandler.cpp:281`） | 无新增（5 方法原地保留） | ✅ 值对象防御性拷贝 / 多字段 setter，盘点误报纠正、零生产代码改动，C++ 注释保留 |
+| 道具槽 | 5c-1 | `CSSHero::m_asGoodsRunTimeData[]`（`SSHero.cpp` 大量槽位逻辑） | `battle/goods/HeroGoodsSlotService`（6 静态重载 + 2 归一化 helper） | ✅ 逐句迁移、行为不变 |
+| Fury 狂暴 | 5c-2 | `CSSHero::ChangeFuryState`（`SSHero.cpp:1368-1381`，`m_tFuryMilsec = GetUTCMiliSecond()`） | `Hero.setFuryState` 去冗余 `System.currentTimeMillis()`；时间基准由 `BattleUnitBehaviorService.tryEnterFuryRunState(unit, currentTime)` 承担 | ✅ 语义对齐、生产行为不变 |
+| 仇恨等级 | 6 | `CSSGameUnit::GetHateLevel`（`SSGameUnit.cpp:355`，`eHateLevel_First/Second…` 主干类型优先级） | `battle/target/DefaultHatePolicy` 由 `InBattlePojo` 改判 `InBattleService`（57 行策略体原样保留） | ✅ Java 以 1/2/3/4/6/7/8 对齐、零逻辑改动（纠正架构归属） |
+| NPC AI 类型分派 | 7 | `IfSolider()` / `CSSAI_Soldier` / `CSSAI_Wild` 分派语义 | `battle/system/NpcAiKindService`（`resolveAiKind` / `isSoldier`），承接 `BattleUnitBehaviorService.resolveAiKind` 与已删 `NPC.isSoldier()` | ✅ 逐句迁移、行为不变 |
+| 攻速变更通知 | 7 | 无新增 C++ 语义 | `GameUnit.setAttackSpeed` 的 `BattleCombatAccess.notifyAttackSpeedChanged` 通知移到 service 层 `addAttackSpeed/multiplyAttackSpeed`（`battle/combat/BattleUnitCombatService`） | ✅ 行为不变 |
+
+### 23.2 【待确认】批 3b 阵营敌对判定的 C++↔Java 语义差异（规则 5）
+
+C++ `CFunction::IfEnemy`（`C:/lastWar/Server_2015021/cpp_lastwar/CommonCPlus/Include/FBAll_Const.h:2935`）与
+`CSSGameObject::IfEnemy`（`C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSGameObject.cpp:118`）
+按「`0` 为和平、相同不敌对、`left % 2 == right % 2` 同奇偶分组不敌对」判定；
+Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有敌对、其余不同即敌对」判定。
+例如 **C++ 的 `CAMP_1` 与 `CAMP_3` 不敌对（同为奇数），Java 判为敌对**。
+该差异是既有语义差异，**本轮未做对抗验证**，无法判定它是有意的 Java 侧简化还是移植偏差；
+本轮为贫血化重构、遵守行为不变，**SHALL NOT 顺手修正**，**不得写成确定结论**。
+**需另开 change 登记该偏差**并做对抗验证后再决定是否对齐 C++。详见
+`details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` §8.1 与 `03-C++单位与伤害结算.md` 附录。
+
+### 23.3 越界发现（本轮仅报告，未动手改）
+
+- `design.md` / `proposal.md` / `tasks.md`（2.8）仍把批 7 记为「仍开放 / 待归档」，但本轮只读复核确认
+  `NpcAiKindService` 与攻速通知迁移已落地、生产调用点齐全——属文档滞后、非代码缺陷，由主 agent 决定。
+- 本文既有 `## 4` ~ `## 12` 重复章节（§22.4 越界发现第 2 条已登记），本轮未处理；新增内容统一追加在文末 §23。

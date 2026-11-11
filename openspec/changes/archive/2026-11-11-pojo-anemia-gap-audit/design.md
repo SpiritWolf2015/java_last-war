@@ -318,6 +318,33 @@ D2 批 6 给两个候选：「该类本身应重新判层（更像 service 而�
 排除「迁策略体到静态 service / 并入 TargetSelectionService」：为已合规归属的规则
 再做一次搬迁收益低于成本，且会动 `HatePolicy` 调用链。
 
+### D13 · 批 7 收尾归档（2026-11-10 用户拍板）
+
+全部实施批次（批 0 ~ 批 6）完成后，实测收尾范围：
+
+- 门禁 KNOWN 剩 2 项：`GameUnit.setAttackSpeed`（6 处调用）与 `NPC.isSoldier`（3 处调用），
+  均为批 5c-1 补跨对象协作判定后暴露的真缺口；D1 10 项、VALUE_OBJECT ~22 项待复核。
+- `battle-pojo-anemia` req1 含 `align-battle-pojo-anemia-exceptions` 的例外条款（D3 要求复核）；
+  delta spec `battle-pojo-anemia-gap-closure/spec.md` 待同步为主 spec。
+- 本 change 涉及 C++ 语义核对（3a / 3b / 5b / 5c-1 / 5c-2 / 6 / 7），按移植文档沉淀规则
+  归档前须回写 SceneServerAnalysis。
+
+**用户拍板选「完整收尾归档」**，一次做完：
+
+- 迁移 2 项缺口使 KNOWN 归零：`GameUnit.setAttackSpeed` 改纯 setter，
+  `notifyAttackSpeedChanged` 移到 `BattleUnitCombatService.addAttackSpeed/multiplyAttackSpeed`
+  与 buff 层调用点（6 处全覆盖、行为等价）；`NPC.isSoldier()` 删除，
+  新增 `battle/system/NpcAiKindService`（`resolveAiKind` 逐句迁移 + `isSoldier` 静态判定，
+  `BattleUnitBehaviorService.resolveAiKind` 委托之），3 处调用点改静态直调。
+- 按 D3 收敛 `battle-pojo-anemia` req1 例外表述：明确登记名单为经逐方法论证的最小集合，
+  SHALL NOT 用于放行跨对象协作 / 时间随机源 / 重控制流 / 状态机业务方法。
+- 按规则 2 派 `doc-syncer` 回写 SceneServerAnalysis（details/10 新增、00 索引、08 对照表 §23、
+  03 / 04 / 06 主文档附录），批 3b 阵营语义差异留【待确认】并注明需另开 change；
+  主 agent 复核（只增不改、行尾保持、无 BOM）后提交。
+- 全量回归 + `openspec archive` 同步主 spec 并归档；归档生成的新主 spec
+  `battle-pojo-anemia-gap-closure` 的 Purpose placeholder 由主 agent 手动补全。
+- **未放宽任何门禁断言**；KNOWN 归零后门禁 `detected` 亦为空，双向核对绿。
+
 ### Architecture Principles Compliance
 
 | 原则 | 结论 |
@@ -1290,3 +1317,57 @@ SHALL NOT 把系统时间副作用放回 getter。
 `GameUnit.setAttackSpeed` / `NPC.isSoldier` 两项跨对象协作缺口；
 `AttributeModifier` 构造器时间源、40 项活跃放行登记、docs 历史测试类名残留；
 批 3b 登记的 C++ 阵营语义【待确认】差异。
+
+## 批 7 收尾归档实施（2026-11-10）
+
+按用户拍板「完整收尾归档」（D13），本轮完成全部收尾动作，change 归档。
+
+### 改动清单
+
+- **2 项 KNOWN 缺口迁移（KNOWN 归零）**：
+  - `GameUnit.setAttackSpeed` 改纯 setter（去 `getCombatAccess().notifyAttackSpeedChanged`）；
+    `BattleUnitCombatService.addAttackSpeed` / `multiplyAttackSpeed` 补 old/new 与
+    `notifyAttackSpeedChanged` 自身调用；`AttributeModificationRecord` / `BuffInstance`
+    改走 `unit.getCombatAccess().addAttackSpeed(...)`；`GameUnitTest` 两处同步改走 service
+    （6 处调用点全覆盖，`GameUnitTest` 的「改攻速后 release 完成点推迟」断言仍通过）。
+  - `NPC.isSoldier()` 删除（含 `@Override`）；新增 `battle/system/NpcAiKindService`
+    （`implements InBattleService`，`resolveAiKind` 逐句迁移 + `isSoldier` 静态判定，
+    非 NPC 返回 false 对齐基类）；`BattleUnitBehaviorService.resolveAiKind` 委托静态 service；
+    `RobotHasTargetCondition` / `BattleUnitBehaviorService` / `AIControllerNpcStrategyTest`
+    3 处调用点改 `NpcAiKindService.isSoldier(...)`。
+  - 门禁 `KNOWN_POJO_BUSINESS_METHODS` 改为空 `Map.of()`，`NPC` import 删除；
+    `BattleUnitBehaviorService` 委托后 `UnitConfigManager` import 清理。
+- **D3 主 spec 例外口径复核**：`battle-pojo-anemia` req1 例外条款收敛为
+  「登记名单 SHALL 为经逐方法论证的最小集合，SHALL NOT 用于放行跨对象协作、
+  触达时间或随机源、重控制流或状态机业务方法，SHALL NOT 新增未论证项」。
+- **移植文档沉淀（规则 1/2/3）**：派 `doc-syncer` 回写 `SceneServerAnalysis`
+  （新增 `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md`；
+  `details/00-索引与写作约定.md` 增「10」章节；`08-Java迁移代码对照表.md` 增 §23；
+  `03` / `04` / `06` 主文档末尾追加附录）。批 3b「C++ 奇偶分组 vs Java 不同即敌对」
+  语义差异在 details/10 §8.1、08 §23.2、03 附录三处留【待确认】并注明需另开 change。
+  主 agent 复核：5 个既有文档只增 0 删、行尾按实测保持（CRLF/LF 各自一致）、
+  UTF-8 无 BOM、无临时文件残留。
+- **tasks 全勾选**（2.8 / 2.9 / 3.1 / 3.2 / 3.3）、proposal 批次进度补批 7。
+
+### 本批验证记录（2026-11-10）
+
+- 门禁：`BattleLayerContractTest` 双向核对绿（15 条断言），KNOWN 与 detected 同时归零；
+  负向验证「临时把 `notifyAttackSpeedChanged` 加回 `setAttackSpeed`」→ 定向失败并精确报出
+  `[GameUnit.setAttackSpeed]`，恢复后基线绿；**未放宽任何断言**。
+- 回归（JDK 21）：D6 `mvn -pl scene-server -am clean test-compile` **BUILD SUCCESS**
+  （首次因委托后 `UnitConfigManager` 未用 import 被 spotless 拦下，清理后通过）；
+  定向 8 类 **139 / 0 / 0 / 0**（门禁 + 攻速时序 + isSoldier 判定 + buff/AI 相关）；
+  模块全量 `mvn -pl scene-server test` **1092 / 0 / 0 / 0**（批 6 基线持平）；
+  全模块 `mvn test` **BUILD SUCCESS**。
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` 全通过；
+  11 个改动 + 1 个新增 Java 文件纯 CRLF / UTF-8 无 BOM。
+- `openspec validate pojo-anemia-gap-audit --strict` valid；归档后补新主 spec Purpose
+  并复验 `--specs`，消除 Purpose placeholder。
+- C++ 语义：本批为 Java 侧行为不变迁移（攻速通知 / NPC AI 类型判定），**无 C++ 语义变更**；
+  全部 C++ 核对结论已按移植文档沉淀规则回写 SceneServerAnalysis（规则 3：归档前确认文档改动已提交）。
+- 提交：见本 change 的本地 commit（**归档完成、未 push，由用户推送**）。
+
+### 归档后仍开放（不属于本 change）
+
+批 3b 登记的 C++ 阵营语义【待确认】差异需另开 change 做对抗验证与偏差登记；
+`AttributeModifier` 构造器时间源、40 项活跃放行登记的后续收敛、docs 历史测试类名残留。

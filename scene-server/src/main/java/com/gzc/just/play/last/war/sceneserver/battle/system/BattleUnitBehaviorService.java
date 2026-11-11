@@ -14,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -406,35 +405,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public NPC.NpcAiKind resolveAiKind(GameUnit unit) {
-        NPC npc = (NPC) unit;
-        if (unit.getObjectType() == GameObjectType.BUILDING) {
-            return NPC.NpcAiKind.BUILDING;
-        }
-        if (unit.getObjectType() == GameObjectType.SOLDIER) {
-            return NPC.NpcAiKind.SOLDIER;
-        }
-        if (unit.getObjectType() == GameObjectType.MONSTER && npc.getBelongAltar() <= 0) {
-            return NPC.NpcAiKind.WILD;
-        }
-        UnitConfigManager.UnitConfig cfg = ((NPC) unit).getNpcTypeConfig();
-        if (cfg != null) {
-            if (cfg.npcCate == 3) {
-                return NPC.NpcAiKind.BUILDING;
-            }
-            if (cfg.npcCate == 2) {
-                return NPC.NpcAiKind.SOLDIER;
-            }
-            if (cfg.npcCate == 1) {
-                return npc.getBelongAltar() > 0 ? NPC.NpcAiKind.SOLDIER : NPC.NpcAiKind.WILD;
-            }
-        }
-        if (npc.getBelongAltar() > 0) {
-            return NPC.NpcAiKind.SOLDIER;
-        }
-        if (unit.getObjectType() == GameObjectType.MONSTER) {
-            return NPC.NpcAiKind.WILD;
-        }
-        return NPC.NpcAiKind.DEFAULT;
+        return NpcAiKindService.resolveAiKind(unit);
     }
 
     @Override
@@ -454,7 +425,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         if (attacker == null) {
             return 1;
         }
-        if (attacker.isSoldier()) {
+        if (NpcAiKindService.isSoldier(attacker)) {
             return 2;
         }
         if (attacker.isHero()) {

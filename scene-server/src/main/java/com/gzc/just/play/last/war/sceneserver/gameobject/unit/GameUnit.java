@@ -1477,9 +1477,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     }
 
     public void setAttackSpeed(int attackSpeed) {
-        int oldAttackSpeed = this.attackSpeed;
         this.attackSpeed = attackSpeed;
-        getCombatAccess().notifyAttackSpeedChanged(this, oldAttackSpeed, this.attackSpeed);
     }
 
     /**

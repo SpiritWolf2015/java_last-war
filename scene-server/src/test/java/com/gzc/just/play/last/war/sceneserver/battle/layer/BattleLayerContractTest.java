@@ -54,7 +54,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.goods.InventoryItem;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
@@ -190,9 +189,7 @@ class BattleLayerContractTest {
      * 不看名字前缀）。后续批次每迁移一个方法 SHALL 同步移除一项；新增未登记的充血方法
      * SHALL 被 pojoClassesHaveNoBusinessMethods 拦下。
      */
-    private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of(
-        GameUnit.class, Set.of("setAttackSpeed"),
-        NPC.class, Set.of("isSoldier"));
+    private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of();
 
     @Test
     @DisplayName("扫描得到的每个战斗内类恰好实现一个层次契约")

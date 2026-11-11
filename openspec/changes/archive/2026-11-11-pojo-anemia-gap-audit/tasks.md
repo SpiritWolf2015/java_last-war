@@ -28,14 +28,14 @@
     - [x] 2.6c-2 Fury 组（本轮：setFuryState 去冗余时间源 + setCurrentFuryValue 误报纠正）
     - [x] 2.6c-1 道具槽组（静态规则 service 全迁 + 补门禁跨对象协作判定，见 design D11）
 - [x] 2.7 批 6：策略类 DefaultHatePolicy（口径：重新判层为 service，见 design D12）
-- [ ] 2.8 批 7：门禁验收、放行清单与 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档
-- [ ] 2.9 每批独立定向 / 模块全量 / 全模块回归 + 单独本地 commit（不 push）
+- [x] 2.8 批 7：门禁验收、放行清单与 `battle-pojo-anemia` 主 spec 例外口径复核、全库残留归零、全量回归、同步主 spec、归档
+- [x] 2.9 每批独立定向 / 模块全量 / 全模块回归 + 单独本地 commit（不 push）
 
 ## 3. 验证与归档（留后续）
 
-- [ ] 3.1 全部批次完成后：全量回归、`spotless:check` / `checkstyle:check` / `git diff --check` / `openspec validate`
-- [ ] 3.2 同步 `battle-pojo-anemia-gap-closure` 主 spec 并归档 change
-- [ ] 3.3 归档说明注明：纯 Java 贫血化重构；若涉及 C++ 语义核对，按 `.codebuddy/rules/移植文档沉淀规则.md` 回写 `SceneServerAnalysis`
+- [x] 3.1 全部批次完成后：全量回归、`spotless:check` / `checkstyle:check` / `git diff --check` / `openspec validate`
+- [x] 3.2 同步 `battle-pojo-anemia-gap-closure` 主 spec 并归档 change
+- [x] 3.3 归档说明注明：纯 Java 贫血化重构；若涉及 C++ 语义核对，按 `.codebuddy/rules/移植文档沉淀规则.md` 回写 `SceneServerAnalysis`
 
 （定稿批验证：`openspec validate --strict` valid、`--changes` / `--specs` 通过、tasks 勾选复核、行尾与 git status 复核；纯盘点定稿按 `fix-battle-spec-purpose-sections` 先例不跑 mvn。后续批次各自追加验证记录）
 
@@ -409,3 +409,22 @@
 - C++ 语义：零逻辑改动、无 C++ 语义变更，归档说明按 tasks 3.3 注明，不回写 SceneServerAnalysis。
 - 提交：见本 change 的本地 commit（**change 保持活动、未归档、未 push，由用户推送**）。
   批 7 收尾/归档与两项跨对象协作缺口仍开放。
+
+### 批 7 收尾归档验证记录（2026-11-10）
+
+- 范围：用户拍板「完整收尾归档」（design D13）；2.8 / 2.9 / 3.1 / 3.2 / 3.3 全部勾选，change 归档。
+- 实施：迁移 2 项 KNOWN 缺口（`GameUnit.setAttackSpeed` 通知移 service / `NPC.isSoldier`
+  改 `NpcAiKindService` 静态判定）使 KNOWN 归零；6 + 3 处调用点全覆盖、行为等价；
+  按 D3 收敛 `battle-pojo-anemia` req1 例外表述；按移植文档沉淀规则派 doc-syncer 回写
+  SceneServerAnalysis（details/10、00 索引、08 §23、03/04/06 附录，3 处【待确认】），主 agent 复核。
+- 回归（JDK 21）：D6 `clean test-compile` **BUILD SUCCESS**；定向 8 类 **139 / 0 / 0 / 0**
+  （含攻速时序与 isSoldier 判定断言）；模块全量 **1092 / 0 / 0 / 0**；全模块 `mvn test` **BUILD SUCCESS**。
+  负向验证（通知加回 setAttackSpeed）如预期失败并精确报出，恢复后基线绿。
+- 静态校验：`spotless:check` / `checkstyle:check` / `git diff --check` /
+  `openspec validate pojo-anemia-gap-audit --strict` valid 全通过；Java 纯 CRLF、文档按各自行尾保持、
+  无临时文件残留。
+- 归档：`openspec archive pojo-anemia-gap-audit` 同步 `battle-pojo-anemia-gap-closure` 主 spec
+  并移入 `openspec/changes/archive/`；归档生成的 Purpose placeholder 已手动补全并复验 `--specs`。
+- C++ 语义：无 C++ 语义变更；全部核对结论已回写 SceneServerAnalysis，
+  规则 3 的「归档前确认文档已提交」由同一批 commit 满足。
+- 提交：见归档 commit 的本地 hash（**未 push，由用户推送**）。

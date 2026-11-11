@@ -382,3 +382,27 @@ SSBattleUserInfo.ifAI（SSBattle.h:88，玩家级；:96 构造初始化 FALSE、
   Java 的 `ensureRobotAi()` / `demoteRobotAi()` 只换组件，等价性未比对。
 
 
+
+## 附录（2026-11-10）：AI 域 POJO 贫血化治理的 C++ 对齐结论
+
+> openspec change `pojo-anemia-gap-audit` 批 5b / 6 / 7；纯 Java 贫血化治理、C++ 侧零语义变更、行为不变，
+> 按 `.codebuddy/rules/移植文档沉淀规则.md` 规则 1 回写。完整登记、C++ 原件绝对路径见
+> `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` 与 `08-Java迁移代码对照表.md` §23。
+
+- **仇恨等级（批 6）**：`battle/target/DefaultHatePolicy` 由 `InBattlePojo` 改判 `InBattleService`
+  （无状态策略对象，57 行策略体含 `session.getUnit(atkGuid)` 跨对象查询原样保留、零逻辑改动），
+  对齐 C++ `CSSGameUnit::GetHateLevel`（`SSGameUnit.cpp:355`）的 `eHateLevel_First/Second…` 主干类型优先级，
+  Java 以 1/2/3/4/6/7/8 对齐。调用链 `TargetSelectionService:108` 经 `HatePolicy` 接口调用不变。
+- **NPC AI 类型分派（批 7）**：新增 `battle/system/NpcAiKindService`（`resolveAiKind` / `isSoldier` 静态判定），
+  承接 `BattleUnitBehaviorService.resolveAiKind`（:407-408 委托）与已删除的 `NPC.isSoldier()`，
+  对齐 C++ `IfSolider()` / `CSSAI_Soldier` / `CSSAI_Wild` 分派语义；`resolveAiKind` 按 `GameObjectType`
+  （BUILDING / SOLDIER / MONSTER）、`belongAltar`（>0 归 Soldier）、`npcCate`（3→BUILDING / 2→SOLDIER /
+  1→按祭坛归属 Soldier/Wild）分派，`isSoldier` = `resolveAiKind(unit) == SOLDIER`。
+  生产调用点在 `AIController`（:125 / :453）、`BattleAiFactory`（:37）、`BattleSession`（:3023）。逐句迁移、行为不变。
+- **NPC 出生点 / 路径 / 头顶图标（批 5b）**：`NPC.getWmBornPos/setWmBornPos/getOccupyPath/setOccupyPath/
+  setHoldNpcState` 经更严规则复核为值对象防御性拷贝（`getWmBornPos` / `getOccupyPath` 深拷贝 +
+  `unmodifiableList`）与多字段 setter（含 `null` 兜底 / 两态 if），控制流 ≤ 3、无时间 / 随机源、
+  读方法不写自身字段，属盘点误报，**零生产代码改动**、原地保留。C++ 对齐注释保留：
+  `SetWMBornPos`（`SSBattle_Scene.cpp:357`）、`GetWMBornPos`（`SSAI_Wild.cpp:88` 等）、
+  `CSSAI_Soldier::SetOccupyPath`（`SSAI_Soldier.cpp:20`，调用 `SSBattle_Func.cpp:139` / `SSBattle_Scene.cpp:456`）、
+  `SetHoldNPCState`（`SSBattle_AskHandler.cpp:281`）。

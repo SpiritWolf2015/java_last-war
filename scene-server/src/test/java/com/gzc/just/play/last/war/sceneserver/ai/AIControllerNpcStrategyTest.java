@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -96,7 +97,7 @@ class AIControllerNpcStrategyTest {
         assertEquals(AIController.NpcStrategyType.BUILDING, building.getAiController().getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
-        assertTrue(altarWild.isSoldier(), "祭坛归属野怪应按 Soldier 语义处理");
+        assertTrue(NpcAiKindService.isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(AIController.NpcStrategyType.SOLDIER, altarWild.getAiController().getNpcStrategyType());
     }
 

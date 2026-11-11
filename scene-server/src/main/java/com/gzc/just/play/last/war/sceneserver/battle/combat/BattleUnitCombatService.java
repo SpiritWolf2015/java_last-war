@@ -727,12 +727,18 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     @Override
     public void addAttackSpeed(GameUnit unit, int value) {
-        unit.setAttackSpeed(unit.getAttackSpeed() + value);
+        int oldAttackSpeed = unit.getAttackSpeed();
+        int newAttackSpeed = oldAttackSpeed + value;
+        unit.setAttackSpeed(newAttackSpeed);
+        notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
     }
 
     @Override
     public void multiplyAttackSpeed(GameUnit unit, float multiplier) {
-        unit.setAttackSpeed(Math.round(unit.getAttackSpeed() * multiplier));
+        int oldAttackSpeed = unit.getAttackSpeed();
+        int newAttackSpeed = Math.round(oldAttackSpeed * multiplier);
+        unit.setAttackSpeed(newAttackSpeed);
+        notifyAttackSpeedChanged(unit, oldAttackSpeed, newAttackSpeed);
     }
 
     /** CP 变更：对齐迁移前 GameUnit.changePersonalCp / changeTeamCp。 */
