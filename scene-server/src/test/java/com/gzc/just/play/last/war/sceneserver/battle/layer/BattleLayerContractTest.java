@@ -32,8 +32,6 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
-import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -50,13 +48,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMess
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.goods.InventoryItem;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -103,64 +95,16 @@ class BattleLayerContractTest {
     }
 
     /**
-     * D1 允许保留在 pojo 的登记方法：状态刷新原语、事件通知原语、只读值查询、
-     * 监听器集合原语与基于自身字段的纯值计算 helper。
+     * D1 允许保留在 pojo 的最小例外集合：仅登记方法体会被贫血化门禁业务特征命中的方法。
      *
-     * <p>按类显式登记，依据 design D1 / D8 / D11；未登记方法仍按前缀白名单判定，
-     * 故新增业务方法若未先迁移就会被 pojoClassesHaveNoBusinessMethods 拦下。
-     * 本名单 SHALL NOT 用于放行控制流 / 跨对象协作 / 时间 / IO / 状态变更业务方法。
+     * <p>按类显式登记，依据 design D1 / D8 / D11 与 change converge-pojo-exception-allowlist；未登记方法仍按
+     * 方法体特征判定，故新增业务方法若未先迁移就会被 pojoClassesHaveNoBusinessMethods 拦下。本名单
+     * SHALL NOT 用于放行控制流 / 跨对象协作 / 时间 / IO / 状态变更业务方法，SHALL NOT 新增未论证项。
+     * <p>34 项冗余登记（方法体本不命中门禁）已按最小集合口径移除；移除后门禁对这些方法按特征扫描、
+     * 不再跳过，监控更严格。
      */
     private static final Map<Class<?>, Set<String>> D1_ALLOWED_METHODS = Map.of(
-        GameUnit.class, Set.of(
-            // D1 纯值计算：private static，无实例状态可改
-            "sanitizeOffset", "applyPositionOffset", "normalizePermille",
-            // D11 状态刷新原语：按传入时间刷新自身字段，被 getter 与 combat service 共用
-            "updateShieldState",
-            // 监听器集合原语：等价于集合字段的 add 访问器
-            "addListener",
-            // 事件通知原语：单行监听器转发，由 battle/combat 与 battle/move 的 service 调用
-            "notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
-            "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved"),
-        Hero.class, Set.of(
-            // D1 纯值计算：狂暴状态归一化（道具槽两个 helper 已随 setGoodsSlot 迁到 HeroGoodsSlotService）
-            "normalizeFuryState"),
-        BattleInfo.class, Set.of(
-            // 容器 add 原语：等价于 playerInfos 字段的 put 访问器
-            "addBattleUser"));
-
-    /**
-     * D13 值对象原语：基于自身字段的纯值计算、返回新对象的复制与等价字段 setter 的状态刷新原语。
-     *
-     * <p>按类显式登记，与 {@link #D1_ALLOWED_METHODS} 并列但互不影响；D1 名单及其注释口径保持不变。
-     * 本名单 SHALL NOT 用于放行控制流 / 跨对象协作 / 时间 / IO 等业务逻辑方法。
-     * 语言结构（record 组件访问器、枚举静态工厂）按结构通用判定，不在此登记。
-     */
-    private static final Map<Class<?>, Set<String>> VALUE_OBJECT_PRIMITIVES = Map.of(
-        Vector3.class, Set.of(
-            // D13 纯值计算：返回新对象或标量，不修改自身
-            "add", "subtract", "dot", "cross", "scale", "multiply", "normalized", "length", "angleTo",
-            // D13 状态刷新原语：原地归一化自身字段，等价向量值的 setter
-            "normalize"),
-        Position.class, Set.of(
-            // D13 纯值计算：基于自身坐标求距离与方向
-            "distance", "directionTo"),
-        InventoryItem.class, Set.of(
-            // D13 对象复制：返回新实例，不修改自身
-            "clone"),
-        AttributeModifier.class, Set.of(
-            // D13 状态刷新原语：deactivate 等价 active 字段的 setter；update 按传入时间判定并刷新 active
-            "update", "deactivate"),
-        AttributeValue.class, Set.of(
-            // D13 状态刷新原语：add* 等价修正值字段的累加 setter
-            "addModificationValue", "addPercentModification",
-            // D13 对象复制：返回新实例，不修改自身
-            "clone"),
-        PassiveSkillConfig.class, Set.of(
-            // D13 容器 add 原语：等价于集合字段的 add 访问器
-            "addTriggerType", "addPassiveEffect"),
-        PassiveEffectConfig.class, Set.of(
-            // D13 纯值计算：基于自身字段的千分比钳制
-            "clampPermille"));
+        GameUnit.class, Set.of("normalizePermille"));
 
     /**
      * 允许保留的静态字段：进程级无状态用途，不承载战斗运行态，按类与字段名显式登记。
@@ -517,24 +461,6 @@ class BattleLayerContractTest {
         }
     }
 
-    @Test
-    @DisplayName("D13 值对象原语在对应类确有声明，且不与前缀白名单重复")
-    void valueObjectPrimitivesAreDeclaredAndNonRedundant() {
-        assertFalse(VALUE_OBJECT_PRIMITIVES.isEmpty(), "值对象原语清单不应为空");
-        for (Map.Entry<Class<?>, Set<String>> entry : VALUE_OBJECT_PRIMITIVES.entrySet()) {
-            Set<String> declared = Arrays.stream(entry.getKey().getDeclaredMethods())
-                .map(Method::getName)
-                .collect(Collectors.toSet());
-            for (String name : entry.getValue()) {
-                assertTrue(declared.contains(name),
-                    entry.getKey().getSimpleName() + "." + name + " 未在类中声明，登记项已失效");
-                assertFalse(name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
-                    || name.startsWith("has") || name.startsWith("can"),
-                    entry.getKey().getSimpleName() + "." + name + " 已被前缀白名单覆盖，登记冗余");
-            }
-        }
-    }
-
     /** 定位 scene-server 源码根：兼容从模块目录或仓库根目录运行测试。 */
     private static Path pojoSourceRoot() {
         Path module = Paths.get("src/main/java");
@@ -676,8 +602,7 @@ class BattleLayerContractTest {
     }
 
     private static boolean isRegisteredException(Class<?> pojo, String name) {
-        return D1_ALLOWED_METHODS.getOrDefault(pojo, Set.of()).contains(name)
-            || VALUE_OBJECT_PRIMITIVES.getOrDefault(pojo, Set.of()).contains(name);
+        return D1_ALLOWED_METHODS.getOrDefault(pojo, Set.of()).contains(name);
     }
 
     private static boolean isUpperLayer(Class<?> type) {
