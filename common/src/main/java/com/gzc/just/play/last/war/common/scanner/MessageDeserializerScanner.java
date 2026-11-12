@@ -3,252 +3,214 @@ package com.gzc.just.play.last.war.common.scanner;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import com.google.protobuf.MessageLite;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
-import com.gzc.just.play.last.war.common.annotation.MessageDeserializers;
-import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.common.serializer.GenericProtobufDeserializer;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
 /**
- * 消息反序列化器扫描器
+ * 消息反序列化器只读注册表：构造期从显式集合生成不可变索引。
  *
- * 支持两种注册方式：
- * 1. 传统方式：扫描实现了MessageDeserializer接口的类
- * 2. 声明式方式：扫描带有@MessageDeserializer注解的配置类，自动创建GenericProtobufDeserializer
- *
- * 声明式方式的优点：
- * - 无需为每个消息类型创建单独的类
- * - 集中配置，易于管理
- * - 自动支持压缩/加密等选项
+ * <p>配置集合由依赖图或启动壳在构造期一次性提供（{@link DeserializerConfigSource} 的实现类），
+ * SHALL NOT 在运行时按类型扫描或反查容器；发布后注册表只读，业务线程可无锁访问。
+ * 传统「实现 {@code MessageDeserializer} 接口的 Spring bean」注册路径已删除：
+ * 全库三个实现类均由代码直接构造，不存在作为 bean 注册的实例，该路径恒为空。
  */
 @Component
-public class MessageDeserializerScanner {
+public class MessageDeserializerScanner implements ProcessDao {
+
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerScanner.class);
 
-    @Autowired
-    private ApplicationContext applicationContext;
+    /** 全局消息 ID 到反序列化器的不可变索引。 */
+    private final Map<Integer, MessageDeserializer<?>> globalDeserializers;
+
+    /** 模块名到该模块消息 ID 索引的不可变映射。 */
+    private final Map<String, Map<Integer, MessageDeserializer<?>>> deserializersByModule;
 
     /**
-     * 按模块名称分组的反序列化器
+     * 构造期从显式配置集合生成注册表。
+     *
+     * @param configSources 由图 / 启动壳显式提供的声明式配置类集合，SHALL NOT 为 null
      */
-    private Map<String, Map<Integer, MessageDeserializer<?>>> deserializersByModule =
-        new HashMap<>();
+    public MessageDeserializerScanner(Collection<DeserializerConfigSource> configSources) {
+        Objects.requireNonNull(configSources, "configSources");
+        Map<Integer, MessageDeserializer<?>> global = new HashMap<>();
+        Map<String, Map<Integer, MessageDeserializer<?>>> byModule = new HashMap<>();
 
-    /**
-     * 全局反序列化器映射
-     */
-    private Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>> globalDeserializers =
-        new HashMap<>();
-
-    @PostConstruct
-    public void scanAndRegister() {
-        LOGGER.info("Starting message deserializer scanning...");
-
-        int traditionalCount = 0;
-        int declarativeCount = 0;
-
-        // 方式1：扫描实现了MessageDeserializer接口的Bean（传统方式）
-        Collection<com.gzc.just.play.last.war.common.serializer.MessageDeserializer> deserializers =
-            applicationContext.getBeansOfType(com.gzc.just.play.last.war.common.serializer.MessageDeserializer.class)
-                .values();
-
-        for (com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> deserializer : deserializers) {
-            com.gzc.just.play.last.war.common.annotation.MessageDeserializer annotation =
-                deserializer.getClass()
-                    .getAnnotation(com.gzc.just.play.last.war.common.annotation.MessageDeserializer.class);
-            if (annotation != null) {
-                registerDeserializer(deserializer, annotation);
-                traditionalCount++;
-            }
-        }
-
-        // 方式2：扫描带有@MessageDeserializer/@MessageDeserializers注解的配置类（声明式方式）
-        // 这些类不需要实现MessageDeserializer接口
-        Map<String, Object> allBeans = applicationContext.getBeansOfType(Object.class);
-        for (Object bean : allBeans.values()) {
-            Class<?> beanClass = bean.getClass();
-
-            // 跳过已经是MessageDeserializer实现的类（已在方式1处理）
-            if (bean instanceof com.gzc.just.play.last.war.common.serializer.MessageDeserializer) {
-                continue;
-            }
-
-            // 检查是否有@MessageDeserializers（多个注解）
-            MessageDeserializers multiAnnotation = beanClass.getAnnotation(MessageDeserializers.class);
-            if (multiAnnotation != null) {
-                for (com.gzc.just.play.last.war.common.annotation.MessageDeserializer annotation : multiAnnotation
-                    .value()) {
-                    createAndRegisterGenericDeserializer(annotation);
-                    declarativeCount++;
+        int declaredCount = 0;
+        for (DeserializerConfigSource config : configSources) {
+            com.gzc.just.play.last.war.common.annotation.MessageDeserializer[] annotations =
+                config.getClass().getAnnotationsByType(
+                    com.gzc.just.play.last.war.common.annotation.MessageDeserializer.class);
+            for (com.gzc.just.play.last.war.common.annotation.MessageDeserializer annotation : annotations) {
+                if (registerDeclarative(annotation, global, byModule)) {
+                    declaredCount++;
                 }
             }
-
-            // 检查是否有单个@MessageDeserializer
-            com.gzc.just.play.last.war.common.annotation.MessageDeserializer singleAnnotation =
-                beanClass.getAnnotation(com.gzc.just.play.last.war.common.annotation.MessageDeserializer.class);
-            if (singleAnnotation != null && multiAnnotation == null) {
-                createAndRegisterGenericDeserializer(singleAnnotation);
-                declarativeCount++;
-            }
         }
 
-        LOGGER.info("Completed message deserializer scanning. Traditional: {}, Declarative: {}, Total: {}",
-            traditionalCount, declarativeCount, globalDeserializers.size());
+        this.globalDeserializers = Map.copyOf(global);
+        Map<String, Map<Integer, MessageDeserializer<?>>> immutableByModule = new HashMap<>();
+        byModule.forEach((module, table) -> immutableByModule.put(module, Map.copyOf(table)));
+        this.deserializersByModule = Map.copyOf(immutableByModule);
 
-        AutoMessageDeserializerFactory.registerScanner(this);
+        LOGGER.info("Message deserializer registry initialized: {} configs, {} declared, {} global, {} modules",
+            configSources.size(), declaredCount, globalDeserializers.size(), deserializersByModule.size());
     }
 
     /**
-     * 从注解创建并注册GenericProtobufDeserializer
+     * 从声明式注解创建通用反序列化器并写入构造期临时索引。
+     *
+     * @param annotation 声明式注解
+     * @param global 全局临时索引
+     * @param byModule 模块临时索引
+     * @return 是否成功注册
      */
     @SuppressWarnings("unchecked")
-    private void createAndRegisterGenericDeserializer(
-        com.gzc.just.play.last.war.common.annotation.MessageDeserializer annotation) {
+    private boolean registerDeclarative(
+        com.gzc.just.play.last.war.common.annotation.MessageDeserializer annotation,
+        Map<Integer, MessageDeserializer<?>> global,
+        Map<String, Map<Integer, MessageDeserializer<?>>> byModule) {
         int messageId = annotation.messageId();
         Class<?> messageType = annotation.messageType();
         String module = annotation.module();
         String name = annotation.name().isEmpty() ? messageType.getSimpleName() + "Deserializer" : annotation.name();
 
-        // 检查消息类型是否是Protobuf消息
         if (!MessageLite.class.isAssignableFrom(messageType)) {
-            LOGGER.warn(
-                "Message type {} is not a Protobuf message, skipping declarative deserializer for messageId: {}",
+            LOGGER.warn("Message type {} is not a Protobuf message, skipping declarative deserializer for messageId: {}",
                 messageType.getName(), messageId);
-            return;
+            return false;
         }
 
-        // 创建配置选项
         GenericProtobufDeserializer.DeserializeOptions options =
             GenericProtobufDeserializer.DeserializeOptions.defaults();
         if (annotation.compression()) {
             options.withCompression(annotation.compressionType());
         }
         if (annotation.encryption()) {
-            options.withEncryption(annotation.encryptionType(), null); // 密钥需要从配置获取
+            options.withEncryption(annotation.encryptionType(), null);
         }
 
-        // 创建通用反序列化器
         GenericProtobufDeserializer<?> deserializer = new GenericProtobufDeserializer<>(
-            (Class<? extends MessageLite>) messageType,
-            messageId,
-            module,
-            options);
-
-        // 注册
-        registerDeserializerInternal(deserializer, messageId, module, name);
-
-        LOGGER.debug("Created declarative deserializer: {} for messageId: {} (type: {})",
-            name, messageId, messageType.getSimpleName());
+            (Class<? extends MessageLite>) messageType, messageId, module, options);
+        registerInternal(deserializer, messageId, module, name, global, byModule);
+        return true;
     }
 
     /**
-     * 注册反序列化器（传统方式）
+     * 写入全局与模块两级索引，重复 msgId 保留覆盖告警。
+     *
+     * @param deserializer 待注册的反序列化器
+     * @param messageId 消息 ID
+     * @param module 模块名
+     * @param name 反序列化器名称
+     * @param global 全局临时索引
+     * @param byModule 模块临时索引
      */
-    private void registerDeserializer(com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> deserializer,
-        com.gzc.just.play.last.war.common.annotation.MessageDeserializer annotation) {
-        int messageId = annotation.messageId();
-        String module = annotation.module();
-        String name = annotation.name().isEmpty() ? deserializer.getClass().getSimpleName() : annotation.name();
-
-        registerDeserializerInternal(deserializer, messageId, module, name);
-    }
-
-    /**
-     * 内部注册方法
-     */
-    private void registerDeserializerInternal(
-        com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> deserializer,
-        int messageId, String module, String name) {
-        // 注册到全局映射
-        com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> existing =
-            globalDeserializers.get(messageId);
+    private void registerInternal(MessageDeserializer<?> deserializer, int messageId, String module, String name,
+        Map<Integer, MessageDeserializer<?>> global,
+        Map<String, Map<Integer, MessageDeserializer<?>>> byModule) {
+        MessageDeserializer<?> existing = global.get(messageId);
         if (existing != null) {
             LOGGER.warn("Overriding deserializer for messageId {}: {} -> {}",
                 messageId, existing.getClass().getSimpleName(), name);
         }
-        globalDeserializers.put(messageId, deserializer);
+        global.put(messageId, deserializer);
 
-        // 注册到模块映射
         if (!module.isEmpty()) {
-            Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>> moduleDeserializers =
-                deserializersByModule.computeIfAbsent(module, k -> new HashMap<>());
-
-            com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?> existingModule =
-                moduleDeserializers.get(messageId);
-            if (existingModule != null) {
+            Map<Integer, MessageDeserializer<?>> table = byModule.computeIfAbsent(module, k -> new HashMap<>());
+            MessageDeserializer<?> existingInModule = table.get(messageId);
+            if (existingInModule != null) {
                 LOGGER.warn("Overriding deserializer for messageId {} in module {}: {} -> {}",
-                    messageId, module, existingModule.getClass().getSimpleName(), name);
+                    messageId, module, existingInModule.getClass().getSimpleName(), name);
             }
-            moduleDeserializers.put(messageId, deserializer);
-
-            LOGGER.debug("Registered deserializer: {} for messageId: {} in module: {}",
-                name, messageId, module);
-        } else {
-            LOGGER.debug("Registered global deserializer: {} for messageId: {}", name, messageId);
+            table.put(messageId, deserializer);
         }
     }
 
     /**
-     * 获取全局反序列化器
+     * 按消息 ID 获取全局反序列化器。
+     *
+     * @param messageId 消息 ID
+     * @param <T> 反序列化结果类型
+     * @return 反序列化器，未注册返回 null
      */
     @SuppressWarnings("unchecked")
-    public <T> com.gzc.just.play.last.war.common.serializer.MessageDeserializer<T> getDeserializer(int messageId) {
-        return (com.gzc.just.play.last.war.common.serializer.MessageDeserializer<T>) globalDeserializers.get(messageId);
+    public <T> MessageDeserializer<T> getDeserializer(int messageId) {
+        return (MessageDeserializer<T>) globalDeserializers.get(messageId);
     }
 
     /**
-     * 获取指定模块的反序列化器
+     * 按模块与消息 ID 获取反序列化器。
+     *
+     * @param messageId 消息 ID
+     * @param module 模块名
+     * @param <T> 反序列化结果类型
+     * @return 反序列化器，未注册返回 null
      */
     @SuppressWarnings("unchecked")
-    public <T> com.gzc.just.play.last.war.common.serializer.MessageDeserializer<T> getDeserializer(int messageId,
-        String module) {
-        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>> moduleDeserializers =
-            deserializersByModule.get(module);
-        if (moduleDeserializers != null) {
-            return (com.gzc.just.play.last.war.common.serializer.MessageDeserializer<T>) moduleDeserializers
-                .get(messageId);
+    public <T> MessageDeserializer<T> getDeserializer(int messageId, String module) {
+        Map<Integer, MessageDeserializer<?>> table = deserializersByModule.get(module);
+        return table == null ? null : (MessageDeserializer<T>) table.get(messageId);
+    }
+
+    /**
+     * 先按模块查找，未命中回退全局索引（对齐原静态工厂的取用语义）。
+     *
+     * @param messageId 消息 ID
+     * @param module 模块名，可为 null
+     * @param <T> 反序列化结果类型
+     * @return 反序列化器，未注册返回 null
+     */
+    @SuppressWarnings("unchecked")
+    public <T> MessageDeserializer<T> getDeserializerWithModuleFallback(int messageId, String module) {
+        if (module != null) {
+            Map<Integer, MessageDeserializer<?>> table = deserializersByModule.get(module);
+            if (table != null) {
+                MessageDeserializer<?> found = table.get(messageId);
+                if (found != null) {
+                    return (MessageDeserializer<T>) found;
+                }
+            }
         }
-        return null;
+        return (MessageDeserializer<T>) globalDeserializers.get(messageId);
     }
 
     /**
-     * 获取所有全局反序列化器
+     * 获取全部全局反序列化器。
+     *
+     * @return 全局索引的副本
      */
-    public Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>> getAllDeserializers() {
+    public Map<Integer, MessageDeserializer<?>> getAllDeserializers() {
         return new HashMap<>(globalDeserializers);
     }
 
     /**
-     * 获取指定模块的所有反序列化器
+     * 获取指定模块的全部反序列化器。
+     *
+     * @param module 模块名
+     * @return 该模块索引的副本
      */
-    public Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>> getDeserializersForModule(
-        String module) {
-        Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>> moduleDeserializers =
-            deserializersByModule.get(module);
-        if (moduleDeserializers != null) {
-            return new HashMap<>(moduleDeserializers);
-        }
-        return new HashMap<>();
+    public Map<Integer, MessageDeserializer<?>> getDeserializersForModule(String module) {
+        Map<Integer, MessageDeserializer<?>> table = deserializersByModule.get(module);
+        return table == null ? new HashMap<>() : new HashMap<>(table);
     }
 
     /**
-     * 获取所有模块的反序列化器
+     * 获取所有模块的索引副本。
+     *
+     * @return 模块名到索引副本的映射
      */
     public Map<String, Map<Integer, MessageDeserializer<?>>> getAllDeserializersByModule() {
-        Map<String, Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer<?>>> result =
-            new HashMap<>();
-        for (Map.Entry<String, Map<Integer, MessageDeserializer<?>>> entry : deserializersByModule
-            .entrySet()) {
-            result.put(entry.getKey(), new HashMap<>(entry.getValue()));
-        }
+        Map<String, Map<Integer, MessageDeserializer<?>>> result = new HashMap<>();
+        deserializersByModule.forEach((module, table) -> result.put(module, new HashMap<>(table)));
         return result;
     }
 }

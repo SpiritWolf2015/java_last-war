@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.net.NetUtils;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
@@ -168,20 +169,24 @@ public class NettyRobotClient {
 
     private final MessageHandlerScanner messageHandlerScanner;
 
+    private final MessageDeserializerScanner messageDeserializerScanner;
+
     /** 本机器人专用异步 executor：线程名为 vt-robot-<robotId>-N，可在线程 dump 中归因。 */
     private final ExecutorService asyncExecutor;
 
-    public NettyRobotClient(RobotClientConfig config, MessageHandlerScanner messageHandlerScanner) {
+    public NettyRobotClient(RobotClientConfig config, MessageHandlerScanner messageHandlerScanner,
+        MessageDeserializerScanner messageDeserializerScanner) {
         this.config = config;
         this.robotId = config.getRobotId();
         this.messageHandlerScanner = messageHandlerScanner;
+        this.messageDeserializerScanner = messageDeserializerScanner;
         this.asyncExecutor = VirtualExecutors.newVirtualPerTaskExecutor("robot-" + robotId);
         this.workerGroup = new NioEventLoopGroup(1);
         this.bootstrap = new Bootstrap();
 
         // 创建虚拟线程框架
         this.virtualThreadFramework = new VirtualThreadServerFramework(
-            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT);
+            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, messageDeserializerScanner);
 
         this.stateMachine = new RobotStateMachine();
         this.stateActions = initStateActions();

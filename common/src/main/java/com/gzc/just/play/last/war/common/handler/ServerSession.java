@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.common.handler;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -10,7 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
-import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
 /**
@@ -46,6 +47,9 @@ public class ServerSession {
     private final VirtualThreadServerFramework.ServerType serverType;
 
     private final MessageHandlerManager handlerManager;
+
+    /** 反序列化器只读注册表，由框架在构造期传入。 */
+    private final MessageDeserializerScanner deserializerScanner;
 
     /** 所在监听端口固定的入站发送方（C++ SSPort / GSPort 语义）；null 表示不固定 */
     private final MessageHandler.MessagePeer fixedInboundPeer;
@@ -163,23 +167,27 @@ public class ServerSession {
 
     public ServerSession(long sessionId, ChannelHandlerContext ctx,
         VirtualThreadServerFramework.ServerType serverType,
-        MessageHandlerManager handlerManager) {
-        this(sessionId, ctx, serverType, handlerManager, null);
+        MessageHandlerManager handlerManager,
+        MessageDeserializerScanner deserializerScanner) {
+        this(sessionId, ctx, serverType, handlerManager, null, deserializerScanner);
     }
 
     /**
      * @param fixedInboundPeer 所在监听端口固定的入站发送方（C++ SSPort / GSPort 语义）；
      *        非空时该连接的所有入站消息都按它判定，不再使用候选列表
+     * @param deserializerScanner 反序列化器只读注册表
      */
     public ServerSession(long sessionId, ChannelHandlerContext ctx,
         VirtualThreadServerFramework.ServerType serverType,
         MessageHandlerManager handlerManager,
-        MessageHandler.MessagePeer fixedInboundPeer) {
+        MessageHandler.MessagePeer fixedInboundPeer,
+        MessageDeserializerScanner deserializerScanner) {
         this.sessionId = sessionId;
         this.ctx = ctx;
         this.serverType = serverType;
         this.handlerManager = handlerManager;
         this.fixedInboundPeer = fixedInboundPeer;
+        this.deserializerScanner = Objects.requireNonNull(deserializerScanner, "deserializerScanner");
         this.running = new AtomicBoolean(false);
         this.moduleName = SERVER_MODULE_MAP.get(serverType);
 
@@ -322,10 +330,9 @@ public class ServerSession {
                 return;
             }
 
-            // 从统一注册表获取反序列化器
-            MessageDeserializer deserializer = moduleName != null
-                ? AutoMessageDeserializerFactory.getDeserializerStatic(messageId, moduleName)
-                : AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
+            // 从只读注册表获取反序列化器（模块优先，未命中回退全局）
+            MessageDeserializer deserializer =
+                deserializerScanner.getDeserializerWithModuleFallback(messageId, moduleName);
             if (deserializer == null) {
                 LOGGER.error("[MISSING_DESERIALIZER] No deserializer registered for message ID: {} (Name: {}). " +
                     "Message will be DISCARDED! Please ensure @MessageDeserializer is configured in the corresponding DeserializerConfig class.",

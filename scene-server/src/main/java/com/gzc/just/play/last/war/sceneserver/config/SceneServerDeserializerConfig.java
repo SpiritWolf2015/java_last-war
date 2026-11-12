@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
@@ -126,5 +127,5 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
     messageType = CSToSS.NotifyOBUser.class, module = "scene-server", name = "NotifyOBUserDeserializer")
 @MessageDeserializer(messageId = GSToSS.MsgID.eMsgToSSFromGS_UserOffLine_VALUE, // 16388
     messageType = GSToSS.UserOffLine.class, module = "scene-server", name = "GSUserOfflineDeserializer")
-public class SceneServerDeserializerConfig {
+public class SceneServerDeserializerConfig implements DeserializerConfigSource {
 }

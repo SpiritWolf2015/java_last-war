@@ -159,6 +159,23 @@
 > 不是同一工作块，顺延为后续子批；本轮不动业务类注解与调度器，SHALL NOT 声称批次 8 整体完成。
 > D4 的「构建」落点表描述的「其余 8 个模块补依赖」即本批 8.1，已完成。
 
+> 批次 8.2a 补充（用户裁定「反序列化器显式化」）：8.2 实测拆为四块（tasks 8.2a~8.2d），本轮只做
+> 反序列化器链路。实证结论：`MessageDeserializerScanner` 的「传统方式」
+> `getBeansOfType(MessageDeserializer.class)` 恒为空（全库三个 `MessageDeserializer` 实现均由代码
+> 直接构造、无 Spring bean），声明式方式却用 `getBeansOfType(Object.class)` 扫全部 bean；
+> `AutoMessageDeserializerFactory.sharedScanner` 被 `ServerSession` / `ClientSession` /
+> `VirtualThreadNettyServer` 三处读取；`ClientSession` / `VirtualThreadPerClientHandler` /
+> `SceneMessageDeserializerFactory` 全库零生产调用点；运行日志 `[CONFIG ERROR]` 零命中。
+> 本轮把 7 个 `*DeserializerConfig` 收敛为 `DeserializerConfigSource` 显式集合，scanner 改为构造期
+> 生成 `Map.copyOf` 不可变索引的 `ProcessDao`，删除静态 `sharedScanner` 与其两个工厂类，
+> 注册表经 framework 构造期注入会话，`checkMissingDeserializers()` 改启动期抛 `IllegalStateException`，
+> 「模块优先 + 全局回退」取用语义以 `getDeserializerWithModuleFallback` 保留。
+> 保留 Spring 按类型注入 `Collection<DeserializerConfigSource>` 作为**一处过渡点**
+> （与 D4「批次 8 只需替换这一处来源即完成由图提供」一致），换图并入 8.2b。
+> 另一套 `MessageDeserializerFactory` / `MessageDeserializerRegistry` 静态 SPI 与 5 个模块
+> `META-INF/services` 文件本轮未动，登记为 Workflow follow-up；`BATTLE_THREAD_OWNERSHIP_AUDIT.md`
+> 的 `sharedScanner` 保留项同步删除（34 → 33 处）。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

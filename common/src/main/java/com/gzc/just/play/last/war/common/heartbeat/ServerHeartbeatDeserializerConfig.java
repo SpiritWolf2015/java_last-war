@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.common.heartbeat;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 
@@ -20,5 +21,5 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
     messageType = CSToGS.AskPing.class,
     module = "server-heartbeat",
     name = "ServerHeartbeatPongDeserializer")
-public class ServerHeartbeatDeserializerConfig {
+public class ServerHeartbeatDeserializerConfig implements DeserializerConfigSource {
 }

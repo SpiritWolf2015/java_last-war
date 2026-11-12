@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.loginserver.config;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
 
 /**
@@ -32,7 +33,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
     messageType = GCToLS.AskLogin.class,
     module = "login-server",
     name = "AskLoginDeserializer")
-public class LoginServerDeserializerConfig {
+public class LoginServerDeserializerConfig implements DeserializerConfigSource {
     // 无需实现任何方法
     // 扫描器会自动根据注解创建GenericProtobufDeserializer实例
 }

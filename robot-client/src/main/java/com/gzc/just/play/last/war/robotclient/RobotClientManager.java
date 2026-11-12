@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
@@ -30,6 +31,9 @@ public class RobotClientManager {
 
     @Autowired
     private MessageHandlerScanner messageHandlerScanner;
+
+    @Autowired
+    private MessageDeserializerScanner messageDeserializerScanner;
 
     @Autowired
     private NacosServiceWatcher nacosServiceWatcher;
@@ -103,7 +107,8 @@ public class RobotClientManager {
             config.getUsername(),
             config.getPassword(),
             config.getNickname(),
-            messageHandlerScanner);
+            messageHandlerScanner,
+            messageDeserializerScanner);
 
         RobotClientConfig runtimeConfig = prepareConfigForRobot(config);
         if (robot.connect(runtimeConfig)) {

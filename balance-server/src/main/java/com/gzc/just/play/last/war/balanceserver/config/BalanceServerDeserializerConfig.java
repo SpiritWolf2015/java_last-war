@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.balanceserver.config;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
 
 /**
@@ -14,6 +15,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
     messageType = GCToBS.OneClinetLogin.class,
     module = "balance-server",
     name = "OneClinetLoginDeserializer")
-public class BalanceServerDeserializerConfig {
+public class BalanceServerDeserializerConfig implements DeserializerConfigSource {
     // 仅声明式配置，不含业务逻辑
 }

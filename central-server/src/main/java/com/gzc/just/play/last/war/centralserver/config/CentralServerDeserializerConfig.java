@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.centralserver.config;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
@@ -41,5 +42,5 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
     messageType = SSToCS.FinishBattle.class,
     module = "central-server",
     name = "FinishBattleDeserializer")
-public class CentralServerDeserializerConfig {
+public class CentralServerDeserializerConfig implements DeserializerConfigSource {
 }

@@ -4,6 +4,7 @@ import com.google.protobuf.Empty;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
@@ -243,5 +244,5 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskSSGuideStepComp.class,
     module = "gate-server",
     name = "AskGuideStepCompDeserializer")
-public class GateServerDeserializerConfig {
+public class GateServerDeserializerConfig implements DeserializerConfigSource {
 }

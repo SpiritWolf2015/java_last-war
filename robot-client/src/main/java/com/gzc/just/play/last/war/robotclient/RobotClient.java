@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 
 /**
@@ -44,13 +45,17 @@ public class RobotClient {
 
     private final MessageHandlerScanner messageHandlerScanner;
 
+    private final MessageDeserializerScanner messageDeserializerScanner;
+
     public RobotClient(long robotId, String username, String password, String nickname,
-        MessageHandlerScanner messageHandlerScanner) {
+        MessageHandlerScanner messageHandlerScanner,
+        MessageDeserializerScanner messageDeserializerScanner) {
         this.robotId = robotId;
         this.username = username;
         this.password = password;
         this.nickname = nickname;
         this.messageHandlerScanner = messageHandlerScanner;
+        this.messageDeserializerScanner = messageDeserializerScanner;
 
         LOGGER.info("Robot client created: id={}, username={}", robotId, username);
     }
@@ -67,7 +72,7 @@ public class RobotClient {
             LOGGER.info("Robot {} connecting to {}:{}", robotId, runtimeConfig.getLoginServerHost(),
                 runtimeConfig.getLoginServerPort());
 
-            nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner);
+            nettyClient = new NettyRobotClient(runtimeConfig, messageHandlerScanner, messageDeserializerScanner);
 
             boolean success = nettyClient.connectToLoginServer(
                 runtimeConfig.getLoginServerHost(),

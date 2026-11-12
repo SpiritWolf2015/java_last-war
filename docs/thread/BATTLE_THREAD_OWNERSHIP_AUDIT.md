@@ -234,12 +234,11 @@ team1Players / team2Players 为非线程安全 ArrayList 且被多线程读写�
 | passive/PassiveSkillInstance.java | 1 | 被动 tick 内读写 |
 | common/.../handler/VirtualThreadNettyServer.java | 1 | started 的读写**均在 startLock 同步块内**，锁已保证可见性 |
 
-### 9.3 保留（34 处，均已在代码 Javadoc 中注明写/读线程）
+### 9.3 保留（33 处，均已在代码 Javadoc 中注明写/读线程）
 
 | 模块 / 类 | 字段 | 写线程 → 读线程 | 保留理由 |
 |---|---|---|---|
 | common / SerializerFactory | protobufSerializer | 任意线程（双重检查锁定） | **DCL 正确性依赖 volatile**，删除会破坏安全发布 |
-| common / AutoMessageDeserializerFactory | sharedScanner | 容器启动线程 → 业务线程 | 跨线程发布 |
 | common / VirtualThreadMessageProcessor | running | 启停线程 → 处理线程 | 跨线程停止标志 |
 | common / VirtualScheduledExecutor.ScheduledTask | deadlineNanos、cancelled | 调度线程 ↔ 取消线程 | 跨线程发布 |
 | common / ServerConnectionManager | ConnectionFsm.config、ConnectionFsm.scheduled、heartbeatTask | 服务发现/调度线程 → 连接线程 | 跨线程发布 |

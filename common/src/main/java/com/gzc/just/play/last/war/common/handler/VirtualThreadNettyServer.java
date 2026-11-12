@@ -66,7 +66,7 @@ public abstract class VirtualThreadNettyServer {
     @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
 
-    @Autowired(required = false)
+    @Autowired
     protected MessageDeserializerScanner messageDeserializerScanner;
 
     @Autowired
@@ -140,17 +140,6 @@ public abstract class VirtualThreadNettyServer {
      */
     protected com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
         return null;
-    }
-
-    // 让每个 Netty 服务器在真正建链前显式调用 AutoMessageDeserializerFactory.registerScanner(...) ，即使 Spring 的组件扫描顺序不同也能保证扫描结果被注册
-    private void ensureMessageDeserializersRegistered() {
-        if (messageDeserializerScanner != null) {
-            com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory
-                .registerScanner(messageDeserializerScanner);
-        } else {
-            LOGGER.error("MessageDeserializerScanner not available, server {} may fail to decode incoming messages",
-                getServerType().getName());
-        }
     }
 
     /**
@@ -251,20 +240,17 @@ public abstract class VirtualThreadNettyServer {
         LOGGER.info("Starting {} on port: {}", getServerType().getName(), port);
 
         try {
-            ensureMessageDeserializersRegistered();
-
             // 创建虚拟线程处理框架
             LOGGER.debug("Creating VirtualThreadServerFramework for {}", getServerType().getName());
-            framework = new VirtualThreadServerFramework(getServerType(), getFixedInboundPeer());
+            framework = new VirtualThreadServerFramework(getServerType(), getFixedInboundPeer(),
+                messageDeserializerScanner);
 
             // 初始化消息处理器
             LOGGER.debug("Initializing handlers for {}", getServerType().getName());
             initializeHandlers();
 
-            // 检查是否有Handler缺少反序列化器配置，提前发现问题
-            if (framework != null && messageDeserializerScanner != null) {
-                framework.getHandlerManager().checkMissingDeserializers(messageDeserializerScanner);
-            }
+            // 检查是否有Handler缺少反序列化器配置，缺失项在启动阶段显式失败
+            framework.getHandlerManager().checkMissingDeserializers(messageDeserializerScanner);
 
             LOGGER.debug("Creating EventLoopGroups for {}", getServerType().getName());
             bossGroup = new NioEventLoopGroup(bossThreads);

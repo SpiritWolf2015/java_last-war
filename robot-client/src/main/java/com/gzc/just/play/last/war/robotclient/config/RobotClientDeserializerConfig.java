@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.robotclient.config;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
@@ -113,5 +114,5 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
     messageType = GSToGC.GOAppear.class,
     module = "robot-client",
     name = "GOAppearDeserializer")
-public class RobotClientDeserializerConfig {
+public class RobotClientDeserializerConfig implements DeserializerConfigSource {
 }

@@ -304,15 +304,20 @@ public class MessageHandlerManager {
     }
 
     /**
-     * 检查是否有Handler缺少对应的反序列化器
-     * @param scanner 反序列化器扫描器
+     * 检查是否有 Handler 缺少对应的反序列化器。
+     *
+     * <p>缺失项 SHALL 在启动阶段显式失败，SHALL NOT 只打日志后继续启动。
+     *
+     * @param scanner 反序列化器只读注册表
+     * @throws IllegalStateException 存在任一「注册了 handler 却没有反序列化器」的消息
      */
     public void checkMissingDeserializers(
         com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner scanner) {
         if (scanner == null) {
-            return;
+            throw new IllegalStateException("MessageDeserializerScanner is not available at startup");
         }
 
+        List<String> missing = new ArrayList<>();
         handlersByPeer.forEach((ns, table) -> table.forEach((msgId, handler) -> {
             // msgId < 0 代表连接事件/内部事件等"非业务消息"，不需要反序列化器
             if (msgId != null && msgId < 0) {
@@ -320,17 +325,22 @@ public class MessageHandlerManager {
             }
 
             if (scanner.getDeserializer(msgId) == null) {
-                // 尝试用模块名查找
                 String moduleName = serverType.getCode().equals("gate") ? "gate-server"
                     : serverType.getCode().equals("scene") ? "scene-server" : serverType.getCode();
 
                 if (scanner.getDeserializer(msgId, moduleName) == null) {
-                    LOGGER.error(
-                        "[CONFIG ERROR] Handler '{}' (ID: {}, ns: {}) is registered but NO Deserializer found! " +
-                            "Please add @MessageDeserializer to your DeserializerConfig.",
-                        handler.getName(), msgId, ns);
+                    missing.add(String.format("handler=%s msgId=%s ns=%s", handler.getName(), msgId, ns));
                 }
             }
         }));
+
+        if (!missing.isEmpty()) {
+            for (String item : missing) {
+                LOGGER.error("[CONFIG ERROR] Handler registered but NO Deserializer found: {}. "
+                    + "Please add @MessageDeserializer to the corresponding DeserializerConfig.", item);
+            }
+            throw new IllegalStateException("Missing deserializers at startup: " + missing.size()
+                + " handler(s) without deserializer, see [CONFIG ERROR] logs");
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -8,7 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.common.serializer.AutoMessageDeserializerFactory;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
 /**
@@ -33,6 +34,9 @@ public class ClientSession {
 
     // 消息处理器映射
     private final ConcurrentHashMap<Integer, SimpleMessageHandler> messageHandlers;
+
+    /** 反序列化器只读注册表，由创建方在构造期传入。 */
+    private final MessageDeserializerScanner deserializerScanner;
 
     /**
      * 消息上下文，封装消息和相关信息
@@ -69,14 +73,17 @@ public class ClientSession {
      * @param ctx Netty通道上下文
      * @param handler 消息处理器
      * @param messageHandlers 消息处理器映射
+     * @param deserializerScanner 反序列化器只读注册表
      */
     public ClientSession(long sessionId, ChannelHandlerContext ctx,
         VirtualThreadPerClientHandler handler,
-        ConcurrentHashMap<Integer, SimpleMessageHandler> messageHandlers) {
+        ConcurrentHashMap<Integer, SimpleMessageHandler> messageHandlers,
+        MessageDeserializerScanner deserializerScanner) {
         this.sessionId = sessionId;
         this.ctx = ctx;
         this.handler = handler;
         this.messageHandlers = messageHandlers;
+        this.deserializerScanner = Objects.requireNonNull(deserializerScanner, "deserializerScanner");
         this.running = new AtomicBoolean(false);
 
         // 创建并启动专用的虚拟线程
@@ -207,8 +214,8 @@ public class ClientSession {
                 return;
             }
 
-            // 从统一注册表获取反序列化器
-            MessageDeserializer deserializer = AutoMessageDeserializerFactory.getDeserializerStatic(messageId);
+            // 从只读注册表获取反序列化器
+            MessageDeserializer deserializer = deserializerScanner.getDeserializer(messageId);
             if (deserializer == null) {
                 LOGGER.error("No deserializer registered for message ID: {} in session: {}. " +
                     "Please create a @MessageDeserializer annotated class for this message.",

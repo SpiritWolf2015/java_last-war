@@ -1,11 +1,14 @@
 package com.gzc.just.play.last.war.common.handler;
 
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 
 /**
  * 虚拟线程服务器框架
@@ -55,22 +58,31 @@ public class VirtualThreadServerFramework {
     /** 该监听端口固定的入站发送方（对齐 C++ 的 SSPort / GSPort），null 表示不固定 */
     private final com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer;
 
+    /** 反序列化器只读注册表，由启动壳在构造期传入。 */
+    private final MessageDeserializerScanner deserializerScanner;
+
     /**
      * 构造函数
      * @param serverType 服务器类型
+     * @param deserializerScanner 反序列化器只读注册表
      */
-    public VirtualThreadServerFramework(ServerType serverType) {
-        this(serverType, null);
+    public VirtualThreadServerFramework(ServerType serverType,
+        MessageDeserializerScanner deserializerScanner) {
+        this(serverType, null, deserializerScanner);
     }
 
     /**
+     * @param serverType 服务器类型
      * @param fixedInboundPeer 监听端口固定的入站发送方；null 表示不固定，
      *        仍按“连接登记 > 候选列表”判定
+     * @param deserializerScanner 反序列化器只读注册表
      */
     public VirtualThreadServerFramework(ServerType serverType,
-        com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer) {
+        com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer,
+        MessageDeserializerScanner deserializerScanner) {
         this.serverType = serverType;
         this.fixedInboundPeer = fixedInboundPeer;
+        this.deserializerScanner = Objects.requireNonNull(deserializerScanner, "deserializerScanner");
         this.handlerManager = new MessageHandlerManager(serverType);
 
         LOGGER.info("Initialized VirtualThreadServerFramework for {} (fixedInboundPeer={})",
@@ -138,7 +150,8 @@ public class VirtualThreadServerFramework {
         stopSession(sessionId);
 
         // 创建并启动新的会话
-        ServerSession session = new ServerSession(sessionId, ctx, serverType, handlerManager, fixedInboundPeer);
+        ServerSession session = new ServerSession(sessionId, ctx, serverType, handlerManager, fixedInboundPeer,
+            deserializerScanner);
         session.start();
 
         serverSessions.put(sessionId, session);
