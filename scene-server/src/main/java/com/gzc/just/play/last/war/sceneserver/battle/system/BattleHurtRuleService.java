@@ -41,18 +41,11 @@ public class BattleHurtRuleService implements InBattleService {
     }
 
     public GuideBattleEventRule enableGuideBattleEventRule() {
-        GuideBattleEventRule rule = this.guideBattleEventRule;
-        if (rule == null) {
-            synchronized (this) {
-                rule = this.guideBattleEventRule;
-                if (rule == null) {
-                    rule = new GuideBattleEventRule();
-                    this.guideBattleEventRule = rule;
-                }
-            }
+        if (guideBattleEventRule == null) {
+            guideBattleEventRule = new GuideBattleEventRule();
         }
-        this.objCanBeHurtChecker = rule;
-        return rule;
+        this.objCanBeHurtChecker = guideBattleEventRule;
+        return guideBattleEventRule;
     }
 
     public void setGuideHeroInvincible(long heroObjGuid, boolean invincible) {

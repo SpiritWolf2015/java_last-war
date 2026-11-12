@@ -57,26 +57,22 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         int sourceType = classifyHurtSourceType(attacker);
         long attackerGuid = (attacker != null) ? Math.max(0L, attacker.getObjectId()) : 0L;
-        synchronized (unit.getHurtRecordLock()) {
-            int pos = unit.getHurtRecordPos();
-            unit.setHurtRecordPos(pos + 1);
-            int idx = pos & (unit.getHurtTimesMillis().length - 1);
-            unit.getHurtTimesMillis()[idx] = nowMillis;
-            unit.getHurtAmounts()[idx] = actualDamage;
-            unit.getHurtSourceTypes()[idx] = sourceType;
-            unit.getHurtAttackerObjGuids()[idx] = attackerGuid;
-        }
+        int pos = unit.getHurtRecordPos();
+        unit.setHurtRecordPos(pos + 1);
+        int idx = pos & (unit.getHurtTimesMillis().length - 1);
+        unit.getHurtTimesMillis()[idx] = nowMillis;
+        unit.getHurtAmounts()[idx] = actualDamage;
+        unit.getHurtSourceTypes()[idx] = sourceType;
+        unit.getHurtAttackerObjGuids()[idx] = attackerGuid;
     }
 
     @Override
     public void clearRecentDamageTakenRecords(GameUnit unit) {
-        synchronized (unit.getHurtRecordLock()) {
-            Arrays.fill(unit.getHurtTimesMillis(), 0L);
-            Arrays.fill(unit.getHurtAmounts(), 0);
-            Arrays.fill(unit.getHurtSourceTypes(), 0);
-            Arrays.fill(unit.getHurtAttackerObjGuids(), 0L);
-            unit.setHurtRecordPos(0);
-        }
+        Arrays.fill(unit.getHurtTimesMillis(), 0L);
+        Arrays.fill(unit.getHurtAmounts(), 0);
+        Arrays.fill(unit.getHurtSourceTypes(), 0);
+        Arrays.fill(unit.getHurtAttackerObjGuids(), 0L);
+        unit.setHurtRecordPos(0);
     }
 
     @Override
@@ -447,20 +443,18 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         long from = nowMillis - windowMs;
         int sum = 0;
-        synchronized (unit.getHurtRecordLock()) {
-            for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
-                long t = unit.getHurtTimesMillis()[i];
-                if (t <= 0 || t < from || t > nowMillis) {
-                    continue;
-                }
-                int st = unit.getHurtSourceTypes()[i];
-                if (sourceFilter != 1 && st != sourceFilter) {
-                    continue;
-                }
-                int v = unit.getHurtAmounts()[i];
-                if (v > 0) {
-                    sum += v;
-                }
+        for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
+            long t = unit.getHurtTimesMillis()[i];
+            if (t <= 0 || t < from || t > nowMillis) {
+                continue;
+            }
+            int st = unit.getHurtSourceTypes()[i];
+            if (sourceFilter != 1 && st != sourceFilter) {
+                continue;
+            }
+            int v = unit.getHurtAmounts()[i];
+            if (v > 0) {
+                sum += v;
             }
         }
         return sum;
@@ -476,19 +470,17 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         long from = nowMillis - windowMs;
         Set<Long> result = new HashSet<>();
-        synchronized (unit.getHurtRecordLock()) {
-            for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
-                long t = unit.getHurtTimesMillis()[i];
-                if (t <= 0 || t < from || t > nowMillis) {
-                    continue;
-                }
-                if (unit.getHurtSourceTypes()[i] != 3) {
-                    continue;
-                }
-                long guid = unit.getHurtAttackerObjGuids()[i];
-                if (guid > 0) {
-                    result.add(guid);
-                }
+        for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
+            long t = unit.getHurtTimesMillis()[i];
+            if (t <= 0 || t < from || t > nowMillis) {
+                continue;
+            }
+            if (unit.getHurtSourceTypes()[i] != 3) {
+                continue;
+            }
+            long guid = unit.getHurtAttackerObjGuids()[i];
+            if (guid > 0) {
+                result.add(guid);
             }
         }
         return result;
@@ -504,16 +496,14 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         long from = nowMillis - windowMs;
         Set<Long> result = new HashSet<>();
-        synchronized (unit.getHurtRecordLock()) {
-            for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
-                long t = unit.getHurtTimesMillis()[i];
-                if (t <= 0 || t < from || t > nowMillis) {
-                    continue;
-                }
-                long guid = unit.getHurtAttackerObjGuids()[i];
-                if (guid > 0) {
-                    result.add(guid);
-                }
+        for (int i = 0; i < unit.getHurtTimesMillis().length; i++) {
+            long t = unit.getHurtTimesMillis()[i];
+            if (t <= 0 || t < from || t > nowMillis) {
+                continue;
+            }
+            long guid = unit.getHurtAttackerObjGuids()[i];
+            if (guid > 0) {
+                result.add(guid);
             }
         }
         return result;

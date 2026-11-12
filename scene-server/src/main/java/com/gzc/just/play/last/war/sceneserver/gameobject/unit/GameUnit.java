@@ -386,9 +386,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
     // 说明：C++ `CSSHero::GetHurtMeList(windowMs, &map)` 用于 AI 条件判断；Java 侧用一个小 ring buffer 记录最近受击事件。
-    // 注意：该记录只用于 AI 条件（不参与战斗数值计算）。
-    private final transient Object hurtRecordLock = new Object();
-
+    // 注意：该记录只用于 AI 条件（不参与战斗数值计算），读写均在 battle owner 线程内完成。
     private final transient long[] hurtTimesMillis = new long[16];
 
     private final transient int[] hurtAmounts = new int[16];
@@ -400,11 +398,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     private final transient long[] hurtAttackerObjGuids = new long[16];
 
     private transient int hurtRecordPos = 0;
-
-    /** 受击记录锁，供 BattleUnitBehaviorService 同步写入（贫血化后状态仍在 pojo）。 */
-    public Object getHurtRecordLock() {
-        return hurtRecordLock;
-    }
 
     public int getHurtRecordPos() {
         return hurtRecordPos;

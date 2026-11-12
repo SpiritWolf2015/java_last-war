@@ -20,7 +20,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -126,39 +125,6 @@ public class EnhancedBattleSessionManager {
      */
     public BattleSession getBattleSession(Long battleId) {
         return sessionRegistry.getBattleSession(battleId);
-    }
-
-    /**
-     * 获取或启用“引导/关卡事件受击规则”（脚本化分支）。
-     */
-    public GuideBattleEventRule ensureGuideBattleEventRule(Long battleId) {
-        BattleSession session = getBattleSession(battleId);
-        if (session == null) {
-            return null;
-        }
-        return session.enableGuideBattleEventRule();
-    }
-
-    /**
-     * 关卡事件：设置某英雄的无敌状态（对齐 C++ 引导脚本分支）。
-     */
-    public void setGuideHeroInvincible(Long battleId, long heroObjGuid, boolean invincible) {
-        BattleSession session = getBattleSession(battleId);
-        if (session == null) {
-            return;
-        }
-        session.setGuideHeroInvincible(heroObjGuid, invincible);
-    }
-
-    /**
-     * 关卡事件：允许某建筑可受击（对齐 C++ 引导脚本分支）。
-     */
-    public void allowGuideBuildingBeHurt(Long battleId, long buildingObjGuid) {
-        BattleSession session = getBattleSession(battleId);
-        if (session == null) {
-            return;
-        }
-        session.allowGuideBuildingBeHurt(buildingObjGuid);
     }
 
     /**

@@ -54,10 +54,10 @@
 
 ## 5. 战斗内冗余锁清理（D6，落点 `battle/system/`、`gameobject/unit/`）
 
-- [ ] 5.1 开工前先全量复核调用链：用 `Grep` 工具核对 `recordDamageTakenForRobotAi` / `clearRecentDamageTakenRecords` / `sumDamageTakenForRobotAi` / `getRecent*AttackerObjGuids*` 的全部生产调用点，确认无 inbox 之外入口；若发现新入口 SHALL 先按 D5 收口为 command 再继续；验证：`git status --short` + grep 结果记入本批 commit message。
-- [ ] 5.2 删除 `battle/system/BattleUnitBehaviorService.java:60,73,450,479,507` 的 5 处 `synchronized`、`battle/system/BattleHurtRuleService.java:46` 的 DCL，以及 `gameobject/unit/GameUnit.java:390` 的 `hurtRecordLock` 字段；SHALL NOT 以「将来可能跨线程」为由保留；验证：编译通过且 `BattleUnitBehaviorService` 无 `synchronized`。
-- [ ] 5.3 删除 `battle/manager/EnhancedBattleSessionManager.java:111-138` 无生产调用点的引导预留方法（`ensureGuideBattleEventRule` / `setGuideHeroInvincible` / `allowGuideBuildingBeHurt` 的进程级入口），保留战斗内路径；验证：全库 grep 确认无生产调用点后删除，测试无编译失败。
-- [ ] 5.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleUnitEventBridgeServiceTest,BattleHurtRuleServiceTest,GuideBattleEventRuleTest,BattleGuideEventServiceTest,CxxDamageConsistencyTest,ObjCanBeHurtHookTest" test` 全绿后单独 `git commit`（不 push）。
+- [x] 5.1 开工前先全量复核调用链：用 `Grep` 工具核对 `recordDamageTakenForRobotAi` / `clearRecentDamageTakenRecords` / `sumDamageTakenForRobotAi` / `getRecent*AttackerObjGuids*` 的全部生产调用点，确认无 inbox 之外入口；若发现新入口 SHALL 先按 D5 收口为 command 再继续；验证：`git status --short` + grep 结果记入本批 commit message。
+- [x] 5.2 删除 `battle/system/BattleUnitBehaviorService.java:60,73,450,479,507` 的 5 处 `synchronized`、`battle/system/BattleHurtRuleService.java:46` 的 DCL，以及 `gameobject/unit/GameUnit.java:390` 的 `hurtRecordLock` 字段；SHALL NOT 以「将来可能跨线程」为由保留；验证：编译通过且 `BattleUnitBehaviorService` 无 `synchronized`。
+- [x] 5.3 删除 `battle/manager/EnhancedBattleSessionManager.java:111-138` 无生产调用点的引导预留方法（`ensureGuideBattleEventRule` / `setGuideHeroInvincible` / `allowGuideBuildingBeHurt` 的进程级入口），保留战斗内路径；验证：全库 grep 确认无生产调用点后删除，测试无编译失败。
+- [x] 5.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleUnitEventBridgeServiceTest,BattleHurtRuleServiceTest,GuideBattleEventRuleTest,BattleGuideEventServiceTest,CxxDamageConsistencyTest,ObjCanBeHurtHookTest" test` 全绿后单独 `git commit`（不 push）。
 
 ## 6. DI 迁移 · 消息注册机制（D4，落点 `common/registry/`、`common/scanner/`）
 
