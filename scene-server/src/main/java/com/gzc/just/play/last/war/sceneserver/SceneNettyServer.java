@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver;
 
 import io.netty.channel.ChannelHandlerContext;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -28,6 +31,9 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneNettyServer.class);
 
+    /** 进程全局 actor：独占跨战斗注册表与路由，仅经命令队列交互。 */
+    private final SceneGlobalActorRuntime globalActor = new SceneGlobalActorRuntime();
+
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;
 
@@ -42,6 +48,18 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
 
     public SceneNettyServer() {
         LOGGER.info("SceneNettyServer bean is being constructed");
+    }
+
+    /** 启动进程全局 actor（与 Netty 服务器同属启动壳生命周期）。 */
+    @PostConstruct
+    public void startGlobalActor() {
+        globalActor.start();
+    }
+
+    /** 停止进程全局 actor。 */
+    @PreDestroy
+    public void stopGlobalActor() {
+        globalActor.shutdown();
     }
 
     @Override

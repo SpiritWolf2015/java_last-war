@@ -18,10 +18,10 @@
 
 ## 1. 进程全局 actor 骨架（落点 `scene-server/src/main/java/.../sceneserver/global/`）
 
-- [ ] 1.1 新增 `SceneGlobalActorRuntime`、`SceneGlobalInbox`、`SceneGlobalCommand` 于 `sceneserver/global/`：复用 `BattleActorRuntime` 的长期线程形态（属 `virtual-thread-usage` 框架例外），SHALL 显式命名、`try/catch` 记业务日志、提供 init/shutdown 关闭路径；命令队列为唯一保留的并发结构，注册表容器用普通 `HashMap`；SHALL NOT 实现 `InBattle*` 契约。验证：`mvn -pl scene-server -am clean compile -DskipTests` 通过。
-- [ ] 1.2 在 Spring Boot 启动壳（`sceneserver/SceneServerApplication.java` / `SceneNettyServer.java`）中接线全局线程的 start 与 shutdown（只加两处调用，启动壳本身不改动）；验证：启动日志出现具名全局线程且关闭时线程退出。
-- [ ] 1.3 新增定向测试 `scene-server/src/test/java/.../sceneserver/global/SceneGlobalActorRuntimeTest.java`：覆盖命令串行执行、队列满显式失败、异常兜底后线程继续、shutdown 后拒收；验证：`-Dtest=SceneGlobalActorRuntimeTest` 通过。
-- [ ] 1.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleConcurrentLifecycleTest,BattleDiSmokeTest,SceneGlobalActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
+- [x] 1.1 新增 `SceneGlobalActorRuntime`、`SceneGlobalInbox`、`SceneGlobalCommand` 于 `sceneserver/global/`：复用 `BattleActorRuntime` 的长期线程形态（属 `virtual-thread-usage` 框架例外），SHALL 显式命名、`try/catch` 记业务日志、提供 init/shutdown 关闭路径；命令队列为唯一保留的并发结构，注册表容器用普通 `HashMap`；SHALL NOT 实现 `InBattle*` 契约。验证：`mvn -pl scene-server -am clean compile -DskipTests` 通过。
+- [x] 1.2 在 Spring Boot 启动壳（`sceneserver/SceneServerApplication.java` / `SceneNettyServer.java`）中接线全局线程的 start 与 shutdown（只加两处调用，启动壳本身不改动）；验证：启动日志出现具名全局线程且关闭时线程退出。
+- [x] 1.3 新增定向测试 `scene-server/src/test/java/.../sceneserver/global/SceneGlobalActorRuntimeTest.java`：覆盖命令串行执行、队列满显式失败、异常兜底后线程继续、shutdown 后拒收；验证：`-Dtest=SceneGlobalActorRuntimeTest` 通过。
+- [x] 1.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleConcurrentLifecycleTest,BattleDiSmokeTest,SceneGlobalActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
 
 ## 2. 建战与结束旁路收口（D5，落点 `sceneserver/service/`、`battle/manager/`）
 
