@@ -32,7 +32,8 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneNettyServer.class);
 
     /** 进程全局 actor：独占跨战斗注册表与路由，仅经命令队列交互。 */
-    private final SceneGlobalActorRuntime globalActor = new SceneGlobalActorRuntime();
+    @Autowired
+    private SceneGlobalActorRuntime globalActor;
 
     @Value("${scene.server.port:50001}")
     private int sceneServerPort;

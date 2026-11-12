@@ -266,7 +266,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
 
     }
 
-    /** 断线清理：优先投递 command，无会话时直接委托 handlePlayerDisconnection。 */
+    /** 断线清理：仅投递 battle command；无会话时丢弃，SHALL NOT 就地写战斗状态。 */
     public void handlePlayerDisconnect(Long userId) {
         if (userId == null || userId <= 0) {
             return;
@@ -284,7 +284,8 @@ public class BattlePlayerStateMessageService implements InBattleService {
             }
         }
 
-        battleService.handlePlayerDisconnection(userId);
+        // 无会话即无战斗可写；netinfo 清理由离线消息入口承担，SHALL NOT 在此就地写战斗状态
+        LOGGER.warn("Player disconnect without battle session, ignored: userId={}", userId);
     }
 
     /**

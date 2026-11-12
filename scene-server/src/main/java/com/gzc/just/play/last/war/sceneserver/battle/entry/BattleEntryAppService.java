@@ -126,7 +126,8 @@ public class BattleEntryAppService implements InBattleService {
             }
         }
 
-        battleService.handlePlayerDisconnection(userId);
+        // 无会话即无战斗可写；netinfo 清理由离线消息入口承担，SHALL NOT 在此就地写战斗状态
+        LOGGER.warn("Player disconnect without battle session, ignored: userId={}", userId);
     }
 
     private void autoAdvanceWaitingBattleIfNeeded(BattleInfo battle) {

@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.service;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -85,7 +87,8 @@ public class BattleMessageService {
             battle.setLoadingDeadline(null);
             battle.setStartTime(now);
 
-            // 填充玩家/AI
+            // 填充玩家/AI；BattleBaseInfo 延后到 owner 线程启动后再下发，避免回包在启动前被 inbox 拒收
+            List<CSToSS.CreateBattle.CreateBattleUserInfo> pendingBaseInfo = new ArrayList<>();
             for (CSToSS.CreateBattle.CreateBattleUserInfo u : createBattle.getUserinfoList()) {
                 BattleUserInfo bu = new BattleUserInfo();
                 bu.setBattleId(battle.getBattleId());
@@ -131,10 +134,16 @@ public class BattleMessageService {
                     LOGGER.warn("Failed to add user {} to battle {}", bu.getUserId(), battle.getBattleId());
                 }
 
-                // 非 AI 发送 BattleBaseInfo 给对应 GC
+                // 非 AI 的 BattleBaseInfo 延后下发
                 if (!(u.hasIfAiRobot() && u.getIfAiRobot())) {
-                    sendBattleBaseInfo(u, battle.getBattleId(), mapId);
+                    pendingBaseInfo.add(u);
                 }
+            }
+
+            // 全部战斗状态写入完成后才启动 owner 线程，靠 Thread.start() 发布边保证可见性
+            enhancedBattleSessionManager.startBattle(battle.getBattleId());
+            for (CSToSS.CreateBattle.CreateBattleUserInfo u : pendingBaseInfo) {
+                sendBattleBaseInfo(u, battle.getBattleId(), mapId);
             }
 
             sendCreateBattleResponse(ctx, battle.getBattleId(), true, "Battle created successfully");

@@ -151,7 +151,26 @@ public class BattleSessionRuntimeFactory {
         bridge.setGateServerManager(gateServerManager);
     }
 
+    /** 创建并启动一场战斗（保留既有入口，供工厂测试与非建战路径使用）。 */
     public BattleRuntime createStartedRuntime(long battleId,
+        BattleInfo.BattleType battleType,
+        Integer mapId,
+        Integer maxPlayers,
+        BattleOutbound battleOutbound,
+        BattleUnicastOutbound battleUnicastOutbound) {
+        BattleRuntime runtime = createRuntime(battleId, battleType, mapId, maxPlayers,
+            battleOutbound, battleUnicastOutbound);
+        runtime.getBattleSession().start();
+        return runtime;
+    }
+
+    /**
+     * 装配一场战斗但 SHALL NOT 启动 owner 线程。
+     *
+     * <p>供建战流程在 start 之前完成全部战斗状态写入，靠线程启动的发布边保证 owner 线程可见，
+     * SHALL NOT 依赖并发容器或可见性补丁。
+     */
+    public BattleRuntime createRuntime(long battleId,
         BattleInfo.BattleType battleType,
         Integer mapId,
         Integer maxPlayers,
@@ -191,7 +210,6 @@ public class BattleSessionRuntimeFactory {
             bridge.provideNavigationService(),
             battleInfo::getUserBattleInfo));
         configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
-        battleSession.start();
         return new BattleRuntime(battleInfo, battleSession);
     }
 

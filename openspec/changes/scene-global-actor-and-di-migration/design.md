@@ -122,6 +122,11 @@
 | 壳 → 图 | 只在构造期一次性传入**配置值 + 外部客户端对象**（如 `NamingService` / `NacosServiceDiscovery` / `miniBattleObjNum`），之后不再交互 |
 | 图 → 壳 | 无；图 SHALL NOT 反向取容器实例 |
 
+> 批次 2 补充（用户裁定）：`SceneGlobalActorRuntime` 作为进程级运行时 `@Component` 由 Spring 注入
+> `SceneNettyServer` 与 `EnhancedBattleSessionManager` 的同一实例，使 `endBattle` 的销毁回调
+> 能投递到全局线程。它属基础设施运行时而非业务 bean，SHALL NOT 被当作「壳持有业务 bean」的先例；
+> 批次 7 迁入编译期图时与其它进程级单例一并处理。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
@@ -148,10 +153,15 @@ delta 已覆盖）、`.codebuddy/workflows/change-review.js` 的 `architecture-p
 
 ### D5 · 越界旁路收口顺序
 
-1. 建战：把 `BattleMessageService.handleCreateBattle:79-86` 的 deadline / 状态初始化与
-   `:128` 的 `addPlayerToBattle` 全部并入 `createBattleWithId` 之内，保证**全部写入发生在
-   `battleSession.start()` 之前**（`BattleSessionRuntimeFactory.java:194`），靠线程启动的发布边保证可见性；
-   `BattleInfo` 不再需要并发补丁。
+1. 建战：采用**延迟 start**（用户裁定）—— `createBattleWithId` 调工厂新增的 `createRuntime`
+   （装配但不启动），`BattleMessageService.handleCreateBattle` 在 owner 线程启动之前完成
+   deadline / 状态初始化与 `addPlayerToBattle`，随后显式调 `startBattle(battleId)`；
+   `BattleBaseInfo` 延后到 start 之后下发，避免客户端回包在启动前被 inbox 拒收。
+   工厂的 `createStartedRuntime` 仍保留启动语义供工厂测试与非建战路径使用。
+   全部写入靠 `Thread.start()` 的发布边保证可见性，`BattleInfo` 保持普通 `HashMap`。
+   采用延迟 start 而非「把写入搬进 `createBattleWithId`」的原因：
+   `BattleMessageServicePhaseDeadlineTest` 直接 mock `createBattleWithId` 后断言
+   `handleCreateBattle` 写入的 deadline，把写入搬进 mgr 会让该 mock 测试失去意义。
 2. 心跳/超时：按 D2 删除调度线程；`checkTimeoutBattles` 改由 owner 线程节拍自查。
 3. 结束：`endBattle` 拆分（终态在 owner 线程、注册表清理走销毁回调）。
 4. 外部入口（离线、快速结束、GS 脚本）已有的 `submitCommand` 保持；`handlePlayerDisconnect` 的

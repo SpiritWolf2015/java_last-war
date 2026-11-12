@@ -33,10 +33,10 @@
 
 ## 2. 建战与结束旁路收口（D5，落点 `sceneserver/service/`、`battle/manager/`）
 
-- [ ] 2.1 改 `scene-server/src/main/java/.../sceneserver/service/BattleMessageService.java`（`handleCreateBattle:77-86,128`）与 `battle/manager/EnhancedBattleSessionManager.java`（`createBattleWithId`）：把状态 / deadline 初始化与 `addPlayerToBattle` 全部并入 `battleSession.start()` **之前**（`BattleSessionRuntimeFactory.java:194`），靠线程启动发布边保证可见性；`BattleInfo.java` 保持普通 `HashMap`。验证：`BattleMessageServicePhaseDeadlineTest` 与 `BattleMessageServiceDuplicateCreateBattleTest` 通过。
-- [ ] 2.2 拆分 `battle/manager/EnhancedBattleSessionManager.java` 的 `endBattle:389-426`：终态与战斗内状态写留在 owner 线程，`sessionRegistry.unregisterBattle` 改为向全局线程投递销毁回调 command（`sceneserver/global/`）；SHALL NOT 由非 owner 线程就地写终态。验证：`BattleLifecycleCoordinatorTest` 通过。
-- [ ] 2.3 清理直写 fallback：`battle/entry/BattleEntryAppService.java:129` 与 `battle/service/BattlePlayerStateMessageService.java:287` 在 `session == null` 时改为投递全局线程或丢弃，SHALL NOT 就地调 `handlePlayerDisconnection`；验证：`Grep` 核对两文件只剩 command 路径。
-- [ ] 2.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleMessageServicePhaseDeadlineTest,BattleMessageServiceDuplicateCreateBattleTest,BattleSessionRuntimeFactoryTest,BattleLifecycleCoordinatorTest,BattleWorldLifecycleServiceTest" test` 全绿后单独 `git commit`（不 push）。
+- [x] 2.1 改 `scene-server/src/main/java/.../sceneserver/service/BattleMessageService.java`（`handleCreateBattle:77-86,128`）与 `battle/manager/EnhancedBattleSessionManager.java`（`createBattleWithId`）：把状态 / deadline 初始化与 `addPlayerToBattle` 全部并入 `battleSession.start()` **之前**（`BattleSessionRuntimeFactory.java:194`），靠线程启动发布边保证可见性；`BattleInfo.java` 保持普通 `HashMap`。验证：`BattleMessageServicePhaseDeadlineTest` 与 `BattleMessageServiceDuplicateCreateBattleTest` 通过。
+- [x] 2.2 拆分 `battle/manager/EnhancedBattleSessionManager.java` 的 `endBattle:389-426`：终态与战斗内状态写留在 owner 线程，`sessionRegistry.unregisterBattle` 改为向全局线程投递销毁回调 command（`sceneserver/global/`）；SHALL NOT 由非 owner 线程就地写终态。验证：`BattleLifecycleCoordinatorTest` 通过。
+- [x] 2.3 清理直写 fallback：`battle/entry/BattleEntryAppService.java:129` 与 `battle/service/BattlePlayerStateMessageService.java:287` 在 `session == null` 时改为投递全局线程或丢弃，SHALL NOT 就地调 `handlePlayerDisconnection`；验证：`Grep` 核对两文件只剩 command 路径。
+- [x] 2.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleMessageServicePhaseDeadlineTest,BattleMessageServiceDuplicateCreateBattleTest,BattleSessionRuntimeFactoryTest,BattleLifecycleCoordinatorTest,BattleWorldLifecycleServiceTest" test` 全绿后单独 `git commit`（不 push）。
 
 ## 3. 心跳内聚到 owner 线程（D2，落点 `battle/system/`、`battle/manager/`）
 

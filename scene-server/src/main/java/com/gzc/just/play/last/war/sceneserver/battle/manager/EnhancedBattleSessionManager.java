@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -35,6 +36,10 @@ public class EnhancedBattleSessionManager {
 
     @Autowired(required = false)
     private GateServerManager gateServerManager;
+
+    /** 进程全局 actor：承接销毁回调等跨战斗命令投递（由 Spring 注入同一实例）。 */
+    @Autowired(required = false)
+    private SceneGlobalActorRuntime globalActor;
 
     private final BattleSessionRegistry sessionRegistry;
 
@@ -80,7 +85,7 @@ public class EnhancedBattleSessionManager {
             sessionRegistry.unregisterBattle(battleId);
         }
 
-        BattleSessionRuntimeFactory.BattleRuntime runtime = runtimeFactory.createStartedRuntime(
+        BattleSessionRuntimeFactory.BattleRuntime runtime = runtimeFactory.createRuntime(
             battleId,
             battleType,
             mapId,
@@ -92,10 +97,28 @@ public class EnhancedBattleSessionManager {
         BattleSession battleSession = runtime.getBattleSession();
         sessionRegistry.registerBattle(battleId, battle, battleSession);
 
-        LOGGER.info("Created new battle session: battleId={}, type={}, mapId={}, seed={}, thread={}",
-            battleId, battleType, mapId, battleSession.getRandomSeed(), battleSession.getProcessingThread().getName());
+        LOGGER.info("Created new battle session (pending start): battleId={}, type={}, mapId={}, seed={}",
+            battleId, battleType, mapId, battleSession.getRandomSeed());
 
         return battle;
+    }
+
+    /**
+     * 启动已装配完成的战斗 owner 线程。
+     *
+     * <p>SHALL 在建战初始化（状态 / deadline / 玩家）全部写入之后调用，
+     * 靠 {@code Thread.start()} 的发布边把这些写入发布给 owner 线程。
+     *
+     * @param battleId 战斗 ID
+     */
+    public void startBattle(long battleId) {
+        BattleSession session = sessionRegistry.getBattleSession(battleId);
+        if (session == null) {
+            LOGGER.warn("Cannot start battle, session missing: battleId={}", battleId);
+            return;
+        }
+        session.start();
+        LOGGER.info("Started battle owner thread: battleId={}", battleId);
     }
 
     /**
@@ -384,7 +407,7 @@ public class EnhancedBattleSessionManager {
     }
 
     /**
-     * 结束战斗
+     * 结束战斗：终态与战斗内状态写 SHALL 落在 owner 线程，注册表清理 SHALL 投递给全局线程。
      */
     public void endBattle(Long battleId) {
         BattleInfo battle = getBattleInfo(battleId);
@@ -393,6 +416,18 @@ public class EnhancedBattleSessionManager {
         if (battle == null && session == null) {
             return;
         }
+        if (session != null) {
+            session.submitCommand(s -> finishBattleInOwnerThread(battleId));
+        } else {
+            LOGGER.warn("End battle without session, only unregister: battleId={}", battleId);
+            submitBattleUnregister(battleId);
+        }
+    }
+
+    /** 终态写入与会话停止 SHALL 只在 owner 线程内执行。 */
+    private void finishBattleInOwnerThread(Long battleId) {
+        BattleInfo battle = getBattleInfo(battleId);
+        BattleSession session = getBattleSession(battleId);
 
         // 更新BattleInfo状态
         if (battle != null) {
@@ -418,11 +453,20 @@ public class EnhancedBattleSessionManager {
             session.stop();
         }
 
-        // 移除映射
-        sessionRegistry.unregisterBattle(battleId);
+        submitBattleUnregister(battleId);
 
         LOGGER.info("Battle ended: battleId={}, duration={}ms",
             battleId, battle != null ? battle.getDuration() : 0);
+    }
+
+    /** 注册表清理 SHALL 由进程全局线程执行，SHALL NOT 由非 owner 线程就地写。 */
+    private void submitBattleUnregister(Long battleId) {
+        if (globalActor != null) {
+            globalActor.submit(() -> sessionRegistry.unregisterBattle(battleId));
+        } else {
+            LOGGER.warn("Global actor not wired, unregister battle inline: battleId={}", battleId);
+            sessionRegistry.unregisterBattle(battleId);
+        }
     }
 
     /**
