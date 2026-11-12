@@ -150,6 +150,15 @@
 > 循环因此被"图由壳构建"断开。`@Component` / `@Service` / `@Autowired` / `@Value` 的
 > 85 个业务类清除与进程级单例改为由图直接构造，留到批次 8.2 随各模块迁移按同一模板铺开。
 
+> 批次 8 补充（用户本轮点名「依赖迁移 与验证」）：本轮只做 8.1 + 8.4——root
+> `maven-compiler-plugin` 的 `annotationProcessorPaths` 补 `dagger-compiler`（lombok 之后），
+> 版本沿用既有 `dependencyManagement`，7 个模块各补 `dagger` / `javax.inject` /
+> `dagger-compiler(provided)` 三个无版本依赖；`mvn clean install -DskipTests` 九模块编译通过、
+> 六模块定向回归与 scene-server DI 门禁回归全绿。8.2 实测约 180+ 个业务类注解清除 + 显式集合 +
+> 各服 `bootstrap/` 图入口 + `TcpSession*` 门禁，8.3 为 central 调度器收敛，两者与「依赖迁移」
+> 不是同一工作块，顺延为后续子批；本轮不动业务类注解与调度器，SHALL NOT 声称批次 8 整体完成。
+> D4 的「构建」落点表描述的「其余 8 个模块补依赖」即本批 8.1，已完成。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

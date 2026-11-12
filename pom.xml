@@ -569,6 +569,12 @@
                             <artifactId>lombok</artifactId>
                             <version>1.18.30</version>
                         </path>
+                        <!-- 顺序敏感：dagger-compiler 只能排在 lombok 之后，且由各模块按需声明依赖 -->
+                        <path>
+                            <groupId>com.google.dagger</groupId>
+                            <artifactId>dagger-compiler</artifactId>
+                            <version>${dagger.version}</version>
+                        </path>
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
