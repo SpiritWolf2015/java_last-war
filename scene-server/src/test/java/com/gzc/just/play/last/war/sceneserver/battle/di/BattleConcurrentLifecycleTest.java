@@ -81,7 +81,7 @@ class BattleConcurrentLifecycleTest {
         Object bridgedSkillConfig = sessions.get(0).getSkillConfig();
         for (BattleSession session : sessions) {
             assertSame(bridgedSkillConfig, session.getSkillConfig(),
-                "进程级配置 SHALL 经 SpringBridgeModule 桥接共享");
+                "进程级配置 SHALL 经 ProcessSingletonSeed 显式集合共享");
         }
     }
 

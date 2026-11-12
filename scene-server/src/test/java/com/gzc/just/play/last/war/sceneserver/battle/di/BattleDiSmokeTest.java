@@ -9,64 +9,81 @@ import static org.mockito.Mockito.mock;
 
 import javax.inject.Singleton;
 
+import dagger.BindsInstance;
 import dagger.Component;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
 /**
  * 战斗对象图骨架的编译期装配守卫。
  *
- * <p>与 {@code AnnotationProcessorOrderTest} 同类，验证的是 Dagger 组件定义本身：
- * 根组件能构建、Spring 单例确实进了图、每场子组件彼此独立、战斗根对象是子组件唯一出口。
- * 战斗级 service 逐个迁入图后，这些断言仍需成立。
+ * <p>验证根组件能构建、进程级单例显式集合确实进了图、每场子组件彼此独立、
+ * 战斗根对象是子组件唯一出口。战斗级 service 逐个迁入图后，这些断言仍需成立。
  */
-@DisplayName("战斗对象图骨架：根组件 / 桥接 / 每场子组件")
+@DisplayName("战斗对象图骨架：根组件 / 显式集合 / 每场子组件")
 class BattleDiSmokeTest {
 
-    /** 探测组件：单独暴露桥接单例，避免给生产根组件增加额外出口。 */
+    /** 探测组件：单独暴露进程级单例，避免给生产根组件增加额外出口。 */
     @Singleton
-    @Component(modules = SpringBridgeModule.class)
-    interface BridgeProbeComponent {
+    @Component(modules = ProcessSingletonModule.class)
+    interface SingletonProbeComponent {
 
         NavMapManager navMapManager();
 
         UnitConfigManager unitConfig();
 
-        /** 构建器：桥接模块由测试显式传入。 */
+        /** 构建器：进程级单例集合由测试显式传入。 */
         @Component.Builder
         interface Builder {
 
-            Builder springBridgeModule(SpringBridgeModule module);
+            @BindsInstance
+            Builder singletonSeed(ProcessSingletonSeed seed);
 
-            BridgeProbeComponent build();
+            SingletonProbeComponent build();
         }
     }
 
-    private static SpringBridgeModule newBridge(NavMapManager navMapManager) {
-        return new SpringBridgeModule(navMapManager, new GuideHurtBuildConfigManager(),
+    private static ProcessSingletonSeed newSingletons(NavMapManager navMapManager) {
+        return new ProcessSingletonSeed(navMapManager, new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(),
             new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
             new RobotAiConfigManager(), new PassiveSkillConfigManager(),
-            new SkillConfigManager(), new UnitConfigManager());
+            new SkillConfigManager(), new UnitConfigManager(),
+            mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
+            new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
+            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
+            mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
+            mock(BattlePhaseAppService.class), mock(GateServerManager.class));
     }
 
     private static BattleRootComponent newRoot() {
         return DaggerBattleRootComponent.builder()
-            .springBridgeModule(newBridge(mock(NavMapManager.class)))
+            .singletonSeed(newSingletons(mock(NavMapManager.class)))
             .build();
     }
 
@@ -75,15 +92,15 @@ class BattleDiSmokeTest {
     }
 
     @Test
-    @DisplayName("进程级单例经 SpringBridgeModule 进入根组件")
-    void springSingletonsShouldBeBridgedIntoRootComponent() {
+    @DisplayName("进程级单例显式集合应进入根组件")
+    void singletonsShouldBeProvidedIntoRootComponent() {
         NavMapManager navMapManager = mock(NavMapManager.class);
-        BridgeProbeComponent probe = DaggerBattleDiSmokeTest_BridgeProbeComponent.builder()
-            .springBridgeModule(newBridge(navMapManager))
+        SingletonProbeComponent probe = DaggerBattleDiSmokeTest_SingletonProbeComponent.builder()
+            .singletonSeed(newSingletons(navMapManager))
             .build();
 
-        assertSame(navMapManager, probe.navMapManager(), "桥接后应是 Spring 持有的同一实例");
-        assertNotNull(probe.unitConfig(), "10 个配置管理器应可从图中取得");
+        assertSame(navMapManager, probe.navMapManager(), "显式集合应提供同一实例");
+        assertNotNull(probe.unitConfig(), "配置管理器应可从图中取得");
     }
 
     @Test

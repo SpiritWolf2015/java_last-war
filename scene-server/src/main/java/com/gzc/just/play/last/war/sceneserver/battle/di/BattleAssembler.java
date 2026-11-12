@@ -55,7 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  *
  * <p>对齐 4.5：装配逻辑由 {@link BattleComponent} 的 provider 驱动，
  * {@link BattleSession} 只接收装配结果（attachServices），不再自行 new 战斗级 service，
- * 也不再为进程级配置提供 new 兜底。进程级单例由 SpringBridgeModule 注入，
+ * 也不再为进程级配置提供 new 兜底。进程级单例由 ProcessSingletonSeed 在构造期一次性传入，
  * 战斗级依赖按声明顺序在此构造。
  */
 public class BattleAssembler {

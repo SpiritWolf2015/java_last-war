@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -21,11 +24,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
@@ -33,24 +41,23 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 @DisplayName("BattleSessionRuntimeFactory：创建与刷新 runtime")
 class BattleSessionRuntimeFactoryTest {
 
-    /** 模拟 Spring 装配期的 setter 注入：战斗对象图会 eager 创建 22 个 handler，需要这些进程级 bean。 */
+    /** 模拟启动壳接线：构建根组件并把组件工厂与进程级单例集合交给战斗工厂。 */
     private static BattleSessionRuntimeFactory newFactory() {
-        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(
-            mock(NavMapManager.class), new GuideHurtBuildConfigManager(),
-            new MapObjConfigManager(), new AltarBornNpcConfigManager(),
-            new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(),
-            new RobotAiConfigManager(), new PassiveSkillConfigManager(),
-            new com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager(),
-            new com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager());
-        factory.setEnhancedBattleSessionManager(mock(EnhancedBattleSessionManager.class));
-        factory.setBattleService(mock(BattleService.class));
-        factory.setBattleGoodsService(mock(BattleGoodsService.class));
-        factory.setBattleRecoveryAppService(mock(BattleRecoveryAppService.class));
-        factory.setBattleSpecialActionAppService(mock(BattleSpecialActionAppService.class));
-        factory.setBattleCombatAppService(mock(BattleCombatAppService.class));
-        factory.setBattleEntryAppService(mock(BattleEntryAppService.class));
-        factory.setBattlePhaseAppService(mock(BattlePhaseAppService.class));
-        factory.setGateServerManager(mock(GateServerManager.class));
+        ProcessSingletonSeed seed = new ProcessSingletonSeed(mock(NavMapManager.class),
+            new GuideHurtBuildConfigManager(), new MapObjConfigManager(), new AltarBornNpcConfigManager(),
+            new CommonWildMonsterConfigManager(), new GuideBornNpcConfigManager(), new RobotAiConfigManager(),
+            new PassiveSkillConfigManager(), new SkillConfigManager(), new UnitConfigManager(),
+            mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
+            new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
+            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
+            mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
+            mock(BattlePhaseAppService.class), mock(GateServerManager.class));
+        BattleComponent.Factory componentFactory = DaggerBattleRootComponent.builder()
+            .singletonSeed(seed)
+            .build()
+            .battleComponentFactory();
+        BattleSessionRuntimeFactory factory = new BattleSessionRuntimeFactory(new SceneProcessConfig());
+        factory.initialize(componentFactory, seed);
         return factory;
     }
 

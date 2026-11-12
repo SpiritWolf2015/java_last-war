@@ -140,6 +140,16 @@
 > 过渡期 `MessageHandlerRegistry` 的构造集合由 Spring 按类型注入所有 `SimpleMessageHandler` bean
 > （一处注入点，SHALL NOT 回到运行时反查）；批次 8 只需替换这一处来源即完成由图提供。
 
+> 批次 7 补充（用户裁定「试点收窄」）：`SpringBridgeModule` 的 21 个进程级单例若由图直接构造，
+> 会撞上 `EnhancedBattleSessionManager` 构造器依赖 `BattleSessionRuntimeFactory`、而工厂又构建根组件的
+> 编译期循环；且 `SkillConfigManager` / `UnitConfigManager` 等带 `@Autowired` 构造器、并非无依赖。
+> 本批改为 `ProcessSingletonSeed`（具名字段的显式集合，无 Spring 类型、无 setter 绕行）由
+> `ProcessGraphEntry` 启动壳在 `@PostConstruct` 一次性经 `@BindsInstance` 传入根组件，
+> `ProcessSingletonModule` 逐条 `@Provides @Singleton` 转发；`BattleSessionRuntimeFactory` 删掉
+> 12 个 setter、`@Value` 与 bridge，只保留 `initialize(componentFactory, seed)` 一处接线，
+> 循环因此被"图由壳构建"断开。`@Component` / `@Service` / `@Autowired` / `@Value` 的
+> 85 个业务类清除与进程级单例改为由图直接构造，留到批次 8.2 随各模块迁移按同一模板铺开。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

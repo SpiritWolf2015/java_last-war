@@ -1,18 +1,30 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
+import static org.mockito.Mockito.mock;
+
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
-import com.gzc.just.play.last.war.sceneserver.battle.di.SpringBridgeModule;
+import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
@@ -20,16 +32,21 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  * 测试侧统一入口：收口各测试文件里对战斗根对象的直接构造，
  * 改由 {@link BattleComponent} 装配，保证测试与生产走同一条对象图路径。
  *
- * <p>进程级配置使用未加载的默认实例，与旧「直接 new BattleSession」的 standalone 行为一致；
- * 战斗级对象由 Dagger 组件按每场战斗创建，跨用例互不影响。
+ * <p>进程级单例显式集合由测试构造（配置类用默认实例、服务类用 mock），
+ * 与生产一样经 {@link ProcessSingletonSeed} 进入编译期图，跨用例互不影响。
  */
 public final class BattleSessions {
 
     private static final BattleComponent.Factory COMPONENT_FACTORY = DaggerBattleRootComponent.builder()
-        .springBridgeModule(new SpringBridgeModule(new NavMapManager(), new GuideHurtBuildConfigManager(),
+        .singletonSeed(new ProcessSingletonSeed(new NavMapManager(), new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
             new GuideBornNpcConfigManager(), new RobotAiConfigManager(), new PassiveSkillConfigManager(),
-            new SkillConfigManager(), new UnitConfigManager()))
+            new SkillConfigManager(), new UnitConfigManager(),
+            mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
+            new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
+            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
+            mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
+            mock(BattlePhaseAppService.class), mock(GateServerManager.class)))
         .build()
         .battleComponentFactory();
 
