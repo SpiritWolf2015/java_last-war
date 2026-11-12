@@ -8,6 +8,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -150,11 +153,62 @@ public final class MapFileNavMapLoader implements InBattleService {
         return out;
     }
 
+    /**
+     * 列出候选地图目录中所有 {@code <mapId>.map} 文件的 mapId（去重、升序）。
+     *
+     * @return 启动期可预加载的地图 ID 列表
+     */
+    public List<Integer> listAvailableMapIds() {
+        Set<Integer> ids = new TreeSet<>();
+        for (Path base : candidateDirs()) {
+            if (base == null) {
+                continue;
+            }
+            Path dir = base.toAbsolutePath().normalize();
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            try (Stream<Path> walk = Files.list(dir)) {
+                walk.filter(Files::isRegularFile).forEach(file -> {
+                    String name = file.getFileName().toString();
+                    if (name.endsWith(".map")) {
+                        try {
+                            ids.add(Integer.parseInt(name.substring(0, name.length() - ".map".length())));
+                        } catch (NumberFormatException ignored) {
+                            // 非 <mapId>.map 命名的文件忽略
+                        }
+                    }
+                });
+            } catch (IOException e) {
+                LOGGER.debug("Failed to list map dir: {}", dir, e);
+            }
+        }
+        return new ArrayList<>(ids);
+    }
+
     private static Path resolveMapFile(int mapId) {
         if (mapId <= 0) {
             return null;
         }
+        String fileName = mapId + ".map";
+        for (Path base : candidateDirs()) {
+            try {
+                if (base == null) {
+                    continue;
+                }
+                Path dir = base.toAbsolutePath().normalize();
+                Path f = dir.resolve(fileName);
+                if (Files.isRegularFile(f)) {
+                    return f;
+                }
+            } catch (Exception ignored) {
+                // ignore
+            }
+        }
+        return null;
+    }
 
+    private static List<Path> candidateDirs() {
         // 允许外部通过环境变量/系统属性指定（便于本地与部署环境切换）。
         String override = System.getProperty("lastwar.map.dir");
         if (override == null || override.isBlank()) {
@@ -176,22 +230,6 @@ public final class MapFileNavMapLoader implements InBattleService {
         candidates.add(Paths.get("../cpp_lastwar/conf/CSBattleMgr/Map"));
         candidates.add(Paths.get("../../cpp_lastwar/conf/CSBattleMgr/Map"));
         candidates.add(Paths.get("../cpp_lastwar/Bin/x64/Release/CSBattleMgr/Map"));
-
-        String fileName = mapId + ".map";
-        for (Path base : candidates) {
-            try {
-                if (base == null) {
-                    continue;
-                }
-                Path dir = base.toAbsolutePath().normalize();
-                Path f = dir.resolve(fileName);
-                if (Files.isRegularFile(f)) {
-                    return f;
-                }
-            } catch (Exception ignored) {
-                // ignore
-            }
-        }
-        return null;
+        return candidates;
     }
 }

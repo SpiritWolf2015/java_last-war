@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +10,10 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**
- * 导航网格管理器：按 mapId 缓存加载 C++ .map 静态阻挡，并构造 {@link GridNavMap}。
+ * 导航网格管理器：启动期预加载全部 C++ .map 静态阻挡，并发布不可变快照。
+ *
+ * <p>运行期只读，SHALL NOT 按需写入缓存：地图数据与具体战斗无关，
+ * 以 {@link NavMapSnapshot} 的不可变映射在启动期一次性发布后共享给各战斗线程。
  */
 @Component
 public class NavMapManager implements InBattleService {
@@ -19,32 +22,41 @@ public class NavMapManager implements InBattleService {
 
     private final MapFileNavMapLoader loader = new MapFileNavMapLoader();
 
-    private final ConcurrentHashMap<Integer, GridNavMap> cache = new ConcurrentHashMap<>();
+    private final NavMapSnapshot snapshot;
 
-    private final Set<Integer> missingLogged = ConcurrentHashMap.newKeySet();
+    private final GridNavMap defaultMap;
 
-    public GridNavMap getNavMap(Integer mapId) {
-        int id = (mapId == null) ? 0 : mapId;
-        return cache.computeIfAbsent(id, this::loadOrDefault);
+    /** 构造期即完成全部地图加载，发布不可变快照。 */
+    public NavMapManager() {
+        Map<Integer, GridNavMap> loaded = new HashMap<>();
+        for (Integer mapId : loader.listAvailableMapIds()) {
+            GridNavMap map = loader.tryLoad(mapId);
+            if (map != null) {
+                loaded.put(mapId, map);
+                LOGGER.info("Loaded nav map: mapId={}, size={}x{}, cellSize={}", mapId, map.getWidth(),
+                    map.getHeight(), map.getCellSize());
+            } else {
+                LOGGER.warn("Failed to load nav map for mapId={} at startup, requests will use fallback map", mapId);
+            }
+        }
+        if (loaded.isEmpty()) {
+            LOGGER.warn("No nav map files found at startup, all requests will use fallback empty map. " +
+                "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.");
+        }
+        this.snapshot = new NavMapSnapshot(loaded);
+        this.defaultMap = GridNavMap.createDefaultBattleMap();
+        LOGGER.info("Nav map startup load finished: {} maps", snapshot.size());
     }
 
-    private GridNavMap loadOrDefault(int mapId) {
-        if (mapId <= 0) {
-            return GridNavMap.createDefaultBattleMap();
-        }
-
-        GridNavMap m = loader.tryLoad(mapId);
-        if (m != null) {
-            LOGGER.info("Loaded nav map: mapId={}, size={}x{}, cellSize={}", mapId, m.getWidth(), m.getHeight(),
-                m.getCellSize());
-            return m;
-        }
-
-        if (missingLogged.add(mapId)) {
-            LOGGER.warn("Nav map file not found or failed to load for mapId={}, fallback to default empty map. " +
-                "Static blocking info is missing, movement will not be blocked by the map. " +
-                "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.", mapId);
-        }
-        return GridNavMap.createDefaultBattleMap();
+    /**
+     * 查询地图静态阻挡数据。
+     *
+     * @param mapId 地图 ID，非正数或 null 表示使用兜底空地图
+     * @return 已加载的地图，未加载时返回兜底空地图
+     */
+    public GridNavMap getNavMap(Integer mapId) {
+        int id = (mapId == null) ? 0 : mapId;
+        GridNavMap map = snapshot.get(id);
+        return map != null ? map : defaultMap;
     }
 }

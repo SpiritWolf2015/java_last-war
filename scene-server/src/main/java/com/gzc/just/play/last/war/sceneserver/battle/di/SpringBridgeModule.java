@@ -12,7 +12,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppServi
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -32,11 +31,11 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 /**
  * Spring 到战斗对象图的显式桥接模块。
  *
- * <p>进程级单例仍只由 Spring 容器持有（对齐 A2），本模块把它们逐条暴露给编译期 DI 图，
+ * <p>进程级单例由图入口在构造期一次性传入（对齐 A2 修订口径），本模块把它们逐条暴露给编译期 DI 图，
  * 战斗级 service 需要时按类型注入，SHALL NOT 出现第二套单例入口。
  *
- * <p>构造注入的 10 个进程级单例在工厂实例化时即就绪；4 个 setter 注入的单例
- * （{@code EnhancedBattleSessionManager} 与工厂存在构造器循环，故走 setter）在
+ * <p>构造注入的 10 个进程级单例在工厂实例化时即就绪；其余 setter 注入的单例
+ * （如 {@code EnhancedBattleSessionManager} 与工厂存在构造器循环，故走 setter）在
  * Spring 生命周期稍后填充，允许为 null：现阶段的 provider 是实例方法，
  * 每次注入时读取最新字段值，填充与否不影响根组件构建。
  */
@@ -62,9 +61,6 @@ public final class SpringBridgeModule {
     private final SkillConfigManager skillConfig;
 
     private final UnitConfigManager unitConfig;
-
-    @Nullable
-    private NavigationService navigationService;
 
     @Nullable
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -124,10 +120,6 @@ public final class SpringBridgeModule {
         this.passiveSkillConfig = passiveSkillConfig;
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
-    }
-
-    public void setNavigationService(@Nullable NavigationService navigationService) {
-        this.navigationService = navigationService;
     }
 
     public void setEnhancedBattleSessionManager(@Nullable EnhancedBattleSessionManager enhancedBattleSessionManager) {
@@ -232,13 +224,6 @@ public final class SpringBridgeModule {
     @Singleton
     public UnitConfigManager provideUnitConfig() {
         return unitConfig;
-    }
-
-    @Provides
-    @Singleton
-    @Nullable
-    public NavigationService provideNavigationService() {
-        return navigationService;
     }
 
     @Provides

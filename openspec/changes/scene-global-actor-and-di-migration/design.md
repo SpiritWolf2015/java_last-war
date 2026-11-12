@@ -97,8 +97,12 @@
 
 | 数据 | 现状 | 改造 |
 |---|---|---|
-| 静态地图阻挡 / 网格（`GridNavMap`，字段全 `final`） | `NavMapManager` 的 `ConcurrentHashMap` + `newKeySet()`，`computeIfAbsent` 懒加载 | 启动期由全局线程预加载全部地图，发布 `Map.copyOf(...)` 不可变集合；`missingLogged` 改为启动期一次性告警，运行期只读 |
-| 运行期路径 LRU（`BattlePathCacheService`） | `@Service` 进程级单例，`ConcurrentHashMap` + 3 处 `synchronized` | 与 `NavigationService`（`NavigationService.java:24`，同样 `@Service` 标 `InBattleService`）一同改为 `@BattleScope` 每战斗一份，容器退化为普通 `LinkedHashMap` / `HashMap` |
+| 静态地图阻挡 / 网格（`GridNavMap`，字段全 `final`） | `NavMapManager` 的 `ConcurrentHashMap` + `newKeySet()`，`computeIfAbsent` 懒加载 | `MapFileNavMapLoader.listAvailableMapIds()` 枚举候选目录中的 `.map` 文件；`NavMapManager` 构造期（容器启动线程）一次性加载并发布 `NavMapSnapshot`（`InBattlePojo`，`Map.copyOf` 不可变映射），运行期只读、未命中返回兜底空地图，缺失告警只在启动期记录 |
+| 运行期路径 LRU（`BattlePathCacheService`） | `@Service` 进程级单例，`ConcurrentHashMap` + 3 处 `synchronized` | `BattlePathCacheService` / `NavigationService` 去掉 `@Service`、标 `@BattleScope`，由 `BattleSessionRuntimeFactory.createRuntime` 在每场战斗装配期各 `new` 一份；`SpringBridgeModule` 移除进程级桥接；容器退化为普通 `HashMap` / `LinkedHashMap`，3 处 `synchronized` 删除 |
+
+> 批次 4 实现口径：路径缓存按「每战斗装配期各 new 一份」落地，与 Dagger 子组件装配等价（同在每场战斗创建流程内），
+> 未把两个类改为 `@Inject` 由 Dagger 直接构造，避免改动 `BattleAssembler` 的手动装配链；
+> 地图加载放在 `NavMapManager` 构造器而非全局线程，二者同属进程启动期一次性行为。
 
 * 备选 A：保留共享 + 并发容器。否决：与 D1 目标冲突。
 * 备选 B：按 `(地图, 起点, 终点)` 预生成不可变路径表。

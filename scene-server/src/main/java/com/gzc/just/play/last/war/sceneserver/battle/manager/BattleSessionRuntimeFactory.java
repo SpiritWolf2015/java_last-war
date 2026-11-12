@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
@@ -83,17 +84,6 @@ public class BattleSessionRuntimeFactory {
             .springBridgeModule(bridge)
             .build()
             .battleComponentFactory();
-    }
-
-    /**
-     * 移动与回显相关的进程级依赖，用于装配 per-battle service。
-     *
-     * <p>走 setter 注入而非构造器：EnhancedBattleSessionManager 的构造器依赖本 factory，
-     * 构造器互相注入会形成循环；setter 注入由 Spring 在实例化后完成，不受此限。
-     */
-    @Autowired
-    public void setNavigationService(NavigationService navigationService) {
-        bridge.setNavigationService(navigationService);
     }
 
     @Autowired
@@ -208,7 +198,7 @@ public class BattleSessionRuntimeFactory {
             battleSession,
             battleSession.getPlayerRuntimeService(),
             rejectSync,
-            bridge.provideNavigationService(),
+            new NavigationService(new BattlePathCacheService()),
             battleInfo::getUserBattleInfo));
         configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
         return new BattleRuntime(battleInfo, battleSession);

@@ -1,29 +1,28 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
-import org.springframework.stereotype.Service;
-
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
  * MoveTar 路径缓存：仅在“无动态阻挡”的情况下复用路径。
+ *
+ * <p>每场战斗各持一份，由 {@link BattleScope} 标注；缓存只被该战斗 owner 线程访问，
+ * 因此使用普通 {@link HashMap} / {@link LinkedHashMap}，SHALL NOT 加锁或使用并发容器。
  */
-@Service
+@BattleScope
 public class BattlePathCacheService implements InBattleService {
 
     private static final int PATH_CACHE_MAX_ENTRIES_PER_MAP = 2048;
 
-    /**
-     * 按地图网格共享的路径缓存（进程级单例，多 battle 线程并发访问）。
-     *
-     * <p>Key 是 GridNavMap（由 NavMapManager 按 mapId 缓存、多场战斗共享），缓存内容只依赖地形与
-     * 起终点、与具体战斗无关，因此这里属于真正的跨线程共享结构，保留并发容器。
-     */
-    private final ConcurrentHashMap<GridNavMap, LruPathCache> pathCaches = new ConcurrentHashMap<>();
+    /** 按地图网格共享的路径缓存；同一场战斗内 owner 线程独占读写。 */
+    private final Map<GridNavMap, LruPathCache> pathCaches = new HashMap<>();
 
     public List<AStarPathResult.Cell> getPath(GridNavMap navMap,
         int startX,
@@ -77,18 +76,18 @@ public class BattlePathCacheService implements InBattleService {
     private static final class LruPathCache {
         private final int maxEntries;
 
-        private final java.util.LinkedHashMap<Long, List<AStarPathResult.Cell>> map;
+        private final LinkedHashMap<Long, List<AStarPathResult.Cell>> map;
 
         private LruPathCache(int maxEntries) {
             this.maxEntries = Math.max(16, maxEntries);
-            this.map = new java.util.LinkedHashMap<>(256, 0.75f, true);
+            this.map = new LinkedHashMap<>(256, 0.75f, true);
         }
 
-        public synchronized List<AStarPathResult.Cell> get(long key) {
+        public List<AStarPathResult.Cell> get(long key) {
             return map.get(key);
         }
 
-        public synchronized void put(long key, List<AStarPathResult.Cell> path) {
+        public void put(long key, List<AStarPathResult.Cell> path) {
             if (path == null || path.isEmpty()) {
                 return;
             }
@@ -102,7 +101,7 @@ public class BattlePathCacheService implements InBattleService {
             }
         }
 
-        public synchronized int size() {
+        public int size() {
             return map.size();
         }
     }

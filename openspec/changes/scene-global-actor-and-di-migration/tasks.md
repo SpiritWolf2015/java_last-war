@@ -48,9 +48,9 @@
 
 ## 4. 缓存归属改造（D3，落点 `move/astar/`、`battle/move/`）
 
-- [ ] 4.1 新增 `move/astar/NavMapSnapshot.java`（`InBattlePojo`，pojo 层，构造后只读）并改 `move/astar/NavMapManager.java`：启动期预加载全部地图、发布不可变集合，删除 `ConcurrentHashMap` / `newKeySet()` 与 `computeIfAbsent` 懒加载，缺失告警只在启动阶段记录一次；验证：`NavMapFallbackCoverageTest` 通过且 `NavMapManager.java` 无 `ConcurrentHashMap`。
-- [ ] 4.2 改 `battle/move/BattlePathCacheService.java` 与 `battle/move/NavigationService.java`：从进程级单例改为 `@BattleScope` 每战斗一份（随 `BattleComponent` 装配），容器退化为普通 `LinkedHashMap` / `HashMap`，删除 3 处 `synchronized`；验证：`NavigationServiceTest` 通过且 `BattleLayerContractTest` 层次声明仍合规。
-- [ ] 4.3 本批回归与提交：`mvn -pl scene-server "-Dtest=NavMapFallbackCoverageTest,NavigationServiceTest,BattleLayerContractTest" test` 全绿后单独 `git commit`（不 push）。
+- [x] 4.1 新增 `move/astar/NavMapSnapshot.java`（`InBattlePojo`，pojo 层，构造后只读）并改 `move/astar/NavMapManager.java`：启动期预加载全部地图、发布不可变集合，删除 `ConcurrentHashMap` / `newKeySet()` 与 `computeIfAbsent` 懒加载，缺失告警只在启动阶段记录一次；验证：`NavMapFallbackCoverageTest` 通过且 `NavMapManager.java` 无 `ConcurrentHashMap`。
+- [x] 4.2 改 `battle/move/BattlePathCacheService.java` 与 `battle/move/NavigationService.java`：从进程级单例改为 `@BattleScope` 每战斗一份（随 `BattleComponent` 装配），容器退化为普通 `LinkedHashMap` / `HashMap`，删除 3 处 `synchronized`；验证：`NavigationServiceTest` 通过且 `BattleLayerContractTest` 层次声明仍合规。
+- [x] 4.3 本批回归与提交：`mvn -pl scene-server "-Dtest=NavMapFallbackCoverageTest,NavigationServiceTest,BattleLayerContractTest" test` 全绿后单独 `git commit`（不 push）。
 
 ## 5. 战斗内冗余锁清理（D6，落点 `battle/system/`、`gameobject/unit/`）
 
