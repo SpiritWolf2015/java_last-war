@@ -10,21 +10,17 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
-import com.gzc.just.play.last.war.gateserver.handler.AskPingSSHandler;
 import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
-import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCFromSSHandler;
-import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCHandler;
-import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 
 /**
  * Gate Server的Netty服务器实现
@@ -39,9 +35,6 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
     @Value("${gate.server.host:127.0.0.1}")
     private String gateServerHost;
-
-    @Autowired
-    private ApplicationContext applicationContext;
 
     @Autowired(required = false)
     private GateTokenService gateTokenService;
@@ -79,38 +72,17 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
     @Override
     protected void initializeHandlers() {
-        try {
-            // 从Spring容器中获取Bean，而不是直接new
-            if (applicationContext != null) {
-                SimpleLoginHandler simpleLoginHandler = applicationContext.getBean(SimpleLoginHandler.class);
-                framework.registerHandler(simpleLoginHandler);
-
-                // 使用OrderPostToGC处理器 (CS)
-                OrderPostToGCHandler orderPostToGCHandler = applicationContext.getBean(OrderPostToGCHandler.class);
-                framework.registerHandler(orderPostToGCHandler);
-
-                // 使用OrderPostToGCFromSSHandler (SS)
-                OrderPostToGCFromSSHandler orderPostToGCFromSSHandler =
-                    applicationContext.getBean(OrderPostToGCFromSSHandler.class);
-                framework.registerHandler(orderPostToGCFromSSHandler);
-
-                // AskPingSS(16385)：由 GateServer 本地回复 GSToGC.PingRet，不再转发给 SceneServer
-                // （对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93）。
-                // 必须在此显式注册：GateServer 不走 @MessageHandler 注解扫描，仅靠注解不会进入注册表。
-                AskPingSSHandler askPingSSHandler = applicationContext.getBean(AskPingSSHandler.class);
-                framework.registerHandler(askPingSSHandler);
-
-                // 扫描并注册带 @GcForward 的转发器
-                registerGcForwarders();
-                LOGGER.info("Initialized {} handlers for Gate Server from Spring context",
-                    framework.getHandlerManager().getHandlerCount());
-            } else {
-                LOGGER.error("Gate Server handlers require Spring context for dependency injection");
-            }
-        } catch (Exception e) {
-            LOGGER.error("Error initializing Gate Server handlers", e);
-            throw new RuntimeException("Failed to initialize Gate Server handlers", e);
+        if (messageHandlerScanner == null) {
+            throw new IllegalStateException("MessageHandlerScanner is not available for Gate Server");
         }
+        // AskPingSS(16385) 由 GateServer 本地回复（对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93），
+        // 与其它 handler 一并由显式集合注册，SHALL NOT 再按类型反查容器。
+        messageHandlerScanner.registerHandlersForServerType(
+            VirtualThreadServerFramework.ServerType.GATE_SERVER, framework);
+        // @GcForward 的额外 msgId 映射同样取自该显式集合
+        registerGcForwarders();
+        LOGGER.info("Initialized {} handlers for Gate Server from explicit registry",
+            framework.getHandlerManager().getHandlerCount());
 
         // 设置服务器间消息处理
         setupServerMessageHandling();
@@ -177,24 +149,25 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     }
 
     private void registerGcForwarders() {
-        if (applicationContext == null || framework == null || framework.getHandlerManager() == null) {
-            LOGGER.warn("Cannot register GC forwarders: applicationContext/framework is null");
+        if (framework == null || framework.getHandlerManager() == null) {
+            LOGGER.warn("Cannot register GC forwarders: framework is null");
             return;
         }
-        Map<String, Object> beans = applicationContext.getBeansWithAnnotation(GcForward.class);
-        beans.forEach((name, bean) -> {
-            if (!(bean instanceof com.gzc.just.play.last.war.common.handler.SimpleMessageHandler)) {
+        Map<String, Object> handlers = messageHandlerScanner.getHandlersForServerType(
+            VirtualThreadServerFramework.ServerType.GATE_SERVER);
+        handlers.forEach((name, bean) -> {
+            if (!(bean instanceof SimpleMessageHandler handler)) {
                 return;
             }
-            com.gzc.just.play.last.war.common.handler.SimpleMessageHandler handler =
-                (com.gzc.just.play.last.war.common.handler.SimpleMessageHandler) bean;
             GcForward ann = bean.getClass().getAnnotation(GcForward.class);
-            if (ann == null || ann.msgIds().length == 0) {
+            if (ann == null) {
+                return;
+            }
+            if (ann.msgIds().length == 0) {
                 LOGGER.warn("Bean {} missing msgIds on @GcForward", name);
                 return;
             }
-            // 注册默认（不指定 msgId 的）handler
-            framework.registerHandler(handler);
+            // 默认 msgId 已由显式集合注册，这里只补 @GcForward 声明的额外 msgId 映射
             for (int msgId : ann.msgIds()) {
                 framework.getHandlerManager().registerHandler(msgId, handler);
                 LOGGER.info("Registered GC forwarder {} for msgId {} -> {}", name, msgId, ann.target().getName());

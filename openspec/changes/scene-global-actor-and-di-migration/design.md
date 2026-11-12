@@ -176,6 +176,21 @@
 > `META-INF/services` 文件本轮未动，登记为 Workflow follow-up；`BATTLE_THREAD_OWNERSHIP_AUDIT.md`
 > 的 `sharedScanner` 保留项同步删除（34 → 33 处）。
 
+> 批次 8.2b-1 补充（用户裁定「只做去容器反查」）：实测 8.2b 可拆两块，本轮只做去反查。
+> 实证结论：全库 5 个 `*NettyServer` 中只有 gate-server 覆写 `initializeHandlers()` 并真实反查容器
+> （4 处 `applicationContext.getBean(...)` + 1 处 `getBeansWithAnnotation(GcForward.class)`），
+> 其余 4 服的 `@Autowired ApplicationContext` 字段只有声明、零使用；gate 那 4 个 `getBean` 类与
+> 2 个 `@GcForward` 转发器全都带 `@Component` + `@MessageHandler`，本来就在
+> `MessageHandlerRegistry` 构造期显式集合里，gate 是绕开注册表的重复实现；6 个 handler 的
+> `getName()` 互异，按 name 分组不会覆盖；唯一例外 `scene-server/CreateBattleHandler` 不带
+> `@Component`（换图时需单独处理）。本轮 gate 改走
+> `MessageHandlerScanner.registerHandlersForServerType(GATE_SERVER, framework)`，`@GcForward`
+> 额外 msgId 映射从 `getHandlersForServerType` 显式集合过滤；5 个死字段、随之未使用的
+> `@Autowired` import 与「GateServer 不走注解扫描」过时注释同步清理；
+> `MessageHandlerRegistry` 保留一处 Spring 按类型注入过渡点（与 D4 一致），
+> 72 个 `@MessageHandler` 的 `@IntoSet` 换图拆为 8.2b-2、顺延到 8.2c 建图之后，
+> SHALL NOT 提前半截建图。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

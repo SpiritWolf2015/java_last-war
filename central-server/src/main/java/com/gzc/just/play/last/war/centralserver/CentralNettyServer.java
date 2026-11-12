@@ -3,9 +3,7 @@ package com.gzc.just.play.last.war.centralserver;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
@@ -25,9 +23,6 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
 
     @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
-
-    @Autowired
-    private ApplicationContext applicationContext;
 
     @Override
     protected int getNettyPort() {
