@@ -13,7 +13,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
-import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -82,10 +81,9 @@ class BattleServiceFinishRulesTest {
     @DisplayName("打满 30 秒（或任意时长）且无人推基地、无人离线：不应自动结束")
     void inProgressLongEnough_shouldNotAutoFinish() {
         BattleInfo battle = battleInProgress(60_000L, false);
-        when(mgr.getAllBattleInfos()).thenReturn(List.of(battle));
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
-        svc.processBattleHeartbeat();
+        svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
         assertSame(BattleState.IN_PROGRESS, battle.getStatus());
         verify(mgr, never()).endBattle(BATTLE_ID);
@@ -99,10 +97,9 @@ class BattleServiceFinishRulesTest {
             u.setCurrentHealth(0);
             u.setAlive(false);
         }
-        when(mgr.getAllBattleInfos()).thenReturn(List.of(battle));
         when(mgr.getBattleSession(BATTLE_ID)).thenReturn(session);
 
-        svc.processBattleHeartbeat();
+        svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
         assertSame(BattleState.IN_PROGRESS, battle.getStatus());
         verify(mgr, never()).endBattle(BATTLE_ID);

@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.LongConsumer;
 import java.util.function.LongFunction;
 
 import com.google.protobuf.Message;
@@ -223,6 +224,10 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 本场战斗的消息路由器（@BattleScope），由 BattleComponent 在装配期注入。 */
     private BattleMessageRouter battleMessageRouter;
+
+    /** 由装配期绑定：owner 线程 100ms 心跳节拍的委托。 */
+    private LongConsumer heartbeatTickDelegate = nowMillis -> {
+    };
 
     // 出站广播（GS->GC），用于 tick 内同步
     private BattleOutbound battleOutbound;
@@ -1303,6 +1308,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.battleMessageRouter = battleMessageRouter;
     }
 
+    /** 注入本场心跳阶段推进入口；由 BattleSessionRuntimeFactory 装配。 */
+    public void setHeartbeatTickDelegate(LongConsumer heartbeatTickDelegate) {
+        this.heartbeatTickDelegate = heartbeatTickDelegate;
+    }
+
     public void setBattleOutbound(BattleOutbound battleOutbound) {
         this.battleOutbound = battleOutbound;
     }
@@ -2338,6 +2348,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             return;
         }
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
+    }
+
+    /** owner 线程 100ms 心跳节拍：单行委托到本场心跳阶段推进系统。 */
+    public void processHeartbeatTick(long nowMillis) {
+        heartbeatTickDelegate.accept(nowMillis);
     }
 
     void processUnitTick(long nowMillis, long deltaMillis) {

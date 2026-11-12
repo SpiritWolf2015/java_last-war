@@ -21,6 +21,9 @@ public class BattleActorRuntime {
 
     static final long TICK_INTERVAL_MS = 50L;
 
+    /** 心跳阶段推进节拍（对齐 C++ 每 actor 100ms 的 OnBattleHeartBeat 定时器）。 */
+    static final long HEARTBEAT_INTERVAL_MS = 100L;
+
     static final int MAX_MESSAGES_PER_TICK = 256;
 
     static final int MAX_COMMANDS_PER_TICK = 1024;
@@ -154,11 +157,18 @@ public class BattleActorRuntime {
             context.getBattleId(), context.getBattleName(), Thread.currentThread().getName());
 
         long nextTickAt = System.currentTimeMillis();
+        long nextHeartbeatAt = System.currentTimeMillis() + HEARTBEAT_INTERVAL_MS;
 
         try {
             while (context.isRunning() && !Thread.currentThread().isInterrupted()) {
                 try {
                     drainOneFrame(messageConsumer, tickConsumer);
+
+                    long nowMillis = System.currentTimeMillis();
+                    if (nowMillis >= nextHeartbeatAt) {
+                        nextHeartbeatAt = nowMillis + HEARTBEAT_INTERVAL_MS;
+                        tickDispatcher.dispatchHeartbeatTick(nowMillis);
+                    }
 
                     nextTickAt += TICK_INTERVAL_MS;
                     long sleepMs = nextTickAt - System.currentTimeMillis();

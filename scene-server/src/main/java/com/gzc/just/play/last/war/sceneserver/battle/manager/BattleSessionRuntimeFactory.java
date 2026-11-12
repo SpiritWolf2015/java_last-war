@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleHeartbeatTickSystem;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -278,6 +279,13 @@ public class BattleSessionRuntimeFactory {
             battleSession.setBattleUnicastOutbound(battleUnicastOutbound);
         }
         battleSession.setPlayerBattleStatsProvider(battleInfo::getUserBattleInfo);
+        // 心跳阶段推进系统：进程级 BattleService + 本场 BattleInfo，由 owner 线程 100ms 节拍驱动。
+        // 无容器 / standalone 场景可能未提供 BattleService，此时保持默认空委托，不影响其它 tick 阶段。
+        var battleService = bridge.provideBattleService();
+        if (battleService != null) {
+            battleSession.setHeartbeatTickDelegate(
+                new BattleHeartbeatTickSystem(battleService, battleInfo)::tick);
+        }
     }
 
     public static final class BattleRuntime {

@@ -110,8 +110,8 @@ class BattleServiceSelectRunePhaseTest {
     }
 
     @Test
-    @DisplayName("processBattleHeartbeat：SELECTING_RUNE 超时后进入 LOADING")
-    void processBattleHeartbeatShouldAdvanceToLoadingWhenRuneTimeout() {
+    @DisplayName("advanceBattlePhase：SELECTING_RUNE 超时后进入 LOADING")
+    void advanceBattlePhaseShouldAdvanceToLoadingWhenRuneTimeout() {
         BattleService svc = new BattleService();
 
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
@@ -134,12 +134,11 @@ class BattleServiceSelectRunePhaseTest {
         bu1.setIsObserver(false);
         battle.getBattleUsers().put(u1, bu1);
 
-        when(mgr.getAllBattleInfos()).thenReturn(java.util.List.of(battle));
         when(mgr.getUserNetInfo(u1)).thenReturn(null);
         BattleSession session = sessionStub();
         when(mgr.getBattleSession(456L)).thenReturn(session);
 
-        svc.processBattleHeartbeat();
+        svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
         assertEquals(BattleState.LOADING, battle.getStatus(), "超时后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
@@ -262,8 +261,8 @@ class BattleServiceSelectRunePhaseTest {
     }
 
     @Test
-    @DisplayName("processBattleHeartbeat：LOADING 的 allLoaded 判定应忽略 observer")
-    void processBattleHeartbeatShouldIgnoreObserverWhenLoading() {
+    @DisplayName("advanceBattlePhase：LOADING 的 allLoaded 判定应忽略 observer")
+    void advanceBattlePhaseShouldIgnoreObserverWhenLoading() {
         BattleService svc = new BattleService();
 
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
@@ -292,13 +291,12 @@ class BattleServiceSelectRunePhaseTest {
         battle.getBattleUsers().put(101L, playerInfo);
         battle.getBattleUsers().put(202L, observerInfo);
 
-        when(mgr.getAllBattleInfos()).thenReturn(java.util.List.of(battle));
         when(mgr.getUserNetInfo(101L)).thenReturn(null);
         when(mgr.getUserNetInfo(202L)).thenReturn(null);
         BattleSession session = sessionStub();
         when(mgr.getBattleSession(790L)).thenReturn(session);
 
-        svc.processBattleHeartbeat();
+        svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
         assertEquals(BattleState.IN_PROGRESS, battle.getStatus(), "observer 不应参与 LOADING 的 allLoaded 判定");
     }

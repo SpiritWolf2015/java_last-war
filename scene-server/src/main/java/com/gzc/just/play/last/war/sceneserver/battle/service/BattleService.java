@@ -364,35 +364,15 @@ public class BattleService implements InBattleService {
     }
 
     /**
-     * 处理战斗心跳。
+     * 单场战斗的阶段推进，SHALL 只由该战斗 owner 线程的 100ms 心跳节拍调用。
      *
-     * <p>对齐线程归属规范（capability battle-thread-ownership）：本方法运行在 scene-battle-heartbeat
-     * 调度线程，SHALL NOT 直接读写战斗状态；阶段判定 SHALL 投递 command 由 owner 线程执行，
-     * 对齐 C++ CSSBattle::OnHeartBeat 在 actor 线程内完成状态切换与下发。
-     */
-    public void processBattleHeartbeat() {
-        enhancedBattleSessionManager.onHeartbeat();
-        long now = System.currentTimeMillis();
-        for (BattleInfo battle : enhancedBattleSessionManager.getAllBattleInfos()) {
-            if (battle == null) {
-                continue;
-            }
-            long battleId = battle.getBattleId();
-            BattleSession session = enhancedBattleSessionManager.getBattleSession(battleId);
-            if (session == null) {
-                continue;
-            }
-            session.submitCommand(s -> processBattlePhaseTick(battle, now));
-        }
-    }
-
-    /**
-     * 单场战斗的阶段推进，SHALL 只在 owner 线程执行（由 processBattleHeartbeat 投递 command）。
+     * <p>对齐 C++ CSSBattle::OnHeartBeat 在 actor 线程内完成状态切换与下发，
+     * SHALL NOT 由进程级调度线程遍历全部战斗后代为写入。
      *
-     * @param battle 战斗信息（由心跳遍历时取得的对象引用）
+     * @param battle 本场战斗信息
      * @param now    当前时间戳（毫秒）
      */
-    private void processBattlePhaseTick(BattleInfo battle, long now) {
+    public void advanceBattlePhase(BattleInfo battle, long now) {
         if (battle == null) {
             return;
         }

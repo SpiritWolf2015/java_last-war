@@ -550,45 +550,6 @@ public class EnhancedBattleSessionManager {
     }
 
     /**
-     * 处理心跳
-     */
-    public void onHeartbeat() {
-        long currentTime = System.currentTimeMillis();
-
-        // 更新每个战斗的心跳时间
-        for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
-            battle.setHeartBeatTime(currentTime);
-        }
-
-        // 检查超时战斗
-        checkTimeoutBattles();
-    }
-
-    /**
-     * 检查超时战斗
-     */
-    private void checkTimeoutBattles() {
-        long currentTime = System.currentTimeMillis();
-        long timeoutThreshold = 5 * 60 * 1000; // 5 minutes
-
-        List<Long> timeoutBattles = new ArrayList<>();
-
-        for (BattleInfo battle : sessionRegistry.getAllBattleInfos()) {
-            // WAITING 状态已删除，用 SELECTING_HERO 替代
-            if (battle.getStatus() == BattleState.SELECTING_HERO) {
-                if (currentTime - battle.getStartTime() > timeoutThreshold) {
-                    timeoutBattles.add(battle.getBattleId());
-                }
-            }
-        }
-
-        for (Long battleId : timeoutBattles) {
-            LOGGER.warn("Battle timeout, auto-end: battleId={}", battleId);
-            endBattle(battleId);
-        }
-    }
-
-    /**
      * 获取所有活跃战斗列表
      */
     public List<BattleInfo> getActiveBattles() {

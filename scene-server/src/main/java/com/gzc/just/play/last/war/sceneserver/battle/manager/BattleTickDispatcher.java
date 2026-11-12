@@ -35,6 +35,9 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
     private LongConsumer actorTickDelegate = nowMillis -> {
     };
 
+    private LongConsumer heartbeatDelegate = nowMillis -> {
+    };
+
     public BattleTickDispatcher(BattleRobotAiTickSystem robotAiTickSystem,
         BattleUnitTickSystem unitTickSystem,
         BattleEffectTickSystem effectTickSystem,
@@ -58,9 +61,23 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
         this.actorTickDelegate = Objects.requireNonNull(actorTickDelegate, "actorTickDelegate");
     }
 
+    /**
+     * 绑定 owner 线程 100ms 心跳节拍的委托（由 BattleAssembler 在装配期设置）。
+     *
+     * @param heartbeatDelegate 心跳阶段推进入口
+     */
+    public void bindHeartbeatDelegate(LongConsumer heartbeatDelegate) {
+        this.heartbeatDelegate = Objects.requireNonNull(heartbeatDelegate, "heartbeatDelegate");
+    }
+
     @Override
     public void accept(long nowMillis) {
         actorTickDelegate.accept(nowMillis);
+    }
+
+    /** 由 BattleActorRuntime 按 100ms 节拍调用，在 owner 线程内推进本场战斗阶段。 */
+    public void dispatchHeartbeatTick(long nowMillis) {
+        heartbeatDelegate.accept(nowMillis);
     }
 
     public void dispatchRobotAiTick(long nowMillis) {

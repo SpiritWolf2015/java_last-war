@@ -40,11 +40,11 @@
 
 ## 3. 心跳内聚到 owner 线程（D2，落点 `battle/system/`、`battle/manager/`）
 
-- [ ] 3.1 新增 `battle/system/BattleHeartbeatTickSystem.java`（`InBattleService`，service 层）：承接 `BattleService.java:395-407` 的 `processBattlePhaseTick` 阶段推进与超时判定，逻辑逐句不变；验证：类恰好实现一个层次契约，`BattleLayerContractTest` 通过。
-- [ ] 3.2 改 `battle/manager/BattleActorRuntime.java`（`processBattleLogicLoop:152-182`）与 `BattleTickDispatcher.java`：由 50ms tick 累计到 100ms 触发一次心跳分发（对齐 C++ 节拍），`BattleSession.java` 只加参数校验 + 单行委托；验证：`BattleUnitTickSystemTickTest`、`BattleSightTickSystemTickTest` 通过。
-- [ ] 3.3 删除 `battle/heartbeat/BattleHeartbeatManager.java`、`BattleService.processBattleHeartbeat`（`:373-387`）、`EnhancedBattleSessionManager.onHeartbeat`（`:511-521`）与 `checkTimeoutBattles`（`:526-545`）；SHALL NOT 保留 `scene-battle-heartbeat` 调度器；验证：全库 `Grep` 核对三类关键字无生产残留（不用 bash BRE 交替）。
-- [ ] 3.4 删除 / 迁移对应测试，并新增 `battle/system/BattleHeartbeatTickSystemTest.java` 覆盖选人 / 选符文 / 加载超时与终态回调；验证：`-Dtest=BattleHeartbeatTickSystemTest` 通过。
-- [ ] 3.5 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleServiceSelectRunePhaseTest,BattlePhaseDurationConfigTest,PhaseBridgeTest,BattleHeartbeatTickSystemTest,BattleActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
+- [x] 3.1 新增 `battle/system/BattleHeartbeatTickSystem.java`（`InBattleService`，service 层）：承接 `BattleService.java:395-407` 的 `processBattlePhaseTick` 阶段推进与超时判定，逻辑逐句不变；验证：类恰好实现一个层次契约，`BattleLayerContractTest` 通过。
+- [x] 3.2 改 `battle/manager/BattleActorRuntime.java`（`processBattleLogicLoop:152-182`）与 `BattleTickDispatcher.java`：由 50ms tick 累计到 100ms 触发一次心跳分发（对齐 C++ 节拍），`BattleSession.java` 只加参数校验 + 单行委托；验证：`BattleUnitTickSystemTickTest`、`BattleSightTickSystemTickTest` 通过。
+- [x] 3.3 删除 `battle/heartbeat/BattleHeartbeatManager.java`、`BattleService.processBattleHeartbeat`（`:373-387`）、`EnhancedBattleSessionManager.onHeartbeat`（`:511-521`）与 `checkTimeoutBattles`（`:526-545`）；SHALL NOT 保留 `scene-battle-heartbeat` 调度器；验证：全库 `Grep` 核对三类关键字无生产残留（不用 bash BRE 交替）。
+- [x] 3.4 删除 / 迁移对应测试，并新增 `battle/system/BattleHeartbeatTickSystemTest.java` 覆盖选人 / 选符文 / 加载超时与终态回调；验证：`-Dtest=BattleHeartbeatTickSystemTest` 通过。
+- [x] 3.5 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleServiceSelectRunePhaseTest,BattlePhaseDurationConfigTest,PhaseBridgeTest,BattleHeartbeatTickSystemTest,BattleActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
 
 ## 4. 缓存归属改造（D3，落点 `move/astar/`、`battle/move/`）
 

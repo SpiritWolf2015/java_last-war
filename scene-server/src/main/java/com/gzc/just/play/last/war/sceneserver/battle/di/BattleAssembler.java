@@ -186,6 +186,7 @@ public class BattleAssembler {
         lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
             unitRegistry, lifecycleState);
         tickDispatcher.bindActorTickDelegate(lifecycleCoordinator::processActorTick);
+        tickDispatcher.bindHeartbeatDelegate(session::processHeartbeatTick);
         session.attachServices(this);
 
     }
