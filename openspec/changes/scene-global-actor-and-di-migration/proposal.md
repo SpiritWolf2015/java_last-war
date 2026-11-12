@@ -20,6 +20,9 @@
   消息处理器与反序列化器注册改为编译期图提供的显式集合。
   **Spring Boot 保留为启动壳**：继续提供 `application*.yml` / profile 配置加载、Spring Cloud Alibaba
   Nacos 服务发现封装等框架能力（简化开发），但 SHALL NOT 再持有、扫描或注入业务 bean。
+- **BREAKING** 新建进程级与 TCP 会话两套四层契约标记接口（`ProcessController/Service/Dao/Pojo`、
+  `TcpSessionController/Service/Dao/Pojo`），并配静态门禁；进程级 DI 与每连接会话代码 SHALL
+  按 controller→service→dao→pojo 单向分层、恰好实现一个契约、三套作用域互不混用。
 - 地图静态阻挡数据在启动期预加载并发布为不可变集合；路径缓存改为每战斗独占，去掉锁与并发容器。
 - 删除战斗内冗余的同步原语（受击记录锁、引导规则双重检查锁）与为并发打的容器补丁。
 - 同步修订 A2 及其执行点文本：进程级业务单例改由编译期 DI 图持有，Spring Boot 壳不持有业务 bean。
@@ -36,6 +39,7 @@
 - `battle-cache-ownership`: 静态地图数据不可变、运行时路径缓存按战斗独占，二者均无需锁与并发容器。
 - `compile-time-di-graph`: 业务单例由编译期对象图持有，依赖缺失与循环依赖在构建期失败，无容器反射扫描；
   Spring Boot 启动壳只负责进程启动、配置与外部集成，不持有业务 bean。
+- `process-layer-contract`: 进程级与 TCP 会话两套四层契约的接口形态、声明唯一、作用域互斥与依赖单向约束。
 
 ### Modified Capabilities
 
@@ -65,6 +69,10 @@
   同步修订 `openspec/architecture-principles.md` A2、`.codebuddy/rules/禁止手写进程级单例.md`、
   `openspec/config.yaml` 的 `context` 与 `rules.design`、`.codebuddy/workflows/change-review.js` 的
   `architecture-principles` 维度、`.codebuddy/agents/architecture-reviewer.md` 检查表。
+- **三套四层契约并存**：战斗内 `InBattle*`（scene-server）之外，新增进程级 `Process*` 与
+  TCP 会话级 `TcpSession*`（common，跨 9 个模块共用）。批次 1 已提交的 `sceneserver/global/`
+  三个类在补充批次 1.5 补标；`common/handler/ServerSession` / `ClientSession` 的 `TcpSession*`
+  补标与各服模块静态门禁留到批次 8。三套作用域互斥，SHALL NOT 混用在同一实现类上。
 - **壳与图的边界（BREAKING 的核心约束）**：Spring Boot 壳 SHALL 只做启动、配置加载、外部集成
   （Nacos 客户端、数据源等）与调用图入口；它 SHALL NOT `@ComponentScan` 业务包、
   SHALL NOT 向 Dagger 图传入 `ApplicationContext`、SHALL NOT 以 bean 形式持有或注入任何业务对象。

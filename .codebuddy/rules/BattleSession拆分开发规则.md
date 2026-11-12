@@ -56,6 +56,24 @@
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/architecture-reviewer.md` 检查表。
 
+### 4.2 进程级与 TCP 会话四层契约（与 4.1 并存）
+
+进程级 DI 处理与每 TCP 连接会话 SHALL 与战斗内同等地按四层架构严格处理，另建两套空标记契约：
+
+| 作用域 | 契约接口 | 位置 | 覆盖对象 |
+|---|---|---|---|
+| 进程级 | `ProcessController` / `ProcessService` / `ProcessDao` / `ProcessPojo` | `common/layer/process/` | 进程全局 actor、图入口、注册表、命令与配置值对象 |
+| TCP 会话 | `TcpSessionController` / `TcpSessionService` / `TcpSessionDao` / `TcpSessionPojo` | `common/layer/tcpsession/` | 每连接虚拟线程上的会话、协议适配、会话状态与数据载体 |
+
+- 八个接口 SHALL 按 ISP 永久保持为空标记接口，SHALL NOT 声明方法或字段、SHALL NOT 相互继承。
+- 三套契约（`InBattle*` / `Process*` / `TcpSession*`）作用域互斥：实现类 SHALL 恰好实现
+  其中一套的一个契约，SHALL NOT 混用在同一类上。
+- 依赖 SHALL 沿 controller → service → dao → pojo 单向，下层 SHALL NOT 反向引用上层实现类型。
+- 每个模块 SHALL 提供静态门禁测试（参见 `ProcessLayerContractTest`），扫描本模块与 common 包，
+  声明契约即自动纳入，SHALL NOT 手工登记；门禁 SHALL 校验形态、唯一、互斥、单向四项。
+- 执行点同 4.1：`openspec/config.yaml` 的 design rules、`change-review.js` 的
+  architecture-principles 维度、`architecture-reviewer.md` 检查表。
+
 ---
 
 ### 5. 线程边界规则（强制）

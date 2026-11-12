@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessController;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 /**
@@ -17,7 +18,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  * 投递命令，SHALL NOT 持有战斗状态引用。线程经 {@link VirtualExecutors} 创建并带业务语义名，
  * 任务体异常 SHALL 被捕获记业务日志而非静默丢失，持有方 SHALL 提供 shutdown 关闭路径。
  */
-public class SceneGlobalActorRuntime {
+public class SceneGlobalActorRuntime implements ProcessController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneGlobalActorRuntime.class);
 

@@ -50,6 +50,7 @@ tools: Read, Grep, Glob, Bash
 - 层间依赖是否单向（controller → service → dao → pojo），有无 pojo / dao 反向引用上层？
 - 层次契约是否提供了跨战斗全局反查入口（应为否）？
 - 空标记接口当前不声明方法是否保持，未被当作业务接口滥用？
+- 进程级 / TCP 会话类是否按 `Process*` / `TcpSession*` 四层契约声明、恰好一个且三套作用域不混用（规则 4.2）？
 
 **项目级约束（8-16）**
 

@@ -23,6 +23,14 @@
 - [x] 1.3 新增定向测试 `scene-server/src/test/java/.../sceneserver/global/SceneGlobalActorRuntimeTest.java`：覆盖命令串行执行、队列满显式失败、异常兜底后线程继续、shutdown 后拒收；验证：`-Dtest=SceneGlobalActorRuntimeTest` 通过。
 - [x] 1.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleConcurrentLifecycleTest,BattleDiSmokeTest,SceneGlobalActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
 
+## 1.5 进程级与 TCP 会话四层契约（补充批次，用户追加约束）
+
+- [x] 1.5.1 新增 8 个空标记接口于 `common/layer/process/` 与 `common/layer/tcpsession/`；验证：`ProcessLayerContractTest.contractsAreEmptyMarkers` 通过（0 方法 / 0 字段 / 0 父接口）。
+- [x] 1.5.2 新增 `scene-server/src/test/java/.../sceneserver/layer/ProcessLayerContractTest.java`：扫描 common 与 sceneserver 包，检查恰好一个契约、三套作用域互斥、依赖单向，声明即自动纳入；验证：`-Dtest=ProcessLayerContractTest` 通过（4 项）。
+- [x] 1.5.3 给批次 1 的 `SceneGlobalActorRuntime` / `SceneGlobalInbox` / `SceneGlobalCommand` 补 `ProcessController` / `ProcessDao` / `ProcessPojo`；验证：`git diff` 核对三个文件仅新增 import 与 implements/extends，行尾保持 CRLF。
+- [x] 1.5.4 同步规则执行点：`openspec/config.yaml` 的 `rules.design`、`.codebuddy/rules/BattleSession拆分开发规则.md` 4.2、`.codebuddy/agents/architecture-reviewer.md`、`.codebuddy/workflows/change-review.js`、`openspec/architecture-principles.md`；验证：`openspec instructions design --json` 的 rules 含新契约要求。
+- [x] 1.5.5 本批回归与提交：`mvn -pl scene-server -am "-Dtest=ProcessLayerContractTest,SceneGlobalActorRuntimeTest,BattleActorRuntimeTest,BattleConcurrentLifecycleTest,BattleDiSmokeTest" -Dsurefire.failIfNoSpecifiedTests=false test` 全绿后单独 `git commit`（不 push）；验证：`git log -1 --oneline` 显示本批 commit。
+
 ## 2. 建战与结束旁路收口（D5，落点 `sceneserver/service/`、`battle/manager/`）
 
 - [ ] 2.1 改 `scene-server/src/main/java/.../sceneserver/service/BattleMessageService.java`（`handleCreateBattle:77-86,128`）与 `battle/manager/EnhancedBattleSessionManager.java`（`createBattleWithId`）：把状态 / deadline 初始化与 `addPlayerToBattle` 全部并入 `battleSession.start()` **之前**（`BattleSessionRuntimeFactory.java:194`），靠线程启动发布边保证可见性；`BattleInfo.java` 保持普通 `HashMap`。验证：`BattleMessageServicePhaseDeadlineTest` 与 `BattleMessageServiceDuplicateCreateBattleTest` 通过。
@@ -89,4 +97,5 @@
 - 全部批次完成后由用户决定是否归档；归档动作 `openspec archive` 与同步主 spec 由主 agent 单点执行，可与最后一批文档改动同一批 commit。
 - 归档后核对 `openspec/specs/` 主 spec 已吸收 8 个 delta（尤其 `battle-thread-ownership` 的共享结构 requirement 与 `scene-config-spring-beans` 的 REMOVED 项）。
 - **【既有缺口，需另开 change 处理】** `fix-hero-auto-attack-and-relive` 的 `hero-skill-cast-switch/spec.md` MODIFIED 块遗漏主 spec 仍有的 scenario「不可打断的技能在跑时 SHALL 拒绝本次请求并留下日志」，导致全库 `openspec validate --changes` 失败（批次 0 实测：14 通过 / 1 失败）。本 change 未修改该活动 change（不在批次 0 授权范围），按 `移植文档沉淀规则.md` 第 5 条显式登记，不静默放过；处理前不得声称全库校验通过。
+- 批次 8 SHALL 给 `common/handler/ServerSession` / `ClientSession` 及其每连接处理链补 `TcpSession*` 契约，并在各服模块按 `ProcessLayerContractTest` 模板补本模块静态门禁（D8）。
 - 所有 commit 仅本地，推送一律由用户手动执行（`.codebuddy/rules/Git操作边界规则.md`）。

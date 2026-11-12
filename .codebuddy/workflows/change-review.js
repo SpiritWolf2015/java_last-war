@@ -162,6 +162,7 @@ const DIMENSIONS = [
       '对外下发 GUID 是否已剥离 battleId 高位（A7）；序列化/线格式是否与既有契约一致（A8）。\n' +
       '战斗内类是否实现且只实现一个四层契约（InBattleController/Service/Dao/Pojo）、层间依赖是否单向、\n' +
       '契约是否提供跨战斗全局反查入口（BattleSession拆分开发规则.md 4.1）；\n' +
+      '进程级 / TCP 会话类是否按 Process* / TcpSession* 四层契约声明且三套作用域不混用（同规则 4.2）；\n' +
       '每条 finding 必须带真实 文件:行号 证据，并在 why 里写明违反的条目号（如 A2 / SRP / 检查项 8）；\n' +
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
   },

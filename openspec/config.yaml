@@ -59,6 +59,12 @@ rules:
       Battle classes SHALL declare exactly one layer contract (InBattleController / InBattleService /
       InBattleDao / InBattlePojo) from battle/layer; layer dependencies SHALL be one-way
       controller -> service -> dao -> pojo. See .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.
+    - >-
+      Process-level and TCP-session classes SHALL declare exactly one layer contract from
+      common/layer/process (ProcessController/Service/Dao/Pojo) or common/layer/tcpsession
+      (TcpSessionController/Service/Dao/Pojo); the three families (InBattle*, Process*,
+      TcpSession*) SHALL NOT be mixed on one class, and dependencies SHALL be one-way
+      controller -> service -> dao -> pojo. See .codebuddy/rules/BattleSession拆分开发规则.md section 4.2.
   specs:
     - >-
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation

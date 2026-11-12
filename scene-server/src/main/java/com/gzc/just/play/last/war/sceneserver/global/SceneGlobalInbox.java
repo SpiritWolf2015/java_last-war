@@ -4,13 +4,15 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+
 /**
  * 全局命令输入箱：有界队列，外部线程投递、全局 actor 线程消费。
  *
  * <p>这是进程级唯一保留的并发结构（跨线程投递通道）；队列满时 SHALL 显式失败，
  * SHALL NOT 静默丢弃命令。
  */
-public class SceneGlobalInbox {
+public class SceneGlobalInbox implements ProcessDao {
 
     /** 默认队列容量。 */
     public static final int DEFAULT_CAPACITY = 4096;

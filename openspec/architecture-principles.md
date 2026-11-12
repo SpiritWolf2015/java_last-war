@@ -224,3 +224,12 @@ CS↔SS 配置下发走 msgpack 且锁 0.9.8；客户端↔服务器与服务器
 | 14 | battle 内 ID 是否对齐 C++（建筑=配置 `objIdx`、动态=战斗内序号、effectId=独立 INT32），且对外下发值与内部值一致、不含 `battleId` 前缀？ | A7 |
 | 15 | 序列化格式/线格式是否与既有契约一致（msgpack 0.9.8、两种线格式不混用）？ | A8 |
 | 16 | 是否触碰了 `cpp_lastwar` / `unity_lastwar` 以外的只读源码？ | A9 |
+
+### 三套四层契约
+
+`InBattle*`（`sceneserver/battle/layer/`）、`Process*` 与 `TcpSession*`
+（`common/layer/process/`、`common/layer/tcpsession/`）三套空标记契约并存，
+分别对应战斗内 / 进程级 / TCP 会话作用域；实现类 SHALL 恰好声明一套中的一个契约，
+依赖单向 controller → service → dao → pojo，三套作用域互斥。
+细则见 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1 / 4.2，
+由各模块静态门禁测试强制执行。

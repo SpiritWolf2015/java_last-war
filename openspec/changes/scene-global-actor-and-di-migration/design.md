@@ -173,6 +173,35 @@ delta 已覆盖）、`.codebuddy/workflows/change-review.js` 的 `architecture-p
 各服 C++ 原件的线程模型 SHALL 在批次 8 开工前逐个复核（SceneServer 为 N+1，其余未必同构），
 SHALL NOT 假定与 SceneServer 完全相同。
 
+### D8 · 进程级与 TCP 会话四层契约（补充决策）
+
+按用户补充约束，进程级 DI 处理与每 TCP 连接会话 SHALL 按战斗内同等的四层架构严格处理：
+
+- 两套契约各 4 个空标记接口，放 `common`（跨 9 个模块共用）：
+  `common/layer/process/` 的 `ProcessController/Service/Dao/Pojo`；
+  `common/layer/tcpsession/` 的 `TcpSessionController/Service/Dao/Pojo`。
+- 与战斗内 `InBattle*` 三套并存、作用域互斥：一个类 SHALL 只实现其中一套里的恰好一个契约。
+- 依赖单向 controller → service → dao → pojo；下层 SHALL NOT 反向依赖上层实现类型。
+- 静态门禁 `ProcessLayerContractTest` 扫描 common 与 sceneserver 包，声明契约即自动纳入，
+  检查形态 / 唯一 / 互斥 / 单向；各服模块在批次 8 按同一模板补本模块门禁。
+
+层次归属（补充批次 1.5 给批次 1 三个类补标）：
+
+| 类 | 契约 | 层次 |
+|---|---|---|
+| `SceneGlobalActorRuntime` | `ProcessController` | 进程级命令分发入口 |
+| `SceneGlobalInbox` | `ProcessDao` | 进程级命令队列仓储 |
+| `SceneGlobalCommand` | `ProcessPojo` | 命令数据载体（`extends`，仍为函数式接口） |
+
+`common/handler/ServerSession` / `ClientSession` 的 `TcpSession*` 补标留批次 8；
+本批先建契约、补标批次 1 三个类并跑通门禁，不动其它已提交生产代码。
+
+* 备选 A：复用 `InBattle*` 一套契约覆盖三域。
+  否决：进程级 / 战斗内 / TCP 会话生命周期不同，混用会让「恰好一个契约」与
+  「无跨战斗共享状态」检查互相污染，且 `InBattle*` 只在 scene-server 模块可见。
+* 备选 B：只写文档不建静态门禁。
+  否决：项目规则要求文档类约束必须挂到强制执行点，否则视为未接入。
+
 ### 新类落点（按 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1）
 
 | 新类 | 目录 | 层次 / 契约 | 理由 |
@@ -183,6 +212,7 @@ SHALL NOT 假定与 SceneServer 完全相同。
 | `NavMapSnapshot`（不可变） | `move/astar/` | `InBattlePojo`（pojo 层） | 纯数据载体，构造后只读 |
 | `ProcessGraphEntry`、`ServerBootstrapOrchestrator` | 各模块 `bootstrap/` | 进程级入口，不入四层 | 承接 Spring Boot 启动壳之后的图构建、启停与 Nacos 注册协调；`@SpringBootApplication` 启动壳保留在既有 `Application` 类，不由本类替代 |
 | `MessageHandlerRegistry` + 各服 `*HandlerModule` | `common/registry/`、`*/di/` | 类比 dao（状态仓储）/ 编译期装配模块 | 显式集合替代容器反射扫描 |
+| `ProcessController/Service/Dao/Pojo`、`TcpSessionController/Service/Dao/Pojo` | `common/layer/process/`、`common/layer/tcpsession/` | 空标记契约接口，不入四层实现 | 跨 9 模块共用；按 ISP 保持空，与 `InBattle*` 并存且作用域互斥（D8） |
 
 `BattleSession` 在本 change 中 SHALL 只新增「线程门禁 + 单行委托」类改动（phase tick 委托、
 销毁回调投递），SHALL NOT 新增业务状态容器或算法。
@@ -235,7 +265,7 @@ SHALL NOT 假定与 SceneServer 完全相同。
 | 2 | 扩展而非修改（OCP） | **触及并满足**：新增 `SceneGlobalActorRuntime`、`BattleHeartbeatTickSystem`、`*HandlerModule`，不修改既有分发契约；A5 唯一归属判定保持不变 |
 | 3 | 子类可替换父类（LSP） | **不涉及**：本 change 不新增继承层次，仅 `GuideBattleSession` 等既有子类保持不变 |
 | 4 | 依赖接口而非实现（DIP） | **触及并满足**：D4 全部改为构造器注入窄接口 / 编译期绑定；`compile-time-di-graph` 要求依赖缺失即构建失败 |
-| 5 | 接口精简（ISP） | **触及并满足**：`battle/layer` 四个契约仍为空标记接口；新增全局线程类 SHALL NOT 实现 `InBattle*`，避免问题 1 的语义污染 |
+| 5 | 接口精简（ISP） | **触及并满足**：`battle/layer` 四个契约仍为空标记接口；新增 `Process*` / `TcpSession*` 两套共 8 个空标记接口（D8），三套作用域互斥；全局线程类按 `ProcessController` 归属，SHALL NOT 实现 `InBattle*`，避免问题 1 的语义污染 |
 | 6 | 无跨层访问（LoD） | **触及并满足**：全局线程不持有战斗状态引用，只经 command；战斗级 service 仍经 `BattleContextView` 等窄接口 |
 | 7 | 组合优于继承（CARP） | **满足**：图以组合装配，无新增继承 |
 | 8 | `BattleSession` 只加门禁与单行委托（A1） | **触及并满足**：仅新增 phase tick 单行委托与销毁回调投递；业务状态容器与算法全部下沉 |
