@@ -154,7 +154,8 @@ const DIMENSIONS = [
     task: '先全文读 openspec/architecture-principles.md，再按它的「代码评审检查清单」逐条核对本批改动：\n' +
       '通用 SOLID（检查项 1-7）与项目级约束 A1-A9（检查项 8-16）。\n' +
       '重点核对：是否出现上帝类或 BattleSession 混入业务实现（SRP / A1）；\n' +
-      '是否依赖抽象而非 new 具体实现、是否新增 getInstance() 单例入口（DIP / A2）；\n' +
+      '是否依赖抽象而非 new 具体实现、业务单例是否由编译期 DI 图单一入口持有、\n' +
+      '是否新增 getInstance() / 容器反查桥接、Spring Boot 启动壳是否持有业务 bean（DIP / A2）；\n' +
       '异步是否走 VirtualExecutors（A3）；是否为服务发现加了静态兜底或静默降级（A4）；\n' +
       '共享连接的路由是否按 (namespace, msgId) 判唯一归属、歧义是否报错（A5）；\n' +
       '移植是否完整复刻 C++ 语义且未照抄无调用点死代码（A6）；\n' +

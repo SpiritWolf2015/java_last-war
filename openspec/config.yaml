@@ -10,8 +10,9 @@ context: |
 
   Architecture docs that MUST be read before designing:
   - openspec/architecture-principles.md — SOLID (SRP/OCP/LSP/DIP/ISP/LoD/CARP) plus project-level
-    hard constraints A1-A9 (BattleSession role boundary, Spring-managed singletons only,
-    VirtualExecutors for all async, Nacos-only service discovery with no local fallback,
+    hard constraints A1-A9 (BattleSession role boundary, business singletons held by the
+    compile-time DI graph while Spring Boot remains a startup shell only, VirtualExecutors for all
+    async, Nacos-only service discovery with no local fallback,
     unique message-route ownership by (namespace, msgId), full-fidelity C++ porting with no
     dead code, external GUID vs internal index separation, frozen wire formats, read-only
     external sources).
@@ -50,8 +51,10 @@ rules:
       BattleSession may only receive parameter validation, the thread gate, and a single-line
       delegation. Any business logic there is a defect.
     - >-
-      Async work must go through VirtualExecutors; singletons must be Spring beans; neither
-      getInstance() nor Thread.ofVirtual() may appear in the design.
+      Async work must go through VirtualExecutors; business singletons must be held by the
+      compile-time DI graph (Spring Boot is a startup shell only and SHALL NOT own business beans);
+      neither getInstance() nor Thread.ofVirtual() may appear in the design. Startup-shell
+      configuration and lifecycle annotations (@Value, @PostConstruct, @PreDestroy) remain allowed.
     - >-
       Battle classes SHALL declare exactly one layer contract (InBattleController / InBattleService /
       InBattleDao / InBattlePojo) from battle/layer; layer dependencies SHALL be one-way
@@ -69,3 +72,7 @@ rules:
     - >-
       Include verification steps (targeted mvn -pl <module> -Dtest=XxxTest) and note that
       JDK 21 must be exported first.
+    - >-
+      No task may require removing Spring Boot startup-shell capabilities (application*.yml
+      profiles, Spring Cloud Nacos integration, data source config, lifecycle annotations);
+      only business beans are moved to the compile-time DI graph.

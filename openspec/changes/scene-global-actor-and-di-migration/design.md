@@ -1,0 +1,260 @@
+# Design
+
+## Context
+
+现状与动机见 `proposal.md`。本 change 涉及的既有事实（均为本轮实证）：
+
+- 战斗内已是单虚拟线程 actor：`BattleActorRuntime.start()` 由 `BattleSession.java:634` 传入
+  `this::processBattleMessage`，`processBattleLogicLoop`（`BattleActorRuntime.java:152-182`）按
+  `TICK_INTERVAL_MS=50` 驱动，`drainOneFrame`（`:105-130`）先排 command、再排 message、最后 tick。
+  `BattleTickDispatcher.accept`（`:62-64`）与各 `*TickSystem` 全在 owner 线程。
+- 战前状态机主路径**已经在 owner 线程**：连接线程经 `EnhancedBattleSessionManager.submitBattleMessage`
+  → `BattleSession.submitMessage`（`:695-713`）投递 inbox → `BattleMessageRouter.route` → handler →
+  `@BattleScope` service → 进程级单例方法同步执行。线程归属由调用链决定，不由对象持有者决定。
+- 三条越界旁路：`BattleMessageService.handleCreateBattle`（`:77-86,128`）在 CS 连接线程、
+  且 owner 线程已启动后直接写 `BattleInfo`；`BattleService.processBattleHeartbeat:374` 调用
+  `EnhancedBattleSessionManager.onHeartbeat()`（`:511-521`）与 `endBattle()`（`:389-426`）在心跳线程直写；
+  `BattleInfo.java` 全文零 volatile / 零锁 / 零并发容器（`playerInfos` 为普通 `HashMap`）。
+- `scene-battle-heartbeat` 是 `BattleHeartbeatManager.java:46-49` 起的独立 1s 调度线程，业务逻辑仍要经
+  `:385` 的 `submitCommand` 投回 owner 线程。归档 `2026-11-01-audit-battle-thread-ownership/design.md:125`
+  已明确写下「心跳应改为 battle 线程自带定时器」但未落地。
+- 战斗内 DI 为 Dagger 2.51.1（root `pom.xml:26-28,58-73`、`scene-server/pom.xml:120-175`），
+  `BattleRootComponent.java:13-14` 为 `@Singleton` 根组件，`SpringBridgeModule.java:177-310` 把十余个
+  Spring 单例桥接进图；`BattleSessionRuntimeFactory.java:90-152` 的 12 个 setter 是为绕构造器循环。
+- `NavMapManager.java:22-24` 用 `ConcurrentHashMap` + `newKeySet()`，`getNavMap:27-29` 懒加载；
+  `GridNavMap.java:21-38` 字段全为 `private final` 且构造后只读。
+  `BattlePathCacheService.java:26,87,91,105` 是运行时 LRU（`NavigationService.java:79,90` 读写）。
+
+### C++ 线程模型对照（只读外部源，绝对路径）
+
+| C++ 原件 | 职责 | Java 映射 |
+|---|---|---|
+| `main.cpp:17-39` + `SSWorkThreadMgr.cpp:281-295` `Update()` 的 `while(true)` | 网络 IO、`CheckDelBattleCallbackQueue()`、`m_BattleTimer.Run()`、`Sleep(1)` | 进程全局 actor 线程（IO 拆帧已由每连接线程承担，故只保留路由表、建战/销毁、回调清理与消息分发） |
+| `Start()` 建 N 个 `BattleLogicThreadActor`（按 CPU 核数），每 actor 一个 `Active` + 自己的 `CSSBattleMgr`，battle→actor 由 `m_BattleID2ActorIDMap` 固定绑定（`BattleLogicThreadActor.cpp:19-32`） | 承载多场战斗、一场战斗永远落在同一线程 | 每场战斗一条虚拟线程（粒度比 C++ 更细，单 owner + command 队列不变量一致） |
+| `BattleLogicThreadActor.cpp:14-16` 在 actor 构造时注册 100ms `CSSBattleMgr::OnBattleHeartBeat` 定时器，由 `Active::RunWithUpdate()` 内 `m_ThreadTimer.Run()` 驱动 | 选人/符文/加载超时、阶段切换、`SetBattleState()` 内联下发全在 actor 线程 | owner 线程自带 100ms 节拍（由 50ms tick 累计），无全局调度线程 |
+| 网络线程只有 `Buffer`，`m_pActive->Send()`（`BattleLogicThreadActor.cpp:155/165`），拿不到 `CSSBattle` 指针 | 物理上无法越界写战斗状态 | 全局/连接线程只投递 command，不持有战斗状态引用 |
+| `NotifyDelBattle` 只 push 一个 battleId 到 `concurrent_queue`，主线程 `CheckDelBattleCallbackQueue()` 清路由表（归档 `design.md:102-104`） | 终态在 actor 线程、注册表清理在主线程 | 战斗线程写终态 + 投递销毁回调 command 给全局线程清注册表（**双向 command**） |
+
+## Goals / Non-Goals
+
+**Goals:**
+
+* 进程级状态有唯一 owner 线程，业务代码不再需要锁、`ConcurrentHashMap`、`volatile` 打补丁。
+* 心跳/阶段推进内聚到 owner 线程，与 C++ actor 自带定时器一致。
+* 缓存按数据性质归属，静态数据不可变、运行期缓存 per-battle。
+* 进程级业务单例由编译期 DI 图持有，循环依赖与缺失依赖在构建期失败；Spring Boot 壳不持有业务 bean。
+* 其余服务器采用同类模型，收敛各自独立调度线程。
+
+**Non-Goals:**
+
+* 不改变任何协议线格式、消息 ID、客户端可见回包内容（A8）。
+* 不改变配置解析结果、回退顺序、告警文案（`scene-config-spring-beans` 已保留该 requirement）。
+* 不把战前状态机搬进全局线程 —— 链路 A 已在 owner 线程，只收口越界旁路。
+* 不改动 `battle/layer` 四层契约接口本身，不新增跨战斗全局反查入口。
+* **不移除 Spring Boot 启动壳**：`@SpringBootApplication`、`application*.yml` / profile 配置加载、
+  Spring Cloud Alibaba Nacos 服务发现封装、数据源等框架能力 SHALL 保留（用户决定复用其库简化开发）；
+  本 change 只把**业务对象**移出 Spring 容器的管理范围。
+* 不修改 `cpp_lastwar` / `unity_lastwar`（A9），不照抄 C++ 无调用点的死代码（A6）。
+
+## Decisions
+
+### D1 · 进程级线程模型与职责边界
+
+采用「**进程全局虚拟线程 + 每 TCP 连接虚拟线程 + 每战斗虚拟线程**」。全局线程独占：
+战斗表、`user↔battle` 映射、`guid↔(gsid,gcnid)` netinfo、gate 连接表、CS 建战与销毁、
+入站消息到战斗 inbox 的路由。全局线程 SHALL NOT 持有战斗状态引用。
+
+双向 command 边界（对应 C++ 的 `m_pActive->Send()` 与 `NotifyDelBattle` 回调队列）：
+
+```
+连接线程 --(投递)--> 全局线程 --(建战/加人/超时/结束 command)--> 战斗 owner 线程
+战斗 owner 线程 --(销毁回调: battleId)--> 全局线程 --(清理注册表)
+```
+
+全局线程内部的命令队列是**唯一保留的并发结构**（跨线程投递通道）；
+所有注册表容器退化为普通 `HashMap` / `HashSet`。
+
+* 备选 A：保留现有 Spring 单例 + `ConcurrentHashMap`，只修三条越界路径。
+  否决：并发容器与散落锁仍留在进程级，无法达成「与战斗内一致」的目标。
+* 备选 B：全局线程也直接执行战前状态机。
+  否决：链路 A 已在 owner 线程，搬过去会把全局线程变成所有战斗的单点瓶颈，且违背 C++ 用 N 个 actor 分摊的意图。
+
+### D2 · 心跳内聚到 owner 线程
+
+把 `processBattlePhaseTick`（`BattleService.java:395-407`）挂到 owner 线程的 tick 编排：
+由 `BattleActorRuntime` 的 50ms 循环累计到 100ms 触发一次（对齐 C++ 节拍），
+经 `BattleTickDispatcher` 新增一个 phase 分发入口在**同一线程内**执行，不再经 `submitCommand`。
+`BattleHeartbeatManager`、`BattleService.processBattleHeartbeat`、
+`EnhancedBattleSessionManager.onHeartbeat` / `checkTimeoutBattles` 删除。
+`endBattle` 拆成两半：终态与战斗内状态写留在 owner 线程，注册表 `unregisterBattle` 走 D1 的销毁回调。
+
+* 备选：保留 `scene-battle-heartbeat` 但只投递 command、不直写。
+  否决：仍多一条独立线程、仍需遍历全部战斗、越界读仍在；归档审计 `design.md:125` 明确要求改为 battle 线程自带定时器。
+
+### D3 · 缓存归属
+
+两类数据分别处理：
+
+| 数据 | 现状 | 改造 |
+|---|---|---|
+| 静态地图阻挡 / 网格（`GridNavMap`，字段全 `final`） | `NavMapManager` 的 `ConcurrentHashMap` + `newKeySet()`，`computeIfAbsent` 懒加载 | 启动期由全局线程预加载全部地图，发布 `Map.copyOf(...)` 不可变集合；`missingLogged` 改为启动期一次性告警，运行期只读 |
+| 运行期路径 LRU（`BattlePathCacheService`） | `@Service` 进程级单例，`ConcurrentHashMap` + 3 处 `synchronized` | 与 `NavigationService`（`NavigationService.java:24`，同样 `@Service` 标 `InBattleService`）一同改为 `@BattleScope` 每战斗一份，容器退化为普通 `LinkedHashMap` / `HashMap` |
+
+* 备选 A：保留共享 + 并发容器。否决：与 D1 目标冲突。
+* 备选 B：按 `(地图, 起点, 终点)` 预生成不可变路径表。
+  否决：组合空间爆炸，且动态阻挡存在时路径本就不缓存，预生成无法覆盖。
+* 代价：每场战斗各自缓存一份路径（内存换无锁隔离），战斗结束随图回收。
+
+### D4 · 编译期 DI 接管业务对象，Spring Boot 仅作启动壳
+
+按用户决定，**保留 Spring Boot 作为启动壳**，继续复用其配置加载（`application*.yml` / profile /
+`@ConfigurationProperties`）、Spring Cloud Alibaba Nacos 服务发现封装、数据源等框架库以简化开发；
+但**业务对象不再由 Spring 容器管理**：进程级业务单例由 Dagger 2.51.1 根组件构造并持有，
+`SpringBridgeModule` 删除，`BattleRootComponent` 的 `@Singleton` 绑定直接提供配置管理器、
+`GateServerManager`、`NavigationService` 等；战斗级实例仍走 `@BattleScope` 子组件。
+
+壳与图的边界（本决策的核心）：
+
+| 约束 | 内容 |
+|---|---|
+| 壳允许 | `SpringApplication.run`、`@SpringBootApplication`、启动壳配置类读 `@Value` / `@ConfigurationProperties`、持有 Spring Cloud Nacos 客户端与数据源、在明确时机调用图入口 init / shutdown |
+| 壳禁止 | `@ComponentScan` 扫描业务包、`@Autowired` 业务类型、`getBeansOfType(...)` 反查、`ApplicationContextProvider.getBean`、以 `@Bean` 形式暴露业务对象、向图 Builder 传入 `ApplicationContext` |
+| 壳 → 图 | 只在构造期一次性传入**配置值 + 外部客户端对象**（如 `NamingService` / `NacosServiceDiscovery` / `miniBattleObjNum`），之后不再交互 |
+| 图 → 壳 | 无；图 SHALL NOT 反向取容器实例 |
+
+必须重新落点的能力（换 DI 不只是换注解）：
+
+| 能力 | 现状 | 迁移落点 |
+|---|---|---|
+| 消息处理器注册 | `MessageHandlerScanner.java:26-27,57` 用 `@Autowired ApplicationContext` + `getBeansOfType(SimpleMessageHandler.class)` | 各服 Dagger `Module` 以 `@IntoMap` / `@IntoSet` 显式集合提供，由图入口注册到 `MessageHandlerManager`；归属歧义仍报错（A5） |
+| 反序列化器 | `*DeserializerConfig` + `checkMissingDeserializers()` | 同一显式集合，缺失项启动期报 `[CONFIG ERROR]` |
+| 生命周期 | `@PostConstruct` / `@PreDestroy`（如 `BattleHeartbeatManager.java:45,52`） | **启动壳仍可用** `@PostConstruct` / `@PreDestroy` 调用图入口 init / shutdown；业务类内部 SHALL NOT 出现这些注解 |
+| 配置值 | `@Value`（`BattleSessionRuntimeFactory.java:59`）、`application*.yml` / profile | 由启动壳配置类读取并转成普通配置对象，构造期传入图 Builder / `BattleSeed`；业务类 SHALL NOT 读容器 |
+| Nacos / Netty | `NacosAwareConnector`、`VirtualThreadNettyServer.registerToNacos()`、Spring Cloud Alibaba Nacos 封装 | **保留** Spring Cloud 的 Nacos 客户端作为壳持有的普通对象注入图；注册时序仍为「TCP bind 成功 → 注册并携带 `tcpReady=true`」，由壳协调；缺依赖仍显式失败（A4），SHALL NOT 加静态 host/port 兜底或静默降级 |
+| all-in-one | `AllInOneApplication.java:41,51,63-87` 的 `@ComponentScan` / `@Import` / 5 个 `@Bean` + `orchestration/*` | 保留 Spring Boot 壳与 `@Import` / `@Bean`（用于图入口 / 编排器），`@ComponentScan` 收窄到启动壳配置包、不扫业务包；`ServerDependencyGraph` 顺序编排保留 |
+| 构建 | Dagger 依赖与 APT 目前只在 root / `scene-server` | 其余 8 个模块补 `dagger` / `dagger-compiler` / `javax.inject`，保持 lombok 先于 dagger-compiler（root `pom.xml:58-59`、`scene-server/pom.xml:161-175` 的顺序约束） |
+
+本决策**取代**上一版「Spring 完全退出」的假设；上一版已要求「若保留启动壳须先修订 D4 与相应批次」，
+本轮按该要求完成修订（design / proposal / delta spec / tasks 同步）。
+SHALL NOT 静默保留双轨入口：壳里若出现任何业务 bean，评审判违规。
+
+**必须同步修订的规则文本**（否则评审判违规，见 Compliance 第 9 项）：
+`openspec/architecture-principles.md` A2、`.codebuddy/rules/禁止手写进程级单例.md`、
+`openspec/config.yaml` 的 `context` 与 `rules.design`、`openspec/specs/` 下相关 spec（本 change 的
+delta 已覆盖）、`.codebuddy/workflows/change-review.js` 的 `architecture-principles` 维度、
+`.codebuddy/agents/architecture-reviewer.md` 检查表第 9 项。
+修订口径为「业务单例由图持有、Spring Boot 壳不持有业务 bean」，**不再**整体禁用
+`@Value` / `@PostConstruct` / `@PreDestroy` 等启动壳能力。
+
+### D5 · 越界旁路收口顺序
+
+1. 建战：把 `BattleMessageService.handleCreateBattle:79-86` 的 deadline / 状态初始化与
+   `:128` 的 `addPlayerToBattle` 全部并入 `createBattleWithId` 之内，保证**全部写入发生在
+   `battleSession.start()` 之前**（`BattleSessionRuntimeFactory.java:194`），靠线程启动的发布边保证可见性；
+   `BattleInfo` 不再需要并发补丁。
+2. 心跳/超时：按 D2 删除调度线程；`checkTimeoutBattles` 改由 owner 线程节拍自查。
+3. 结束：`endBattle` 拆分（终态在 owner 线程、注册表清理走销毁回调）。
+4. 外部入口（离线、快速结束、GS 脚本）已有的 `submitCommand` 保持；`handlePlayerDisconnect` 的
+   `session == null` fallback 直写改为丢弃或投递到全局线程，SHALL NOT 保留就地写。
+
+### D6 · 战斗内冗余锁清理
+
+实证结论：受击记录的 5 处 `synchronized`（`BattleUnitBehaviorService.java:60,73,450,479,507`）
+与 `BattleHurtRuleService.java:46` 的 DCL，读写点全部由 owner 线程的 message drain / tick 发起，
+无任何 inbox 之外的入口。删除这些锁并连带删除 `GameUnit.java:390` 的 `hurtRecordLock` 字段。
+`EnhancedBattleSessionManager.ensureGuideBattleEventRule` 等（`:111-138`）全库 main 中无生产调用点，
+属死代码，SHALL NOT 保留为「将来可能跨线程」的借口；若将来接上 GS 脚本消息，应走 command 而非 DCL。
+
+### D7 · 其余服务器推广
+
+各服按「Spring Boot 启动壳 + 一条全局线程 + 每连接一条线程」重建；壳继续提供配置与 Nacos 集成，
+业务对象由本服编译期图管理；`central-server` 的
+`MatchmakingService`（`newVirtualScheduledExecutor("central-matchmaking")`）等独立调度器收敛进全局线程。
+各服 C++ 原件的线程模型 SHALL 在批次 8 开工前逐个复核（SceneServer 为 N+1，其余未必同构），
+SHALL NOT 假定与 SceneServer 完全相同。
+
+### 新类落点（按 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1）
+
+| 新类 | 目录 | 层次 / 契约 | 理由 |
+|---|---|---|---|
+| `SceneGlobalActorRuntime`、`SceneGlobalInbox`、`SceneGlobalCommand` | `sceneserver/global/`（进程级，**不**实现 `InBattle*` 契约） | 进程级运行时，类比 dao / pojo 的普通集合 | 不在战斗内，实现 `InBattleService` 会再次造成问题 1 的语义错配 |
+| `BattleHeartbeatTickSystem` | `battle/system/` | `InBattleService`（service 层） | 非 tick 之外的阶段推进属业务编排，落 system；由 `BattleTickDispatcher` 单行委托 |
+| `BattlePathCache`（per-battle） | `battle/move/` | `InBattleService`（service 层） | 运行状态随战斗生命周期，按 4.1 落 service 并由 `@BattleScope` 持有 |
+| `NavMapSnapshot`（不可变） | `move/astar/` | `InBattlePojo`（pojo 层） | 纯数据载体，构造后只读 |
+| `ProcessGraphEntry`、`ServerBootstrapOrchestrator` | 各模块 `bootstrap/` | 进程级入口，不入四层 | 承接 Spring Boot 启动壳之后的图构建、启停与 Nacos 注册协调；`@SpringBootApplication` 启动壳保留在既有 `Application` 类，不由本类替代 |
+| `MessageHandlerRegistry` + 各服 `*HandlerModule` | `common/registry/`、`*/di/` | 类比 dao（状态仓储）/ 编译期装配模块 | 显式集合替代容器反射扫描 |
+
+`BattleSession` 在本 change 中 SHALL 只新增「线程门禁 + 单行委托」类改动（phase tick 委托、
+销毁回调投递），SHALL NOT 新增业务状态容器或算法。
+
+## Risks / Trade-offs
+
+- **[风险] 全局线程成为单点瓶颈**：所有建战 / 销毁 / 路由串行。
+  → 缓解：全局线程只做注册表与消息分发，不做寻路、伤害、AOI 等重计算；重逻辑仍在各战斗线程。
+  压测前先记录单批命令耗时，超出阈值再评估按 battleId 分片（需另开 change）。
+- **[风险] 全局线程内做阻塞 IO 会卡住整服**：
+  → 缓解：DB / HTTP / Nacos 调用 SHALL 异步化，结果再投递回全局线程；全局线程内 SHALL NOT 阻塞等待。
+- **[风险] 双向 command 出现循环等待或消息丢失**：
+  → 缓解：销毁回调为单向 fire-and-forget，SHALL NOT 等待回执；队列满时 SHALL 记录业务日志并显式失败，
+  SHALL NOT 静默丢弃；`BattleInbox` 的 `drainRemainingInputs`（`BattleActorRuntime.java:184-199`）语义保持。
+- **[风险] 壳与图出现双轨入口（Spring 与图各持一份业务对象）**：
+  → 缓解：按 D4 边界表，Spring Boot 壳 SHALL NOT 持有任何业务 bean、SHALL NOT 反查容器、
+  SHALL NOT 向图传入 `ApplicationContext`；每批结束用 `git diff` 核对业务包内已无
+  `@Component` / `@Service` / `@Autowired` 残留，且壳内无 `getBeansOfType` 调用。
+- **[风险] 启动壳配置类被当作业务 bean 的注入来源，边界逐渐回潮**：
+  → 缓解：壳配置类 SHALL 只输出普通配置值对象与外部客户端对象，SHALL NOT 暴露业务类型；
+  图 Builder 的入参类型 SHALL 限定为配置 DTO / 框架客户端接口，`architecture-reviewer` 按此核对。
+- **[风险] Dagger APT 顺序错误导致编译失败**（root `pom.xml:58-59`、scene `pom.xml:161-175`）：
+  → 缓解：新增模块一律复用 root `pluginManagement` 的 `annotationProcessorPaths`，lombok 在前。
+- **[风险] 删除锁后才发现存在未登记的跨线程入口**：
+  → 缓解：D6 开工前先按 `battle-thread-ownership` 的越界清单再全量 grep 一次调用点；
+  若发现新入口，先收口为 command 再删锁，SHALL NOT 直接删。
+- **[风险] 心跳节拍从 1s 变 100ms 改变阶段推进时序**：
+  → 缓解：`processBattlePhaseTick` 逻辑本身不变，只改驱动位置；`battle-phase-duration` 配置值不变；
+  定向回归覆盖各阶段超时场景。
+- **[风险] 分批提交后 change 长期处于活动状态**：
+  → 缓解：按项目节奏逐批单独本地 commit、不 push，全部批次完成并同步主 spec 后才归档。
+- **[风险] C++ 语义结论回写遗漏**：
+  → 缓解：归档前按 `移植文档沉淀规则.md` 派 `doc-syncer`，主 agent 复核 `git status` 后提交。
+
+## Migration Plan
+
+按 `tasks.md` 的批次推进，每批：定向回归 → 单独本地 `git commit`（**不 push**）→ 勾选该批 tasks。
+任一批回归失败 SHALL 就地修复或 `git revert` 该批 commit，SHALL NOT 带着失败继续下一批。
+不引入功能开关 / 兼容桥接 / 双轨入口（避免长期残留）。
+全部批次完成后：`openspec validate --changes` → 派 `doc-syncer` 回写 `SceneServerAnalysis`
+→ 提交文档 → `openspec archive`（同步主 spec）→ 最后一批 commit。
+
+回滚粒度为单批 commit；`git revert <hash>` 可回退某一批而不影响其它批次。
+
+## Architecture Principles Compliance
+
+| # | 检查项 | 结论 |
+|---|---|---|
+| 1 | 只做一件事（SRP） | **触及并满足**：全局 actor 只做注册表/建战/销毁/路由；心跳系统只做阶段推进；缓存类各管一类数据；进程级 `@Service` 不再兼做单场状态机 |
+| 2 | 扩展而非修改（OCP） | **触及并满足**：新增 `SceneGlobalActorRuntime`、`BattleHeartbeatTickSystem`、`*HandlerModule`，不修改既有分发契约；A5 唯一归属判定保持不变 |
+| 3 | 子类可替换父类（LSP） | **不涉及**：本 change 不新增继承层次，仅 `GuideBattleSession` 等既有子类保持不变 |
+| 4 | 依赖接口而非实现（DIP） | **触及并满足**：D4 全部改为构造器注入窄接口 / 编译期绑定；`compile-time-di-graph` 要求依赖缺失即构建失败 |
+| 5 | 接口精简（ISP） | **触及并满足**：`battle/layer` 四个契约仍为空标记接口；新增全局线程类 SHALL NOT 实现 `InBattle*`，避免问题 1 的语义污染 |
+| 6 | 无跨层访问（LoD） | **触及并满足**：全局线程不持有战斗状态引用，只经 command；战斗级 service 仍经 `BattleContextView` 等窄接口 |
+| 7 | 组合优于继承（CARP） | **满足**：图以组合装配，无新增继承 |
+| 8 | `BattleSession` 只加门禁与单行委托（A1） | **触及并满足**：仅新增 phase tick 单行委托与销毁回调投递；业务状态容器与算法全部下沉 |
+| 9 | 无 `static INSTANCE` / `getInstance()` / 桥接入口（A2） | **有意偏离（范围已收窄），已获用户决定**：A2 与 `config.yaml rules.design` 当前要求「进程级单例只由 Spring 容器持有 / singletons must be Spring beans」。本 change 把**业务单例**改由编译期 DI 图持有，但**保留 Spring Boot 启动壳**以复用其 Nacos 封装与配置加载；不引入手写单例、`getInstance()`、容器反查或第二套入口，壳不持有业务 bean，A2「单一入口、生命周期可观测」意图仍满足。规则文本同步修订列为批次 0（改口径，不整体禁用启动壳注解），见 D4 清单；未修订前评审会判违规，故该批 SHALL 先于代码批次完成 |
+| 10 | 虚拟线程走 `VirtualExecutors`、带业务名与异常兜底（A3） | **触及并满足（框架例外）**：全局 actor 与 `BattleActorRuntime` 同属长期虚拟线程，按 `virtual-thread-usage` delta 加入框架例外清单；SHALL 显式命名、任务体 `try/catch` 记业务日志、持有方提供关闭路径（Spring Boot 壳销毁时经 `@PreDestroy` 调用图入口 shutdown） |
+| 11 | 无静态兜底 / 静默降级（A4） | **触及并满足**：保留 Spring Cloud Alibaba Nacos 客户端封装以简化开发，但注册仍按「bind 成功后注册、携带 `tcpReady=true`、缺依赖显式失败」，SHALL NOT 加静态 host/port 兜底或静默降级；配置加载仍走 `application*.yml` / profile |
+| 12 | 路由唯一归属、歧义报错（A5） | **触及并满足**：`MessageHandlerScanner` 改显式集合后，`(namespace, msgId)` 唯一归属判定与歧义报错语义不变 |
+| 13 | 完整复刻 C++、不抄死代码（A6） | **触及并满足**：D1/D2 对齐 C++ 主线程 + actor 100ms 心跳 + 删战斗回调队列；`EnhancedBattleSessionManager` 的引导预留方法无生产调用点，按 D6 不保留；归档前回写 `SceneServerAnalysis` |
+| 14 | battle 内 ID 规则（A7） | **不涉及**：不改 objGuid / objIdx / effectId 分配 |
+| 15 | 线格式契约（A8） | **不涉及**：不改协议、msgpack 版本、两种线格式 |
+| 16 | 外部源码只读（A9） | **满足**：仅以绝对路径引用 `cpp_lastwar` / `unity_lastwar` 作语义对照，不写入 |
+
+## Open Questions
+
+- 全局 actor 命令队列的容量上限与满队列策略的确切数值（不影响 specs / 方案 / 批次结构，可在批次 1 定向压测后定值）。
+- 各服 C++ 原件线程模型的最终复核结论（批次 7 开工前完成；若与 SceneServer 的 N+1 不同，仅调整该服批次的命令路由细节，不改变本 change 的 spec 与总体方案）。
+
+## Workflow follow-up
+
+- 全部批次完成后按 `移植文档沉淀规则.md` 派 `doc-syncer` 回写 `SceneServerAnalysis`，主 agent 复核后提交。
+- `openspec validate --changes` 通过后归档并同步主 spec，归档动作与最后一批文档改动同一批 commit。
+- 所有 commit 仅本地，不 push。

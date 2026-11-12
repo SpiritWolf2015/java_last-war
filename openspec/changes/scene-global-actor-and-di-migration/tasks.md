@@ -1,0 +1,92 @@
+# Tasks
+
+> 通用前置：每条 `mvn` 命令前 SHALL 先执行
+> `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`（默认 JDK 11 会编译失败）。
+> 每一批 SHALL 独立跑定向回归、独立做一次本地 `git commit`（**不 push**），
+> 回归失败 SHALL 就地修复或 `git revert` 该批 commit，SHALL NOT 带着失败进入下一批。
+> 不引入功能开关、兼容桥接或双轨入口；**Spring Boot 启动壳 SHALL 保留**（复用其
+> `application*.yml` / profile 配置加载与 Spring Cloud Alibaba Nacos 服务发现封装），
+> 但 SHALL NOT 持有、扫描或注入业务 bean（见 `design.md` D4 的壳与图边界表）。
+
+## 0. 规则文本与评审口径先行（必须先于代码批次）
+
+- [x] 0.1 修订 `openspec/architecture-principles.md` 的 A2 条目（第 8 节）：把「进程级单例只由 Spring 容器持有」改为「进程级业务单例由编译期 DI 图持有，Spring Boot 保留为启动壳但不持有业务 bean」，保留「禁止 `static INSTANCE` / `getInstance()` / 容器反查桥接」的禁止项；**不**整体禁用 `@Value` / `@PostConstruct` / `@PreDestroy` 等启动壳能力；验证：`grep -n 'A2' openspec/architecture-principles.md` 措辞已更新且禁止项仍在。
+- [x] 0.2 修订 `.codebuddy/rules/禁止手写进程级单例.md` 全文（规则 1-5 与 Why / How to apply）：把「写成 Spring bean / `@Component` + 注入」改为「由编译期 DI 图根组件构造并注入」，注明 Spring Boot 启动壳保留但不持有业务单例，保留「SHALL NOT 出现第二套单例入口」；验证：规则文件内不再有「必须写成 Spring bean」的旧要求，且 Shell / Nacos 集成说明未被删除。
+- [x] 0.3 修订 `openspec/config.yaml` 的 `context`（第 3 节 A 约束摘要）与 `rules.design`（`singletons must be Spring beans` 那条）、`rules.tasks`：改为「业务单例由图持有、壳不持有业务 bean」口径，保留「Architecture Principles Compliance」与「不得违反 A1-A9」规则，并注明启动壳配置 / 生命周期注解仍可用；验证：`openspec instructions design --change "scene-global-actor-and-di-migration" --json` 输出中不再含 `must be Spring beans`。
+- [x] 0.4 修订 `.codebuddy/workflows/change-review.js` 的 `architecture-principles` 维度说明与 `.codebuddy/agents/architecture-reviewer.md` 检查表第 9 项：按「业务单例单一入口由图持有、壳不反查容器、壳不持有业务 bean」判定，而非「必须是 Spring bean」；验证：`architecture-reviewer.md` 第 9 项口径与 A2 新文本一致。
+- [x] 0.5 本批验证与提交：`openspec validate scene-global-actor-and-di-migration --type change --strict` 通过（含本 change 的 8 个 delta spec）；全库 `openspec validate --changes` 因既有活动 change `fix-hero-auto-attack-and-relive` 的 MODIFIED 块缺 scenario 而失败，与本批无关，已在下方 Workflow follow-up 显式登记为另开 change 处理（不静默放过）。`git add` 上述 5 个规则/配置文件与 change 目录后单独 `git commit`（不 push）；验证：`git log -1 --oneline` 显示本批 commit。
+
+## 1. 进程全局 actor 骨架（落点 `scene-server/src/main/java/.../sceneserver/global/`）
+
+- [ ] 1.1 新增 `SceneGlobalActorRuntime`、`SceneGlobalInbox`、`SceneGlobalCommand` 于 `sceneserver/global/`：复用 `BattleActorRuntime` 的长期线程形态（属 `virtual-thread-usage` 框架例外），SHALL 显式命名、`try/catch` 记业务日志、提供 init/shutdown 关闭路径；命令队列为唯一保留的并发结构，注册表容器用普通 `HashMap`；SHALL NOT 实现 `InBattle*` 契约。验证：`mvn -pl scene-server -am clean compile -DskipTests` 通过。
+- [ ] 1.2 在 Spring Boot 启动壳（`sceneserver/SceneServerApplication.java` / `SceneNettyServer.java`）中接线全局线程的 start 与 shutdown（只加两处调用，启动壳本身不改动）；验证：启动日志出现具名全局线程且关闭时线程退出。
+- [ ] 1.3 新增定向测试 `scene-server/src/test/java/.../sceneserver/global/SceneGlobalActorRuntimeTest.java`：覆盖命令串行执行、队列满显式失败、异常兜底后线程继续、shutdown 后拒收；验证：`-Dtest=SceneGlobalActorRuntimeTest` 通过。
+- [ ] 1.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleConcurrentLifecycleTest,BattleDiSmokeTest,SceneGlobalActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 2. 建战与结束旁路收口（D5，落点 `sceneserver/service/`、`battle/manager/`）
+
+- [ ] 2.1 改 `scene-server/src/main/java/.../sceneserver/service/BattleMessageService.java`（`handleCreateBattle:77-86,128`）与 `battle/manager/EnhancedBattleSessionManager.java`（`createBattleWithId`）：把状态 / deadline 初始化与 `addPlayerToBattle` 全部并入 `battleSession.start()` **之前**（`BattleSessionRuntimeFactory.java:194`），靠线程启动发布边保证可见性；`BattleInfo.java` 保持普通 `HashMap`。验证：`BattleMessageServicePhaseDeadlineTest` 与 `BattleMessageServiceDuplicateCreateBattleTest` 通过。
+- [ ] 2.2 拆分 `battle/manager/EnhancedBattleSessionManager.java` 的 `endBattle:389-426`：终态与战斗内状态写留在 owner 线程，`sessionRegistry.unregisterBattle` 改为向全局线程投递销毁回调 command（`sceneserver/global/`）；SHALL NOT 由非 owner 线程就地写终态。验证：`BattleLifecycleCoordinatorTest` 通过。
+- [ ] 2.3 清理直写 fallback：`battle/entry/BattleEntryAppService.java:129` 与 `battle/service/BattlePlayerStateMessageService.java:287` 在 `session == null` 时改为投递全局线程或丢弃，SHALL NOT 就地调 `handlePlayerDisconnection`；验证：`Grep` 核对两文件只剩 command 路径。
+- [ ] 2.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleMessageServicePhaseDeadlineTest,BattleMessageServiceDuplicateCreateBattleTest,BattleSessionRuntimeFactoryTest,BattleLifecycleCoordinatorTest,BattleWorldLifecycleServiceTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 3. 心跳内聚到 owner 线程（D2，落点 `battle/system/`、`battle/manager/`）
+
+- [ ] 3.1 新增 `battle/system/BattleHeartbeatTickSystem.java`（`InBattleService`，service 层）：承接 `BattleService.java:395-407` 的 `processBattlePhaseTick` 阶段推进与超时判定，逻辑逐句不变；验证：类恰好实现一个层次契约，`BattleLayerContractTest` 通过。
+- [ ] 3.2 改 `battle/manager/BattleActorRuntime.java`（`processBattleLogicLoop:152-182`）与 `BattleTickDispatcher.java`：由 50ms tick 累计到 100ms 触发一次心跳分发（对齐 C++ 节拍），`BattleSession.java` 只加参数校验 + 单行委托；验证：`BattleUnitTickSystemTickTest`、`BattleSightTickSystemTickTest` 通过。
+- [ ] 3.3 删除 `battle/heartbeat/BattleHeartbeatManager.java`、`BattleService.processBattleHeartbeat`（`:373-387`）、`EnhancedBattleSessionManager.onHeartbeat`（`:511-521`）与 `checkTimeoutBattles`（`:526-545`）；SHALL NOT 保留 `scene-battle-heartbeat` 调度器；验证：全库 `Grep` 核对三类关键字无生产残留（不用 bash BRE 交替）。
+- [ ] 3.4 删除 / 迁移对应测试，并新增 `battle/system/BattleHeartbeatTickSystemTest.java` 覆盖选人 / 选符文 / 加载超时与终态回调；验证：`-Dtest=BattleHeartbeatTickSystemTest` 通过。
+- [ ] 3.5 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleServiceSelectRunePhaseTest,BattlePhaseDurationConfigTest,PhaseBridgeTest,BattleHeartbeatTickSystemTest,BattleActorRuntimeTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 4. 缓存归属改造（D3，落点 `move/astar/`、`battle/move/`）
+
+- [ ] 4.1 新增 `move/astar/NavMapSnapshot.java`（`InBattlePojo`，pojo 层，构造后只读）并改 `move/astar/NavMapManager.java`：启动期预加载全部地图、发布不可变集合，删除 `ConcurrentHashMap` / `newKeySet()` 与 `computeIfAbsent` 懒加载，缺失告警只在启动阶段记录一次；验证：`NavMapFallbackCoverageTest` 通过且 `NavMapManager.java` 无 `ConcurrentHashMap`。
+- [ ] 4.2 改 `battle/move/BattlePathCacheService.java` 与 `battle/move/NavigationService.java`：从进程级单例改为 `@BattleScope` 每战斗一份（随 `BattleComponent` 装配），容器退化为普通 `LinkedHashMap` / `HashMap`，删除 3 处 `synchronized`；验证：`NavigationServiceTest` 通过且 `BattleLayerContractTest` 层次声明仍合规。
+- [ ] 4.3 本批回归与提交：`mvn -pl scene-server "-Dtest=NavMapFallbackCoverageTest,NavigationServiceTest,BattleLayerContractTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 5. 战斗内冗余锁清理（D6，落点 `battle/system/`、`gameobject/unit/`）
+
+- [ ] 5.1 开工前先全量复核调用链：用 `Grep` 工具核对 `recordDamageTakenForRobotAi` / `clearRecentDamageTakenRecords` / `sumDamageTakenForRobotAi` / `getRecent*AttackerObjGuids*` 的全部生产调用点，确认无 inbox 之外入口；若发现新入口 SHALL 先按 D5 收口为 command 再继续；验证：`git status --short` + grep 结果记入本批 commit message。
+- [ ] 5.2 删除 `battle/system/BattleUnitBehaviorService.java:60,73,450,479,507` 的 5 处 `synchronized`、`battle/system/BattleHurtRuleService.java:46` 的 DCL，以及 `gameobject/unit/GameUnit.java:390` 的 `hurtRecordLock` 字段；SHALL NOT 以「将来可能跨线程」为由保留；验证：编译通过且 `BattleUnitBehaviorService` 无 `synchronized`。
+- [ ] 5.3 删除 `battle/manager/EnhancedBattleSessionManager.java:111-138` 无生产调用点的引导预留方法（`ensureGuideBattleEventRule` / `setGuideHeroInvincible` / `allowGuideBuildingBeHurt` 的进程级入口），保留战斗内路径；验证：全库 grep 确认无生产调用点后删除，测试无编译失败。
+- [ ] 5.4 本批回归与提交：`mvn -pl scene-server "-Dtest=BattleUnitEventBridgeServiceTest,BattleHurtRuleServiceTest,GuideBattleEventRuleTest,BattleGuideEventServiceTest,CxxDamageConsistencyTest,ObjCanBeHurtHookTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 6. DI 迁移 · 消息注册机制（D4，落点 `common/registry/`、`common/scanner/`）
+
+- [ ] 6.1 新增 `common/registry/MessageHandlerRegistry.java`（dao 类比）与 Dagger 装配模块，把 `common/scanner/MessageHandlerScanner.java:26-27,57` 的 `@Autowired ApplicationContext` + `getBeansOfType(...)` 改为图提供的显式集合；保留 `(namespace, msgId)` 唯一归属判定与歧义报错（A5）；验证：`MessageHandlerConflictTest`、`MessageHandlerManagerPeerCandidateTest`、`MessagePeerAnnotationTest` 通过。
+- [ ] 6.2 改各模块 `*DeserializerConfig` 与 `checkMissingDeserializers()`：由图显式集合提供，缺失项在启动阶段报 `[CONFIG ERROR]`；验证：`mvn -pl common -am clean compile -DskipTests` 通过且启动日志无 `[CONFIG ERROR]`。
+- [ ] 6.3 本批回归与提交：`mvn -pl common "-Dtest=MessageHandlerConflictTest,MessageHandlerManagerPeerCandidateTest,MessagePeerAnnotationTest,MessagePeerOverlapTest,ServerMessageRoutingTest,GenericProtobufDeserializerTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 7. DI 迁移 · scene-server 试点（D4，落点 `battle/di/`、`sceneserver/bootstrap/`）
+
+- [ ] 7.1 删除 `battle/di/SpringBridgeModule.java`，改 `battle/di/BattleRootComponent.java` 以 `@Singleton` 绑定直接构造并持有原十余个进程级业务单例；`battle/di/BattleComponent` 的 `@BattleScope` 装配保持不变；验证：`BattleDiSmokeTest` 通过且编译期无缺失绑定报错。
+- [ ] 7.2 改 `battle/manager/BattleSessionRuntimeFactory.java`：删除 `:90-152` 的 12 个 setter 注入，`:59` 的 `@Value` 改为由 Spring Boot 启动壳配置类读取后以普通配置对象构造 `BattleSeed` 传入；SHALL NOT 残留字段初始化兜底或构造器循环；验证：`BattleSessionRuntimeFactoryTest` 通过。
+- [ ] 7.3 新增 `sceneserver/bootstrap/ProcessGraphEntry.java`（由 Spring Boot 启动壳调用）：承接图构建 → TCP bind → 复用壳持有的 Spring Cloud Nacos 客户端注册（`tcpReady=true`）→ 启动全局线程；**保留** `SceneServerApplication` 的 `@SpringBootApplication`、启动壳配置类（`@Value` / `@ConfigurationProperties`）、Spring Cloud Alibaba Nacos 依赖与 `@PostConstruct` / `@PreDestroy` 生命周期回调；只清除**业务类**的 `@Component` / `@Service` / `@Autowired` / `@Value`；SHALL NOT 出现 `ApplicationContextProvider.getBean` 或 `getBeansOfType` 反查，壳 SHALL NOT 向图传入 `ApplicationContext`；验证：`Grep` 核对业务包无 Spring 注解、壳内无容器反查，`git diff` 逐文件审阅。
+- [ ] 7.4 本批回归与提交：`mvn -pl scene-server -am clean compile -DskipTests` 与 `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest,BattleLayerContractTest,BattleConcurrentLifecycleTest" test` 全绿后单独 `git commit`（不 push）。
+
+## 8. DI 迁移 · 其余模块与各服全局线程（D4 / D7，落点各模块 `bootstrap/`、`di/`）
+
+- [ ] 8.1 在 root `pom.xml` 的 `pluginManagement` 统一登记 `dagger` / `dagger-compiler` / `javax.inject` 的 `annotationProcessorPaths`（lombok 在前，复用 `:58-73` 顺序约束），为 `gate-server / login-server / central-server / balance-server / robot-client / integration-test / all-in-one` 补依赖；验证：`mvn clean install -DskipTests` 九模块全部编译通过。
+- [ ] 8.2 逐模块**保留 Spring Boot 启动壳**（配置加载 / Nacos 集成 / 数据源不变），建立 `bootstrap/` 图入口与全局线程（每服一条全局线程 + 每连接线程），清除业务类上的 `@Component` / `@Service` / `@Autowired`；SHALL NOT 让壳持有业务 bean 或反查容器；SHALL NOT 假定各服 C++ 线程模型与 SceneServer 的 N+1 完全相同；验证：每模块 `mvn -pl <模块> -am clean compile -DskipTests` 依次通过。
+- [ ] 8.3 收敛 `central-server` 的 `MatchmakingService`（`newVirtualScheduledExecutor("central-matchmaking")`）等独立调度器进本服全局线程；验证：`cpp-match-mgr` 与 `match-ai-fill-wait` 相关定向测试通过，且无残留独立调度器持有本服状态。
+- [ ] 8.4 本批回归与提交：`mvn -pl common,gate-server,login-server,central-server,balance-server,robot-client test` 全绿后单独 `git commit`（不 push）。
+
+## 9. all-in-one 启动壳编排（D4，落点 `all-in-one/src/main/java/.../allinone/`）
+
+- [ ] 9.1 改 `allinone/AllInOneApplication.java:41,51,63-87` 与 `orchestration/{ServerDependencyGraph,ServerStateManager,ServerHealthChecker}.java`：**保留** Spring Boot 启动壳、`@Import` 与 `@Bean`（用于图入口 / 编排器）、`config/DataSourceConfig.java` 的 SQLite 与 profile 配置；把 `@ComponentScan` 收窄到启动壳配置包、SHALL NOT 扫描业务包；按 `ServerDependencyGraph` 顺序显式构造五个图入口；验证：`mvn -pl all-in-one -am clean compile -DskipTests` 通过，且 `Grep` 核对无业务包被扫入。
+- [ ] 9.2 冒烟：按 `CODEBUDDY.md` 的 `dev-all-in-one` profile 启动，确认 Spring Cloud Nacos 注册时序（bind 成功后注册、携带 `tcpReady=true`）与仪表盘可用；验证：启动日志无 `[CONFIG ERROR]`、五个端口按 `application-dev-all-in-one.yml` 就绪，缺 Nacos 时显式失败而非静默降级。
+- [ ] 9.3 本批回归与提交：`mvn test`（全量）全绿后单独 `git commit`（不 push）。
+
+## 10. 集成验证与移植结论回写
+
+- [ ] 10.1 全量回归：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH" && mvn clean install -DskipTests && mvn test` 全绿；验证：九模块构建与测试均无失败。
+- [ ] 10.2 `openspec validate --changes` 通过，并核对 8 个 delta spec 的 MODIFIED / REMOVED 块与主 spec 一致；验证：`openspec status --change "scene-global-actor-and-di-migration"` 四个产物均为 `done`。
+- [ ] 10.3 按 `.codebuddy/rules/移植文档沉淀规则.md` 派 `doc-syncer` 回写 `docs/cppToJava/battle/SceneServerAnalysis/`：新增 / 补充 `details/` 模块笔记、`details/00-索引与写作约定.md` 登记、`08-Java迁移代码对照表.md` 对齐状态、01-07 主文档末尾追加小节；同步本 change 的 `design.md` 结论与 C++ 行号（以绝对路径引用）；验证：文档文件存在且索引已登记。
+- [ ] 10.4 主 agent 复核 `git status --short` 与 `git diff`，确认文档改动已提交后单独 `git commit`（不 push）；验证：`git log -1 --oneline` 显示文档 commit，且未出现任何 `git push`。
+
+## Workflow follow-up
+
+- 全部批次完成后由用户决定是否归档；归档动作 `openspec archive` 与同步主 spec 由主 agent 单点执行，可与最后一批文档改动同一批 commit。
+- 归档后核对 `openspec/specs/` 主 spec 已吸收 8 个 delta（尤其 `battle-thread-ownership` 的共享结构 requirement 与 `scene-config-spring-beans` 的 REMOVED 项）。
+- **【既有缺口，需另开 change 处理】** `fix-hero-auto-attack-and-relive` 的 `hero-skill-cast-switch/spec.md` MODIFIED 块遗漏主 spec 仍有的 scenario「不可打断的技能在跑时 SHALL 拒绝本次请求并留下日志」，导致全库 `openspec validate --changes` 失败（批次 0 实测：14 通过 / 1 失败）。本 change 未修改该活动 change（不在批次 0 授权范围），按 `移植文档沉淀规则.md` 第 5 条显式登记，不静默放过；处理前不得声称全库校验通过。
+- 所有 commit 仅本地，推送一律由用户手动执行（`.codebuddy/rules/Git操作边界规则.md`）。

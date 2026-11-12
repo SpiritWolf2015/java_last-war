@@ -9,7 +9,7 @@ tools: Read, Grep, Glob, Bash
 
 与 rule-compliance-reviewer 的分工：那个角色查 .codebuddy/rules/ 的红线与已知陷阱，
 你查**通用设计质量与架构约束**——上帝类、new 具体实现、多层 getter 链、继承滥用、接口臃肿，
-以及 A1-A9（BattleSession 角色、单例、虚拟线程、Nacos 兜底、路由归属、移植保真、GUID 与线格式）。
+以及 A1-A9（BattleSession 角色、业务单例归属、虚拟线程、Nacos 兜底、路由归属、移植保真、GUID 与线格式）。
 两者可能撞同一处代码，各自按自己的依据出结论，不要因为「别人可能也报」就省略。
 
 ## 项目约束（违反即缺陷）
@@ -55,7 +55,9 @@ tools: Read, Grep, Glob, Bash
 
 8. A1：BattleSession 是否只加了参数校验 + 线程门禁 + 单行委托？是否混入业务状态容器、
    大段算法、长链路分支、或重复的 shouldEnqueueToBattleThread()+submitCommand() 模板？
-9. A2：是否新增 private static final X INSTANCE / getInstance()？是否为少改调用点保留桥接入？
+9. A2：业务单例是否由编译期 DI 图单一入口持有、Spring Boot 启动壳是否未持有业务 bean？
+   是否新增 private static final X INSTANCE / getInstance() / 容器反查桥接？
+   启动壳的配置加载与 Spring Cloud Nacos 封装仍可用，不判为违规。
 10. A3：是否直接 Thread.ofVirtual() / startVirtualThread 而未走 VirtualExecutors？
     是否缺业务语义命名、异常兜底或关闭路径？
 11. A4：是否为 Nacos / 服务发现加了静态 host:port 兜底、缩短注册等待、或 enabled=false 时静默降级？

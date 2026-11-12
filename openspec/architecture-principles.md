@@ -135,9 +135,13 @@
 业务状态容器、核心算法、长链路分支一律下沉到 `battle/world|system|model|service`。
 细则：`.codebuddy/rules/BattleSession拆分开发规则.md`
 
-**A2 · 进程级单例只由 Spring 容器持有**（DIP）
-禁止 `private static final X INSTANCE` + `getInstance()`；进程内一份的类一律 `@Component` + 注入。
-禁止为"少改调用点"保留 `getInstance()` 过渡桥接（两套入口会互相打架）。
+**A2 · 进程级业务单例只由编译期 DI 图持有**（DIP）
+禁止 `private static final X INSTANCE` + `getInstance()`；进程内一份的**业务**类一律由编译期 DI 图
+根组件构造并持有，使用方经构造器注入取得，SHALL NOT 从运行时容器按类型反查。
+Spring Boot 保留为启动壳（配置加载、Spring Cloud Nacos 服务发现封装等），SHALL NOT 持有、
+扫描或注入业务 bean，SHALL NOT 向图传入 `ApplicationContext`；启动壳的 `@Value` /
+`@PostConstruct` / `@PreDestroy` 等能力仍可使用。
+禁止为"少改调用点"保留 `getInstance()` 过渡桥接或容器反查桥接（两套入口会互相打架）。
 细则：`.codebuddy/rules/禁止手写进程级单例.md`
 
 **A3 · 异步与并发统一走 `VirtualExecutors`**（可观测性 > 便利性）
@@ -212,7 +216,7 @@ CS↔SS 配置下发走 msgpack 且锁 0.9.8；客户端↔服务器与服务器
 | # | 检查项 | 对应约束 |
 |---|--------|---------|
 | 8 | `BattleSession` 是否只加了门禁与单行委托，没有塞业务实现？ | A1 |
-| 9 | 是否新增了 `static INSTANCE` / `getInstance()` 或保留了桥接入口？ | A2 |
+| 9 | 业务单例是否由编译期 DI 图单一入口持有？是否新增 `static INSTANCE` / `getInstance()` / 容器反查桥接，或让 Spring Boot 启动壳持有业务 bean？ | A2 |
 | 10 | 起虚拟线程是否走 `VirtualExecutors` 且带业务名与异常兜底？ | A3 |
 | 11 | 是否为服务发现/配置缺失加了静态兜底或静默降级？ | A4 |
 | 12 | 共享连接的路由是否按 `(namespace, msgId)` 判唯一归属，歧义是否报错？ | A5 |
