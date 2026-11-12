@@ -61,9 +61,11 @@
 
 ## 6. DI 迁移 · 消息注册机制（D4，落点 `common/registry/`、`common/scanner/`）
 
-- [ ] 6.1 新增 `common/registry/MessageHandlerRegistry.java`（dao 类比）与 Dagger 装配模块，把 `common/scanner/MessageHandlerScanner.java:26-27,57` 的 `@Autowired ApplicationContext` + `getBeansOfType(...)` 改为图提供的显式集合；保留 `(namespace, msgId)` 唯一归属判定与歧义报错（A5）；验证：`MessageHandlerConflictTest`、`MessageHandlerManagerPeerCandidateTest`、`MessagePeerAnnotationTest` 通过。
-- [ ] 6.2 改各模块 `*DeserializerConfig` 与 `checkMissingDeserializers()`：由图显式集合提供，缺失项在启动阶段报 `[CONFIG ERROR]`；验证：`mvn -pl common -am clean compile -DskipTests` 通过且启动日志无 `[CONFIG ERROR]`。
-- [ ] 6.3 本批回归与提交：`mvn -pl common "-Dtest=MessageHandlerConflictTest,MessageHandlerManagerPeerCandidateTest,MessagePeerAnnotationTest,MessagePeerOverlapTest,ServerMessageRoutingTest,GenericProtobufDeserializerTest" test` 全绿后单独 `git commit`（不 push）。
+- [x] 6.1 新增 `common/registry/MessageHandlerRegistry.java`（`ProcessDao`，构造期接收显式集合、按 serverType 分组只读发布）与 `common/di/CommonHandlerModule` + `CommonHandlerComponent`（common 三个心跳 handler 的 `@IntoSet` 显式绑定模板、编译期门禁）；`MessageHandlerScanner` 去掉 `@Autowired ApplicationContext` 与 `getBeansOfType(...)` 反查，改由 registry 提供集合；保留 `(namespace, msgId)` 唯一归属判定与 `auditPeerOverlaps()` 自检（A5）。本批按用户裁定「建机制不铺全量」：common 接入 Dagger 依赖与 APT，各模块 handler 显式化留 8.2；验证：`MessageHandlerConflictTest`、`MessageHandlerManagerPeerCandidateTest`、`MessagePeerAnnotationTest`、`CommonHandlerComponentTest` 通过。
+
+> 原 6.2（各模块 `*DeserializerConfig` 与 `checkMissingDeserializers()` 显式化）按用户裁定并入批次 8.2，本批不做。
+
+- [x] 6.3 本批回归与提交：`mvn -pl common "-Dtest=MessageHandlerConflictTest,MessageHandlerManagerPeerCandidateTest,MessagePeerAnnotationTest,MessagePeerOverlapTest,ServerMessageRoutingTest,GenericProtobufDeserializerTest,CommonHandlerComponentTest" test` 全绿后单独 `git commit`（不 push）。
 
 ## 7. DI 迁移 · scene-server 试点（D4，落点 `battle/di/`、`sceneserver/bootstrap/`）
 
@@ -75,7 +77,7 @@
 ## 8. DI 迁移 · 其余模块与各服全局线程（D4 / D7，落点各模块 `bootstrap/`、`di/`）
 
 - [ ] 8.1 在 root `pom.xml` 的 `pluginManagement` 统一登记 `dagger` / `dagger-compiler` / `javax.inject` 的 `annotationProcessorPaths`（lombok 在前，复用 `:58-73` 顺序约束），为 `gate-server / login-server / central-server / balance-server / robot-client / integration-test / all-in-one` 补依赖；验证：`mvn clean install -DskipTests` 九模块全部编译通过。
-- [ ] 8.2 逐模块**保留 Spring Boot 启动壳**（配置加载 / Nacos 集成 / 数据源不变），建立 `bootstrap/` 图入口与全局线程（每服一条全局线程 + 每连接线程），清除业务类上的 `@Component` / `@Service` / `@Autowired`；SHALL NOT 让壳持有业务 bean 或反查容器；SHALL NOT 假定各服 C++ 线程模型与 SceneServer 的 N+1 完全相同；验证：每模块 `mvn -pl <模块> -am clean compile -DskipTests` 依次通过。
+- [ ] 8.2 逐模块**保留 Spring Boot 启动壳**（配置加载 / Nacos 集成 / 数据源不变），建立 `bootstrap/` 图入口与全局线程（每服一条全局线程 + 每连接线程），清除业务类上的 `@Component` / `@Service` / `@Autowired`；SHALL NOT 让壳持有业务 bean 或反查容器；SHALL NOT 假定各服 C++ 线程模型与 SceneServer 的 N+1 完全相同；并按 `common/di/CommonHandlerModule` 的 `@IntoSet` 模板完成各模块 `SimpleMessageHandler` 与 6 个 `*DeserializerConfig` 的显式集合改造（原批次 6.2）、把 `MessageDeserializerScanner` 的 `getBeansOfType(Object.class)` 与 `AutoMessageDeserializerFactory` 静态 `sharedScanner` 一并收口，`checkMissingDeserializers()` 的 `[CONFIG ERROR]` 缺失项 SHALL 在启动阶段显式失败；验证：每模块 `mvn -pl <模块> -am clean compile -DskipTests` 依次通过，启动日志无 `[CONFIG ERROR]`。
 - [ ] 8.3 收敛 `central-server` 的 `MatchmakingService`（`newVirtualScheduledExecutor("central-matchmaking")`）等独立调度器进本服全局线程；验证：`cpp-match-mgr` 与 `match-ai-fill-wait` 相关定向测试通过，且无残留独立调度器持有本服状态。
 - [ ] 8.4 本批回归与提交：`mvn -pl common,gate-server,login-server,central-server,balance-server,robot-client test` 全绿后单独 `git commit`（不 push）。
 

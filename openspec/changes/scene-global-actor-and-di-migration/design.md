@@ -131,6 +131,15 @@
 > 能投递到全局线程。它属基础设施运行时而非业务 bean，SHALL NOT 被当作「壳持有业务 bean」的先例；
 > 批次 7 迁入编译期图时与其它进程级单例一并处理。
 
+> 批次 6 补充（用户裁定「建机制不铺全量」）：`@MessageHandler` 约 80+ 个、6 个 `*DeserializerConfig`，
+> 而 common 与其余模块当时均无 Dagger 依赖（8.1 才铺）。本批只在 common 引入 Dagger 依赖与 APT、
+> 建 `MessageHandlerRegistry`（`ProcessDao`，构造期接收显式集合）并把 `MessageHandlerScanner` 的
+> `ApplicationContext.getBeansOfType(...)` 反查去掉；`CommonHandlerModule` / `CommonHandlerComponent`
+> 用 common 三个心跳 handler 的 `@IntoSet` 显式绑定作为模板与编译期门禁。
+> 各模块 handler 与 6 个 `*DeserializerConfig` 的显式化（原 6.2）并入 8.2，随各模块加 Dagger 时按模板铺开。
+> 过渡期 `MessageHandlerRegistry` 的构造集合由 Spring 按类型注入所有 `SimpleMessageHandler` bean
+> （一处注入点，SHALL NOT 回到运行时反查）；批次 8 只需替换这一处来源即完成由图提供。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
