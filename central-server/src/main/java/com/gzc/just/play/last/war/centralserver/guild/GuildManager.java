@@ -4,9 +4,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,7 +17,6 @@ import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepo
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
 import com.gzc.just.play.last.war.centralserver.model.Player;
 import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 @Slf4j
 
@@ -35,7 +33,11 @@ public class GuildManager {
 
     private final Map<Long, Guild> guildCache = new ConcurrentHashMap<>();
 
-    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-guild");
+    /**
+     * 异步执行器：默认同步串行（C++ 主线程语义）。
+     * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
+     */
+    private Executor actorExecutor = Runnable::run;
 
     @Transactional
 
@@ -143,7 +145,7 @@ public class GuildManager {
 
             }
 
-        }, executorService);
+        }, actorExecutor);
 
     }
 
@@ -231,7 +233,7 @@ public class GuildManager {
 
             }
 
-        }, executorService);
+        }, actorExecutor);
 
     }
 
@@ -291,7 +293,7 @@ public class GuildManager {
 
             }
 
-        }, executorService);
+        }, actorExecutor);
 
     }
 
@@ -321,7 +323,7 @@ public class GuildManager {
 
             }
 
-        }, executorService);
+        }, actorExecutor);
 
     }
 
@@ -421,7 +423,7 @@ public class GuildManager {
 
             }
 
-        }, executorService);
+        }, actorExecutor);
 
     }
 
@@ -648,10 +650,11 @@ public class GuildManager {
     }
 
     /**
-     * 容器销毁时关闭 executor（central-guild）。
+     * 注入全局 actor 桥接执行器（由 CentralProcessGraphEntry 在 @PostConstruct 建图后调用）。
+     *
+     * @param actorExecutor 全局 actor 命令队列桥接执行器
      */
-    @PreDestroy
-    public void shutdownExecutor() {
-        executorService.shutdownNow();
+    public void setActorExecutor(Executor actorExecutor) {
+        this.actorExecutor = actorExecutor;
     }
 }

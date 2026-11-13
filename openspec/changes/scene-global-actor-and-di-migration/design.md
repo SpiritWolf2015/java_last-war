@@ -374,6 +374,25 @@
 > 属 DI 迁移可接受范围，节拍值不变。8.3 归并到 8.2c-6b/6c 同步勾选，本批只完成 6b，
 > 故 8.3 保持未勾选、待 6c 完成后再同步勾选。
 
+> 批次 8.2c-6c 补充（用户要求「启动 8.2c-6c 短异步收敛」）：
+> 实测修正 tasks 措辞——8 处全是 `CompletableFuture.supplyAsync(..., executorService)`
+> （返回 `CompletableFuture<T>`），全库 `runAsync` 零匹配；`GuildHandler` 4 处
+> `.thenAccept(...)` 依赖返回契约，另 4 个方法全库零生产调用点。因此按用户裁定
+> 「Executor 桥接」收敛，SHALL NOT 改成 `submit()` 丢弃返回值、SHALL NOT 改 8 个方法签名。
+> 新增 `CentralActorExecutor`（`implements Executor, ProcessService`）：构造参数
+> `Consumer<Runnable>` 窄依赖，`execute` 把 `CompletableFuture.AsyncSupply` 委托给
+> 图入口传入的 `command -> globalActor.submit(command::run)`；只依赖窄回调，
+> SHALL NOT 反向引用 `ProcessGlobalActorRuntime`（`ProcessController`）等上层契约实现类，
+> 使依赖单向检查在任何模块门禁下都成立。
+> 三个 Manager 删独立 `newVirtualPerTaskExecutor` 与 `@PreDestroy shutdownExecutor()`，
+> 改 `private Executor actorExecutor = Runnable::run` 默认同步串行（脱离启动壳仍可用，
+> 对齐 C++ 主线程语义）+ `public setActorExecutor(...)`；8 处仅换 executor 参数，
+> 方法体 / 签名 / Future 契约 / `GuildHandler` 调用方零改动。
+> `CentralProcessGraphEntry` 构造器加三个 Manager，注入 SHALL 在 `globalActor.start()`
+> 之前完成。验收：central-server 全模块 145 tests 全绿（含 6b 的 49 项回归基线）；
+> 全库三个独立线程池名零残留，central 仅剩裁定②范围外的 `AsyncPersistenceManager`
+> 1 处 `VirtualExecutors`；8.2c-6 父项与 8.3 随三个子批完成同步勾选。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

@@ -6,10 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -32,9 +35,9 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 /**
  * 中心服图入口回归：DI 图、50ms 驱动时钟、图入口生命周期、命令边界，
- * 以及批次 8.2c-6b 定时调度器收敛与三项裁定下的边界。
+ * 以及批次 8.2c-6b 定时调度器收敛、8.2c-6c 短异步收敛与三项裁定下的边界。
  */
-@DisplayName("CentralServer：图入口 / 50ms 驱动时钟 / 定时调度器收敛")
+@DisplayName("CentralServer：图入口 / 50ms 驱动时钟 / 定时与短异步收敛")
 class CentralProcessGraphSmokeTest {
 
     @Test
@@ -61,7 +64,8 @@ class CentralProcessGraphSmokeTest {
     void graphEntryShallStartAndStopActor() {
         CentralProcessGraphEntry entry = new CentralProcessGraphEntry(
             mock(CentralServerConfig.class), mock(ServerConnectionManager.class),
-            mock(MatchmakingService.class), mock(BattleManager.class));
+            mock(MatchmakingService.class), mock(BattleManager.class),
+            mock(GuildManager.class), mock(InventoryManager.class), mock(QuestManager.class));
         entry.initializeGraph();
         try {
             assertNotNull(entry.getGlobalActor());
@@ -106,8 +110,8 @@ class CentralProcessGraphSmokeTest {
     }
 
     @Test
-    @DisplayName("裁定：3 个定时调度器 SHALL 收敛为 tick 任务，持久化/短异步 executor 与死字段保持原样")
-    void periodicSchedulersShallBeConvergedPerRuling() throws Exception {
+    @DisplayName("裁定：定时调度器与 8 处短异步 SHALL 收敛，持久化消费者与死字段保持原样")
+    void schedulersShallBeConvergedPerRuling() throws Exception {
         for (Field field : CentralProcessGraphEntry.class.getDeclaredFields()) {
             assertFalse(ExecutorService.class.isAssignableFrom(field.getType()),
                 "CentralProcessGraphEntry must not own an executor: " + field.getName());
@@ -121,12 +125,36 @@ class CentralProcessGraphSmokeTest {
         assertEquals(2000L, CentralProcessGraphEntry.MATCHING_INTERVAL_MILLIS);
         assertEquals(1000L, CentralProcessGraphEntry.MATCH_MGR_UPDATE_INTERVAL_MILLIS);
         assertEquals(60_000L, CentralProcessGraphEntry.BATTLE_CLEANUP_INTERVAL_MILLIS);
+        // 8.2c-6c：三个独立短异步线程池已移除，改为可注入的桥接执行器
+        assertThrows(NoSuchFieldException.class, () -> GuildManager.class.getDeclaredField("executorService"));
+        assertThrows(NoSuchFieldException.class, () -> InventoryManager.class.getDeclaredField("executorService"));
+        assertThrows(NoSuchFieldException.class, () -> QuestManager.class.getDeclaredField("executorService"));
+        assertNotNull(GuildManager.class.getDeclaredField("actorExecutor"));
+        assertNotNull(InventoryManager.class.getDeclaredField("actorExecutor"));
+        assertNotNull(QuestManager.class.getDeclaredField("actorExecutor"));
         // 裁定③：死字段不删
         assertNotNull(BattleManager.class.getDeclaredField("asyncGuardTask"));
-        // 裁定② + 8.2c-6c 范围：短异步与持久化消费者保持原样
-        assertNotNull(GuildManager.class.getDeclaredField("executorService"));
-        assertNotNull(InventoryManager.class.getDeclaredField("executorService"));
-        assertNotNull(QuestManager.class.getDeclaredField("executorService"));
+        // 裁定②：持久化消费者保留独立 I/O executor
         assertNotNull(AsyncPersistenceManager.class.getDeclaredField("executorService"));
+    }
+
+    @Test
+    @DisplayName("图入口 SHALL 把全局 actor 桥接执行器注入三个 Manager")
+    void graphEntryShallInjectActorExecutor() {
+        GuildManager guildManager = mock(GuildManager.class);
+        InventoryManager inventoryManager = mock(InventoryManager.class);
+        QuestManager questManager = mock(QuestManager.class);
+        CentralProcessGraphEntry entry = new CentralProcessGraphEntry(
+            mock(CentralServerConfig.class), mock(ServerConnectionManager.class),
+            mock(MatchmakingService.class), mock(BattleManager.class),
+            guildManager, inventoryManager, questManager);
+        entry.initializeGraph();
+        try {
+            verify(guildManager).setActorExecutor(any(Executor.class));
+            verify(inventoryManager).setActorExecutor(any(Executor.class));
+            verify(questManager).setActorExecutor(any(Executor.class));
+        } finally {
+            entry.shutdownGraph();
+        }
     }
 }

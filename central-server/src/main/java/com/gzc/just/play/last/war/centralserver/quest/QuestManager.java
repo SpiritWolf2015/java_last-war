@@ -8,9 +8,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,7 +22,6 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRe
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 @Slf4j
 @Service("central-questManager")
@@ -42,7 +40,11 @@ public class QuestManager {
 
     private final Map<Long, List<QuestProgress>> playerQuestCache = new ConcurrentHashMap<>();
 
-    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-quest");
+    /**
+     * 异步执行器：默认同步串行（C++ 主线程语义）。
+     * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
+     */
+    private Executor actorExecutor = Runnable::run;
 
     @Transactional
     public void initializePlayerQuests(Long playerId) {
@@ -140,7 +142,7 @@ public class QuestManager {
                 log.error("Error accepting quest {} for player {}", questId, playerId, e);
                 return false;
             }
-        }, executorService);
+        }, actorExecutor);
     }
 
     @Transactional
@@ -199,7 +201,7 @@ public class QuestManager {
                 log.error("Error abandoning quest {} for player {}", questId, playerId, e);
                 return false;
             }
-        }, executorService);
+        }, actorExecutor);
     }
 
     @Transactional
@@ -429,10 +431,11 @@ public class QuestManager {
     }
 
     /**
-     * 容器销毁时关闭 executor（central-quest）。
+     * 注入全局 actor 桥接执行器（由 CentralProcessGraphEntry 在 @PostConstruct 建图后调用）。
+     *
+     * @param actorExecutor 全局 actor 命令队列桥接执行器
      */
-    @PreDestroy
-    public void shutdownExecutor() {
-        executorService.shutdownNow();
+    public void setActorExecutor(Executor actorExecutor) {
+        this.actorExecutor = actorExecutor;
     }
 }

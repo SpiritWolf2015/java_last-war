@@ -6,9 +6,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRepository;
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 @Slf4j
 
@@ -39,7 +37,11 @@ public class InventoryManager {
 
     private final Map<Long, Inventory> inventoryCache = new ConcurrentHashMap<>();
 
-    private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("central-inventory");
+    /**
+     * 异步执行器：默认同步串行（C++ 主线程语义）。
+     * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
+     */
+    private Executor actorExecutor = Runnable::run;
 
     @Transactional
 
@@ -419,7 +421,7 @@ public class InventoryManager {
 
             }
 
-        }, executorService);
+        }, actorExecutor);
 
     }
 
@@ -504,10 +506,11 @@ public class InventoryManager {
     }
 
     /**
-     * 容器销毁时关闭 executor（central-inventory）。
+     * 注入全局 actor 桥接执行器（由 CentralProcessGraphEntry 在 @PostConstruct 建图后调用）。
+     *
+     * @param actorExecutor 全局 actor 命令队列桥接执行器
      */
-    @PreDestroy
-    public void shutdownExecutor() {
-        executorService.shutdownNow();
+    public void setActorExecutor(Executor actorExecutor) {
+        this.actorExecutor = actorExecutor;
     }
 }

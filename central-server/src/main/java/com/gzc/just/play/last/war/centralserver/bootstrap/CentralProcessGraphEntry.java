@@ -13,7 +13,11 @@ import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.di.CentralProcessSingletonSeed;
 import com.gzc.just.play.last.war.centralserver.di.CentralRootComponent;
 import com.gzc.just.play.last.war.centralserver.di.DaggerCentralRootComponent;
+import com.gzc.just.play.last.war.centralserver.global.CentralActorExecutor;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
+import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
+import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
+import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
@@ -34,10 +38,16 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
  * {@code CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS} 只是主循环驱动时钟，
  * SHALL NOT 与业务定时任务间隔混淆。
  *
+ * <p><b>批次 8.2c-6c 短异步收敛</b>：{@code GuildManager}(5) / {@code InventoryManager}(1) /
+ * {@code QuestManager}(2) 共 8 处 {@code CompletableFuture.supplyAsync(..., executor)} 的
+ * executor 改为 {@code CentralActorExecutor}，任务投递到全局 actor 命令队列串行执行；
+ * 保留 {@code CompletableFuture} 返回契约与 {@code GuildHandler} 的 {@code .thenAccept}
+ * 调用方零改动。桥接器由本类构造后注入三个 Manager，注入 SHALL 在
+ * {@code globalActor.start()} 之前完成，且只依赖窄回调、不向 Manager 传入全局 actor 本体。
+ *
  * <p>按裁定② {@code AsyncPersistenceManager} 的 10 条长期消费循环 + JDBC 阻塞 I/O
  * 保留为独立 I/O 消费者、不进 8.2c-6b/6c 收敛范围；按裁定③ {@code BattleManager}
- * 死字段本轮不删、另开 change 清理。{@code GuildManager} / {@code InventoryManager} /
- * {@code QuestManager} 的短异步 executor 保持原样、留 8.2c-6c 收敛。
+ * 死字段本轮不删、另开 change 清理。
  * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code ScheduledExecutorService}。
  */
 @Component
@@ -62,6 +72,12 @@ public class CentralProcessGraphEntry {
 
     private final BattleManager battleManager;
 
+    private final GuildManager guildManager;
+
+    private final InventoryManager inventoryManager;
+
+    private final QuestManager questManager;
+
     private CentralGlobalActorRuntime globalActor;
 
     /**
@@ -71,17 +87,24 @@ public class CentralProcessGraphEntry {
      * @param serverConnectionManager 中心服角色专属的服务器间连接管理器
      * @param matchmakingService 匹配业务状态中心
      * @param battleManager 战斗业务状态中心
+     * @param guildManager 公会业务状态中心
+     * @param inventoryManager 背包业务状态中心
+     * @param questManager 任务业务状态中心
      */
     public CentralProcessGraphEntry(CentralServerConfig config,
         @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
-        MatchmakingService matchmakingService, BattleManager battleManager) {
+        MatchmakingService matchmakingService, BattleManager battleManager,
+        GuildManager guildManager, InventoryManager inventoryManager, QuestManager questManager) {
         this.config = config;
         this.serverConnectionManager = serverConnectionManager;
         this.matchmakingService = matchmakingService;
         this.battleManager = battleManager;
+        this.guildManager = guildManager;
+        this.inventoryManager = inventoryManager;
+        this.questManager = questManager;
     }
 
-    /** 构建根组件、注册 3 个定时任务并启动带 50ms 驱动时钟的全局 actor。 */
+    /** 构建根组件、注册 3 个定时任务、注入桥接执行器并启动带 50ms 驱动时钟的全局 actor。 */
     @PostConstruct
     public void initializeGraph() {
         CentralProcessSingletonSeed seed = new CentralProcessSingletonSeed(config, serverConnectionManager,
@@ -94,6 +117,12 @@ public class CentralProcessGraphEntry {
         globalActor.registerPeriodicTask(MATCHING_INTERVAL_MILLIS, matchmakingService::processMatching);
         globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, matchmakingService::updateMatchMgr);
         globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, battleManager::cleanupExpiredBattles);
+        // 8.2c-6c：8 处 supplyAsync 改走全局 actor 命令队列，注入 SHALL 在 start() 之前完成
+        CentralActorExecutor actorExecutor = new CentralActorExecutor(
+            command -> globalActor.submit(command::run));
+        guildManager.setActorExecutor(actorExecutor);
+        inventoryManager.setActorExecutor(actorExecutor);
+        questManager.setActorExecutor(actorExecutor);
         globalActor.start();
         LOGGER.info("Central process graph initialized: tickIntervalMillis={}, periodicTasks={}, globalActor={}",
             CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getPeriodicTaskCount(),
