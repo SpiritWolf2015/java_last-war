@@ -247,6 +247,54 @@ delta 已覆盖）、`.codebuddy/workflows/change-review.js` 的 `architecture-p
 各服 C++ 原件的线程模型 SHALL 在批次 8 开工前逐个复核（SceneServer 为 N+1，其余未必同构），
 SHALL NOT 假定与 SceneServer 完全相同。
 
+> 批次 8.2c 前置复核（用户要求「先复核各服线程模型」）：按 D7「开工前逐个复核」要求，
+> 已以只读方式复核 `C:/lastWar/Server_2015021/cpp_lastwar` 六个服的入口与线程创建全集
+> （排除 `CommonCPlus` / `ThirdFunc` 第三方）。下列 C++ 路径与行号均相对该根，
+> 结论 SHALL 作为 8.2c 建各服图入口与全局线程的依据，SHALL NOT 假定各服与 SceneServer 同构。
+
+#### D7.1 · 逐服 C++ 线程模型（实证）
+
+| 服 | 入口主循环 | 业务线程 | 心跳节拍 | 关键事实 |
+|---|---|---|---|---|
+| SceneServer | `SSBattleMgr/main.cpp:17-35` → `CSSWorkThreadMgr::Update()` `while(true){ INetSessionMgr::Update(); CheckDelBattleCallbackQueue(); m_BattleTimer.Run(); Sleep(1); }`（`SSWorkThreadMgr.cpp:281-295`） | **N+1**：`Start()` 按 CPU 核数创建 N 个 `BattleLogicThreadActor`（`SSWorkThreadMgr.cpp:92-110`），每 actor 一条 `boost::thread`（`ELogging/ELogging/SSActive.cpp:185-198`） | **每战斗 100ms** `OnBattleHeartBeat`（`BattleLogicThreadActor.cpp:11-16`） | 一场战斗按 `GetMiniLoadActor()` 最小负载固定归属一个 actor、一个 actor 承载多场战斗（`BattleLogicThreadActor.cpp:19-32`）；配置 `ThreadNum` 读入 `m_ThreadNum`（`SSWorkThreadMgr.cpp:78`）但 `Start()` 未使用，属死配置 |
+| CentralServer | `CSBattleMgr/main.cpp:14-36` → `CCSKernel::MainLoop()` `while(true){ kbhit; INetSessionMgr::Update(); OnHeartBeatImmediately(); m_BattleTimer.Run(); Sleep(1); }`（`CSKernel_MainThread.cpp:17-71`） | **单主线程**；`Start()` 只注册消息 handler、不起线程（`CSKernel.cpp:190-202`） | 每 tick `OnHeartBeatImmediately()` + `m_BattleTimer.Run()` | `async.cpp` 为 vendored Redis 库，非业务线程 |
+| GateServer | `GSKernel/main.cpp:14-54` → `CGSKernel::Start()` → `MainLoop()`（`GSKernel.cpp:123-140`） | **单主线程**；`Start()` 只建 listener/connector | **全局 100ms** `OnHeartBeat`（`GSKernel_MainThread.cpp:12-47`） | `GSKernel_UIThread.cpp` 全为注释掉的旧代码、无 UI 线程；`GSConsole/main.cpp:13` 是独立进程，非 GSKernel 内线程 |
+| LoginServer | `LoginServer/LoginServer.cpp:17-52` `while(true){ kbhit; SdkConnector::Update(); Run()→INetSessionMgr::Update(); Sleep(1); }`（`Run()` 在 `:90-93`） | **单主线程 + 1 条 SDK 异步 I/O 线程**（`SDKAsynHandler.cpp:589` `boost::thread thread1(run)`，curl+asio，回调经队列回主线程） | 无独立 timer | `SDKAsynHandler.cpp:780` 的 `Active::CreateActive` 是注释掉的死代码 |
+| BalanceServer | `BalanceServer/BalanceServer.cpp:14-48` `while(true){ kbhit; Run()→INetSessionMgr::Update(); Sleep(1); }`（`:82-85`） | **单主线程** | 无独立 timer | 最简，线程创建计数 0 |
+| Robot | `RobotConsole.cpp:33-72` `while(true){ pNetMgr->Update(); gRobotMgr->Update(curTime, delta); Sleep(1); }` | **单主线程**；`CRobotMgr::Start()` 只 `new CCClient`、不起线程（`RobotMgr.cpp:103-114`） | 时间驱动 `Update()` 遍历每个 robot 的 `OnHeartBeat`（`RobotMgr.cpp:191-199`） | `RobotMgr_NetThread.cpp` 文件名误导，grep 无任何线程创建 |
+
+#### D7.2 · 共用基础设施线程（所有服，非业务）
+
+全库第一方线程创建关键字命中：`UCore/src/net/linux/connectctrl.cpp:50`、`epollctrl.cpp:81`
+（`pthread_create`），`UCore/src/net/win/connectctrl.cpp:86`、`iocpctrl.cpp:55`（`_beginthreadex`）
+——网络 I/O 线程，对应 Java Netty boss/worker 只拆帧；`ELogging/ELogging/Logging.cpp:198`（日志 actor）；
+`Share/DbgLib/DebugFx.cpp:81`（崩溃转储 handler，异常路径）。网络线程只投递 Buffer，
+业务状态全部落在主线程 / actor 线程，与 Java 两级线程模型一致。
+
+#### D7.3 · 对 8.2c 的判定
+
+1. **绝不同构**：只有 SceneServer 是 N+1「每战斗 actor 线程」；其余 5 服都是单主线程
+   `while(true)` tick，业务状态天然串行、零锁。8.2c 的「每服一条全局线程」对应 C++ 的
+   **唯一主线程主循环**，各服 **SHALL NOT** 复制 SceneServer 的 actor 池，**SHALL NOT** 引入 per-battle actor。
+2. **心跳语义逐服不同，SHALL NOT 套用统一全局常量**：gate 全局 100ms、central 每 tick +
+   `m_BattleTimer`、balance / login / robot 无独立 timer（全靠主循环 `Update()`）、scene 每战斗 100ms
+   （批次 3 已内聚到 `BattleActorRuntime`）。8.2c 建全局线程时 SHALL 按服配节拍。
+3. **Java 现状偏差**：Java 各服散落独立 executor / scheduler（`VirtualExecutors` 命中 common 6、
+   central 6、scene 3、robot 3、all-in-one 3、login 2、balance 1），C++ 原型是「单主线程 + 共用网络线程」。
+   这些 Java 自造并发结构正是 8.2c / 8.3 要收敛的对象；收敛 SHALL NOT 只是「加一条全局线程」，
+   还 SHALL 把逐服定时器语义一并归位。
+4. **一处需显式记录的有意差异**：C++ 是「N 个 actor 承载多场战斗」，Java 是
+   「每场战斗一个 `BattleActorRuntime` 虚拟线程」（虚拟线程成本极低带来的合理偏离），
+   语义上 **不等于** C++ 的 N+1；此处 SHALL NOT 记为「已完整对齐」，避免后续误判。
+5. **范围外**：C++ 有 `LogServer` 独立进程与 `ELogging` 日志 actor，Java 9 个模块无对应项；
+   `GateServer/GSConsole` 亦为独立进程。均不属本次迁移范围，仅登记。
+
+#### D7.4 · 复核口径
+
+`cpp_lastwar` 只读；线程创建关键字为 `boost::thread` / `CreateThread` / `_beginthread` /
+`pthread_create` / `Active::CreateActive` / `std::thread`，用 `grep -E` 统计（BRE 交替会静默零命中），
+并排除 `CommonCPlus` / `ThirdFunc`。C++ 源文件为 GBK + CRLF，Read 工具直接解码中文注释。
+
 ### D8 · 进程级与 TCP 会话四层契约（补充决策）
 
 按用户补充约束，进程级 DI 处理与每 TCP 连接会话 SHALL 按战斗内同等的四层架构严格处理：
