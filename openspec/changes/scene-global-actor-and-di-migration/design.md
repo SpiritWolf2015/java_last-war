@@ -268,6 +268,35 @@
 > 子批。边界由 `RobotProcessGraphEntry` Javadoc 与 `RobotProcessGraphSmokeTest` 静态断言
 > 锁定（图入口 SHALL NOT 持有 `ExecutorService`；三个原字段仍各自存在）。
 
+> 批次 8.2c-5 补充（用户要求「启动网关试点并裁定线程归属」）：按 8.2c-2 模板落地 gate-server。
+> 骨架：`GateGlobalActorRuntime`（继承 `ProcessGlobalActorRuntime`，配 **100ms** tick 节拍 +
+> 轻量计数探针，对齐 C++ GateServer `tHeartPack = 100` 的全局 `OnHeartBeat`）/
+> `GateProcessSingletonSeed`（`ServerConnectionManager` + `GateServerConnector` 具名字段，
+> `@Qualifier(GateConnectionManagerConfig.BEAN_NAME)` 显式构造器）/ `GateSingletonModule` /
+> `GateRootComponent`（`@BindsInstance`，暴露 `globalActor` / `serverConnectionManager`）/
+> `GateProcessGraphEntry`（`@PostConstruct` 建图启停）。沿用批次 7 seed 过渡态与 8.2c-2
+> 的「只建骨架、不动业务类注解」，gate pom 未动。
+> **线程归属裁定（用户拍板「保留基础设施线程 + 新增 100ms tick 骨架」）**：实证 C++ GateServer
+> 是单主线程 `CGSKernel::MainLoop()`，每 100ms 触发全局 `OnHeartBeat`
+> （CheckCSConnect / CheckSSConnect / ChechUserToken / ReportGsInfo），每循环
+> `GSNetSessionMgr::Update()` + `Sleep(1)`；`GSKernel_UIThread.cpp` 全是注释掉的死代码、
+> `GSConsole` 是独立进程，Java 侧无对应项（D7.1）。Java gate **自身零 `VirtualExecutors` /
+> 定时器**，线程都在 common 基础设施：Netty boss/worker、每连接 `ServerSession` 虚拟线程、
+> `ServerConnectionManager` 的 30s `server-conn-scheduler` 与共享 `EventLoopGroup`、
+> `GateServerConnector`（`NacosAwareConnector`）；`InMemoryGateTokenService` 是静态
+> `ConcurrentHashMap`、无定时线程。
+> 裁定：上述网络 / 连接基础设施线程对齐 C++ 的网络线程与主线程分工，
+> SHALL NOT 收进全局 actor 的单线程命令队列（连接 I/O 与阻塞等待会停摆整条线程）；
+> 全局 actor 的 100ms tick 是**新增的主循环心跳**，不替代它们。
+> 这是**全局**心跳节拍，SHALL NOT 与 scene 的每战斗 100ms 或 robot 的 50ms 混淆
+> （D7.3 判定 2「按服配节拍」的逐服实证）。
+> 本轮按「试点收窄」只建带 100ms tick 的骨架，tick 探针仅计数、SHALL NOT 接管任何
+> 基础设施线程、SHALL NOT 持有业务状态，现有线程代码零改动；四项 `OnHeartBeat`
+> 语义收敛登记为 Workflow follow-up 顺延后续子批。边界由 `GateProcessGraphEntry`
+> Javadoc 与 `GateProcessGraphSmokeTest` 静态断言锁定（图入口 SHALL NOT 持有
+> `ExecutorService` / `EventLoopGroup`；`ServerConnectionManager.scheduler` 仍存在、
+> `GateNettyServer` 仍继承 `VirtualThreadNettyServer`）。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
