@@ -223,6 +223,29 @@
 > 既有流程承担，本类不重复拉起。试点实证 Dagger APT 在新增模块可用，为 8.2c-3~7
 > 与 8.2b-2 / 8.2d 提供可复制模板。
 
+> 批次 8.2c-3 补充（用户要求「启动登录服试点骨架并裁定执行器归属」）：按 8.2c-2 模板落地 login-server。
+> 骨架：`LoginGlobalActorRuntime`（继承 `ProcessGlobalActorRuntime`，无 tick，对齐 D7.1
+> 「C++ LoginServer 单主线程 `while(true){ SdkConnector::Update(); Run(); Sleep(1); }` + 1 条
+> SDK 异步 I/O 线程、无独立心跳 timer」）/ `LoginProcessSingletonSeed`（`SDKConfig` 配置值 +
+> `ServiceDiscovery` 外部客户端 + `AuthService` 业务状态中心，显式构造器）/ `LoginSingletonModule` /
+> `LoginRootComponent`（`@BindsInstance`，暴露 `globalActor` / `authService`）/
+> `LoginProcessGraphEntry`（`@PostConstruct` 建图启停 actor）。沿用批次 7 seed 过渡态与
+> 8.2c-2 的「只建骨架、不动业务类注解」，login pom 未动。
+> **执行器归属裁定（用户拍板「保留为纯 I/O 回调」）**：`login-sdk`（`SDKConnector`）与
+> `login-bsaddr`（`LoginMessageHandler`）都 SHALL NOT 收进全局线程。依据：
+> ① C++ LoginServer 原型是单主线程 + 1 条 `boost::thread` 跑 `io_service.run()`，SDK 结果经
+> `m_SDKCallbackQueue` 回主流程，I/O 线程本就独立于主循环（D7.1）；
+> ② `login-bsaddr` 下发 BS 地址需等 Nacos `tcpReady=true` 最长 60s，塞进单线程全局 actor
+> 会停摆整服主循环，与 D7.3 判定 1/2 相悖；
+> ③ D7.3 判定 3 的「收敛」对象是各服自造的**业务调度器**（如 central `MatchmakingService`），
+> 不是对齐 C++ 的 I/O 线程。
+> 两者 SHALL 只做纯 I/O 回调、SHALL NOT 持有业务状态（`AuthService` 用户态仍由每连接 handler
+> 在主流程访问）；全局 actor SHALL NOT 承接 SDK / BS 地址 I/O，图入口 SHALL NOT 持有
+> `ExecutorService` / `SDKConnector`。本轮两个 executor 代码零改动，边界由
+> `LoginProcessGraphEntry` Javadoc 与 `LoginProcessGraphSmokeTest` 静态断言锁定。
+> **【死代码 follow-up】** `SDKConnector` 全库零生产调用点（仅自身文件内引用），本轮不删不接，
+> 登记到 tasks Workflow follow-up，需另开 change 处理。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

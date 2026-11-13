@@ -1,0 +1,87 @@
+package com.gzc.just.play.last.war.loginserver.bootstrap;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.loginserver.config.SDKConfig;
+import com.gzc.just.play.last.war.loginserver.di.DaggerLoginRootComponent;
+import com.gzc.just.play.last.war.loginserver.di.LoginProcessSingletonSeed;
+import com.gzc.just.play.last.war.loginserver.di.LoginRootComponent;
+import com.gzc.just.play.last.war.loginserver.global.LoginGlobalActorRuntime;
+import com.gzc.just.play.last.war.loginserver.service.AuthService;
+
+/**
+ * 登录服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ *
+ * <p>沿用批次 7 的 seed 过渡态：由启动壳把配置值、外部客户端对象与现有进程级对象一次性传入图，
+ * 业务类注解清除留 8.2d。TCP bind 与 Nacos 注册仍由 {@code VirtualThreadNettyServer}
+ * 既有流程承担，本类不重复拉起；SHALL NOT 向图传入 {@code ApplicationContext}，
+ * SHALL NOT 容器反查。
+ *
+ * <p><b>执行器归属裁定（批次 8.2c-3）</b>：{@code login-sdk}（{@code SDKConnector}）与
+ * {@code login-bsaddr}（{@code LoginMessageHandler}）保留为各自的纯 I/O 回调虚拟线程，
+ * 对齐 C++ LoginServer「单主线程 + 1 条 SDK 异步 I/O 线程」；二者 SHALL NOT 收进本全局
+ * actor（BS 地址下发等待 Nacos 最长 60s，串行化会停摆主循环），SHALL NOT 持有业务状态。
+ * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code SDKConnector}，也不改两个 executor 的代码。
+ */
+@Component
+public class LoginProcessGraphEntry {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginProcessGraphEntry.class);
+
+    private final SDKConfig sdkConfig;
+
+    private final ServiceDiscovery serviceDiscovery;
+
+    private final AuthService authService;
+
+    private LoginGlobalActorRuntime globalActor;
+
+    /**
+     * 构造图入口。
+     *
+     * @param sdkConfig SDK 平台配置值对象
+     * @param serviceDiscovery Nacos 服务发现客户端
+     * @param authService 登录服业务状态中心
+     */
+    public LoginProcessGraphEntry(SDKConfig sdkConfig, ServiceDiscovery serviceDiscovery,
+        AuthService authService) {
+        this.sdkConfig = sdkConfig;
+        this.serviceDiscovery = serviceDiscovery;
+        this.authService = authService;
+    }
+
+    /** 构建根组件并启动全局 actor。 */
+    @PostConstruct
+    public void initializeGraph() {
+        LoginProcessSingletonSeed seed = new LoginProcessSingletonSeed(sdkConfig, serviceDiscovery, authService);
+        LoginRootComponent component = DaggerLoginRootComponent.builder()
+            .singletonSeed(seed)
+            .build();
+        globalActor = component.globalActor();
+        globalActor.start();
+        LOGGER.info("Login process graph initialized: authService={}, globalActor={}",
+            component.authService().getClass().getSimpleName(), globalActor.getClass().getSimpleName());
+    }
+
+    /** 停止全局 actor。 */
+    @PreDestroy
+    public void shutdownGraph() {
+        if (globalActor != null) {
+            globalActor.shutdown();
+        }
+    }
+
+    /**
+     * 查询当前由图持有的全局 actor。
+     *
+     * @return 全局 actor，图未初始化时返回 null
+     */
+    LoginGlobalActorRuntime getGlobalActor() {
+        return globalActor;
+    }
+}
