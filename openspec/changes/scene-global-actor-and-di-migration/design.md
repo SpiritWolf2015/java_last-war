@@ -325,6 +325,28 @@
 > 进命令队列。8.3 标为「由 6b/6c 承载、同步勾选」不再单列收敛工作。三项偏差与
 > 既有 follow-up 一并登记到 tasks.md Workflow follow-up。
 
+> 批次 8.2c-6a 补充（用户要求「按模板建 8.2c-6a 中枢骨架」）：按 8.2c-2 模板落地
+> central-server。骨架：`CentralGlobalActorRuntime`（继承 `ProcessGlobalActorRuntime`，
+> 配 **50ms 基线 tick** 作主循环驱动时钟 + 轻量计数探针；Javadoc 明确 SHALL NOT 与
+> C++ `c_matcherDelay = 100` 的匹配节拍混淆、SHALL NOT 据此把 `matchMgr.update()`
+> 从 1000ms 改成 100ms —— 裁定①）/ `CentralProcessSingletonSeed`
+> （`CentralServerConfig` 配置值 + `@Qualifier("centralConnectionManager")` 的
+> `ServerConnectionManager` 外部连接对象 + `MatchmakingService` / `BattleManager`
+> 业务状态中心，4 个具名字段、显式构造器）/ `CentralSingletonModule` /
+> `CentralRootComponent`（`@BindsInstance`，暴露 `globalActor` / `matchmakingService`）
+> / `CentralProcessGraphEntry`（`@PostConstruct` 建图启停）。沿用批次 7 seed 过渡态与
+> 8.2c-2 的「只建骨架、不动业务类注解」，central pom 未动。
+> 本子批按批次 8.2c-6 三项裁定锁定边界：**6 个调度器代码零改动**
+> （`MatchmakingService` 2 个定时、`BattleManager` 清理定时、
+> `GuildManager` / `InventoryManager` / `QuestManager` 短异步、
+> `AsyncPersistenceManager` 10 条消费循环）；裁定②的持久化消费者保留为独立 I/O、
+> 裁定③的 `BattleManager` 死字段不删，均由 `CentralProcessGraphSmokeTest` 静态断言
+> 锁定（图入口 SHALL NOT 持有 `ExecutorService` / `ScheduledExecutorService`；
+> 6 个调度器字段与死字段仍各自存在）。50ms 只是驱动时钟，各业务定时任务的触发间隔
+> 由 8.2c-6b 按裁定①保持现有 1000 / 2000 / 60000ms 语义单独判断。
+> 回归：`CentralProcessGraphSmokeTest` 5 tests、`cpp-match-mgr` / `match-ai-fill-wait`
+> 基线关键用例 12 tests、全量 `mvn test` 九模块均全绿。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
