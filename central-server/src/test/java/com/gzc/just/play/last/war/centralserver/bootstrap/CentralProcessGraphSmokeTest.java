@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -30,9 +31,10 @@ import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersist
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 /**
- * 中心服试点骨架回归：DI 图、50ms 驱动时钟、图入口生命周期、命令边界与三项裁定下的零改动边界。
+ * 中心服图入口回归：DI 图、50ms 驱动时钟、图入口生命周期、命令边界，
+ * 以及批次 8.2c-6b 定时调度器收敛与三项裁定下的边界。
  */
-@DisplayName("CentralServer：图入口 / 50ms 驱动时钟 / 调度器零改动")
+@DisplayName("CentralServer：图入口 / 50ms 驱动时钟 / 定时调度器收敛")
 class CentralProcessGraphSmokeTest {
 
     @Test
@@ -64,6 +66,7 @@ class CentralProcessGraphSmokeTest {
         try {
             assertNotNull(entry.getGlobalActor());
             assertTrue(entry.getGlobalActor().isRunning());
+            assertEquals(3, entry.getGlobalActor().getPeriodicTaskCount());
         } finally {
             entry.shutdownGraph();
         }
@@ -103,17 +106,24 @@ class CentralProcessGraphSmokeTest {
     }
 
     @Test
-    @DisplayName("裁定：6 个调度器与死字段 SHALL 零改动，图入口 SHALL NOT 持有 ExecutorService")
-    void sixSchedulersShallRemainUnchangedPerRuling() throws Exception {
+    @DisplayName("裁定：3 个定时调度器 SHALL 收敛为 tick 任务，持久化/短异步 executor 与死字段保持原样")
+    void periodicSchedulersShallBeConvergedPerRuling() throws Exception {
         for (Field field : CentralProcessGraphEntry.class.getDeclaredFields()) {
             assertFalse(ExecutorService.class.isAssignableFrom(field.getType()),
                 "CentralProcessGraphEntry must not own an executor: " + field.getName());
             assertFalse(ScheduledExecutorService.class.isAssignableFrom(field.getType()),
                 "CentralProcessGraphEntry must not own a scheduler: " + field.getName());
         }
-        assertNotNull(MatchmakingService.class.getDeclaredField("scheduler"));
-        assertNotNull(BattleManager.class.getDeclaredField("scheduler"));
+        // 8.2c-6b：两个独立定时调度器已移除，SHALL NOT 残留 ScheduledExecutorService 字段
+        assertThrows(NoSuchFieldException.class, () -> MatchmakingService.class.getDeclaredField("scheduler"));
+        assertThrows(NoSuchFieldException.class, () -> BattleManager.class.getDeclaredField("scheduler"));
+        // 裁定①：触发间隔值保持原样，SHALL NOT 对齐 C++ 100ms
+        assertEquals(2000L, CentralProcessGraphEntry.MATCHING_INTERVAL_MILLIS);
+        assertEquals(1000L, CentralProcessGraphEntry.MATCH_MGR_UPDATE_INTERVAL_MILLIS);
+        assertEquals(60_000L, CentralProcessGraphEntry.BATTLE_CLEANUP_INTERVAL_MILLIS);
+        // 裁定③：死字段不删
         assertNotNull(BattleManager.class.getDeclaredField("asyncGuardTask"));
+        // 裁定② + 8.2c-6c 范围：短异步与持久化消费者保持原样
         assertNotNull(GuildManager.class.getDeclaredField("executorService"));
         assertNotNull(InventoryManager.class.getDeclaredField("executorService"));
         assertNotNull(QuestManager.class.getDeclaredField("executorService"));

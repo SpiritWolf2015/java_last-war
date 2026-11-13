@@ -347,6 +347,33 @@
 > 回归：`CentralProcessGraphSmokeTest` 5 tests、`cpp-match-mgr` / `match-ai-fill-wait`
 > 基线关键用例 12 tests、全量 `mvn test` 九模块均全绿。
 
+> 批次 8.2c-6b 补充（用户要求「启动 8.2c-6b 调度器 收敛 49 项 回归 测试」）：
+> 把 3 个定时调度器从独立 `ScheduledExecutorService` 收进全局 actor 的 tick 驱动。
+> `CentralGlobalActorRuntime` 扩展为定时注册表：私有静态 `TickState` 承载
+> `tickAction`（`state::onTick` 方法引用，避免 `super(...)` 参数引用 `this`），
+> `CopyOnWriteArrayList<PeriodicTask>` 存任务，`onTick(now)` 按
+> `now >= nextTriggerAt` 触发、`nextTriggerAt` 初值 0 对齐 `initialDelay=0`、
+> 触发后 `nextTriggerAt = now + interval`，单任务异常独立 try/catch 不终止主循环；
+> 保留 8.2c-6a 的 `getTickCount()` 探针并新增 `getPeriodicTaskCount()`。
+> `CentralProcessGraphEntry.initializeGraph()` 在 `start()` 前注册
+> `processMatching`(2000ms) / `updateMatchMgr`(1000ms) / `cleanupExpiredBattles`(60000ms)，
+> 三个间隔值以 `MATCHING_INTERVAL_MILLIS` 等常量锁定并写进静态断言。
+> `MatchmakingService` 删 `scheduler` / `matchingTask` / 两个 `scheduleAtFixedRate` /
+> `@PreDestroy destroy()`，`@PostConstruct init()` 只保留 `matchMgr.setMatchedHandler(this)`，
+> 新增 `public updateMatchMgr()` 暴露 `matchMgr.update()`（唯一生产入口）；
+> `BattleManager` 删 `scheduler` / `cleanupTask` / `@PostConstruct init()`，
+> `@PreDestroy destroy()` 保留业务清理遍历与裁定③死字段 `asyncGuardTask.cancel`。
+> 三个业务方法体（`processMatching` / `cleanupExpiredBattles` / 清理遍历）零改动，
+> 实测 13 个测试类 / 49 个 @Test 全绿（另新增 5 + 更新 5 个定向测试，共 59）。
+>
+> **裁定落地**：①间隔值保持 1000 / 2000 / 60000ms 不变，SHALL NOT 对齐 C++ 100ms
+> （10 倍偏差另开 change，见 Workflow follow-up）；②`AsyncPersistenceManager` 的
+> 10 条消费循环保留为独立 I/O 消费者、不进收敛范围；③`BattleManager` 死字段不删。
+> 50ms 驱动时钟会量化定时触发（误差 ≤ 50ms，对远大于 50ms 的三个间隔无语义影响）；
+> 原 `scheduleWithFixedDelay` 的「执行完成后再计时」改为固定速率 `now + interval`，
+> 属 DI 迁移可接受范围，节拍值不变。8.3 归并到 8.2c-6b/6c 同步勾选，本批只完成 6b，
+> 故 8.3 保持未勾选、待 6c 完成后再同步勾选。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

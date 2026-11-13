@@ -5,14 +5,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,7 +26,6 @@ import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -86,35 +81,25 @@ public class MatchmakingService implements BattleMatchedHandler {
     /** nsid -> 匹配玩家：需跨请求保留 teamId 等匹配态 */
     private final Map<Integer, CsMatchPlayer> matchPlayers = new ConcurrentHashMap<>();
 
-    // 定时匹配任务（虚拟线程版，禁止使用 Spring 的定时注解）
-
-    private final ScheduledExecutorService scheduler =
-        VirtualExecutors.newVirtualScheduledExecutor("central-matchmaking");
-
-    private ScheduledFuture<?> matchingTask;
-
     @PostConstruct
     public void init() {
-        matchingTask = scheduler.scheduleAtFixedRate(this::processMatching, 0, 2000, TimeUnit.MILLISECONDS);
-        // 注册匹配达成回调：CCSMatchMgr::OnBattleMached 的移植实现在本类
+        // 注册匹配达成回调：CCSMatchMgr::OnBattleMached 的移植实现在本类。
+        // 定时任务已按批次 8.2c-6b 收敛到全局 actor 的 tick 驱动，本方法只保留回调注册。
         if (matchMgr != null) {
             matchMgr.setMatchedHandler(this);
         }
-        // 驱动移植后的匹配列表判定（CCSMatchMgr::Update 的等价调度）
-        scheduler.scheduleAtFixedRate(() -> {
-            if (matchMgr != null) {
-                matchMgr.update();
-            }
-        }, 0, 1000, TimeUnit.MILLISECONDS);
     }
 
-    @PreDestroy
-    public void destroy() {
-        if (matchingTask != null) {
-            matchingTask.cancel(false);
-            matchingTask = null;
+    /**
+     * 驱动移植后的匹配列表判定（CCSMatchMgr::Update 的等价调度）。
+     *
+     * <p>由全局 actor 按 1000ms 间隔 tick 触发（批次 8.2c-6b），SHALL NOT 对齐
+     * C++ {@code c_matcherDelay = 100} 的 100ms 节拍（裁定①，10 倍偏差另开 change）。
+     */
+    public void updateMatchMgr() {
+        if (matchMgr != null) {
+            matchMgr.update();
         }
-        scheduler.shutdownNow();
     }
 
     /**

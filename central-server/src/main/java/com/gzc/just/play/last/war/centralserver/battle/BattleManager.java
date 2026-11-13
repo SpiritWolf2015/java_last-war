@@ -8,12 +8,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,7 +22,6 @@ import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
-import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 @Component("central-battleManager")
@@ -63,11 +59,7 @@ public class BattleManager {
 
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
 
-    private ScheduledExecutorService scheduler;
-
-    private ScheduledFuture<?> cleanupTask;
-
-    /** Async 态超时兜底任务（C++ 无此兜底，属刻意补齐） */
+    /** Async 态超时兜底任务（C++ 无此兜底，属刻意补齐；批次 8.2c-6 裁定③登记的死字段，本轮不删） */
     private ScheduledFuture<?> asyncGuardTask;
 
     /** Async 态超时阈值（毫秒）；配置值非法时回退默认 */
@@ -79,27 +71,12 @@ public class BattleManager {
     /** 兜底扫描周期（毫秒） */
     private static final long ASYNC_GUARD_INTERVAL_MILLIS = 5_000L;
 
-    @PostConstruct
-    public void init() {
-        scheduler = VirtualExecutors.newVirtualScheduledExecutor("central-battle-manager");
-        cleanupTask = scheduler.scheduleWithFixedDelay(this::cleanupExpiredBattles, 0, 60_000, TimeUnit.MILLISECONDS);
-
-        LOGGER.info("BattleManager initialized");
-    }
-
     @PreDestroy
     public void destroy() {
-        if (cleanupTask != null) {
-            cleanupTask.cancel(false);
-            cleanupTask = null;
-        }
+        // asyncGuardTask 为裁定③登记的死字段（零注册/零赋值），本轮不删、另开 change 清理
         if (asyncGuardTask != null) {
             asyncGuardTask.cancel(false);
             asyncGuardTask = null;
-        }
-        if (scheduler != null) {
-            scheduler.shutdownNow();
-            scheduler = null;
         }
 
         for (Battle battle : battleMap.values()) {

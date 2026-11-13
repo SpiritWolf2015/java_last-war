@@ -25,22 +25,34 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
  * {@code VirtualThreadNettyServer} 既有流程承担，本类不重复拉起；
  * SHALL NOT 向图传入 {@code ApplicationContext}，SHALL NOT 容器反查。
  *
- * <p><b>批次 8.2c-6 三项偏差裁定下本子批的边界</b>：本轮只建骨架，
- * 6 个调度器（`MatchmakingService` 2 个定时、`BattleManager` 清理定时、
- * `GuildManager` / `InventoryManager` / `QuestManager` 短异步、
- * `AsyncPersistenceManager` 10 条消费循环）代码零改动。全局 actor 的
- * {@code CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS} 是主循环驱动时钟，
- * 按裁定① SHALL NOT 据此把 {@code matchMgr.update()} 从 1000ms 改成 C++ 的 100ms，
- * 各业务定时任务的触发间隔由 8.2c-6b 按现有语义单独判断；
- * 按裁定② `AsyncPersistenceManager` 的长期消费循环 + JDBC 阻塞 I/O
- * 保留为独立 I/O 消费者、不进 8.2c-6b/6c 收敛范围；
- * 按裁定③ `BattleManager` 死字段本轮不删、另开 change 清理。
+ * <p><b>批次 8.2c-6b 定时调度器收敛</b>：把 {@code MatchmakingService} 的
+ * {@code processMatching}（2000ms）与 {@code matchMgr.update()}（1000ms）、
+ * {@code BattleManager} 的 {@code cleanupExpiredBattles}（60000ms）三个定时任务
+ * 从独立 {@code ScheduledExecutorService} 收进全局 actor 的 tick 按时间判断触发，
+ * 按裁定①保持现有触发间隔值不变，SHALL NOT 对齐 C++ {@code c_matcherDelay=100}
+ * 的 100ms（10 倍偏差另开 change）。全局 actor 的
+ * {@code CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS} 只是主循环驱动时钟，
+ * SHALL NOT 与业务定时任务间隔混淆。
+ *
+ * <p>按裁定② {@code AsyncPersistenceManager} 的 10 条长期消费循环 + JDBC 阻塞 I/O
+ * 保留为独立 I/O 消费者、不进 8.2c-6b/6c 收敛范围；按裁定③ {@code BattleManager}
+ * 死字段本轮不删、另开 change 清理。{@code GuildManager} / {@code InventoryManager} /
+ * {@code QuestManager} 的短异步 executor 保持原样、留 8.2c-6c 收敛。
  * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code ScheduledExecutorService}。
  */
 @Component
 public class CentralProcessGraphEntry {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralProcessGraphEntry.class);
+
+    /** 匹配处理触发间隔（毫秒）：对齐原 scheduleAtFixedRate 的 2000ms，按裁定①保持。 */
+    static final long MATCHING_INTERVAL_MILLIS = 2000L;
+
+    /** 匹配列表判定触发间隔（毫秒）：对齐原 scheduleAtFixedRate 的 1000ms，按裁定①保持，SHALL NOT 对齐 C++ 100ms。 */
+    static final long MATCH_MGR_UPDATE_INTERVAL_MILLIS = 1000L;
+
+    /** 过期战斗清理触发间隔（毫秒）：对齐原 scheduleWithFixedDelay 的 60000ms，按裁定①保持。 */
+    static final long BATTLE_CLEANUP_INTERVAL_MILLIS = 60_000L;
 
     private final CentralServerConfig config;
 
@@ -69,7 +81,7 @@ public class CentralProcessGraphEntry {
         this.battleManager = battleManager;
     }
 
-    /** 构建根组件并启动带 50ms 驱动时钟的全局 actor。 */
+    /** 构建根组件、注册 3 个定时任务并启动带 50ms 驱动时钟的全局 actor。 */
     @PostConstruct
     public void initializeGraph() {
         CentralProcessSingletonSeed seed = new CentralProcessSingletonSeed(config, serverConnectionManager,
@@ -78,9 +90,14 @@ public class CentralProcessGraphEntry {
             .singletonSeed(seed)
             .build();
         globalActor = component.globalActor();
+        // 按裁定①保持现有触发间隔值，注册 SHALL 在 start() 之前完成
+        globalActor.registerPeriodicTask(MATCHING_INTERVAL_MILLIS, matchmakingService::processMatching);
+        globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, matchmakingService::updateMatchMgr);
+        globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, battleManager::cleanupExpiredBattles);
         globalActor.start();
-        LOGGER.info("Central process graph initialized: tickIntervalMillis={}, globalActor={}",
-            CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
+        LOGGER.info("Central process graph initialized: tickIntervalMillis={}, periodicTasks={}, globalActor={}",
+            CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getPeriodicTaskCount(),
+            globalActor.getClass().getSimpleName());
     }
 
     /** 停止全局 actor。 */
