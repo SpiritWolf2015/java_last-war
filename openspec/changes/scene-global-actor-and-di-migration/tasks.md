@@ -92,7 +92,25 @@
 
 - [ ] 8.2b-2 显式集合换图（顺延到 8.2c 建图之后）：72 个 `@MessageHandler` 按 `CommonHandlerModule` 的 `@IntoSet` 模板逐模块接入（需先处理 `CreateBattleHandler` 无 `@Component` 的例外）；`MessageHandlerRegistry` 与 `MessageDeserializerScanner` 的集合来源由 Spring 按类型注入换为图提供（D4「只需替换这一处来源」）。依赖各模块 Dagger 根组件（8.2c），SHALL NOT 在本轮子批提前半截建图。验证：每模块 `mvn -pl <模块> -am clean compile -DskipTests` 依次通过，启动日志无 `[CONFIG ERROR]`。
 
-- [ ] 8.2c 各模块 `bootstrap/` 图入口与全局线程（D7）：先逐个复核各服 C++ 线程模型（SHALL NOT 假定与 SceneServer 的 N+1 同构），再逐模块建立图根组件与一条全局线程 + 每连接线程；SHALL NOT 让壳持有业务 bean 或反查容器。验证：每模块编译通过、启动壳时序（Nacos `tcpReady=true`）不回退。
+- [ ] 8.2c 各模块 `bootstrap/` 图入口与全局线程（D7）按用户裁定「按层拆」拆为 8.2c-0~8.2c-8（父项保持未勾选，直到 8.2c-1~8 全部完成）；8.2c-0 前置复核已完成，结论见 `design.md` D7.1~D7.4。各层子批 SHALL 独立跑回归、独立本地 commit、不 push；SHALL NOT 假定各服与 SceneServer 的 N+1 同构。
+
+- [x] 8.2c-0 前置复核（已完成）：按 D7「开工前逐个复核」要求，以只读方式复核 `cpp_lastwar` 六服的入口与线程创建全集，结论见 `design.md` D7.1~D7.4。核心：只有 SceneServer 是 N+1（CPU 核数个 actor、每战斗 100ms 心跳），其余 5 服都是单主线程 `while(true)` tick；心跳语义逐服不同（gate 全局 100ms / central 每 tick / balance·login·robot 无独立 timer）；网络 I/O 线程为各服共用基础设施。`LogServer` / `GSConsole` 为独立进程、Java 侧无对应项，属范围外。
+
+- [ ] 8.2c-1 【层1·common 骨架】把 `SceneGlobalActorRuntime` 的「单虚拟线程 + 命令队列 + start/shutdown/submit」抽象为 common 的 `ProcessGlobalActorRuntime`（`ProcessController`），补**逐服可配的 tick / 心跳节拍**能力（对齐 C++ 各服 `while(true){ Update(); Sleep(1); }` 主循环，D7.3 判定 2），并补 `ProcessLayerContractTest` 静态门禁；`scene-server` 现有骨架改用该基类且行为不变。SHALL NOT 引入 actor 池 / per-battle actor（D7.3 判定 1）。验证：common 定向测试 + scene-server 全局 actor 相关回归全绿。
+
+- [ ] 8.2c-2 【层2·试点】balance-server：按 `ProcessGraphEntry` / `ProcessSingletonSeed` 模板建 `bootstrap/` 图入口 + Dagger 根组件 + 一条全局线程；C++ BalanceServer 无独立 timer（全靠主循环 `Update()`），故全局线程只跑命令队列、不额外配心跳；壳 SHALL NOT 持有业务 bean 或反查容器。选它作试点因实测最简（线程创建计数 0、无心跳、Spring 注解仅 22 处）。验证：`mvn -pl balance-server -am clean compile -DskipTests` + 本服定向测试通过，Nacos `tcpReady=true` 时序不回退。
+
+- [ ] 8.2c-3 【层2】login-server：同 8.2c-2 模板。C++ LoginServer 为单主线程 + 1 条 SDK 异步 I/O 线程（curl+asio，回调经队列回主线程）、无独立心跳 timer；Java 侧 `login-sdk` executor 按 D7.3 判定 3 收进全局线程或保留为纯 I/O 回调，SHALL NOT 持有业务状态。验证：每模块 `mvn -pl <模块> -am clean compile -DskipTests` 依次通过。
+
+- [ ] 8.2c-4 【层2】robot-client：同 8.2c-2 模板。C++ Robot 为单主线程 + 时间驱动 `Update(curTime, delta)` 遍历每个 robot 的 `OnHeartBeat`，按此配全局线程节拍；Java 侧 `robot-client-scheduler` 与每机器人 `asyncExecutor` 收敛进全局线程。验证：同上 + robot 状态机定向回归。
+
+- [ ] 8.2c-5 【层2】gate-server：同 8.2c-2 模板。C++ GateServer 为单主线程 + **全局 100ms** `OnHeartBeat`（CheckCSConnect / CheckSSConnect / ChechUserToken / ReportGsInfo），Java 全局线程 SHALL 按 100ms 配心跳，SHALL NOT 复制 scene 的每战斗 100ms；`GSKernel_UIThread.cpp` 为死代码、`GSConsole` 为独立进程，Java 侧无对应项。验证：同上 + `GateHandlerRegistrationTest` 不回退。
+
+- [ ] 8.2c-6 【层2】central-server：同 8.2c-2 模板。C++ CentralServer 为单主线程 + 每 tick `OnHeartBeatImmediately()` + `m_BattleTimer.Run()`，Java 全局线程按每 tick 节拍；按 D7.3 判定 3 把 `MatchmakingService`（`central-matchmaking`）、`BattleManager`、`GuildManager` / `QuestManager` / `InventoryManager` / `AsyncPersistenceManager` 等独立 `VirtualExecutors` 收进本服全局线程，**与 8.3 同步勾选**。验证：同上 + `cpp-match-mgr` / `match-ai-fill-wait` 定向测试通过。
+
+- [ ] 8.2c-7 【层2】scene-server 骨架对齐：现有 `SceneGlobalActorRuntime` / `ProcessGraphEntry` / `BattleRootComponent` 改用 8.2c-1 的 common 基类，保持「每场战斗一个 `BattleActorRuntime`」不变（D7.3 判定 4 的有意差异，SHALL NOT 记为「已完整对齐」）；按 D7.1 保留每战斗 100ms 心跳。验证：scene-server 全量定向回归 + `ProcessLayerContractTest` 通过。
+
+- [ ] 8.2c-8 【层3·编排】all-in-one：`@ComponentScan` 收窄到启动壳配置包、按 `ServerDependencyGraph` 顺序显式构造五个图入口，SHALL NOT 扫描业务包；Nacos「bind 成功后注册并携带 `tcpReady=true`」时序与仪表盘不回退。**与批次 9.1~9.3 同步勾选**，依赖 8.2c-2~7 全部完成。验证：`mvn -pl all-in-one -am clean compile -DskipTests` 通过，冒烟启动日志无 `[CONFIG ERROR]`。
 
 - [ ] 8.2d 业务类注解清除与四层契约铺开：按 `ProcessSingletonSeed` / `ProcessGraphEntry` 模板完成约 180+ 个业务类的 `@Component` / `@Service` / `@Autowired` / `@Value` 清除与 `@Inject` 构造改造（含 scene-server 约 85 个），把进程级单例逐步改为由图直接构造；清掉 `ApplicationContextProvider.getBean(...)` 反查（`BattleMapNpcManager:143`）；给 `ServerSession` / `ClientSession` 及其每连接链补 `TcpSession*` 契约，并在各服模块按 `ProcessLayerContractTest` 模板补本模块静态门禁（D8）。验证：每模块编译与定向测试通过、启动日志无 `[CONFIG ERROR]`。
 - [ ] 8.3 收敛 `central-server` 的 `MatchmakingService`（`newVirtualScheduledExecutor("central-matchmaking")`）等独立调度器进本服全局线程；验证：`cpp-match-mgr` 与 `match-ai-fill-wait` 相关定向测试通过，且无残留独立调度器持有本服状态。
@@ -117,6 +135,6 @@
 - 归档后核对 `openspec/specs/` 主 spec 已吸收 8 个 delta（尤其 `battle-thread-ownership` 的共享结构 requirement 与 `scene-config-spring-beans` 的 REMOVED 项）。
 - **【既有缺口，需另开 change 处理】** `fix-hero-auto-attack-and-relive` 的 `hero-skill-cast-switch/spec.md` MODIFIED 块遗漏主 spec 仍有的 scenario「不可打断的技能在跑时 SHALL 拒绝本次请求并留下日志」，导致全库 `openspec validate --changes` 失败（批次 0 实测：14 通过 / 1 失败）。本 change 未修改该活动 change（不在批次 0 授权范围），按 `移植文档沉淀规则.md` 第 5 条显式登记，不静默放过；处理前不得声称全库校验通过。
 - 批次 8 SHALL 给 `common/handler/ServerSession` / `ClientSession` 及其每连接处理链补 `TcpSession*` 契约，并在各服模块按 `ProcessLayerContractTest` 模板补本模块静态门禁（D8）。
-- 批次 8 已完成 8.1 / 8.4（依赖迁移与验证）、8.2a（反序列化器显式化）与 8.2b-1（各服 handler 注册去容器反查）；8.2b-2（显式集合换图，依赖 8.2c 建图）、8.2c（各服 `bootstrap/` 图入口与全局线程）、8.2d（业务类注解清除与 `TcpSession*` 契约铺开）与 8.3（central 调度器收敛）顺延为后续子批，须在后续「继续批次八」指令下推进；此前不得声称批次 8 整体完成。
+- 批次 8 已完成 8.1 / 8.4（依赖迁移与验证）、8.2a（反序列化器显式化）、8.2b-1（各服 handler 注册去容器反查）与 8.2c-0（各服 C++ 线程模型前置复核，见 `design.md` D7.1~D7.4）；8.2c 已按层拆为 8.2c-0~8.2c-8，8.2c-1~8 顺延。8.2b-2（显式集合换图，依赖 8.2c-2~7 建图）、8.2d（业务类注解清除与 `TcpSession*` 契约铺开）、8.3（central 调度器收敛，与 8.2c-6 同步）与批次 9（all-in-one 编排，与 8.2c-8 同步）须在后续「继续批次八」指令下推进；此前不得声称批次 8 整体完成。
 - **【另一套静态 SPI，需另开 change 处理】** `common/serializer/MessageDeserializerFactory` 与 `MessageDeserializerRegistry` 仍是静态全局注册表，`gate-server / login-server / central-server / balance-server / robot-client` 各有 `META-INF/services/...MessageDeserializerFactory` 文件；`registerFactory` / `getFactory` / `discoverFactories` 全库零生产调用点。本轮（8.2a）只收口 `MessageDeserializerScanner` 链路，未动这套 SPI，按 `移植文档沉淀规则.md` 第 5 条显式登记，不静默放过。
 - 所有 commit 仅本地，推送一律由用户手动执行（`.codebuddy/rules/Git操作边界规则.md`）。
