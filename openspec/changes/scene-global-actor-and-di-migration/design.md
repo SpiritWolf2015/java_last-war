@@ -205,6 +205,24 @@
 > `SceneGlobalCommand`，避免两套命令类型并存。新类按「声明即自动纳入」由
 > `ProcessLayerContractTest` 扫描（4 项门禁实测通过），未手工登记、未在门禁里写死类名。
 
+> 批次 8.2c-2 补充（用户要求「按模板搭建平衡服试点骨架」）：按 tasks 8.2c-2 落地 balance-server。
+> 沿用批次 7「试点收窄」口径：只建骨架、不动现有业务类注解（`BalanceNettyServer` /
+> `BalanceServerApplication` / 5 个 handler / `ServerManager` 零改动），业务类注解清除留 8.2d。
+> 新增 `BalanceGlobalActorRuntime`（继承 8.2c-1 的 `ProcessGlobalActorRuntime`，无 tick，
+> 对齐 D7.1「C++ BalanceServer 无独立 timer、单主线程 `while(true){ Update(); Sleep(1); }`」，
+> 由图构造、不带 `@Component`）；按 scene 模板新增 `BalanceProcessSingletonSeed`
+> （`ServerManager` + `ServiceDiscovery` 具名字段）/ `BalanceSingletonModule`
+> （`@Provides @Singleton` 转发 + 提供全局 actor）/ `BalanceRootComponent`
+> （`@Singleton @Component` + `@BindsInstance singletonSeed(...)`，暴露 `globalActor()` /
+> `serverManager()`）；`BalanceProcessGraphEntry`（启动壳 `@Component`，`@PostConstruct`
+> 建图并 `start()` 全局 actor、`@PreDestroy` `shutdown()`）。
+> balance pom 未声明 lombok，seed 与 graph entry 用显式构造器代替模板的
+> `@Getter @RequiredArgsConstructor`，避免引入新依赖；未改 pom。
+> 图入口只传配置 / 外部客户端对象与现有进程级对象，SHALL NOT 向图传入 `ApplicationContext`、
+> SHALL NOT 容器反查；TCP bind 与 Nacos `tcpReady=true` 注册仍由 `VirtualThreadNettyServer`
+> 既有流程承担，本类不重复拉起。试点实证 Dagger APT 在新增模块可用，为 8.2c-3~7
+> 与 8.2b-2 / 8.2d 提供可复制模板。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
