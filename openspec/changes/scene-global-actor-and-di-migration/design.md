@@ -297,6 +297,34 @@
 > `ExecutorService` / `EventLoopGroup`；`ServerConnectionManager.scheduler` 仍存在、
 > `GateNettyServer` 仍继承 `VirtualThreadNettyServer`）。
 
+> 批次 8.2c-6 前置实测与裁定补充（用户要求「先裁定三项偏差再拆分任务」）：
+> 全库实测 central-server 6 个 `VirtualExecutors`（`MatchmakingService` 的
+> `central-matchmaking` 两个定时、`BattleManager` 的 `central-battle-manager`、
+> `GuildManager` 5 处 / `InventoryManager` 1 处 / `QuestManager` 2 处短异步、
+> `AsyncPersistenceManager` 的 10 条长期消费循环），对照 C++ `CCSKernel::MainLoop()`
+> 单主线程 + `m_BattleTimer.Run()`：C++ 把 `CCSMatchMgr::Update`
+> （`c_matcherDelay = 100`，`CSUserDBDataStruct.h:604`）、每用户
+> `CCSUser::CheckDbSaveTimer`、`ProfileReport`（5000ms）全部注册在**主线程 timer**，
+> 无任何独立线程（`CSKernel_MainThread.cpp:40-70`、`CSBattleMgr.cpp:34`、
+> `CSUserMgr.cpp:157`、`CSKernel.cpp:185`）。
+> **三项偏差裁定（用户逐项拍板推荐项）**：
+> ① 节拍偏差：C++ 100ms vs Java 1000ms + 2000ms `processMatching` —— 收敛只把调度
+> 来源换成全局 actor tick，**保持现有触发间隔语义不变**；10 倍偏差属 C++ 语义修正、
+> 牵动 `match-ai-fill-wait` 时序，另开 change 对抗验证，SHALL NOT 在本 change 内对齐。
+> ② `AsyncPersistenceManager` 10 条 `while(running)` 消费循环 + JDBC 阻塞 I/O ——
+> **保留为独立 I/O 消费者、代码零改动、收敛范围外**（同 login `login-sdk` 裁定：
+> 长期阻塞循环塞进单线程命令队列会停摆整条线程）；与 C++ 每用户 `CheckDbSaveTimer`
+> 是否等价需对抗验证。8.3 验收口径据此收紧为「无残留独立**业务调度器**持有本服状态」。
+> ③ `BattleManager.asyncGuardTask` / `ASYNC_GUARD_INTERVAL_MILLIS` 死字段 ——
+> 登记 follow-up、本轮不删、另开 change 清理，避免 DI 迁移批次混入无关改动。
+> **任务拆分（用户拍板「按层拆 3 子批 + 8.3 归并」）**：8.2c-6a 按模板建 central
+> 骨架（bootstrap 图入口 + Dagger 根组件 + 一条全局 actor，调度器代码零改动）；
+> 8.2c-6b（与 8.3 合并）定时调度器收敛（`MatchmakingService` 2 个 + `BattleManager`
+> 1 个进 tick 按时间判断，保持 1000 / 2000 / 60000ms 语义），13 个测试类 / 49 个
+> @Test 回归；8.2c-6c（与 8.3 合并）短异步收敛（Guild / Inventory / Quest 8 处）
+> 进命令队列。8.3 标为「由 6b/6c 承载、同步勾选」不再单列收敛工作。三项偏差与
+> 既有 follow-up 一并登记到 tasks.md Workflow follow-up。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
