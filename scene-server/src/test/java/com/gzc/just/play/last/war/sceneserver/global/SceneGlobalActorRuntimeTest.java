@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
+
 /**
  * 进程全局 actor 的命令边界测试：串行执行、队列满显式失败、异常兜底、shutdown 拒收。
  */
@@ -43,7 +45,7 @@ class SceneGlobalActorRuntimeTest {
     @Test
     @DisplayName("队列满 SHALL 显式失败而非静默丢弃")
     void inboxShouldRejectWhenFull() {
-        SceneGlobalInbox inbox = new SceneGlobalInbox(1);
+        ProcessGlobalInbox inbox = new ProcessGlobalInbox(1);
         assertTrue(inbox.offer(() -> {
         }));
         assertFalse(inbox.offer(() -> {

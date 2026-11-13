@@ -191,6 +191,20 @@
 > 72 个 `@MessageHandler` 的 `@IntoSet` 换图拆为 8.2b-2、顺延到 8.2c 建图之后，
 > SHALL NOT 提前半截建图。
 
+> 批次 8.2c-1 补充（用户启动「通用骨架实现」）：按 tasks 8.2c-1 落地 common 通用骨架。
+> 新增 `common/actor/` 三件套：`ProcessGlobalCommand`（`ProcessPojo` 函数式接口）、
+> `ProcessGlobalInbox`（`ProcessDao` 有界队列）、`ProcessGlobalActorRuntime`
+> （`ProcessController` 基类：单虚拟线程 + 命令队列 + `submit` / `start` / `shutdown`）。
+> tick 节拍以 `tickIntervalMillis` + `LongConsumer` 成对提供，按到下一次 tick 的剩余时间等待
+> `inbox.poll`（命令到达立即唤醒），在 actor 线程内按间隔执行心跳；未提供时退化为固定 50ms
+> 轮询的纯命令队列，与批次 1 的 `SceneGlobalActorRuntime` 行为逐字一致。该能力直接回应
+> D7.3 判定 2「心跳语义逐服不同、SHALL 按服配节拍」，同时 SHALL NOT 引入 actor 池 /
+> per-battle actor（判定 1）。`SceneGlobalActorRuntime` 改为继承基类、保留类名与 `@Component`
+> （`SceneNettyServer` 生命周期回调、`EnhancedBattleSessionManager` 销毁回调、
+> `ProcessGraphEntry` 引用点均不变），删除 scene 侧重复的 `SceneGlobalInbox` /
+> `SceneGlobalCommand`，避免两套命令类型并存。新类按「声明即自动纳入」由
+> `ProcessLayerContractTest` 扫描（4 项门禁实测通过），未手工登记、未在门禁里写死类名。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
