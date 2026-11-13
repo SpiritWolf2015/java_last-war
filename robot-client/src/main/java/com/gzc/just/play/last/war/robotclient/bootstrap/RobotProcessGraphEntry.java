@@ -1,0 +1,94 @@
+package com.gzc.just.play.last.war.robotclient.bootstrap;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
+import com.gzc.just.play.last.war.robotclient.RobotClientManager;
+import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.di.DaggerRobotRootComponent;
+import com.gzc.just.play.last.war.robotclient.di.RobotProcessSingletonSeed;
+import com.gzc.just.play.last.war.robotclient.di.RobotRootComponent;
+import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
+
+/**
+ * 机器人客户端启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ *
+ * <p>沿用批次 7 的 seed 过渡态：由启动壳把配置值、外部客户端对象与现有进程级对象一次性传入图，
+ * 业务类注解清除留 8.2d。SHALL NOT 向图传入 {@code ApplicationContext}，SHALL NOT 容器反查。
+ *
+ * <p><b>执行器归属裁定（批次 8.2c-4）</b>：C++ Robot 是单主线程
+ * {@code while(true){ pNetMgr->Update(); gRobotMgr->Update(curTime, delta); Sleep(1); }}，
+ * {@code CRobotMgr::Update} 遍历每个 robot 的 {@code OnHeartBeat}，**无任何独立线程**。
+ * Java 的 {@code robot-client-scheduler}（30/60/30s 定时）、{@code robot-client}（异步重连）与
+ * 每机器人 {@code asyncExecutor}（5s {@code Thread.sleep} 心跳循环）都是该主循环的分散版，
+ * 按 D7.3 判定 3 SHALL 收敛为全局 actor 的 tick 驱动（去掉 sleep 循环、定时任务改按时间判断）。
+ * 但长期 {@code Thread.sleep} 循环 SHALL NOT 直接塞进单线程命令队列（会停摆整条线程）。
+ * 本轮按「试点收窄」只建带 50ms tick 的骨架，三类执行器代码零改动，收敛改写顺延后续子批；
+ * 本类 SHALL NOT 持有 {@code ExecutorService}。
+ */
+@Component
+public class RobotProcessGraphEntry {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotProcessGraphEntry.class);
+
+    private final RobotClientProperties properties;
+
+    private final NacosServiceWatcher nacosServiceWatcher;
+
+    private final RobotClientManager robotClientManager;
+
+    private RobotGlobalActorRuntime globalActor;
+
+    /**
+     * 构造图入口。
+     *
+     * @param properties 机器人客户端配置值对象
+     * @param nacosServiceWatcher Nacos 服务发现外部客户端
+     * @param robotClientManager 机器人客户端业务状态中心
+     */
+    public RobotProcessGraphEntry(RobotClientProperties properties, NacosServiceWatcher nacosServiceWatcher,
+        RobotClientManager robotClientManager) {
+        this.properties = properties;
+        this.nacosServiceWatcher = nacosServiceWatcher;
+        this.robotClientManager = robotClientManager;
+    }
+
+    /** 构建根组件并启动全局 actor（禁用时跳过）。 */
+    @PostConstruct
+    public void initializeGraph() {
+        if (!properties.isEnabled()) {
+            LOGGER.info("Robot client is disabled, skipping graph initialization");
+            return;
+        }
+        RobotProcessSingletonSeed seed = new RobotProcessSingletonSeed(properties, nacosServiceWatcher,
+            robotClientManager);
+        RobotRootComponent component = DaggerRobotRootComponent.builder()
+            .singletonSeed(seed)
+            .build();
+        globalActor = component.globalActor();
+        globalActor.start();
+        LOGGER.info("Robot process graph initialized: tickIntervalMillis={}, globalActor={}",
+            RobotGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
+    }
+
+    /** 停止全局 actor。 */
+    @PreDestroy
+    public void shutdownGraph() {
+        if (globalActor != null) {
+            globalActor.shutdown();
+        }
+    }
+
+    /**
+     * 查询当前由图持有的全局 actor。
+     *
+     * @return 全局 actor，图未初始化或客户端禁用时返回 null
+     */
+    RobotGlobalActorRuntime getGlobalActor() {
+        return globalActor;
+    }
+}

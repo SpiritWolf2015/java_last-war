@@ -246,6 +246,28 @@
 > **【死代码 follow-up】** `SDKConnector` 全库零生产调用点（仅自身文件内引用），本轮不删不接，
 > 登记到 tasks Workflow follow-up，需另开 change 处理。
 
+> 批次 8.2c-4 补充（用户要求「启动机器人客户端试点并裁定执行器归属」）：按 8.2c-2 模板落地
+> robot-client，且是首个启用 8.2c-1 tick 能力的服。骨架：`RobotGlobalActorRuntime`
+> （继承 `ProcessGlobalActorRuntime`，配 50ms tick 节拍 + 轻量计数探针；以
+> `this(new AtomicLong())` 委托构造避免在 `super(...)` 参数里引用 `this`）/
+> `RobotProcessSingletonSeed`（`RobotClientProperties` + `NacosServiceWatcher` +
+> `RobotClientManager` 具名字段）/ `RobotSingletonModule` / `RobotRootComponent`
+> （`@BindsInstance`，暴露 `globalActor` / `robotClientManager`）/
+> `RobotProcessGraphEntry`（`@PostConstruct` 建图启停，客户端禁用时跳过）。沿用批次 7
+> seed 过渡态与 8.2c-2 的「只建骨架、不动业务类注解」，robot pom 未动。
+> **执行器归属裁定（用户拍板「裁定收敛、本轮只建带 tick 骨架」）**：实证 C++ Robot 是单主线程
+> `while(true){ pNetMgr->Update(); gRobotMgr->Update(curTime, delta); Sleep(1); }`，
+> `CRobotMgr::Update` 遍历每个 robot 的 `OnHeartBeat`，**无任何独立线程**（D7.1）。Java 三类
+> 执行器（`robot-client-scheduler` 的 30/60/30s 定时、`robot-client` 的异步重连、每机器人
+> `asyncExecutor` 的 5s `Thread.sleep` 心跳循环）都是该主循环的分散版，按 D7.3 判定 3
+> SHALL 收敛为全局 actor 的 tick 驱动（去掉 sleep 循环、定时任务改按时间判断触发），
+> 对齐 C++ `OnHeartBeat(curTime)` 语义；但长期 `Thread.sleep` 循环 SHALL NOT 直接塞进
+> 单线程命令队列（会停摆整条线程）。
+> 本轮按「试点收窄」只建带 50ms tick 的骨架，tick 探针仅计数、SHALL NOT 接管任何 executor、
+> SHALL NOT 持有业务状态；三类执行器代码零改动，收敛改写登记为 Workflow follow-up 顺延后续
+> 子批。边界由 `RobotProcessGraphEntry` Javadoc 与 `RobotProcessGraphSmokeTest` 静态断言
+> 锁定（图入口 SHALL NOT 持有 `ExecutorService`；三个原字段仍各自存在）。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
