@@ -1,13 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 
 /**
  * Central 战斗结算奖励配置。
  * 当前先落到应用配置，后续可继续接到 `game_configs` 或运营配置中心。
  */
-@Component
 @ConfigurationProperties(prefix = "central.battle.reward")
 public class BattleRewardProperties {
 

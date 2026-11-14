@@ -6,7 +6,6 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementConfig;
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementManager;
@@ -19,7 +18,6 @@ import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAch
  * 当前在保留内存态 AchievementManager 的同时，把玩家成就进度同步落到 `player_achievements` 表，
  * 让结算链具备“可恢复、可追踪、可继续扩展奖励领取”的持久化基础。
  */
-@Service("central-battleAchievementFacade")
 public class BattleAchievementFacade {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleAchievementFacade.class);

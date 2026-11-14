@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.battle;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-import org.springframework.stereotype.Component;
 
 /**
  * 全局唯一 battleId 发号器。
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Component;
  * {@code SSToCS.SyncAllBattleInfo} 对账调用 {@link #raiseTo(long)} 完成
  * （对齐 {@code CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:42-45}）。
  */
-@Component("central-battleIdGenerator")
 public class BattleIdGenerator {
 
     private final AtomicLong maxBattleId = new AtomicLong(0);

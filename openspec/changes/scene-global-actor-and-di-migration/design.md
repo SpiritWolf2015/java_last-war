@@ -904,6 +904,25 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `CentralServiceAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
 
+## 批次 8.2d-2-3c 补充（用户要求继续迁移 central 剩余包）
+
+> 实测先行：central 剩余 35 类中，`battle` 包 6 类全部无参构造、无 `@Conditional`、
+> 带 `central-` 显式 bean 名，是最大的可套模板连续包；11 个 Spring Data JPA 接口
+> 仍 SHALL NOT 按 `@Bean new` 迁移，`cache` 包多实现按条件激活需单独裁定。
+>
+> 落地：清 6 个 battle 类的构造型注解，新增 `CentralBattleConfiguration`
+> （6 个 `@Bean`，沿用 `central-` 显式 bean 名），`CentralServerApplication` 的
+> `@Import` 追加该配置类并同步类注释；新增 `CentralBattleAnnotationMigrationTest` 2 tests。
+> 13 处 `@Autowired` 仍由 Spring 对 `@Bean` 返回对象处理（沿用过渡态）。
+> `BattleManager` 被 `CentralProcessGraphEntry` 构造器注入、进入
+> `CentralProcessSingletonSeed`，清注解后仍由显式清单注册为 Spring bean，注入链不断。
+>
+> 待 8.2c-8b 冒烟确认：配置值对象（如 `BattleRewardProperties`）经 `@Bean`
+> 返回时的配置绑定生效情况。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

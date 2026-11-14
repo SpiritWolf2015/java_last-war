@@ -8,7 +8,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 /**
  * SceneServer 战斗对账服务（SS -> CS 的 {@code SSToCS.SyncAllBattleInfo}，msgId=8229）。
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Component;
  * <p>孤儿清除 SHALL NOT 触发奖励 / 成就 / 战绩结算：C++ 的 {@code OnFinish(NULL)} 是清理动作，
  * 不带结算语义，重复结算会与 SS 已上报过的 {@code FinishBattle} 双算。
  */
-@Component("central-battleReconciliationService")
 public class BattleReconciliationService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleReconciliationService.class);
