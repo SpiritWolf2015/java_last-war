@@ -772,6 +772,26 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `ExplicitCollectionConfigTest` 4 tests 全绿；`openspec validate --strict` 通过。
 > 2b-1/2b-2/2b-3 全部完成，8.2b-2b 与 8.2b-2 父项同步勾选。
 
+## 批次 8.2d-2-1 补充（用户要求继续，login-server 试点）
+
+> 实测先行：8.2d-2 剩余 178 个业务类，scene 61 / central 49 带大量 `@Autowired` /
+> `@Value`，逐类改构造器注入规模过大，SHALL 按模块拆 4 个子批；本轮先做最小的
+> login-server（8 类）。8.2b-2 已完成、contribution 聚合机制已就位，机制阻塞解除。
+>
+> 落地：清 8 个业务类的 `@Component` / `@Service`，新增 `LoginServerConfiguration`
+> （8 个 `@Bean` 显式清单），`LoginServerApplication` 的 `@Import` 改导入该配置类；
+> all-in-one 删 `NettyServerBeans.loginNettyServer()` 与 `@Import` 里的
+> `LoginNettyServer.class`，避免同名 bean 定义冲突（与 8.2d-1 的 balance 联动同构）。
+>
+> **与 8.2d-1 模板差异（显式登记，不静默放过）**：本批保留字段 `@Autowired` /
+> `@Value` / `@PostConstruct`，由 Spring 对 `@Bean` 返回对象执行字段注入与生命周期回调
+> （all-in-one 既有 `new LoginNettyServer()` 已实证）；构造器注入收敛留后续子批，
+> SHALL NOT 在本批引入双轨入口。8 个类仍是 Spring bean（显式清单），故各模块
+> contribution 的 `List<SimpleMessageHandler>` 仍能收集，handler 注册链不断。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `LoginAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

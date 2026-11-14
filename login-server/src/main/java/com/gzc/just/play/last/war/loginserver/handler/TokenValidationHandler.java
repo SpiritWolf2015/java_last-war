@@ -6,7 +6,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * 令牌验证处理器
  * 处理令牌验证请求
  */
-@Component
 public class TokenValidationHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(TokenValidationHandler.class);
 

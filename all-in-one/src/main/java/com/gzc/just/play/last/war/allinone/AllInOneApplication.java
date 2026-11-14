@@ -16,7 +16,6 @@ import org.springframework.context.annotation.Import;
 
 import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
-import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 
 /**
@@ -48,7 +47,6 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
     "com.gzc.just.play.last.war.robotclient",     // robot-client模块
 })
 @Import({
-    com.gzc.just.play.last.war.loginserver.LoginNettyServer.class,
     com.gzc.just.play.last.war.gateserver.GateNettyServer.class,
     com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
     com.gzc.just.play.last.war.centralserver.CentralNettyServer.class,
@@ -59,12 +57,6 @@ public class AllInOneApplication {
 
     @Configuration
     static class NettyServerBeans {
-        @Bean(name = "loginNettyServer")
-        @ConditionalOnMissingBean(LoginNettyServer.class)
-        public LoginNettyServer loginNettyServer() {
-            return new LoginNettyServer();
-        }
-
         @Bean(name = "gateNettyServer")
         @ConditionalOnMissingBean(GateNettyServer.class)
         public GateNettyServer gateNettyServer() {

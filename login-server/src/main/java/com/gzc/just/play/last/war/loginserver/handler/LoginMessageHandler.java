@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
@@ -26,7 +25,6 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
  * 登录消息处理器
  * 处理用户登录请求
  */
-@Component
 @MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER,
     peer = MessageHandler.MessagePeer.GC)
 public class LoginMessageHandler implements SimpleMessageHandler {
