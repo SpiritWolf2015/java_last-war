@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.stereotype.Component;
 
 /**
  * 用户网络索引表：
@@ -11,7 +10,6 @@ import org.springframework.stereotype.Component;
  * <p>
  * 只负责索引维护与查询，不负责业务路由策略。
  */
-@Component
 public class UserNetRegistry {
 
     private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();

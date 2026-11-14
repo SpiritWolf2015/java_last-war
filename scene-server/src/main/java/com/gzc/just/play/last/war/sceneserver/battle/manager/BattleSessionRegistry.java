@@ -5,8 +5,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 
@@ -15,7 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
  * <p>
  * 只承接注册、解绑、查找与统计，不负责创建、结束或消息路由策略。
  */
-@Component
 public class BattleSessionRegistry {
 
     /** 战斗ID到 BattleSession 的映射。 */

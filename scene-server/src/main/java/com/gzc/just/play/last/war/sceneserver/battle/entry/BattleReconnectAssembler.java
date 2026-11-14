@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -12,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
  * EnterBattle / 重连协议组装器：统一收口 HeroList、BattleStateChange、NotifyReconnectInfo 的构建，
  * 避免 handler 持有状态映射与 protobuf 拼包细节。
  */
-@Component
 public class BattleReconnectAssembler implements InBattleService {
 
     /**

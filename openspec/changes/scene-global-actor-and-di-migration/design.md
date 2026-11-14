@@ -990,6 +990,27 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 至此 central 可迁移的 33 类（2-3a~2-3e）全部完成。
 
+## 批次 8.2d-2-3f-1 补充（用户要求继续，scene 首个子批）
+
+> 实测先行：scene 61 类中 3 个带 `@Profile("!test")` 条件注解
+> （`SceneNettyServer` / `SceneCfgSyncService` / `SceneServerConnector`），
+> 与 central cache / repository 同理 SHALL NOT 清构造型注解；
+> 其余 26 类无 `@Conditional` / `@Profile`。本批先做 9 个最小的零依赖散类。
+>
+> 落地：清 9 个类的构造型注解，新增 `SceneMiscConfiguration`（9 个 `@Bean`，
+> `AIManager` 显式保留原 Spring 默认 bean 名），新增
+> `SceneMiscAnnotationMigrationTest` 2 tests。`SceneServerApplication` 原本无
+> `@Import`、靠 `@SpringBootApplication` 全包扫描，配置类同样被扫描注册，
+> 故本批不改动启动类。
+>
+> `ProcessGraphEntry` 的 Lombok 构造器按类型注入 4 个 AppService /
+> ConfigManager，清注解后仍由显式清单注册为 Spring bean，注入链不断。
+> 9 个类的 `@Autowired` 字段仍由 Spring 对 `@Bean` 返回对象处理（沿用过渡态）。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+> 待 8.2c-8b 冒烟确认图入口按类型注入与 `AIManager` bean 名保持。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

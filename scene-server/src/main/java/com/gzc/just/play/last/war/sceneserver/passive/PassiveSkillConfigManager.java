@@ -8,7 +8,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
@@ -27,7 +26,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
  * <p>
  * payload 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，本类只读取解码后的共享 POJO 字段。
  */
-@Component
 public class PassiveSkillConfigManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
