@@ -12,7 +12,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  * 机器人客户端管理器
  * 基于C++ RobotMgr类实现
  */
-@Component
 public class RobotClientManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientManager.class);
 

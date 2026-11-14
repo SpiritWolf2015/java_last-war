@@ -1074,6 +1074,29 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 批次 8.2d-2-2c 补充（用户要求继续，robot 3 个管理器）
+
+> 落地：清 `RobotClientProperties` / `NacosServiceWatcher` / `RobotClientManager`
+> 的 `@Component`，新增 `RobotServerConfiguration`（3 个 `@Bean`），新增
+> `RobotManagerAnnotationMigrationTest` 3 tests。
+>
+> **配置绑定特例**：`RobotClientProperties` 类上的
+> `@ConfigurationProperties(prefix = "robot.client")` 保留，由
+> `ConfigurationPropertiesBindingPostProcessor` 对 `@Bean` 返回对象绑定；
+> `RobotClientApplication` 的 `@EnableConfigurationProperties`（无参数）启用
+> 绑定后处理器，本批不改动启动类、不在 `@Bean` 方法上重复标注以避免双重绑定。
+> 绑定生效情况留 8.2c-8b 启动冒烟确认。
+>
+> `RobotProcessGraphEntry` 构造器按类型注入这 3 个对象、all-in-one
+> `AllInOneRobotConfig` 以 `@Autowired(required = false)` 按类型注入，
+> 清注解后仍由显式清单提供，注入链不断。
+>
+> robot 部分至此全部完成（2-2a gate / 2-2b 21 handler / 2-2c 3 管理器），
+> 8.2d-2-2 父项剩余仅 common（9 个疑似死代码需另开 change、5 个按接口注入活类需裁定）。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
