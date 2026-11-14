@@ -51,15 +51,23 @@ public class ExplicitCollectionConfig {
     }
 
     /**
-     * 构造显式反序列化配置集合。
+     * 构造显式反序列化配置集合：聚合各 contribution，SHALL NOT 直接按类型扫描容器。
      *
-     * @param configs 容器内的配置 bean 列表
+     * <p>8.2d-2-4 起与处理器集合对称，由 {@link DeserializerConfigContribution} 提供；
+     * 后续清 {@code *DeserializerConfig} 的 {@code @Component} 时 SHALL 只替换 contribution
+     * 的元素来源，SHALL NOT 改动 scanner / 框架注入链路。
+     *
+     * @param contributions 各启动壳 / 图入口贡献的配置集合
      * @return 不可变配置集合
      */
     @Bean
     public ExplicitDeserializerConfigCollection explicitDeserializerConfigCollection(
-        List<DeserializerConfigSource> configs) {
-        return new ExplicitDeserializerConfigCollection(configs);
+        List<DeserializerConfigContribution> contributions) {
+        Set<DeserializerConfigSource> merged = new HashSet<>();
+        for (DeserializerConfigContribution contribution : contributions) {
+            merged.addAll(contribution.configs());
+        }
+        return new ExplicitDeserializerConfigCollection(merged);
     }
 
     /**

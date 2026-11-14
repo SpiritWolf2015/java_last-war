@@ -75,6 +75,15 @@ class ExplicitCollectionConfigTest {
         }
     }
 
+    /** 测试用反序列化配置贡献点。 */
+    static class StubConfigContribution implements DeserializerConfigContribution {
+
+        @Override
+        public Set<DeserializerConfigSource> configs() {
+            return Set.of(new StubConfig());
+        }
+    }
+
     @Test
     @DisplayName("registry / scanner SHALL NOT 再带 @Component，来源收敛到唯一装配点")
     void registriesShallNotBeSpringComponents() {
@@ -107,6 +116,7 @@ class ExplicitCollectionConfigTest {
             ctx.registerBean(StubHandler.class, StubHandler::new);
             ctx.registerBean(StubConfig.class, StubConfig::new);
             ctx.registerBean(StubContribution.class, StubContribution::new);
+            ctx.registerBean(StubConfigContribution.class, StubConfigContribution::new);
             ctx.register(ExplicitCollectionConfig.class);
             ctx.refresh();
 
@@ -127,9 +137,11 @@ class ExplicitCollectionConfigTest {
             ctx.registerBean(StubHandler.class, StubHandler::new);
             ctx.registerBean(StubConfig.class, StubConfig::new);
             ctx.registerBean(StubContribution.class, StubContribution::new);
+            ctx.registerBean(StubConfigContribution.class, StubConfigContribution::new);
             ctx.register(ExplicitCollectionConfig.class);
             ctx.refresh();
             assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
+            assertEquals(1, ctx.getBean(ExplicitDeserializerConfigCollection.class).configs().size());
         }
     }
 }

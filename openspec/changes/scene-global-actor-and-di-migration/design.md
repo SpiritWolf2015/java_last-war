@@ -1097,6 +1097,28 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 批次 8.2d-2-4a 补充（用户要求继续，deserializer 集合来源换图）
+
+> 落地：新增 `DeserializerConfigContribution` 函数式接口与
+> `SpringDeserializerConfigContribution` 默认贡献点（`@Component`，注入
+> `List<DeserializerConfigSource>`），`ExplicitCollectionConfig` 的
+> `explicitDeserializerConfigCollection` 参数改为
+> `List<DeserializerConfigContribution>`，按 contribution 聚合、`HashSet` 合并后
+> 固化，与 `explicitHandlerCollection` 完全对称。
+>
+> 与 8.2b-2b-1 的 handler 收敛同构：装配点 SHALL 只按 contribution 聚合，
+> SHALL NOT 直接按类型扫描容器；`ExplicitCollectionConfigTest` 用
+> `StubConfigContribution` 验证「容器里的 StubConfig bean 不被直接收集」。
+>
+> **已知过渡态**：元素仍由默认 contribution 从容器收集（7 个
+> `*DeserializerConfig` 仍带 `@Component`）。后续 8.2d-2 清这些 config 的
+> `@Component` 时 SHALL 由各模块显式清单 / 图集合提供 contribution，
+> SHALL NOT 再依赖容器扫描；装配点接口不再变化。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+> 待 8.2c-8b 冒烟确认 7 个 config 仍被收集、反序列化注册链不断。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
