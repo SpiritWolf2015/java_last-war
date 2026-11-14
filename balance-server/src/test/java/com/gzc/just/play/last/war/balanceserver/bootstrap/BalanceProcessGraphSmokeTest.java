@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -52,7 +53,7 @@ class BalanceProcessGraphSmokeTest {
     @Test
     @DisplayName("图入口 SHALL 接管 ServerManager 生命周期并启停全局 actor")
     void graphEntryShallStartAndStopActor() throws Exception {
-        BalanceProcessGraphEntry entry = new BalanceProcessGraphEntry(discoveryWithNoInstances());
+        BalanceProcessGraphEntry entry = new BalanceProcessGraphEntry(discoveryWithNoInstances(), List.of());
         entry.initializeGraph();
         try {
             assertNotNull(entry.getGlobalActor());

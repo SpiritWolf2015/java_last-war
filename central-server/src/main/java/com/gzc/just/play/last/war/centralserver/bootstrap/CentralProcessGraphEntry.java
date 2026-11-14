@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.bootstrap;
 
+import java.util.List;
+import java.util.Set;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -20,6 +23,8 @@ import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
  * 中心服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
@@ -51,9 +56,13 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
  * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code ScheduledExecutorService}。
  */
 @Component
-public class CentralProcessGraphEntry {
+public class CentralProcessGraphEntry implements HandlerCollectionContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralProcessGraphEntry.class);
+
+    private final List<SimpleMessageHandler> springHandlers;
+
+    private Set<SimpleMessageHandler> handlers = Set.of();
 
     /** 匹配处理触发间隔（毫秒）：对齐原 scheduleAtFixedRate 的 2000ms，按裁定①保持。 */
     static final long MATCHING_INTERVAL_MILLIS = 2000L;
@@ -94,7 +103,8 @@ public class CentralProcessGraphEntry {
     public CentralProcessGraphEntry(CentralServerConfig config,
         @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
         MatchmakingService matchmakingService, BattleManager battleManager,
-        GuildManager guildManager, InventoryManager inventoryManager, QuestManager questManager) {
+        GuildManager guildManager, InventoryManager inventoryManager, QuestManager questManager,
+        List<SimpleMessageHandler> springHandlers) {
         this.config = config;
         this.serverConnectionManager = serverConnectionManager;
         this.matchmakingService = matchmakingService;
@@ -102,6 +112,7 @@ public class CentralProcessGraphEntry {
         this.guildManager = guildManager;
         this.inventoryManager = inventoryManager;
         this.questManager = questManager;
+        this.springHandlers = springHandlers;
     }
 
     /** 构建根组件、注册 3 个定时任务、注入桥接执行器并启动带 50ms 驱动时钟的全局 actor。 */
@@ -111,8 +122,10 @@ public class CentralProcessGraphEntry {
             matchmakingService, battleManager);
         CentralRootComponent component = DaggerCentralRootComponent.builder()
             .singletonSeed(seed)
+            .springHandlers(springHandlers)
             .build();
         globalActor = component.globalActor();
+        handlers = component.handlers();
         // 按裁定①保持现有触发间隔值，注册 SHALL 在 start() 之前完成
         globalActor.registerPeriodicTask(MATCHING_INTERVAL_MILLIS, matchmakingService::processMatching);
         globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, matchmakingService::updateMatchMgr);
@@ -144,5 +157,10 @@ public class CentralProcessGraphEntry {
      */
     CentralGlobalActorRuntime getGlobalActor() {
         return globalActor;
+    }
+
+    @Override
+    public Set<SimpleMessageHandler> handlers() {
+        return handlers;
     }
 }

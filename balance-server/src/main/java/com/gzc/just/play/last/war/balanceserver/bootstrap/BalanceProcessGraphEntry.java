@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.balanceserver.bootstrap;
 
+import java.util.List;
+import java.util.Set;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -11,6 +14,8 @@ import com.gzc.just.play.last.war.balanceserver.di.BalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.di.DaggerBalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.global.BalanceGlobalActorRuntime;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -22,9 +27,13 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * {@code ApplicationContext}，SHALL NOT 容器反查。
  */
 @Component
-public class BalanceProcessGraphEntry {
+public class BalanceProcessGraphEntry implements HandlerCollectionContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceProcessGraphEntry.class);
+
+    private final List<SimpleMessageHandler> springHandlers;
+
+    private Set<SimpleMessageHandler> handlers = Set.of();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -37,8 +46,10 @@ public class BalanceProcessGraphEntry {
      *
      * @param serviceDiscovery Nacos 服务发现客户端
      */
-    public BalanceProcessGraphEntry(ServiceDiscovery serviceDiscovery) {
+    public BalanceProcessGraphEntry(ServiceDiscovery serviceDiscovery,
+        List<SimpleMessageHandler> springHandlers) {
         this.serviceDiscovery = serviceDiscovery;
+        this.springHandlers = springHandlers;
     }
 
     /** 构建根组件、接管服务器管理器生命周期并启动全局 actor。 */
@@ -47,10 +58,12 @@ public class BalanceProcessGraphEntry {
         BalanceProcessSingletonSeed seed = new BalanceProcessSingletonSeed(serviceDiscovery);
         BalanceRootComponent component = DaggerBalanceRootComponent.builder()
             .singletonSeed(seed)
+            .springHandlers(springHandlers)
             .build();
         serverManager = component.serverManager();
         serverManager.init();
         globalActor = component.globalActor();
+        handlers = component.handlers();
         globalActor.start();
         LOGGER.info("Balance process graph initialized: serverManager={}, globalActor={}",
             serverManager.getClass().getSimpleName(), globalActor.getClass().getSimpleName());
@@ -83,5 +96,10 @@ public class BalanceProcessGraphEntry {
      */
     public ServerManager getServerManager() {
         return serverManager;
+    }
+
+    @Override
+    public Set<SimpleMessageHandler> handlers() {
+        return handlers;
     }
 }

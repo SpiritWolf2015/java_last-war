@@ -1,11 +1,16 @@
 package com.gzc.just.play.last.war.loginserver.bootstrap;
 
+import java.util.List;
+import java.util.Set;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.loginserver.config.SDKConfig;
 import com.gzc.just.play.last.war.loginserver.di.DaggerLoginRootComponent;
@@ -27,9 +32,12 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * 对齐 C++ LoginServer「单主线程 + 1 条 SDK 异步 I/O 线程」；二者 SHALL NOT 收进本全局
  * actor（BS 地址下发等待 Nacos 最长 60s，串行化会停摆主循环），SHALL NOT 持有业务状态。
  * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code SDKConnector}，也不改两个 executor 的代码。
+ *
+ * <p><b>8.2b-2b</b>：实现 {@link HandlerCollectionContribution}，把启动壳收集的处理器集合经
+ * {@code @BindsInstance} 传入图，再把图暴露的集合贡献给 common 唯一装配点。
  */
 @Component
-public class LoginProcessGraphEntry {
+public class LoginProcessGraphEntry implements HandlerCollectionContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginProcessGraphEntry.class);
 
@@ -39,7 +47,11 @@ public class LoginProcessGraphEntry {
 
     private final AuthService authService;
 
+    private final List<SimpleMessageHandler> springHandlers;
+
     private LoginGlobalActorRuntime globalActor;
+
+    private Set<SimpleMessageHandler> handlers = Set.of();
 
     /**
      * 构造图入口。
@@ -47,12 +59,14 @@ public class LoginProcessGraphEntry {
      * @param sdkConfig SDK 平台配置值对象
      * @param serviceDiscovery Nacos 服务发现客户端
      * @param authService 登录服业务状态中心
+     * @param springHandlers 启动壳收集的处理器集合（8.2b-2b 过渡态）
      */
     public LoginProcessGraphEntry(SDKConfig sdkConfig, ServiceDiscovery serviceDiscovery,
-        AuthService authService) {
+        AuthService authService, List<SimpleMessageHandler> springHandlers) {
         this.sdkConfig = sdkConfig;
         this.serviceDiscovery = serviceDiscovery;
         this.authService = authService;
+        this.springHandlers = springHandlers;
     }
 
     /** 构建根组件并启动全局 actor。 */
@@ -61,11 +75,14 @@ public class LoginProcessGraphEntry {
         LoginProcessSingletonSeed seed = new LoginProcessSingletonSeed(sdkConfig, serviceDiscovery, authService);
         LoginRootComponent component = DaggerLoginRootComponent.builder()
             .singletonSeed(seed)
+            .springHandlers(springHandlers)
             .build();
         globalActor = component.globalActor();
+        handlers = component.handlers();
         globalActor.start();
-        LOGGER.info("Login process graph initialized: authService={}, globalActor={}",
-            component.authService().getClass().getSimpleName(), globalActor.getClass().getSimpleName());
+        LOGGER.info("Login process graph initialized: authService={}, globalActor={}, handlers={}",
+            component.authService().getClass().getSimpleName(), globalActor.getClass().getSimpleName(),
+            handlers.size());
     }
 
     /** 停止全局 actor。 */
@@ -74,6 +91,7 @@ public class LoginProcessGraphEntry {
         if (globalActor != null) {
             globalActor.shutdown();
         }
+        handlers = Set.of();
     }
 
     /**
@@ -83,5 +101,10 @@ public class LoginProcessGraphEntry {
      */
     LoginGlobalActorRuntime getGlobalActor() {
         return globalActor;
+    }
+
+    @Override
+    public Set<SimpleMessageHandler> handlers() {
+        return handlers;
     }
 }

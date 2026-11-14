@@ -733,6 +733,30 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；7 个改动文件全 CRLF、`git diff --check` 通过。
 
+## 批次 8.2b-2b-2 补充（用户要求本轮连续推多块）
+
+> 落地：login / gate / central / balance / scene 五模块各建 `*HandlerModule`（`@Provides
+> @ElementsIntoSet`）、`*RootComponent` 加 `Set<SimpleMessageHandler> handlers()` 与
+> `@BindsInstance springHandlers`、图入口实现 `HandlerCollectionContribution` 并在
+> `@PostConstruct` 建图后暴露集合。与 robot（2b-1，零依赖逐条 `@IntoSet new`）不同，
+> 这 5 个模块共 37 个 handler 带 `@Autowired` 依赖且依赖仍是 Spring bean，故采用
+> 「启动壳 `@BindsInstance` 转发 + `@ElementsIntoSet`」过渡态；8.2d-2 清注解后
+> SHALL 改为逐条 `@IntoSet` 由图构造，SHALL NOT 提前用 `new` 硬构造缺依赖实例。
+>
+> **回归失败与就地修复（遵守「不带着失败进入下一批」）**：初版把 `springHandlers` 设为
+> 必填 `@BindsInstance`，令 `BattleSessions.<clinit>` 直接构建 `DaggerBattleRootComponent`
+> 与各模块 SmokeTest 报 `IllegalStateException: java.util.List must be set`
+> （scene-server 304 errors）。修复：5 个 RootComponent 的 builder 参数改 `@Nullable`
+> 使绑定可选、5 个 HandlerModule 的 provider 对 null 返回 `Set.of()`、5 处 SmokeTest
+> 构造器补 `List.of()`。全量恢复全绿。
+>
+> **已知过渡态**：各模块 contribution 的元素仍是 Spring 构造的 handler bean，与
+> `ExplicitCollectionConfig` 的 `springHandlers` 回退是同一批实例（按引用去重），
+> 故 2b-3 去掉回退后不会出现重复实例；all-in-one 聚合所有模块 contribution 亦为全集。
+>
+> **验证**：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；19 个改动文件全 CRLF、`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

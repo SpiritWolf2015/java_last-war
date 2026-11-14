@@ -1,20 +1,24 @@
 package com.gzc.just.play.last.war.sceneserver.battle.di;
 
+import java.util.List;
+import java.util.Set;
 import javax.inject.Singleton;
 
 import dagger.BindsInstance;
 import dagger.Component;
+import org.springframework.lang.Nullable;
 
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 
 /**
- * 进程级根组件：装配进程级单例，并对外提供每场战斗组件工厂。
+ * 进程级根组件：装配进程级单例，并对外提供每场战斗组件工厂与显式处理器集合。
  *
  * <p>生命周期与进程一致（{@code @Singleton}），由 {@code ProcessGraphEntry} 启动壳
  * 在构造期一次性构建；每场战斗通过 {@link BattleComponent.Factory} 派生独立子组件。
  */
 @Singleton
-@Component(modules = ProcessSingletonModule.class)
+@Component(modules = {ProcessSingletonModule.class, SceneHandlerModule.class})
 public interface BattleRootComponent {
 
     /**
@@ -31,7 +35,14 @@ public interface BattleRootComponent {
      */
     SceneGlobalActorRuntime globalActor();
 
-    /** 构建器：进程级单例集合由启动壳在构造期一次性传入。 */
+    /**
+     * 获取由图提供的处理器集合。
+     *
+     * @return 处理器集合
+     */
+    Set<SimpleMessageHandler> handlers();
+
+    /** 构建器：进程级单例集合与处理器集合由启动壳在构造期一次性传入。 */
     @Component.Builder
     interface Builder {
 
@@ -43,6 +54,15 @@ public interface BattleRootComponent {
          */
         @BindsInstance
         Builder singletonSeed(ProcessSingletonSeed seed);
+
+        /**
+         * 绑定启动壳收集的处理器集合（8.2b-2b 过渡态）。
+         *
+         * @param handlers 处理器集合
+         * @return 构建器
+         */
+        @BindsInstance
+        Builder springHandlers(@Nullable List<SimpleMessageHandler> handlers);
 
         /**
          * 构建进程级根组件。

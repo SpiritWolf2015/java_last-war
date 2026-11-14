@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.bootstrap;
 
+import java.util.List;
+import java.util.Set;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -7,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
@@ -47,9 +52,13 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  */
 @Component
 @RequiredArgsConstructor
-public class ProcessGraphEntry {
+public class ProcessGraphEntry implements HandlerCollectionContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProcessGraphEntry.class);
+
+    private final List<SimpleMessageHandler> springHandlers;
+
+    private Set<SimpleMessageHandler> handlers = Set.of();
 
     private final SceneProcessConfig config;
 
@@ -110,11 +119,13 @@ public class ProcessGraphEntry {
 
         BattleRootComponent component = DaggerBattleRootComponent.builder()
             .singletonSeed(seed)
+            .springHandlers(springHandlers)
             .build();
         BattleComponent.Factory componentFactory = component.battleComponentFactory();
         runtimeFactory.initialize(componentFactory, seed);
 
         globalActor = component.globalActor();
+        handlers = component.handlers();
         enhancedBattleSessionManager.setGlobalActor(globalActor);
         globalActor.start();
 
@@ -137,5 +148,10 @@ public class ProcessGraphEntry {
      */
     SceneGlobalActorRuntime getGlobalActor() {
         return globalActor;
+    }
+
+    @Override
+    public Set<SimpleMessageHandler> handlers() {
+        return handlers;
     }
 }

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -65,7 +66,7 @@ class CentralProcessGraphSmokeTest {
         CentralProcessGraphEntry entry = new CentralProcessGraphEntry(
             mock(CentralServerConfig.class), mock(ServerConnectionManager.class),
             mock(MatchmakingService.class), mock(BattleManager.class),
-            mock(GuildManager.class), mock(InventoryManager.class), mock(QuestManager.class));
+            mock(GuildManager.class), mock(InventoryManager.class), mock(QuestManager.class), List.of());
         entry.initializeGraph();
         try {
             assertNotNull(entry.getGlobalActor());
@@ -147,7 +148,7 @@ class CentralProcessGraphSmokeTest {
         CentralProcessGraphEntry entry = new CentralProcessGraphEntry(
             mock(CentralServerConfig.class), mock(ServerConnectionManager.class),
             mock(MatchmakingService.class), mock(BattleManager.class),
-            guildManager, inventoryManager, questManager);
+            guildManager, inventoryManager, questManager, List.of());
         entry.initializeGraph();
         try {
             verify(guildManager).setActorExecutor(any(Executor.class));

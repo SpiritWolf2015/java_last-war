@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -52,7 +53,7 @@ class LoginProcessGraphSmokeTest {
     @DisplayName("图入口 SHALL 在 @PostConstruct 启动、@PreDestroy 停止全局 actor")
     void graphEntryShallStartAndStopActor() {
         LoginProcessGraphEntry entry = new LoginProcessGraphEntry(
-            mock(SDKConfig.class), mock(ServiceDiscovery.class), mock(AuthService.class));
+            mock(SDKConfig.class), mock(ServiceDiscovery.class), mock(AuthService.class), List.of());
         entry.initializeGraph();
         try {
             assertNotNull(entry.getGlobalActor());

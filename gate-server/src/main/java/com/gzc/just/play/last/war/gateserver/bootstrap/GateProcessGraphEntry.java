@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.gateserver.bootstrap;
 
+import java.util.List;
+import java.util.Set;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -8,6 +11,8 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.gateserver.di.DaggerGateRootComponent;
@@ -36,9 +41,13 @@ import com.gzc.just.play.last.war.gateserver.global.GateGlobalActorRuntime;
  * {@code ExecutorService} / {@code EventLoopGroup}。
  */
 @Component
-public class GateProcessGraphEntry {
+public class GateProcessGraphEntry implements HandlerCollectionContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GateProcessGraphEntry.class);
+
+    private final List<SimpleMessageHandler> springHandlers;
+
+    private Set<SimpleMessageHandler> handlers = Set.of();
 
     private final ServerConnectionManager serverConnectionManager;
 
@@ -54,9 +63,10 @@ public class GateProcessGraphEntry {
      */
     public GateProcessGraphEntry(
         @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
-        GateServerConnector gateServerConnector) {
+        GateServerConnector gateServerConnector, List<SimpleMessageHandler> springHandlers) {
         this.serverConnectionManager = serverConnectionManager;
         this.gateServerConnector = gateServerConnector;
+        this.springHandlers = springHandlers;
     }
 
     /** 构建根组件并启动带 100ms 全局心跳的全局 actor。 */
@@ -65,8 +75,10 @@ public class GateProcessGraphEntry {
         GateProcessSingletonSeed seed = new GateProcessSingletonSeed(serverConnectionManager, gateServerConnector);
         GateRootComponent component = DaggerGateRootComponent.builder()
             .singletonSeed(seed)
+            .springHandlers(springHandlers)
             .build();
         globalActor = component.globalActor();
+        handlers = component.handlers();
         globalActor.start();
         LOGGER.info("Gate process graph initialized: tickIntervalMillis={}, globalActor={}",
             GateGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
@@ -87,5 +99,10 @@ public class GateProcessGraphEntry {
      */
     GateGlobalActorRuntime getGlobalActor() {
         return globalActor;
+    }
+
+    @Override
+    public Set<SimpleMessageHandler> handlers() {
+        return handlers;
     }
 }
