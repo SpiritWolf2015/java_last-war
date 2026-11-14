@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
@@ -65,6 +66,15 @@ class ExplicitCollectionConfigTest {
     static class StubConfig implements DeserializerConfigSource {
     }
 
+    /** 测试用图集合贡献点。 */
+    static class StubContribution implements HandlerCollectionContribution {
+
+        @Override
+        public Set<SimpleMessageHandler> handlers() {
+            return Set.of(new StubHandler());
+        }
+    }
+
     @Test
     @DisplayName("registry / scanner SHALL NOT 再带 @Component，来源收敛到唯一装配点")
     void registriesShallNotBeSpringComponents() {
@@ -106,6 +116,19 @@ class ExplicitCollectionConfigTest {
             assertNotNull(ctx.getBean(MessageDeserializerScanner.class));
             assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
             assertEquals(1, ctx.getBean(ExplicitDeserializerConfigCollection.class).configs().size());
+        }
+    }
+
+    @Test
+    @DisplayName("装配点 SHALL 聚合图 contribution 与容器回退元素")
+    void assemblyShallMergeGraphContributionsAndSpringHandlers() {
+        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
+            ctx.registerBean(StubHandler.class, StubHandler::new);
+            ctx.registerBean(StubConfig.class, StubConfig::new);
+            ctx.registerBean(StubContribution.class, StubContribution::new);
+            ctx.register(ExplicitCollectionConfig.class);
+            ctx.refresh();
+            assertEquals(2, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
         }
     }
 }

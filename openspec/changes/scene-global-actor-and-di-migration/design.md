@@ -701,6 +701,38 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；7 个改动文件全 CRLF、
 > `git diff --check` 通过、三处 `@Component` 零残留。
 
+## 批次 8.2b-2b-1 补充（用户要求「继续，先 8.2b-2b」，按 tasks 既定 robot 试点）
+
+> 实测先行：71 个 `@MessageHandler` 里 scene 33 个的依赖集中在 7 种类型，其中
+> `SkillConfigManager`(20) / `PassiveSkillConfigManager`(4) / `UnitConfigManager`(3) /
+> `RobotAiConfigManager`(2) **已在 scene seed 里**；缺的只有
+> `EnhancedBattleSessionManager`(8) / `GateServerManager`(2) / `BattleMessageRoutingService`(1)。
+> robot-client 21 个 handler 全部无参构造、零 `@Autowired` / `@Value` / 显式构造器，
+> 故本批按 tasks 既定「robot 先试点」直接用 `@IntoSet` 的 `new` 构造，
+> SHALL NOT 等 8.2d-2 先把依赖迁进图（带依赖模块用 seed 过渡态接入）。
+>
+> **all-in-one 冲突与解法（实测推导）**：`ExplicitCollectionConfig` 在 common 包，若各模块
+> 各自定义 `ExplicitHandlerCollection` bean，all-in-one 的全包扫描会注册多个同类型 bean，
+> 而启动参数 `allow-bean-definition-overriding=false` 会令启动失败。故新增
+> `common/di/HandlerCollectionContribution` 函数式接口：各模块图入口实现它，装配点用
+> `List<HandlerCollectionContribution>` 聚合（all-in-one 天然聚成全集）；尚未接入的模块
+> 由 `List<SimpleMessageHandler> springHandlers` 回退到容器声明式收集。渐进接入不产生
+> 第二装配点，也不需提前做 8.2c-8b 的扫描收窄。
+>
+> **落地**：`ExplicitCollectionConfig.explicitHandlerCollection` 改为 `HashSet` 合并两类来源后
+> `Set.copyOf` 固化；robot 侧 `RobotHandlerModule`（21 条 `@Provides @IntoSet`）、
+> `RobotRootComponent.handlers()`、`RobotProcessGraphEntry implements HandlerCollectionContribution`
+> （`@PostConstruct` 建图后暴露集合、`@PreDestroy` 清空）。新增 `RobotHandlerCollectionTest`
+> 2 tests 与 `ExplicitCollectionConfigTest` 聚合测试 1 条。
+>
+> **已知过渡态（显式登记，不静默放过）**：robot 21 个 handler 仍带 `@Component`，Spring bean
+> 与图 `new` 实例并存；`MessageHandlerRegistry` 按 `getName()` 分组时后者覆盖前者，行为正确但
+> 有重复实例。8.2d-2 清掉 `@Component` 后消失，届时 SHALL 去掉 `springHandlers` 回退参数。
+>
+> **验证**：common + robot 定向 7 tests 全绿（`RobotProcessGraphSmokeTest` 5 tests 不回退）；
+> `mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；7 个改动文件全 CRLF、`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

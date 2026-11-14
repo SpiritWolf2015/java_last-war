@@ -1,11 +1,15 @@
 package com.gzc.just.play.last.war.robotclient.bootstrap;
 
+import java.util.Set;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
@@ -29,9 +33,12 @@ import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
  * 但长期 {@code Thread.sleep} 循环 SHALL NOT 直接塞进单线程命令队列（会停摆整条线程）。
  * 本轮按「试点收窄」只建带 50ms tick 的骨架，三类执行器代码零改动，收敛改写顺延后续子批；
  * 本类 SHALL NOT 持有 {@code ExecutorService}。
+ *
+ * <p><b>8.2b-2b</b>：实现 {@link HandlerCollectionContribution}，把图构造的 21 个 handler
+ * 贡献给 common 唯一装配点；图未初始化（含客户端禁用）时返回空集，由装配点回退到容器收集。
  */
 @Component
-public class RobotProcessGraphEntry {
+public class RobotProcessGraphEntry implements HandlerCollectionContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotProcessGraphEntry.class);
 
@@ -42,6 +49,8 @@ public class RobotProcessGraphEntry {
     private final RobotClientManager robotClientManager;
 
     private RobotGlobalActorRuntime globalActor;
+
+    private Set<SimpleMessageHandler> handlers = Set.of();
 
     /**
      * 构造图入口。
@@ -70,9 +79,11 @@ public class RobotProcessGraphEntry {
             .singletonSeed(seed)
             .build();
         globalActor = component.globalActor();
+        handlers = component.handlers();
         globalActor.start();
-        LOGGER.info("Robot process graph initialized: tickIntervalMillis={}, globalActor={}",
-            RobotGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
+        LOGGER.info("Robot process graph initialized: tickIntervalMillis={}, globalActor={}, handlers={}",
+            RobotGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName(),
+            handlers.size());
     }
 
     /** 停止全局 actor。 */
@@ -81,6 +92,7 @@ public class RobotProcessGraphEntry {
         if (globalActor != null) {
             globalActor.shutdown();
         }
+        handlers = Set.of();
     }
 
     /**
@@ -90,5 +102,10 @@ public class RobotProcessGraphEntry {
      */
     RobotGlobalActorRuntime getGlobalActor() {
         return globalActor;
+    }
+
+    @Override
+    public Set<SimpleMessageHandler> handlers() {
+        return handlers;
     }
 }

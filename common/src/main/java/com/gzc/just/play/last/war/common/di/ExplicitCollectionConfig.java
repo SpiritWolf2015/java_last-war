@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.common.di;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,14 +32,23 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
 public class ExplicitCollectionConfig {
 
     /**
-     * 构造显式处理器集合（当前元素由容器声明式提供，下一子批换成图提供）。
+     * 构造显式处理器集合：聚合各模块图入口的 contribution，未接入的模块回退到容器声明式收集。
      *
-     * @param handlers 容器内的处理器 bean 列表
+     * <p>8.2b-2b 起渐进接入；全部模块接入后 SHALL 去掉 {@code springHandlers} 回退参数。
+     *
+     * @param contributions 各模块图入口贡献的图集合
+     * @param springHandlers 容器内的处理器 bean 列表（过渡回退）
      * @return 不可变处理器集合
      */
     @Bean
-    public ExplicitHandlerCollection explicitHandlerCollection(List<SimpleMessageHandler> handlers) {
-        return new ExplicitHandlerCollection(handlers);
+    public ExplicitHandlerCollection explicitHandlerCollection(
+        List<HandlerCollectionContribution> contributions,
+        List<SimpleMessageHandler> springHandlers) {
+        Set<SimpleMessageHandler> merged = new HashSet<>(springHandlers);
+        for (HandlerCollectionContribution contribution : contributions) {
+            merged.addAll(contribution.handlers());
+        }
+        return new ExplicitHandlerCollection(merged);
     }
 
     /**
