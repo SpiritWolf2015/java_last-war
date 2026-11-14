@@ -1137,6 +1137,35 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > 2 个新增文件全 CRLF；`openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 8.2d-4a 门禁实测与既有违规补充（用户要求「实测公共包门禁暴露既有违规」）
+
+> **实测方法**：临时探针 `CommonLayerContractProbeTest` 断言 D8「每 TCP 连接会话 SHALL
+> 恰好声明一个 `TcpSession*` 契约」，跑 `mvn -pl common -Dtest=... test` 拿到确凿失败：
+> `MultipleFailuresError` 5 条 `declares 0 TcpSession* contracts, expected exactly 1`
+> （`ServerSession` / `ClientSession` / `VirtualThreadPerClientHandler` /
+> `VirtualThreadServerFramework` / `MessageHandlerManager`）。探针跑红后删除，SHALL NOT
+> 带失败断言合入（项目铁律「回归失败 SHALL 就地修复或 revert，不带失败进入下一批」）。
+>
+> **门禁盲区（本次新发现）**：scene-server 的 `ProcessLayerContractTest` 用
+> `IMPLEMENTATIONS = 扫描类 ∩ 已声明契约`，四项检查（形态 / 唯一 / 互斥 / 单向）只作用于
+> 已声明契约的实现类，SHALL NOT 发现「按 4.2/D8 应声明却未声明契约」的类。因此零实现的
+> `TcpSession*` 契约长期不使门禁变红 —— 门禁绿 ≠ 契约覆盖合规。
+>
+> **落地**：新增 `common/.../layer/CommonLayerContractTest`，与 scene-server 同构（四项合规、
+> 扫描 common 包、声明即自动纳入，SHALL NOT 手工登记），满足 4.2「每个模块 SHALL 提供静态门禁」。
+> 内含 `@Disabled("8.2d-3 待办")` 测试显式列出 5 个违规类与实测证据，跑绿（5 tests / 0 failures /
+> 1 skipped）；违规以「@Disabled 待办 + tasks/design follow-up」显式登记，SHALL NOT 静默放过。
+>
+> **误报排除**：各服 `*ProcessGraphEntry` implements `HandlerCollectionContribution`（能力接口，
+> 非四层契约）；各服 `*GlobalActorRuntime extends ProcessGlobalActorRuntime`（后者 implements
+> `ProcessController`），继承链满足恰好一个契约，不计违规。
+>
+> **待裁定**：补 `TcpSession*` 契约涉及层次归属（会话归 service/dao 哪一层、处理链哪些纳入），
+> 是 8.2d-3 的既有待办；SHALL 另开 change 或用户裁定后处理，处理完 SHALL 启用 `@Disabled` 断言。
+>
+> 验证：`mvn clean test` 与 `mvn clean install -DskipTests` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；门禁文件全 CRLF；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
