@@ -7,13 +7,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 /**
  * 排行榜服务
  * 管理玩家排名与排行榜
  */
-@Service("central-rankingService")
 public class RankingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(RankingService.class);
 

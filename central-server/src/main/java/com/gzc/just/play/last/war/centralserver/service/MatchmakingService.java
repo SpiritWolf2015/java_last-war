@@ -12,7 +12,6 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
@@ -35,7 +34,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 匹配服务
  * 负责处理玩家匹配逻辑
  */
-@Service("central-matchmakingService")
 public class MatchmakingService implements BattleMatchedHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingService.class);
 

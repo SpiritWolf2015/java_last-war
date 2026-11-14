@@ -882,6 +882,28 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `CentralHandlerAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
 > 待 8.2c-8b 冒烟确认 `CsCfgFanoutService` 按类型注入与 all-in-one 同名 handler bean 名。
 
+## 批次 8.2d-2-3b 补充（用户要求继续，central service 包试点）
+
+> 落地：清 `centralserver/service` 4 个类的 `@Service`，新增
+> `CentralServiceConfiguration`（4 个 `@Bean`，沿用原 `@Service("central-...")`
+> 显式 bean 名，`userStatusService` 无前缀），`CentralServerApplication` 的
+> `@Import` 追加该配置类并同步类注释。
+>
+> `UserStatusService` 是唯一带参构造器类（3 参数），由 `@Bean` 方法参数注入；
+> `MatchmakingService` 是核心业务，被 `CentralProcessGraphEntry` 构造器注入、
+> 进入 `CentralProcessSingletonSeed` 与 `CentralRootComponent.matchmakingService()`，
+> 清注解后仍由显式清单注册为 Spring bean，图入口 / seed / handler 注入链不断。
+>
+> 沿用 8.2d-2-1 / 2-2a / 2-3a 过渡态（保留 `@Value` / `@PostConstruct` 字段处理），
+> 构造器注入收敛留后续子批。
+>
+> 待 8.2c-8b 冒烟确认：`StatusRepository` / `StatusCache` 各有两个实现
+> （`JdbcStatusRepository` / `JpaStatusRepository`、`CaffeineStatusCache` /
+> `RedisStatusCache`），按类型注入的 `@Primary` / 条件生效情况单测未覆盖完整上下文。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `CentralServiceAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

@@ -5,13 +5,11 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 /**
  * 服务器状态服务
  * 监控并上报服务器状态与统计信息
  */
-@Service("central-serverStatusService")
 public class ServerStatusService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusService.class);
 

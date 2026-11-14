@@ -15,7 +15,6 @@ import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
@@ -31,7 +30,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 用户服务
  * 管理用户信息、状态和好友关系
  */
-@Service("userStatusService")
 public class UserStatusService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserStatusService.class);
 
