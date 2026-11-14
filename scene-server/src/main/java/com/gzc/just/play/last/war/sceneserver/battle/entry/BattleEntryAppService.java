@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.entry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -18,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 /**
  * battle entry 应用服务：承接 EnterBattle / 断线重连编排，并复用 assembler 统一组装回包。
  */
-@Service
 public class BattleEntryAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);

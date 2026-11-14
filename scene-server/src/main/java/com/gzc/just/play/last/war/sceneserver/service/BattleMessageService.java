@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -28,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 战斗消息处理服务
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
-@Service
 public class BattleMessageService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 

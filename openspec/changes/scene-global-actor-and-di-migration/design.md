@@ -1011,6 +1011,25 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 > 待 8.2c-8b 冒烟确认图入口按类型注入与 `AIManager` bean 名保持。
 
+## 批次 8.2d-2-3f-2 补充（用户要求继续，scene 第二子批）
+
+> 落地：清 9 个 `@Service` / `@Component` 业务服务类的构造型注解，新增
+> `SceneServiceConfiguration`（9 个 `@Bean`），新增
+> `SceneServiceAnnotationMigrationTest` 2 tests。9 类均无参构造、无
+> `@Conditional` / `@Profile` / `@Value`，27 处 `@Autowired` 由 Spring 对
+> `@Bean` 返回对象处理（沿用过渡态）。
+>
+> `GateServerHandler` 是 `@MessageHandler`，由显式清单注册后仍被
+> `List<SimpleMessageHandler>` 收集，`SceneHandlerModule` 的
+> `@ElementsIntoSet` 与 contribution 链路不断；`BattleService` 被
+> `ProcessGraphEntry` / `ProcessSingletonSeed` 按类型注入，清注解后仍是 Spring bean。
+> `SceneServerApplication` 原本靠全包扫描，本批不改动启动类。
+>
+> 待 8.2c-8b 冒烟确认 27 处字段注入与图入口按类型注入。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

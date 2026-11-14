@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.phase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 /**
  * battle phase 应用服务：统一承接选英雄、符文页、加载完成等战前 phase 入口桥接。
  */
-@Service
 public class BattlePhaseAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);

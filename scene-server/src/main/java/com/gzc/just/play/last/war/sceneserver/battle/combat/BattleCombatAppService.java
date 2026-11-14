@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.combat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
@@ -26,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 /**
  * battle combat 应用服务：负责攻击输入与锁定目标写入的 battle/session 定位与 battle-command 编排。
  */
-@Service
 public class BattleCombatAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);

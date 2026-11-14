@@ -6,7 +6,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -28,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * <p>触发点是与 CS 建链 / 重连成功（等价 C++ {@code EVT_SS2CS_SyncAllGameInfo}，
  * {@code SSBattleMgr.cpp:121-122}），不设周期重发。</p>
  */
-@Service
 public class BattleSyncAllBattleInfoService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);

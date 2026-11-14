@@ -8,7 +8,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -35,7 +34,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  * 重构版本：使用EnhancedBattleSessionManager管理战斗会话
  * 处理战斗相关的业务逻辑
  */
-@Service
 public class BattleService implements InBattleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleService.class);
 

@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 
@@ -12,7 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  * 战斗消息路由服务
  * 负责将消息路由到正确的处理组件：BattleSession 或 VirtualThreadServerFramework
  */
-@Service
 public class BattleMessageRoutingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageRoutingService.class);
 
