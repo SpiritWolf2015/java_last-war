@@ -6,7 +6,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 /**
  * 处理 Gate 转发来的客户端战斗消息
  */
-@Component("sceneReportGCMsgHandler")
 @MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
     peer = MessageHandler.MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {

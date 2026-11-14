@@ -1054,6 +1054,26 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 批次 8.2d-2-3f-4 补充（用户要求继续，scene handler 包收口）
+
+> 落地：清 33 个 handler 的构造型注解（含 `CreateBattleHandler` 的全限定名
+> `@org.springframework.stereotype.Component` 特例），新增
+> `SceneHandlerConfiguration`（33 个 `@Bean`），`ReportGCMsgHandler` 沿用
+> `sceneReportGCMsgHandler` 显式 bean 名与 central 侧错开；2 个带参构造器
+> （`AskEnterBattleHandler` / `NotifyShopCfgListHandler`）由 `@Bean` 方法参数注入。
+> 新增 `SceneHandlerAnnotationMigrationTest` 2 tests。
+>
+> 33 类仍是 Spring bean，contribution 的 `List<SimpleMessageHandler>` 收集不变，
+> `SceneHandlerModule` 的 `@ElementsIntoSet` 与注册链不断。
+>
+> **8.2d-2-3 收口**：central 33 类（2-3a~2-3e）+ scene 59 类
+> （2-3f-1 9 + 2-3f-2 9 + 2-3f-3 8 + 2-3f-4 33）全部完成；
+> 剩余均为永久例外（central 16 类条件 / 框架声明、scene 3 类
+> `@Profile("!test")`），SHALL NOT 纳入构造型注解清除范围。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

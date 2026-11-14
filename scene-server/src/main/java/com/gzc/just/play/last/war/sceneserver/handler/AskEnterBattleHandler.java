@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -18,7 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
  * 处理 GC->SS 进入战斗请求 (16386)。
  * 对应 C++ CSSBattleMgr::OnMsgFromGC_AskEnterBattle。
  */
-@Component
 public class AskEnterBattleHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskEnterBattleHandler.class);
 

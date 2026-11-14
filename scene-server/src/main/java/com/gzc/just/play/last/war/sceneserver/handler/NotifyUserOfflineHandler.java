@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 /**
  * CS -> SS: OneUserOffline（对齐 C++：通知 SS 清理 guid 的 netinfo，并标记战斗内离线状态）。
  */
-@Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class NotifyUserOfflineHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserOfflineHandler.class);

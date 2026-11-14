@@ -14,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingServic
  * 重构版本：使用BattleMessageRoutingService处理消息
  * 处理创建战斗的消息
  */
-@org.springframework.stereotype.Component
 @MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
 public class CreateBattleHandler implements SimpleMessageHandler {
 
