@@ -1119,6 +1119,24 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 > 待 8.2c-8b 冒烟确认 7 个 config 仍被收集、反序列化注册链不断。
 
+## 批次 8.2d-2-4b 补充（用户要求继续，all-in-one 4 类）
+
+> 落地：清 `AllInOneStartupListener` / `ServerDependencyGraph` /
+> `ServerHealthChecker` / `ServerStateManager` 的 `@Component`，新增
+> `AllInOneConfiguration`（4 个 `@Bean`，启动监听器的带参构造器由方法参数注入），
+> `AllInOneApplication` 的 `@Import` 追加该配置类，新增
+> `AllInOneAnnotationMigrationTest` 2 tests。
+>
+> `ServerStateManager` 的 `@Autowired ApplicationContext` 按名查找保持不变：清注解后
+> 仍由显式清单注册为 Spring bean，容器注入与按名 `getBean` 不依赖构造型注解。
+>
+> **门禁边界**：`all-in-one/pom.xml` 的 surefire 硬编码 `skipTests=true`，
+> 门禁测试 SHALL 只作编译期 / 文档约束，运行期断言由 8.2c-8b 启动冒烟承担
+> （与项目既有 all-in-one 无测试的现状一致，不改动 pom）。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> 2 个新增文件全 CRLF；`openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

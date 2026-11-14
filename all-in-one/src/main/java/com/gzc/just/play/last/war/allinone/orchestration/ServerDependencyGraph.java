@@ -9,13 +9,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Component;
 
 /**
  * 服务器依赖关系图
  * 定义各服务器的启动顺序和依赖规则
  */
-@Component
 public class ServerDependencyGraph {
 
     private final Map<ServerType, Set<ServerType>> dependencies = new HashMap<>();

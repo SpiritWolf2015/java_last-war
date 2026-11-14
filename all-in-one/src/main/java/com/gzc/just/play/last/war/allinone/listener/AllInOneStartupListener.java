@@ -8,7 +8,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.allinone.orchestration.ServerDependencyGraph;
 import com.gzc.just.play.last.war.allinone.orchestration.ServerStateManager;
@@ -27,7 +26,6 @@ import com.gzc.just.play.last.war.allinone.orchestration.ServerType;
  * <p>本类不改动 {@code @ComponentScan} / {@code @Import} / Nacos 注册时序；
  * 收窄扫描、显式构造五个图入口与冒烟留 8.2c-8b（硬依赖 8.2d 完成后推进）。
  */
-@Component
 public class AllInOneStartupListener {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneStartupListener.class);

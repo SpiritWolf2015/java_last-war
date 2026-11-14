@@ -10,7 +10,6 @@ import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
  * 服务器状态管理器
  * 跟踪服务器启动状态和端口监听状态
  */
-@Component
 public class ServerStateManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);

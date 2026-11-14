@@ -47,6 +47,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 @Import({
     com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
     com.gzc.just.play.last.war.balanceserver.config.BalanceServerConfiguration.class,
+    com.gzc.just.play.last.war.allinone.config.AllInOneConfiguration.class,
     AllInOneApplication.NettyServerBeans.class
 })
 public class AllInOneApplication {

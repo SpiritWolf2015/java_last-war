@@ -16,7 +16,6 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
@@ -24,7 +23,6 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  * 服务器健康检查器
  * 确保端口完全监听后再建立TCP连接
  */
-@Component
 public class ServerHealthChecker {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerHealthChecker.class);
