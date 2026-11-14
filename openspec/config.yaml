@@ -76,8 +76,22 @@ rules:
       No task may instruct an implementation that violates A1-A9 (for example: adding logic to
       BattleSession, adding a getInstance() bridge, starting a raw virtual thread).
     - >-
-      Include verification steps (targeted mvn -pl <module> -Dtest=XxxTest) and note that
-      JDK 21 must be exported first.
+      Every #### Scenario: in the spec delta MUST map to a named acceptance item or test task in
+      tasks.md, referenced by scenario number or requirement heading. tasks.md MUST require the
+      corresponding test class or test method to carry that same reference (in its name or a short
+      comment), so requirement -> scenario -> test stays traceable. A scenario with no test, or a
+      test with no scenario, is a defect.
+    - >-
+      Every task adding or changing a semantic-lock test MUST state how to verify the test is
+      genuinely red: name the exact production line or behaviour to break and require the test to
+      FAIL afterwards (established precedent: fix-objguid-sign-bit-overflow task 4.3). A test that
+      also passes on the old or broken behaviour proves nothing.
+    - >-
+      Include verification steps (targeted mvn -pl <module> -Dtest=XxxTest, with JDK 21 exported
+      first). Each verification task MUST, when checked off, record evidence rather than just
+      "passed": exact command, exit code, test case count, and the commit hash of the tree tested.
+      A full mvn test MUST be based on the same commit as the targeted runs. Leave untestable areas
+      unchecked with an explicit reason instead of claiming full coverage.
     - >-
       No task may require removing Spring Boot startup-shell capabilities (application*.yml
       profiles, Spring Cloud Nacos integration, data source config, lifecycle annotations);
