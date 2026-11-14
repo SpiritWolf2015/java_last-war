@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.bootstrap;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
+import com.gzc.just.play.last.war.sceneserver.battle.di.BattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
@@ -36,10 +38,12 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 /**
  * 场景服务器启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并接线到战斗工厂。
  *
- * <p>启动顺序由壳承担：进程级单例集合 → 根组件 → 每场战斗组件工厂 → 战斗工厂接线；
- * TCP bind 与 Nacos 注册仍由 {@code VirtualThreadNettyServer} 既有启动流程承担，
- * 全局 actor 由 {@code SceneNettyServer} 的生命周期回调启动，本类不重复拉起。
- * SHALL NOT 向图传入 {@code ApplicationContext}，SHALL NOT 容器反查。
+ * <p>启动顺序由壳承担：进程级单例集合 → 根组件 → 每场战斗组件工厂 → 战斗工厂接线
+ * → 全局 actor 显式接线 → 启动全局 actor（延迟 start，所有接线完成后才拉起）；
+ * TCP bind 与 Nacos 注册仍由 {@code VirtualThreadNettyServer} 既有启动流程承担。
+ * 批次 8.2c-7 骨架对齐：全局 actor 由图构造、由本类 @PostConstruct 启动 / @PreDestroy 停止，
+ * {@code SceneNettyServer} 不再持有或启停它；SHALL NOT 向图传入 {@code ApplicationContext}，
+ * SHALL NOT 容器反查。
  */
 @Component
 @RequiredArgsConstructor
@@ -51,7 +55,7 @@ public class ProcessGraphEntry {
 
     private final BattleSessionRuntimeFactory runtimeFactory;
 
-    private final SceneGlobalActorRuntime globalActor;
+    private SceneGlobalActorRuntime globalActor;
 
     private final NavMapManager navMapManager;
 
@@ -95,7 +99,7 @@ public class ProcessGraphEntry {
 
     private final GateServerManager gateServerManager;
 
-    /** 构建根组件并把每场战斗组件工厂接线到战斗工厂。 */
+    /** 构建根组件、接线战斗工厂、接线并启动全局 actor。 */
     @PostConstruct
     public void initializeGraph() {
         ProcessSingletonSeed seed = new ProcessSingletonSeed(navMapManager, guideHurtBuildConfig, mapObjConfig,
@@ -104,13 +108,34 @@ public class ProcessGraphEntry {
             battleGoodsService, battleRecoveryAppService, battleSpecialActionAppService, battleCombatAppService,
             battleEntryAppService, battlePhaseAppService, gateServerManager);
 
-        BattleComponent.Factory componentFactory = DaggerBattleRootComponent.builder()
+        BattleRootComponent component = DaggerBattleRootComponent.builder()
             .singletonSeed(seed)
-            .build()
-            .battleComponentFactory();
+            .build();
+        BattleComponent.Factory componentFactory = component.battleComponentFactory();
         runtimeFactory.initialize(componentFactory, seed);
+
+        globalActor = component.globalActor();
+        enhancedBattleSessionManager.setGlobalActor(globalActor);
+        globalActor.start();
 
         LOGGER.info("Process graph initialized: miniBattleObjNum={}, globalActor={}", config.getMiniBattleObjNum(),
             globalActor.getClass().getSimpleName());
+    }
+
+    /** 停止由图持有的全局 actor。 */
+    @PreDestroy
+    public void shutdownGraph() {
+        if (globalActor != null) {
+            globalActor.shutdown();
+        }
+    }
+
+    /**
+     * 查询当前由图持有的全局 actor。
+     *
+     * @return 全局 actor，图未初始化时返回 null
+     */
+    SceneGlobalActorRuntime getGlobalActor() {
+        return globalActor;
     }
 }

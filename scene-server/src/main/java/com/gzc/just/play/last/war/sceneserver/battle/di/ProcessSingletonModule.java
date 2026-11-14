@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
@@ -167,5 +168,16 @@ public final class ProcessSingletonModule {
     @Singleton
     static GateServerManager provideGateServerManager(ProcessSingletonSeed seed) {
         return seed.getGateServerManager();
+    }
+
+    /**
+     * 提供场景服进程全局 actor（由图构造，SHALL NOT 交给 Spring 容器扫描）。
+     *
+     * @return 进程级单例全局 actor
+     */
+    @Provides
+    @Singleton
+    static SceneGlobalActorRuntime provideGlobalActor() {
+        return new SceneGlobalActorRuntime();
     }
 }

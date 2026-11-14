@@ -36,8 +36,7 @@ public class EnhancedBattleSessionManager {
     @Autowired(required = false)
     private GateServerManager gateServerManager;
 
-    /** 进程全局 actor：承接销毁回调等跨战斗命令投递（由 Spring 注入同一实例）。 */
-    @Autowired(required = false)
+    /** 进程全局 actor：承接销毁回调等跨战斗命令投递（由图入口显式接线）。 */
     private SceneGlobalActorRuntime globalActor;
 
     private final BattleSessionRegistry sessionRegistry;
@@ -55,6 +54,18 @@ public class EnhancedBattleSessionManager {
         this.sessionRegistry = sessionRegistry;
         this.runtimeFactory = runtimeFactory;
         this.userNetRegistry = userNetRegistry;
+    }
+
+    /**
+     * 注入由图构造的进程全局 actor。
+     *
+     * <p>由 {@code ProcessGraphEntry} 在 @PostConstruct 建图后调用，替代 Spring 字段注入；
+     * 未接线时 {@code submitBattleUnregister} 退回就地清理（仅测试 / 异常路径）。
+     *
+     * @param globalActor 由图持有的进程全局 actor
+     */
+    public void setGlobalActor(SceneGlobalActorRuntime globalActor) {
+        this.globalActor = globalActor;
     }
 
     /**

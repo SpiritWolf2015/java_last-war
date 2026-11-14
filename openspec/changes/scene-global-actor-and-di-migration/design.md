@@ -393,6 +393,37 @@
 > 全库三个独立线程池名零残留，central 仅剩裁定②范围外的 `AsyncPersistenceManager`
 > 1 处 `VirtualExecutors`；8.2c-6 父项与 8.3 随三个子批完成同步勾选。
 
+> 批次 8.2c-7 补充（用户要求「启动 8.2c-7 场景服务骨架对齐」）：
+> **实测先行**：`SceneGlobalActorRuntime` 已在 8.2c-1 完成「改用 common 基类」
+> （`extends ProcessGlobalActorRuntime`、无 tick、每战斗 100ms 心跳保留），
+> tasks 原文的这部分已落地；真正未对齐的是**全局执行体的所有权**——scene 仍是
+> `@Component` Spring bean，由 `SceneNettyServer` 的 `@PostConstruct`/`@PreDestroy`
+> 启停、`EnhancedBattleSessionManager` 用 `@Autowired(required=false)` 持有、
+> `ProcessGraphEntry` 注入只为打日志，而其余 5 服均为「图 provider `new` → 根组件
+> `globalActor()` → 图入口 `@PostConstruct` start / `@PreDestroy` shutdown」。
+> 用户据此裁定「完整对齐」。闭合前梳理出的 4 个启动断点：① 图入口 `final` 构造注入
+> 已非 bean 的 `SceneGlobalActorRuntime` → `NoSuchBeanDefinitionException`；
+> ② `SceneNettyServer` `@Autowired(required=true)` 同样失败；③ 图入口无 `shutdownGraph()`
+> → 全局 actor 永不停止；④ Manager `@Autowired(required=false)` 恒 null →
+> `submitBattleUnregister` 退回就地清注册表（越界写，违反 D1 门禁）。
+>
+> 落地：`SceneGlobalActorRuntime` 去 `@Component`；`ProcessSingletonModule` 加
+> `@Provides @Singleton provideGlobalActor()`（无参 `new`，不依赖 seed）、
+> `BattleRootComponent` 暴露 `globalActor()`；`ProcessGraphEntry` 的 `globalActor`
+> 改非 final，`@PostConstruct` 依序「建根组件 → `battleComponentFactory()` →
+> `runtimeFactory.initialize` → `component.globalActor()` → `setGlobalActor` 显式接线
+> → `start()`」（延迟 start，晚于所有接线），新增 `@PreDestroy shutdownGraph()`；
+> `SceneNettyServer` 删字段 / 两个生命周期方法 / 两个 import；`EnhancedBattleSessionManager`
+> 改 `public setGlobalActor(...)`，销毁回调命令投递链不变。全库 `@Autowired`/`@Component`
+> 修饰 `SceneGlobalActorRuntime` 零残留，4 个断点闭合。
+>
+> **D7.3 判定 4 仍是有意差异**：C++ 为 N 个 actor 线程承载多场战斗，Java 为每场战斗
+> 一个 `BattleActorRuntime` 虚拟线程；本批只对齐「进程全局执行体」骨架，
+> SHALL NOT 改动 `BattleActorRuntime` 的 50ms tick / 100ms 心跳，SHALL NOT 记为「已完整对齐」。
+> 验证：`SceneProcessGraphAlignmentTest` 6 tests、`SceneGlobalActorRuntimeTest` 4 +
+> `ProcessLayerContractTest` 4 + Dagger 图相关定向共 16 tests、scene-server 全量
+> 1114 tests、九模块全量编译与 `mvn test` 均 BUILD SUCCESS。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |

@@ -5,6 +5,8 @@ import javax.inject.Singleton;
 import dagger.BindsInstance;
 import dagger.Component;
 
+import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
+
 /**
  * 进程级根组件：装配进程级单例，并对外提供每场战斗组件工厂。
  *
@@ -21,6 +23,13 @@ public interface BattleRootComponent {
      * @return 战斗组件工厂
      */
     BattleComponent.Factory battleComponentFactory();
+
+    /**
+     * 获取场景服进程全局 actor。
+     *
+     * @return 进程级单例全局 actor
+     */
+    SceneGlobalActorRuntime globalActor();
 
     /** 构建器：进程级单例集合由启动壳在构造期一次性传入。 */
     @Component.Builder
