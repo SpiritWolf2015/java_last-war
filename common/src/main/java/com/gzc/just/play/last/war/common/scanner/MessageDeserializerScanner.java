@@ -8,7 +8,6 @@ import java.util.Objects;
 import com.google.protobuf.MessageLite;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
@@ -23,7 +22,6 @@ import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
  * 传统「实现 {@code MessageDeserializer} 接口的 Spring bean」注册路径已删除：
  * 全库三个实现类均由代码直接构造，不存在作为 bean 注册的实例，该路径恒为空。
  */
-@Component
 public class MessageDeserializerScanner implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerScanner.class);

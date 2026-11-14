@@ -7,7 +7,6 @@ import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  * <p>SHALL NOT 由运行时容器按类型扫描或反查生成集合；集合来源是一处构造参数，
  * 批次 8 各模块接入编译期图后只需替换该参数的提供方，SHALL NOT 逐个改造 handler。
  */
-@Component
 public class MessageHandlerRegistry implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerRegistry.class);

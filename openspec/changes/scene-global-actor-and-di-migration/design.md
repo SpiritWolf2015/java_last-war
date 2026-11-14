@@ -673,6 +673,34 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 新增 `BalanceAnnotationMigrationTest` 静态门禁锁定「业务类零 Spring 注解 + 显式清单覆盖」，
 > 防止后续批次回潮。
 
+## 批次 8.2b-2a 补充（用户要求「继续 8.2b-2」，裁定「先切 common 来源」）
+
+> 实测先行：全库 `@MessageHandler` **71 个**（tasks 写 72），common 3 / robot 21 / scene 33 /
+> gate 6 / central 6 / login 1 / balance 1；其中 **37 个带 `@Autowired`**（scene 30 / gate 2 /
+> central 4 / login 1）、仅 6 个有显式构造器。用 `@IntoSet` 的 `new Handler(dep)` 需要先把依赖
+> 接进图（8.2d-2 领域），而 8.2d-2 又依赖集合来源先切 → 形成先后矛盾。用户裁定本轮先切
+> common 来源，把「可替换的一处」先立起来，`@IntoSet` 全覆盖顺延 8.2b-2b 并与 8.2d-2 协同。
+>
+> **实测修正**：`CreateBattleHandler` 带全限定名 `@org.springframework.stereotype.Component`，
+> D4 / 8.2b-1 补充里「唯一不带 @Component 的例外」已过时；真正无 `@Component` 的是 8.2d-1
+> 清掉的 `BalanceLoginHandler`。本批 SHALL NOT 为 CreateBattleHandler 做特殊处理。
+>
+> **落地**：去掉 `MessageHandlerRegistry` / `MessageDeserializerScanner` / `MessageHandlerScanner`
+> 的 `@Component`，新增 `common/di/ExplicitCollectionConfig`（唯一显式装配点，5 个 `@Bean`）与
+> `ExplicitHandlerCollection` / `ExplicitDeserializerConfigCollection` 两个不可变 `ProcessPojo`
+> 值对象。集合先由装配点 `List<T>` 声明式注入元素、`Set.copyOf` 固化；`VirtualThreadNettyServer`
+> 的 `@Autowired` 字段与 framework 构造期注入链路零改动，故 all-in-one 与各模块共用同一装配点、
+> 无第二 bean 定义。后续 8.2b-2b SHALL 只替换装配点两处元素来源为 `RootComponent.handlers()` /
+> `configs()`，SHALL NOT 再改 registry / scanner / 框架。
+>
+> **由此解除 8.2d-2 的机制阻塞**：清业务类 `@Component` 后只需在这两处显式列出处理器 / 配置，
+> 不再依赖容器按类型扫描；37 个带依赖 handler 的图接入仍需与 8.2b-2b 协同。
+>
+> **验证**：新增 `ExplicitCollectionConfigTest` 3 tests；common 定向 11 tests 全绿
+> （`CommonHandlerComponentTest` / `MessageDeserializerScannerTest` 不回退）；
+> `mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；7 个改动文件全 CRLF、
+> `git diff --check` 通过、三处 `@Component` 零残留。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

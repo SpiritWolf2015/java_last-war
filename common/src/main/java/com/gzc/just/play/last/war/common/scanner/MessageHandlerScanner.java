@@ -6,7 +6,6 @@ import java.util.Objects;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
@@ -18,7 +17,6 @@ import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
  * <p>SHALL NOT 依赖 {@code ApplicationContext} 按类型扫描或反查；
  * 处理器集合由 {@link MessageHandlerRegistry} 在构造期一次性提供。
  */
-@Component
 public class MessageHandlerScanner {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerScanner.class);
