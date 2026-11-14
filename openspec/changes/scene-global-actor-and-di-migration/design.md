@@ -424,6 +424,35 @@
 > `ProcessLayerContractTest` 4 + Dagger 图相关定向共 16 tests、scene-server 全量
 > 1114 tests、九模块全量编译与 `mvn test` 均 BUILD SUCCESS。
 
+> 批次 8.2c-8a 补充（用户要求「推进 8.2c-8 编排并同步勾选」）：
+> **实测先行，发现 tasks 依赖描述缺口**：原文写「依赖 8.2c-2~7 全部完成」，
+> 但 `@ComponentScan` 收窄到启动壳配置包会让 5 个 `*ProcessGraphEntry`（各服包内
+> `@Component`）、其构造注入的 38 类业务 bean、以及各模块合计 264 处组件注解
+> （common 44 / scene 88 / central 65 / robot 29 / login 14 / gate 13 / balance 11）
+> 全部不再注册，Spring 启动必然失败。真正的硬前置是 **8.2d**（约 180+ 业务类注解
+> 清除、改由图构造）；`ServerDependencyGraph.getStartupOrder()` 改造前**全库零使用**
+> （只有 `ServerHealthChecker` 用 `getDependencies`）；9.2 冒烟需真实拉起 Nacos 与五个端口。
+> 故按用户裁定「拆子批、只做编排顺序落地」，把 8.2c-8 拆为 8a / 8b、9.1 拆为 9.1a / 9.1b。
+>
+> 8.2c-8a 落地：保留 `@ComponentScan` 现状（SHALL NOT 收窄）、保留 Spring Boot 启动壳 /
+> `@Import` / `@Bean` / `DataSourceConfig`；改 `AllInOneStartupListener` 构造器注入
+> `ServerDependencyGraph` + `ServerStateManager`，按 `getStartupOrder()` 拓扑序校验
+> 5 个核心服务器：顺序覆盖全部 `ServerType`、依赖服先就绪、bean 已注册；任一项不满足
+> 抛 `IllegalStateException` 显式失败，替换原「只校验 3 服 + `getBean` 失败仅 warn
+> 静默降级」。就绪判据用 `getServerBean(type)` 非空——`isServerReady()` 依赖尚未被
+> 驱动的状态机（初值恒 UNINITIALIZED），SHALL NOT 作为本校验判据。
+> 新增 `AllInOneStartupListenerTest` 5 tests（拓扑序覆盖 / 五服全就绪 / 顺序不完整 /
+> 依赖未先就绪 / bean 缺失显式失败）。
+>
+> **验收口径如实收窄**：`all-in-one/pom.xml` surefire 硬编码 `<skipTests>true</skipTests>`，
+> 实测三种覆盖方式（`-DskipTests=false -P '!skip-tests-fully'`、`-Dsurefire.skipTests=false`、
+> 仅 `-Dtest`）均输出 `Tests are skipped.`；定向测试源码已 testCompile 通过但**默认不执行**，
+> SHALL NOT 声称全量测试覆盖。本轮回归以 `mvn -pl all-in-one -am clean compile
+> -DskipTests` + 静态核对（`getStartupOrder()` 已接入、零 warn 降级、3 处显式失败、
+> `@ComponentScan` 8 个业务包未改）+ 全量 `mvn test` 九模块 BUILD SUCCESS 兜底，
+> 该事实显式登记 Workflow follow-up。8.2c-8b / 9.1b（收窄扫描 + 显式构造五图入口 +
+> Grep 核对无业务包扫入 + 冒烟）与 9.2 / 9.3 保持未勾选，硬依赖 8.2d。
+
 必须重新落点的能力（换 DI 不只是换注解）：
 
 | 能力 | 现状 | 迁移落点 |
