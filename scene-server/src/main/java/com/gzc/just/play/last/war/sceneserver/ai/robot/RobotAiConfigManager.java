@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
@@ -34,7 +33,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * <p>
  * Java 侧优先用该配置构建 Hero 机器人行为树；若配置不完整/包含未支持节点，则回退到硬编码行为树。
  */
-@Component
 public final class RobotAiConfigManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotAiConfigManager.class);

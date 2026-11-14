@@ -4,7 +4,6 @@ import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
@@ -23,7 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * <p>机器人 AI 的索敌（对齐 C++ {@code SSBTreeCon_HasTarget}）走 {@link #findNearestEnemyByHate}，
  * 与普攻解析分离，避免把 AI 索敌语义混进普攻链路。
  */
-@Service
 public class TargetSelectionService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TargetSelectionService.class);

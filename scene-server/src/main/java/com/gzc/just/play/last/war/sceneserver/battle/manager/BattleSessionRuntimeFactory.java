@@ -4,7 +4,6 @@ import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -29,7 +28,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  * 本工厂只接收装配结果（组件工厂 + 单例集合），SHALL NOT 自行构建图、SHALL NOT 容器反查、
  * SHALL NOT 保留 setter 绕行或字段兜底。
  */
-@Component
 public class BattleSessionRuntimeFactory {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSessionRuntimeFactory.class);

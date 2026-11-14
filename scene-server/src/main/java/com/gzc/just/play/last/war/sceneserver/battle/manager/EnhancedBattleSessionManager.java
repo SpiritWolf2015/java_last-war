@@ -12,7 +12,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -28,7 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 使用虚拟线程为每个战斗创建独立的BattleSession
  * 对应C++的SSBattleMgr
  */
-@Component
 public class EnhancedBattleSessionManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);

@@ -1030,6 +1030,30 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 批次 8.2d-2-3f-3 补充（用户要求继续，scene 第三子批）
+
+> 落地：清 8 个带参/无参运行时散类的构造型注解，新增
+> `SceneRuntimeConfiguration`（8 个 `@Bean`），新增
+> `SceneRuntimeAnnotationMigrationTest` 2 tests。5 个带参构造器的依赖由
+> `@Bean` 方法参数注入：`BattleHeroTypeAssigner` 注入 `UnitConfigManager` +
+> `UserHeroConfigManager`（同包）、`BattleSessionRuntimeFactory` 注入
+> `SceneProcessConfig`（bootstrap 启动壳配置）、`EnhancedBattleSessionManager`
+> 注入三个注册表/工厂、`TargetSelectionService` 注入 `HatePolicy`、
+> `BattleMessageParser` 注入 `EnhancedBattleSessionManager`。
+>
+> 依赖多为 2-3f-1 已提供的 bean（`BattleSessionRegistry` / `UserNetRegistry` /
+> `DefaultHatePolicy`）或同配置类内 bean，按类型注入；
+> `GateServerManager` 的 2 处 `@Value` 由 Spring 对 `@Bean` 返回对象处理。
+> `SceneServerApplication` 原本靠全包扫描，本批不改动启动类。
+>
+> **至此 scene 非 handler 的可迁移 26 类全部完成**（2-3f-1 9 + 2-3f-2 9 +
+> 2-3f-3 8）；剩余 3 个 `@Profile("!test")` 永久例外与 `handler` 32 类。
+>
+> 待 8.2c-8b 冒烟确认 `HatePolicy` 按类型注入与 `@Bean` 方法间依赖解析。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

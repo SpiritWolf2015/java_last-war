@@ -12,12 +12,10 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
-@Component
 public class GateServerManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
 

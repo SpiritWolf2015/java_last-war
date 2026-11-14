@@ -5,7 +5,6 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  * <p>运行期只读，SHALL NOT 按需写入缓存：地图数据与具体战斗无关，
  * 以 {@link NavMapSnapshot} 的不可变映射在启动期一次性发布后共享给各战斗线程。
  */
-@Component
 public class NavMapManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavMapManager.class);
