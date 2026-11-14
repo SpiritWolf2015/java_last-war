@@ -21,15 +21,6 @@ public class ApplicationContextProvider implements ApplicationContextAware {
     }
 
     /**
-     * 获取 ApplicationContext 实例。
-     *
-     * @return ApplicationContext 实例，如果没有初始化则返回 null
-     */
-    public static ApplicationContext getApplicationContext() {
-        return context;
-    }
-
-    /**
      * 根据类型获取 Spring Bean。
      *
      * @param clazz Bean 的类型
@@ -42,16 +33,4 @@ public class ApplicationContextProvider implements ApplicationContextAware {
         return context.getBean(clazz);
     }
 
-    /**
-     * 根据名称获取 Spring Bean。
-     *
-     * @param name Bean 的名称
-     * @return Bean 实例，如果没有找到则返回 null
-     */
-    public static Object getBean(String name) {
-        if (context == null) {
-            return null;
-        }
-        return context.getBean(name);
-    }
 }

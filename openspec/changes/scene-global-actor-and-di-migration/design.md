@@ -838,6 +838,29 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `RobotHandlerAnnotationMigrationTest` 2 tests；`git diff --check` 通过。
 
+## 8.2d-2-2 / 8.2d-3 前置实证补充（用户要求继续）
+
+> **common 25 类调用点实证**：按 FQN import、短名引用、接口注入点三重核查，避免「零 import
+> 即死代码」的误判（多个类通过接口被 Spring 按类型注入）。5 个活类均经接口注入：
+> `GateTokenService`(7) / `DeserializerConfigSource`(12) / `ServiceDiscovery`(16) /
+> `ServiceRegistry`(2)。9 个类三重零命中，为疑似死代码，按规则 SHALL 另开 change
+> 实证后清理，SHALL NOT 在本 change 内顺手删除。3 个与 central-server 同名的类
+> （`InventoryManager` / `QuestManager` / `CacheManager`）SHALL 按 FQN 复核。
+>
+> **robot 3 个管理器裁定点**：`RobotClientProperties` 带 `@ConfigurationProperties`
+> 且 `AllInOneRobotConfig` 另有引用；`NacosServiceWatcher` / `RobotClientManager`
+> 被 `RobotProcessGraphEntry` 构造器注入并进入 seed。三者构成「配置绑定 + 图入口 +
+> all-in-one 联动」的耦合，SHALL 单独裁定后再清 `@Component`，不宜按 login/gate 模板硬套。
+>
+> **8.2d-3 约束**：`ApplicationContextProvider` 唯一活调用是
+> `BattleMapNpcManager:143` 的 `getBean(NavMapManager.class)`。本批只删
+> `getApplicationContext()` / `getBean(String)` 两个零调用点死方法；完整清理需把
+> `NavMapManager` 从进程级 `ProcessSingletonSeed` 贯通到 `BattleAssembler`
+> （当前由 `BattleSessionModule:56` 构造、只接收战斗级 `BattleSeed`），
+> 是独立设计点，SHALL NOT 引入静态 holder 作为替代。
+>
+> 验证：删死方法后 `mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
