@@ -8,9 +8,6 @@ import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
@@ -26,7 +23,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
  * Balance Server 登录处理器
  * 处理客户端登录请求，并返回 Gate Server 地址
  */
-@Component
 @MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER,
     peer = MessageHandler.MessagePeer.GC)
 public class BalanceLoginHandler implements SimpleMessageHandler {
@@ -45,8 +41,10 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
 
     private final Duration tokenTtl;
 
-    @Autowired
-    private ServiceDiscovery serviceDiscovery;
+    private final ServiceDiscovery serviceDiscovery;
+
+    /** 等待依赖服务在 Nacos 中出现 tcpReady=true 实例的超时时间（毫秒）。 */
+    private final long nacosWaitTimeoutMs;
 
     /**
      * 下发 Gate 地址专用 executor：线程名为 vt-balance-gateaddr-N，可在线程 dump 中归因。
@@ -55,15 +53,19 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
     final ExecutorService gateAddrExecutor = VirtualExecutors.newVirtualPerTaskExecutor("balance-gateaddr");
 
     /**
-     * 等待依赖服务在 Nacos 中出现 tcpReady=true 实例的超时时间（毫秒）
+     * 构造登录处理器。
+     *
+     * @param gateTokenService Gate 令牌服务
+     * @param serviceDiscovery Nacos 服务发现客户端
+     * @param ttlSeconds 令牌有效期（秒）
+     * @param nacosWaitTimeoutMs 等待 tcpReady 实例的超时（毫秒）
      */
-    @Value("${lastwar.nacos.wait-timeout-ms:60000}")
-    private long nacosWaitTimeoutMs;
-
-    public BalanceLoginHandler(GateTokenService gateTokenService,
-        @Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
+    public BalanceLoginHandler(GateTokenService gateTokenService, ServiceDiscovery serviceDiscovery,
+        long ttlSeconds, long nacosWaitTimeoutMs) {
         this.gateTokenService = gateTokenService;
         this.tokenTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
+        this.serviceDiscovery = serviceDiscovery;
+        this.nacosWaitTimeoutMs = nacosWaitTimeoutMs;
     }
 
     @Override

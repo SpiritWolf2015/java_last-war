@@ -7,8 +7,6 @@ import java.util.Map;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -20,14 +18,20 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理获取服务器状态的消息
 
  */
-@Component("balance-serverStatusHandler")
 public class ServerStatusHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 
-    @Autowired
+    private final ServerManager serverManager;
 
-    private ServerManager serverManager;
+    /**
+     * 构造服务器状态处理器。
+     *
+     * @param serverManager 平衡服服务器视图管理器
+     */
+    public ServerStatusHandler(ServerManager serverManager) {
+        this.serverManager = serverManager;
+    }
 
     private static final int SERVER_STATUS = 2001;
 

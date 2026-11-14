@@ -5,8 +5,6 @@ import java.util.Map;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -18,14 +16,20 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理负载均衡相关的消息，如获取最少负载的服务器
 
  */
-@Component("balance-loadBalanceHandler")
 public class LoadBalanceHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoadBalanceHandler.class);
 
-    @Autowired
+    private final ServerManager serverManager;
 
-    private ServerManager serverManager;
+    /**
+     * 构造负载均衡处理器。
+     *
+     * @param serverManager 平衡服服务器视图管理器
+     */
+    public LoadBalanceHandler(ServerManager serverManager) {
+        this.serverManager = serverManager;
+    }
 
     private static final int LOAD_BALANCE = 2002;
 

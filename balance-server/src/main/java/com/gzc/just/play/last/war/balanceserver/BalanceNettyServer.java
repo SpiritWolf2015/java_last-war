@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.balanceserver;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
@@ -13,17 +11,22 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
  * Balance Server的Netty服务器实现
  * 使用虚拟线程处理负载均衡请求
  */
-@Component("balanceNettyServer")
 public class BalanceNettyServer extends VirtualThreadNettyServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceNettyServer.class);
 
-    @Value("${balance.server.port:7001}")
-    private int balanceServerPort;
+    private final int balanceServerPort;
 
-    @Value("${balance.server.host:127.0.0.1}")
-    private String balanceServerHost;
+    private final String balanceServerHost;
 
-    public BalanceNettyServer() {
+    /**
+     * 构造平衡服 Netty 服务器。
+     *
+     * @param balanceServerPort 监听端口
+     * @param balanceServerHost 监听地址
+     */
+    public BalanceNettyServer(int balanceServerPort, String balanceServerHost) {
+        this.balanceServerPort = balanceServerPort;
+        this.balanceServerHost = balanceServerHost;
         LOGGER.info("BalanceNettyServer bean is being constructed");
     }
 

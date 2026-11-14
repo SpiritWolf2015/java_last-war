@@ -641,6 +641,38 @@ SHALL NOT 假定与 SceneServer 完全相同。
 
 回滚粒度为单批 commit；`git revert <hash>` 可回退某一批而不影响其它批次。
 
+## 批次 8.2d-1 补充（用户要求「推进 8.2d，仍需拆子批」）
+
+> 实测先行：按 import 区分 Spring 构造型注解与 Dagger `@Component` 根组件，校准出 188 个
+> Spring 业务类（scene 61 / central 49 / common 27 / robot 24 / gate 8 / login 8 / balance 7 /
+> all-in-one 4）、38 个启动壳配置类、7 个 Dagger 根组件；待清 `@Autowired` 145 / `@Value` 89。
+> 粗统计会把 7 个 `*RootComponent.java` 误算进业务类，SHALL NOT 沿用。用户拍板「balance 试点」。
+>
+> **实测发现的硬依赖（tasks 原描述未登记）**：balance 的 5 个 `@MessageHandler` 由
+> `common/handler/VirtualThreadNettyServer.java:151` 经 `MessageHandlerScanner` →
+> `MessageHandlerRegistry`（构造器接收 `Collection<SimpleMessageHandler>`，由 Spring 按类型收集）
+> 注册。清掉业务类 `@Component` 后，若不同步提供显式集合，handler 注册链会断；这正是顺延的
+> **8.2b-2**「集合来源换图」所解决的事。本批不越界改 common，而是新增启动壳显式清单
+> `BalanceServerConfiguration`（7 个 `@Bean`，bean 名沿用历史显式名）接续注册，使链路不断；
+> 8.2d-2（其余 181 类）SHALL 在 8.2b-2 完成后推进。
+>
+> **图 owner 归属**：`ServerManager` 由 `BalanceSingletonModule` 用 `new` 构造（`@Provides @Singleton`），
+> seed 收窄为只接收启动壳持有的 `ServiceDiscovery`；`init()` / `shutdown()` 去容器生命周期注解，
+> 改由 `BalanceProcessGraphEntry` 在 `@PostConstruct` / `@PreDestroy` 显式调用，新增
+> `public getServerManager()` 供显式清单登记。壳只引用图持有的实例，SHALL NOT 另行 new 业务对象。
+>
+> **all-in-one 连带修复**：构造器签名由无参改为 `(int, String)` 后，`AllInOneApplication` 的
+> `@Import` 仍导入 `BalanceNettyServer.class` 会令 Spring 无法解析 int/String；改为导入
+> `BalanceServerConfiguration.class`，并删除 `NettyServerBeans.balanceNettyServer()` 避免同名
+> bean 定义冲突（all-in-one 启动参数 `allow-bean-definition-overriding=false`）。
+> 该修复属编译/启动必需的连带改动，SHALL NOT 视为提前实施 8.2c-8b 的扫描收窄。
+>
+> **验证**：balance 定向 8 tests 全绿；`mvn clean install -DskipTests` 与全量 `mvn test`
+> 九模块 BUILD SUCCESS；`openspec validate --strict` 通过；16 个改动文件全 CRLF、
+> `git diff --check` 通过、全库 `new BalanceNettyServer()` 与 `seed.getServerManager` 零残留。
+> 新增 `BalanceAnnotationMigrationTest` 静态门禁锁定「业务类零 Spring 注解 + 显式清单覆盖」，
+> 防止后续批次回潮。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

@@ -27,8 +27,8 @@ public final class BalanceSingletonModule {
      */
     @Provides
     @Singleton
-    static ServerManager provideServerManager(BalanceProcessSingletonSeed seed) {
-        return seed.getServerManager();
+    static ServerManager provideServerManager(ServiceDiscovery serviceDiscovery) {
+        return new ServerManager(serviceDiscovery);
     }
 
     /**

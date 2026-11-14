@@ -17,7 +17,7 @@ public class BalanceLoginHandlerExecutorTest {
     @Test
     @Timeout(value = 10, unit = TimeUnit.SECONDS)
     public void testGateAddrExecutorThreadNameUsesBusinessPrefix() throws Exception {
-        BalanceLoginHandler handler = new BalanceLoginHandler(null, 60);
+        BalanceLoginHandler handler = new BalanceLoginHandler(null, null, 60, 60_000);
         try {
             String name =
                 handler.gateAddrExecutor.submit(() -> Thread.currentThread().getName()).get(5, TimeUnit.SECONDS);
@@ -29,7 +29,7 @@ public class BalanceLoginHandlerExecutorTest {
 
     @Test
     public void testGateAddrExecutorRejectsNewTaskAfterPreDestroy() {
-        BalanceLoginHandler handler = new BalanceLoginHandler(null, 60);
+        BalanceLoginHandler handler = new BalanceLoginHandler(null, null, 60, 60_000);
         handler.shutdownGateAddrExecutor();
         assertThrows(RejectedExecutionException.class, () -> handler.gateAddrExecutor.submit(() -> {
         }));

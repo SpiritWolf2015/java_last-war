@@ -9,12 +9,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
@@ -25,7 +21,6 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * 旧实现是启动时写入一组 127.0.0.1 的默认服务器（静态配置残留）。
  * 现在改为：以 Nacos(ServiceDiscovery) 为唯一数据源，维护 tcpReady=true 的服务实例视图。
  */
-@Component("balance-serverManager")
 public class ServerManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerManager.class);
@@ -45,8 +40,7 @@ public class ServerManager {
     // BalanceServer 启动时间
     private final long startTime = System.currentTimeMillis();
 
-    @Autowired
-    private ServiceDiscovery serviceDiscovery;
+    private final ServiceDiscovery serviceDiscovery;
 
     /**
      * Balance 侧通常需要感知的服务集合（用于 server list / load-balance 等调试接口）。
@@ -58,7 +52,18 @@ public class ServerManager {
         "login-server",
         "central-server");
 
-    @PostConstruct
+    /**
+     * 构造服务器管理器。
+     *
+     * @param serviceDiscovery Nacos 服务发现客户端
+     */
+    public ServerManager(ServiceDiscovery serviceDiscovery) {
+        this.serviceDiscovery = serviceDiscovery;
+    }
+
+    /**
+     * 订阅 Nacos 服务视图，由图入口在装配完成后显式调用，不再由容器回调。
+     */
     public void init() {
         for (String serviceName : watchServices) {
             try {
@@ -77,7 +82,7 @@ public class ServerManager {
             servers.size());
     }
 
-    @PreDestroy
+    /** 取消 Nacos 订阅，由图入口在进程关闭时显式调用。 */
     public void shutdown() {
         for (String serviceName : watchServices) {
             try {

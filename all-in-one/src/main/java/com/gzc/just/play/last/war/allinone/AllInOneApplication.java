@@ -14,7 +14,6 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
@@ -53,7 +52,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
     com.gzc.just.play.last.war.gateserver.GateNettyServer.class,
     com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
     com.gzc.just.play.last.war.centralserver.CentralNettyServer.class,
-    com.gzc.just.play.last.war.balanceserver.BalanceNettyServer.class,
+    com.gzc.just.play.last.war.balanceserver.config.BalanceServerConfiguration.class,
     AllInOneApplication.NettyServerBeans.class
 })
 public class AllInOneApplication {
@@ -84,11 +83,6 @@ public class AllInOneApplication {
             return new CentralNettyServer();
         }
 
-        @Bean(name = "balanceNettyServer")
-        @ConditionalOnMissingBean(BalanceNettyServer.class)
-        public BalanceNettyServer balanceNettyServer() {
-            return new BalanceNettyServer();
-        }
     }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneApplication.class);

@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -17,7 +20,6 @@ import com.gzc.just.play.last.war.balanceserver.di.BalanceProcessSingletonSeed;
 import com.gzc.just.play.last.war.balanceserver.di.BalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.di.DaggerBalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.global.BalanceGlobalActorRuntime;
-import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -26,31 +28,36 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 @DisplayName("BalanceServer：图入口与全局 actor 试点骨架")
 class BalanceProcessGraphSmokeTest {
 
-    @Test
-    @DisplayName("根组件 SHALL 提供 @Singleton 全局 actor 并原样转发 seed 对象")
-    void rootComponentShallProvideSingletonActorAndSeedObjects() {
-        ServerManager serverManager = mock(ServerManager.class);
+    private static ServiceDiscovery discoveryWithNoInstances() throws Exception {
         ServiceDiscovery discovery = mock(ServiceDiscovery.class);
-        BalanceProcessSingletonSeed seed = new BalanceProcessSingletonSeed(serverManager, discovery);
+        when(discovery.getHealthyInstances(anyString())).thenReturn(Collections.emptyList());
+        return discovery;
+    }
+
+    @Test
+    @DisplayName("根组件 SHALL 提供由图构造的 @Singleton ServerManager 与全局 actor")
+    void rootComponentShallProvideSingletonActorAndManager() throws Exception {
+        BalanceProcessSingletonSeed seed = new BalanceProcessSingletonSeed(discoveryWithNoInstances());
         BalanceRootComponent component = DaggerBalanceRootComponent.builder()
             .singletonSeed(seed)
             .build();
 
         assertNotNull(component.globalActor());
         assertSame(component.globalActor(), component.globalActor());
-        assertSame(serverManager, component.serverManager());
+        assertNotNull(component.serverManager());
+        assertSame(component.serverManager(), component.serverManager());
         assertEquals(0L, component.globalActor().getTickIntervalMillis());
     }
 
     @Test
-    @DisplayName("图入口 SHALL 在 @PostConstruct 启动、@PreDestroy 停止全局 actor")
-    void graphEntryShallStartAndStopActor() {
-        BalanceProcessGraphEntry entry = new BalanceProcessGraphEntry(
-            mock(ServerManager.class), mock(ServiceDiscovery.class));
+    @DisplayName("图入口 SHALL 接管 ServerManager 生命周期并启停全局 actor")
+    void graphEntryShallStartAndStopActor() throws Exception {
+        BalanceProcessGraphEntry entry = new BalanceProcessGraphEntry(discoveryWithNoInstances());
         entry.initializeGraph();
         try {
             assertNotNull(entry.getGlobalActor());
             assertTrue(entry.getGlobalActor().isRunning());
+            assertNotNull(entry.getServerManager());
         } finally {
             entry.shutdownGraph();
         }
