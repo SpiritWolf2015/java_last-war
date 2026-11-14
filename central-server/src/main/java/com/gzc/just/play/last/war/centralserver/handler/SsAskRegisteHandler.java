@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 移植 C++ Net/SceneSession.cpp:79 的 Msg_Handle_Init：登记 SS 的监听地址并回
  * CSToSS.AskRegisteRet(16386)。
  */
-@Component
 @MessageHandler(name = "SsAskRegisteHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class SsAskRegisteHandler implements SimpleMessageHandler {

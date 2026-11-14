@@ -6,7 +6,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -18,7 +17,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 处理用户相关的消息，如获取用户信息、更新用户状态等
 
  */
-@Component("central-userMessageHandler")
 public class UserMessageHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserMessageHandler.class);

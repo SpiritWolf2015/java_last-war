@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -16,7 +15,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 /**
  * 处理 Scene(SS) -> Central(CS) 的 FinishBattle (SSToCS, msgId=8310)。
  */
-@Component("central-finishBattleHandler")
 @MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class FinishBattleHandler implements SimpleMessageHandler {

@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -16,7 +15,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 移植 C++ CCSBattleMgr::OnMsgFromSS_AskAllCfgList（CSBattleMgr_SSMsg.cpp:93-118）：
  * 按原件的顺序向该 SS 下发全部配置表。
  */
-@Component
 @MessageHandler(name = "SsAskAllCfgListHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class SsAskAllCfgListHandler implements SimpleMessageHandler {

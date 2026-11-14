@@ -861,6 +861,27 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：删死方法后 `mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS。
 
+## 批次 8.2d-2-3a 补充（用户裁定「8.2d-2-3 central 试点」，本轮实施）
+
+> 实测先行：central 49 类按包分布，13 个 `@Repository` 中 11 个是 Spring Data JPA
+> 接口（`extends JpaRepository`），由 `@EnableJpaRepositories` 生成代理，
+> SHALL NOT 按 `@Bean new` 模板迁移；故首个试点选 `handler` 包 10 个类
+> （仅 `SsAskAllCfgListHandler` 带参构造器，注入 `CsCfgFanoutService`）。
+>
+> 落地：清 10 个 handler 的构造型注解，新增 `CentralHandlerConfiguration`
+> （10 个 `@Bean`，**沿用原 `@Component("central-...")` 显式 bean 名**，
+> 与 scene / balance 同名类在 all-in-one 错开，SHALL NOT 改名），
+> `CentralServerApplication` 的 `@Import` 改为
+> `{CentralHandlerConfiguration.class, CentralNettyServer.class}`。
+> `CentralNettyServer` 本批未动，避免触发 all-in-one `centralNettyServer` 同名 bean 联动。
+>
+> 沿用 8.2d-2-1 / 2-2a 过渡态（保留字段 `@Autowired` / `@Value`，由 Spring 对
+> `@Bean` 返回对象处理），构造器注入收敛留后续子批。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `CentralHandlerAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
+> 待 8.2c-8b 冒烟确认 `CsCfgFanoutService` 按类型注入与 all-in-one 同名 handler bean 名。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

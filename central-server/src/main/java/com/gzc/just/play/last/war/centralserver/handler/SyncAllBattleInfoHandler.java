@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  *
  * <p>本类只做反序列化与单行委托，业务由 {@link BattleReconciliationService} 承接。</p>
  */
-@Component("central-syncAllBattleInfoHandler")
 @MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class SyncAllBattleInfoHandler implements SimpleMessageHandler {

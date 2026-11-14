@@ -6,7 +6,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 服务器状态处理器
  * 处理服务器状态查询相关的消息
  */
-@Component("central-serverStatusHandler")
 public class ServerStatusHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 

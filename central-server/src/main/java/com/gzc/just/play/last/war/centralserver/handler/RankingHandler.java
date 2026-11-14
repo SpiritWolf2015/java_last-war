@@ -7,7 +7,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -16,7 +15,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 排行榜处理器
  * 处理排行榜相关的消息，如获取排行榜列表、获取个人排名等
  */
-@Component("central-rankingHandler")
 public class RankingHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(RankingHandler.class);
 

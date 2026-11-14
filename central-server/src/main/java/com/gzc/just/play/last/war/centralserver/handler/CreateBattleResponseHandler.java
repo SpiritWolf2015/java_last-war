@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * <p>注意：8300 是 SS->CS 协议，不应到达 Gate。Gate 侧出现 "Unknown server msg to gate,msgId=8300" 往往说明
  * Scene 把该消息误投递到了 Gate。</p>
  */
-@Component("central-createBattleResponseHandler")
 @MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class CreateBattleResponseHandler implements SimpleMessageHandler {
