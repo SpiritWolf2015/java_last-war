@@ -757,6 +757,21 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > **验证**：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；19 个改动文件全 CRLF、`git diff --check` 通过。
 
+## 批次 8.2b-2b-3 补充（用户要求本轮连续推多块，第 2 块）
+
+> 2b-1（robot 试点）与 2b-2（其余 5 模块）完成后，7 个模块图入口均实现
+> `HandlerCollectionContribution`，故 `ExplicitCollectionConfig.explicitHandlerCollection`
+> SHALL 去掉 `springHandlers` 回退参数，只按 `List<HandlerCollectionContribution>` 聚合。
+> 各模块 contribution 的元素仍是 Spring 构造的 handler bean（过渡态），8.2d-2 清注解后
+> 由图逐条 `@IntoSet` 构造，装配点接口不再变化；all-in-one 聚合所有模块 contribution 为全集。
+>
+> `DeserializerConfigSource` 集合（7 个 config）本批未换图，并入 8.2d-2：清 config 的
+> `@Component` 时 SHALL 同步替换 `explicitDeserializerConfigCollection` 的来源，否则断链。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `ExplicitCollectionConfigTest` 4 tests 全绿；`openspec validate --strict` 通过。
+> 2b-1/2b-2/2b-3 全部完成，8.2b-2b 与 8.2b-2 父项同步勾选。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

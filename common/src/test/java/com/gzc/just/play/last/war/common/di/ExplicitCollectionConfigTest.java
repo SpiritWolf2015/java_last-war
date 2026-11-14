@@ -106,6 +106,7 @@ class ExplicitCollectionConfigTest {
         try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
             ctx.registerBean(StubHandler.class, StubHandler::new);
             ctx.registerBean(StubConfig.class, StubConfig::new);
+            ctx.registerBean(StubContribution.class, StubContribution::new);
             ctx.register(ExplicitCollectionConfig.class);
             ctx.refresh();
 
@@ -120,15 +121,15 @@ class ExplicitCollectionConfigTest {
     }
 
     @Test
-    @DisplayName("装配点 SHALL 聚合图 contribution 与容器回退元素")
-    void assemblyShallMergeGraphContributionsAndSpringHandlers() {
+    @DisplayName("装配点 SHALL 只按 contribution 聚合，SHALL NOT 回退到容器按类型扫描")
+    void assemblyShallOnlyUseContributions() {
         try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
             ctx.registerBean(StubHandler.class, StubHandler::new);
             ctx.registerBean(StubConfig.class, StubConfig::new);
             ctx.registerBean(StubContribution.class, StubContribution::new);
             ctx.register(ExplicitCollectionConfig.class);
             ctx.refresh();
-            assertEquals(2, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
+            assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
         }
     }
 }
