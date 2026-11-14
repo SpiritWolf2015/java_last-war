@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.robotclient.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -11,7 +10,6 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 /**
  * 机器人技能响应处理器
  */
-@Component
 @MessageHandler(name = "SkillResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT,
     peer = MessageHandler.MessagePeer.GS)
 public class SkillResponseHandler implements SimpleMessageHandler {

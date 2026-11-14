@@ -815,6 +815,29 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 批次 8.2d-2-2b 补充（用户要求继续推进 8.2d-2-2 注解迁移）
+
+> 实测先行：robot-client 24 个业务类里 21 个是零依赖 `@MessageHandler`、且 8.2b-2b-1
+> 已由 `RobotHandlerModule` 的 21 条 `@Provides @IntoSet` 在编译期图构造；common 27 类
+> 含 12 个带参构造器且被全模块依赖、另有疑似死代码，SHALL 先实证调用点再动。
+> 故本轮只做 robot 21 个 handler，3 个管理器/配置类与 common 顺延 2-2 后续子批。
+>
+> 落地：清 21 个 handler 的 `@Component` 与 stereotype import，**不新增 `@Bean` 清单**——
+> 它们经 `RobotProcessGraphEntry implements HandlerCollectionContribution` 把
+> `RobotRootComponent.handlers()` 暴露给 `ExplicitCollectionConfig` 聚合，注册链不断。
+> 这是比 8.2d-2-1 / 2-2a（显式清单仍为 Spring bean）更彻底的形态：业务 handler
+> 完全由图构造，壳不再持有这些 bean，对齐 A2「壳不持有业务 bean」。
+>
+> 实证复核：`robotclient/handler` 下 `stereotype.Component` 零命中；全库无具体 handler
+> 类型的 `@Autowired` 注入点；`RobotHandlerModule` 的 `@IntoSet` 恰 21 条。
+>
+> 已知边界：all-in-one 中 robot 禁用时 `RobotProcessGraphEntry.initializeGraph()` 提前返回、
+> `handlers()` 为空集，21 个 robot handler 不进入装配点集合；robot 不启用本就不需要它们，
+> 留 8.2c-8b 启动冒烟确认。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `RobotHandlerAnnotationMigrationTest` 2 tests；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
