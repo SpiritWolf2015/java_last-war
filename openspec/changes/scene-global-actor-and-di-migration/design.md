@@ -964,6 +964,32 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `CentralNettyAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
 
+## 8.2d-2-3 范围裁定补充（cache / repository 实证与 scene 分布）
+
+> 用户「继续」后先做前置实证，结论表明 central 剩余 16 类不属于「业务类注解清除」范围，
+> 故本轮只登记裁定、不改代码。
+>
+> **cache / repository 三重条件语义**：
+> - `CacheManager`：`@ConditionalOnClass(RedisConnectionFactory.class)` +
+>   `@ConditionalOnBean(RedisTemplate.class)` +
+>   `@ConditionalOnProperty(name="allinone.enable-redis", havingValue="true", matchIfMissing=true)`；
+> - `CaffeineStatusCache` / `JdbcStatusRepository`：`@Profile({"all-in-one","dev-all-in-one"})`；
+> - `RedisStatusCache` / `JpaStatusRepository`：`@Profile("prod")`；
+> - 11 个 `extends JpaRepository` 接口：由 common 的 `SQLiteDataSourceConfig` /
+>   `DatabaseConfig` 上 `@EnableJpaRepositories` 扫描生成代理，`@Repository` 是冗余标记。
+>
+> `@Profile` / `@ConditionalOn*` 在 bean 定义注册阶段判定，而非针对 `@Bean` 返回对象类型；
+> 若把这 5 个条件类改成 `@Bean` 清单，条件语义会丢失（两个 profile 实现可能同时注册、
+> 按类型注入 `StatusCache` / `StatusRepository` 时产生歧义）。故 SHALL 保留构造型注解，
+> 登记为 8.2d-2-3 永久例外，不纳入清除范围。
+>
+> **scene 61 类实测**：`handler` 包 32 类（39 处 `@Autowired`、2 个带参构造器），
+> 其余 29 类散在 18 个包。按 `@Bean` 显式清单模板时类仍是 Spring bean，
+> scene contribution 的 `List<SimpleMessageHandler>` 收集不变，注册链不断；
+> SHALL 按包分批（先散类试点、再 handler 分批），SHALL NOT 一次全量清除。
+>
+> 至此 central 可迁移的 33 类（2-3a~2-3e）全部完成。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
