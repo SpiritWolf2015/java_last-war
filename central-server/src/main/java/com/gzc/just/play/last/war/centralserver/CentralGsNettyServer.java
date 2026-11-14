@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
  * - 注册服务名为 `central-server-gs`，让 GateServer 只连这个端口
  * - 入站发送方固定为 GS
  */
-@Component("centralGsNettyServer")
 public class CentralGsNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralGsNettyServer.class);

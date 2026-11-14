@@ -14,7 +14,6 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 
 /**
@@ -47,7 +46,6 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 })
 @Import({
     com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
-    com.gzc.just.play.last.war.centralserver.CentralNettyServer.class,
     com.gzc.just.play.last.war.balanceserver.config.BalanceServerConfiguration.class,
     AllInOneApplication.NettyServerBeans.class
 })
@@ -59,12 +57,6 @@ public class AllInOneApplication {
         @ConditionalOnMissingBean(SceneNettyServer.class)
         public SceneNettyServer sceneNettyServer() {
             return new SceneNettyServer();
-        }
-
-        @Bean(name = "centralNettyServer")
-        @ConditionalOnMissingBean(CentralNettyServer.class)
-        public CentralNettyServer centralNettyServer() {
-            return new CentralNettyServer();
         }
 
     }

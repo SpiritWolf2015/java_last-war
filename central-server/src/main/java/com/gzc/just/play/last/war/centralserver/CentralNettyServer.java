@@ -4,7 +4,6 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
@@ -13,7 +12,6 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
  * Central Server的Netty服务器实现
  * 使用虚拟线程处理中心服务器请求
  */
-@Component("centralNettyServer")
 public class CentralNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralNettyServer.class);

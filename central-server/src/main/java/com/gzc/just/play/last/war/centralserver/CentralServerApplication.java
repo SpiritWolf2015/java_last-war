@@ -9,17 +9,19 @@ import org.springframework.context.annotation.Import;
 import com.gzc.just.play.last.war.centralserver.config.CentralBattleConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralHandlerConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralMiscConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.CentralNettyConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.CentralServiceConfiguration;
 
 /**
  * Central Server 应用启动类。
  *
  * <p>启动壳只保留 Spring Boot 的配置加载与 Nacos 集成；业务对象由
- * {@code Central*Configuration} 系列显式清单配置类构造（handler / service / battle / 散类共 4 个）。
+ * {@code Central*Configuration} 系列显式清单配置类构造（handler / service / battle /
+ * 散类 / NettyServer 共 5 个）。
  */
 @SpringBootApplication(scanBasePackages = "com.gzc.just.play.last.war")
 @Import({CentralHandlerConfiguration.class, CentralServiceConfiguration.class,
-    CentralBattleConfiguration.class, CentralMiscConfiguration.class, CentralNettyServer.class})
+    CentralBattleConfiguration.class, CentralMiscConfiguration.class, CentralNettyConfiguration.class})
 public class CentralServerApplication {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerApplication.class);

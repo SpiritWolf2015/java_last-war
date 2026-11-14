@@ -945,6 +945,25 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `CentralMiscAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
 
+## 批次 8.2d-2-3e 补充（用户要求继续，2 个 NettyServer + all-in-one 联动）
+
+> 落地：清 `CentralNettyServer` / `CentralGsNettyServer` 的 `@Component`，新增
+> `CentralNettyConfiguration`（2 个 `@Bean`，沿用 `centralNettyServer` /
+> `centralGsNettyServer` 历史 bean 名），`CentralServerApplication` 的 `@Import`
+> 用该配置类替换 `CentralNettyServer.class`，启动壳现有 5 个显式清单配置类。
+> 两个类各带 2 处 `@Value` 端口/主机字段，仍由 Spring 对 `@Bean` 返回对象处理。
+>
+> **all-in-one 联动**（与 balance / login / gate 同构）：删
+> `NettyServerBeans.centralNettyServer()` 的 `@Bean`、`@Import` 里的
+> `CentralNettyServer.class` 与对应 import。all-in-one 的 `@ComponentScan` 会扫到
+> `CentralNettyConfiguration`，由它统一提供两个 NettyServer bean，避免同名 bean 定义
+> 冲突；`ServerStateManager` 按历史 bean 名查找不受影响。
+>
+> 待 8.2c-8b 冒烟确认：all-in-one 按名 `getBean` 两个 NettyServer 与两处 `@Value` 绑定。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `CentralNettyAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
