@@ -6,18 +6,18 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
+import com.gzc.just.play.last.war.gateserver.config.GateServerConfiguration;
 
 /**
- * Gate Server应用启动类（重构版）
- * 使用虚拟线程处理框架
+ * Gate Server 应用启动类。
+ *
+ * <p>启动壳只保留 Spring Boot 的配置加载与 Nacos 集成；业务对象由
+ * {@link GateServerConfiguration} 的显式清单构造。
  */
 @SpringBootApplication(scanBasePackages = "com.gzc.just.play.last.war")
-@Import({
-    GateNettyServer.class,
-    SimpleLoginHandler.class
-})
+@Import(GateServerConfiguration.class)
 public class GateServerApplication {
+
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerApplication.class);
 
     public static void main(String[] args) {

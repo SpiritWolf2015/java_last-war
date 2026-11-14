@@ -6,7 +6,6 @@ import java.net.SocketAddress;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 简化的登录消息处理器
  * 处理来自Unity客户端的登录请求
  */
-@Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 public class SimpleLoginHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(SimpleLoginHandler.class);

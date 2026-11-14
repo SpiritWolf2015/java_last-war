@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -23,7 +22,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
  * 负责建立并维护 GateServer 到其它服务器的连接
  * （强制 Nacos 服务发现模式）
  */
-@Component
 public class GateServerConnector extends NacosAwareConnector {
 
     public GateServerConnector(

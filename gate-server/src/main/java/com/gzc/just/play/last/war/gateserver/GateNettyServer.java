@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -26,7 +25,6 @@ import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
  * Gate Server的Netty服务器实现
  * 使用虚拟线程处理网关服务器请求
  */
-@Component("gateNettyServer")
 public class GateNettyServer extends VirtualThreadNettyServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateNettyServer.class);
 

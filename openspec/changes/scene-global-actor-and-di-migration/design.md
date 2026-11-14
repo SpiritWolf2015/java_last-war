@@ -792,6 +792,29 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `LoginAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
 
+## 批次 8.2d-2-2a 补充（用户要求本轮连续推多块，第 2 块：gate-server 试点）
+
+> 落地：清 gate 8 个业务类的 `@Component`，新增 `GateServerConfiguration`（8 个 `@Bean`），
+> `GateServerApplication` 的 `@Import` 改导入该配置类；all-in-one 删
+> `NettyServerBeans.gateNettyServer()` 与 `@Import` 里的 `GateNettyServer.class`，
+> 与 8.2d-1（balance）、8.2d-2-1（login）的联动同构，避免同名 bean 定义冲突。
+>
+> **回归失败与就地修复（不带着失败进入下一批）**：4 个类有带参构造器
+> （`GateServerConnector` 需 `@Qualifier` 的 `ServerConnectionManager`；
+> `CentralMessageForwarder` / `SceneMessageForwarder` 需 `GateServerConnector`；
+> `SimpleLoginHandler` 需 `GateServerConnector` + `GateTokenService`），
+> 初版 `new Xxx()` 编译失败，改为 `@Bean` 方法参数注入。
+> `GateHandlerRegistrationTest`（8.2b-1 门禁）原断言 6 个 handler 带 `@Component`，
+> 改为断言由 `GateServerConfiguration` 的 `@Bean` 覆盖，4 tests 恢复全绿。
+>
+> **待冒烟验证**：`GateTokenService` 按类型注入若存在多实现 bean 歧义，
+> 单测未启动完整 Spring 上下文，留 8.2c-8b 冒烟确认；
+> 8 个类仍由显式清单成为 Spring bean，contribution 的 `List<SimpleMessageHandler>`
+> 收集不变，注册链不断。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `openspec validate --strict` 通过；`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

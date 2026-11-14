@@ -5,7 +5,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -13,7 +12,6 @@ import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 
-@Component
 @MessageHandler(name = "OrderPostToGCHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
     peer = MessageHandler.MessagePeer.CS)
 public class OrderPostToGCHandler implements SimpleMessageHandler {

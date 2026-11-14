@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -19,7 +18,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 /**
  * 场景服 -> Gate -> 客户端 的 OrderPostToGC 透传
  */
-@Component
 @MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
     peer = MessageHandler.MessagePeer.SS)
 public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {

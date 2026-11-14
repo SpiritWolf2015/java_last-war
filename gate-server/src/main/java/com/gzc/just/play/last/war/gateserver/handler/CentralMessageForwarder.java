@@ -6,7 +6,6 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
  * 匹配相关消息转发器
  * 将客户端发送的匹配/房间相关消息转发到 Central Server
  */
-@Component
 @MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
 @GcForward(target = ServerConnectionManager.ServerType.CENTRAL_SERVER, msgIds = {
     // 8195 在 GC->CS 命名空间是 eMsgToGSToCSFromGC_AskComleteUserInfo，

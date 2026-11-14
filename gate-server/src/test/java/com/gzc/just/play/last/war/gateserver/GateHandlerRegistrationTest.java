@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
-import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Bean;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -24,6 +27,7 @@ import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
+import com.gzc.just.play.last.war.gateserver.config.GateServerConfiguration;
 import com.gzc.just.play.last.war.gateserver.handler.AskPingSSHandler;
 import com.gzc.just.play.last.war.gateserver.handler.CentralMessageForwarder;
 import com.gzc.just.play.last.war.gateserver.handler.OrderPostToGCFromSSHandler;
@@ -51,15 +55,19 @@ class GateHandlerRegistrationTest {
     }
 
     @Test
-    @DisplayName("6 个 Gate handler SHALL 都声明 @MessageHandler(GATE_SERVER) 且为 Spring bean")
+    @DisplayName("6 个 Gate handler SHALL 声明 @MessageHandler(GATE_SERVER) 且由显式清单注册")
     void gateHandlersAreDeclaredForExplicitRegistry() {
+        Set<Class<?>> declared = Arrays.stream(GateServerConfiguration.class.getDeclaredMethods())
+            .filter(method -> method.isAnnotationPresent(Bean.class))
+            .map(Method::getReturnType)
+            .collect(Collectors.toSet());
         for (Class<?> handlerClass : GATE_HANDLERS) {
             MessageHandler annotation = handlerClass.getAnnotation(MessageHandler.class);
             assertNotNull(annotation, handlerClass.getSimpleName() + " SHALL 声明 @MessageHandler");
             assertTrue(Arrays.asList(annotation.serverTypes())
                 .contains(MessageHandler.ServerType.GATE_SERVER));
-            assertTrue(handlerClass.isAnnotationPresent(Component.class),
-                handlerClass.getSimpleName() + " SHALL 是显式集合可收集的 bean");
+            assertTrue(declared.contains(handlerClass),
+                handlerClass.getSimpleName() + " SHALL 由 GateServerConfiguration 显式清单注册");
         }
     }
 
