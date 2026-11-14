@@ -5,7 +5,6 @@ import java.util.List;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleQuestTypes;
 import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
@@ -15,7 +14,6 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository
  * 默认任务模板引导器。
  * 只在任务表为空或缺少最小战斗任务类型时补齐基础模板，避免 Central 侧任务分发链空转。
  */
-@Component
 public class QuestBootstrap {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(QuestBootstrap.class);

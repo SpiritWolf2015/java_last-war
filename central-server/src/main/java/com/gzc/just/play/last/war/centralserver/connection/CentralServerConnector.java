@@ -7,14 +7,12 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 @Slf4j
-@Component("central-centralServerConnector")
 public class CentralServerConnector extends NacosAwareConnector {
 
     public CentralServerConnector(

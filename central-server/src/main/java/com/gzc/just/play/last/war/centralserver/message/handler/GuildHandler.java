@@ -5,13 +5,11 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 
 @Slf4j
 
-@Component("central-guildHandler")
 @RequiredArgsConstructor
 
 public class GuildHandler implements MessageHandlerInterface {

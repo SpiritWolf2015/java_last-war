@@ -7,7 +7,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
@@ -34,7 +33,6 @@ import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
  * `UserBattleInfo`（`GetBattleType() / GetBattleState()`），见 `userCreateTeam` /
  * `userAddTeam` / `userRemoveTeam`。
  */
-@Component("matchMgr")
 public class MatchMgr {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchMgr.class);

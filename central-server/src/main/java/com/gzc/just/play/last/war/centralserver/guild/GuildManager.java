@@ -8,7 +8,6 @@ import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerReposito
 
 @Slf4j
 
-@Service("central-guildManager")
 @RequiredArgsConstructor
 
 public class GuildManager {

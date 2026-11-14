@@ -4,7 +4,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import io.netty.channel.Channel;
-import org.springframework.stereotype.Component;
 
 /**
  * SceneServer 实例注册表：按 ssid 记录实例连接与承载战斗数。
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Component;
  * <p>与 C++ 的两处刻意差异：（1）不做 ping 新鲜判据，改用 Netty 连接活性；
  * （2）承载计数双向变化，C++ 只有 {@code AddBattleNum(+1)}，全库无 -1 调用点。</p>
  */
-@Component("central-sceneServerRegistry")
 public class SceneServerRegistry {
 
     private static final class Entry {

@@ -9,7 +9,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
@@ -19,7 +18,6 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  * 异步持久化管理器
  * 使用虚拟线程和JUC队列实现写后异步入库
  */
-@Service
 public class AsyncPersistenceManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AsyncPersistenceManager.class);

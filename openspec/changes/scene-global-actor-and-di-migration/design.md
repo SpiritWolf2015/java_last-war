@@ -923,6 +923,28 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
+## 批次 8.2d-2-3d 补充（用户要求继续迁移 connection / quest / 散类）
+
+> 落地：清 11 个类的构造型注解，新增 `CentralMiscConfiguration`（11 个 `@Bean`，
+> 沿用 `central-` 显式 bean 名与 `matchMgr` 原名），`CentralServerApplication` 的
+> `@Import` 追加该配置类；启动壳现有 4 个显式清单配置类（handler / service / battle / 散类）。
+>
+> **回归失败与就地修复（不带着失败进入下一批）**：4 个类是 Lombok
+> `@RequiredArgsConstructor`，由未初始化 final 字段生成带参构造器，初版 `new Xxx()`
+> 编译失败；改为 `@Bean` 方法参数注入（`QuestManager` 4 参 / `GuildManager` 3 参 /
+> `InventoryManager` 3 参 / `GuildHandler` 2 参）。另 5 个显式带参构造器同样处理，
+> 其中 `CentralServerConnector` 保留 `@Qualifier(CentralConnectionManagerConfig.BEAN_NAME)`、
+> `HeroOwnershipService` 保留 `@Value("${central.hero.fallback-hero-ids:}")`。
+> 依赖均为 Spring Data 仓储接口（由 `@EnableJpaRepositories` 代理）或 `ObjectMapper`，
+> 按类型注入，未改动任何仓储接口。
+>
+> 沿用过渡态（`@Autowired` 字段由 Spring 对 `@Bean` 返回对象处理）。
+> 待 8.2c-8b 冒烟确认 `StatusRepository` / `StatusCache` 多实现按类型注入与
+> `HeroOwnershipService` 的 `@Value` 绑定。
+>
+> 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
+> `CentralMiscAnnotationMigrationTest` 2 tests；`openspec validate --strict` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

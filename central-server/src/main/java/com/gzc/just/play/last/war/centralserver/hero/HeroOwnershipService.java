@@ -8,7 +8,6 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
@@ -22,7 +21,6 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
  * 3. 兜底：当上述为空时（例如 dev 环境尚未灌数据），使用配置项
  *    central.hero.fallback-hero-ids，缺省取 HeroCfg 的全量英雄 id。
  */
-@Service
 public class HeroOwnershipService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroOwnershipService.class);

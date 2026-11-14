@@ -12,7 +12,6 @@ import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
@@ -24,7 +23,6 @@ import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 
 @Slf4j
-@Service("central-questManager")
 @RequiredArgsConstructor
 public class QuestManager {
 
