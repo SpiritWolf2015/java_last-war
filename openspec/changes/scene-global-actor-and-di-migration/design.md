@@ -1287,6 +1287,16 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > **剩余**：1c-B-3 按既有裁定另开 change 处理 common share 的条件 / 死代码 / 条件链耦合类；1d 收窄 `@ComponentScan` + Grep 门禁（收窄前 SHALL 确认剩余靠扫描注册的类已全部有显式落点）。
 
+## 批次 8.2c-8b-1c-B-3 补充（common share 实证与按类显式导入）
+
+> **实证修正**：全库统计 11 个 common `share` 构造型注解类的引用点，仅 `SQLiteDataAccessService` 有外部引用（FQN import 2 + 短名 2），`CacheManager` 的 4 处短名命中全是 central 同名类，其余 9 类零 FQN / 零短名引用。但 all-in-one 启动日志显示这些类**并非运行时死代码**：均被扫描注册，`SQLiteDataAccessService` 被创建 2 个 bean，`DataAccessManager` 构造器注入 `sqliteDataAccessService`，`PerformanceAspect` / `CacheManager` / `LoadBalancer` 等均被创建。故 SHALL NOT 仅凭「零 Java 引用」删除，删除前须按运行时 bean 依赖图再实证（承接 8.2d-2-2 的「另开 change 实证后清理」裁定）。
+>
+> **落地**：`AllInOneImportConfiguration` 的 `@Import` 由 39 项扩到 **50 项**，按类显式导入 11 个组件类。零业务类改动：不清 `@Component` / `@Service` / `@Aspect`（条件 bean 永久例外不变）、不删除（疑似死代码另开 change 不变）、不引入显式 `@Bean`（避免与扫描产生双 bean）。机制上，当前 `@ComponentScan` 仍扫 common 包，Spring 对「已被扫描注册的 non-imported 类」忽略重复 import；1d 收窄扫描后这些 import 才生效，条件语义由类级 `@ConditionalOn*` 保留。这是「显式落点」与「既有裁定」兼顾的最小路径。
+>
+> **验证**：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过；Grep 实证 `@Import` 50 项、11 类构造型注解全部保留。all-in-one 启动实证（30001 空闲、Nacos 8848 在跑）：`RUN_EXIT=124`、`Started AllInOneApplication` 1、`All 5 core servers verified in dependency order` 1、`BeanCurrentlyInCreationException` 0、`NoUniqueBeanDefinitionException` 0（无双 bean）、`BindException` 0、`[CONFIG ERROR]` 0、无 ERROR 行、端口已释放。
+>
+> **剩余**：死代码清理按既有裁定另开 change（本批不删）；1d 收窄 `@ComponentScan` + Grep 门禁。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

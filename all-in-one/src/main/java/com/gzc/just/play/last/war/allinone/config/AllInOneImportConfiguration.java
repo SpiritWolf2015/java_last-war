@@ -13,8 +13,14 @@ import org.springframework.context.annotation.Import;
  * <p>8.2c-8b-1c-A 先收录 29 个类级别无条件的显式 bean 清单 / 图入口配置类；
  * 8.2c-8b-1c-B-1 再收口 9 个带条件 / 自动配置类（common.share.* 、
  * {@code RedisConfig} / {@code DataSourceConfig} 等），1c-B-2 追加
- * {@code SceneConfigManagerConfiguration}，共 39 项。
- * {@code @Import} 不绕过 {@code @Profile} / {@code @ConditionalOn*}，且与扫描按类名去重；
+ * {@code SceneConfigManagerConfiguration}，1c-B-3 再按类显式导入 common.share 11 个组件类，
+ * 共 50 项。
+ *
+ * <p>1c-B-3 的 11 个类是 {@code @Component} / {@code @Service} / {@code @Aspect} 而非 {@code @Configuration}：
+ * 按类 {@code @Import} SHALL NOT 清除其构造型注解、SHALL NOT 删除（条件 bean 永久例外、
+ * 疑似死代码另开 change 的既有裁定不变）；当前 {@code @ComponentScan} 仍扫 common 包，
+ * Spring 对「已被扫描注册的 non-imported 类」忽略重复 import，SHALL NOT 出现双 bean；
+ * 1d 收窄扫描后这些 import 才生效，条件语义仍由类级 {@code @ConditionalOn*} 保留。 * {@code @Import} 不绕过 {@code @Profile} / {@code @ConditionalOn*}，且与扫描按类名去重；
  * 其中 {@code AutoConfiguration} 自带 {@code @Import} 链（含 3 个本清单已列类），重复项由 Spring 去重。
  * 条件解析顺序风险已由 8.2c-8b-1c-B-1 的 all-in-one 启动实证确认（启动成功 + 五服按序就绪）。
  */
@@ -68,7 +74,19 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.common.share.persistence.DatabaseConfig.class,
     // 1c-B-1：带条件的启动壳 / 中心服配置
     com.gzc.just.play.last.war.allinone.config.DataSourceConfig.class,
-    com.gzc.just.play.last.war.centralserver.config.RedisConfig.class
+    com.gzc.just.play.last.war.centralserver.config.RedisConfig.class,
+    // 1c-B-3：common.share 组件类按类显式导入（不清注解、不删除；收窄扫描后生效）
+    com.gzc.just.play.last.war.common.share.cache.CacheManager.class,
+    com.gzc.just.play.last.war.common.share.communication.MessageBus.class,
+    com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService.class,
+    com.gzc.just.play.last.war.common.share.distributed.DistributedLock.class,
+    com.gzc.just.play.last.war.common.share.distributed.LoadBalancer.class,
+    com.gzc.just.play.last.war.common.share.distributed.ServerRegistry.class,
+    com.gzc.just.play.last.war.common.share.performance.AsyncTaskExecutor.class,
+    com.gzc.just.play.last.war.common.share.performance.PerformanceAspect.class,
+    com.gzc.just.play.last.war.common.share.performance.PerformanceMonitor.class,
+    com.gzc.just.play.last.war.common.share.performance.VirtualThreadManager.class,
+    com.gzc.just.play.last.war.common.share.service.DataAccessManager.class
 })
 public class AllInOneImportConfiguration {
 }
