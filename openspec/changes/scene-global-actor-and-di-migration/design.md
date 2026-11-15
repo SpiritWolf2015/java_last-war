@@ -1201,6 +1201,18 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`mvn clean test`（10 模块 BUILD SUCCESS，5 个新门禁各 5 tests / 0 failures，`SceneRuntimeAnnotationMigrationTest` 3 tests / 0 failures，`CommonLayerContractTest` 5 tests / 1 skipped）、`mvn clean install -DskipTests`（10 模块 BUILD SUCCESS）、`openspec validate --strict` 通过、`git diff --check` 通过。
 
+## 8.2c-8b 收窄扫描前置实测（阻塞登记，本轮未改生产代码）
+
+> **实测**：`AllInOneApplication` 的 `@ComponentScan` 扫 8 个 basePackages。全库精确统计（排除 7 个 Dagger `@Component`）共 115 个 Spring 构造型注解：`@Configuration` 36、`@Component` 53、`@Repository` 13、`@Service` 8、`@ConfigurationProperties` 4、`@Aspect` 1。
+>
+> **阻塞判定**：8.2d 已清「可迁移部分」（central 33 + scene 59）并登记永久例外与需另开 change 的 common 25 类，但 scene `config` 下约 20 个 `*ConfigManager`、common `share` 下的 `@Service` / `@Component`、6 个 `*ProcessGraphEntry`、以及 36 个 `@Configuration` 自身**仍靠组件扫描注册**。把 `@ComponentScan` 收窄到「只扫启动壳配置包」会让这些 bean 全部丢失 → 启动失败。all-in-one 的 surefire 硬编码 `skipTests=true`，启动冒烟依赖 Nacos（无本地兜底），本环境无法验证注册链完整性，故 SHALL NOT 盲改。
+>
+> **非障碍**：11 个 Spring Data JPA 仓储接口由 `@EnableJpaRepositories(basePackages=根包)` 独立扫描，不受 `@ComponentScan` 收窄影响；`@ConfigurationProperties` 改显式 `@Bean` / `@EnableConfigurationProperties` 即可继续绑定。
+>
+> **拆批建议**：8.2c-8b-1 剩余可迁移注解按模块分批显式化（含把各模块 `*Configuration` 全部 `@Import` 进 all-in-one；scene `ProcessGraphEntry` 的 Lombok 约 24 参构造器需逐参核对）；8.2c-8b-2 收窄 `@ComponentScan` + Grep 门禁；8.2c-8b-3 启动冒烟（Nacos 环境，由用户执行）。折中口径「必要子包白名单 + Grep 门禁」偏离「SHALL NOT 扫描业务包」原口径，需用户明确裁定。
+>
+> 本轮仅登记实测结论与拆批建议，未改生产代码；验证：`openspec validate --strict` 通过、`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

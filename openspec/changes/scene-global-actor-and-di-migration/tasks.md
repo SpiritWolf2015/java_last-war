@@ -196,7 +196,7 @@
 
 - [x] 9.1a 按序编排（由 8.2c-8a 承载、同步勾选）：保留 Spring Boot 启动壳、`@Import` 与 `@Bean`、`config/DataSourceConfig.java` 的 SQLite 与 profile 配置；`getStartupOrder()` 接入 `AllInOneStartupListener` 按拓扑序校验五服、缺依赖显式失败。验证：`mvn -pl all-in-one -am clean compile -DskipTests` 通过，静态核对 `getStartupOrder()` 已接入且无业务包扫描变化。
 
-- [ ] 9.1b 收窄与显式构造：`@ComponentScan` 收窄到启动壳配置包、SHALL NOT 扫描业务包；按 `ServerDependencyGraph` 顺序显式构造五个图入口；Grep 核对无业务包被扫入。**硬依赖 8.2d**，与 8.2c-8b 同步推进。
+- [ ] 9.1b 收窄与显式构造：`@ComponentScan` 收窄到启动壳配置包、SHALL NOT 扫描业务包；按 `ServerDependencyGraph` 顺序显式构造五个图入口；Grep 核对无业务包被扫入。**硬依赖 8.2d**，与 8.2c-8b 同步推进。 **（8.2c-8b 前置实测结论与拆批建议见 Workflow follow-up；本轮仅登记、未改生产代码。）**
 - [ ] 9.2 冒烟：按 `CODEBUDDY.md` 的 `dev-all-in-one` profile 启动，确认 Spring Cloud Nacos 注册时序（bind 成功后注册、携带 `tcpReady=true`）与仪表盘可用；验证：启动日志无 `[CONFIG ERROR]`、五个端口按 `application-dev-all-in-one.yml` 就绪，缺 Nacos 时显式失败而非静默降级。
 - [ ] 9.3 本批回归与提交：`mvn test`（全量）全绿后单独 `git commit`（不 push）。
 
@@ -210,6 +210,8 @@
 ## Workflow follow-up
 
 - **【8.2d-4a 门禁实测暴露的既有违规，待裁定】** 探针实测（`mvn -pl common -Dtest=CommonLayerContractProbeTest test`，`MultipleFailuresError`）确证 5 个 TCP 会话类全部 `declares 0 TcpSession* contracts, expected exactly 1`：`ServerSession` / `ClientSession` / `VirtualThreadPerClientHandler` / `VirtualThreadServerFramework` / `MessageHandlerManager`；属 8.2d-3「补 TcpSession* 契约」待办，未修。**门禁盲区**：`ProcessLayerContractTest` 只纳入「已声明契约的类」，SHALL NOT 拦截「应声明未声明」的类——这是违规长期不被发现、门禁一直绿的根因；`CommonLayerContractTest` 已落地 common 模块（四项合规 + `@Disabled` 待办显式列违规清单）。补契约涉及层次归属裁定，SHALL 另开 change 或用户裁定后处理，SHALL NOT 静默放过；处理完 SHALL 启用 `@Disabled` 断言。
+
+- **【8.2c-8b 收窄扫描前置实测，待用户裁定拆法】** 本轮按「继续」推进 8.2c-8b，实测后判定 **收窄扫描的前置条件尚未满足，SHALL NOT 盲改生产代码**：`AllInOneApplication` 的 `@ComponentScan` 当前 8 个 basePackages（`allinone` + 5 个业务服 + `common` + `robotclient`）下共 **115 个 Spring 构造型注解**（`@Configuration` 36 / `@Component` 53 / `@Repository` 13 / `@Service` 8 / `@ConfigurationProperties` 4 / `@Aspect` 1；另 7 个 `*RootComponent` 是 Dagger `@Component`，已排除）。8.2d 只清完「可迁移部分」（central 33 + scene 59）并登记永久例外（central 16 类条件 / 框架、scene 3 类 `@Profile("!test")`）与需另开 change 的 common 25 类；**仍靠扫描注册的大批类未显式化**：scene `config` 下约 20 个 `*ConfigManager` 的 `@Component`、common `share` 下 `@Service` / `@Component`、6 个 `*ProcessGraphEntry`、以及各模块 `@Configuration` 自身（36 个配置类目前靠扫描发现，收窄后 SHALL 全部由 `@Import` 显式导入）。直接把 `@ComponentScan` 收窄到「只扫启动壳配置包」会让这些 bean 全部丢失注册 → 启动失败；且 all-in-one 的 surefire 硬编码 `skipTests=true`、启动冒烟依赖 Nacos（`127.0.0.1:8848`、无本地兜底），本地无法验证注册链完整性。**非障碍项**：13 个 `@Repository` 中 11 个是 Spring Data JPA 接口，由 `@EnableJpaRepositories(basePackages=根包)` 独立扫描，不受 `@ComponentScan` 收窄影响；`@ConfigurationProperties` 需显式 `@Bean` / `@EnableConfigurationProperties` 才继续绑定。**拆批建议**：8.2c-8b-1 把剩余可迁移构造型注解按模块分批显式化（scene config / common share / 6 个图入口，其中 scene `ProcessGraphEntry` 是 Lombok `@RequiredArgsConstructor` 约 24 个 final 字段，显式 `@Bean` 需逐参核对），并把各模块 `*Configuration` 全部 `@Import` 进 all-in-one；8.2c-8b-2 再改 `@ComponentScan` 到启动壳配置包 + Grep 门禁；8.2c-8b-3 启动冒烟（Nacos 环境，由用户执行）。亦可选「收窄形态改为必要子包白名单 + Grep 门禁」的折中口径（偏离「SHALL NOT 扫描业务包」原口径，需用户明确裁定）。本轮仅登记实测结论，SHALL NOT 静默放过。
 
 - **【8.2d-3a all-in-one 编排 getBean 裁定，永久例外】** `ServerStateManager:95/104`（按名 / 按类型查服务 bean 登记状态）与 `AllInOneServerInitializer:23/31/43`（`ApplicationContextInitializedEvent` 里按名触发 NettyServer / RobotManager 初始化）都是 all-in-one 启动壳的编排 / 初始化监听，不是业务类反查容器；承接 8.2d-2-4b「`ServerStateManager` 的 `@Autowired ApplicationContext` 按名查找保持不变」决策，登记为永久例外，SHALL NOT 纳入「清容器反查」范围。scene-server 侧 `ApplicationContextProvider` 已由 8.2d-3a 删除，全库业务代码零容器反查入口。
 
