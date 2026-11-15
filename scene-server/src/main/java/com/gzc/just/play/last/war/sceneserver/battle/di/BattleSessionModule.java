@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
 /**
@@ -46,7 +47,8 @@ public final class BattleSessionModule {
         PassiveSkillConfigManager passiveSkillConfig,
         SkillConfigManager skillConfig,
         UnitConfigManager unitConfig,
-        @Nullable MapBaseConfigManager mapBaseConfig) {
+        @Nullable MapBaseConfigManager mapBaseConfig,
+        NavMapManager navMapManager) {
         BattleSession session;
         if (seed.getBattleType() == BattleInfo.BattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -55,7 +57,7 @@ public final class BattleSessionModule {
         }
         BattleAssembler assembler = new BattleAssembler(session, seed, skillConfig, unitConfig, robotAiConfig,
             passiveSkillConfig, guideHurtBuildConfig, mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig,
-            guideBornNpcConfig, mapBaseConfig);
+            guideBornNpcConfig, mapBaseConfig, navMapManager);
         session.attachServices(assembler);
         if (session.supportsGuideBattleSpecialization()) {
             session.enableGuideBattleEventRule();

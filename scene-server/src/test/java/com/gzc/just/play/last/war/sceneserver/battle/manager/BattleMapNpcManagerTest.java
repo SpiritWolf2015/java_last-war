@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
@@ -40,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFacto
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 
 /**
  * {@link BattleMapNpcManager} 单元测试。
@@ -80,7 +82,7 @@ class BattleMapNpcManagerTest {
         lenient().when(mockSession.getAltarBornNpcConfig()).thenReturn(new AltarBornNpcConfigManager());
         lenient().when(mockSession.getCommonWildMonsterConfig()).thenReturn(new CommonWildMonsterConfigManager());
         manager = new BattleMapNpcManager(mockSession, mockSession, mockSession, mockSession, mockSession,
-            mockSession, mockWorldLifecycleService, mockSpawnSystem);
+            mockSession, mockWorldLifecycleService, mockSpawnSystem, null);
     }
 
     // ------------------------------------------------------------------------
@@ -97,7 +99,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("loadMapData: 传入有效 mapId 应调用 setNavMap 并返回 true")
     void loadMapData_validMapId_setsNavMapAndReturnsTrue() {
-        // ApplicationContextProvider 在单测中返回 null → fallback 到 default battle map
+        // 构造器注入的 NavMapManager 为 null → fallback 到 default battle map
         boolean result = manager.loadMapData(1001);
 
         assertTrue(result);
@@ -559,5 +561,27 @@ class BattleMapNpcManagerTest {
         assertTrue(cfgMap.isEmpty(), "被拒的静态建筑 SHALL NOT 登记配置");
         Map<Long, ?> bases = (Map<Long, ?>) ReflectionTestUtils.getField(manager, "baseBuildingCampByGuid");
         assertTrue(bases.isEmpty(), "被拒的基地 SHALL NOT 进入基地集合（对齐 C++ 不 insert m_BuildingBaseSet）");
+    }
+
+    @Test
+    @DisplayName("loadMapData: 构造器注入的 NavMapManager 应被调用 getNavMap 且结果写入 session")
+    void loadMapData_injectedNavMapManager_shouldBeUsed() {
+        GridNavMap expected = GridNavMap.createDefaultBattleMap();
+        NavMapManager navMapManager = mock(NavMapManager.class);
+        when(navMapManager.getNavMap(1001)).thenReturn(expected);
+        BattleMapNpcManager injected = new BattleMapNpcManager(mockSession, mockSession, mockSession,
+            mockSession, mockSession, mockSession, mockWorldLifecycleService, mockSpawnSystem, navMapManager);
+
+        assertTrue(injected.loadMapData(1001));
+
+        verify(navMapManager).getNavMap(1001);
+        verify(mockSession).setNavMap(expected);
+    }
+
+    @Test
+    @DisplayName("8.2d-3 语义锁：ApplicationContextProvider SHALL NOT 复活（容器反查已由构造器注入替代）")
+    void applicationContextProviderShallNotExist() {
+        assertThrows(ClassNotFoundException.class,
+            () -> Class.forName("com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider"));
     }
 }

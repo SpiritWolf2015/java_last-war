@@ -20,7 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.ApplicationContextProvider;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -72,6 +71,9 @@ public class BattleMapNpcManager implements InBattleService {
 
     private final BattleSpawnSystem spawnSystem;
 
+    /** 进程级导航网格管理器（8.2d-3 起由构造器注入，SHALL NOT 反查 Spring 容器）。 */
+    private final NavMapManager navMapManager;
+
     /** 地图 ID */
     private int mapId;
 
@@ -97,7 +99,7 @@ public class BattleMapNpcManager implements InBattleService {
         BattleNotifyGateway notifyGateway,
         BattleLifecycleAccess lifecycle,
         BattleWorldLifecycleService worldLifecycleService,
-        BattleSpawnSystem spawnSystem) {
+        BattleSpawnSystem spawnSystem, NavMapManager navMapManager) {
         this.identity = identity;
         this.space = space;
         this.effectChain = effectChain;
@@ -106,6 +108,7 @@ public class BattleMapNpcManager implements InBattleService {
         this.lifecycle = lifecycle;
         this.worldLifecycleService = worldLifecycleService;
         this.spawnSystem = spawnSystem;
+        this.navMapManager = navMapManager;
     }
 
     // ------------------------------------------------------------------------
@@ -124,7 +127,7 @@ public class BattleMapNpcManager implements InBattleService {
      *
      * <p>Java 实现：
      * <ol>
-     *   <li>通过 `NavMapManager`（Spring Bean）加载 C++ `.map` 二进制文件，构造带静态阻挡和三角阻挡的 `GridNavMap`</li>
+     *   <li>通过构造器注入的 `NavMapManager`（进程级单例）加载 C++ `.map` 二进制文件，构造带静态阻挡和三角阻挡的 `GridNavMap`</li>
      *   <li>将 `GridNavMap` 设置到 `BattleSession`，供寻路和碰撞使用</li>
      * </ol>
      *
@@ -139,8 +142,7 @@ public class BattleMapNpcManager implements InBattleService {
 
         this.mapId = mapId;
 
-        // 2.2 通过 ApplicationContextProvider 获取 NavMapManager（Spring Bean）
-        NavMapManager navMapManager = ApplicationContextProvider.getBean(NavMapManager.class);
+        // 2.2 通过构造器注入的进程级 NavMapManager 加载地图（SHALL NOT 反查 Spring 容器）
         if (navMapManager == null) {
             LOGGER.warn("NavMapManager not available, using default battle map for mapId={}", mapId);
             this.navMap = GridNavMap.createDefaultBattleMap();

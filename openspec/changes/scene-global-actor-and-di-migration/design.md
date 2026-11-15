@@ -1177,6 +1177,18 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`mvn clean test`（10 模块 BUILD SUCCESS，common 门禁 5 tests / 0 failures）、`mvn clean install -DskipTests`（10 模块 BUILD SUCCESS）、`openspec validate --strict` 通过、`git diff --check` 通过、15 个变更文件全 CRLF。
 
+## 批次 8.2d-3a 补充（用户「继续」，容器反查清理）
+
+> **实测**：`ApplicationContextProvider` 经前序子批清理后仅剩 `getBean(Class<T>)` 一个方法，唯一生产调用点 `BattleMapNpcManager:143`（`loadMapData` 里取 `NavMapManager`）；`BattleMapNpcManagerTest:100` 依赖「返回 null → fallback 默认地图」。`NavMapManager` 已由 `SceneRuntimeConfiguration.navMapManager()` 显式建 Spring bean，经 `ProcessGraphEntry` 进 `ProcessSingletonSeed`，`ProcessSingletonModule:47` 已有 `@Provides @Singleton NavMapManager`。
+>
+> **落地**：按 design follow-up（8.2d-3 设计约束），把 `NavMapManager` 作为 `BattleSessionModule.provideBattleSession` 的新增参数（Dagger 编译期从进程级图的转发绑定注入，与既有 10 个 config 参数同构），经 `BattleAssembler` 构造器传入 `BattleMapNpcManager` 的字段与构造器；`BattleSeed` 保持纯 战斗级入参，SHALL NOT 混入进程级单例。`forStandalone` 传 `null`，`loadMapData` 保留 null 回退默认地图，行为与改造前 `getBean` 返回 null 等价。删除 `ApplicationContextProvider` 类与静态反查 import，SHALL NOT 用静态 holder 替代容器反查。
+>
+> **范围边界与裁定**：8.2d-3 父项里的「补 `TcpSession*` 契约」按用户裁定留在 8.2d-4a follow-up（5 个违规、`@Disabled` 待启用），本批跳过，父项保持未勾选。all-in-one 的 `ServerStateManager` / `AllInOneServerInitializer` 编排 `getBean` 属启动壳范围，承接 8.2d-2-4b 决策登记为永久例外，SHALL NOT 纳入本批。
+>
+> **门禁 / 语义锁**：`BattleMapNpcManagerTest` 新增 `loadMapData_injectedNavMapManager_shouldBeUsed`（验证注入的 `NavMapManager.getNavMap()` 被调用且结果写入 session）与 `applicationContextProviderShallNotExist`（`Class.forName` 旧类名必须抛 `ClassNotFoundException`）。
+>
+> 验证：`mvn clean test`（10 模块 BUILD SUCCESS，Dagger APT 解析新增参数通过，`BattleMapNpcManagerTest` 31 tests / 0 failures、`StaticBuildingSpawnTest` 2 tests / 0 failures）、`mvn clean install -DskipTests`（10 模块 BUILD SUCCESS）、`openspec validate --strict` 通过、`git diff --check` 通过、6 个变更文件全 CRLF。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

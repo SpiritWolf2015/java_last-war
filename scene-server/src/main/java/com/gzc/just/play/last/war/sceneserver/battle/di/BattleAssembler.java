@@ -46,6 +46,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -110,12 +111,16 @@ public class BattleAssembler {
     public BattleEffectChainFacade effectChainFacade;
     public BattleLifecycleCoordinator lifecycleCoordinator;
 
-    /** 无 Spring 容器场景（单测直接 new BattleSession）的默认装配：进程级配置用未加载的默认实例。 */
+    /**
+     * 无 Spring 容器场景（单测直接 new BattleSession）的默认装配：进程级配置用未加载的默认实例。
+     *
+     * <p>{@code NavMapManager} 未提供时，{@code BattleMapNpcManager.loadMapData()} 回退默认地图。
+     */
     public static BattleAssembler forStandalone(BattleSession session, BattleSeed seed) {
         return new BattleAssembler(session, seed, new SkillConfigManager(), new UnitConfigManager(),
             new RobotAiConfigManager(), new PassiveSkillConfigManager(), new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
-            new GuideBornNpcConfigManager(), new MapBaseConfigManager());
+            new GuideBornNpcConfigManager(), new MapBaseConfigManager(), null);
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -123,7 +128,8 @@ public class BattleAssembler {
         RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
         GuideHurtBuildConfigManager guideHurtBuildConfig, MapObjConfigManager mapObjConfig,
         AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
-        GuideBornNpcConfigManager guideBornNpcConfig, @Nullable MapBaseConfigManager mapBaseConfig) {
+        GuideBornNpcConfigManager guideBornNpcConfig, @Nullable MapBaseConfigManager mapBaseConfig,
+        @Nullable NavMapManager navMapManager) {
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
         this.robotAiConfig = robotAiConfig;
@@ -177,7 +183,7 @@ public class BattleAssembler {
         guideEventService = new BattleGuideEventService(session, session, session, session);
         effectChainService = new BattleEffectChainService(session, session, session);
         mapNpcManager = new BattleMapNpcManager(session, session, session, session, session, session,
-            worldLifecycleService, spawnSystem);
+            worldLifecycleService, spawnSystem, navMapManager);
 
         tickDispatcher = new BattleTickDispatcher(robotAiTickSystem, unitTickSystem, effectTickSystem,
             passiveTickSystem, spawnSystem, sightTickSystem);
