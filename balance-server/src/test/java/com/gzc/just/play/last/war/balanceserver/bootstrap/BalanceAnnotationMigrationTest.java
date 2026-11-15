@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
@@ -74,5 +75,17 @@ class BalanceAnnotationMigrationTest {
         Method getter = BalanceProcessGraphEntry.class.getMethod("getServerManager");
         assertNotNull(getter);
         assertEquals(ServerManager.class, getter.getReturnType());
+    }
+
+    @Test
+    @DisplayName("4 个依赖 ServerManager 的 handler @Bean 参数 SHALL 带 @Lazy（断开启动循环依赖）")
+    void serverManagerDependentHandlersShallUseLazyInjection() throws Exception {
+        String[] names = {"healthCheckHandler", "loadBalanceHandler",
+            "serverListHandler", "serverStatusHandler"};
+        for (String name : names) {
+            Method method = BalanceServerConfiguration.class.getMethod(name, ServerManager.class);
+            assertTrue(method.getParameters()[0].isAnnotationPresent(Lazy.class),
+                name + " must inject @Lazy ServerManager");
+        }
     }
 }

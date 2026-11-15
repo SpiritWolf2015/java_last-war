@@ -14,11 +14,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.config.RobotGraphEntryConfiguration;
 import com.gzc.just.play.last.war.robotclient.config.RobotServerConfiguration;
 
 /**
@@ -59,5 +61,14 @@ class RobotManagerAnnotationMigrationTest {
         for (Class<?> clazz : BUSINESS) {
             assertTrue(declared.contains(clazz), clazz.getSimpleName() + " missing @Bean");
         }
+    }
+
+    @Test
+    @DisplayName("图入口的 RobotClientManager 参数 SHALL 带 @Lazy（断开启动循环依赖）")
+    void graphEntryShallInjectLazyManager() throws Exception {
+        Method method = RobotGraphEntryConfiguration.class.getMethod("robotProcessGraphEntry",
+            RobotClientProperties.class, NacosServiceWatcher.class, RobotClientManager.class);
+        assertTrue(method.getParameters()[2].isAnnotationPresent(Lazy.class),
+            "robotProcessGraphEntry must inject @Lazy RobotClientManager");
     }
 }

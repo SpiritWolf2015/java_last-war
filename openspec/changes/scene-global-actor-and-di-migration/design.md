@@ -1243,6 +1243,18 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > **实证 / 验证**：全库 Grep `AllInOneImportConfiguration` 的 `@Import` 条目 29 条且无重复；`mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、新文件全 CRLF。all-in-one 的 surefire 硬编码 `skipTests=true`，本批覆盖情况以 Grep 实证 + 编译期解析为证据，运行期注册链仍待 1e 启动冒烟确认。
 
+## 8.2c-8b 启动冒烟回归修复（两处 Spring 循环依赖，用户实证）
+
+> **实证**：用户 `mvn clean install` 后启动 all-in-one 失败，`logs/all-in-one-server.log:9539` `APPLICATION FAILED TO START`、`:10147` `BeanCurrentlyInCreationException`。诊断块 `:9544-9563` 给出第一环（balance），本地启动验证第二轮日志 `:13220-13233` 给出第二环（robot）。
+>
+> **根因**：8.2c-8b-1a / 1b 把 6 个图入口从 `@Component` 改为 `*GraphEntryConfiguration` 的 `@Bean` 方法参数注入后，`ExplicitCollectionConfig.explicitHandlerCollection` 聚合全部 `HandlerCollectionContribution` 时会在**创建期立即解析**图入口参数。而图入口参数中包含依赖 `MessageHandlerScanner` / `ServerManager` 的对象，形成 Spring 默认禁止、三级缓存无法解开的构造器级循环：`explicitHandlerCollection → 图入口 → 业务 bean → MessageHandlerScanner → explicitHandlerCollection`。
+>
+> **修复**：在环的闭合边注入 `@Lazy` 代理，使创建期不解析真实 bean、推迟到首次使用时：① `BalanceServerConfiguration` 4 个 handler 的 `ServerManager` 参数；② `RobotGraphEntryConfiguration` 的 `RobotClientManager` 参数。两处均为配置类参数级别的局部改动，SHALL NOT 改动业务类或引入全局结构。
+>
+> **验证**：第三轮本地启动实证新增日志 `BeanCurrentlyInCreationException` **计数 0**，Bean 创建阶段完整走通；其后 `BindException: Address already in use` 系 `127.0.0.1:30001` 被 `idea64.exe`（PID 57868）占用，属环境端口冲突、与代码无关（SHALL NOT 擅自停止用户 IDE 进程）。`BalanceAnnotationMigrationTest` / `RobotManagerAnnotationMigrationTest` 各补 `@Lazy` 断言（各 4 tests / 0 failures）；全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过。
+>
+> **教训与后续**：`mvn clean test` 不启动完整 Spring 上下文（all-in-one surefire 硬编码 `skipTests=true`），此前多批全绿未能覆盖运行时注册链；本 change 登记的「运行时按类型注入需启动冒烟确认」风险被本次冒烟证实。建议冒烟后未坚持、继续推进 1a/1b/1c-A 属判断失误。8.2c-8b 的 1c-B（带条件配置类）/ 1d（收窄扫描）在用户释放 30001 并复跑启动确认前 SHALL NOT 继续推进。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.balanceserver.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceProcessGraphEntry;
@@ -21,6 +22,11 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * <p>{@code ServerManager} 由编译期 DI 图构造，这里只把图持有的实例登记给 Spring，
  * 供 handler 与框架注册链路注入；SHALL NOT 在壳内另行 {@code new} 业务对象。
  * bean 名沿用历史显式名，避免启动壳按名反查失效。
+ *
+ * <p>4 个依赖 {@code ServerManager} 的 handler 参数 SHALL 带 {@code @Lazy}：
+ * {@code ServerManager} 由图入口持有，而图入口构造又需要收集包含这些 handler 的
+ * {@code List<SimpleMessageHandler>}，直接注入会形成 Spring 禁止的循环依赖
+ * （8.2c-8b 启动冒烟实证：{@code BeanCurrentlyInCreationException}）。
  */
 @Configuration
 public class BalanceServerConfiguration {
@@ -74,7 +80,7 @@ public class BalanceServerConfiguration {
      * @return 健康检查处理器
      */
     @Bean("balance-healthCheckHandler")
-    public HealthCheckHandler healthCheckHandler(ServerManager serverManager) {
+    public HealthCheckHandler healthCheckHandler(@Lazy ServerManager serverManager) {
         return new HealthCheckHandler(serverManager);
     }
 
@@ -85,7 +91,7 @@ public class BalanceServerConfiguration {
      * @return 负载均衡处理器
      */
     @Bean("balance-loadBalanceHandler")
-    public LoadBalanceHandler loadBalanceHandler(ServerManager serverManager) {
+    public LoadBalanceHandler loadBalanceHandler(@Lazy ServerManager serverManager) {
         return new LoadBalanceHandler(serverManager);
     }
 
@@ -96,7 +102,7 @@ public class BalanceServerConfiguration {
      * @return 服务器列表处理器
      */
     @Bean("balance-serverListHandler")
-    public ServerListHandler serverListHandler(ServerManager serverManager) {
+    public ServerListHandler serverListHandler(@Lazy ServerManager serverManager) {
         return new ServerListHandler(serverManager);
     }
 
@@ -107,7 +113,7 @@ public class BalanceServerConfiguration {
      * @return 服务器状态处理器
      */
     @Bean("balance-serverStatusHandler")
-    public ServerStatusHandler serverStatusHandler(ServerManager serverManager) {
+    public ServerStatusHandler serverStatusHandler(@Lazy ServerManager serverManager) {
         return new ServerStatusHandler(serverManager);
     }
 }
