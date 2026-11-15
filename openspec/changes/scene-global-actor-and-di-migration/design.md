@@ -1253,7 +1253,17 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > **验证**：第三轮本地启动实证新增日志 `BeanCurrentlyInCreationException` **计数 0**，Bean 创建阶段完整走通；其后 `BindException: Address already in use` 系 `127.0.0.1:30001` 被 `idea64.exe`（PID 57868）占用，属环境端口冲突、与代码无关（SHALL NOT 擅自停止用户 IDE 进程）。`BalanceAnnotationMigrationTest` / `RobotManagerAnnotationMigrationTest` 各补 `@Lazy` 断言（各 4 tests / 0 failures）；全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过。
 >
-> **教训与后续**：`mvn clean test` 不启动完整 Spring 上下文（all-in-one surefire 硬编码 `skipTests=true`），此前多批全绿未能覆盖运行时注册链；本 change 登记的「运行时按类型注入需启动冒烟确认」风险被本次冒烟证实。建议冒烟后未坚持、继续推进 1a/1b/1c-A 属判断失误。8.2c-8b 的 1c-B（带条件配置类）/ 1d（收窄扫描）在用户释放 30001 并复跑启动确认前 SHALL NOT 继续推进。
+> **教训与后续**：`mvn clean test` 不启动完整 Spring 上下文（all-in-one surefire 硬编码 `skipTests=true`），此前多批全绿未能覆盖运行时注册链；本 change 登记的「运行时按类型注入需启动冒烟确认」风险被本次冒烟证实。建议冒烟后未坚持、继续推进 1a/1b/1c-A 属判断失误。8.2c-8b 的 1c-B（带条件配置类）/ 1d（收窄扫描）在用户释放 30001 并复跑启动确认前 SHALL NOT 继续推进。 **（冒烟结论补写见下一节：用户 18:08 复跑无循环依赖、仅端口占用；本地端口空闲时启动实证通过，该约束就「代码运行时注册链」而言已解除。）**
+
+## 8.2c-8b 启动冒烟结论补写（端口冲突与最终实证）
+
+> **用户复跑（18:07:37，PID 23208）**：`logs/all-in-one-server.log` 全新日志中**无 `BeanCurrentlyInCreationException`、无循环依赖诊断块**，证明 fix-1 的两处 `@Lazy` 修复生效、Bean 创建阶段完整走通。失败点为 `:11011` `Starting LoginServer on port: 30001` → `:11022` `Address already in use: bind` → `:11096` / `:13580` `java.net.BindException: Address already in use: bind`；`Starting LoginServer on port` 仅 1 次，排除同 JVM 重复 bind；各分模块日志无 ERROR。属启动时刻 `127.0.0.1:30001` 被外部进程占用（上一轮实证 `idea64.exe` PID 57868），与代码无关。
+>
+> **本地最终实证**：用用户重编译的同一 `all-in-one-1.0.0.jar`（18:05:39）在 30001 空闲时 `timeout 55 java -jar` 启动 —— `RUN_EXIT=124`（进程持续运行）、新增日志 `BeanCurrentlyInCreationException` 0 / `BindException` 0 / `Started AllInOneApplication` 1，`:15402` `Started AllInOneApplication in 28.178 seconds`，`:15409-15414` 五服按依赖序 `All 5 core servers verified in dependency order`，5 个 `VirtualThreadServerFramework Initialized` 齐全；验证进程退出后 30001 / 51001 已释放、无残留 all-in-one java 进程（仅 Nacos PID 34120）。
+>
+> **结论**：代码运行时注册链已实证走通；用户环境剩余动作仅启动前 `netstat -ano | findstr :30001` 确认无占用（或停掉 IDEA 旧 Run 会话）。9.2 父项 SHALL NOT 勾选：本轮只实证启动成功 + 五服按序就绪，仪表盘 / 日志无 `[CONFIG ERROR]` / 缺 Nacos 显式失败三项验收口径未验证。fix-1 登记的「冒烟复跑通过前 1c-B / 1d 暂停」就「代码运行时注册链」而言已解除，后续子批仍按用户裁定推进。
+>
+> 验证：`openspec validate --strict` 通过、`git diff --check` 通过、两个 md 保持纯 LF。本批仅文档补写，未改生产代码。
 
 ## Architecture Principles Compliance
 
