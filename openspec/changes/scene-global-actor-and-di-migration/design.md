@@ -1297,6 +1297,23 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > **剩余**：死代码清理按既有裁定另开 change（本批不删）；1d 收窄 `@ComponentScan` + Grep 门禁。
 
+## 批次 8.2c-8b-1d-1 补充（用户裁定「补齐后严格收窄」，27 个类按类 @Import）
+
+> **口径裁定**：9.1b（`tasks.md:199`）原口径「`@ComponentScan` 收窄到启动壳配置包、SHALL NOT 扫描业务包」保持不变；follow-up 登记的「必要子包白名单」折中口径不采用。分 2 批：1d-1 补齐显式落点、1d-2 收窄扫描 + Grep 门禁。
+>
+> **前置实测**：全库 96 个 Spring 构造型注解类，`@Import` 清单已收 50 个；未进清单 46 个归类为 14 个 JPA `@Repository`（`@EnableJpaRepositories` 独立扫描，不受收窄影响）、3 个 allinone 启动壳类（收窄后仍在扫描范围）、**29 个仍只靠 `@ComponentScan` 注册的业务类**。直接收窄会让这 29 个丢注册 → 启动失败。
+>
+> **落地**：`AllInOneImportConfiguration` 的 `@Import` 50 → 77 项，按类显式导入 27 个类（central 9 / common 15 / scene 3，含 6 个条件 bean），沿用 1c-B-3「不清注解、不删除、条件语义由类级注解保留」手法。3 个已有显式 `@Bean` / 启动类 `@Import` 落点的类（`BattleRewardProperties` / `RobotClientProperties` / `SceneNettyServer`）不重复导入以免双 bean。FQN 复核修正同名类误判：`CentralMiscConfiguration` 的两个管理器是 central 同名类，common 侧 `InventoryManager` / `QuestManager` 无落点、纳入补齐。
+>
+> **机制**：当前 `@ComponentScan` 仍扫 8 个包，Spring 对已被扫描注册的类忽略重复 import，本批 27 个 import 在 1d-2 收窄后才生效，故本批不改变运行时注册行为；这是 1c-B-3 已实证的同构机制。
+>
+> **门禁**：`AllInOneImportCoverageTest` 2 tests（清单覆盖 27 类 + 共 77 项、27 类保留构造型注解）。all-in-one surefire 硬编码 `skipTests=true`，按项目既有约定只作编译期/文档约束，运行期由每批启动实证兜底。
+>
+> **启动实证（原配置端口阻塞 + 替代验证）**：原配置 30001 启动被 `rustrover64.exe`（用户 IDE，SHALL NOT 擅自杀）占用，失败于 `BindException`；日志实证 Spring 上下文初始化完成（`Root WebApplicationContext: initialization completed`）、`APPLICATION FAILED TO START` / 循环依赖 / `NoUniqueBeanDefinitionException` / `BeanDefinitionOverrideException` 全 0，`BeanCreationException` 6 处全为 `loginNettyServer` init 里 bind 失败级联 —— 代码侧注册链未受本批补齐影响。改用 `--login.server.port=31001` 端口覆盖的替代启动实证：`Started AllInOneApplication` 1、五服按序就绪 1、各类 bean 异常 / `BindException` / ERROR 行全 0、进程持续运行 55s 且跨服心跳正常、端口释放。**局限**：端口覆盖下 `ServerHealthChecker` 按 `ServerType` 硬编码 30001 探测可能假阳性；完整原配置启动需用户释放 30001 后复跑，SHALL NOT 声称 9.2 完成。
+>
+> 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、新文件全 CRLF。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

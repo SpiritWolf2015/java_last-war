@@ -16,6 +16,16 @@ import org.springframework.context.annotation.Import;
  * {@code SceneConfigManagerConfiguration}，1c-B-3 再按类显式导入 common.share 11 个组件类，
  * 共 50 项。
  *
+ * <p>8.2c-8b-1d-1 按用户裁定「补齐后严格收窄」再按类显式导入 27 个仍只靠
+ * {@code @ComponentScan} 注册的类（central 9 / common 15 / scene 3），共 77 项；
+ * SHALL NOT 清除其构造型注解（条件 bean 永久例外不变）、SHALL NOT 删除（疑似死代码另开 change）。
+ * {@code BattleRewardProperties} / {@code RobotClientProperties} 已有显式 {@code @Bean} 落点、
+ * {@code SceneNettyServer} 由启动类直接 {@code @Import}，三者不重复导入以免双 bean；
+ * 14 个 JPA {@code @Repository} 接口由 {@code @EnableJpaRepositories} 独立扫描、
+ * 3 个 allinone 启动壳类在收窄后的扫描范围内，均无需导入。
+ * 当前 {@code @ComponentScan} 仍扫 8 个包，Spring 对已被扫描注册的类忽略重复 import，
+ * 1d-2 收窄扫描后这些 import 才生效；条件语义仍由类级 {@code @ConditionalOn*} / {@code @Profile} 保留。
+ *
  * <p>1c-B-3 的 11 个类是 {@code @Component} / {@code @Service} / {@code @Aspect} 而非 {@code @Configuration}：
  * 按类 {@code @Import} SHALL NOT 清除其构造型注解、SHALL NOT 删除（条件 bean 永久例外、
  * 疑似死代码另开 change 的既有裁定不变）；当前 {@code @ComponentScan} 仍扫 common 包，
@@ -86,7 +96,38 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.common.share.performance.PerformanceAspect.class,
     com.gzc.just.play.last.war.common.share.performance.PerformanceMonitor.class,
     com.gzc.just.play.last.war.common.share.performance.VirtualThreadManager.class,
-    com.gzc.just.play.last.war.common.share.service.DataAccessManager.class
+    com.gzc.just.play.last.war.common.share.service.DataAccessManager.class,
+    // 1d-1：收窄扫描前置补齐（27 个仍只靠 @ComponentScan 注册的类，按类显式导入）
+    // central-server（含 3 个条件 bean）
+    com.gzc.just.play.last.war.centralserver.cache.CacheManager.class,
+    com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache.class,
+    com.gzc.just.play.last.war.centralserver.cache.RedisStatusCache.class,
+    com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager.class,
+    com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig.class,
+    com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService.class,
+    com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager.class,
+    com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager.class,
+    com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager.class,
+    // common（含 RedisGateTokenService 条件 bean；同名 InventoryManager/QuestManager 无 @Bean 落点）
+    com.gzc.just.play.last.war.common.auth.InMemoryGateTokenService.class,
+    com.gzc.just.play.last.war.common.auth.RedisGateTokenService.class,
+    com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec.class,
+    com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup.class,
+    com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution.class,
+    com.gzc.just.play.last.war.common.heartbeat.GsToCsHeartbeatHandler.class,
+    com.gzc.just.play.last.war.common.heartbeat.GsToSsHeartbeatHandler.class,
+    com.gzc.just.play.last.war.common.heartbeat.SsToCsHeartbeatHandler.class,
+    com.gzc.just.play.last.war.common.inventory.InventoryManager.class,
+    com.gzc.just.play.last.war.common.quest.QuestManager.class,
+    com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery.class,
+    com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry.class,
+    com.gzc.just.play.last.war.common.service.GameService.class,
+    com.gzc.just.play.last.war.common.service.MessageService.class,
+    com.gzc.just.play.last.war.common.service.ServerRegistryService.class,
+    // scene-server（含 2 个 @Profile("!test") 条件 bean）
+    com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig.class,
+    com.gzc.just.play.last.war.sceneserver.connection.SceneCfgSyncService.class,
+    com.gzc.just.play.last.war.sceneserver.connection.SceneServerConnector.class
 })
 public class AllInOneImportConfiguration {
 }
