@@ -1233,6 +1233,16 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`SceneRuntimeAnnotationMigrationTest` 3 tests / 0 failures、`openspec validate --strict` 通过、`git diff --check` 通过、新配置类全 CRLF。
 
+## 批次 8.2c-8b-1c-A 补充（用户「继续」，29 个配置类显式 @Import 收口）
+
+> **落地**：新建 `AllInOneImportConfiguration`（`@Configuration` + `@Import`），作为各模块显式 bean 清单 / 图入口配置类的唯一显式装配点；`AllInOneApplication` 的 `@Import` 追加该类，原有 4 项保持不变。清单共 29 个类：`ExplicitCollectionConfig` 1、balance 2、gate 3、login 3、robot 2、scene 7、central 9、all-in-one 2，全部类级别无 `@Conditional` / `@Profile`。
+>
+> **去重语义**：当前 `@ComponentScan` 仍扫 8 个包，`ConfigurationClassParser` 按类名对「`@Import` + 扫描」的同一配置类去重，SHALL NOT 出现双轨入口；本批不改扫描范围、不动任何业务类，编译期即可验证 29 个类全部可解析。收窄扫描后这些配置类不再依赖扫描注册。
+>
+> **范围边界（留 1c-B）**：9 个带条件配置类未纳入 —— `common.share.config.*` 的 `AutoConfiguration`（自带 `@Import` 链）、`DevAllInOneAutoConfiguration`、`SQLiteDataSourceConfig`、`DataAccessConfig`、`AllInOneConfig`，`common.share.cache.CacheConfig`、`common.share.persistence.DatabaseConfig`、`allinone.config.DataSourceConfig`、`centralserver.config.RedisConfig`。`@Import` 不绕过 `@Profile` / `@ConditionalOn*`，但显式导入可能改变 `@ConditionalOnMissingBean` 的解析顺序，且 all-in-one `skipTests=true`、启动冒烟依赖 Nacos（本地不可验证），故 SHALL 与 1d 收窄扫描同批处理。
+>
+> **实证 / 验证**：全库 Grep `AllInOneImportConfiguration` 的 `@Import` 条目 29 条且无重复；`mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、新文件全 CRLF。all-in-one 的 surefire 硬编码 `skipTests=true`，本批覆盖情况以 Grep 实证 + 编译期解析为证据，运行期注册链仍待 1e 启动冒烟确认。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
