@@ -1223,6 +1223,16 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、5 个新配置类全 CRLF。
 
+## 批次 8.2c-8b-1b 补充（用户「继续」，scene 图入口显式化）
+
+> **落地**：清 `ProcessGraphEntry` 的 `@Component`（保留 Lombok `@RequiredArgsConstructor`），新建 `SceneGraphEntryConfiguration`。其 `@Bean` 方法的 **24 个参数按 `ProcessGraphEntry` 的 final 字段声明顺序逐项注入**（`springHandlers` → `config` → `runtimeFactory` → `navMapManager` → 9 个配置管理器 / 运行时组件 → 6 个 AppService → `gateServerManager`），与 Lombok 生成的构造器签名一一对应；`mvn clean test` 编译通过即证明参数类型与顺序匹配（错序 / 漏项会编译失败）。同包 9 个 `*ConfigManager` 无需 import；`SceneServerApplication` 的 `excludeFilters` 不排除新配置类。
+>
+> **等价性**：改造前 `@Component` 构造器按类型解析这 24 个依赖，改造后 `@Bean` 方法参数按类型解析同一组依赖，来源不变（`SceneRuntimeConfiguration` / `SceneMiscConfiguration` / `SceneServiceConfiguration` 的 `@Bean` 与残留 `@Component`）；`@PostConstruct` / `@PreDestroy` 仍由 Spring 对 `@Bean` 返回对象处理，SHALL NOT 引入双轨入口。运行时按类型注入的歧义 / 循环依赖仍需 8.2c-8b 启动冒烟（Nacos 环境）确认，本环境无法验证。
+>
+> **实证 / 门禁**：全库 Grep 6 个 `*ProcessGraphEntry` 全部零 `@Component`、6 个 `*GraphEntryConfiguration` 各 1 个真实 `@Bean`；`SceneRuntimeAnnotationMigrationTest` 补 `assertNull(ProcessGraphEntry.class.getAnnotation(Component.class))` 防止回退。至此 6 个图入口显式化全部完成（1a 的 5 个 + 1b 的 scene）。
+>
+> 验证：`mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`SceneRuntimeAnnotationMigrationTest` 3 tests / 0 failures、`openspec validate --strict` 通过、`git diff --check` 通过、新配置类全 CRLF。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

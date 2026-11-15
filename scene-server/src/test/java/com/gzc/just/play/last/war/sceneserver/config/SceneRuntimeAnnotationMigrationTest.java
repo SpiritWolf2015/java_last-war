@@ -67,5 +67,7 @@ class SceneRuntimeAnnotationMigrationTest {
             "SceneServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(ProcessGraphEntry.class),
             "ProcessGraphEntry must implement DeserializerConfigContribution");
+        assertNull(ProcessGraphEntry.class.getAnnotation(Component.class),
+            "ProcessGraphEntry still @Component");
     }
 }

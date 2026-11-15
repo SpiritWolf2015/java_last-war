@@ -8,7 +8,6 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
@@ -53,7 +52,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  * {@code SceneNettyServer} 不再持有或启停它；SHALL NOT 向图传入 {@code ApplicationContext}，
  * SHALL NOT 容器反查。
  */
-@Component
 @RequiredArgsConstructor
 public class ProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
