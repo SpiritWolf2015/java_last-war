@@ -1189,6 +1189,18 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`mvn clean test`（10 模块 BUILD SUCCESS，Dagger APT 解析新增参数通过，`BattleMapNpcManagerTest` 31 tests / 0 failures、`StaticBuildingSpawnTest` 2 tests / 0 failures）、`mvn clean install -DskipTests`（10 模块 BUILD SUCCESS）、`openspec validate --strict` 通过、`git diff --check` 通过、6 个变更文件全 CRLF。
 
+## 批次 8.2d-4b 补充（用户「继续」，各服静态门禁铺开）
+
+> **实测**：全库 14 个 `Process*` / `TcpSession*` 契约实现类（common 6、central 2、balance / gate / login / robot / scene 各 1、all-in-one 0）；既有门禁只有 scene 的 `ProcessLayerContractTest`（扫 common + sceneserver）与 common 的 `CommonLayerContractTest`（8.2d-4a，扫 common）。各模块 pom 无 common test-jar 依赖，且 `mvn test` 阶段不产出 test-jar（在 package 阶段），故 SHALL NOT 引入跨模块测试依赖；按项目既有模式（8.2d-4a 复制 scene 模板）按模板生成。
+>
+> **落地**：给 gate / login / central / balance / robot / all-in-one 各生成一份 `<模块>LayerContractTest`，与既有模板同构（形态 / 唯一 / 互斥 / 单向四项，扫描 common + 本模块包，声明契约即自动纳入，SHALL NOT 手工登记）。5 个有本服 config 的模块门禁内补 8.2d-2-4c 顺延的「config 无 `@Component` + entry 实现 `DeserializerConfigContribution`」断言；scene 的同类断言补进既有 `SceneRuntimeAnnotationMigrationTest`。`all-in-one` 无本服 config / entry，门禁只做四项合规；其 surefire 硬编码 `skipTests=true`，门禁只作编译期 / 文档约束（运行期由 8.2c-8b 冒烟承担），Javadoc 已注明。8.2d-4 父项的「核对三套契约作用域互斥与依赖单向」由各门禁的 `scopesAreNotMixed` / `dependenciesAreOneWay` 覆盖。
+>
+> **范围边界**：未复制 common 的 `@Disabled` 待办断言；5 个 `TcpSession*` 零契约违规按用户裁定仍留 8.2d-4a follow-up，`@Disabled` 未启用。
+>
+> **格式**：生成后 `mvn spotless:apply` 修正 balance / central 的 import ASCII 顺序（模块名小于 `common`），6 个新文件全 CRLF。
+>
+> 验证：`mvn clean test`（10 模块 BUILD SUCCESS，5 个新门禁各 5 tests / 0 failures，`SceneRuntimeAnnotationMigrationTest` 3 tests / 0 failures，`CommonLayerContractTest` 5 tests / 1 skipped）、`mvn clean install -DskipTests`（10 模块 BUILD SUCCESS）、`openspec validate --strict` 通过、`git diff --check` 通过。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

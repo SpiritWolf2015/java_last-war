@@ -15,11 +15,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
+import com.gzc.just.play.last.war.sceneserver.bootstrap.ProcessGraphEntry;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
@@ -56,5 +58,14 @@ class SceneRuntimeAnnotationMigrationTest {
         for (Class<?> clazz : BUSINESS) {
             assertTrue(declared.contains(clazz), clazz.getSimpleName() + " missing @Bean");
         }
+    }
+
+    @Test
+    @DisplayName("8.2d-2-4c：SceneServerDeserializerConfig SHALL NOT 带 @Component，entry SHALL 提供 contribution")
+    void deserializerConfigShallBeContributedExplicitly() {
+        assertNull(SceneServerDeserializerConfig.class.getAnnotation(Component.class),
+            "SceneServerDeserializerConfig still @Component");
+        assertTrue(DeserializerConfigContribution.class.isAssignableFrom(ProcessGraphEntry.class),
+            "ProcessGraphEntry must implement DeserializerConfigContribution");
     }
 }
