@@ -6,12 +6,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.data.jdbc.JdbcRepositoriesAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
@@ -30,38 +28,49 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
  *
  * HTTP服务在端口 8088 上运行
  */
+/**
+ * 8.2c-8b-1d-2 收窄实证：显式排除 {@code JdbcRepositoriesAutoConfiguration}。
+ *
+ * <p>项目使用 Spring Data JPA（12 个仓储接口，由 {@code @EnableJpaRepositories} 扫描）+ 手写
+ * {@code JdbcTemplate}（SQLite），{@code Found 0 JDBC repository interfaces}，不使用 Spring Data JDBC。
+ * 收窄前该自动配置靠 {@code @ConditionalOnBean} 的时序侥幸未匹配；收窄后 bean 注册顺序变化，
+ * {@code transactionManager} + {@code namedParameterJdbcTemplate} 齐备使其激活，随后为 SQLite
+ * 解析不出 {@code Dialect}（{@code NoDialectException}）导致启动失败。显式排除是稳定的架构决策，
+ * 与既有 {@code RedisRepositoriesAutoConfiguration} 排除同构，SHALL NOT 依赖扫描时序隐式抑制。
+ */
 @SpringBootApplication(exclude = {
+    JdbcRepositoriesAutoConfiguration.class,
     RedisAutoConfiguration.class,
     RedisRepositoriesAutoConfiguration.class
 })
+/**
+ * 8.2c-8b-1d-2 收窄：只扫描 all-in-one 启动壳配置包，SHALL NOT 扫描任何业务包。
+ *
+ * <p>各模块显式 bean 清单 / 图入口配置类由 {@link AllInOneApplication} 的 {@code @Import} 经
+ * {@code AllInOneImportConfiguration} 集中导入（78 项）；Spring Data JPA 仓储接口由
+ * {@code SQLiteDataSourceConfig} / {@code DatabaseConfig} 上的 {@code @EnableJpaRepositories} 独立扫描；
+ * 2 个 {@code @Profile} 互斥的 {@code StatusRepository} 实现类亦已按类 {@code @Import}。
+ * 门禁用例 {@code AllInOneImportCoverageTest} 断言本注解的 basePackages 恒为启动壳单包。
+ */
 @ComponentScan(basePackages = {
-    "com.gzc.just.play.last.war.allinone",        // all-in-one模块
-    "com.gzc.just.play.last.war.sceneserver",     // scene-server模块
-    "com.gzc.just.play.last.war.gateserver",      // gate-server模块
-    "com.gzc.just.play.last.war.loginserver",     // login-server模块
-    "com.gzc.just.play.last.war.centralserver",   // central-server模块
-    "com.gzc.just.play.last.war.balanceserver",   // balance-server模块
-    "com.gzc.just.play.last.war.common",          // common模块
-    "com.gzc.just.play.last.war.robotclient",     // robot-client模块
+    "com.gzc.just.play.last.war.allinone"         // 启动壳配置包
 })
 @Import({
-    com.gzc.just.play.last.war.sceneserver.SceneNettyServer.class,
+    SceneNettyServer.class,
     com.gzc.just.play.last.war.balanceserver.config.BalanceServerConfiguration.class,
     com.gzc.just.play.last.war.allinone.config.AllInOneConfiguration.class,
-    com.gzc.just.play.last.war.allinone.config.AllInOneImportConfiguration.class,
-    AllInOneApplication.NettyServerBeans.class
+    com.gzc.just.play.last.war.allinone.config.AllInOneImportConfiguration.class
 })
 public class AllInOneApplication {
 
-    @Configuration
-    static class NettyServerBeans {
-        @Bean(name = "sceneNettyServer")
-        @ConditionalOnMissingBean(SceneNettyServer.class)
-        public SceneNettyServer sceneNettyServer() {
-            return new SceneNettyServer();
-        }
-
-    }
+    /**
+     * 1d-2 收窄实证：删除历史兜底内部类 {@code NettyServerBeans}（{@code @Bean} +
+     * {@code @ConditionalOnMissingBean} 用在普通 {@code @Configuration} 上不规范）。
+     * 收窄前靠 {@code @ComponentScan} 先注册 {@code SceneNettyServer} 抑制兜底；收窄后
+     * 显式 {@code @Import(SceneNettyServer.class)} 与兜底处理时序反转，兜底被误激活导致
+     * {@code BeanDefinitionOverrideException: sceneNettyServer}。{@code SceneNettyServer} 已显式导入，
+     * 兜底 SHALL NOT 保留。
+     */
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneApplication.class);
 

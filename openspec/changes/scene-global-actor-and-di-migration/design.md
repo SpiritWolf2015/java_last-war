@@ -1314,6 +1314,26 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、新文件全 CRLF。
 
 
+## 批次 8.2c-8b-1d-2 补充（用户「释放 30001 端口后推进收窄扫描」，收窄 + 三处连锁修复）
+
+> **口径**：沿用 9.1b 原口径「`@ComponentScan` 收窄到启动壳配置包、SHALL NOT 扫描业务包」，验收文字不改。1d-1 补齐显式落点后，本批收窄 `@ComponentScan` 为只 `"…allinone"`，Grep 实证块内业务根包 0、`@Import` 78 项。
+>
+> **收窄前覆盖复核**：96 个构造型注解类 = 78 项清单 + 11 个 JPA 接口（`@EnableJpaRepositories` 独立扫描）+ 3 个 allinone 启动壳类（扫描范围）+ 1 个启动类直接 `@Import` + 2 个显式 `@Bean` 落点 + 1（去重），无缺口。复核补上 1d-1 遗漏的 2 个 `@Repository`+`@Profile` 互斥实现类（`JdbcStatusRepository`/`JpaStatusRepository`，非 JPA 接口），与两个 `StatusCache` 对称按类导入。
+>
+> **三处收窄实证连锁修复（本批核心，静态测试零覆盖，全部由启动日志定位）**：
+> 1. `developmentConfig` 双 bean：`AutoConfiguration` 是 `META-INF/spring.factories` 的 `EnableAutoConfiguration`（DeferredImport，应在 user 配置之后处理），1c-B-1 显式 `@Import` 让它提前，嵌套 `@ConditionalOnMissingBean` 兜底在 `AllInOneConfig#developmentConfig()` 注册前判定 → 误激活 → `BeanDefinitionOverrideException`。**修**：从清单移除 `AutoConfiguration.class`，回归自动装配时序（链内 3 类仍单独在清单、也仍在 spring.factories，按类名去重）。
+> 2. `sceneNettyServer` 双 bean：历史兜底 `NettyServerBeans`（`@Bean`+`@ConditionalOnMissingBean` 用在普通 `@Configuration`，本就不规范）与显式 `@Import(SceneNettyServer.class)` 收窄后时序反转。**修**：删除冗余兜底类，`@Import` 收为 4 项。
+> 3. `NoDialectException`：项目用 JPA（12 仓储）+ 手写 `JdbcTemplate`（SQLite），`Found 0 JDBC repository interfaces`；`JdbcRepositoriesAutoConfiguration` 收窄前靠 `@ConditionalOnBean` 时序"did not find NamedParameterJdbcOperations"侥幸抑制，收窄后 `transactionManager`+`namedParameterJdbcTemplate` 齐备 → 激活 → SQLite 无 `Dialect`。**修**：`@SpringBootApplication` 显式 `exclude` 该类（与 `RedisRepositoriesAutoConfiguration` 排除同构），把"靠扫描时序隐式抑制"变为稳定的显式架构决策。
+>
+> **共性结论**：收窄 `@ComponentScan` 把大量原本靠「组件扫描 + 自动配置时序」隐式协调的注册链，改为「显式 `@Import` 清单 + 自动配置」。任何依赖 `@ConditionalOnMissingBean` / DeferredImport 时序的兜底结构都会在收窄后暴露为双 bean 或误激活。这印证 8.2c-8b 前置实测「收窄会直接改变运行时注册链、`mvn test` 覆盖不到」的判断，也再次说明启动实证是本 change 不可替代的门禁。
+>
+> **门禁**：`AllInOneImportCoverageTest` 6 tests，含两条语义锁（`AutoConfiguration` SHALL NOT 显式导入、`JdbcRepositoriesAutoConfiguration` SHALL 被排除）。all-in-one surefire `skipTests=true`，门禁**未运行、未 testCompile**，仅编译期/文档约束，运行期由启动实证兜底，SHALL NOT 声称门禁跑绿。
+>
+> **启动实证**（30001 被 `rustrover64.exe`（用户 IDE）占用，改用 `--login.server.port=31001` 覆盖；收窄是否破坏注册链由 Spring 上下文刷新判定、与端口无关）：四轮收敛后 `RUN_EXIT=124`、`Started AllInOneApplication in 27.433s` 1、五服按序就绪 1、跨服心跳 6、各类 bean 异常与 `BindException` / `[CONFIG ERROR]` / ERROR 行全 0、端口释放。**局限**：端口覆盖下 `ServerHealthChecker` 按硬编码 30001 探测可能假阳性；完整原配置启动需用户释放 30001 后复跑，9.2 父项保持未勾选。
+>
+> 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、3 个 Java 文件 CRLF、两个 md 纯 LF、Javadoc 时间线数字（50→77→79→78）与实际 78 条一致。9.1b 已勾选。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
