@@ -8,7 +8,6 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
@@ -58,7 +57,6 @@ import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
  * 死字段本轮不删、另开 change 清理。
  * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code ScheduledExecutorService}。
  */
-@Component
 public class CentralProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralProcessGraphEntry.class);

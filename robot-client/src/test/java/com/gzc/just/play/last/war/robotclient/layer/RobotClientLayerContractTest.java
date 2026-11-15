@@ -193,5 +193,7 @@ class RobotClientLayerContractTest {
             "RobotClientDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(RobotProcessGraphEntry.class),
             "RobotProcessGraphEntry must implement DeserializerConfigContribution");
+        assertNull(RobotProcessGraphEntry.class.getAnnotation(Component.class),
+            "RobotProcessGraphEntry still @Component");
     }
 }

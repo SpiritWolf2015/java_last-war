@@ -193,5 +193,7 @@ class BalanceServerLayerContractTest {
             "BalanceServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(BalanceProcessGraphEntry.class),
             "BalanceProcessGraphEntry must implement DeserializerConfigContribution");
+        assertNull(BalanceProcessGraphEntry.class.getAnnotation(Component.class),
+            "BalanceProcessGraphEntry still @Component");
     }
 }

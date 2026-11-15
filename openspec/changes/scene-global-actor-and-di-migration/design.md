@@ -1213,6 +1213,16 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 本轮仅登记实测结论与拆批建议，未改生产代码；验证：`openspec validate --strict` 通过、`git diff --check` 通过。
 
+## 批次 8.2c-8b-1a 补充（用户裁定「按拆批先清剩余注解」，5 个图入口显式化）
+
+> **落地**：清 `Login` / `Balance` / `Gate` / `Central` / `Robot` 5 个 `*ProcessGraphEntry` 的 `@Component`，各模块新建 `*GraphEntryConfiguration`（1 个 `@Bean`，构造器依赖由 `@Bean` 方法参数注入，`@Qualifier` 保留）。5 个 entry 仍是 Spring bean，字段注解与两个 contribution 接口不变，注册链不断；各模块 `*Application` 全包扫描 / all-in-one 8 包扫描都会注册新配置类，独立部署与 all-in-one 均不受影响。
+>
+> **范围边界**：scene `ProcessGraphEntry` 留 8.2c-8b-1b —— Lombok `@RequiredArgsConstructor` 约 24 个 final 字段，显式 `@Bean` 需逐参核对，且运行时按类型注入无法本地启动验证（Nacos 不可用），SHALL NOT 与简单 5 个一起盲改。收窄 `@ComponentScan`、36 个 `@Configuration` 的显式 `@Import` 收口、scene `config` 约 20 个 `*ConfigManager` 与 common `share` 的注解显式化，均留后续子批（见 8.2c-8b 前置实测段落）。
+>
+> **门禁 / 实证**：8.2d-4b 铺开的 5 个模块 `*LayerContractTest` 各补一条 `assertNull(<Entry>.class.getAnnotation(Component.class))` 断言（防止回退）；全库 Grep 实证 6 个 entry 中仅 scene 保留 `@Component`、5 个配置类各 1 个真实 `@Bean`。
+>
+> 验证：`mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、5 个新配置类全 CRLF。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

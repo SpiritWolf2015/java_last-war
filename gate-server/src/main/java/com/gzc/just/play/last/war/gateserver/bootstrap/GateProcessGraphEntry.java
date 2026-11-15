@@ -8,7 +8,6 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
@@ -43,7 +42,6 @@ import com.gzc.just.play.last.war.gateserver.global.GateGlobalActorRuntime;
  * {@code ReportGsInfo} 四项语义收敛留后续子批。本类 SHALL NOT 持有
  * {@code ExecutorService} / {@code EventLoopGroup}。
  */
-@Component
 public class GateProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GateProcessGraphEntry.class);

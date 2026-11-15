@@ -6,7 +6,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
@@ -40,7 +39,6 @@ import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
  * <p><b>8.2b-2b</b>：实现 {@link HandlerCollectionContribution}，把图构造的 21 个 handler
  * 贡献给 common 唯一装配点；图未初始化（含客户端禁用）时返回空集，由装配点回退到容器收集。
  */
-@Component
 public class RobotProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotProcessGraphEntry.class);

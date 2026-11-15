@@ -193,5 +193,7 @@ class LoginServerLayerContractTest {
             "LoginServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(LoginProcessGraphEntry.class),
             "LoginProcessGraphEntry must implement DeserializerConfigContribution");
+        assertNull(LoginProcessGraphEntry.class.getAnnotation(Component.class),
+            "LoginProcessGraphEntry still @Component");
     }
 }

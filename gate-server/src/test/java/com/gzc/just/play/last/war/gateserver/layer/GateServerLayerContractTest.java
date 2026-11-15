@@ -193,5 +193,7 @@ class GateServerLayerContractTest {
             "GateServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(GateProcessGraphEntry.class),
             "GateProcessGraphEntry must implement DeserializerConfigContribution");
+        assertNull(GateProcessGraphEntry.class.getAnnotation(Component.class),
+            "GateProcessGraphEntry still @Component");
     }
 }

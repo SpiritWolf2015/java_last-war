@@ -7,7 +7,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
@@ -39,7 +38,6 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * <p><b>8.2b-2b</b>：实现 {@link HandlerCollectionContribution}，把启动壳收集的处理器集合经
  * {@code @BindsInstance} 传入图，再把图暴露的集合贡献给 common 唯一装配点。
  */
-@Component
 public class LoginProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginProcessGraphEntry.class);

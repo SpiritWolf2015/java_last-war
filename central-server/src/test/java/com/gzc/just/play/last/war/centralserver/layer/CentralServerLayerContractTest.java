@@ -193,5 +193,7 @@ class CentralServerLayerContractTest {
             "CentralServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(CentralProcessGraphEntry.class),
             "CentralProcessGraphEntry must implement DeserializerConfigContribution");
+        assertNull(CentralProcessGraphEntry.class.getAnnotation(Component.class),
+            "CentralProcessGraphEntry still @Component");
     }
 }

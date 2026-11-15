@@ -7,7 +7,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.config.BalanceServerDeserializerConfig;
 import com.gzc.just.play.last.war.balanceserver.di.BalanceProcessSingletonSeed;
@@ -29,7 +28,6 @@ import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
  * {@code VirtualThreadNettyServer} 既有流程承担，本类不重复拉起；SHALL NOT 向图传入
  * {@code ApplicationContext}，SHALL NOT 容器反查。
  */
-@Component
 public class BalanceProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceProcessGraphEntry.class);
