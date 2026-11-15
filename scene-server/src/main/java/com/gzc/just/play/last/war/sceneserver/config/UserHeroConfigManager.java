@@ -9,7 +9,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -27,7 +26,6 @@ import org.w3c.dom.NodeList;
  * （{@code un32HeroTypeID < 1}）时作为回退；机器人走 {@code RandomPickHero}，两者不同源——
  * 因此 19999 不在机器人英雄池区间内是<b>正常现象</b>，不是缺陷。</p>
  */
-@Component
 public class UserHeroConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserHeroConfigManager.class);

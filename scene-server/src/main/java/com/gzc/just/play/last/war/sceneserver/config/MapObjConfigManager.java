@@ -13,7 +13,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -40,7 +39,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * <p>Java 对应记录 {@link MapStaticNpcCfg}，从 {@code map/SS_MapObjConfig.xml} 加载。
  */
-@Component
 public class MapObjConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);

@@ -6,7 +6,6 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
@@ -19,7 +18,6 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * 每条 cfg 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，解码后是共享 POJO {@link SShopCfg}：
  * eOT + SGoodCPInfo[512]（每项含 goodsID / cpType / cpCost）。
  */
-@Component
 public class ShopConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ShopConfigManager.class);

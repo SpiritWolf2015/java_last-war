@@ -10,7 +10,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -23,7 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * 结构：mapId -> stepId -> cfg。
  */
-@Component
 public class GuideBornNpcConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);

@@ -8,7 +8,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
@@ -24,7 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * 消费点：{@code BattleService#bootstrapBattleWorldIfNeeded} 用它给每个英雄算出生点与朝向。
  */
-@Component
 public class HeroBirthConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroBirthConfigManager.class);

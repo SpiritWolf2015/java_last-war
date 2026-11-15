@@ -1277,6 +1277,16 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > **剩余**：1c-B-2 处理 scene `config` 包 14 个 `@Component` 与 common `share` 11 个构造型注解（这些是 1d 收窄后仍会丢失注册的业务类）；之后才是 1d 收窄 `@ComponentScan` + Grep 门禁。
 
+## 批次 8.2c-8b-1c-B-2 补充（scene config 14 个配置管理器显式化）
+
+> **落地**：清 `sceneserver/config` 包 14 个配置管理器 / 配置类的 `@Component`，新建 `SceneConfigManagerConfiguration`（14 个 `@Bean`，全部 `new Xxx()` 无参构造）。其中 `BattleFinishProtectConfig` / `BattlePhaseDurationConfig` 原带显式 bean 名，由 `@Bean("battleFinishProtectConfig")` / `@Bean("battlePhaseDurationConfig")` 沿用，SHALL NOT 使按名查找失效。14 个类均无 `@Conditional` / `@Profile`；字段上的 `@Value` / `@Autowired` / 一处 `@PostConstruct` 仍由 Spring 对 `@Bean` 返回对象处理，SHALL NOT 引入双轨入口。`AllInOneImportConfiguration` 的 `@Import` 由 38 项扩到 **39 项**。
+>
+> **范围按既有裁定收窄**：common `share` 11 个构造型注解类本批 SHALL NOT 动。4 个带 `@ConditionalOnClass` / `@ConditionalOnProperty`（`CacheManager` / `MessageBus` / `DistributedLock` / `ServerRegistry`）属条件 bean 永久例外，清注解会丢条件语义；7 个已在 8.2d-2-2 follow-up 登记「疑似死代码，SHALL 另开 change 实证后清理，SHALL NOT 在本 change 内顺手删除」；`SQLiteDataAccessService` 与 `AutoConfiguration` 的 `@ConditionalOnMissingBean(DataAccessService)` 链耦合，显式化会改变条件 bean 的创建结果。三者登记为 1c-B-3 / 另开 change，SHALL NOT 静默放过。
+>
+> **验证**：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`SceneConfigManagerAnnotationMigrationTest` 2 tests / 0 failures（14 类零构造型注解 + 清单覆盖）、全库 Grep 实证 14 类零 `@Component` / 14 个 `@Bean` / `@Import` 39 项、`openspec validate --strict` 通过、`git diff --check` 通过、新文件全 CRLF。all-in-one 启动实证（30001 空闲、Nacos 8848 在跑）：`RUN_EXIT=124`、`Started AllInOneApplication` 1、`All 5 core servers verified in dependency order` 1、`BeanCurrentlyInCreationException` 0、`BindException` 0、`[CONFIG ERROR]` 0、无 ERROR 行、端口已释放 —— 14 个配置管理器改为显式清单后注册链正常。
+>
+> **剩余**：1c-B-3 按既有裁定另开 change 处理 common share 的条件 / 死代码 / 条件链耦合类；1d 收窄 `@ComponentScan` + Grep 门禁（收窄前 SHALL 确认剩余靠扫描注册的类已全部有显式落点）。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

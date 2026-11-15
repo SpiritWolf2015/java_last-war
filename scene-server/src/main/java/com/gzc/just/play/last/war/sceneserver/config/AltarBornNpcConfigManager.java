@@ -11,7 +11,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -26,7 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 士兵路径点：`map/SS_SoldierWaypoints.xml`
  * - 首次出兵延迟：`map/SS_DelayConfig.xml`
  */
-@Component
 public class AltarBornNpcConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);

@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 /**
  * 全员离线后结束战斗的保护时长（对齐 C++ {@code m_BattleFinshProtectTimeSpan}）。
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Component;
  * <p>另：C++ {@code CheckPlayTimeout} 还带 10s 节流（{@code MaxBattleTimeout}，{@code SSBattle.cpp:442}），
  * 心跳是 1s 一次，但全员离线检查每 10s 才做一次，见 {@link #DEFAULT_OFFLINE_CHECK_INTERVAL_MS}。
  */
-@Component("battleFinishProtectConfig")
 public class BattleFinishProtectConfig {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishProtectConfig.class);

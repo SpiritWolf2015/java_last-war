@@ -11,8 +11,9 @@ import org.springframework.context.annotation.Import;
  * 当前 {@code @ComponentScan} 仍扫描 8 个包，Spring 对同一配置类按类名去重，SHALL NOT 出现双轨入口。
  *
  * <p>8.2c-8b-1c-A 先收录 29 个类级别无条件的显式 bean 清单 / 图入口配置类；
- * 8.2c-8b-1c-B 再收口 9 个带条件 / 自动配置类（common.share.* 、
- * {@code RedisConfig} / {@code DataSourceConfig} 等），共 38 项。
+ * 8.2c-8b-1c-B-1 再收口 9 个带条件 / 自动配置类（common.share.* 、
+ * {@code RedisConfig} / {@code DataSourceConfig} 等），1c-B-2 追加
+ * {@code SceneConfigManagerConfiguration}，共 39 项。
  * {@code @Import} 不绕过 {@code @Profile} / {@code @ConditionalOn*}，且与扫描按类名去重；
  * 其中 {@code AutoConfiguration} 自带 {@code @Import} 链（含 3 个本清单已列类），重复项由 Spring 去重。
  * 条件解析顺序风险已由 8.2c-8b-1c-B-1 的 all-in-one 启动实证确认（启动成功 + 五服按序就绪）。
@@ -38,6 +39,7 @@ import org.springframework.context.annotation.Import;
     // scene-server
     com.gzc.just.play.last.war.sceneserver.config.PerformanceConfig.class,
     com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig.class,
+    com.gzc.just.play.last.war.sceneserver.config.SceneConfigManagerConfiguration.class,
     com.gzc.just.play.last.war.sceneserver.config.SceneGraphEntryConfiguration.class,
     com.gzc.just.play.last.war.sceneserver.config.SceneHandlerConfiguration.class,
     com.gzc.just.play.last.war.sceneserver.config.SceneMiscConfiguration.class,

@@ -11,7 +11,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
@@ -34,7 +33,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * <p>
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
-@Component
 public class UnitConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);

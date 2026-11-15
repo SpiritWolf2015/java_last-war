@@ -12,7 +12,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -26,7 +25,6 @@ import org.w3c.dom.NodeList;
  * 当前阶段按「条目 + 字段」的通用模型加载（保留原始字段名与文本），保证文件被
  * 解析并可查询；后续按消费点需要再做字段级建模。
  */
-@Component
 public class SsLocalCfgManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsLocalCfgManager.class);
