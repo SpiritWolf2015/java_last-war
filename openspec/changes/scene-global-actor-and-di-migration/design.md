@@ -1265,6 +1265,18 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`openspec validate --strict` 通过、`git diff --check` 通过、两个 md 保持纯 LF。本批仅文档补写，未改生产代码。
 
+## 批次 8.2c-8b-1c-B-1 补充（9 个带条件配置类 @Import 收口）
+
+> **落地**：`AllInOneImportConfiguration` 的 `@Import` 由 29 项扩到 **38 项**，补齐 1c-A 留待处理的 9 个带条件 / 自动配置类：`common.share.config.*` 5 个（`AutoConfiguration` 自带 `@Import` 链，排首位以保留链处理顺序）、`common.share.cache.CacheConfig`、`common.share.persistence.DatabaseConfig`、`allinone.config.DataSourceConfig`、`centralserver.config.RedisConfig`。
+>
+> **条件语义**：逐类核对 9 个类的 `@Profile` / `@ConditionalOnProperty` / `@ConditionalOnClass` / `@ConditionalOnMissingBean` 与两处 `@EnableJpaRepositories`。`@Import` 不绕过条件，与当前 `@ComponentScan` 按类名去重；`AutoConfiguration` 链内 3 个类与清单重复项由 Spring 去重，SHALL NOT 出现双轨入口。此前登记的「`@Import` 可能改变 `@ConditionalOnMissingBean` 解析顺序」风险，本批由 all-in-one 启动实证核对。
+>
+> **覆盖度实证**：全库顶层 `@Configuration` 类 39 个 = `@Import` 清单 38 项 + `AllInOneImportConfiguration` 自身（由 `AllInOneApplication` 的 `@Import` 直接导入）；清单中非顶层配置类 0。至此配置类已全部显式化，1d 收窄 `@ComponentScan` 时不再有配置类丢失风险。
+>
+> **验证**：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过。all-in-one 启动实证（30001 空闲、Nacos 8848 在跑）：`RUN_EXIT=124`、`Started AllInOneApplication` 1、`All 5 core servers verified in dependency order` 1、`BeanCurrentlyInCreationException` 0、`BindException` 0、新增日志无 ERROR、端口已释放 —— 条件语义不变、注册链正常。
+>
+> **剩余**：1c-B-2 处理 scene `config` 包 14 个 `@Component` 与 common `share` 11 个构造型注解（这些是 1d 收窄后仍会丢失注册的业务类）；之后才是 1d 收窄 `@ComponentScan` + Grep 门禁。
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

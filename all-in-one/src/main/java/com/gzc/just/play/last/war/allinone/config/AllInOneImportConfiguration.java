@@ -10,10 +10,12 @@ import org.springframework.context.annotation.Import;
  * 为 8.2c-8b-1d 收窄 {@code @ComponentScan} 做准备：收窄后这些配置类不再依赖组件扫描即可注册。
  * 当前 {@code @ComponentScan} 仍扫描 8 个包，Spring 对同一配置类按类名去重，SHALL NOT 出现双轨入口。
  *
- * <p>本清单 SHALL 只收录类级别无 {@code @Conditional} / {@code @Profile} 的显式 bean 清单配置类；
- * common.share.* 的自动配置类、带条件的 {@code RedisConfig} / {@code DataSourceConfig} 等
- * 留 8.2c-8b-1c-B 与收窄扫描同批处理，SHALL NOT 因 {@code @Import} 改变
- * {@code @ConditionalOnMissingBean} 的解析顺序。
+ * <p>8.2c-8b-1c-A 先收录 29 个类级别无条件的显式 bean 清单 / 图入口配置类；
+ * 8.2c-8b-1c-B 再收口 9 个带条件 / 自动配置类（common.share.* 、
+ * {@code RedisConfig} / {@code DataSourceConfig} 等），共 38 项。
+ * {@code @Import} 不绕过 {@code @Profile} / {@code @ConditionalOn*}，且与扫描按类名去重；
+ * 其中 {@code AutoConfiguration} 自带 {@code @Import} 链（含 3 个本清单已列类），重复项由 Spring 去重。
+ * 条件解析顺序风险已由 8.2c-8b-1c-B-1 的 all-in-one 启动实证确认（启动成功 + 五服按序就绪）。
  */
 @Configuration
 @Import({
@@ -53,7 +55,18 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.centralserver.config.SecurityConfig.class,
     // all-in-one
     com.gzc.just.play.last.war.allinone.config.AllInOneConfiguration.class,
-    com.gzc.just.play.last.war.allinone.robot.AllInOneRobotConfig.class
+    com.gzc.just.play.last.war.allinone.robot.AllInOneRobotConfig.class,
+    // 1c-B-1：common.share.* 自动配置（AutoConfiguration 自带 @Import 链，Spring 按类名去重）
+    com.gzc.just.play.last.war.common.share.config.AutoConfiguration.class,
+    com.gzc.just.play.last.war.common.share.config.AllInOneConfig.class,
+    com.gzc.just.play.last.war.common.share.config.DataAccessConfig.class,
+    com.gzc.just.play.last.war.common.share.config.SQLiteDataSourceConfig.class,
+    com.gzc.just.play.last.war.common.share.config.DevAllInOneAutoConfiguration.class,
+    com.gzc.just.play.last.war.common.share.cache.CacheConfig.class,
+    com.gzc.just.play.last.war.common.share.persistence.DatabaseConfig.class,
+    // 1c-B-1：带条件的启动壳 / 中心服配置
+    com.gzc.just.play.last.war.allinone.config.DataSourceConfig.class,
+    com.gzc.just.play.last.war.centralserver.config.RedisConfig.class
 })
 public class AllInOneImportConfiguration {
 }
