@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
+import com.gzc.just.play.last.war.centralserver.config.CentralServerDeserializerConfig;
 import com.gzc.just.play.last.war.centralserver.di.CentralProcessSingletonSeed;
 import com.gzc.just.play.last.war.centralserver.di.CentralRootComponent;
 import com.gzc.just.play.last.war.centralserver.di.DaggerCentralRootComponent;
@@ -23,8 +24,10 @@ import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 
 /**
  * 中心服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
@@ -56,7 +59,7 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 本类 SHALL NOT 持有 {@code ExecutorService} / {@code ScheduledExecutorService}。
  */
 @Component
-public class CentralProcessGraphEntry implements HandlerCollectionContribution {
+public class CentralProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralProcessGraphEntry.class);
 
@@ -162,5 +165,11 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution {
     @Override
     public Set<SimpleMessageHandler> handlers() {
         return handlers;
+    }
+
+    /** 贡献本服的反序列化配置源（8.2d-2-4c，替代 @Component 扫描）。 */
+    @Override
+    public Set<DeserializerConfigSource> configs() {
+        return Set.of(new CentralServerDeserializerConfig());
     }
 }

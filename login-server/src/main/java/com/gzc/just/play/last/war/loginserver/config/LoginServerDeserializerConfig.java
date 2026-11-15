@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.loginserver.config;
 
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
@@ -27,7 +25,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctols.GCToLS;
  *
  * 示例：如果以后需要对所有消息启用压缩，只需添加 compression = true
  */
-@Component
 @MessageDeserializer(
     messageId = 40961, // eMsgToLSFromGC_AskLogin
     messageType = GCToLS.AskLogin.class,

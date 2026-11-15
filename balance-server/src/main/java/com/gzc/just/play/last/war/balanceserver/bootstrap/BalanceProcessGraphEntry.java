@@ -9,14 +9,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.balanceserver.config.BalanceServerDeserializerConfig;
 import com.gzc.just.play.last.war.balanceserver.di.BalanceProcessSingletonSeed;
 import com.gzc.just.play.last.war.balanceserver.di.BalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.di.DaggerBalanceRootComponent;
 import com.gzc.just.play.last.war.balanceserver.global.BalanceGlobalActorRuntime;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
+import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 
 /**
  * 平衡服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
@@ -27,7 +30,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * {@code ApplicationContext}，SHALL NOT 容器反查。
  */
 @Component
-public class BalanceProcessGraphEntry implements HandlerCollectionContribution {
+public class BalanceProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceProcessGraphEntry.class);
 
@@ -101,5 +104,11 @@ public class BalanceProcessGraphEntry implements HandlerCollectionContribution {
     @Override
     public Set<SimpleMessageHandler> handlers() {
         return handlers;
+    }
+
+    /** 贡献本服的反序列化配置源（8.2d-2-4c，替代 @Component 扫描）。 */
+    @Override
+    public Set<DeserializerConfigSource> configs() {
+        return Set.of(new BalanceServerDeserializerConfig());
     }
 }

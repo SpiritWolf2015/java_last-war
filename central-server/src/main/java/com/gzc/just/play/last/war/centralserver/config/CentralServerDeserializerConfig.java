@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -10,7 +8,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 /**
  * Central Server 消息反序列化配置
  */
-@Component
 @MessageDeserializer(
     // SS -> CS：请求全量配置（与 AskRegiste 同属 SceneServer 启动握手）
     messageId = com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE, // 8199

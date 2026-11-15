@@ -1114,6 +1114,7 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > `*DeserializerConfig` 仍带 `@Component`）。后续 8.2d-2 清这些 config 的
 > `@Component` 时 SHALL 由各模块显式清单 / 图集合提供 contribution，
 > SHALL NOT 再依赖容器扫描；装配点接口不再变化。
+> **（8.2d-2-4c 已兑现：见下文对应段落。）**
 >
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
@@ -1165,6 +1166,16 @@ SHALL NOT 假定与 SceneServer 完全相同。
 >
 > 验证：`mvn clean test` 与 `mvn clean install -DskipTests` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；门禁文件全 CRLF；`git diff --check` 通过。
+
+## 批次 8.2d-2-4c 补充（用户「先推其余收尾批次」，清 7 个 DeserializerConfig 的 @Component）
+
+> **实测范围**：全库 Grep 确证 7 个 `*DeserializerConfig`（balance / central / gate / login / robot / scene / common-heartbeat）全部 `implements DeserializerConfigSource`、全部带 `@Component`、全部无带参构造器与字段注入；除自身声明、scene 侧 1 个读类注解的 `SceneServerDeserializerRegistrationTest`、以及 2 处注释引用外，**零生产引用点**。清构造型注解不会断其它链路。
+>
+> **落地**：① 删 `SpringDeserializerConfigContribution` 的 `List<DeserializerConfigSource>` 按类型注入，收窄并重命名为 `CommonDeserializerConfigContribution`，只显式贡献 common 自身心跳配置；② 6 个 `*ProcessGraphEntry` 同时实现 `DeserializerConfigContribution`，`configs()` 各返回本服 config，与既有 `HandlerCollectionContribution` 对称（entry 保留 `@Component`，作为框架装配点由 `List<DeserializerConfigContribution>` 自动收集，不新增 `@Bean`）；③ 7 个 config 删 `@Component`。独立部署时只收集「本服 entry + common contribution」= 2 个 config，与改造前按类型扫描的可见范围等价；all-in-one 收齐 7 个。`ExplicitCollectionConfig` 装配点接口零改动（仍 5 个 `@Bean`），兑现 8.2d-2-4a 登记的「清 config 注解时 SHALL 只替换 contribution 元素来源、SHALL NOT 再依赖容器扫描」。
+>
+> **门禁**：`ExplicitCollectionConfigTest` 新增 `heartbeatConfigShallBeContributedExplicitly`，断言心跳 config 无 `@Component`、贡献点恰好提供 1 个该实例、且旧过渡点类名 `Class.forName` 抛 `ClassNotFoundException`（语义锁：防止按类型扫描的过渡态复活）。6 个模块各自的 config / entry 静态门禁顺延 8.2d-4 铺开时统一补，见 tasks follow-up。
+>
+> 验证：`mvn clean test`（10 模块 BUILD SUCCESS，common 门禁 5 tests / 0 failures）、`mvn clean install -DskipTests`（10 模块 BUILD SUCCESS）、`openspec validate --strict` 通过、`git diff --check` 通过、15 个变更文件全 CRLF。
 
 ## Architecture Principles Compliance
 

@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.robotclient.config;
 
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.bs.bstogc.BSToGC;
@@ -13,7 +11,6 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
  *
  * 使用声明式注解方式配置所有消息的反序列化器。
  */
-@Component
 @MessageDeserializer(
     messageId = LSToGC.MsgID.eMsgToGCFromLS_NotifyLoginResult_VALUE,
     messageType = LSToGC.LoginResult.class,

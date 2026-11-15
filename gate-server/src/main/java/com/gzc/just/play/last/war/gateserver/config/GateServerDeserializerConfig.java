@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.gateserver.config;
 
 import com.google.protobuf.Empty;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
@@ -12,7 +11,6 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 /**
  * Gate Server 消息反序列化器配置
  */
-@Component
 @MessageDeserializer(
     //登录消息
     messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskLogin_VALUE,

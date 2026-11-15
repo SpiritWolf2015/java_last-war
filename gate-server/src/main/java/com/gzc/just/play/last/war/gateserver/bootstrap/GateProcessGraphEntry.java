@@ -11,9 +11,12 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
+import com.gzc.just.play.last.war.gateserver.config.GateServerDeserializerConfig;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.gateserver.di.DaggerGateRootComponent;
 import com.gzc.just.play.last.war.gateserver.di.GateProcessSingletonSeed;
@@ -41,7 +44,7 @@ import com.gzc.just.play.last.war.gateserver.global.GateGlobalActorRuntime;
  * {@code ExecutorService} / {@code EventLoopGroup}。
  */
 @Component
-public class GateProcessGraphEntry implements HandlerCollectionContribution {
+public class GateProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GateProcessGraphEntry.class);
 
@@ -104,5 +107,11 @@ public class GateProcessGraphEntry implements HandlerCollectionContribution {
     @Override
     public Set<SimpleMessageHandler> handlers() {
         return handlers;
+    }
+
+    /** 贡献本服的反序列化配置源（8.2d-2-4c，替代 @Component 扫描）。 */
+    @Override
+    public Set<DeserializerConfigSource> configs() {
+        return Set.of(new GateServerDeserializerConfig());
     }
 }

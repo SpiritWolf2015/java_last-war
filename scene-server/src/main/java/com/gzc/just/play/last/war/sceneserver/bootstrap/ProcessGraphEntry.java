@@ -10,8 +10,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
@@ -33,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneServerDeserializerConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
@@ -52,7 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  */
 @Component
 @RequiredArgsConstructor
-public class ProcessGraphEntry implements HandlerCollectionContribution {
+public class ProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProcessGraphEntry.class);
 
@@ -153,5 +156,11 @@ public class ProcessGraphEntry implements HandlerCollectionContribution {
     @Override
     public Set<SimpleMessageHandler> handlers() {
         return handlers;
+    }
+
+    /** 贡献本服的反序列化配置源（8.2d-2-4c，替代 @Component 扫描）。 */
+    @Override
+    public Set<DeserializerConfigSource> configs() {
+        return Set.of(new SceneServerDeserializerConfig());
     }
 }

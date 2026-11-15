@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -10,7 +8,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 /**
  * Scene Server 统一反序列化配置（仿 RobotClientDeserializerConfig 风格）
  */
-@Component
 // AskPingSS、AskEnterBattle、TrySelectHero、SelectHero 由 GateServer 通过 ReportGCMsg 转发。
 // 它们在 ReportGCMsgHandler 中手动反序列化，或由 GateServer 的转发逻辑处理。
 // 为避免在 AllInOne 下出现 "Overriding deserializer" 警告，这里把它们注释掉，

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.heartbeat.ServerHeartbeatDeserializerConfig;
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 import com.gzc.just.play.last.war.common.registry.ExplicitHandlerCollection;
 import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
@@ -143,5 +144,17 @@ class ExplicitCollectionConfigTest {
             assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
             assertEquals(1, ctx.getBean(ExplicitDeserializerConfigCollection.class).configs().size());
         }
+    }
+
+    @Test
+    @DisplayName("8.2d-2-4c：心跳 config 清 @Component 后 SHALL 由 common 贡献点显式提供")
+    void heartbeatConfigShallBeContributedExplicitly() {
+        assertNull(ServerHeartbeatDeserializerConfig.class.getAnnotation(Component.class));
+        CommonDeserializerConfigContribution contribution = new CommonDeserializerConfigContribution();
+        assertEquals(1, contribution.configs().size());
+        assertTrue(contribution.configs().iterator().next() instanceof ServerHeartbeatDeserializerConfig);
+        assertTrue(DeserializerConfigContribution.class.isAssignableFrom(CommonDeserializerConfigContribution.class));
+        assertThrows(ClassNotFoundException.class, () -> Class.forName(
+            "com.gzc.just.play.last.war.common.di.SpringDeserializerConfigContribution"));
     }
 }

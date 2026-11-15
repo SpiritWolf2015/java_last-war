@@ -8,11 +8,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.di.HandlerCollectionContribution;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.config.RobotClientDeserializerConfig;
 import com.gzc.just.play.last.war.robotclient.di.DaggerRobotRootComponent;
 import com.gzc.just.play.last.war.robotclient.di.RobotProcessSingletonSeed;
 import com.gzc.just.play.last.war.robotclient.di.RobotRootComponent;
@@ -38,7 +41,7 @@ import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
  * 贡献给 common 唯一装配点；图未初始化（含客户端禁用）时返回空集，由装配点回退到容器收集。
  */
 @Component
-public class RobotProcessGraphEntry implements HandlerCollectionContribution {
+public class RobotProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotProcessGraphEntry.class);
 
@@ -107,5 +110,11 @@ public class RobotProcessGraphEntry implements HandlerCollectionContribution {
     @Override
     public Set<SimpleMessageHandler> handlers() {
         return handlers;
+    }
+
+    /** 贡献本服的反序列化配置源（8.2d-2-4c，替代 @Component 扫描）。 */
+    @Override
+    public Set<DeserializerConfigSource> configs() {
+        return Set.of(new RobotClientDeserializerConfig());
     }
 }
