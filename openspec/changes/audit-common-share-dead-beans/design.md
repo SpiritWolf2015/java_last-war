@@ -130,9 +130,73 @@ common 下这些类**不再靠扫描注册**，而是由 `AllInOneImportConfigur
 > 3 专属配套）。剩余独立主题：`communication` 整包（9 配套类）+ `distributed.ServerInstance`
 > 的闭包分析、B 簇、C 簇，SHALL 另开 change 或后续子批处理，不静默放过。
 
+## 清理子批三补充（用户裁定「登记并清理 10 类」）
+
+**范围**：`common.share.communication` 整包 9 类（`Message` / `MessageHandler` /
+`MessageHandlerRegistry` / `GameEvent` / `GameEventHandler` / `GameEventHandlerRegistry` /
+`ErrorMessage` / `ResponseMessage` / `ServerMessage`）+ `common.share.distributed.ServerInstance`，
+共 10 个文件。全部为纯 DTO / 接口 / 静态 `ConcurrentHashMap` 注册表，无任何 Spring 构造型注解，
+即决策 4 留作「整包闭包分析」的剩余独立主题。
+
+**四维全库实测（证据，非推测）**：
+
+| 维度 | 结果 |
+|---|---|
+| 包外 `import ...share.communication` / `...share.distributed` | 0 |
+| `@Import` 清单（66 项）/ coverage 断言 | 10 类均不在其中 |
+| Spring 注解 / `@ComponentScan`（收窄后只扫 `allinone` 包） | 无注解、不在扫描范围 → 运行时不实例化 |
+| FQN 字符串 / `Class.forName` / 反射 / 配置 | 0（yml 的 `internal-communication` 只是无关配置值） |
+| 测试引用（含全库 `src/test`） | 0 |
+| 同包跨模块声明 | 无 |
+| 包内闭环 | 仅 4 处接口→DTO / Registry→接口；5 个纯 DTO 与 2 个 Registry 无任何消费者 |
+
+归档 change `2026-10-31-resolve-duplicate-class-names` 已标注
+`common.share.communication.MessageHandler（0 引用）`。C++ 全库命中均为第三方库
+（Ice / protobuf / json / LuaPlus）与无关通用词，**无对应移植语义** → 这批是 Java 自造、
+未接线的消息总线 / 事件总线 / 服务注册脚手架，A6 无复刻义务。
+
+**与 A 簇（子批一 / 二）的根本区别**：A 簇是被 `@Import` 注册、被 Spring 实例化的 bean，
+删除需同步改清单（78→75→66）、coverage 断言与启动实例化计数；这 10 类**不在 bean 图、
+不在 `@Import` 清单、无注解**，删除 SHALL NOT 改动清单与 coverage 断言（66 保持）、
+不影响运行时 bean 图，风险更低。
+
+**三条同名类红线（按全限定名精确删，SHALL NOT 按简单名批量删）**：
+
+| 删除 | 必须保留的活跃同名 / 近名类 |
+|---|---|
+| `share.communication.MessageHandlerRegistry` | `common.registry.MessageHandlerRegistry`（`ProcessDao`，被 `MessageHandlerScanner` / `ExplicitCollectionConfig` / 2 个测试引用） |
+| `share.communication.MessageHandler` / `ServerMessage` | `common.message` / `common.annotation.MessageHandler`、`common.handler.SimpleMessageHandler`；`common.connection.ServerToServerMessageDecoder.ServerMessage`（编解码内部类） |
+| `share.distributed.ServerInstance` | `common.distributed.ServiceInstance`（Nacos 注册 / 发现核心，11 处 import + `NacosServiceRegistry` 真实方法签名） |
+
+**改动与验证证据（基于 HEAD `4d0a63bf` 的工作区，提交前）**：
+
+- 删除：`git rm` 10 文件；`AllInOneImportConfiguration` / `AllInOneImportCoverageTest` **零改动**
+  （精确 Grep `.class` 清单项 = 66、`assertEquals(66, ...)` = 66）；删后包外 import = 0、
+  两目录已空；3 个活跃同名类文件 `test -f` 均存在。
+- 全量 `mvn clean test` exit 0、`mvn clean install -DskipTests` exit 0，10 模块 BUILD SUCCESS、
+  无 `cannot find symbol` / 缺类异常（`/tmp/audit_comm_test.log` / `/tmp/audit_comm_install.log`）。
+- 启动实证 `/tmp/del10_run.log`：`RUN_EXIT=124`、`Started AllInOneApplication` 1、五服按序就绪 1、
+  `BeanCreationException` / `NoSuchBeanDefinitionException` / `UnsatisfiedDependencyException` /
+  `ClassNotFoundException` / `NoClassDefFoundError` / `[CONFIG ERROR]` / ` ERROR ` 行全 0；
+  被删 10 类启动日志零残留（13979 行）。
+- `mvn spotless:check` exit 0、`git diff --check` exit 0；`openspec validate ... --strict` valid、
+  `--changes` 全绿（见任务 6.3）。
+- 本批为纯删除、无行为变更可验红，按 spec scenario 既定做法改由「全量回归 + 启动实证 +
+  删除清单实证」承载，SHALL NOT 声称有语义锁测试。
+
+**本批架构原则核对（增量，1-16 见下节）**：
+
+- A2：被删的是无状态 DTO / 接口 / 静态注册表，非进程级业务单例；删除不影响图根组件持有的实例 → 合规
+- A3：这 10 类不持有执行器、不起虚拟线程 → 不涉及
+- A6：C++ 无对应语义，删除自造未接线脚手架正是 A6 允许的「不抄死代码」，且已先做四维实证
+  而非凭零引用删 → 核心约束
+- A9：仅只读 Grep C++，未写入外部源码 → 合规
+- 三套四层契约：被删类均不实现任一契约接口，删除不影响门禁扫描结果 → 不涉及
+- SOLID 1-7 / A1 / A4 / A5 / A8：纯数据 / 接口删除，不改变存活类的职责与依赖方向 → 不适用
+
 ## Architecture Principles Compliance
 
-按 `openspec/architecture-principles.md` 检查表 1-16 逐项（本轮为纯审计，不改代码）：
+按 `openspec/architecture-principles.md` 检查表 1-16 逐项（第一批为纯审计；清理子批三的增量核对见上文「本批架构原则核对」）：
 
 1. SRP：未触碰类职责 → 不适用
 2. OCP：不涉及扩展 → 不适用

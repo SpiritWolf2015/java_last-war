@@ -51,10 +51,13 @@
 - Requirement「清理 SHALL 连带评估 bean 注入图与框架隐式消费」
   → Scenario「构造器注入与 AOP 切面纳入连带评估」→ 任务 2.1
   → Scenario「本轮只登记不删除」（审计批次，已由 75576617 完成）→ 任务 2.2 / 3.1
-  → Scenario「清理 SHALL 分批且按实证逐类裁定」（清理子批一 4.x / 子批二 5.x）
+  → Scenario「清理 SHALL 分批且按实证逐类裁定」（清理子批一 4.x / 子批二 5.x / 子批三 6.x；
+    6.x 对应 scenario 正文新增的「不在清单的纯 DTO 闭包 SHALL NOT 改动清单与断言、
+    SHALL 按全限定名精确删」判定）
 
-本 change 第一批为**纯审计**（无语义锁测试）；清理子批（任务 4.x）删的是条件未激活类，
-无行为变更可验红，改由「删类后启动无 BeanCreationException / 6 保留类仍实例化」的启动实证承载
+本 change 第一批为**纯审计**（无语义锁测试）；清理子批（任务 4.x / 5.x / 6.x）删的是
+无外部消费者 / 条件未激活 / 非 bean 图纯 DTO 类，无行为变更可验红，改由「删类后启动
+无 BeanCreationException / 保留类仍实例化或共享链仍注册」的启动实证承载
 （C 规则：命令 / exit / 用例数 / commit）。
 
 ## 4. 清理子批一：删除 3 个条件未激活类（用户裁定「先删 3 个条件类」）
@@ -144,3 +147,55 @@
 - `openspec validate audit-common-share-dead-beans --type change --strict`：valid（exit 0）。
 - `openspec validate --changes`：全绿（含本新 change）。
 - `git diff --check`：exit 0；4 个 change 文档纯 LF。
+
+## 6. 清理子批三：删除 communication 9 类 + ServerInstance（用户裁定「登记并清理 10 类」）
+
+- [x] 6.1 【Scenario: 清理 SHALL 分批且按实证逐类裁定】四维全库实证（只读，不改代码）：
+      `import ...common.share.communication` / `...common.share.distributed` = 0；
+      10 类均不在 `AllInOneImportConfiguration` 的 `@Import` 清单（66 项）与 coverage 断言中；
+      无 Spring 构造型注解且收窄后的 `@ComponentScan` 只扫 `allinone` 包（运行时不实例化）；
+      FQN 字符串 / `Class.forName` / 反射 / 配置引用 = 0（yml `internal-communication` 只是无关配置值）；
+      全库 `src/test` 引用 = 0；无同包跨模块声明；包内仅 4 处接口→DTO / Registry→接口闭环。
+      C++ 全库命中均为第三方库（Ice / protobuf / json / LuaPlus）与无关通用词，无对应移植语义。
+      **三条同名类红线**：`common.distributed.ServiceInstance`（Nacos，11 import +
+      `NacosServiceRegistry` 真实方法签名）/ `common.registry.MessageHandlerRegistry`（`ProcessDao`，
+      被 Scanner / Config / 2 测试引用）/ `ServerToServerMessageDecoder.ServerMessage`（编解码内部类）
+      SHALL 全部保留。落点：无（只读实证）。
+- [x] 6.2 【Scenario: 清理 SHALL 分批且按实证逐类裁定】按全限定名精确 `git rm` 10 文件：
+      `common.share.communication` 9 类（Message / MessageHandler / MessageHandlerRegistry /
+      GameEvent / GameEventHandler / GameEventHandlerRegistry / ErrorMessage / ResponseMessage /
+      ServerMessage）+ `common.share.distributed.ServerInstance`。
+      SHALL NOT 按简单类名批量删除、SHALL NOT 误删 6.1 三条红线里的活跃同名类。
+      `AllInOneImportConfiguration` 的 `@Import` 清单（66 项）与 `AllInOneImportCoverageTest` 的
+      `assertEquals(66, ...)` SHALL 保持零改动（这 10 类本就不在清单 / bean 图）。
+      落点：`common/src/main/java/.../common/share/{communication,distributed}/`（删除 10 文件）。
+- [x] 6.3 验证证据（命令 / exit code / 用例数 / commit，见下方证据块）：全量 `mvn clean test` 与
+      `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS；删类后新 jar 原配置启动实证无异常；
+      `mvn spotless:check` / `git diff --check` exit 0；
+      `openspec validate audit-common-share-dead-beans --type change --strict` valid、
+      `openspec validate --changes` 全绿。本批为纯删除、无行为变更可验红，按 spec scenario 既定
+      做法改由「全量回归 + 启动实证 + 删除清单实证」承载，SHALL NOT 声称有语义锁测试。
+- [ ] 6.4 单独本地 `git commit`（不 push）；6.4 保持未勾选（提交后状态）。
+
+### 清理子批三验证证据（基于 HEAD `4d0a63bf` 的工作区，提交前）
+
+- 删除清单：`git rm` 10 文件（`common.share.communication` 9 + `common.share.distributed.ServerInstance`）；
+  删后包外 `import ...share.communication|distributed` = 0、两目录已空（Glob 无文件）；
+  `git status --short` 仅 10 个 `D`、无其它改动。
+- 装配零改动：精确 Grep `AllInOneImportConfiguration.java` 的 `.class` 条目 = 66、
+  `AllInOneImportCoverageTest.java` 的 `assertEquals(66, ...)` = 66；两文件 `git status` 为空。
+- 保全实证：`common.distributed.ServiceInstance` / `common.registry.MessageHandlerRegistry` /
+  `common.connection.ServerToServerMessageDecoder` 三文件 `test -f` 均为 OK。
+- 全量回归：`mvn clean test` exit 0（`/tmp/audit_comm_test.log`，各模块 Tests run 汇总
+  Failures/Errors 全 0，10 模块 BUILD SUCCESS）；`mvn clean install -DskipTests` exit 0
+  （`/tmp/audit_comm_install.log`，无 `cannot find symbol` / 缺类异常）。
+- 启动实证：`timeout 60 java -jar all-in-one/target/all-in-one-1.0.0.jar`，
+  `/tmp/del10_run.log` 13979 行，`RUN_EXIT=124`、`Started AllInOneApplication` 1、
+  `All 5 core servers verified in dependency order` 1、
+  `BeanCreationException` / `NoSuchBeanDefinitionException` / `UnsatisfiedDependencyException` /
+  `ClassNotFoundException` / `NoClassDefFoundError` / `[CONFIG ERROR]` / ` ERROR ` 行全 0；
+  被删 10 类启动日志零残留（`common.share.communication` / `ServerInstance` 计数 0）。
+- `mvn spotless:check` exit 0（`/tmp/audit_comm_spotless.log`）、`git diff --check` exit 0。
+- `openspec validate audit-common-share-dead-beans --type change --strict` valid、
+  `openspec validate --changes` 全绿。
+- 3 个 change 文档（design / tasks / spec）保持纯 LF。

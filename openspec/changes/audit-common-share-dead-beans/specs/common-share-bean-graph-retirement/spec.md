@@ -40,6 +40,9 @@
 #### Scenario: 清理 SHALL 分批且按实证逐类裁定
 
 - **WHEN** 实证完成后进入清理子批
-- **THEN** 清理 SHALL 分批推进、每批只删除当批实证确认「无外部消费者」的类及其 `@Import` 清单项，
-  被其它配置链（`DataAccessConfig` / `DevAllInOneAutoConfiguration`）共享的接口与 `@Bean`
+- **THEN** 清理 SHALL 分批推进、每批只删除当批实证确认「无外部消费者」的类；对由
+  `@Import` 清单显式注册的类 SHALL 连带移除其清单项，对不在清单、不带构造型注解、不被实例化的
+  纯 DTO / 接口 / 静态注册表闭包 SHALL NOT 改动 `@Import` 清单与覆盖度断言；清理 SHALL 按
+  全限定名精确删除目标文件，SHALL NOT 按简单类名批量删除、SHALL NOT 误删简单名相同或近名的
+  活跃类；被其它配置链（`DataAccessConfig` / `DevAllInOneAutoConfiguration`）共享的接口与 `@Bean`
   SHALL 保持不动，SHALL NOT 连带删除共享数据源装配链
