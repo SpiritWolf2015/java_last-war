@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
  * 服务器会话类，封装一个连接的消息处理逻辑
  * 每个会话对应一个虚拟线程，可用于各种服务器
  */
-public class ServerSession {
+public class ServerSession implements TcpSessionDao {
 
     /**
      * 连接在 {@code AskRegiste} 阶段登记到的发送方。

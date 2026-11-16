@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
 
@@ -16,7 +17,7 @@ import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
  * 客户端会话类，封装一个客户端连接的消息处理逻辑
  * 每个客户端会话对应一个虚拟线程
  */
-public class ClientSession {
+public class ClientSession implements TcpSessionDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClientSession.class);
 
     private final long sessionId;

@@ -8,6 +8,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionController;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 
 /**
@@ -17,7 +18,7 @@ import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
  *
  * 注意：这个类不应该作为 Spring Bean，而是由各个 NettyServer 手动创建实例
  */
-public class VirtualThreadServerFramework {
+public class VirtualThreadServerFramework implements TcpSessionController {
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
 
     // 服务器类型枚举

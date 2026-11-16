@@ -7,13 +7,14 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 
 /**
  * 每个客户端连接对应一个虚拟线程的消息处理器
  * 采用"一个连接一个线程"的设计，符合虚拟线程轻量级特性
  */
-public class VirtualThreadPerClientHandler {
+public class VirtualThreadPerClientHandler implements TcpSessionDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadPerClientHandler.class);
 
     // 会话ID到ClientSession的映射

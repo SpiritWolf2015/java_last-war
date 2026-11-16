@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -186,24 +185,45 @@ class CommonLayerContractTest {
         }
     }
 
+    /** TCP 会话链类清单（D8）：每连接虚拟线程上的会话、协议适配、会话状态与注册表。 */
+    private static final List<Class<?>> TCP_SESSION_CHAIN_CLASSES = List.of(
+        ServerSession.class, ClientSession.class, VirtualThreadPerClientHandler.class,
+        VirtualThreadServerFramework.class, MessageHandlerManager.class);
+
     /**
-     * 已知违规（8.2d-3 待办，SHALL 另开 change 或按裁定补契约后启用本断言）。
+     * 【Scenario: 五个会话链类各声明恰好一个 TcpSession* 契约】
+     * 【Scenario: 契约覆盖断言常态化生效】
      *
-     * <p>2026-11-14 门禁探针实测：以下 5 个 TCP 会话类全部 declares 0 TcpSession* contracts，
-     * 而现有 ProcessLayerContractTest 只纳入「已声明契约的类」，故不会变红 —— 这是门禁盲区。
-     * D8 要求「每 TCP 连接会话 SHALL 恰好声明一个 TcpSession* 契约」；补契约涉及层次裁定
-     * （ServerSession/ClientSession 归属哪一层、处理链是否纳入），未裁定前 SHALL NOT 静默合入失败断言。
+     * <p>原为 8.2d-4a 探针暴露违规后的 @Disabled 待办，add-tcpsession-layer-contracts 补齐契约后启用。
+     * 显式枚举会话链类，不依赖 IMPLEMENTATIONS（扫描类 ∩ 已声明契约），故能拦截「应声明未声明」。
      */
     @Test
-    @Disabled("8.2d-3 待办：5 个 TCP 会话类补 TcpSession* 契约，实测违规清单见 tasks/design follow-up")
-    @DisplayName("【已知违规·待裁定】每个 TCP 会话类 SHALL 恰好实现一个 TcpSession* 契约")
+    @DisplayName("每个 TCP 会话链类 SHALL 恰好实现一个 TcpSession* 契约")
     void tcpSessionClassesShallDeclareContract() {
-        List<Class<?>> tcpSessionClasses = List.of(
-            ServerSession.class, ClientSession.class, VirtualThreadPerClientHandler.class,
-            VirtualThreadServerFramework.class, MessageHandlerManager.class);
-        for (Class<?> cls : tcpSessionClasses) {
+        for (Class<?> cls : TCP_SESSION_CHAIN_CLASSES) {
             long declared = TCP_SESSION_CONTRACTS.stream().filter(c -> c.isAssignableFrom(cls)).count();
-            assertEquals(1, declared, cls.getName() + " declares 0 TcpSession* contracts, expected exactly 1");
+            assertEquals(1, declared, cls.getName() + " SHALL declare exactly 1 TcpSession* contract");
+        }
+    }
+
+    /**
+     * 【Scenario: 删除任一会话链类的契约声明后门禁变红】
+     *
+     * <p>门禁盲区修复：IMPLEMENTATIONS 只纳入「已声明契约的类」，若某会话链类被误删契约，
+     * 它会退出 IMPLEMENTATIONS 而使四项合规门禁静默通过。本断言对固定的会话链清单逐一核对，
+     * 与扫描口径解耦，SHALL 让「应声明未声明」的类使门禁变红。
+     *
+     * <p>语义锁验红：临时移除 ServerSession 的 implements TcpSessionDao，本测试 SHALL 失败；
+     * 恢复后 SHALL 通过（见 tasks 2.2）。
+     */
+    @Test
+    @DisplayName("应声明未声明契约的会话链类 SHALL 被门禁拦截")
+    void tcpSessionChainShallDeclareContractEvenWhenNotInImplementations() {
+        for (Class<?> cls : TCP_SESSION_CHAIN_CLASSES) {
+            boolean declaresTcpSessionContract = TCP_SESSION_CONTRACTS.stream()
+                .anyMatch(contract -> contract.isAssignableFrom(cls));
+            assertTrue(declaresTcpSessionContract,
+                cls.getName() + " SHALL declare a TcpSession* contract (blind-spot guard)");
         }
     }
 }

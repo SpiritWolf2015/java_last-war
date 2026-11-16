@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.AnnotationUtils;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 
 /**
  * 消息处理器管理器
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
  * 的 msgId 数值段是重叠的（如 16387 同时是 GSToSS.ReportGCMsg 与 GCToSS.AskMoveDir），
  * 必须分表存放，否则后注册者会静默覆盖先注册者。
  */
-public class MessageHandlerManager {
+public class MessageHandlerManager implements TcpSessionDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerManager.class);
 
     // 服务器类型
