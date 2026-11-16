@@ -51,7 +51,7 @@
 - Requirement「清理 SHALL 连带评估 bean 注入图与框架隐式消费」
   → Scenario「构造器注入与 AOP 切面纳入连带评估」→ 任务 2.1
   → Scenario「本轮只登记不删除」（审计批次，已由 75576617 完成）→ 任务 2.2 / 3.1
-  → Scenario「清理 SHALL 分批且只作用于条件未激活类」（清理子批）→ 任务 4.1 / 4.2
+  → Scenario「清理 SHALL 分批且按实证逐类裁定」（清理子批一 4.x / 子批二 5.x）
 
 本 change 第一批为**纯审计**（无语义锁测试）；清理子批（任务 4.x）删的是条件未激活类，
 无行为变更可验红，改由「删类后启动无 BeanCreationException / 6 保留类仍实例化」的启动实证承载
@@ -91,6 +91,48 @@
   6 保留类 `Creating shared instance` 各 = 1；3 删除类零残留。
 - `openspec validate ... --strict` valid、`openspec validate --changes` 17/0、`git diff --check` exit 0。
 - 2 个改动文件 CRLF 保持（146/146 与 141/141），4 个 change 文档纯 LF。
+
+## 5. 清理子批二：删除 6 个实例化类 + 3 个专属配套类（用户裁定「6 类全删」）
+
+- [x] 5.1 【Scenario: 清理 SHALL 分批且按实证逐类裁定】实证核对 6 个实例化类
+      （GameService / MessageService / LoadBalancer / AsyncTaskExecutor / PerformanceAspect /
+      DataAccessManager）在配套 bean 图之外零消费者；`PerformanceAspect` 的
+      `@Around("@annotation(monitored)")` 切点对应的 `@Monitored` 注解全库仅自身文件 1 处使用
+      （切面空转、不织入业务）；`AsyncTaskExecutor` 的 `@PreDestroy` 只 shutdown 自有执行器。
+      落点：`common/src/main/java/.../common/{service,share}/`（删除 9 文件）。
+- [x] 5.2 【Scenario: 清理 SHALL 分批且按实证逐类裁定】核对 3 个专属配套类
+      `ServerRegistryService` / `PerformanceMonitor` / `VirtualThreadManager` 只被 6 类 +
+      `@Import` 清单引用（闭包闭合），可连带删；
+      **保留** `DataAccessService` / `UnifiedCacheService` / `EnvironmentDetector` 及其提供者
+      `DataAccessConfig` / `DevAllInOneAutoConfiguration` / `AllInOneConfig`（被 `RepositoryFactory`
+      等共享数据源装配链使用，SHALL NOT 连带删，spec scenario 已据此修订）。
+- [x] 5.3 `git rm` 9 类文件；`AllInOneImportConfiguration` 移除 9 个 `@Import` 项（75 → 66）+
+      订正 1c-B-3 注释；`AllInOneImportCoverageTest` 移除 BATCH 清单 3 项
+      （GameService / MessageService / ServerRegistryService）、`assertEquals(75, ...)` → 66。
+      两文件保持 CRLF，`mvn spotless:apply` 后 spotless:check 通过。
+- [x] 5.4 验证：`mvn clean test` 与 `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS
+      （无 `cannot find symbol` / 无悬空同包引用）；用删类后新 jar 原配置启动
+      （`RUN_EXIT=124`、`Started` 1、五服按序就绪 1、
+      `BeanCreationException` / `NoSuchBeanDefinitionException` / `UnsatisfiedDependencyException` /
+      `ClassNotFoundException` / `NoClassDefFoundError` / `BindException` / `[CONFIG ERROR]` / ERROR 行全 0）；
+      **保留的数据源链 5 个 bean 仍全部被创建**（DataAccessConfig / DevAllInOneAutoConfiguration /
+      SQLiteDataSourceConfig / SQLiteDataAccessService / AllInOneConfig 各 = 1）、
+      `sqliteDataAccessService` / `caffeineCacheService` 两个 `@Bean` 仍注册（= 2）、
+      9 删除类启动日志零残留（残留的 `LoadBalancer` 字样为 Spring Cloud 框架类，非本项目类）。
+      `openspec validate ... --strict` valid、全库 `validate --changes` 17/0、`git diff --check` exit 0。
+      `all-in-one` surefire `skipTests=true` 已知，coverage 门禁只作编译期约束（66 项断言随 testCompile 通过），
+      SHALL NOT 声称「门禁跑绿」。
+
+### 清理子批二验证证据（基于 HEAD `731258e6` 的工作区，提交前）
+
+- 删除清单：`git rm` 9 文件（6 实例化类 + 3 专属配套类，合计 1991 行）；
+  `@Import` 清单 75 → 66（精确 Grep `.class` 条目 = 66）；coverage 断言 75 → 66、BATCH -3 项。
+- 全量 `mvn clean test`：10 模块 BUILD SUCCESS（exit 0）；`mvn clean install -DskipTests`：BUILD SUCCESS（exit 0）。
+- 启动实证日志 `/tmp/del9_run.log`：RUN_EXIT=124、Started 1、五服按序就绪 1、上述异常与 ERROR 行全 0；
+  保留数据源链 5 bean 各 = 1、2 个 `@Bean` 仍注册、9 删除类零残留。
+- `openspec validate audit-common-share-dead-beans --type change --strict` valid、
+  `openspec validate --changes` 17 passed / 0 failed、`git diff --check` exit 0。
+- 2 个 Java 文件 CRLF 保持、3 个 change 文档纯 LF。
 
 ## 审计批次验证证据（第一批，基于 HEAD `c08f7bd3` 的工作区）
 

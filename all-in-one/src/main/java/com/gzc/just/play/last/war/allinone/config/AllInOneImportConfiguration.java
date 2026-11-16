@@ -97,15 +97,9 @@ import org.springframework.context.annotation.Import;
     // 1c-B-1：带条件的启动壳 / 中心服配置
     com.gzc.just.play.last.war.allinone.config.DataSourceConfig.class,
     com.gzc.just.play.last.war.centralserver.config.RedisConfig.class,
-    // 1c-B-3：common.share 组件类按类显式导入；audit-common-share-dead-beans 已删除 3 个条件未激活类（MessageBus / DistributedLock / ServerRegistry），其余保留
+    // 1c-B-3：common.share 组件类按类显式导入；audit-common-share-dead-beans 已删除全部 9 个无外部消费者类，此处仅保留仍被数据源装配链使用的配置类
     com.gzc.just.play.last.war.common.share.cache.CacheManager.class,
     com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService.class,
-    com.gzc.just.play.last.war.common.share.distributed.LoadBalancer.class,
-    com.gzc.just.play.last.war.common.share.performance.AsyncTaskExecutor.class,
-    com.gzc.just.play.last.war.common.share.performance.PerformanceAspect.class,
-    com.gzc.just.play.last.war.common.share.performance.PerformanceMonitor.class,
-    com.gzc.just.play.last.war.common.share.performance.VirtualThreadManager.class,
-    com.gzc.just.play.last.war.common.share.service.DataAccessManager.class,
     // 1d-1：收窄扫描前置补齐（27 个仍只靠 @ComponentScan 注册的类，按类显式导入）
     // central-server（含 3 个条件 bean）
     com.gzc.just.play.last.war.centralserver.cache.CacheManager.class,
@@ -130,9 +124,6 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.common.quest.QuestManager.class,
     com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery.class,
     com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry.class,
-    com.gzc.just.play.last.war.common.service.GameService.class,
-    com.gzc.just.play.last.war.common.service.MessageService.class,
-    com.gzc.just.play.last.war.common.service.ServerRegistryService.class,
     // scene-server（含 2 个 @Profile("!test") 条件 bean）
     com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig.class,
     com.gzc.just.play.last.war.sceneserver.connection.SceneCfgSyncService.class,

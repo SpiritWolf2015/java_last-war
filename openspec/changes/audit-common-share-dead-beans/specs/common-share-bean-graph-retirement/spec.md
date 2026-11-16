@@ -37,8 +37,9 @@
 - **WHEN** 某目标类通过构造器注入依赖配套类、或带 `@Aspect`、或初始化时产生业务日志
 - **THEN** 清理方案 SHALL 列出其依赖的配套类与隐式消费路径，SHALL NOT 单独删除该类
 
-#### Scenario: 清理 SHALL 分批且只作用于条件未激活类
+#### Scenario: 清理 SHALL 分批且按实证逐类裁定
 
 - **WHEN** 实证完成后进入清理子批
-- **THEN** 首轮 SHALL 只删除「条件未激活、未被实例化」的类及其 `@Import` 清单项，
-  被实例化的 6 类与共享 bean 图 SHALL 保持不动，留后续子批按实证结论逐类裁定
+- **THEN** 清理 SHALL 分批推进、每批只删除当批实证确认「无外部消费者」的类及其 `@Import` 清单项，
+  被其它配置链（`DataAccessConfig` / `DevAllInOneAutoConfiguration`）共享的接口与 `@Bean`
+  SHALL 保持不动，SHALL NOT 连带删除共享数据源装配链

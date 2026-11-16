@@ -102,6 +102,34 @@ common 下这些类**不再靠扫描注册**，而是由 `AllInOneImportConfigur
 > B 簇（5 个按接口注入活类迁移形态）、C 簇（3 个同名类 FQN 复核）。
 > 本 change 的 spec delta「清理 SHALL 分批且只作用于条件未激活类」已按本批事实修订。
 
+## 清理子批二补充（用户裁定「6 类全删」）
+
+> **实证**：6 个实例化类在配套 bean 图之外零消费者；`PerformanceAspect` 的 `@Monitored`
+> 注解全库仅自身使用（`@Around("@annotation(monitored)")` 切面空转，不织入业务）；
+> `AsyncTaskExecutor` 的 `@PreDestroy` 只 shutdown 自有 `VirtualExecutors` 执行器；
+> `DataAccessManager` 的初始化副作用仅是 INFO 日志与健康检查查询。
+>
+> **可删闭包**：6 类 + 3 个专属配套类 `ServerRegistryService` / `PerformanceMonitor` /
+> `VirtualThreadManager`（只被 6 类与 `@Import` 清单引用）= 9 个文件。
+>
+> **SHALL NOT 删的共享链**：`DataAccessService` / `UnifiedCacheService` / `EnvironmentDetector`
+> 及提供者 `DataAccessConfig` / `DevAllInOneAutoConfiguration` / `AllInOneConfig` ——
+> 被 `RepositoryFactory` 与 `sqliteDataAccessService` / `caffeineCacheService` 两个 `@Bean`
+> 使用，是数据源装配链的一部分（与 6 类无专属关系）。spec scenario 已按此修订为
+> 「清理 SHALL 分批且按实证逐类裁定」。
+>
+> **改动**：`git rm` 9 文件；`@Import` 清单 75 → 66；coverage 断言 75 → 66、BATCH -3 项。
+> B 簇（5 按接口注入活类）、C 簇（3 同名类）、`communication` 整包配套类、
+> `distributed.ServerInstance` 本批仍不动（留后续闭包分析）。
+>
+> **实证**：全量 test / install 10 模块 BUILD SUCCESS；删类后新 jar 启动 `Started` 1 /
+> 五服就绪 1 / 全部异常与 ERROR 行 0；**保留数据源链 5 bean 仍全部实例化、2 个 `@Bean` 仍注册**、
+> 9 删除类零残留 —— 证明删除未破坏共享装配链。
+>
+> **A 簇收口状态**：9 个「疑似死代码」类已按两批全部删除（子批一 3 条件类 + 子批二 6 实例化类 +
+> 3 专属配套）。剩余独立主题：`communication` 整包（9 配套类）+ `distributed.ServerInstance`
+> 的闭包分析、B 簇、C 簇，SHALL 另开 change 或后续子批处理，不静默放过。
+
 ## Architecture Principles Compliance
 
 按 `openspec/architecture-principles.md` 检查表 1-16 逐项（本轮为纯审计，不改代码）：

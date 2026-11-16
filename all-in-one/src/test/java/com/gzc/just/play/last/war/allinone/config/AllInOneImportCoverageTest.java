@@ -54,9 +54,6 @@ class AllInOneImportCoverageTest {
         "com.gzc.just.play.last.war.common.quest.QuestManager",
         "com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery",
         "com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry",
-        "com.gzc.just.play.last.war.common.service.GameService",
-        "com.gzc.just.play.last.war.common.service.MessageService",
-        "com.gzc.just.play.last.war.common.service.ServerRegistryService",
         "com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig",
         "com.gzc.just.play.last.war.sceneserver.connection.SceneCfgSyncService",
         "com.gzc.just.play.last.war.sceneserver.connection.SceneServerConnector",
@@ -71,7 +68,7 @@ class AllInOneImportCoverageTest {
         Set<String> imported = Arrays.stream(annotation.value())
             .map(Class::getName)
             .collect(Collectors.toSet());
-        assertEquals(75, annotation.value().length, "@Import 清单应为 75 项");
+        assertEquals(66, annotation.value().length, "@Import 清单应为 66 项");
         for (String fq : BATCH_1D1) {
             assertTrue(imported.contains(fq), fq + " 未在 @Import 清单中");
         }
