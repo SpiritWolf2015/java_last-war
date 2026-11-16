@@ -106,7 +106,7 @@ mvn test -pl common -Dtest=ByteOrderTest
 
 | 模块 | 主类 | HTTP | Netty TCP |
 |---|---|---|---|
-| login-server | `...loginserver.LoginServerApplication` | 8080 | 30001 |
+| login-server | `...loginserver.LoginServerApplication` | 8080 | 31001 |
 | gate-server | `...gateserver.GateServerApplication` | 8082 | 40001 |
 | scene-server | `...sceneserver.SceneServerApplication` | 8083 | 50001 |
 | central-server | `...centralserver.CentralServerApplication` | 8084 | 60001 |
@@ -137,7 +137,7 @@ robot-client / Unity  ──TCP 40001──▶  gate-server
 （`gate-server/.../connection/GateServerConnector.java`）。
 `balance-server` 向客户端下发服务器列表，数据源只有 Nacos。
 
-`all-in-one` 端口与独立部署**不同**：scene 51001、gate 40001、login 30001、central 6001、balance 7001。
+`all-in-one` 端口与独立部署**不同**：scene 51001、gate 40001、login 31001、central 6001、balance 7001。
 
 ### Nacos 是强制的
 

@@ -105,7 +105,7 @@ spring:
 
 | 服务类型 | Nacos服务名 | TCP端口 |
 |---------|------------|--------|
-| LoginServer | login-server | 30001 |
+| LoginServer | login-server | 31001 |
 | GateServer | gate-server | 40001 |
 | SceneServer | scene-server | 50001 |
 | CentralServer | central-server | 60001 |

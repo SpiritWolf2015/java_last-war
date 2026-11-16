@@ -15,7 +15,7 @@ public class RobotManagerConfig {
     // 服务器配置
     private String loginServerHost = "127.0.0.1";
 
-    private int loginServerPort = 30001;
+    private int loginServerPort = 31001;
 
     private String gateServerHost = "127.0.0.1";
 

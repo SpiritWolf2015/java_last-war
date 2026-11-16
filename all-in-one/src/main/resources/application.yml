@@ -109,13 +109,13 @@ gate:
   login:
     server:
       host: 127.0.0.1
-      port: 30001
+      port: 31001
 
 # Login Server 配置
 login:
   server:
     host: 127.0.0.1
-    port: 30001
+    port: 31001
     boss-threads: 1
     worker-threads: 4
     idle-time: 300
@@ -168,7 +168,7 @@ central:
   login:
     server:
       host: 127.0.0.1
-      port: 30001
+      port: 31001
       id: 1
       
   gate:

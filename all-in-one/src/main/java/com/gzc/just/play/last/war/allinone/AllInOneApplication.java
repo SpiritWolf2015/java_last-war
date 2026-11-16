@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
  * 整合所有服务器模块到单一应用程序中
  *
  * 在此模式下，以下服务器将自动启动：
- * - LoginServer（端口 30001）：用户认证和登录【必需的核心服务】
+ * - LoginServer（端口 31001）：用户认证和登录【必需的核心服务】
  * - GateServer（端口 40001）：网关，连接转发【必需的核心服务】
  * - SceneServer（端口 50001）：场景和战斗管理【必需的核心服务】
  * - CentralServer（端口 6001）：中央服务器，状态同步【必需的核心服务】

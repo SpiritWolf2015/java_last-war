@@ -1334,6 +1334,21 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过、3 个 Java 文件 CRLF、两个 md 纯 LF、Javadoc 时间线数字（50→77→79→78）与实际 78 条一致。9.1b 已勾选。
 
 
+## 批次 8.2c-8b-1d-3 补充（用户「把登录服监听端口改成31001」，全链路端口固化）
+
+> **背景**：8.2c-8b 启动实证期间 `127.0.0.1:30001` 反复被用户 IDE （`rustrover64.exe` / `idea64.exe`）占用，原配置 `java -jar` 一直因 `BindException` 失败，只能靠 `--login.server.port=31001` 命令行覆盖做替代验证。用户裁定「全链路一致」把登录服默认端口从 30001 固化为 31001，从根上绕开占用。
+>
+> **改动范围**：17 文件 28 处。监听端（all-in-one / login-server 的 `application.yml` + `LoginNettyServer @Value` 默认值）、Nacos 注册端口（`getNettyPort()` 自动跟随）、连接端（robot-client 4 处 `connectToLoginServer` 直连）、编排端（`ServerType.LOGIN_SERVER` 供 `ServerHealthChecker` 探测）、gate/central 死配置引用、以及全部文档/类注释/启动脚本的端口表。
+>
+> **语义边界（实证）**：`30001` 在项目里有多重角色，仅端口语义被替换。物品/道具/技能 ID （ShopCfg / HeroCfg / ItemCfg / CombineCfg）、单测 GUID/`npcTypeId`/`thenReturn(30001L)`、proto 消息枚举 `eMsg_AskNickNameMailListReq=30001`、C++ 侧 `GSID`/区服索引/数学表，以及本 change 记录「30001 被 IDE 占用」的 21 条历史叙事，全部保留。全库 Grep 复核残留 30001 无非端口语义遗漏。C++ 侧 30001 是 GSID 而非登录端口，本次纯运维端口调整，不改 C++ 契约、不触发移植文档沉淀、不改任何 spec capability。
+>
+> **一致性要点**：`NacosAwareConnector` 注册的端口取自 `getNettyPort()`，与监听值自动一致；服务器间（gate/central 连 login）走 Nacos 发现而非静态 `xxx.server.login.port`（死配置同步改值仅为一致性）；robot-client 压测直连登录服是活的静态端口，必须同步；`ServerType` 端口供健康巡检探测，不同步会造成探测 30001 的假阳性/假阴性。这四类角色缺一不可，故按「全链路一致」而非「只改监听一处」。
+>
+> **原配置启动实证（关键，无命令行覆盖）**：jar 内 `login.server.port: 31001` 生效；`30001` 仍被 `idea64.exe` 占用、`31001` 空闲。`RUN_EXIT=124`、`Starting LoginServer on port: 31001` 1（30001 为 0）、`Started AllInOneApplication in 36.731s` 1、五服按序就绪 1、`Server ready in startup order: login (port 31001)`（编排同步生效）、跨服心跳 6、各类 bean 异常 / `BindException` / `[CONFIG ERROR]` / ERROR 行全 0、端口释放。9.2 的「端口就绪」障碍闭环；仪表盘可用性与缺 Nacos 显式失败仍未验证，9.2 父项保持未勾选。
+>
+> 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过；CODEBUDDY.md 纯 LF、其余 16 文件 CRLF 均保持。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

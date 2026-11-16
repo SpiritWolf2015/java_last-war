@@ -47,7 +47,7 @@ public class RobotClientProperties {
     /**
      * 默认登录服务器配置
      */
-    private ServerConfig loginServer = new ServerConfig("127.0.0.1", 30001);
+    private ServerConfig loginServer = new ServerConfig("127.0.0.1", 31001);
 
     /**
      * 默认网关服务器配置
@@ -146,7 +146,7 @@ public class RobotClientProperties {
     public static class ServerConfig {
         private String host = "127.0.0.1";
 
-        private int port = 30001;
+        private int port = 31001;
 
         public ServerConfig() {
         }

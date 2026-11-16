@@ -7,7 +7,7 @@ public enum ServerType {
     /**
      * 登录服务器
      */
-    LOGIN_SERVER("login", 30001),
+    LOGIN_SERVER("login", 31001),
 
     /**
      * 网关服务器

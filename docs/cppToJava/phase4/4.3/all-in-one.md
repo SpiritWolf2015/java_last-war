@@ -17,7 +17,7 @@ gzc：你修改完后，我分析当前Java工程发现：现在在开发阶段�
 | **BalanceServer** | 8085 | 70001 | 负载均衡服务器 |
 | **CentralServer** | 8084 | 60001 | 中央服务器 |
 | **GateServer** | 8082 | 40001 | 网关服务器 |
-| **LoginServer** | 8080 | 30001 | 登录服务器 |
+| **LoginServer** | 8080 | 31001 | 登录服务器 |
 | **SceneServer** | 8083 | 50001 | 场景服务器 |
 | **RobotClient** | 8083 | - | 测试客户端 |
 
@@ -56,7 +56,7 @@ graph TB
     B --> H[Netty:70001]
     C --> I[Netty:60001]
     D --> J[Netty:40001]
-    E --> K[Netty:30001]
+    E --> K[Netty:31001]
     F --> L[Netty:50001]
 ```
 
@@ -120,7 +120,7 @@ public class PortManager {
         "balance", 70001,
         "central", 60001, 
         "gate", 40001,
-        "login", 30001,
+        "login", 31001,
         "scene", 50001
     );
     

@@ -21,7 +21,7 @@ spring:
         heart-beat-interval: 5000
         heart-beat-timeout: 15000
         ip: ${NACOS_IP:127.0.0.1}
-        port: ${login.server.port:30001}
+        port: ${login.server.port:31001}
         metadata:
           version: 1.0.0
           region: ${REGION:default}
@@ -30,7 +30,7 @@ spring:
 # LoginServer Netty服务配置
 login:
   server:
-    port: 30001
+    port: 31001
     boss-threads: 1
     worker-threads: 4
     idle-time: 300

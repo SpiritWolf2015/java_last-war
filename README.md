@@ -86,7 +86,7 @@ cd scene-server && mvn spring-boot:run
 
 | 模块 | 主类 | HTTP | Netty TCP |
 | --- | --- | --- | --- |
-| login-server | `com.gzc.just.play.last.war.loginserver.LoginServerApplication` | 8080 | 30001 |
+| login-server | `com.gzc.just.play.last.war.loginserver.LoginServerApplication` | 8080 | 31001 |
 | gate-server | `com.gzc.just.play.last.war.gateserver.GateServerApplication` | 8082 | 40001 |
 | scene-server | `com.gzc.just.play.last.war.sceneserver.SceneServerApplication` | 8083 | 50001 |
 | central-server | `com.gzc.just.play.last.war.centralserver.CentralServerApplication` | 8084 | 60001 |
@@ -95,7 +95,7 @@ cd scene-server && mvn spring-boot:run
 | all-in-one | `com.gzc.just.play.last.war.allinone.AllInOneApplication` | 8088 | 见下 |
 
 > HTTP 端口仅作 Spring Boot 运维端口，游戏通信走 Netty TCP 端口。
-> all-in-one 内端口与独立部署**不同**：scene 51001、gate 40001、login 30001、central 6001、balance 7001。
+> all-in-one 内端口与独立部署**不同**：scene 51001、gate 40001、login 31001、central 6001、balance 7001。
 
 ### 4. 启动机器人客户端
 
@@ -129,7 +129,7 @@ server:
   port: 8080
 login:
   server:
-    port: 30001        # Netty 端口（GateServer 连接）
+    port: 31001        # Netty 端口（GateServer 连接）
     boss-threads: 1
     worker-threads: 4
     idle-time: 300

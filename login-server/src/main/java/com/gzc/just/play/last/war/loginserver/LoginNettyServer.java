@@ -16,7 +16,7 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginNettyServer.class);
 
-    @Value("${login.server.port:30001}")
+    @Value("${login.server.port:31001}")
     private int loginServerPort;
 
     @Value("${login.server.host:127.0.0.1}")

@@ -102,7 +102,7 @@ public abstract class VirtualThreadNettyServer {
     /**
      * 获取 Netty 服务器端口，由子类实现
      * 子类应该读取各自的端口配置，例如：
-     * - LoginServer: ${login.server.port:30001}
+     * - LoginServer: ${login.server.port:31001}
      * - CentralServer: ${central.server.port:60001}
      * - SceneServer: ${scene.server.port:50001}
      */

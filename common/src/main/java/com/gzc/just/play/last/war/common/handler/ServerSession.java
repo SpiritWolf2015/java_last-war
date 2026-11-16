@@ -104,7 +104,7 @@ public class ServerSession {
      *
      * ServerSession 同时服务客户端连接与服务器间连接，而连接本身不带对端类型标记，
      * 因此只能按本服务器的类型静态判定：
-     * - Gate / Login / Balance 的监听端口只接客户端（40001 / 30001 / 7001）；
+     * - Gate / Login / Balance 的监听端口只接客户端（40001 / 31001 / 7001）；
      * - Central / Scene 的监听端口只接 GateServer（30003 / 51001）；
      * - RobotClient 扮演客户端角色，收的是服务器下发消息。
      *
