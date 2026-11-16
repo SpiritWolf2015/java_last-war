@@ -1,7 +1,4 @@
 # Robot Client 应用配置
-server:
-  port: 0  # 不启用HTTP端口，仅作为客户端
-
 spring:
   application:
     name: robot-client

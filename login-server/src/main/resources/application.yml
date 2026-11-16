@@ -1,9 +1,6 @@
 # LoginServer 配置文件
 # 登录服务器配置
 
-server:
-  port: 8080
-
 spring:
   application:
     name: login-server

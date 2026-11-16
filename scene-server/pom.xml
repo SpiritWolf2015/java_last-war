@@ -52,10 +52,6 @@
         </dependency>
         
         <!-- Spring Boot Web -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
 
         <!-- Logging：由父 pom 统一切换到 Log4j2，并统一排除 spring-boot-starter-logging -->
 
@@ -201,7 +197,6 @@
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
-
 
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>

@@ -15,14 +15,13 @@ Last War All-in-One Server 是一个集成所有服务器模块的单一JAR包�
 
 ## 📋 端口配置
 
-| 服务器模块 | Netty端口 | HTTP端口 | 描述 |
-|-----------|-----------|----------|------|
-| Login Server | 31001 | 8080 | 用户认证和登录 |
-| Gate Server | 40001 | 8082 | 网关和客户端连接 |
-| Scene Server | 50001 | 8083 | 游戏场景和逻辑 |
-| Central Server | 60001 | 8084 | 中央服务和数据管理 |
-| Balance Server | 70001 | 8085 | 负载均衡 |
-| All-in-One | - | 8081 | 统一管理接口 |
+| 服务器模块 | Netty端口 | 描述 |
+|-----------|-----------|------|
+| Login Server | 31001 | 用户认证和登录 |
+| Gate Server | 40001 | 网关和客户端连接 |
+| Scene Server | 50001 | 游戏场景和逻辑 |
+| Central Server | 60001 | 中央服务和数据管理 |
+| Balance Server | 70001 | 负载均衡 |
 
 ## 🛠️ 快速开始
 
@@ -77,12 +76,11 @@ java -jar target/all-in-one-1.0.0.jar --spring.profiles.active=all
 ============================================================
 ✅ All-in-One Server Application started successfully!
 📊 Server Status:
-   • Login Server:    127.0.0.1:31001 (Netty) / 8080 (HTTP)
-   • Gate Server:     127.0.0.1:40001 (Netty) / 8082 (HTTP)
-   • Scene Server:    127.0.0.1:50001 (Netty) / 8083 (HTTP)
-   • Central Server:  127.0.0.1:60001 (Netty) / 8084 (HTTP)
-   • Balance Server:  127.0.0.1:70001 (Netty) / 8085 (HTTP)
-   • Robot Client:    127.0.0.1:8083 (HTTP)
+   • Login Server:    127.0.0.1:31001 (Netty)
+   • Gate Server:     127.0.0.1:40001 (Netty)
+   • Scene Server:    127.0.0.1:50001 (Netty)
+   • Central Server:  127.0.0.1:60001 (Netty)
+   • Balance Server:  127.0.0.1:70001 (Netty)
 ```
 
 ## 📊 启动参数

@@ -91,10 +91,6 @@ redis:
     key-serializer: org.springframework.data.redis.serializer.StringRedisSerializer
     value-serializer: org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer
     
-# 应用配置
-server:
-  port: 8080
-  
 # 日志配置
 logging:
   level:

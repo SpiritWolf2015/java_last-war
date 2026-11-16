@@ -84,17 +84,17 @@ cd scene-server && mvn spring-boot:run
 
 各模块主类：
 
-| 模块 | 主类 | HTTP | Netty TCP |
-| --- | --- | --- | --- |
-| login-server | `com.gzc.just.play.last.war.loginserver.LoginServerApplication` | 8080 | 31001 |
-| gate-server | `com.gzc.just.play.last.war.gateserver.GateServerApplication` | 8082 | 40001 |
-| scene-server | `com.gzc.just.play.last.war.sceneserver.SceneServerApplication` | 8083 | 50001 |
-| central-server | `com.gzc.just.play.last.war.centralserver.CentralServerApplication` | 8084 | 60001 |
-| balance-server | `com.gzc.just.play.last.war.balanceserver.BalanceServerApplication` | 8085 | 70001 |
-| robot-client | `com.gzc.just.play.last.war.robotclient.RobotClientApplication` | 0（关闭） | — |
-| all-in-one | `com.gzc.just.play.last.war.allinone.AllInOneApplication` | 8088 | 见下 |
+| 模块 | 主类 | Netty TCP |
+| --- | --- | --- |
+| login-server | `com.gzc.just.play.last.war.loginserver.LoginServerApplication` | 31001 |
+| gate-server | `com.gzc.just.play.last.war.gateserver.GateServerApplication` | 40001 |
+| scene-server | `com.gzc.just.play.last.war.sceneserver.SceneServerApplication` | 50001 |
+| central-server | `com.gzc.just.play.last.war.centralserver.CentralServerApplication` | 60001 |
+| balance-server | `com.gzc.just.play.last.war.balanceserver.BalanceServerApplication` | 70001 |
+| robot-client | `com.gzc.just.play.last.war.robotclient.RobotClientApplication` | — |
+| all-in-one | `com.gzc.just.play.last.war.allinone.AllInOneApplication` | 见下 |
 
-> HTTP 端口仅作 Spring Boot 运维端口，游戏通信走 Netty TCP 端口。
+> 各模块为 Spring Boot 非 Web 应用，不启用 Servlet / Tomcat、无 HTTP 端口；游戏通信全部走 Netty TCP 端口。
 > all-in-one 内端口与独立部署**不同**：scene 51001、gate 40001、login 31001、central 6001、balance 7001。
 
 ### 4. 启动机器人客户端
@@ -156,8 +156,6 @@ auth:
 ### GateServer（`gate-server/src/main/resources/application.yml`）
 
 ```yaml
-server:
-  port: 8082
 gate:
   server:
     port: 40001        # Netty 端口（客户端连接）
@@ -173,10 +171,6 @@ gate:
 ### SceneServer（`scene-server/src/main/resources/application.yml`）
 
 ```yaml
-server:
-  port: 8083
-  servlet:
-    context-path: /scene-server
 lastwar:
   server:
     max-players: 1000

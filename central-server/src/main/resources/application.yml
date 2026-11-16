@@ -1,9 +1,6 @@
 # CentralServer 配置文件
 # 中央服务器配置
 
-server:
-  port: 8084
-
 # CentralServer Netty服务配置
 central:
   server:

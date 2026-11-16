@@ -1,9 +1,6 @@
 # BalanceServer 配置文件
 # 负载均衡服务器配置
 
-server:
-  port: 8085
-
 spring:
   application:
     name: balance-server

@@ -1,11 +1,6 @@
 # Last War Java Scene Server 配置文件
 # SceneServer 只承载战斗运行与 Scene <-> Central 协议，不再声明本地 MySQL / Redis / JPA / Cache 配置。
 
-server:
-  port: 8083
-  servlet:
-    context-path: /scene-server
-
 spring:
   application:
     name: scene-server

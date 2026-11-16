@@ -51,11 +51,6 @@
         </dependency>
 
         <!-- TestRestTemplate -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-            <scope>test</scope>
-        </dependency>
 
         <!-- JUnit -->
         <dependency>

@@ -2,11 +2,6 @@
 # 整合所有服务器模块的配置到一个文件中
 # 所有服务器模块将绑定到127.0.0.1的不同端口
 
-server:
-  port: 8088
-  servlet:
-    context-path: /all-in-one
-
 spring:
   application:
     name: all-in-one-server

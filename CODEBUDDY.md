@@ -104,15 +104,15 @@ mvn test -pl common -Dtest=ByteOrderTest
 
 各模块启动类（`mvn spring-boot:run` 或用 `scripts/cmd/start-*.bat`）：
 
-| 模块 | 主类 | HTTP | Netty TCP |
-|---|---|---|---|
-| login-server | `...loginserver.LoginServerApplication` | 8080 | 31001 |
-| gate-server | `...gateserver.GateServerApplication` | 8082 | 40001 |
-| scene-server | `...sceneserver.SceneServerApplication` | 8083 | 50001 |
-| central-server | `...centralserver.CentralServerApplication` | 8084 | 60001 |
-| balance-server | `...balanceserver.BalanceServerApplication` | 8085 | 70001 |
-| robot-client | `...robotclient.RobotClientApplication` | 0（关闭） | — |
-| all-in-one | `...allinone.AllInOneApplication` | 8088 | 见下 |
+| 模块 | 主类 | Netty TCP |
+|---|---|---|
+| login-server | `...loginserver.LoginServerApplication` | 31001 |
+| gate-server | `...gateserver.GateServerApplication` | 40001 |
+| scene-server | `...sceneserver.SceneServerApplication` | 50001 |
+| central-server | `...centralserver.CentralServerApplication` | 60001 |
+| balance-server | `...balanceserver.BalanceServerApplication` | 70001 |
+| robot-client | `...robotclient.RobotClientApplication` | — |
+| all-in-one | `...allinone.AllInOneApplication` | 见下 |
 
 ```bash
 # 单进程起全部服务（开发调试首选）
@@ -123,7 +123,7 @@ java -jar all-in-one/target/all-in-one-1.0.0.jar --spring.profiles.active=dev-al
 
 ### 运行时拓扑
 
-服务器之间**全部走 Netty TCP + protobuf 二进制**；HTTP 端口只是 Spring Boot 运维端口。
+服务器之间**全部走 Netty TCP + protobuf 二进制**。各模块是 Spring Boot **非 Web 应用**（`WebApplicationType.NONE`），不启用 Servlet / Tomcat、不开放 HTTP 端口，Spring Boot 仅作启动壳（DI / 配置 / Nacos 发现 / 生命周期）。
 
 ```
 robot-client / Unity  ──TCP 40001──▶  gate-server
@@ -191,11 +191,11 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 
 ### all-in-one
 
-`AllInOneApplication` 排除 Redis 自动装配，`@ComponentScan` 覆盖全部 8 个包，`@Import` 五个 NettyServer 并 `@Bean` 实例化；
+`AllInOneApplication` 排除 Redis 自动装配与 `JdbcRepositoriesAutoConfiguration`，`@ComponentScan` 收窄为只扫 `allinone` 启动壳包（8.2c-8b-1d-2），各模块 bean 由 `AllInOneImportConfiguration` 的显式 `@Import` 清单注册；
 `main()` 强制 profile `dev-all-in-one`、`spring.cloud.nacos.discovery.register-enabled=false`（改由 TCP bind 后手动注册）。
 `application-dev-all-in-one.yml` 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine 替代 MySQL + Redis。
-编排逻辑在 `allinone/orchestration/{ServerDependencyGraph,ServerStateManager,ServerHealthChecker}.java`，
-仪表盘 `all-in-one/src/main/resources/templates/orchestration-dashboard.html`。
+编排逻辑在 `allinone/orchestration/{ServerDependencyGraph,ServerStateManager,ServerHealthChecker}.java`。
+（8.2c-8b-web-remove 已删除未接线的 `orchestration-dashboard.html` 与 HTTP 运维层。）
 
 ## 已知陷阱
 

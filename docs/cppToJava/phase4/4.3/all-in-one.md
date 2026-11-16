@@ -12,14 +12,14 @@ gzc：你修改完后，我分析当前Java工程发现：现在在开发阶段�
 ## 📊 当前架构分析
 
 ### 现有服务器模块及端口配置
-| 服务器模块 | Spring Boot端口 | Netty服务端口 | 功能描述 |
-|-----------|---------------|--------------|----------|
-| **BalanceServer** | 8085 | 70001 | 负载均衡服务器 |
-| **CentralServer** | 8084 | 60001 | 中央服务器 |
-| **GateServer** | 8082 | 40001 | 网关服务器 |
-| **LoginServer** | 8080 | 31001 | 登录服务器 |
-| **SceneServer** | 8083 | 50001 | 场景服务器 |
-| **RobotClient** | 8083 | - | 测试客户端 |
+| 服务器模块 | Netty服务端口 | 功能描述 |
+|-----------|--------------|----------|
+| **BalanceServer** | 70001 | 负载均衡服务器 |
+| **CentralServer** | 60001 | 中央服务器 |
+| **GateServer** | 40001 | 网关服务器 |
+| **LoginServer** | 31001 | 登录服务器 |
+| **SceneServer** | 50001 | 场景服务器 |
+| **RobotClient** | - | 测试客户端 |
 
 ### 架构特点
 1. **微服务架构**：每个服务器都是独立的Spring Boot应用
@@ -142,8 +142,6 @@ spring:
   config:
     activate:
       on-profile: balance
-server:
-  port: 8085
 balance:
   server:
     port: 70001
@@ -154,8 +152,6 @@ spring:
   config:
     activate:
       on-profile: central
-server:
-  port: 8084
 central:
   server:
     port: 60001

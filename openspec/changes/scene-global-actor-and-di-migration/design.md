@@ -1349,6 +1349,23 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过；CODEBUDDY.md 纯 LF、其余 16 文件 CRLF 均保持。
 
 
+## 批次 8.2c-8b-web-remove 补充（用户「不需要 Spring Boot 运维这一套」，反向收敛删 Servlet/Tomcat）
+
+> **背景**：用户质疑「仪表盘是什么 / 为什么有 Tomcat，不都是 TCP 吗」。实证确认：业务通信（客户端↔Gate、服务器间）100% 走 Netty TCP + protobuf；`spring-web`/`spring-webmvc`/Tomcat 的唯一来源是 `spring-boot-starter-web`，全库 Java 零 servlet/web/http import；`orchestration-dashboard.html` 是未接线的死模板（调 `/api/system/overview` 等 3 个接口无 Controller 实现、无模板引擎、无任何 Java 引用）；各 yml 里的 `health:` 是业务自定义探活配置而非 actuator。用户裁定「彻底删依赖 + 全清」。
+>
+> **落地**：删 `spring-boot-starter-web`（8 个 pom 共 8 处 + root `dependencyManagement`）与 `spring-boot-starter-actuator`（all-in-one + root），共 10 个依赖块；清 9 处 yml 顶层 HTTP `server.port`/`servlet`/`context-path` 段与 scene dev 的 actuator `management` 空配；删死仪表盘 html；同步 CODEBUDDY/README/all-in-one README/启动脚本/phase4 文档的 HTTP 端口描述。严格保留各模块 Netty 业务端口、业务 `health:` 配置、scene dev 的 `server.single-process/modules` 段。
+>
+> **编译缺口与修复**：删 web 断掉 `starter-json` 传递的 `jackson-datatype-jsr310`，`central-server/RedisConfig:43` 的 `JavaTimeModule` 编译失败。`jackson-databind` 各模块本就显式依赖，故只在 central-server 补一个 `jackson-datatype-jsr310`（版本由 `spring-boot-dependencies` BOM 管理）。这是数据序列化依赖，不属于要移除的运维层，SHALL NOT 删 RedisConfig 代码。
+>
+> **依赖形态**：`spring-webmvc` / `servlet-api` / `tomcat-embed-*` / `starter-web` / `actuator` 全部归零；`spring-web` 仍由 `spring-boot-starter-security → spring-security-web` 传递保留，但缺少 `DispatcherServlet` 与 `ConfigurableWebApplicationContext`，Spring Boot `WebApplicationType.deduceFromClasspath()` 判为 **NONE** —— 不创建 Servlet 容器、不开 HTTP 端口。启动事件（`ApplicationReadyEvent` / `ApplicationContextInitializedEvent`）是通用 Spring 事件，非 Web 应用照常发布，all-in-one 编排与 Nacos 注册不受影响。
+>
+> **原配置启动实证（无任何覆盖参数）**：`RUN_EXIT=124`；上下文为 `AnnotationConfigApplicationContext`（非 `ServletWebServerApplicationContext`）；`DispatcherServletAutoConfiguration: @ConditionalOnClass did not find required class`；`Tomcat started/initialized` 0（3 处 `Tomcat` 均为 `DataSourceConfiguration.Tomcat` 等条件评估类名）；`Started AllInOneApplication in 32.439s` 1、五服按序就绪 1、五服 Netty 端口全部 `Starting`、`Server ready in startup order: login (port 31001)`、Nacos 5 个实例 `Registered service instance` 成功、跨服心跳 6、servlet 缺类 0、各类 bean 异常 / `BindException` / `[CONFIG ERROR]` / ERROR 行全 0、端口释放。9.2 原「仪表盘可用」验收项随删除失效，改为「非 Web 应用启动 + 无 Tomcat」并已由本实证覆盖；缺 Nacos 显式失败仍未验证，9.2 父项保持未勾选。
+>
+> **范围边界**：`docs/QUICK_START_GUIDE.md` / `docs/cppToJava/phase2.3/*` / `docs/DEPLOYMENT.md` 等历史归档文档里的 `curl .../api/*`、REST Controller、Tomcat 调优描述是项目从未实现过的早期脚手架遗留，属更早的过时债。本批按「聚焦当前权威文档」原则不改动，登记 tasks follow-up 另开 change 处理，不静默放过。
+>
+> 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过；CODEBUDDY.md 纯 LF、其余 CRLF 均保持。本改动为纯工程架构收敛，不涉及 C++ 语义移植，不触发移植文档沉淀规则、不改任何 spec capability。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |

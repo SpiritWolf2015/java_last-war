@@ -29,12 +29,11 @@ if not exist "target\all-in-one-1.0.0.jar" (
 echo Starting Last War All-in-One Server...
 echo.
 echo Server Ports Configuration:
-echo • Login Server:    127.0.0.1:31001 (Netty) / 8080 (HTTP)
-echo • Gate Server:     127.0.0.1:40001 (Netty) / 8082 (HTTP)
-echo • Scene Server:   127.0.0.1:50001 (Netty) / 8083 (HTTP)
-echo • Central Server: 127.0.0.1:60001 (Netty) / 8084 (HTTP)
-echo • Balance Server: 127.0.0.1:70001 (Netty) / 8085 (HTTP)
-echo • All-in-One HTTP: 127.0.0.1:8081 (HTTP)
+echo • Login Server:    127.0.0.1:31001 (Netty)
+echo • Gate Server:     127.0.0.1:40001 (Netty)
+echo • Scene Server:   127.0.0.1:50001 (Netty)
+echo • Central Server: 127.0.0.1:60001 (Netty)
+echo • Balance Server: 127.0.0.1:70001 (Netty)
 echo.
 
 REM 启动参数

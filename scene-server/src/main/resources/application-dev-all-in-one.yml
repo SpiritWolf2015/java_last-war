@@ -5,24 +5,10 @@ spring:
   profiles:
     active: dev-all-in-one
 
-  server:
-    port: 8080
-    servlet:
-      context-path: /
 
 logging:
   level:
     com.gzc.just.play.last.war: DEBUG
-
-# 开发工具配置
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics
-  endpoint:
-    health:
-      show-details: always
 
 # All-in-One特定配置
 all-in-one:

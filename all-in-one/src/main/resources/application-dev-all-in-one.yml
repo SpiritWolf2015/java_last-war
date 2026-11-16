@@ -75,12 +75,6 @@ caffeine:
   # 是否记录统计信息
   record-stats: true
 
-# 应用配置
-server:
-  port: 8080
-  # 监听所有网卡，允许虚拟机外的客户端连接
-  host: 0.0.0.0
-  
 # 日志配置 - 在log4j2.xml中设置
 logging:
   config: classpath:log4j2.xml
