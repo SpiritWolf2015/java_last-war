@@ -1383,6 +1383,15 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证方式：全为运行日志实证（`/tmp/nacos_missing_run.log`、`/tmp/nacos_disabled_run.log`、`/tmp/webrm_run.log`），无代码改动、无需重跑 mvn；openspec validate --strict 与 git diff --check 随文档提交校验。
 
 
+## 归档前状态收口补充（用户「继续」，9.2-accept-2）
+
+> 本轮为**纯状态收口**，不改生产代码。用户裁定「父项状态收口（本轮只做一块）」+ 「fix-hero 全库 validate 缺口保持现状仅登记」。逐项 Grep 实证 16 个未勾选项后分三类：勾选 7 个子批已完成的滞后父项（8.2b / 8.2c / 8.2c-8 / 8.2c-8b / 8.2d-2-4 / 9.1 / 9.3）并订正其「父项保持未勾选」矛盾措辞；5 个保留 `[ ]`（8.2 / 8.2d / 8.2d-2 / 8.2d-2-2 / 8.2d-3，剩余为 common 死代码与 `TcpSession*` 契约，按既有裁定另开 change）；10.1~10.4 归档动作不动。
+>
+> **归档阻塞点（如实登记，不静默放过）**：① 全库 `openspec validate --changes` = 14 通过 / 1 失败，唯一失败 `fix-hero-auto-attack-and-relive` 的 spec MODIFIED 块漏 scenario，属另一活动 change，follow-up 早已裁定「本 change 未修改、处理前不得声称全库校验通过」，本轮按用户裁定保持现状，故 10.2 保持未勾选；② 批次 8 因 8.2d 系列另开 change 的剩余不得声称整体完成；③ 归档（`openspec archive` + 同步主 spec）按 follow-up 由用户决定，本轮不执行。
+>
+> **文本订正**：delta spec 实测 9 个（非 8），同步修正 10.2 与 follow-up 归档核对条款；follow-up 第 259 行关于 9.1b/9.2/9.3「保持未勾选」、8.2c-8b「顺延」的过时声明按实证收敛。本 change 自身 `validate --strict` valid、`openspec status` 4/4 artifacts complete。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
