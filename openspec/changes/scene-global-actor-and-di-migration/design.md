@@ -1094,6 +1094,8 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > robot 部分至此全部完成（2-2a gate / 2-2b 21 handler / 2-2c 3 管理器），
 > 8.2d-2-2 父项剩余仅 common（9 个疑似死代码需另开 change、5 个按接口注入活类需裁定）。
 >
+> **（2026-11-16 归档联动订正）**上句「剩余仅 common」已过时：9 个疑似死代码 / 3 专属配套 / `communication` 包 9 类 + `ServerInstance` 由 change `audit-common-share-dead-beans` 全量清理，5 个按接口注入活类裁定为永久例外，3 组同名类完成 FQN 复核 + 权威清单订正；该 change 已归档、delta spec 同步到主 spec `common-share-bean-graph-retirement`。8.2d-2-2 父项仍保持未勾选，因 8.2d-3（`TcpSession*` 契约）遗留未收口。
+>
 > 验证：`mvn clean install -DskipTests` 与全量 `mvn test` 九模块 BUILD SUCCESS；
 > `openspec validate --strict` 通过；`git diff --check` 通过。
 
