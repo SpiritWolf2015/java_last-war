@@ -46,3 +46,16 @@
   全限定名精确删除目标文件，SHALL NOT 按简单类名批量删除、SHALL NOT 误删简单名相同或近名的
   活跃类；被其它配置链（`DataAccessConfig` / `DevAllInOneAutoConfiguration`）共享的接口与 `@Bean`
   SHALL 保持不动，SHALL NOT 连带删除共享数据源装配链
+
+### Requirement: 按接口注入的活类 SHALL 先裁定形态再决定是否迁移
+
+对 common 下通过接口被 Spring 按类型注入、有真实业务消费者的活类，SHALL 先实证其构造型注解与注册位置、条件与生命周期语义、接口注入消费者、是否受 coverage 语义锁约束，再裁定「保持 Spring bean 永久例外」或「迁移入编译期图」，SHALL NOT 仅凭「应清除业务注解」的目标清注解入图、SHALL NOT 误判为死代码删除。
+
+#### Scenario: 带条件或框架层注入的活类 SHALL 登记为永久例外
+
+- **WHEN** 活类带 `@ConditionalOn*` / `@Primary` 多实现、`@Value` / `@PreDestroy` 生命周期、
+  被 common 框架基类 `@Autowired` 注入、或作为「Spring 容器 → 各模块编译期图入口」的接口注入桥梁，
+  且其构造型注解被 coverage 语义锁断言保留
+- **THEN** 该类 SHALL 保持「Spring bean + 按接口注入」形态并登记为 8.2d 注解清除的永久例外，
+  SHALL NOT 清构造型注解、SHALL NOT 改 `@Import` 清单与 coverage 断言、SHALL NOT 迁移入编译期图；
+  已完成迁移的单实现 / 无条件 / 无框架层注入者 SHALL 记为样板，SHALL NOT 与永久例外混为一类处置

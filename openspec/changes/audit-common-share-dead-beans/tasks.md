@@ -54,6 +54,10 @@
   → Scenario「清理 SHALL 分批且按实证逐类裁定」（清理子批一 4.x / 子批二 5.x / 子批三 6.x；
     6.x 对应 scenario 正文新增的「不在清单的纯 DTO 闭包 SHALL NOT 改动清单与断言、
     SHALL 按全限定名精确删」判定）
+- Requirement「按接口注入的活类 SHALL 先裁定形态再决定是否迁移」（B 簇裁定，任务 7.x）
+  → Scenario「带条件或框架层注入的活类 SHALL 登记为永久例外」→ 任务 7.1 / 7.2（四维实证 +
+    永久例外裁定登记，纯文档、零 Java 改动，无行为变更可验红，改由全库 Grep 实证 +
+    `openspec validate` + `git diff --check` 承载）
 
 本 change 第一批为**纯审计**（无语义锁测试）；清理子批（任务 4.x / 5.x / 6.x）删的是
 无外部消费者 / 条件未激活 / 非 bean 图纯 DTO 类，无行为变更可验红，改由「删类后启动
@@ -199,3 +203,55 @@
 - `openspec validate audit-common-share-dead-beans --type change --strict` valid、
   `openspec validate --changes` 全绿。
 - 3 个 change 文档（design / tasks / spec）保持纯 LF。
+
+## 7. B 簇裁定：5 个按接口注入活类（用户裁定「登记结论 + 永久例外裁定」）
+
+- [x] 7.1 【Scenario: 带条件或框架层注入的活类 SHALL 登记为永久例外】四维全库实证（只读，
+      零代码改动）：确认确切名单为 `InMemoryGateTokenService` / `RedisGateTokenService` /
+      `ServerHeartbeatDeserializerConfig` / `NacosServiceDiscovery` / `NacosServiceRegistry`
+      （源自 `scene-global-actor-and-di-migration/design.md:843-848` 的 4 接口 5 实现类 +
+      历史会话点名）；逐个 Read 注解形态、Grep `@Import` 清单 / coverage `BATCH_1D1` /
+      `batchClassesShallKeepStereotypes()` 语义锁 / 4 接口注入点；确认编译期 Dagger 图对 4 接口
+      零绑定、5 类仍是 Spring bean、均有真实业务消费者（gate 令牌 / Nacos 注册发现 / 心跳反序列化）、
+      C++ 全库无对应移植语义。落点：无（只读实证）。
+- [x] 7.2 【Scenario: 带条件或框架层注入的活类 SHALL 登记为永久例外】裁定登记：4 类
+      （InMemory / Redis / NacosDiscovery / NacosRegistry）因 coverage 语义锁、条件 bean 语义、
+      框架层反查注入、跨边界桥梁 4 个约束 SHALL 保持「Spring bean + 按接口注入」形态，登记为
+      8.2d 注解清除永久例外，SHALL NOT 清注解 / 改清单 / 迁移入图；`ServerHeartbeatDeserializerConfig`
+      记为已完成的迁移样板（8.2b-2 / 8.2d-2-4c）。结论收口 `scene-global-actor-and-di-migration`
+      8.2d-2-2 follow-up 的「5 个按接口注入活类需裁定」，该 change 本轮不改、状态联动留其归档收口。
+      **纯文档**：仅 design / tasks / spec 三个 change 文档，SHALL NOT 改任何 Java 代码、
+      `@Import` 清单或 `AllInOneImportCoverageTest` 语义锁。
+- [x] 7.3 验证：`openspec validate audit-common-share-dead-beans --type change --strict` valid、
+      `openspec validate --changes` 全绿、`git diff --check` exit 0；
+      `git status --short` 仅 3 个 change 文档 `M`、零 Java / 配置改动；
+      4 个 change 文档保持纯 LF。本批为纯裁定登记、无行为变更可验红，无语义锁测试，
+      改由「全库 Grep 实证 + spec validate + 空白检查」承载。
+- [ ] 7.4 单独本地 `git commit`（不 push）；7.4 保持未勾选（提交后状态）。
+
+### B 簇裁定验证证据（基于 HEAD `2859ba49` 的工作区，提交前）
+
+- 名单实证：`scene-global-actor-and-di-migration/design.md:844-846` 列 4 接口
+  `GateTokenService`(7) / `DeserializerConfigSource`(12) / `ServiceDiscovery`(16) /
+  `ServiceRegistry`(2)；历史会话点名 5 实现类，与当前 Grep `implements (4 接口)` 结果吻合
+  （GateTokenService 2 实现、DeserializerConfigSource common 侧 1、Discovery/Registry 各 1）。
+- 形态实证：Read 5 类注解统计（InMemory `@Component`+`@Value` / Redis `@Service`+`@Primary`+
+  `@ConditionalOnBean`+`@Value` / ServerHeartbeat 仅 2×`@MessageDeserializer` 无构造型 /
+  Discovery `@Component`+`@Autowired`+`@Value`×5+`@PreDestroy` / Registry `@Component`+`@Value`×4+
+  `@PreDestroy`）；`ExplicitCollectionConfigTest:152` 断言 ServerHeartbeat 零 `@Component`。
+- 注册实证：`AllInOneImportConfiguration.java:115/116/125/126` 导入 4 类；
+  `AllInOneImportCoverageTest.java:45/46/55/56` 的 `BATCH_1D1` 含 4 类、`:79` 的
+  `batchClassesShallKeepStereotypes()` 断言保留构造型注解（永久例外硬约束）。
+- 消费者实证：`GateTokenService` balance `BalanceLoginHandler`/`BalanceServerConfiguration`、
+  gate `SimpleLoginHandler`/`GateServerConfiguration`/`GateNettyServer`；`ServiceDiscovery`
+  balance `ServerManager`/图入口/seed、login 图入口、`BalanceSingletonModule.provideServerManager`；
+  `ServiceRegistry` `VirtualThreadNettyServer:73` 框架基类 `@Autowired` + `:313` Nacos 强制显式失败；
+  `DeserializerConfigSource` `ExplicitCollectionConfig` / `MessageDeserializerScanner` / 装配点。
+- 编译期图：全库 `di` / `bootstrap` 包 Grep 4 接口零 `@Provides` / `@Binds` / `new Nacos*` 绑定，
+  确认 5 类仍是 Spring bean（非图构造）。
+- 语义锁 / 条件 / C++：`RedisGateTokenService` `@ConditionalOnBean(StringRedisTemplate.class)`；
+  `SceneServerApplication.java:14-19` excludeFilter 排除 `RedisGateTokenService` 与 `common.share.*`；
+  C++ 全库 Grep「ServerInstance / ServiceInstance / ResponseMessage / GameEventHandler」命中均为
+  第三方库（Ice / protobuf / json / LuaPlus）与无关通用词，无对应移植语义。
+- 验证：`openspec validate ... --strict` valid、`--changes` 全绿、`git diff --check` exit 0；
+  `git status --short` 仅 3 个 change 文档 `M`。

@@ -194,9 +194,77 @@ common 下这些类**不再靠扫描注册**，而是由 `AllInOneImportConfigur
 - 三套四层契约：被删类均不实现任一契约接口，删除不影响门禁扫描结果 → 不涉及
 - SOLID 1-7 / A1 / A4 / A5 / A8：纯数据 / 接口删除，不改变存活类的职责与依赖方向 → 不适用
 
+## B 簇裁定补充（用户裁定「登记结论 + 永久例外裁定」）
+
+承接 `scene-global-actor-and-di-migration` 8.2d-2-2 follow-up 遗留的「5 个按接口注入活类需裁定」。
+本轮为**纯文档裁定**：登记分析结论、把 4 个活类定为永久例外、1 个记为已迁移样板；SHALL NOT
+改 Java 代码、SHALL NOT 改 `@Import` 清单、SHALL NOT 改 coverage 语义锁、SHALL NOT 执行迁移。
+C++ 全库无对应移植语义（Nacos 服务发现 / gate 登录令牌 / 声明式反序列化配置均为 Java 侧刻意架构），
+按 `.codebuddy/rules/移植文档沉淀规则.md` 第 1 节不触发 SceneServerAnalysis 回写。
+
+**名单来源**：8.2d-2-2 前置实证（该 change `design.md:843-848`）登记「5 个活类均经接口注入」，
+列出 4 个接口 `GateTokenService`(7) / `DeserializerConfigSource`(12) / `ServiceDiscovery`(16) /
+`ServiceRegistry`(2)（括号内为当时的引用点计数）；`GateTokenService` 有 2 个实现类，故 4 接口对应
+5 个具体类。历史会话点名的确切名单：
+`InMemoryGateTokenService` / `RedisGateTokenService` / `ServerHeartbeatDeserializerConfig` /
+`NacosServiceDiscovery` / `NacosServiceRegistry`。
+
+**当前形态实证（全库 Grep / Read，非历史快照推断）**：
+
+| 类 | 构造型注解 | 注册位置 | 接口 / 真实消费者 |
+|---|---|---|---|
+| `ServerHeartbeatDeserializerConfig` | 无（8.2d-2-4c 已清） | `CommonDeserializerConfigContribution` 显式 `new` | `DeserializerConfigSource`；心跳反序列化，`ExplicitCollectionConfigTest:152` 语义锁验红 |
+| `InMemoryGateTokenService` | `@Component` + 构造器 `@Value` | `@Import` 清单 + coverage `BATCH_1D1` | `GateTokenService` 兜底实现；gate/balance 登录令牌 |
+| `RedisGateTokenService` | `@Service` + `@Primary` + `@ConditionalOnBean` + `@Value` | 同上 | `GateTokenService` 生产实现；`SceneServerApplication` excludeFilter 排除 |
+| `NacosServiceDiscovery` | `@Component` + 字段 `@Autowired`/`@Value`×5/`@PreDestroy` | 同上 | `ServiceDiscovery`；balance `ServerManager`/图入口/seed、login 图入口构造器注入 |
+| `NacosServiceRegistry` | `@Component` + 字段 `@Value`×4/`@PreDestroy` | 同上 | `ServiceRegistry`；`VirtualThreadNettyServer:73` 框架基类 `@Autowired` |
+
+4 个接口全库引用点密集：`GateTokenService` balance/gate、`ServiceDiscovery` balance/login/编译期图 seed、
+`ServiceRegistry` common 框架基类、`DeserializerConfigSource` 装配点。**这 5 类均有真实业务消费者，
+与 A 簇（9 个死代码）根本不同，SHALL NOT 删除、SHALL NOT 误判为死代码**；编译期 Dagger 图里
+4 个接口零 `@Provides`/`@Binds` 绑定，它们仍是 Spring bean，靠 `@Import` 清单 + 独立模块
+`@SpringBootApplication` 全包扫描注册，通过接口注入到各业务模块。
+
+**「迁移形态」的 4 个技术约束（永久例外裁定依据）**：
+
+1. **coverage 语义锁钉死**：`AllInOneImportCoverageTest.batchClassesShallKeepStereotypes()` 遍历
+   `BATCH_1D1`（含 InMemory / Redis / NacosDiscovery / NacosRegistry 四项）断言必须保留
+   `@Component`/`@Service`/`@Repository` → 清注解会直接让门禁失败。
+2. **条件 bean 语义**：`GateTokenService` 双实现 + `@Primary` +
+   `@ConditionalOnBean(StringRedisTemplate.class)`，条件在 bean 定义注册阶段判定、按类型注入需
+   优先级消歧；改 `@Bean` 清单或图构造会丢条件语义（同该 change `design.md:981-984` central
+   条件类永久例外之理，但那 5 个是 `StatusCache`/`StatusRepository`，与本 B 簇不是同一组）。
+3. **框架层反查注入**：`ServiceRegistry` 被 `common` 层 `VirtualThreadNettyServer` 以
+   `@Autowired` 字段注入，属框架基类、各模块编译期图入口覆盖不到；两个 Nacos 类还带
+   `@Value`/`@PreDestroy` 生命周期绑定与 Nacos 连接建立/关闭副作用。
+4. **跨边界桥梁**：`ServiceDiscovery`/`GateTokenService` 是「Spring 容器提供 bean → 各模块编译期
+   图入口/seed 按接口构造器注入消费」的桥梁，改由图提供需在每个模块 `RootComponent` 加接口绑定
+   并处理 Redis 条件，改动面大且超出「common 剩余类」收口范围。
+
+**裁定结论**：`InMemoryGateTokenService` / `RedisGateTokenService` / `NacosServiceDiscovery` /
+`NacosServiceRegistry` 4 类 SHALL **保持「Spring bean + 按接口注入」形态，登记为 8.2d 注解清除目标
+的永久例外**，SHALL NOT 清构造型注解、SHALL NOT 改 `@Import` 清单与 coverage 断言、SHALL NOT 迁移
+入编译期图；`ServerHeartbeatDeserializerConfig` 已在 8.2b-2 / 8.2d-2-4c 完成迁移（去 `@Component`、
+由 `DeserializerConfigContribution` 显式集合提供），记为**已完成的迁移样板**。
+此裁定收口 `scene-global-actor-and-di-migration` 8.2d-2-2 follow-up 的「5 个按接口注入活类需裁定」；
+该 change 本轮仍不改（沿用其归档前状态收口裁定），状态联动留它归档时按本裁定处理。
+
+**本批架构原则核对（增量，1-16 见下节）**：
+
+- A2（进程级单例由图持有）：本轮零代码改动，4 类仍是启动壳 bean，裁定为「条件 bean / 框架层注入 /
+  跨边界桥梁」永久例外，SHALL NOT 强行入图 → 记录不改
+- A3（VirtualExecutors）：5 类均不持有执行器、不起虚拟线程 → 不涉及
+- A4（Nacos 强制）：`NacosServiceDiscovery` / `NacosServiceRegistry` 是 Nacos 注册/发现核心，
+  保持形态正是维护 A4，SHALL NOT 加本地兜底 → 合规
+- A6（完整复刻 C++ / 不抄死代码）：先做四维实证再定「非死代码 / 永久例外」，SHALL NOT 凭零引用删
+  → 核心约束
+- A9（外部源码只读）：仅只读 Grep C++ → 合规
+- 三套四层契约：5 类均不实现 `InBattle*` / `Process*` / `TcpSession*`，裁定不改其形态 → 不涉及
+- SOLID 1-7 / A1 / A5 / A8：纯文档裁定、零代码改动 → 不适用
+
 ## Architecture Principles Compliance
 
-按 `openspec/architecture-principles.md` 检查表 1-16 逐项（第一批为纯审计；清理子批三的增量核对见上文「本批架构原则核对」）：
+按 `openspec/architecture-principles.md` 检查表 1-16 逐项（第一批为纯审计；清理子批三 / B 簇裁定的增量核对见上文各自「本批架构原则核对」）：
 
 1. SRP：未触碰类职责 → 不适用
 2. OCP：不涉及扩展 → 不适用
