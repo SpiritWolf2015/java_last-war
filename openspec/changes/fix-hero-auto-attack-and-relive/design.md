@@ -52,6 +52,16 @@ HeroRuntime 分支保留但不作为唯一依据，避免改动面扩大到运�
 autoRebornHero 在 revive 前后显式 setCurrentHealth(getMaxHealth()) 与 setCurrentMana(getMaxMana())，
 对齐 C++ FullHP 与 FullMP。revive 本身只处理血量，蓝量必须单独补。
 
+### 决策 5：MODIFIED delta 补齐主 spec scenario 名（归档阻塞修复，2026-11-16）
+
+**问题**：本 change 明确要推翻主 spec 旧 scenario「不可打断的技能在跑时 SHALL 拒绝本次请求并留下日志」（决策 2 已按 C++ `SSAI_Hero.cpp:248-266` 把施放路径改为「丢弃 `StopAllSkill()` 返回值、不拒绝」），但 OpenSpec 1.17.0 对 `MODIFIED` 的校验是**按 scenario 名做精确字符串集合比对**：`validator.js:findScenarioLossIssues` 调 `diffScenarioNames(current, incoming)`，只要 `missing.length > 0` 就报 `omits scenario(s) the current spec still has`；`currentBlocks` 直接读主 spec 文件，本 change 的 `REMOVED` 不影响它，`RENAMED` 只改 requirement 名、不提供 scenario 级重命名。因此「整块替换语义」与「不得丢 scenario 名」在本 change 上冲突，全库 `validate --changes` 长期 14 通过 / 1 失败。
+
+**方案（用户裁定「保留名 + 改正文」）**：保留主 spec 要求的 scenario **标题**以满足校验器与归档一致性，把该 scenario 的 WHEN/THEN 改写为对齐 C++ 的新语义（尝试打断后继续施放、不记为拒绝、不产生拒绝日志），并加一段 blockquote 注记：标题是遗留措辞、SHALL NOT 据此推断行为、归档整块替换后主 spec 不再含拒绝语义。同时删掉 delta 里原先那条语义等价但名字不同的 scenario，避免同一情形两条并存自相矛盾。
+
+**权衡**：主 spec 归档后会保留一个字面叫「…SHALL 拒绝…」但内容是「不拒绝」的 scenario 名（命名误导）。备选「主 spec + delta 同步改成中性名」能消除误导，但需直接改主 spec、超出单个 change 的 delta 边界；「仅补名不改语义」会造成同一 requirement 内两条 scenario 直接矛盾。按用户裁定取当前方案，遗留措辞以注记显式登记、不静默放过；若后续要中性化命名，SHALL 另开 change 处理。
+
+**验证**：`openspec validate fix-hero-auto-attack-and-relive --type change --strict` valid；全库 `openspec validate --changes` 15 passed / 0 failed（归档硬阻塞解除）。
+
 ## Risks / Trade-offs
 
 - 丢弃 StopAllSkill 返回值后，理论上可能出现两个技能同时 running：这是 C++ 的既有行为（m_pNowSkill 被覆盖），

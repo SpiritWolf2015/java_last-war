@@ -10,6 +10,7 @@
       startCastSkill 仍先调用 stopAllSkillExcept，但不再把返回值当拒绝条件，
       对齐 C++ AskUseSkill 施放路径丢弃返回值（SSAI_Hero.cpp:248-266）。
 - [x] 2.2 更新 SkillCastSwitchTest：原「不可打断则拒绝」场景改为「不可打断仍尝试施放」。
+- [x] 2.3 修正 `specs/hero-skill-cast-switch/spec.md` 的 MODIFIED 块，解除全库 `openspec validate --changes` 的归档阻塞：主 spec 该 requirement 有 5 条 scenario，其中「不可打断的技能在跑时 SHALL 拒绝本次请求并留下日志」被本 change 的语义替换（2.2 已把「不可打断则拒绝」改为「不可打断仍尝试施放」）后从 delta 消失，而 OpenSpec 1.17.0 的 `MODIFIED` 校验按 **scenario 名精确字符串集合** 要求「不得丢主 spec 已有 scenario」（`validator.js` 的 `findScenarioLossIssues` / `diffScenarioNames`，REMOVED / RENAMED 均绕不过，RENAMED 只作用于 requirement 名、非 scenario 名）。按用户裁定「保留名 + 改正文」：把 delta 里「不可打断的技能在跑时 SHALL 仍尝试施放」这条 scenario 改名为「不可打断的技能在跑时 SHALL 拒绝本次请求并留下日志」（补齐名字集合），WHEN/THEN 保留对齐 C++ 的「尝试打断后继续施放、不记为拒绝」新语义并加遗留措辞注记，删掉重复导致的同名语义矛盾；「放了任意技能后 SHALL 仍能普攻」为合法新增（校验器只查 missing 不查 added）。验证：`openspec validate fix-hero-auto-attack-and-relive --type change --strict` valid、全库 `openspec validate --changes` **15 passed / 0 failed**（此前 14/1）。本条只改 1 个 spec 文件、不涉及 Java 代码、不触发回归。
 
 ## 3. 复活出生点与满血蓝（scene-server）
 
