@@ -1,0 +1,44 @@
+# Spec Delta
+
+## Purpose
+
+保证 common.share 下「无外部业务消费者」的 bean 图在被清理前，先经过运行时实例化与
+连带依赖图的实证，避免仅凭静态引用缺失就删除仍被 Spring 创建、仍承担 AOP 织入或
+初始化副作用的类。
+
+## ADDED Requirements
+
+### Requirement: 无外部消费者 bean 图的清理 SHALL 先经运行时实证
+
+对 common 下被判为「疑似死代码」的类，SHALL NOT 仅凭「零 FQN import / 零短名引用 /
+无接口注入」的静态结论删除；SHALL 先以运行日志确认每个类是否被 Spring 实例化、
+条件是否激活、是否通过 AOP 或初始化回调被框架隐式消费，并据实分类登记。
+
+#### Scenario: 逐个类确认实例化与条件激活状态
+
+- **WHEN** 对目标类集合做运行时实证
+- **THEN** 每个类 SHALL 产出「是否被创建单例实例 / 条件评估结论 / 有无运行时业务日志」
+  三项证据，SHALL NOT 笼统归为死代码
+
+#### Scenario: 区分条件未激活与被实例化的类
+
+- **WHEN** 目标类带 `@ConditionalOnClass` / `@ConditionalOnProperty` 条件注解
+- **THEN** 条件未激活（未实例化）的类 SHALL 与被条件激活（已实例化）的类分开登记，
+  SHALL NOT 混为一类处置
+
+### Requirement: 清理 SHALL 连带评估 bean 注入图与框架隐式消费
+
+被实例化的类若通过构造器 / 字段 `@Autowired` 依赖其它配套类，或本身是 `@Aspect` 切面、
+或带初始化日志副作用，清理 SHALL 连带评估整张 bean 图，SHALL NOT 只删单个类留下
+悬空依赖或丢失 AOP / 初始化行为。
+
+#### Scenario: 构造器注入与 AOP 切面纳入连带评估
+
+- **WHEN** 某目标类通过构造器注入依赖配套类、或带 `@Aspect`、或初始化时产生业务日志
+- **THEN** 清理方案 SHALL 列出其依赖的配套类与隐式消费路径，SHALL NOT 单独删除该类
+
+#### Scenario: 本轮只登记不删除
+
+- **WHEN** 本 change（审计批次）完成
+- **THEN** 目标类集合与 `@Import` 清单 SHALL 保持不变，SHALL NOT 删除任何类，
+  删除动作 SHALL 留后续子批按实证结论逐类裁定
