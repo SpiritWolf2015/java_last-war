@@ -1366,6 +1366,23 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > 验证：全量 `mvn clean test` / `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS、`openspec validate --strict` 通过、`git diff --check` 通过；CODEBUDDY.md 纯 LF、其余 CRLF 均保持。本改动为纯工程架构收敛，不涉及 C++ 语义移植，不触发移植文档沉淀规则、不改任何 spec capability。
 
 
+## 批次 9.2-accept-1 补充（用户「执行9.2注册中心缺失降级验收」）
+
+> **验收口径**：9.2 要求「按 dev-all-in-one 启动，确认 Nacos 注册时序（bind 成功后注册、携带 tcpReady=true）；启动日志无 [CONFIG ERROR]、五个端口就绪；缺 Nacos 时显式失败而非静默降级」。本轮纯验收、零代码改动。
+>
+> **代码路径**：`NacosAwareConnector` 连接侧确实是「静默等待」设计 —— `initializeWithNacos` 的 `catch(Exception)` 只打 ERROR、`getHealthyInstances` 空只打 INFO 「will wait for subscribe updates」，`nacosEnabled=false` 才抛 `IllegalStateException`。但 `VirtualThreadNettyServer.registerToNacos:337` 在 TCP bind 成功后同步调 `NacosServiceRegistry.register → namingService.registerInstance`，异常被包装为 `RuntimeException("Failed to register ... to Nacos")` 抛出，经 `ServerStateManager.initialize` 冒泡到 `SpringApplication.run`，`AllInOneApplication.main` 捕获后 `System.exit(1)`。因此**整体是显式失败，不是静默降级**。
+>
+> **场景 A · 注册中心服务不可达**（不停止现有 Nacos 实例，仅用 `--spring.cloud.nacos.discovery.server-addr=127.0.0.1:18848` 指向无监听端口）：`RUN_EXIT=1`、`Started AllInOneApplication` 0、五服按序就绪 0；仅第一个 LoginServer `Starting ... on port: 31001` 后失败，根因链 `NacosException: Client not connected, current status:STARTING` → `Failed to register LoginServer to Nacos` → `Failed to start LoginServer` → `BeanCreationException(loginNettyServer)` → `Application run failed` → `Failed to start All-in-One Server Application` → `System.exit(1)`；`Registered service instance` 0、`[CONFIG ERROR]` 0。不存在「五服端口全起来、服务空转」的降级形态（只 bind 了 1 个端口）。
+>
+> **场景 B · 配置关闭**（`--spring.cloud.nacos.discovery.enabled=false`，补测覆盖 9.2 的另一种解读）：`RUN_EXIT=1`、`IllegalStateException: Nacos discovery is disabled, but this project requires Nacos in all environments` 2 处、`Started` 0。两种「缺 Nacos」解读均显式失败。
+>
+> **正常场景注册时序**（沿用 8.2c-8b-web-remove 启动日志）：`Starting LoginServer on port: 31001`(34.470) → `started successfully`(34.604) → `Registered service instance: serviceName=login-server`(34.992) —— 先 bind 成功后注册。`tcpReady=true` 在 `VirtualThreadNettyServer:330` 写入元数据、`NacosAwareConnector:207` 以 `"true".equals(metadata.get("tcpReady"))` 严格过滤，连接方只连就绪实例。5 个 `Server ready in startup order`、`[CONFIG ERROR]` 0、五服 Netty 端口就绪。
+>
+> **结论与范围**：9.2 全部口径通过，父项勾选。按用户裁定「只勾 9.2」，9.1 父项（9.1a/9.1b 两子批已完成但父项未勾的状态不一致）、9.3、批次 8 父项、以及 follow-up 里「此前不得声称批次 8 或批次 9 整体完成」的声明，SHALL 留到归档前收口批次统一核对，本轮不擅自扩大范围、不静默放过。
+>
+> 验证方式：全为运行日志实证（`/tmp/nacos_missing_run.log`、`/tmp/nacos_disabled_run.log`、`/tmp/webrm_run.log`），无代码改动、无需重跑 mvn；openspec validate --strict 与 git diff --check 随文档提交校验。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
