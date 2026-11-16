@@ -262,9 +262,75 @@ C++ 全库无对应移植语义（Nacos 服务发现 / gate 登录令牌 / 声�
 - 三套四层契约：5 类均不实现 `InBattle*` / `Process*` / `TcpSession*`，裁定不改其形态 → 不涉及
 - SOLID 1-7 / A1 / A5 / A8：纯文档裁定、零代码改动 → 不适用
 
+## C 簇复核补充（用户裁定「登记结论 + 订正权威清单」）
+
+承接 `scene-global-actor-and-di-migration` 8.2d-2-2 前置实证（`design.md:847-848`）遗留的
+「3 个与 central-server 同名的类 SHALL 按 FQN 复核」。本轮为**纯复核 + 文档订正**：登记
+全限定名复核结论、订正 `.codebuddy/rules/Java代码格式规范.md` 权威清单的过时描述；
+SHALL NOT 改业务 Java 代码、SHALL NOT 改 `@Import` 清单 / coverage 断言 /
+`CentralMiscConfiguration`、SHALL NOT 删除任何同名类。C++ 全库无对应移植语义（这 6 个类是
+Java/Spring 侧业务管理器与缓存脚手架），按 `.codebuddy/rules/移植文档沉淀规则.md` 第 1 节
+不触发 SceneServerAnalysis 回写。
+
+**6 个类分属 6 个不同 FQN（3 组，无导错包、无 bean 名冲突、无 JPA 冲突）**：
+
+| 组 | common 侧 FQN | central 侧 FQN |
+|---|---|---|
+| InventoryManager | `common.inventory.InventoryManager` | `centralserver.inventory.InventoryManager` |
+| QuestManager | `common.quest.QuestManager` | `centralserver.quest.QuestManager` |
+| CacheManager | `common.share.cache.CacheManager` | `centralserver.cache.CacheManager` |
+
+（完整前缀 `com.gzc.just.play.last.war.`）
+
+**四维全库实证（当前形态，非历史快照）**：
+
+| 维度 | common 侧 | central 侧 |
+|---|---|---|
+| 构造型注解 | `InventoryManager`/`QuestManager` = `@Component`；`CacheManager` = `@Component("redisCacheManager")` + `@ConditionalOnClass(RedisConnectionFactory)` + `@ConditionalOnProperty(allinone.enable-redis)` | `InventoryManager`/`QuestManager` **注解已清**（8.2d，改由 `CentralMiscConfiguration` 的 `@Bean("central-inventoryManager")` / `@Bean("central-questManager")` 注册）；`CacheManager` = `@Component("central-cacheManager")` + 3 个 `@Conditional` |
+| 注册 / bean 名 | 按类 `@Import`（`AllInOneImportConfiguration:101/123/124`）→ **bean 名是 FQN** | `central-inventoryManager` / `central-questManager`（`@Bean` 显式名）；CacheManager 由 `@Import` |
+| 运行日志实例化（`/tmp/del10_run.log`） | Inv/Quest 以 FQN 名各 =1（被容器创建）；两 CacheManager 条件未激活 =0 | Inv/Quest 以 `central-*` 名各 =1；CacheManager 条件未激活 =0 |
+| 业务消费者 | `InventoryManager`/`QuestManager` **全库零 import、零方法调用**（仅 `@Import` 清单 + coverage `BATCH_1D1` 字符串 + 自身 LOGGER）；`CacheManager` 被同包 `CacheableRepositoryImpl` 短名引用（无 import） | 真实消费者：`CentralProcessGraphEntry`（图入口构造器）、`CentralGraphEntryConfiguration`、`BattleSettlementService`、`UserStatusService`、`CentralProcessGraphSmokeTest` 等 |
+
+**导错包检查（复核核心）**：central 模块里所有 `InventoryManager`/`QuestManager` 短名引用，
+import 的全部是 **central 侧** FQN（Inv 5 处 / Quest 8 处），零一处误 import common 侧；
+common 侧 3 个 FQN 全库 `import ...;` 命中数均为 **0**（common 侧只被 `@Import` 清单按类
+FQN 字面量、coverage 字符串、同包短名引用）。`CentralActorExecutor:12` 的短名是 Javadoc
+`{@code}` 文字，非类型引用。**结论：无导错包**。
+
+**bean 名 / 运行时冲突 / JPA**：common 侧按类 `@Import` 得 FQN 名、central 侧 `central-*`
+显式名、两 CacheManager `redisCacheManager` / `central-cacheManager` —— 全部错开；启动日志
+`BeanDefinitionOverrideException` / `ConflictingBeanDefinitionException` = 0。6 类均**无**
+`@Entity` / `@Table` / `extends JpaRepository` / `@Repository`（规则 32 不触发，无同表实体冲突）。
+
+**权威清单订正（`.codebuddy/rules/Java代码格式规范.md:161-163`）**：原表写 central 侧
+`@Service("central-questManager")` / `@Service("central-inventoryManager")`、common 侧
+「`@Component`（默认 `questManager` / `inventoryManager`）」，是 2026-10-31 治理时的历史状态，
+与实证不符：central 侧构造型注解已在 8.2d 清除、改由 `@Bean("central-*")` 注册；common 侧按类
+`@Import` 的 bean 名是 **FQN** 而非默认短名。本轮把 3 行订正为当前实证结果并补注
+「无 `@Entity`/`@Table`、零导错包、两 CacheManager 条件未激活」，标题日期改为
+「2026-11-16 复核」。该规则文件随 Git 分发，订正 SHALL 保持纯 LF 行尾。
+
+**待裁定点（本轮不处置，显式登记）**：common 侧 `common.inventory.InventoryManager` /
+`common.quest.QuestManager` 是「被容器实例化但零业务消费者、自成 bean 图」的类，形态与 A 簇
+子批二已删的 6 个实例化类同构；是否按同构方式清理（连带改 `@Import` 清单与 coverage 断言、
+全量回归 + 启动实证）SHALL 另开子批逐类裁定，SHALL NOT 在本轮「FQN 复核」里顺手删除，
+SHALL NOT 凭零 import 直接判死代码。
+
+**本批架构原则核对（增量，1-16 见下节）**：
+
+- A2（进程级单例由图持有）：本轮零代码改动，6 类注册形态保持不动 → 记录不改
+- A4（Nacos）：3 组同名类均不涉及 Nacos 注册发现链 → 不涉及
+- A6（完整复刻 C++ / 不抄死代码）：先做四维实证再定「无导错包 / 待裁定」，SHALL NOT 凭零引用删 → 核心约束
+- A9（外部源码只读）：仅只读 Grep C++ → 合规
+- 三套四层契约：6 类均不实现 `InBattle*` / `Process*` / `TcpSession*`，本轮不改其形态 → 不涉及
+- 规则 31 / 32（同名类 + 运行时注册名冲突）：本轮正是按四维核查 FQN、bean 名、`@Entity`/`@Table`
+  逐项复核并订正权威清单 → 核心约束已满足
+- SOLID 1-7 / A1 / A3 / A5 / A8：纯文档复核与规则订正、零代码改动 → 不适用
+
 ## Architecture Principles Compliance
 
-按 `openspec/architecture-principles.md` 检查表 1-16 逐项（第一批为纯审计；清理子批三 / B 簇裁定的增量核对见上文各自「本批架构原则核对」）：
+按 `openspec/architecture-principles.md` 检查表 1-16 逐项（第一批为纯审计；清理子批三 /
+B 簇裁定 / C 簇复核的增量核对见上文各自「本批架构原则核对」）：
 
 1. SRP：未触碰类职责 → 不适用
 2. OCP：不涉及扩展 → 不适用

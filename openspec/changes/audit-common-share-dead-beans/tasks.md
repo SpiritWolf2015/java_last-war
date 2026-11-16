@@ -58,6 +58,10 @@
   → Scenario「带条件或框架层注入的活类 SHALL 登记为永久例外」→ 任务 7.1 / 7.2（四维实证 +
     永久例外裁定登记，纯文档、零 Java 改动，无行为变更可验红，改由全库 Grep 实证 +
     `openspec validate` + `git diff --check` 承载）
+- Requirement「同名类 SHALL 按全限定名复核后再登记或清理」（C 簇复核，任务 8.x）
+  → Scenario「同名类的导错包与运行时注册冲突 SHALL 逐项复核」→ 任务 8.1 / 8.2（6 FQN 实证 +
+    权威清单订正，纯文档、零业务 Java 改动，无行为变更可验红，改由全库 Grep 实证 +
+    启动日志 bean 名核对 + `openspec validate` + `git diff --check` 承载）
 
 本 change 第一批为**纯审计**（无语义锁测试）；清理子批（任务 4.x / 5.x / 6.x）删的是
 无外部消费者 / 条件未激活 / 非 bean 图纯 DTO 类，无行为变更可验红，改由「删类后启动
@@ -255,3 +259,58 @@
   第三方库（Ice / protobuf / json / LuaPlus）与无关通用词，无对应移植语义。
 - 验证：`openspec validate ... --strict` valid、`--changes` 全绿、`git diff --check` exit 0；
   `git status --short` 仅 3 个 change 文档 `M`。
+
+## 8. C 簇复核：3 组同名类全限定名（用户裁定「登记结论 + 订正权威清单」）
+
+- [x] 8.1 【Scenario: 同名类的导错包与运行时注册冲突 SHALL 逐项复核】四维全库实证（只读，
+      零业务 Java 改动）：定位 3 组同名类的 6 个 FQN（`common.inventory.InventoryManager` /
+      `common.quest.QuestManager` / `common.share.cache.CacheManager` 与
+      `centralserver.inventory.InventoryManager` / `centralserver.quest.QuestManager` /
+      `centralserver.cache.CacheManager`）；逐个 Read 注解形态、`@Import` 清单与 coverage
+      `BATCH_1D1`、`CentralMiscConfiguration` 的 `@Bean("central-*")`、4 组接口/类引用点；
+      核对启动日志 bean 名（FQN vs `central-*`）、`BeanDefinitionOverrideException` /
+      `ConflictingBeanDefinitionException` = 0、6 类零 `@Entity`/`@Table`/`@Repository`；
+      确认 central 模块所有短名引用 import 的都是 central 侧 FQN（Inv 5 / Quest 8）、
+      common 侧 3 FQN 全库零 import、`CentralActorExecutor:12` 短名是 Javadoc 文字。
+      C++ 全库无对应移植语义。落点：无（只读实证）。
+- [x] 8.2 【Scenario: 同名类的导错包与运行时注册冲突 SHALL 逐项复核】结论登记 + 权威清单
+      订正：把「6 FQN / 无导错包 / bean 名错开 / 无 JPA 冲突 / 两 CacheManager 条件未激活」
+      写入 design；把 `.codebuddy/rules/Java代码格式规范.md:155-163` 的 3 行过时描述订正为
+      「central 侧注解已清、由 `@Bean("central-*")` 注册；common 侧按类 `@Import`、bean 名为 FQN」
+      并补注无 `@Entity`/`@Table`、零导错包、条件未激活。**待裁定点显式登记**：common 侧
+      `InventoryManager`/`QuestManager` 零业务消费者、自成实例化 bean 图，与 A 簇子批二已删
+      6 类同构，SHALL 另开子批逐类裁定，SHALL NOT 本轮顺手删、SHALL NOT 凭零 import 判死代码。
+      **纯文档 / 规则**：仅 3 个 change 文档 + 1 个 `.codebuddy/rules/` 规则文件，
+      SHALL NOT 改业务 Java 代码 / `@Import` 清单 / coverage / `CentralMiscConfiguration`。
+- [x] 8.3 验证：`openspec validate audit-common-share-dead-beans --type change --strict` valid、
+      `openspec validate --changes` 全绿、`git diff --check` exit 0；
+      `git status --short` 仅 4 个文档 `M`（3 change + 1 规则）、零业务 Java 改动；
+      4 个 change 文档与 `Java代码格式规范.md` 均保持纯 LF。本批纯复核、无行为变更可验红，
+      无语义锁测试，改由「全库 Grep 实证 + 启动日志核对 + spec validate + 空白检查」承载。
+- [ ] 8.4 单独本地 `git commit`（不 push）；8.4 保持未勾选（提交后状态）。
+
+### C 簇复核验证证据（基于 HEAD `47b0d96b` 的工作区，提交前）
+
+- 6 FQN 定位：Grep `(class|interface|enum) (InventoryManager|QuestManager|CacheManager)` 全库
+  6 命中，common 3 + central 3，分属 6 个不同包。
+- 注解 / 注册实证：common Inv/Quest = `@Component`（无显式名）、`CacheManager` =
+  `@Component("redisCacheManager")` + 2 个 `@Conditional`；central Inv/Quest 头部仅
+  `@Slf4j` + `@RequiredArgsConstructor`（构造型注解已清），由 `CentralMiscConfiguration:66/95`
+  的 `@Bean("central-questManager")` / `@Bean("central-inventoryManager")` 注册，
+  `CacheManager` = `@Component("central-cacheManager")` + 3 个 `@Conditional`；
+  `@Import` 清单 `:101/105/123/124` 导入 common 3 类 + central CacheManager，
+  coverage `BATCH_1D1:36/53/54`。
+- 实例化实证（`/tmp/del10_run.log`）：按 FQN 名 common Inv/Quest 各 =1、
+  `central-questManager` / `central-inventoryManager` 各 =1、4 个短 bean 名 =0；
+  两 CacheManager 条件未激活 =0；`BeanDefinitionOverrideException` = 0、
+  `ConflictingBeanDefinitionException` = 0。
+- 导错包实证：python 精确统计 common 侧 3 FQN 的 `import ...;` 命中数 = 0/0/0；
+  central 侧 `InventoryManager`/`QuestManager` 的 import 全部为 `centralserver.*` FQN
+  （5 / 8 文件，含图入口 / 配置 / 业务 / 测试）；`CacheableRepositoryImpl` 的 `CacheManager`
+  为同包短名（无 import）；`CentralActorExecutor:12` 为 Javadoc `{@code}` 文字。
+- 冲突 / JPA：6 类 `@Entity` / `@Table` / `extends JpaRepository` / `@Repository` 命中全 0；
+  无 `getBean(...)` / `@Qualifier` 反查这 3 类；`@Bean` 显式名与 FQN 名互异。
+- 规则订正：`.codebuddy/rules/Java代码格式规范.md:161-163` 原写 central `@Service(...)`、
+  common「默认短名」，与实证不符，按当前形态订正（详见任务 8.2）。
+- 验证：`openspec validate ... --strict` valid、`--changes` 全绿、`git diff --check` exit 0；
+  `git status --short` 仅 4 个文档 `M`。

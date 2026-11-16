@@ -59,3 +59,14 @@
 - **THEN** 该类 SHALL 保持「Spring bean + 按接口注入」形态并登记为 8.2d 注解清除的永久例外，
   SHALL NOT 清构造型注解、SHALL NOT 改 `@Import` 清单与 coverage 断言、SHALL NOT 迁移入编译期图；
   已完成迁移的单实现 / 无条件 / 无框架层注入者 SHALL 记为样板，SHALL NOT 与永久例外混为一类处置
+
+### Requirement: 同名类 SHALL 按全限定名复核后再登记或清理
+
+对跨模块存在相同简单类名的类，SHALL 先按全限定名区分每一侧实现、核查各侧构造型注解与注册方式（含按类 `@Import` 时 bean 名为 FQN）、真实消费者与 import 归属、条件激活与运行日志实例化状态、bean 名与 `@Entity`/`@Table` 冲突，并据实证订正权威实现清单，SHALL NOT 凭简单类名或零 import 判死代码、SHALL NOT 在 FQN 复核批次顺手删除。
+
+#### Scenario: 同名类的导错包与运行时注册冲突 SHALL 逐项复核
+
+- **WHEN** 一组同名类分布在 common 与业务模块两侧、且被同一进程（all-in-one）同时注册
+- **THEN** 复核 SHALL 逐侧登记 FQN / 构造型注解 / 注册 bean 名 / 真实消费者 import 归属，确认零导错包、
+  bean 名互异、无 `@Entity`/`@Table` 同表冲突与 `BeanDefinitionOverrideException`；权威实现清单
+  与实证不符时 SHALL 订正为当前形态，SHALL NOT 保留过时的注解 / 默认短 bean 名描述

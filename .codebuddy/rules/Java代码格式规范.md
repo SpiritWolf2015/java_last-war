@@ -152,15 +152,24 @@ Checkstyle 共同校验，`//` 无法校验。
 同名类冲突时，`scripts/format-utils-shorten-fqn.py` SHALL 跳过并报告，保留全限定名，
 不生成会造成类型歧义的 import（该行为已通过临时文件反向验证）。
 
-#### 跨模块同名类（2026-10-31 核查）
+#### 跨模块同名类（2026-10-31 核查，2026-11-16 复核订正 3 组）
 
 | 组 | 共存方式 | 说明 |
 |---|---|---|
 | `BattleState` | 两个独立枚举，各模块自用 | `centralserver.user`（4 处 import）/ `sceneserver.battle.model`（25 处） |
 | `Position` | **语义不等价，按需选用** | `common.model`（带 `distanceTo`/`isWithinDistance`/`getDirection`，有测试覆盖）/ `sceneserver.gameobject.base`（lombok `@Data` 纯 DTO，72 处 import）。**SHALL NOT 互相替换** |
-| `QuestManager` | bean 名已错开 | `@Service("central-questManager")` / `@Component`（默认 `questManager`） |
-| `CacheManager` | 显式名已错开 | `@Component("central-cacheManager")` / `@Component("redisCacheManager")` |
-| `InventoryManager` | bean 名已错开 | `@Service("central-inventoryManager")` / `@Component`（默认 `inventoryManager`） |
+| `QuestManager` | bean 名已错开 | central 侧 `centralserver.quest.QuestManager` 构造型注解已于 8.2d 清除，由 `CentralMiscConfiguration` 的 `@Bean("central-questManager")` 注册；common 侧 `common.quest.QuestManager` 为 `@Component`，按类 `@Import` 注册时 **bean 名是全限定名**，非默认短名 `questManager` |
+| `CacheManager` | 显式名已错开 | `centralserver.cache.CacheManager` = `@Component("central-cacheManager")` / `common.share.cache.CacheManager` = `@Component("redisCacheManager")`；两侧均带 `@ConditionalOn*` 条件注解，all-in-one 原配置下条件未激活、均未被实例化 |
+| `InventoryManager` | bean 名已错开 | central 侧 `centralserver.inventory.InventoryManager` 构造型注解已于 8.2d 清除，由 `CentralMiscConfiguration` 的 `@Bean("central-inventoryManager")` 注册；common 侧 `common.inventory.InventoryManager` 为 `@Component`，按类 `@Import` 注册时 **bean 名是全限定名**，非默认短名 `inventoryManager` |
+
+> **2026-11-16 C 簇 FQN 复核**（见 change `audit-common-share-dead-beans`）：上述 3 组共 6 个类
+> 分属 6 个不同 FQN；central 模块所有 `InventoryManager`/`QuestManager` 短名引用 import 的都是
+> central 侧 FQN，common 侧 3 个 FQN 全库零 `import`，**无导错包**；6 类均无 `@Entity`/`@Table`/
+> `extends JpaRepository`，无同表实体冲突（规则 32 不触发）；bean 名互异（FQN / `central-*` /
+> `redisCacheManager`），启动日志无 `BeanDefinitionOverrideException`。2026-10-31 原表把 central 侧
+> 记作 `@Service(...)`、common 侧记作「默认短 bean 名」，是治理时历史状态，已按实证订正。
+> 按类 `@Import` 的 Spring bean 其 bean 名由 `AnnotationBeanNameGenerator` 生成为全限定名，
+> 新增代码 SHALL NOT 依赖「`@Component` 默认短名」假设做 `getBean("xxxManager")` 反查。
 | `BattleRoom` | 唯一权威：`centralserver.battle.model.BattleRoom` | 另一份 `centralserver.battle.BattleRoom` 与其同表（`@Table("battle_room")`）同名且零引用，**已删除**（见下） |
 | `ReportGCMsgHandler` | 显式名已错开 | `@Component("centralReportGCMsgHandler")` / `("sceneReportGCMsgHandler")` |
 | `ServerStatusHandler` | 显式名已错开 | `@Component("balance-serverStatusHandler")` / `("central-serverStatusHandler")` |
