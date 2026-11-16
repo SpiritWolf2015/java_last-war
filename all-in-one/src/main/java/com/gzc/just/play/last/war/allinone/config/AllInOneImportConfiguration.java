@@ -97,13 +97,10 @@ import org.springframework.context.annotation.Import;
     // 1c-B-1：带条件的启动壳 / 中心服配置
     com.gzc.just.play.last.war.allinone.config.DataSourceConfig.class,
     com.gzc.just.play.last.war.centralserver.config.RedisConfig.class,
-    // 1c-B-3：common.share 组件类按类显式导入（不清注解、不删除；收窄扫描后生效）
+    // 1c-B-3：common.share 组件类按类显式导入；audit-common-share-dead-beans 已删除 3 个条件未激活类（MessageBus / DistributedLock / ServerRegistry），其余保留
     com.gzc.just.play.last.war.common.share.cache.CacheManager.class,
-    com.gzc.just.play.last.war.common.share.communication.MessageBus.class,
     com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService.class,
-    com.gzc.just.play.last.war.common.share.distributed.DistributedLock.class,
     com.gzc.just.play.last.war.common.share.distributed.LoadBalancer.class,
-    com.gzc.just.play.last.war.common.share.distributed.ServerRegistry.class,
     com.gzc.just.play.last.war.common.share.performance.AsyncTaskExecutor.class,
     com.gzc.just.play.last.war.common.share.performance.PerformanceAspect.class,
     com.gzc.just.play.last.war.common.share.performance.PerformanceMonitor.class,

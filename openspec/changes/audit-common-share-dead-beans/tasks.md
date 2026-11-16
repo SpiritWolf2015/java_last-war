@@ -50,12 +50,49 @@
   → Scenario「区分条件未激活与被实例化的类」→ 任务 1.3（条件评估报告）
 - Requirement「清理 SHALL 连带评估 bean 注入图与框架隐式消费」
   → Scenario「构造器注入与 AOP 切面纳入连带评估」→ 任务 2.1
-  → Scenario「本轮只登记不删除」→ 任务 2.2 / 3.1
+  → Scenario「本轮只登记不删除」（审计批次，已由 75576617 完成）→ 任务 2.2 / 3.1
+  → Scenario「清理 SHALL 分批且只作用于条件未激活类」（清理子批）→ 任务 4.1 / 4.2
 
-本 change 为**纯审计**，无语义锁测试（无代码行为变更），config.yaml 的「验红」规则不适用；
-可观测行为为「运行日志实证结论」，由任务 1.x 的日志证据承载（C 规则：命令 / exit / commit）。
+本 change 第一批为**纯审计**（无语义锁测试）；清理子批（任务 4.x）删的是条件未激活类，
+无行为变更可验红，改由「删类后启动无 BeanCreationException / 6 保留类仍实例化」的启动实证承载
+（C 规则：命令 / exit / 用例数 / commit）。
 
-## 验证证据（本批，基于 HEAD `c08f7bd3` 的工作区）
+## 4. 清理子批一：删除 3 个条件未激活类（用户裁定「先删 3 个条件类」）
+
+- [x] 4.1 【Scenario: 清理 SHALL 分批且只作用于条件未激活类】实证核对删除影响面：
+      3 类（MessageBus / DistributedLock / ServerRegistry）C++ 零对应、无外部业务消费者、
+      条件评估报告 `Did not match`（allinone.enable-redis 值不同）、未被实例化；
+      同包 / common 包内零被引用（删后无悬空编译引用）；
+      `communication` 包 9 个配套类 + `distributed.ServerInstance` 包外 FQN import 全 0，
+      但本批 SHALL NOT 动它们（留整包闭包分析）。
+      落点：`common/src/main/java/.../common/share/{communication,distributed}/`（删除 3 文件）。
+- [x] 4.2 【Scenario: 清理 SHALL 分批且只作用于条件未激活类】`git rm` 3 类文件；
+      `AllInOneImportConfiguration.java` 移除 3 个 `@Import` 项（78 → 75）+ 订正 1c-B-3 注释；
+      `AllInOneImportCoverageTest.java` 的 `assertEquals(78, ...)` → `assertEquals(75, ...)`。
+      **6 个被实例化类与共享 bean 图保持不动**；B 簇 / C 簇本批不动。
+      两文件保持 CRLF，`mvn spotless:apply` 后 spotless:check 通过。
+- [x] 4.3 验证：`mvn clean test` 与 `mvn clean install -DskipTests` 10 模块 BUILD SUCCESS；
+      用删类后新 jar 原配置启动（`RUN_EXIT=124`、`Started` 1、五服按序就绪 1、
+      `BeanCreationException` / `NoSuchBeanDefinitionException` / `UnsatisfiedDependencyException` /
+      `ClassNotFoundException` / `NoClassDefFoundError` / `BindException` / `[CONFIG ERROR]` / ERROR 行全 0）；
+      6 个保留类仍全部被实例化（各 = 1）、3 类在启动日志零残留。
+      `openspec validate audit-common-share-dead-beans --type change --strict` valid、
+      全库 `validate --changes` 17 passed / 0 failed、`git diff --check` exit 0。
+      **说明**：`all-in-one/pom.xml` 的 surefire 硬编码 `skipTests=true`（已知），
+      `AllInOneImportCoverageTest` 只作编译期 / 文档约束，SHALL NOT 声称「门禁跑绿」；
+      75 项断言在全量 `mvn clean test` 的 testCompile 阶段编译通过。
+
+### 清理子批一验证证据（基于 HEAD `75576617` 的工作区，提交前）
+
+- 删除清单：`git rm` 3 文件（MessageBus 294 行 / DistributedLock 262 行 / ServerRegistry 371 行）；
+  `@Import` 清单 78 → 75（精确 Grep `.class` 条目 = 75）；coverage 断言 78 → 75。
+- 全量 `mvn clean test`：10 模块 BUILD SUCCESS（exit 0）；`mvn clean install -DskipTests`：BUILD SUCCESS（exit 0）。
+- 启动实证日志 `/tmp/del3_run.log`：RUN_EXIT=124、Started 1、五服按序就绪 1、上述异常与 ERROR 行全 0；
+  6 保留类 `Creating shared instance` 各 = 1；3 删除类零残留。
+- `openspec validate ... --strict` valid、`openspec validate --changes` 17/0、`git diff --check` exit 0。
+- 2 个改动文件 CRLF 保持（146/146 与 141/141），4 个 change 文档纯 LF。
+
+## 审计批次验证证据（第一批，基于 HEAD `c08f7bd3` 的工作区）
 
 - 启动：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH" && timeout 60 java -jar all-in-one/target/all-in-one-1.0.0.jar`
   → `RUN_EXIT=124`、`Started AllInOneApplication` 1、`All 5 core servers verified in dependency order` 1、

@@ -77,6 +77,31 @@ common 下这些类**不再靠扫描注册**，而是由 `AllInOneImportConfigur
 - `AsyncTaskExecutor` / `VirtualThreadManager` 持有 `VirtualExecutors` 执行器，
   涉及 A3；删除时 SHALL 确认无后台任务依赖，SHALL NOT 留下未 shutdown 的执行器
 
+## 清理子批一补充（用户裁定「先删 3 个条件类」）
+
+> **范围收敛**：第一批（75576617）实证后，按用户裁定只删「条件未激活、未实例化」的 3 类
+> `MessageBus` / `DistributedLock` / `ServerRegistry`，不动 6 个实例化类与共享 bean 图。
+> 删除前精确核对：3 类 C++ 零对应、无外部业务消费者、同包 / common 包内零被引用
+> （删后无悬空编译引用）；`communication` 包 9 个配套类 + `distributed.ServerInstance`
+> 包外 FQN import 全 0，但本批 SHALL NOT 动（留整包闭包分析，避免误删共享抽象类）。
+>
+> **改动**：`git rm` 3 文件；`AllInOneImportConfiguration` 移除 3 个 `@Import` 项（78 → 75）+
+> 订正 1c-B-3 注释；`AllInOneImportCoverageTest` 的 `assertEquals(78, ...)` → 75。
+> 6 个被实例化的类、`ServerRegistryService` / `PerformanceMonitor` / `VirtualThreadManager` /
+> `SQLiteDataAccessService` / `CacheConfig` 等配套 bean、B 簇 / C 簇全部保持不动。
+>
+> **实证**：全量 `mvn clean test` / `install -DskipTests` 10 模块 BUILD SUCCESS；
+> 删类后新 jar 原配置启动 `Started` 1 / 五服按序就绪 1 /
+> `BeanCreationException` / `NoSuchBeanDefinitionException` / 缺类异常 / ERROR 行全 0；
+> **6 个保留类仍全部被实例化（各 = 1）、3 类启动日志零残留** —— 证明删除精准、无连带破坏。
+> `all-in-one` surefire `skipTests=true` 为已知硬编码，coverage 门禁只作编译期约束，
+> 75 项断言随 testCompile 通过，SHALL NOT 声称「门禁跑绿」。
+>
+> **剩余（留后续子批 / 另开 change）**：6 个实例化类的「删 / 留 / 降级条件 bean」逐类裁定；
+> `communication` 整包（9 配套类）+ `distributed.ServerInstance` 的闭包分析与清理；
+> B 簇（5 个按接口注入活类迁移形态）、C 簇（3 个同名类 FQN 复核）。
+> 本 change 的 spec delta「清理 SHALL 分批且只作用于条件未激活类」已按本批事实修订。
+
 ## Architecture Principles Compliance
 
 按 `openspec/architecture-principles.md` 检查表 1-16 逐项（本轮为纯审计，不改代码）：

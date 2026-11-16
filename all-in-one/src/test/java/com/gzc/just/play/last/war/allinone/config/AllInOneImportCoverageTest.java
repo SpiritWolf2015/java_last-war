@@ -71,7 +71,7 @@ class AllInOneImportCoverageTest {
         Set<String> imported = Arrays.stream(annotation.value())
             .map(Class::getName)
             .collect(Collectors.toSet());
-        assertEquals(78, annotation.value().length, "@Import 清单应为 78 项");
+        assertEquals(75, annotation.value().length, "@Import 清单应为 75 项");
         for (String fq : BATCH_1D1) {
             assertTrue(imported.contains(fq), fq + " 未在 @Import 清单中");
         }
