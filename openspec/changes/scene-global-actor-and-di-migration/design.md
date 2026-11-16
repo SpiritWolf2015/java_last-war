@@ -1403,6 +1403,15 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > **状态**：10.3 勾选、10.3-accept 登记；10.1 / 10.2（全库 validate 被 fix-hero 缺口阻塞）/ 10.4（提交后状态）保持未勾选；归档未执行。本改动纯文档回写，不涉及 C++ 语义变更、不改 spec capability。
 
 
+## 10.1 / 10.2 集成验证补充（用户「跑全量回归并核对九个增量规范」）
+
+> **10.1 全量回归**：export JDK21 后 `mvn clean install -DskipTests` 与 `mvn test` 各 10 模块 BUILD SUCCESS（exit 0）；7 个有测试模块合计 **1453 tests / 0 failures / 0 errors**（common 96 / scene 1133 / robot 18 / login 14 / central 160 / balance 14 / gate 18，common 1 skipped 为已知 `@Disabled` 的 `TcpSession*` 契约待办）；BUILD FAILURE / `[ERROR]` / 非 0 失败计数全 0。tasks 10.1 原文「九模块」为过时措辞，实测 reactor 为 10 模块，已订正。
+>
+> **10.2 九个 delta spec 核对**：9 个 capability、5 ADDED / 4 MODIFIED / 1 REMOVED 段（`scene-config-spring-beans` 同时含 REMOVED + MODIFIED）。5 个纯 ADDED 无主 spec（新增 capability）；4 个有主 spec 的 MODIFIED 共 9 条 requirement 全部存在、主 spec 已有 scenario 名全部被覆盖（无 missing），4 条 REMOVED 目标全部存在（无悬空引用）—— 承接 82235677 修复 `fix-hero` 缺口的教训，按「scenario 名精确集合」逐条系统比对。delta 比主 spec 多出的 scenario 为合法补充（`battle-thread-ownership` 按地图共享缓存、`scene-config-spring-beans` 文案不变、`virtual-thread-usage` 全局线程异常不静默 / 关闭路径），与实现一致、无语义冲突。
+>
+> **验证汇总**：`openspec validate --changes` 15 passed / 0 failed、本 change `--strict` valid、`openspec status` 4/4 artifacts complete。10.1 / 10.2 勾选；10.3 已勾选、10.4 保持未勾选（提交后状态）；批次 8 因 8.2d 系列另开 change 的剩余不声称整体完成；归档由用户决定、本轮未执行。本轮零代码改动。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
