@@ -2103,3 +2103,41 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 - **Java 5 处落点（生产）**：`RobotAbsorbAction.java:55-62`、`RobotAbsorbingCondition.java:48-53`、`RobotHasCpForAbsorbCondition.java:44-51`、`RobotMonsterTypeCondition.java:53-60`、`BattleSpecialActionAppService.java:47-54`；两层注释分别引用 `SSAI_Hero.cpp:327` / `:338`。排除 `BattleUnitEventBridgeService.java:306` 的 `shouldCountLastHit`（对应 `SSNPC.cpp:359` LastHit 统计，非吸附条件、无英雄单位，保持不动）。
 - **C++ 边界**：`CFunction::IfEnemy`（`FBAll_Const.h:2935-2943`）为「0 / 相同 / 同奇偶不敌对，其余敌对」；`-1 % 2 == -1` ⇒ `IfEnemy(ALL_ENEMY(-1), 英雄 1..6)` 恒 true，C++ 该层对真野怪是恒真冗余层；4 个行为树条件（`SSBTreeAct_Absorb.cpp:14` / `SSBTreeCon_MonsterType.cpp:20` / `SSBTreeCon_HasCpForAbsorb.cpp:17-20` / `SSBTreeCon_Absorbing.cpp:9`）只用 `IfWildNPC()` / `IfAbsorbing()`、**没有** `IfEnemy`，`IfEnemy` 只在服务端 `AskAbsorbMonster`。
 - **行为不变结论 / 可观察契约**：现有配置下追加校验对野怪恒真、系统可观察行为不变；但「与英雄敌对却非野怪标记的 CAMP_2 / CAMP_4 / CAMP_6 敌方士兵**仍被野怪标记层拒绝**」是区分口径 A 与「仅以敌对判定替换野怪标记」的可观察契约，已由 `AbsorbTargetEnemyCheckTest`（7 例：`isEnemy` 奇偶边界 + 3 个 Condition 真实 `tick()` 端点）与 delta spec `absorb-monster-target-check` 固化。同步销项于 `details/10-POJO贫血化治理-C++语义对齐结论与Java落点.md` §11.10 与 `03-C++单位与伤害结算.md` 附录补充。
+
+## 24. 六服入口线程模型对照与全局 actor / 编译期 DI 图收敛（2026-11-16，change `scene-global-actor-and-di-migration`，活动未归档）
+
+> 本节只增不改、不重编号，关联 §2「战斗容器与线程/消息模型」与 §15「战斗状态线程归属与 volatile 对齐」。
+> C++ 来源定位统一以只读外部源根 `C:/lastWar/Server_2015021/cpp_lastwar/` 为基准，行号来自 change `design.md`「C++ 线程模型对照」表与 D7.1~D7.4 逐服复核并经本轮 Read/Grep 抽查；下表为可读性省略该统一前缀（与 08 全篇短路径惯例一致），逐条**完整绝对路径**见本轮 `details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md` §9「源码定位」表。
+> 细节沉淀：`details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md`；主文档追加：`01-C++消息与线程模型.md` §7。
+
+**核心结论**：只有 SceneServer 是 N+1（CPU 核数个 actor、每战斗固定归属一 actor 线程、战斗逻辑零锁）；其余 5 服（gate/login/central/balance/robot）都是单主线程 `while(true){ Update(); Sleep(1); }` 主循环；心跳语义逐服不同（gate 全局 100ms / central 每 tick+`m_BattleTimer` / balance·login·robot 无独立 timer / scene 每战斗 100ms）；网络 I/O 线程是各服共用基础设施、不进业务主循环；`LogServer`/`GSConsole` 是独立进程、Java 侧无对应项。
+
+### 24.1 本轮涉及项对齐状态（已对齐 / 部分对齐 / 未覆盖 三态）
+
+| 项 | C++ 来源定位（绝对路径:行） | Java 承载点 | 对齐程度 |
+| --- | --- | --- | --- |
+| 六服入口线程模型异构（只有 SceneServer N+1） | `SceneServer/SSBattleMgr/SSWorkThreadMgr.cpp:92-110`,`BattleLogicThreadActor.cpp:19-32`; 其余 5 服 `CSKernel_MainThread.cpp:17-71` / `GSKernel_MainThread.cpp:12-47` / `LoginServer.cpp:17-52` / `BalanceServer.cpp:14-48` / `RobotConsole.cpp:33-72` | common `ProcessGlobalActorRuntime`（单虚拟线程+命令队列）+ 各服 `bootstrap/*ProcessGraphEntry` + Dagger 根组件 + 一条全局虚拟线程 | ✅ 已对齐（逐服复核 + 骨架落地） |
+| 其余 5 服单主线程 `while(true){Update();Sleep(1);}` | 同上 5 服 `MainLoop()`/`main()` | 各服 `*GlobalActorRuntime`（balance/login 无 tick，对齐无独立 timer） | ✅ 已对齐（骨架） |
+| 网络 I/O 线程共用基础设施、不进业务主循环 | `UCore/src/net/linux/connectctrl.cpp:50`,`epollctrl.cpp:81`,`UCore/src/net/win/connectctrl.cpp:86`,`iocpctrl.cpp:55`; `ELogging/ELogging/Logging.cpp:198`; `Share/DbgLib/DebugFx.cpp:81` | Netty boss/worker + 每连接虚拟线程（`ServerSession`）只拆帧，业务状态只归全局/owner 线程 | ✅ 已对齐 |
+| `ProcessGlobalActorRuntime` 逐服可配 tick/心跳节拍（D7.3 判定 2） | 逐服心跳差异见下行 | common 8.2c-1 三件套（`ProcessGlobalActorRuntime`+`ProcessGlobalInbox`+`ProcessGlobalCommand`），`tickIntervalMillis`+`LongConsumer` 成对 | ✅ 已对齐 |
+| 心跳语义逐服配节拍 | gate `GSKernel_MainThread.cpp:12-47`(`tHeartPack=100`); central `CSKernel_MainThread.cpp:40-70`; scene `BattleLogicThreadActor.cpp:14-16`; robot `RobotMgr.cpp:191-199` | gate 100ms tick / robot 50ms tick / central 50ms 基线 tick+定时注册表 / scene 每战斗 100ms 心跳保留在 `BattleActorRuntime` | ⚠️ 部分对齐（gate 四项 `OnHeartBeat` 语义、robot 三类执行器收敛顺延 follow-up；central 100ms 匹配节拍偏差另开 change） |
+| 编译期 DI 图接管业务对象、Spring Boot 仅启动壳（D4） | 无 C++ 直接对应（C++ 无 DI 容器，业务状态由主线程/actor 直接持有） | 各服 `*RootComponent`+`*SingletonModule`+`*ProcessSingletonSeed`；`SpringBridgeModule` 删除；壳保留配置/Nacos/数据源 | ⚠️ 部分对齐（批次 8 / 8.2d 系列父项按裁定保持未勾选，common 死代码与 `TcpSession*` 契约另开 change，9.2 部分验收口径未验证、归档未执行） |
+| scene「每场战斗一个 `BattleActorRuntime`」vs C++「N actor 承载多场战斗」 | `SceneServer/SSBattleMgr/SSWorkThreadMgr.cpp:92-110`,`BattleLogicThreadActor.cpp:19-32` | `BattleActorRuntime`（每战斗一虚拟线程，50ms tick + 100ms 心跳） | ❌ 未覆盖（**有意差异**：D7.3 判定 4、批次 8.2c-7，SHALL NOT 记为「已完整对齐」） |
+| `LogServer` 独立进程 / `ELogging` 日志 actor / `GateServer/GSConsole` 独立进程 | `ELogging/ELogging/Logging.cpp:198`; `GateServer/GSConsole/main.cpp:13` | Java 9 个模块无对应项 | ❌ 未覆盖（范围外，仅登记，D7.3 判定 5） |
+| 死代码不移植（A6） | `GSKernel_UIThread.cpp`（全注释）、`SDKAsynHandler.cpp:780`（注释死代码）、`RobotMgr_NetThread.cpp`（零线程）、`SSWorkThreadMgr.cpp:78`（`ThreadNum` 死配置）、`async.cpp`（vendored Redis） | 均未移植 | ✅ 已对齐（按 A6 不照抄 C++ 无调用点死代码） |
+
+> 表中 C++ 路径省略统一前缀 `C:/lastWar/Server_2015021/cpp_lastwar/`；完整绝对路径逐条见 `details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md` §9。
+
+### 24.2 【待确认】（规则 5，不写成确定结论）
+
+- **central 匹配节拍 10 倍偏差**：C++ `c_matcherDelay=100`（`CentralServer/CSBattleMgr/CSUserDBDataStruct.h:604`）vs Java 1000/2000ms `processMatching`；design.md 8.2c-6 裁定①「属 C++ 语义修正、牵动 `match-ai-fill-wait` 时序，另开 change 对抗验证，SHALL NOT 在本 change 内对齐」⇒ 偏差性质与取值【待确认】，本 change 只换调度来源、保持触发间隔语义。
+- **`AsyncPersistenceManager` 10 条 JDBC 消费循环与 C++ 每用户 `CheckDbSaveTimer`（`CSUserMgr.cpp:157`）是否等价需对抗验证**（裁定②）【待确认】；`ProfileReport`（5000ms，`CSKernel.cpp:185`）等主线程 timer 的 Java 覆盖度未给全量对照【待确认】。
+- **顺延项**：gate 四项 `OnHeartBeat` 语义（`CheckCSConnect`/`CheckSSConnect`/`ChechUserToken`/`ReportGsInfo`）、robot 三类执行器收敛登记 Workflow follow-up 顺延后续子批，本轮只建带 tick 骨架【待确认 / 顺延】。
+- **另开 change 项**：`SDKConnector` 全库零生产调用点（login 死代码）、`BattleManager.asyncGuardTask`/`ASYNC_GUARD_INTERVAL_MILLIS` 死字段、common 25 类疑似死代码、`TcpSession*` 契约补全【待确认 / 另开 change】。
+- **死配置/死代码判定**：`ThreadNum` 死配置与 `GSKernel_UIThread.cpp`/`RobotMgr_NetThread.cpp` 死代码沿用 design.md D7.1 复核结论，本轮未逐文件独立全量复跑【待确认】。
+- **change 自身未收口**：批次 8 / 8.2d 系列父项未勾选、9.2 部分验收口径未验证、归档未执行 ⇒ 整体标「⚠️ 部分对齐 / 待归档」，SHALL NOT 写成「已完整对齐」【待确认】。
+
+### 24.3 越界发现（本轮仅报告，未动手改）
+
+- **行号口径漂移**：既有 `details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` §2/§4.1/§10.1 记 `SSWorkThreadMgr.cpp` 的 `Start():88` / `Update():241`、`GetMiniLoadActor():16`；本轮实测（design.md D7.1）为 `Start():92-110` / `Update():281-295` / `GetMiniLoadActor():19-32`。同一批函数两套行号，疑 `cpp_lastwar` 原件在两次考古间被插入注释/内容（`RobotConsole.cpp:26-29` 的中文注释直接引用「见 design D7」可佐证），原因未对抗验证。按只增不改不动既有文档，建议另开 change 核对后行内标注。【待确认】
+- 其余模块（消息路由、战斗结束、AOI、技能等）不在本轮主题范围，未做检查。

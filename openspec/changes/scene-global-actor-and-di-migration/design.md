@@ -1392,6 +1392,17 @@ SHALL NOT 假定与 SceneServer 完全相同。
 > **文本订正**：delta spec 实测 9 个（非 8），同步修正 10.2 与 follow-up 归档核对条款；follow-up 第 259 行关于 9.1b/9.2/9.3「保持未勾选」、8.2c-8b「顺延」的过时声明按实证收敛。本 change 自身 `validate --strict` valid、`openspec status` 4/4 artifacts complete。
 
 
+## 10.3 移植结论回写补充（用户「继续」，派 doc-syncer + 主 agent 复核）
+
+> **适用性**：`.codebuddy/rules/移植文档沉淀规则.md` 第 1 节「proposal/design 引用 `cpp_lastwar` 源码行号即适用」。本 change `design.md` 含 17 处 C++ 行号、`### C++ 线程模型对照` 章节、D7.1~D7.4 六服入口复核（只有 SceneServer 是 N+1，其余 5 服单主线程 `while(true){Update();Sleep(1);}`，心跳逐服不同）；既有 details「战斗状态线程归属」只覆盖战斗内 N+1/零同步原语，本 change 的跨六服对照 + 全局 actor + 编译期 DI 图是互补新主题，回写有真实缺口。
+>
+> **按规则 2 派 `doc-syncer` 产出、主 agent 复核 4 文件**：新增 `details/01-消息与线程模型-六服入口线程模型对照与全局actor收敛.md`（291 行、12 章、59 处绝对路径 C++ 引用、10 条【待确认】）；00 索引 01 章节追加登记；`08-Java迁移代码对照表.md` 末尾 §24 三态对照；`01-C++消息与线程模型.md` 末尾 §7。复核：`git status` 仅 4 文档、3 既有文件 diff 删除行全空（只增不覆盖 +58 行）、4 文件行尾逐一实测不变、C++ 行号抽样只读实证（`CSKernel_MainThread.cpp:17` / `GSKernel_MainThread.cpp:12-16`）吻合、无 Java/C++/openspec 越界；doc-syncer 未归档/未 commit/未改 Java，C++ 全程只读。
+>
+> **2 个越界发现按「只增不改」登记 follow-up 另开 change**：（a）既有 details「战斗状态线程归属」的 `SSWorkThreadMgr.cpp` 行号与 D7.1 不一致（疑原件行号漂移）；（b）08 对照表 §4~§12 标题重复两遍。SHALL NOT 静默放过、SHALL NOT 覆盖既有文档。
+>
+> **状态**：10.3 勾选、10.3-accept 登记；10.1 / 10.2（全库 validate 被 fix-hero 缺口阻塞）/ 10.4（提交后状态）保持未勾选；归档未执行。本改动纯文档回写，不涉及 C++ 语义变更、不改 spec capability。
+
+
 ## Architecture Principles Compliance
 
 | # | 检查项 | 结论 |
