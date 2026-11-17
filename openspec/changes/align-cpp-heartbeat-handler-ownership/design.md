@@ -64,6 +64,9 @@
 - 不引入 C++ 没有的定时剔除 / 主动断连；判据只作用于选路过滤点。
 - 不动 `BattleSession`，不新增 `getInstance()` / 容器反查桥接，不新建虚拟线程。
 - 不新增三套四层契约的声明（详见决策 6）。
+- 不改心跳回包的 time 字段：C++ 的 `OnMsgFromSS_AskPing` 回显请求里的 time
+  （`CSKernel_MainThread.cpp:155`），Java 现状用 `System.currentTimeMillis()`。
+  这是既有偏差，与「模块归属 + ping 新鲜判据」无关，本 change 不扩范围，另开 change 处理。
 
 ## Decisions
 
@@ -118,7 +121,7 @@ classpath 上会出现 SCENE_SERVER 的 handler，但中心服进程只取 CENTR
 - `SsToCsHeartbeatHandler`（搬移后）：按 `SsAskRegisteHandler` 的形态以
   `@Autowired(required = false)` 注入 `SceneServerRegistry`；用
   `SceneServerIdentity.readSsid(ctx.channel())` 取 ssid，非空且 registry 非 null 时 `touchPing`。
-  顺序对齐 C++：用请求 time 组回包 → 刷新新鲜时间 → 发送。
+  顺序对齐 C++：按现有实现组回包 → 刷新新鲜时间 → 发送（回包 time 字段沿用现状，见 Non-Goals）。
 - 不新增类：判据落在既有 `SceneServerRegistry` 内，不引入全局反查表或新状态容器
   （对齐 A2 与「移植不得自造 C++ 没有的全局结构」）。
 

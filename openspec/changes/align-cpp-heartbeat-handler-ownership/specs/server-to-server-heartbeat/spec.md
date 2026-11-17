@@ -13,7 +13,7 @@
 #### Scenario: 1.1 收到 SS ping 刷新新鲜时间
 - **WHEN** 中心服收到某 SceneServer 实例的 8193 ping 请求并正常回包
 - **THEN** 该实例记录的新鲜时间 SHALL 更新为收到请求时的中心服本地时间
-- **AND** 回包仍 SHALL 是 `CSToSS.PingRet`(16385)，且 SHALL 沿用请求里的 time 字段
+- **AND** 回包仍 SHALL 是 `CSToSS.PingRet`(16385)，消息类型与 msgId SHALL NOT 改变
 
 #### Scenario: 1.2 同值的 GS ping 不刷新 SS 新鲜时间
 - **WHEN** 中心服收到 GateServer 发来的 8193 请求

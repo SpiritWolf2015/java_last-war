@@ -3,16 +3,41 @@ package com.gzc.just.play.last.war.centralserver.connection;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.function.LongSupplier;
 
 import io.netty.channel.embedded.EmbeddedChannel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@link SceneServerRegistry}：对齐 C++ {@code CCSKernel::GetMiniBattleNumSS()} 的选路口径。
+ * {@link SceneServerRegistry}：对齐 C++ {@code CCSKernel::GetMiniBattleNumSS()} 的选路口径
+ * 与 ping 新鲜判据（{@code CSKernel_MainThread.cpp:316}）。
  */
-@DisplayName("SceneServerRegistry：SS 实例选路与承载计数")
+@DisplayName("SceneServerRegistry：SS 实例选路、承载计数与 ping 新鲜判据")
 class SceneServerRegistryTest {
+
+    private static final long START_MILLIS = 1_000_000L;
+
+    /** 可控时钟，避免用 Thread.sleep 等待 60 秒阈值。 */
+    private static final class MutableClock implements LongSupplier {
+
+        private long now;
+
+        private MutableClock(long now) {
+            this.now = now;
+        }
+
+        private void advance(long deltaMillis) {
+            now += deltaMillis;
+        }
+
+        @Override
+        public long getAsLong() {
+            return now;
+        }
+    }
 
     @Test
     @DisplayName("取承载战斗数最小的实例")
@@ -96,5 +121,76 @@ class SceneServerRegistryTest {
         registry.register(1, new EmbeddedChannel());
         assertEquals(4, registry.getBattleNum(1));
         assertNotNull(registry.findChannel(1));
+    }
+
+    @Test
+    @DisplayName("Scenario 1.3：登记即视为新鲜，首次 ping 前可被选中")
+    void scenario1_3_registeredInstanceIsFreshBeforeFirstPing() {
+        SceneServerRegistry registry = new SceneServerRegistry(new MutableClock(START_MILLIS));
+        registry.register(1, new EmbeddedChannel());
+
+        assertEquals(Integer.valueOf(1), registry.selectLeastLoadedSsid());
+    }
+
+    @Test
+    @DisplayName("Scenario 2.1：假死实例被跳过，新鲜实例被选中（连接仍报告活跃）")
+    void scenario2_1_staleInstanceIsSkipped() {
+        MutableClock clock = new MutableClock(START_MILLIS);
+        SceneServerRegistry registry = new SceneServerRegistry(clock);
+        EmbeddedChannel channel1 = new EmbeddedChannel();
+        EmbeddedChannel channel2 = new EmbeddedChannel();
+        registry.register(1, channel1);
+        registry.register(2, channel2);
+        registry.addBattleNum(2, 5);
+
+        clock.advance(SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS + 1);
+        registry.touchPing(2);
+
+        assertTrue(channel1.isActive() && channel2.isActive(), "两台连接都仍报告为活跃");
+        assertEquals(Integer.valueOf(2), registry.selectLeastLoadedSsid(),
+            "1 承载更少但超过阈值未 ping，SHALL 被跳过");
+    }
+
+    @Test
+    @DisplayName("Scenario 2.2：全部不新鲜时返回无可用实例")
+    void scenario2_2_allStaleReturnsNoInstance() {
+        MutableClock clock = new MutableClock(START_MILLIS);
+        SceneServerRegistry registry = new SceneServerRegistry(clock);
+        registry.register(1, new EmbeddedChannel());
+        registry.register(2, new EmbeddedChannel());
+
+        clock.advance(SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS + 1);
+
+        assertNull(registry.selectLeastLoadedSsid(), "SHALL NOT 退回任意一台实例");
+    }
+
+    @Test
+    @DisplayName("Scenario 2.3：阈值是心跳周期的两倍而非固定 20 秒")
+    void scenario2_3_thresholdIsTwoHeartbeatPeriods() {
+        assertEquals(60_000L, SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS);
+        assertEquals(2 * 30_000L, SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS,
+            "Java 心跳周期 30 秒，阈值按 C++ 的两倍形态调足为 60 秒");
+
+        MutableClock clock = new MutableClock(START_MILLIS);
+        SceneServerRegistry registry = new SceneServerRegistry(clock);
+        registry.register(1, new EmbeddedChannel());
+        clock.advance(20_000L);
+
+        assertEquals(Integer.valueOf(1), registry.selectLeastLoadedSsid(),
+            "20 秒前 ping 过但仍在 60 秒内，SHALL 视为新鲜");
+    }
+
+    @Test
+    @DisplayName("Scenario 2.4：判据只作用于选路，按已选定实例取连接不受新鲜度影响")
+    void scenario2_4_findChannelIgnoresFreshness() {
+        MutableClock clock = new MutableClock(START_MILLIS);
+        SceneServerRegistry registry = new SceneServerRegistry(clock);
+        EmbeddedChannel channel = new EmbeddedChannel();
+        registry.register(1, channel);
+
+        clock.advance(SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS * 2);
+
+        assertNull(registry.selectLeastLoadedSsid());
+        assertEquals(channel, registry.findChannel(1), "取连接 SHALL 只按连接可用性判定");
     }
 }

@@ -3,10 +3,21 @@ package com.gzc.just.play.last.war.centralserver.heartbeat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.lang.reflect.Field;
+import java.util.concurrent.atomic.AtomicLong;
+
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.embedded.EmbeddedChannel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -64,5 +75,54 @@ class CentralHeartbeatHandlersTest {
         assertNotSame(
             manager.getHandler(8193, MessageHandler.MessagePeer.GS),
             manager.getHandler(8193, MessageHandler.MessagePeer.SS));
+    }
+
+    @Test
+    @DisplayName("Scenario 1.1：SS→CS 心跳 SHALL 刷新该 SS 实例的 ping 新鲜时间")
+    void scenario1_1_ssPingRefreshesFreshness() throws Exception {
+        AtomicLong now = new AtomicLong(1_000_000L);
+        SceneServerRegistry registry = new SceneServerRegistry(now::get);
+        EmbeddedChannel channel = new EmbeddedChannel();
+        SceneServerIdentity.writeSsid(channel, 7);
+        registry.register(7, channel);
+        now.addAndGet(120_000L);
+        assertNull(registry.selectLeastLoadedSsid(), "前置条件：实例已超过 60 秒阈值");
+
+        SsToCsHeartbeatHandler handler = new SsToCsHeartbeatHandler();
+        Field field = SsToCsHeartbeatHandler.class.getDeclaredField("sceneServerRegistry");
+        field.setAccessible(true);
+        field.set(handler, registry);
+
+        ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
+        when(ctx.channel()).thenReturn(channel);
+
+        handler.handle(SSToCS.AskPing.getDefaultInstance(), ctx);
+
+        assertEquals(Integer.valueOf(7), registry.selectLeastLoadedSsid(),
+            "收到 SS ping 后该实例 SHALL 重新变为新鲜");
+    }
+
+    @Test
+    @DisplayName("Scenario 1.2：同值 GS→CS 心跳 SHALL NOT 刷新任何 SS 实例的新鲜时间")
+    void scenario1_2_gsPingDoesNotRefreshFreshness() throws Exception {
+        AtomicLong now = new AtomicLong(1_000_000L);
+        SceneServerRegistry registry = new SceneServerRegistry(now::get);
+        EmbeddedChannel channel = new EmbeddedChannel();
+        SceneServerIdentity.writeSsid(channel, 7);
+        registry.register(7, channel);
+        now.addAndGet(120_000L);
+        assertNull(registry.selectLeastLoadedSsid(), "前置条件：实例已超过 60 秒阈值");
+
+        GsToCsHeartbeatHandler handler = new GsToCsHeartbeatHandler();
+        ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
+        when(ctx.channel()).thenReturn(channel);
+
+        handler.handle(GSToCS.Asking.getDefaultInstance(), ctx);
+
+        assertNull(registry.selectLeastLoadedSsid(),
+            "GS 发来的 8193 SHALL NOT 刷新任何 SS 实例的新鲜时间");
+        assertThrows(NoSuchFieldException.class,
+            () -> GsToCsHeartbeatHandler.class.getDeclaredField("sceneServerRegistry"),
+            "GS→CS handler SHALL NOT 持有 SS 注册表");
     }
 }

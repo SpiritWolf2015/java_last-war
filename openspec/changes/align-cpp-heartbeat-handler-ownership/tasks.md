@@ -60,7 +60,7 @@
 > 对应 `specs/server-to-server-heartbeat/spec.md` 的 7 个 Scenario（1.1 / 1.2 / 1.3 / 2.1 / 2.2 / 2.3 / 2.4）。
 > 落地规则见 `design.md` 决策 5-6；实现细节不得超出该决策。
 
-- [ ] 2.1 改 `central-server/src/main/java/.../connection/SceneServerRegistry.java`：
+- [x] 2.1 改 `central-server/src/main/java/.../connection/SceneServerRegistry.java`：
       - 新增 `private static final long SS_PING_STALE_THRESHOLD_MILLIS = 60_000L`，
         Javadoc 写明 C++ `c_tSSPingCSCDTick * 2`（10s×2=20s）与 Java 30s×2=60s 的推导
         （对应 **Scenario 2.3**）；
@@ -70,17 +70,18 @@
       - 新增 `public void touchPing(int ssid)`，仅在已登记实例上刷新新鲜时间；
       - `selectLeastLoadedSsid()` 遍历时增加新鲜过滤（对应 **Scenario 2.1 / 2.2**）；
       - `isUsable()` 与 `findChannel()` **不改**（对应 **Scenario 2.4**）。
-- [ ] 2.2 改搬移后的
+- [x] 2.2 改搬移后的
       `central-server/src/main/java/.../handler/SsToCsHeartbeatHandler.java`：
       - 按 `SsAskRegisteHandler.java:26-27` 形态加
         `@Autowired(required = false) private SceneServerRegistry sceneServerRegistry`；
       - 用 `SceneServerIdentity.readSsid(ctx.channel())` 取 ssid，非空且 registry 非 null 时
         调 `touchPing`（对应 **Scenario 1.1**）；
-      - 顺序对齐 C++ `CSKernel_MainThread.cpp:155-158`：用请求 time 组 `CSToSS.PingRet`
-        → 刷新新鲜时间 → `NetUtils.sendMsg`；回包内容不变；
+      - 顺序对齐 C++ `CSKernel_MainThread.cpp:155-158`：按现有实现组 `CSToSS.PingRet`
+        → 刷新新鲜时间 → `NetUtils.sendMsg`；回包消息类型与 msgId 不变，
+        time 字段沿用现状（既有偏差，见 design.md 的 Non-Goals）；
       - **不改** `GsToCsHeartbeatHandler`：Gate 发来的 8193 不刷新任何 SS 新鲜时间
         （对应 **Scenario 1.2**）。
-- [ ] 2.3 扩 `central-server/src/test/java/.../connection/SceneServerRegistryTest.java`，
+- [x] 2.3 扩 `central-server/src/test/java/.../connection/SceneServerRegistryTest.java`，
       新增用例并在方法名或紧邻注释中带对应 Scenario 编号：
       - `scenario1_3_registeredInstanceIsFreshBeforeFirstPing`（**1.3**）
       - `scenario2_1_staleInstanceIsSkipped`（**2.1**）
@@ -89,12 +90,13 @@
       - `scenario2_4_findChannelIgnoresFreshness`（**2.4**）
       测试需可注入可控时钟（给 `SceneServerRegistry` 加包级或构造注入的时钟参数，
       不得用 `Thread.sleep`）。既有 7 个用例断言保持全绿。
-- [ ] 2.4 在 `central-server/src/test/java/.../centralserver/heartbeat/CentralHeartbeatHandlersTest.java`
+- [x] 2.4 在 `central-server/src/test/java/.../centralserver/heartbeat/CentralHeartbeatHandlersTest.java`
       补两个用例并带 Scenario 编号：
       - `scenario1_1_ssPingRefreshesFreshness`（**1.1**）：用 `EmbeddedChannel` +
         `SceneServerIdentity.writeSsid` + 反射注入 `SceneServerRegistry`，断言 ping 后新鲜时间被刷新；
-      - `scenario1_2_gsPingDoesNotRefreshFreshness`（**1.2**）：GS→CS handler 不触碰 registry。
-- [ ] 2.5 **语义锁定测试的真红验证**（按 config.yaml tasks 规则，逐条写明并在勾选时记录结果）：
+      - `scenario1_2_gsPingDoesNotRefreshFreshness`（**1.2**）：GS→CS handler 不触碰 registry，
+        并加 `assertThrows(NoSuchFieldException)` 结构断言，确保它不持有 `sceneServerRegistry` 字段。
+- [x] 2.5 **语义锁定测试的真红验证**（按 config.yaml tasks 规则，逐条写明并在勾选时记录结果）：
       - 对 **Scenario 2.1 / 2.2 / 2.3**：临时删掉 `SceneServerRegistry.selectLeastLoadedSsid()`
         里的新鲜过滤判断（或把 `SS_PING_STALE_THRESHOLD_MILLIS` 改成 `Long.MAX_VALUE`），
         要求 `scenario2_1_staleInstanceIsSkipped` 与 `scenario2_2_allStaleReturnsNoInstance` **FAIL**；
@@ -107,10 +109,32 @@
         临时在 `GsToCsHeartbeatHandler` 里加一次 `touchPing` / 在 `findChannel` 里加新鲜过滤，
         要求对应用例 **FAIL**。
       记录：每次破坏后的实际 FAIL 用例名与退出码，恢复后复跑的通过数。
-- [ ] 2.6 第二批定向回归：
-      `mvn -pl central-server -am -Dtest=SceneServerRegistryTest,CentralHeartbeatHandlersTest test`，
-      另跑 `mvn -pl common,scene-server,all-in-one -am -Dtest=*HeartbeatHandlersTest,ExplicitCollectionConfigTest,AllInOneImportCoverageTest test`
-      确认第一批未被破坏。勾选时记录：完整命令、退出码、用例数、被测试树的 commit hash。
+      实际执行记录（破坏脚本用 try/finally 自动恢复，`RESTORED=1` 已确认；恢复后 grep 复核
+      `60_000L` / `touchPing(ssid)` / `new Entry(channel, now)` / `findChannel` 原样，
+      `GsToCsHeartbeatHandler` 无 `sceneServerRegistry` 字段）：
+      - **GROUP-A**（删 `selectLeastLoadedSsid()` 里的新鲜过滤块）：EXIT=1 / BUILD FAILURE，FAIL 5 例：
+        `scenario2_1_staleInstanceIsSkipped`（expected <2> but was <1>）、
+        `scenario2_2_allStaleReturnsNoInstance`（expected null but was <1>）、
+        `scenario2_4_findChannelIgnoresFreshness`（expected null but was <1>）、
+        `scenario1_1` / `scenario1_2` 的前置断言（expected null but was <7>）；
+        既有 7 个用例全通过，无误伤。
+      - **GROUP-B**（删 `touchPing` 调用 + `register` 初始化改 0 + `findChannel` 加过滤 +
+        给 `GsToCsHeartbeatHandler` 加 `sceneServerRegistry` 字段）：EXIT=1 / BUILD FAILURE，FAIL 9 例，
+        含 `scenario1_1`（expected <7> but was null）、`scenario1_2`（结构断言）、
+        `scenario1_3`（expected <1> but was null）、`scenario2_3`（expected <1> but was null）、
+        `scenario2_4`（expected channel but was null）；`register` 改 0 连带影响 4 个既有用例，
+        属粗暴破坏的预期副作用。
+      - 另一组破坏（阈值改 `Long.MAX_VALUE`）使 `scenario2_3` 的常量断言 FAIL
+        （expected <60000> but was <9223372036854775807>），补上 2.3 数值锁定的红证据。
+      - 恢复后复跑：17 例全绿（SceneServerRegistryTest 12 + CentralHeartbeatHandlersTest 5），
+        EXIT=0 / BUILD SUCCESS；连同其余定向用例共 32 例全绿。
+- [x] 2.6 第二批定向回归（实际合并为一条命令，带 `-Dsurefire.failIfNoSpecifiedTests=false`）：
+      `mvn -pl common,central-server,scene-server,all-in-one -am -Dsurefire.failIfNoSpecifiedTests=false -Dtest=SceneServerRegistryTest,CentralHeartbeatHandlersTest,ServerHeartbeatHandlersTest,SceneHeartbeatHandlersTest,ExplicitCollectionConfigTest,AllInOneImportCoverageTest,CentralHandlerAnnotationMigrationTest,SceneHandlerAnnotationMigrationTest test`
+      证据：EXIT=0 / BUILD SUCCESS；common 10 例、scene 3 例、central 19 例
+      （SceneServerRegistryTest 12 + CentralHeartbeatHandlersTest 5 + CentralHandlerAnnotationMigrationTest 2），
+      共 32 例全绿；`AllInOneImportCoverageTest` 因 all-in-one `skipTests=true` 未执行
+      （编译由 `mvn -pl ... -am test-compile -DskipTests` 覆盖）。
+      被测试树：本批提交前的工作区；各批 commit hash 在 §4.1 汇总记录。
       **单独本地 commit（不 push）**，commit message 注明「第二批：补齐 C++ ping 新鲜判据」。
 
 ## 3. 全量验证与文档同步
@@ -141,6 +165,7 @@
 
 - [ ] 4.1 勾选本文件全部条目并补齐各验证任务的证据（命令 / 退出码 / 用例数 / commit hash）；
       运行 `openspec validate --changes` 并记录结果。
+      已产生的本地 commit：第一批 `77d2a923`（handler 归服 + 建 change）。
 - [ ] 4.2 归档 change（`mv` 到 `openspec/changes/archive/<日期>-align-cpp-heartbeat-handler-ownership/`）
       并同步主 spec `openspec/specs/server-to-server-heartbeat/spec.md`；
       本地 commit（不 push），在回复中报告 commit hash 与「未推送，由你推送」。
