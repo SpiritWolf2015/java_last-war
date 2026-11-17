@@ -3,7 +3,8 @@ schema: spec-driven
 # Project context (optional)
 # This is shown to AI when creating artifacts.
 context: |
-  Project: Last War game server (C++ SceneServer -> Java port).
+  Project: Last War game server (C++ server suite -> Java port: SceneServer, CentralServer,
+    GateServer, LoginServer, BalanceServer, Robot, Share/UCore/Proto; not just SceneServer).
   Stack: Java 21 (virtual threads), Spring Boot 3.2.8, Netty 4.1.115, multi-module Maven,
   root package com.gzc.just.play.last.war. Modules: common, scene-server, gate-server,
   login-server, central-server, balance-server, robot-client, all-in-one.
@@ -17,6 +18,9 @@ context: |
     dead code, external GUID vs internal index separation, frozen wire formats, read-only
     external sources).
   - .codebuddy/rules/ — executable rules with rationale; they win over the principles doc on conflict.
+  - docs/cppToJava/servers/00-服务器知识库索引与写作约定.md — per-server C++ knowledge base
+    index (token -> directory map). Any C++ semantic conclusion MUST be written to the matching
+    server's knowledge base, not all into battle/SceneServerAnalysis/.
 
   Hard facts that frequently cause wrong designs:
   - cpp_lastwar/ and unity_lastwar/ (siblings of this repo) are READ-ONLY reference sources.

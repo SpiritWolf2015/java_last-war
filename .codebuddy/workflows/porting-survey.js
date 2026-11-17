@@ -1,6 +1,6 @@
 export const meta = {
   name: 'porting-survey',
-  description: '并行考古多个 C++ SceneServer 模块，产出 details 文档并通过对抗验证',
+  description: '按 server token 并行考古多个 C++ 服务器模块，产出对应服 details 文档并通过对抗验证',
   whenToUse: '移植前需一次性摸清多个 C++ 模块语义时。args 格式 "[server:]主题1,主题2"，server 为 ss/cs/gs/ls/bs/lg/robot/share/ucore/proto/all，省略则默认 ss。',
   phases: [
     { title: 'Survey', detail: '每模块深挖源码语义' },
@@ -62,6 +62,7 @@ const BRIEF = `【项目约束 · 违反即为缺陷】
 3. 检索 C++ 优先用（注意目录名是 cpp_lastwar，不是 cpp_last-war）：
    通用（跨服务器）：python .codebuddy/scripts/search_cpp_server.py <关键字> --server <token>
    SceneServer 战斗深挖：python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs
+   文档落点按 server token 路由，见 docs/cppToJava/servers/00-服务器知识库索引与写作约定.md
    两个脚本定位不到 C++ 根都会直接报错退出。SCANNED FILES 为 0 时必须停下来排查，
    不得基于空检索结果下任何结论。
 4. 检索范围排除 CommonCPlus/ 与 ThirdFunc/（第三方库，噪声极大，不是移植对象）。
@@ -76,6 +77,30 @@ const BRIEF = `【项目约束 · 违反即为缺陷】
 10. 你只需完成自己那份工作。发现别的模块有问题 -> 写进 out_of_scope_findings，不要自己动手改。`
 
 const SERVERS = ['ss', 'cs', 'gs', 'ls', 'bs', 'lg', 'robot', 'share', 'ucore', 'proto', 'all']
+
+// server token -> 知识库根目录（相对 java_last-war/）。与
+// docs/cppToJava/servers/00-服务器知识库索引与写作约定.md 的映射表保持一致，
+// 修改时 SHALL 同步该文档与 .codebuddy/rules/移植文档沉淀规则.md 第 0 节。
+const DOC_ROOTS = {
+  ss: 'docs/cppToJava/battle/SceneServerAnalysis/',
+  cs: 'docs/cppToJava/servers/central/',
+  ls: 'docs/cppToJava/servers/login/',
+  gs: 'docs/cppToJava/servers/gate/',
+  bs: 'docs/cppToJava/servers/balance/',
+  robot: 'docs/cppToJava/servers/robot/',
+  lg: 'docs/cppToJava/servers/log/',
+  share: 'docs/cppToJava/servers/common/',
+  ucore: 'docs/cppToJava/servers/common/',
+  proto: 'docs/cppToJava/servers/common/',
+  all: 'docs/cppToJava/servers/common/',
+}
+// ss 的 00 索引在 details/ 下，其余服在知识库根目录
+function docIndex(server) {
+  return server === 'ss'
+    ? 'docs/cppToJava/battle/SceneServerAnalysis/details/00-索引与写作约定.md'
+    : DOC_ROOTS[server] + '00-索引.md'
+}
+
 const raw = typeof args === 'string' ? args : String(args ?? '')
 
 // args 支持 "<server>:主题1,主题2" 前缀指定服务器；不指定默认 ss
@@ -93,7 +118,7 @@ if (!modules.length) {
   log('args 为空：请传 "[server:]主题1,主题2"，例如 "cs:匹配超时,战报" 或 "CSSightMgr,野怪刷新"')
   return { error: 'empty-args' }
 }
-log('考古服务器 server=' + server + ' | 目标 ' + modules.length + ' 个：' + modules.join(' / '))
+log('考古服务器 server=' + server + ' | 文档落点 ' + DOC_ROOTS[server] + ' | 目标 ' + modules.length + ' 个：' + modules.join(' / '))
 
 const results = await pipeline(
   modules,
@@ -109,9 +134,9 @@ const results = await pipeline(
       '2) 主调用链，每一步谁调谁\n' +
       '3) 算法语义（数据结构、遍历方式、边界条件、常量含义），不要只罗列函数名\n' +
       '4) 为什么这样设计，主要优缺点\n' +
-      '5) 迁到 Java 时落点在哪（scene-server 的 world/system/model/service 哪一层），差异在哪\n' +
+      '5) 迁到 Java 时落点在哪（server=' + server + ' 对应 Java 模块的哪一层；ss 为 scene-server 的 world/system/model/service），差异在哪\n' +
       '6) 哪些代码片段在 C++ 侧查不到调用点（可能是死代码，禁止照抄）\n' +
-      '先用 search_scene_server.py 定位，再 Read 原文确认。只写你真正读过的代码。\n' +
+      '先用 --server ' + server + ' 的检索脚本定位，再 Read 原文确认。只写你真正读过的代码。\n' +
       '不要写文件，只返回结论。\n\n' +
       'JSON 模板（字段名一字不改）：\n' + SURVEY_TEMPLATE
 
@@ -149,20 +174,24 @@ const results = await pipeline(
     if (!survey) return null
     const v = survey.verdict || {}
     const refuted = v.refuted !== false
+    const docRoot = DOC_ROOTS[server] || DOC_ROOTS.ss
+    const indexPath = docIndex(server)
     const task =
       BRIEF + '\n\n' +
       '【你的任务：回写 details 文档】\n' +
+      '本轮 server token = ' + server + '，知识库根目录 = ' + docRoot + '\n' +
       '把下面这份考古结论写成一篇 details 文档。\n' +
-      '先读 docs/cppToJava/battle/SceneServerAnalysis/details/00-索引与写作约定.md，\n' +
+      '先读 ' + indexPath + '，\n' +
       '严格按其命名规范（<模块号>-<模块名>-<主题>.md 或 XX.Y.Z- 层级编号）与固定结构\n' +
       '（背景→结论摘要→关键类→主链→技术细节→设计原因→优缺点→Java迁移提示→源码定位）成文。\n' +
-      '文档落目录：docs/cppToJava/battle/SceneServerAnalysis/details/\n' +
+      '文档落目录：' + docRoot + 'details/\n' +
       '若已存在同主题文档则只做补充更新，不要覆盖已有内容。\n' +
+      '新增文档后同步登记到 ' + indexPath + '。\n' +
       (refuted
         ? '\n注意：该结论未通过对抗验证。必须在文档里显式标注【待确认】段落，列出质疑点：\n' + v.reason + ' ' + (v.corrections || '') + '\n不要把这些存疑内容写成确定结论。\n'
         : '\n该结论已通过对抗验证，可正常成文。\n') +
       '\n考古结论：\n' + JSON.stringify(survey, null, 2) + '\n\n' +
-      '最后一行只写文档的相对路径，例如：docs/cppToJava/battle/SceneServerAnalysis/details/07-小兵刷新-XXX.md'
+      '最后一行只写文档的相对路径，例如：' + docRoot + 'details/07-小兵刷新-XXX.md'
 
     const reply = await agent(task, { label: 'write:' + m, phase: 'Write', agentType: 'doc-syncer' })
     const lines = String(reply || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)

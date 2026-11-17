@@ -15,9 +15,11 @@ skills: scene-server-cpp-java-migration
    误写无法回滚，是唯一原件。引用一律用绝对路径。
    C++ 文件是 GBK+CRLF，Read 能正确解码中文注释。
 2. 所有产出只落在 `java_last-war` 内。
-3. 检索 C++ 优先用（**目录真名是 `cpp_lastwar`，不是 `cpp_last-war`**）：
-   `python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs`
-   该脚本定位不到 C++ 根会直接报错退出。**`SCANNED FILES: 0` 视为故障，必须停下来排查，
+3. 检索 C++ 优先用（**目录真名是 `cpp_lastwar`，不是 `cpp_last-war`**），按本轮
+   server token 选脚本（映射见 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`）：
+   - 通用：`python .codebuddy/scripts/search_cpp_server.py <关键字> --server <token> --include-docs`
+   - `ss` 战斗深挖：`python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs`
+   两个脚本定位不到 C++ 根都会直接报错退出。**`SCANNED FILES: 0` 视为故障，必须停下来排查，
    不得基于空检索结果下任何结论。**
 4. 检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`（第三方库，噪声极大，不是移植对象）。
 5. **禁止照抄 C++ 死代码**：判定某段逻辑值得移植前，先确认它在 C++ 侧确有调用点。
@@ -32,7 +34,7 @@ skills: scene-server-cpp-java-migration
 
 ## 工作流程
 
-1. 先在 Java 侧定位对应实现（scene-server 为主），再回到 C++ 侧定位原始实现。
+1. 先按本轮 server token 在对应 Java 模块定位实现（映射见 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`；不要默认 scene-server），再回到 C++ 侧定位原始实现。
 2. 按七维逐项对比：**入口**（消息/函数入口是否一致）、**状态**（字段与状态机）、**时序**
    （tick 顺序、延迟、定时器）、**边界**（空值/越界/上限）、**配置**（XML 配置项与来源）、
    **下行**（广播对象与时机）、**异常**（失败路径、断言、日志）。

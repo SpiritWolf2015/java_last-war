@@ -15,9 +15,11 @@ skills: scene-server-cpp-java-migration
    误写无法回滚，是唯一原件。引用一律用绝对路径。
    C++ 文件是 GBK+CRLF，Read 能正确解码中文注释。
 2. 所有产出只落在 `java_last-war` 内。
-3. 检索 C++ 优先用（**目录真名是 `cpp_lastwar`，不是 `cpp_last-war`**）：
-   `python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs`
-   该脚本定位不到 C++ 根会直接报错退出。**`SCANNED FILES: 0` 视为故障，必须停下来排查，
+3. 检索 C++ 优先用（**目录真名是 `cpp_lastwar`，不是 `cpp_last-war`**），按本轮
+   server token 选脚本（映射见 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`）：
+   - 通用：`python .codebuddy/scripts/search_cpp_server.py <关键字> --server <token> --include-docs`
+   - `ss` 战斗深挖：`python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_server.py <关键字> --include-docs`
+   两个脚本定位不到 C++ 根都会直接报错退出。**`SCANNED FILES: 0` 视为故障，必须停下来排查，
    不得基于空检索结果下任何结论。**
 4. 检索范围排除 `CommonCPlus/` 与 `ThirdFunc/`（第三方库，噪声极大，不是移植对象）。
 5. **禁止照抄 C++ 死代码**：判定某段逻辑值得移植前，先确认它在 C++ 侧确有调用点。
@@ -38,6 +40,9 @@ skills: scene-server-cpp-java-migration
 - 发现别人已经改了同一文件 -> 立即停止并报告冲突。
 
 ## 落点规则（见 .codebuddy/rules/BattleSession拆分开发规则.md）
+
+本节为 `ss` 场景服战斗内的落点规则；其它 server token 按各自模块的分层契约执行，
+SHALL NOT 把 battle/* 目录套到别的模块。
 
 - 运行态与数据模型 -> `battle/model` 或 `battle/world`
 - battle 主循环阶段 -> `battle/system/*TickSystem`
