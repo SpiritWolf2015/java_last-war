@@ -598,3 +598,89 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
   `01-C++消息与线程模型.md` §8 末（追加指向本节）。
 - §12.6【待确认】原文保留（规则 5 的历史快照），两点结论以 §13 为准；
   §12 / §8 第 7 条关于「SS→CS ping 新鲜判据已补齐」的结论不受本轮影响。
+
+## 14. 后续实施结论（2026-11-17）：§13.4 四处已修正
+
+> 本节为文末「后续实施结论」追加小节，遵守只增不覆盖：**§13.4【待改文件清单】原文保留、不删、不改写**
+> （含其下「本 change 按用户裁定不修」的历史口径）。
+> 依据 §13.4 / `08-Java迁移代码对照表.md` §26.4 登记的 4 处清单，openspec change `align-cpp-heartbeat-pong-time-echo`
+> 已实施完成、全量回归通过并提交第一批代码（commit `6758dd31`）：把 Java 服务器间心跳回包 `time`
+> 从「应答时刻系统时间」改为「回显请求 time」，字段语义与 C++ 对齐。本节为该清单的**销项记录**，
+> 后续以 §14 为准；§13.1~§13.3 的 C++ 证据链与「当前无功能影响」的旧评估仍成立（属修正前快照）。
+
+### 14.1 结论摘要
+
+1. **4 处全部修正**：`GsToCsHeartbeatHandler` / `SsToCsHeartbeatHandler` / `GsToSsHeartbeatHandler` /
+   `ServerConnectionManager.handleHeartbeatRequest` 的回包 `time` 均为 `remoteTime`（即请求 `time`），
+   不再是 `System.currentTimeMillis()`；`msgId` / 消息类型 / 线格式 / 30s 心跳周期均未改动。
+2. **状态升级**：§13.3 / §13.4 登记的「回包 time 偏差」由「刻意差异 / 当前无害的既有偏差」
+   升级为 **「已修正（字段语义已对齐 C++）」**；「刻意差异」仅保留 §13.2 的 GS→SS 无应答链路（本轮未动）。
+3. **不补 RTT**（Non-Goals）：本轮只恢复字段语义、为将来补 RTT 铺路，不新增 C++ 之外的监控行为。
+
+### 14.2 四处改动逐条（新行号，本轮实测）
+
+| # | 文件（新行号） | 改法 | 备注 |
+|---|---|---|---|
+| 1 | `central-server/src/main/java/.../centralserver/handler/GsToCsHeartbeatHandler.java:44` | `.setTime(System.currentTimeMillis())` → `.setTime(remoteTime)` | `remoteTime` 在 `:39` 由 `HeartbeatTime.extract(...)` 取出，此前只喂 `LOGGER.debug` |
+| 2 | `central-server/src/main/java/.../centralserver/handler/SsToCsHeartbeatHandler.java:50` | 同上 | `remoteTime` 在 `:45`；`touchPing` 逻辑未动 |
+| 3 | `scene-server/src/main/java/.../sceneserver/handler/GsToSsHeartbeatHandler.java:44` | 同上 | `remoteTime` 在 `:39` |
+| 4 | `common/src/main/java/.../common/connection/ServerConnectionManager.java:815-830` `handleHeartbeatRequest` | `:818` 新增 `long remoteTime = ping.hasTime() ? ping.getTime() : 0L;`；`:821` 回包改 `.setTime(remoteTime)`；日志 `:826-827` 复用该变量 | 见 14.3 订正 |
+
+### 14.3 §13.4 第 4 格措辞订正（重要）
+
+§13.4 / §26.4 清单第 4 格写「应改为 `.setTime(remoteTime)`」**不准确**：该处改动前**并没有 `remoteTime` 变量**
+（清单下「三个 handler 里 `remoteTime` 变量现成」只覆盖前 3 格，不适用第 4 格）。实际改法是：
+从 `ping` **提取** `ping.getTime()` 为新的局部变量 `remoteTime`（带 `hasTime()` 缺省 `0L`），
+再让回包与 debug 日志都复用它（改动前回包取 `System.currentTimeMillis()`、日志内联 `ping.hasTime() ? ping.getTime() : 0L`）。
+即「回显 `ping.getTime()` 并提取为局部变量」，而非「把现成的 `remoteTime` 填进去」。清单原文按只增不改保留，以本节为准。
+
+### 14.4 排除项（未改，属预期）
+
+全库 `grep -rn "setTime(System.currentTimeMillis())" --include=*.java .` 原有 **5 处**；第 5 处
+`central-server/src/main/java/.../centralserver/handler/SsAskRegisteHandler.java:68`
+是 `CSToSS.AskRegisteRet` 注册应答的 `curtime`（注册时刻），**不是心跳回包、不在 §13.4 / §26.4 清单内、本轮未改**。
+修正后该模式全库只剩这一处，属预期，SHALL NOT 一并改动。
+
+### 14.5 C++ 原件定位（只读，绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`）
+
+| 环节 | 位置 |
+|---|---|
+| 应答回显请求 time | `CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:155`（SS→CS，`sPingRet.set_time(spAskPing->time())`）、`:252`（GS→CS，`sMsg.set_time(sAskPing->time())`）、`SceneServer/SSBattleMgr/SSUser.cpp:53`（`sPingRet.set_time(pPingSS->time())`）、`GateServer/GSKernel/GSKernel_MainThread_GCMsgHandler.cpp:111`（`retMsg.set_time(msgPing.time())`） |
+| 接收方算完整 RTT | `GateServer/GSKernel/GSKernel_MainThread_CSMsgHandler.cpp:48-50`、`GateServer/GSKernel/GSKernel_MainThread_SSMsgHandler.cpp:60-63`、`SceneServer/SSBattleMgr/BattleLogicThreadActor.cpp:53`（均为 `now - pong.time()`） |
+
+即 `time` 是「请求发起时刻」的回显字段，不是应答时刻；本轮 4 处 Java 改动即恢复该语义。
+C++ 行号沿用 §13.3 同一套实测体系（本轮抽验 4 处 `set_time(...->time())` 均在列）。
+
+### 14.6 边界 / Non-Goals
+
+- **不补 RTT 计算**：C++ 接收方按 `now - pong.time()` 算完整 RTT；Java 接收侧
+  `common/.../ServerConnectionManager.java:790-813` `handleHeartbeatResponse` 仍只把 `time`（`remoteTime`）
+  用于 `LOGGER.debug`（`:809`），健康判定只看 `connectionStatus.set(true)`（`:805-808`）。
+  本轮只恢复字段语义、为将来补 RTT 铺路，**不新增 C++ 之外的监控行为**。
+- **不改 GS→SS 应答链路**：该链路仍为 §13.2 / §26.2 登记的刻意差异（C++ 无应答、Java 自有 `connectionStatus` 健康判定），本轮只改其回包 `time` 字段值，不改链路归属。
+- **不改心跳周期 30s、不改 msgId / 消息类型 / 线格式**；`touchPing` / 60s 新鲜判据（§12）不受影响。
+
+### 14.7 回归证据
+
+- **4 个语义锁定测试**（断言回包 `time` == 请求 `time` 且 msgId / 消息类型不变）：
+  `CentralHeartbeatHandlersTest#scenario3_1_gsToCsPongEchoesRequestTime`、
+  `#scenario3_1_ssToCsPongEchoesRequestTime`、
+  `SceneHeartbeatHandlersTest#scenario3_1_gsToSsPongEchoesRequestTime`、
+  `ServerHeartbeatHandlersTest#scenario3_2_fallbackPongEchoesRequestTime`。
+- **真红验证**：4 处临时改回 `System.currentTimeMillis()` 时分模块跑，4 个 `scenario3_*` 用例全部 FAIL
+  （expected 请求 time、实际为系统时间戳），其余用例仍全绿；恢复后 15 例全绿。
+- **定向 15 例全绿**；**全量 `mvn test` BUILD SUCCESS**（common 93 / scene-server 1135 / gate-server 18 /
+  login-server 14 / central-server 172 / balance-server 14 / robot-client 18，0 Failures / 0 Errors）；
+  `mvn clean install -DskipTests` BUILD SUCCESS。
+- **spec delta**：`openspec/changes/align-cpp-heartbeat-pong-time-echo/specs/server-to-server-heartbeat/spec.md`
+  的 ADDED Requirements「回包 time 字段 SHALL 回显请求里的 time」+ Scenario 3.1 / 3.2
+  （主 spec 由主 agent 归档时同步，本文不改 spec）。
+
+### 14.8 交叉引用与生效口径
+
+- 本 change：`openspec/changes/align-cpp-heartbeat-pong-time-echo/`（已实施、commit `6758dd31`）；
+  delta spec 归档与主 spec 同步由主 agent 单点执行，本文不涉。
+- 同步登记：`08-Java迁移代码对照表.md` 文末 **§27**、`details/00-索引与写作约定.md`「02 - Battle主循环」章节
+  2026-11-17 追加条目、`01-C++消息与线程模型.md` §8 末追加指向。
+- **SHALL NOT 改写归档 change 的任何文件**（历史记录保留原貌）；§13.4 / §26.4【待改文件清单】原文保留，
+  两点「当前无功能影响」等历史评估不删，以 §14 / §27 的「后续实施结论」为生效口径。

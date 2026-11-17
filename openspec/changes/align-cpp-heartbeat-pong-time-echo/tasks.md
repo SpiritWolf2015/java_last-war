@@ -80,7 +80,7 @@
 
 ## 6. 文档同步（doc-syncer，只增不覆盖）
 
-- [ ] 6.1 按 `.codebuddy/rules/移植文档沉淀规则.md` 派 `doc-syncer`（`subagent_type: doc-syncer`）。
+- [x] 6.1 按 `.codebuddy/rules/移植文档沉淀规则.md` 派 `doc-syncer`（`subagent_type: doc-syncer`）。
       prompt SHALL 给出：本 change 目录、4 个改动文件清单、C++ 只读原件绝对路径
       （`CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:155`、`:252`、
       `GateServer/GSKernel/GSKernel_MainThread_CSMsgHandler.cpp:48-50`、
@@ -96,9 +96,17 @@
       - `details/00-索引与写作约定.md` 按 02 模块章节登记追加小节。
       回写前 python 实测每个目标 md 的 CR/LF（02/08 纯 LF、00 纯 CRLF），按原行尾追加；
       只增不覆盖、UTF-8 无 BOM。禁止改 Java、禁止 commit/归档、禁止写 C++ 目录。
-- [ ] 6.2 主 agent 复核：`git diff -- docs/ | grep -E "^-[^-]"` 应为空（纯追加）；
+- [x] 6.2 主 agent 复核：`git diff -- docs/ | grep -E "^-[^-]"` 应为空（纯追加）；
       python 实测行尾与追加前一致；`grep -n` 复核 4 处新行号；确认【待改文件清单】原文保留。
       提交文档改动（本地 commit，注明本 change 名）。
+      实际证据：`git status --short` = 4 个文档 M；`git diff -- docs/ | grep -E "^-[^-]"` 为空（纯追加），
+      numstat 01 +10 / 08 +83 / 00 +13 / 02 +86（共 192 行新增、0 删除）；
+      python 实测行尾：02 CR=0 LF=686、08 CR=0 LF=2351、00 CR=744 LF=744、01 CR=254 LF=254，
+      与追加前一致（02/08 纯 LF、00/01 纯 CRLF），UTF-8 无 BOM；
+      `grep -n` 复核 4 处新行号 44 / 50 / 44 / 818-821 与日志 826 均一致；
+      §13.4 / §26.4【待改文件清单】原文保留（grep 各 1 处）；
+      §14.3 第 4 格措辞订正、§14.4 `SsAskRegisteHandler.java:68` 排除项写全；
+      01 §8 追加 9 行指向 §14 / §27，主 agent 复核长度合理、不收敛。
 
 ## 7. 收尾
 
