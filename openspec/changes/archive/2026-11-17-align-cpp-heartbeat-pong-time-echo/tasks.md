@@ -110,13 +110,20 @@
 
 ## 7. 收尾
 
-- [ ] 7.1 勾选本文件全部条目并补齐验证证据；跑 `openspec validate --changes` 并记录结果。
-- [ ] 7.2 归档 change（`git mv` 到
+- [x] 7.1 勾选本文件全部条目并补齐验证证据；跑 `openspec validate --changes` 并记录结果。
+      证据：归档前 12 passed, 0 failed（EXIT=0），本 change 在列。
+      本地 commit：第一批代码 `6758dd31`、文档同步 `fd88642e`（均未 push）。
+- [x] 7.2 归档 change（`git mv` 到
       `openspec/changes/archive/2026-11-17-align-cpp-heartbeat-pong-time-echo/`），
       按 ADDED Requirements 把新 Requirement 与 2 个 Scenario 追加进主 spec
       `openspec/specs/server-to-server-heartbeat/spec.md`（既有 3 条 Requirement / 12 个 Scenario 不动）；
       归档前 SHALL 确认文档改动已提交（规则 3）。
-- [ ] 7.3 最终本地 commit（不 push），报告 commit hash 与「未推送，由你推送」。
+      证据：`git mv` 完成（4 个 change 文件 R / RM）；主 spec 追加新 Requirement 与
+      Scenario 3.1 / 3.2 后为 4 条 Requirement / 14 个 Scenario，3815 → 4526 字符，
+      纯 LF（CR=0 LF=120），python `repr()` 实测标题与正文间为 `\n\n`；
+      归档前 validate 12 passed / 0 failed、归档后 11 passed / 0 failed（EXIT=0）；
+      文档改动已于 `fd88642e` 提交，符合规则 3。
+- [x] 7.3 最终本地 commit（不 push），报告 commit hash 与「未推送，由你推送」。
 
 ## 8. 验收追踪表
 
