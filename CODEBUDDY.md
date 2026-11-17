@@ -240,5 +240,6 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 - `docs/nacos/NACOS_INTEGRATION.md` — 最权威的启动时序说明
 - `docs/network/` — `NETWORK_PROTOCOL_ANALYSIS.md`、`NETWORK_CONNECTION_ARCHITECTURE.md`、`BATTLE_NETWORK_FLOW_ANALYSIS.md`、`ROBOT_NETWORK_PROTOCOL_ANALYSIS.md`
 - `docs/thread/VIRTUAL_THREAD_*.md` — 虚拟线程模型
-- `docs/cppToJava/battle/SceneServerAnalysis/` — C++→Java 移植的一手资料（含 `details/` 子目录）
+- `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` — 按 C++ 服务器分类的知识库总索引（登录 / 负载服 / gate / 中央服 / 场景服 / 机器人 + 公共层），含 token→目录映射；涉及 C++ 语义的改动按 `.codebuddy/rules/移植文档沉淀规则.md` 落到对应服
+- `docs/cppToJava/battle/SceneServerAnalysis/` — 场景服（`ss`）的 C++→Java 移植一手资料（含 `details/` 子目录），是上表中的一个分类项，原地保留
 - `docs/all-in-one/`、`docs/cacheAndDB/ER_Diagram.md`
