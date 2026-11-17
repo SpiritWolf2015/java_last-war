@@ -111,7 +111,7 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager.class,
     com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager.class,
     com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager.class,
-    // common（含 RedisGateTokenService 条件 bean；同名 InventoryManager/QuestManager 无 @Bean 落点）
+    // common（含 RedisGateTokenService 条件 bean）
     com.gzc.just.play.last.war.common.auth.InMemoryGateTokenService.class,
     com.gzc.just.play.last.war.common.auth.RedisGateTokenService.class,
     com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec.class,
@@ -120,8 +120,6 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.common.heartbeat.GsToCsHeartbeatHandler.class,
     com.gzc.just.play.last.war.common.heartbeat.GsToSsHeartbeatHandler.class,
     com.gzc.just.play.last.war.common.heartbeat.SsToCsHeartbeatHandler.class,
-    com.gzc.just.play.last.war.common.inventory.InventoryManager.class,
-    com.gzc.just.play.last.war.common.quest.QuestManager.class,
     com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery.class,
     com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry.class,
     // scene-server（含 2 个 @Profile("!test") 条件 bean）

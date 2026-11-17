@@ -50,8 +50,6 @@ class AllInOneImportCoverageTest {
         "com.gzc.just.play.last.war.common.heartbeat.GsToCsHeartbeatHandler",
         "com.gzc.just.play.last.war.common.heartbeat.GsToSsHeartbeatHandler",
         "com.gzc.just.play.last.war.common.heartbeat.SsToCsHeartbeatHandler",
-        "com.gzc.just.play.last.war.common.inventory.InventoryManager",
-        "com.gzc.just.play.last.war.common.quest.QuestManager",
         "com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery",
         "com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry",
         "com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig",
@@ -62,20 +60,20 @@ class AllInOneImportCoverageTest {
     };
 
     @Test
-    @DisplayName("1d-2：@Import 清单 SHALL 覆盖全部 29 个补齐类且共 78 项")
+    @DisplayName("1d-2：@Import 清单 SHALL 覆盖 BATCH_1D1 全部登记类且项数与断言一致")
     void importShallCoverBatch1d1() {
         Import annotation = AllInOneImportConfiguration.class.getAnnotation(Import.class);
         Set<String> imported = Arrays.stream(annotation.value())
             .map(Class::getName)
             .collect(Collectors.toSet());
-        assertEquals(66, annotation.value().length, "@Import 清单应为 66 项");
+        assertEquals(64, annotation.value().length, "@Import 清单应为 64 项");
         for (String fq : BATCH_1D1) {
             assertTrue(imported.contains(fq), fq + " 未在 @Import 清单中");
         }
     }
 
     @Test
-    @DisplayName("1d-2：29 个补齐类 SHALL 保留类级构造型注解（不清注解、条件语义不丢）")
+    @DisplayName("1d-2：BATCH_1D1 登记类 SHALL 保留类级构造型注解（不清注解、条件语义不丢）")
     void batchClassesShallKeepStereotypes() {
         for (String fq : BATCH_1D1) {
             Class<?> cls;
