@@ -47,9 +47,6 @@ class AllInOneImportCoverageTest {
         "com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec",
         "com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup",
         "com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution",
-        "com.gzc.just.play.last.war.common.heartbeat.GsToCsHeartbeatHandler",
-        "com.gzc.just.play.last.war.common.heartbeat.GsToSsHeartbeatHandler",
-        "com.gzc.just.play.last.war.common.heartbeat.SsToCsHeartbeatHandler",
         "com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery",
         "com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry",
         "com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig",
@@ -66,7 +63,7 @@ class AllInOneImportCoverageTest {
         Set<String> imported = Arrays.stream(annotation.value())
             .map(Class::getName)
             .collect(Collectors.toSet());
-        assertEquals(64, annotation.value().length, "@Import 清单应为 64 项");
+        assertEquals(61, annotation.value().length, "@Import 清单应为 61 项");
         for (String fq : BATCH_1D1) {
             assertTrue(imported.contains(fq), fq + " 未在 @Import 清单中");
         }

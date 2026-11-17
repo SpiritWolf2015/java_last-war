@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.handler.AskTrySelectHeroHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.CreateBattleHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.FinishBattleResponseHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.GSUserOfflineHandler;
+import com.gzc.just.play.last.war.sceneserver.handler.GsToSsHeartbeatHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyGoodsCfgListHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyHeroCfgListHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyNPCCfgListHandler;
@@ -50,7 +51,7 @@ import com.gzc.just.play.last.war.sceneserver.handler.NotifyUserOnlineHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.ReportGCMsgHandler;
 
 /**
- * 8.2d-2-3f-4 静态门禁：33 个 scene handler SHALL NOT 带构造型注解，且 SHALL 由显式清单覆盖。
+ * 8.2d-2-3f-4 静态门禁：34 个 scene handler SHALL NOT 带构造型注解，且 SHALL 由显式清单覆盖。
  */
 @DisplayName("SceneServer：handler 构造型注解清除门禁")
 class SceneHandlerAnnotationMigrationTest {
@@ -70,11 +71,11 @@ class SceneHandlerAnnotationMigrationTest {
         NotifySkillModelPurificationCfgListHandler.class, NotifySkillModelRangeCfgListHandler.class,
         NotifySkillModelSummonCfgListHandler.class, NotifySkillModelSwitchCfgListHandler.class,
         NotifyUserNetInfoChangeHandler.class, NotifyUserOfflineHandler.class,
-        NotifyUserOnlineHandler.class, ReportGCMsgHandler.class
+        NotifyUserOnlineHandler.class, ReportGCMsgHandler.class, GsToSsHeartbeatHandler.class
     };
 
     @Test
-    @DisplayName("33 个 handler SHALL NOT 携带 @Component / @Service")
+    @DisplayName("34 个 handler SHALL NOT 携带 @Component / @Service")
     void handlersShallNotCarryStereotypes() {
         for (Class<?> clazz : BUSINESS) {
             assertNull(clazz.getAnnotation(Component.class), clazz.getSimpleName() + " still @Component");
@@ -83,7 +84,7 @@ class SceneHandlerAnnotationMigrationTest {
     }
 
     @Test
-    @DisplayName("显式清单 SHALL 覆盖全部 33 个 handler")
+    @DisplayName("显式清单 SHALL 覆盖全部 34 个 handler")
     void shellConfigurationShallDeclareAllHandlers() {
         Set<Class<?>> declared = Arrays.stream(SceneHandlerConfiguration.class.getDeclaredMethods())
             .filter(method -> method.isAnnotationPresent(Bean.class))

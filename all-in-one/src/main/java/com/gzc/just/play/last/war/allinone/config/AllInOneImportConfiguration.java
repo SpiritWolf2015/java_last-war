@@ -117,9 +117,6 @@ import org.springframework.context.annotation.Import;
     com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec.class,
     com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup.class,
     com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution.class,
-    com.gzc.just.play.last.war.common.heartbeat.GsToCsHeartbeatHandler.class,
-    com.gzc.just.play.last.war.common.heartbeat.GsToSsHeartbeatHandler.class,
-    com.gzc.just.play.last.war.common.heartbeat.SsToCsHeartbeatHandler.class,
     com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery.class,
     com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry.class,
     // scene-server（含 2 个 @Profile("!test") 条件 bean）

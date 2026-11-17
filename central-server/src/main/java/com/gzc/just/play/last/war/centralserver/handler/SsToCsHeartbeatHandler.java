@@ -1,12 +1,12 @@
-package com.gzc.just.play.last.war.common.heartbeat;
+package com.gzc.just.play.last.war.centralserver.handler;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.heartbeat.HeartbeatTime;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -22,7 +22,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 与 {@link GsToCsHeartbeatHandler} 同为 8193，靠 peer=SS / peer=GS 分表共存
  * （C++ 里对应 OnMsgFromGS_AskPing 与 OnMsgFromSS_AskPing 两个函数）。
  */
-@Component
 @MessageHandler(
     name = "SsToCsHeartbeatHandler",
     serverTypes = {MessageHandler.ServerType.CENTRAL_SERVER},

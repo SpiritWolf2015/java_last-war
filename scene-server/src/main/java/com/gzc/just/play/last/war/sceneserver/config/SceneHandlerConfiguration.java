@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.handler.AskTrySelectHeroHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.CreateBattleHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.FinishBattleResponseHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.GSUserOfflineHandler;
+import com.gzc.just.play.last.war.sceneserver.handler.GsToSsHeartbeatHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyGoodsCfgListHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyHeroCfgListHandler;
 import com.gzc.just.play.last.war.sceneserver.handler.NotifyNPCCfgListHandler;
@@ -247,5 +248,11 @@ public class SceneHandlerConfiguration {
     @Bean("sceneReportGCMsgHandler")
     public ReportGCMsgHandler reportGCMsgHandler() {
         return new ReportGCMsgHandler();
+    }
+
+    /** 构造 GS→SS 心跳处理器。 */
+    @Bean
+    public GsToSsHeartbeatHandler gsToSsHeartbeatHandler() {
+        return new GsToSsHeartbeatHandler();
     }
 }

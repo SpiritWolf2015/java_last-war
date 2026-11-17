@@ -17,12 +17,14 @@ import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
 import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
+import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ReportGCMsgHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsAskAllCfgListHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsAskRegisteHandler;
+import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler;
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 
@@ -33,14 +35,14 @@ import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 class CentralHandlerAnnotationMigrationTest {
 
     private static final Class<?>[] BUSINESS = {
-        CreateBattleResponseHandler.class, FinishBattleHandler.class, MatchmakingHandler.class,
-        RankingHandler.class, ReportGCMsgHandler.class, ServerStatusHandler.class,
-        SsAskAllCfgListHandler.class, SsAskRegisteHandler.class,
+        CreateBattleResponseHandler.class, FinishBattleHandler.class, GsToCsHeartbeatHandler.class,
+        MatchmakingHandler.class, RankingHandler.class, ReportGCMsgHandler.class, ServerStatusHandler.class,
+        SsAskAllCfgListHandler.class, SsAskRegisteHandler.class, SsToCsHeartbeatHandler.class,
         SyncAllBattleInfoHandler.class, UserMessageHandler.class
     };
 
     @Test
-    @DisplayName("10 个 handler SHALL NOT 携带 @Component / @Service")
+    @DisplayName("12 个 handler SHALL NOT 携带 @Component / @Service")
     void handlersShallNotCarryStereotypes() {
         for (Class<?> clazz : BUSINESS) {
             assertNull(clazz.getAnnotation(Component.class), clazz.getSimpleName() + " still @Component");
@@ -49,7 +51,7 @@ class CentralHandlerAnnotationMigrationTest {
     }
 
     @Test
-    @DisplayName("显式清单 SHALL 覆盖全部 10 个 handler，且沿用 central- 前缀 bean 名")
+    @DisplayName("显式清单 SHALL 覆盖全部 12 个 handler，且沿用 central- 前缀 bean 名")
     void shellConfigurationShallDeclareAllHandlers() {
         Set<Class<?>> declared = Arrays.stream(CentralHandlerConfiguration.class.getDeclaredMethods())
             .filter(method -> method.isAnnotationPresent(Bean.class))

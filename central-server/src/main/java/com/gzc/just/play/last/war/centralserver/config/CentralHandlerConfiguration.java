@@ -6,12 +6,14 @@ import org.springframework.context.annotation.Configuration;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
 import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
+import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ReportGCMsgHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsAskAllCfgListHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsAskRegisteHandler;
+import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler;
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 
@@ -84,5 +86,17 @@ public class CentralHandlerConfiguration {
     @Bean("central-userMessageHandler")
     public UserMessageHandler userMessageHandler() {
         return new UserMessageHandler();
+    }
+
+    /** 构造 GS→CS 心跳处理器。 */
+    @Bean
+    public GsToCsHeartbeatHandler gsToCsHeartbeatHandler() {
+        return new GsToCsHeartbeatHandler();
+    }
+
+    /** 构造 SS→CS 心跳处理器。 */
+    @Bean
+    public SsToCsHeartbeatHandler ssToCsHeartbeatHandler() {
+        return new SsToCsHeartbeatHandler();
     }
 }

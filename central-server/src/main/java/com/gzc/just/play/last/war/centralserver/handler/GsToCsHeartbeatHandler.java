@@ -1,12 +1,12 @@
-package com.gzc.just.play.last.war.common.heartbeat;
+package com.gzc.just.play.last.war.centralserver.handler;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.heartbeat.HeartbeatTime;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -22,7 +22,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
  * 只注册在 CENTRAL_SERVER、peer=GS：8193 同时也是 `SSToCS.AskPing`(SS→CS) 与
  * `GCToCS.AskLogin`(客户端登录)，必须按 (发送方 namespace, msgId) 分表，不能一个 handler 通吃。
  */
-@Component
 @MessageHandler(
     name = "GsToCsHeartbeatHandler",
     serverTypes = {MessageHandler.ServerType.CENTRAL_SERVER},

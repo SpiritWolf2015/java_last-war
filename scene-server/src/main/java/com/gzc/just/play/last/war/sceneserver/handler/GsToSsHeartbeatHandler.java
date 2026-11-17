@@ -1,12 +1,12 @@
-package com.gzc.just.play.last.war.common.heartbeat;
+package com.gzc.just.play.last.war.sceneserver.handler;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.heartbeat.HeartbeatTime;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
@@ -22,7 +22,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  * 只注册在 SCENE_SERVER、peer=GS：16385 同时也是 `GCToSS.AskPingSS`(客户端 ping) 与
  * `CSToSS.AskPingRet`(CS→SS)，必须按 (发送方 namespace, msgId) 分表。
  */
-@Component
 @MessageHandler(
     name = "GsToSsHeartbeatHandler",
     serverTypes = {MessageHandler.ServerType.SCENE_SERVER},
