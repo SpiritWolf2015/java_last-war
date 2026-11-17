@@ -1,0 +1,39 @@
+name: CI
+
+# 本仓库远端托管在 GitCode，由用户手动配置 GitCode → GitHub 同步；
+# 同步生效后本 workflow 在 GitHub 侧触发。同步配置不属于本仓库职责。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  project-rules:
+    name: Project rule gates
+    runs-on: ubuntu-latest
+    steps:
+      # spotless 配了 ratchetFrom=origin/main：默认 shallow clone 会缺失基线，
+      # 必须 fetch 完整历史；PR 场景下的 origin/main 同样依赖这一步。
+      # 注：push 到 main 时 HEAD 与 origin/main 一致，增量门禁会跳过未变更文件，
+      # PR 才是主要的检查时机。
+      - name: Checkout with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # 检查逻辑全部落在 scripts/ci/，本地执行 `bash scripts/ci/check-all.sh` 可复现。
+      # 当前覆盖：UTF-8 无 BOM 编码、spotless 增量格式、checkstyle 报告、
+      # 四层契约门禁测试。「中文注释 / 英文 log」扫描器与「战斗内无需额外加锁」
+      # 成文规则按既定决策留后续 change，本 workflow 暂不覆盖。
+      - name: Run project rule gates
+        run: bash scripts/ci/check-all.sh
