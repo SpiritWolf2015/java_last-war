@@ -174,11 +174,15 @@
 
 ## 4. 收尾
 
-- [ ] 4.1 勾选本文件全部条目并补齐各验证任务的证据（命令 / 退出码 / 用例数 / commit hash）；
+- [x] 4.1 勾选本文件全部条目并补齐各验证任务的证据（命令 / 退出码 / 用例数 / commit hash）；
       运行 `openspec validate --changes` 并记录结果。
-      已产生的本地 commit：第一批 `77d2a923`（handler 归服 + 建 change）。
-- [ ] 4.2 归档 change（`mv` 到 `openspec/changes/archive/<日期>-align-cpp-heartbeat-handler-ownership/`）
-      并同步主 spec `openspec/specs/server-to-server-heartbeat/spec.md`；
+      已产生的本地 commit：第一批 `77d2a923`（handler 归服 + 建 change）、
+      第二批 `ac97f54d`（补齐 C++ ping 新鲜判据）、文档同步 `b18fdf6c`。
+      `openspec validate --changes` 结果：12 passed, 0 failed（EXIT=0）。
+- [x] 4.2 归档 change（`mv` 到
+      `openspec/changes/archive/2026-11-17-align-cpp-heartbeat-handler-ownership/`）
+      并同步主 spec `openspec/specs/server-to-server-heartbeat/spec.md`
+      （把 delta 的 2 条 ADDED Requirements 追加进 `## Requirements` 末尾，保持 LF 行尾）；
       本地 commit（不 push），在回复中报告 commit hash 与「未推送，由你推送」。
 
 ## 验收追踪表
