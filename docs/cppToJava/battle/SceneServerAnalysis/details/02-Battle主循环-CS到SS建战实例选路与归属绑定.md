@@ -508,3 +508,93 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
 | 注册表新鲜时间 | `central-server/.../connection/SceneServerRegistry.java:31`(60_000L)、`:39`(lastPingTimeMillis)、`:104`(touchPing)、`:129/:138`(selectLeastLoadedSsid 过滤) |
 | 心跳刷新入口 | `central-server/.../handler/SsToCsHeartbeatHandler.java:40-41`(@Autowired)、`:55`(readSsid)、`:57`(touchPing) |
 | 30s 心跳周期 | `common/.../connection/ServerConnectionManager.java:697` |
+
+---
+
+## 13. 后续核对结论（2026-11-17）：原 §12.6 两点已确证
+
+> 本节为文末「后续核对结论」追加小节，遵守只增不覆盖：**§12.6【待确认】原文保留、不删、不改写**。
+> 本轮（openspec change `align-cpp-heartbeat-ack-and-pong-time-facts`，用户裁定「只做登记更正、不动 Java 代码」）
+> 对只读原件 `C:/lastWar/Server_2015021/cpp_lastwar/` 做全库实证，把 §12.6 两点由【待确认】升级为**确定结论**，
+> **并推翻 2026-10-25 归档 change 的考古结论**。完整证据链见该 change 的 `design.md`；本节 C++ 行号为本轮实测，
+> 与 §12.3 属同一套实测体系；文档更早的 §5.1 / §9 所记 `:245-273` / `:115-126`
+> 是另一批考古的漂移行号（见 §12.7），引用时以 §12.3 与本节实测为准。
+
+### 13.1 结论摘要（两点升级 + 一处澄清）
+
+1. **§12.6 第 1 点已确证并升级**：C++ 的 GS→SS 心跳**没有应答**——Gate 单向发 `GSToSS::AskPing`(16385)，
+   Scene 静默吞掉、无任何回包构造；`SSToGS::AskPingRet`(24577) 是未接线的预留协议（全库构造点 0 处）。
+   §12.6 原写「Scene 侧应答实现存疑」——现确定为「C++ 根本不应答」。
+2. **§12.6 第 2 点已确证并扩面**：心跳回包 `time` 字段 C++ **回显请求 time**、Java **取应答时刻系统时间**，
+   偏差真实存在；且不止 §12.6 记的 `SsToCsHeartbeatHandler` 一处，而是 **Java 应答侧 4 处全错**（见 13.4）。
+   当前**无功能影响**（Java 不算 RTT，time 只进 debug 日志），但语义已错、将来补 RTT 会踩坑。
+3. **归档 change 结论有误（本轮推翻）**：`openspec/changes/archive/2026-10-25-align-server-to-server-heartbeat-with-cpp/`
+   的 `design.md:10-12,50,79` 与 `proposal.md` 写的「Scene 回 `SSToGS::AskPingRet`(24577)；Gate 收尾并 `ResetPing()`」
+   是**错误考古结论**；主 spec `openspec/specs/server-to-server-heartbeat/spec.md:8,13` 的
+   「消息与回包 SHALL 与 C++ 一致」也随之失效（由本 change 的 spec delta 订正，不在本文改动范围）。
+   **以本轮实测为准；SHALL NOT 改写归档 change 的任何文件（历史记录保留原貌）。**
+
+### 13.2 结论 1 的完整证据链（GS→SS 无应答）
+
+> 下表「实测位置」均为只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/` + 所列相对路径。
+
+| 环节 | 实测位置 | 事实 |
+|---|---|---|
+| Gate 发 ping | `GateServer/GSKernel/GSKernel_MainThread.cpp:142-167` `CheckSSConnect()` | 每 160s（`CommonCPlus/Include/FBAll_Const.h:39` `c_tDefaultPingCDTick=1000*160`）发 `GSToSS::AskPing`(16385) |
+| Scene 分发表 | `SceneServer/SSBattleMgr/Net/GateSession.cpp:10-15` | 只注册 `eMsgToSSFromGS_AskRegiste`(16386)，其余走 `SetUnKnownMsgHandle(Msg_Handle_Dispath)` |
+| Scene 兜底分发 | 同文件 `:65-77` | 剥 8 字节头后**仅当 `n32MsgID == eMsgToSSFromGS_ReportGCMsg`(16387) 才转发**；16385 直接 `return true` 吞掉，**无任何回包构造** |
+| 枚举 | `ThirdFunc/ProtoFile/GSToSS.proto:5-10` | Begin=16384 / AskPing=16385 / AskRegiste=16386 / ReportGCMsg=16387 / End=17000 |
+| 应答消息 | `ThirdFunc/ProtoFile/SSToGS.proto:6,12` | 定义了 `eMsgToGSFromSS_AskPingRet=24577` 与 `message AskPingRet`，但**全库构造点 0 处** |
+| 应答解析/注册 | `GateServer/GSKernel/GSKernel_MainThread_SSMsgHandler.cpp:54`、`GSKernel.cpp:105-106` | 只在解析侧、handler 注册侧与生成产物中出现，无发送构造点 |
+| Gate 收尾 | `GSKernel_MainThread_SSMsgHandler.cpp:47-66` | 只算 `tTickSpan` 打日志，**不调 `ResetPing()`** |
+| `ResetPing()` | 全库 | 只在 `CentralServer/CSBattleMgr/CSSSInfo.cpp:58`（SS→CS 链路），**Gate 侧零调用**；`GSKernel.h:164 ResetHeartBeatChange` 仅剩声明 |
+| Gate 状态 | `GSKernel_MainThread.cpp:155,161`、`Net/M2CSession.cpp:109`、`Net/M2SSession.cpp:56` | `m_tPingTickCounter` 只做发送节流 / 连接建立清零，**从不因收到 pong 而重置** |
+| 运行实证 | `Document/knowledge-base/27-SS连接链路深潜.md:119` | 2026-10-07 实测日志 `SILENT_DROP msgid=16385` |
+
+**Java 侧影响评估（登记为「刻意差异」而非「已对齐」）**：
+`scene-server/.../handler/GsToSsHeartbeatHandler.java` 回 24577、
+`common/.../connection/ServerConnectionManager.java:798-808` 解析后 `connectionStatus.set(true)`。
+这条成对链路是为 Java 自有的 `connectionStatus` / `ConnectionFsm` 健康判定而造，**C++ 没有对应实现**，
+不是对齐 C++ 的结果（与归档 change 原有 Non-Goals「不引入 C++ 没有的心跳超时剔除策略」一致），
+**SHALL NOT 记为「已对齐」**。
+
+### 13.3 结论 2 的完整证据链（回包 time 语义）
+
+> 下表 C++「实测位置」均为只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/` + 所列相对路径。
+
+| | C++（只读原件） | Java |
+|---|---|---|
+| 请求 time | `set_time(GetMiliSecond())`（发起时刻） | 正确：`common/.../ServerConnectionManager.java:752-772` 三个分支 `.setTime(now)` |
+| 应答 time | **回显请求 time**：`CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:155`（SS→CS）、`:252`（GS→CS）、`SceneServer/SSBattleMgr/SSUser.cpp:53`、`GateServer/GSKernel/GSKernel_MainThread_GCMsgHandler.cpp:111` | **4 处全用 `System.currentTimeMillis()`**（见 13.4） |
+| 接收方用途 | `now - pong.time()` 算完整 RTT：`GateServer/GSKernel/GSKernel_MainThread_CSMsgHandler.cpp:48-50`、`GSKernel_MainThread_SSMsgHandler.cpp:60-63`、`SceneServer/SSBattleMgr/BattleLogicThreadActor.cpp:53` | `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTime`，**只用于 debug 日志**；健康判定只看 `connectionStatus.set(true)`（`:805-808`），**不计算 RTT** |
+| 同仓库正确对照 | — | `gate-server/.../AskPingSSHandler.java:58` `.setTime(askPingSS.getTime())` 回显，`AskPingSSHandlerTest` 断言「time 必须回显请求中的 time」 |
+
+关键细节：三个 Java handler 里 `HeartbeatTime.extract(...)` 已取出请求 time，却只喂 `LOGGER.debug`，
+回包另取系统时间——等于取了不用。
+
+**影响评估 / 风险**：当前**无功能影响**（Java 没有 RTT 计算，偏差被两侧「都只打日志」掩盖）；
+但 debug 日志 `time=` 语义已错（打印应答时刻而非发起时刻），且将来若补 RTT 监控 / 超时判定，
+按 C++ 公式 `now - pong.time` 只会得到「应答→接收」单向延迟（≈0）而非 RTT。
+修复面很小（4 处改 `.setTime(remoteTime)`，其中 3 处变量现成），但**本 change 按用户裁定不修**。
+
+### 13.4 【待改文件清单】（回包 time，4 处；本轮仅登记，未改码）
+
+| # | 文件 | 现状 | 应改为 |
+|---|---|---|---|
+| 1 | `central-server/.../GsToCsHeartbeatHandler.java:44` | 回包 time 取 `System.currentTimeMillis()` | `.setTime(remoteTime)` |
+| 2 | `central-server/.../SsToCsHeartbeatHandler.java:50` | 同上 | `.setTime(remoteTime)` |
+| 3 | `scene-server/.../GsToSsHeartbeatHandler.java:44` | 同上 | `.setTime(remoteTime)` |
+| 4 | `common/.../connection/ServerConnectionManager.java:820` | 同上 | `.setTime(remoteTime)` |
+
+> 三个 handler 里 `remoteTime` 变量现成（`HeartbeatTime.extract(...)` 已取出请求 time、却只喂 `LOGGER.debug`）；
+> 改 `.setTime(remoteTime)` 即可。本 change 按用户裁定**不修**，清单供后续单独 change 直接取用。
+
+### 13.5 交叉引用与生效口径
+
+- 归档 change `openspec/changes/archive/2026-10-25-align-server-to-server-heartbeat-with-cpp/`
+  的 `design.md:10-12,50,79` 与 `proposal.md` 结论有误，**以本轮实测为准**。
+- **SHALL NOT 改写归档 change 的任何文件**（`design.md` / `proposal.md` / `tasks.md` / `specs/`），历史记录保留原貌。
+- 同步登记：`08-Java迁移代码对照表.md` §26、`details/00-索引与写作约定.md`「02 - Battle主循环」章节、
+  `01-C++消息与线程模型.md` §8 末（追加指向本节）。
+- §12.6【待确认】原文保留（规则 5 的历史快照），两点结论以 §13 为准；
+  §12 / §8 第 7 条关于「SS→CS ping 新鲜判据已补齐」的结论不受本轮影响。
