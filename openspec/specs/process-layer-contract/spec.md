@@ -1,0 +1,60 @@
+# process-layer-contract Specification
+
+## Purpose
+
+约定进程级与 TCP 会话两套四层契约：接口为空标记接口，实现类恰好声明一个契约、
+依赖单向、三套作用域互不混用，并由静态门禁自动检查，新增类声明契约即自动纳入。
+
+## Requirements
+
+### Requirement: 两套四层契约 SHALL 是空标记接口且互不继承
+
+进程级 `ProcessController` / `ProcessService` / `ProcessDao` / `ProcessPojo` 与
+TCP 会话级 `TcpSessionController` / `TcpSessionService` / `TcpSessionDao` / `TcpSessionPojo`
+SHALL 是接口，SHALL NOT 声明任何方法或字段，SHALL NOT 继承其它契约接口。
+层间能力方法由角色子接口承载，SHALL NOT 填充进标记接口。
+
+#### Scenario: 契约形态被静态门禁校验
+- **WHEN** 静态门禁扫描八个契约接口
+- **THEN** 每个 SHALL 是接口且声明方法数与字段数均为 0
+- **AND** 每个 SHALL NOT 声明父接口
+
+### Requirement: 实现类 SHALL 恰好声明一个层次契约
+
+声明进程级或 TCP 会话级契约的类 SHALL 只实现所属四层中的一个契约接口，
+SHALL NOT 同时实现两个及以上层次契约。
+
+#### Scenario: 新增类声明契约后自动纳入检查
+- **WHEN** 新增一个类并实现某个 `Process*` 或 `TcpSession*` 契约
+- **THEN** 静态门禁 SHALL 通过扫描自动发现该类，SHALL NOT 依赖手工登记清单
+- **AND** 该类实现的契约数 SHALL 恰好为 1
+
+### Requirement: 三套四层契约作用域 SHALL 互不混用
+
+战斗内 `InBattle*`、进程级 `Process*`、TCP 会话级 `TcpSession*` 三套契约
+SHALL 分别对应各自的生命周期作用域；同一个实现类 SHALL NOT 同时声明两套及以上契约。
+
+#### Scenario: 进程级类混入 TCP 会话契约
+- **WHEN** 一个进程级类同时实现 `ProcessDao` 与 `TcpSessionDao`
+- **THEN** 静态门禁 SHALL 判定作用域混用并报错
+- **AND** 该类 SHALL 改为只声明其所属作用域的一个契约
+
+### Requirement: 层间依赖 SHALL 单向 controller → service → dao → pojo
+
+实现类的字段、构造参数与方法签名 SHALL NOT 引用比自身层次更上层的契约实现类型；
+同层与更下层依赖允许，反向依赖 SHALL 被静态门禁拦下。
+
+#### Scenario: 下层反向引用上层
+- **WHEN** 一个 `ProcessDao` 实现类的字段或方法签名引用 `ProcessController` 的实现类型
+- **THEN** 静态门禁 SHALL 判定为反向依赖并报错
+- **AND** 该依赖 SHALL 改为经窄接口下沉，SHALL NOT 直接持有上层实现
+
+### Requirement: 静态门禁 SHALL 覆盖契约形态、声明唯一、作用域互斥与依赖单向
+
+每个模块 SHALL 提供扫描本模块与 common 包的静态门禁测试，声明契约即自动纳入；
+门禁 SHALL NOT 因未登记清单而漏检新增类。
+
+#### Scenario: 门禁四项检查齐备
+- **WHEN** 运行模块内的契约门禁测试
+- **THEN** SHALL 覆盖空标记接口形态、恰好一个契约、作用域互斥、依赖单向四项
+- **AND** 门禁未通过的改动 SHALL NOT 被提交

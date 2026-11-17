@@ -61,7 +61,7 @@ SHALL NOT 等到运行时才暴露。
 
 - **WHEN** 同一进程内并发创建多场战斗
 - **THEN** 每场 SHALL 获得互不共享的战斗根对象与战斗级对象
-- **AND** 进程级配置 SHALL 仍按桥接语义共享
+- **AND** 进程级配置 SHALL 仍由编译期图的根组件以同一实例共享，SHALL NOT 依赖运行时容器桥接
 
 ### Requirement: 运行时创建的战斗对象 SHALL 由战斗级工厂创建，其持有的战斗级引用 SHALL 收窄
 
@@ -83,12 +83,13 @@ SHALL NOT 是完整的战斗根对象。
 
 
 ### Requirement: 战斗对象图 SHALL 由编译期 DI 组件按每场战斗装配
-进程级单例 SHALL 经显式桥接模块进入根组件；每场战斗 SHALL 由子组件工厂用本场入参派生独立组件，战斗根对象 SHALL 是该子组件的唯一出口；战斗级工厂 SHALL 退化为持有图工厂的薄壳，SHALL NOT 持有进程级单例字段。
+进程级单例 SHALL 由编译期 DI 图的根组件直接构造并持有；每场战斗 SHALL 由子组件工厂用本场入参派生独立组件，战斗根对象 SHALL 是该子组件的唯一出口；战斗级工厂 SHALL 退化为持有图工厂的薄壳，SHALL NOT 持有进程级单例字段。SHALL NOT 存在把另一套运行时容器实例转发进图的桥接模块。
 
 #### Scenario: Spring 单例进入战斗图
 - **WHEN** 进程级根组件构建
-- **THEN** SHALL 从桥接模块取得 Spring 持有的进程级单例
-- **AND** SHALL NOT 出现第二套单例入口
+- **THEN** SHALL 由图自身构造并持有进程级单例，战斗级 service 经构造器注入取得
+- **AND** SHALL NOT 出现第二套单例入口或从 Spring 启动壳按类型反查取得实例
+- **AND** 原「Spring 单例经桥接模块进入」的语义 SHALL 由编译期图直接提供取代（启动壳本身保留）
 
 #### Scenario: 每场战斗派生独立组件
 - **WHEN** 工厂为两场战斗分别调用子组件工厂
@@ -187,8 +188,9 @@ GameUnit / AIController / Skill / 各 effect 等带运行时参数的对象 SHAL
 
 #### Scenario: 配置由容器注入
 - **WHEN** 装配模块需要进程级配置
-- **THEN** SHALL 经 SpringBridgeModule 的绑定注入
+- **THEN** SHALL 由编译期图的根组件绑定注入，缺失时构建失败
 - **AND** SHALL NOT 在 BattleSession 中以 new XxxConfigManager() 兜底
+- **AND** SHALL NOT 经运行时容器桥接模块转发实例
 
 ### Requirement: 测试侧 SHALL 经统一入口创建战斗根对象
 单元测试 SHALL 经 BattleSessions 统一入口创建战斗根对象，入口 SHALL 由 BattleComponent 装配，SHALL NOT 在各测试文件里直接 new BattleSession。
