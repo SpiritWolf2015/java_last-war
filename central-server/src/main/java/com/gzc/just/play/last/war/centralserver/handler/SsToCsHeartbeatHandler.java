@@ -47,7 +47,7 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
 
         CSToSS.PingRet pong = CSToSS.PingRet.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet)
-            .setTime(System.currentTimeMillis())
+            .setTime(remoteTime)
             .build();
 
         // 对齐 C++ OnMsgFromSS_AskPing（CSKernel_MainThread.cpp:156）：回包前 piSSInfo->ResetPing()

@@ -41,7 +41,7 @@ public class GsToSsHeartbeatHandler implements SimpleMessageHandler {
 
         SSToGS.AskPingRet pong = SSToGS.AskPingRet.newBuilder()
             .setMgsid(SSToGS.MsgID.eMsgToGSFromSS_AskPingRet)
-            .setTime(System.currentTimeMillis())
+            .setTime(remoteTime)
             .build();
 
         NetUtils.sendMsg(ctx.channel(), RESPONSE_ID, pong);

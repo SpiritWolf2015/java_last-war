@@ -815,15 +815,16 @@ public class ServerConnectionManager {
     private void handleHeartbeatRequest(ChannelHandlerContext ctx, byte[] data) {
         try {
             GSToCS.Asking ping = GSToCS.Asking.parseFrom(data);
+            long remoteTime = ping.hasTime() ? ping.getTime() : 0L;
             CSToGS.AskPing pong = CSToGS.AskPing.newBuilder()
                 .setMgsid(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet)
-                .setTime(System.currentTimeMillis())
+                .setTime(remoteTime)
                 .build();
             ctx.writeAndFlush(new ServerToServerMessageDecoder.ServerMessage(
                 HEARTBEAT_RESPONSE_MSG_ID,
                 pong.toByteArray()));
             LOGGER.debug("Responded heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(),
-                ping.hasTime() ? ping.getTime() : 0L);
+                remoteTime);
         } catch (InvalidProtocolBufferException e) {
             LOGGER.error("Failed to parse heartbeat ping from {}", ctx.channel().remoteAddress(), e);
         }

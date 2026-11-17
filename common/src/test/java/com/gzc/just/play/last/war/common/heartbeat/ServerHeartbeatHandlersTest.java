@@ -2,16 +2,25 @@ package com.gzc.just.play.last.war.common.heartbeat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -113,5 +122,39 @@ class ServerHeartbeatHandlersTest {
         // 16385：GSToSS.AskPing(GS→SS) 与 CSToSS.AskPingRet(CS→SS)
         assertEquals(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE, GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE);
         assertTrue(true);
+    }
+
+    @Test
+    @DisplayName("Scenario 3.2：兜底 8193 应答 time SHALL 回显请求 time")
+    void scenario3_2_fallbackPongEchoesRequestTime() throws Exception {
+        long requestTime = 1357924680L;
+        byte[] data = GSToCS.Asking.newBuilder().setTime(requestTime).build().toByteArray();
+
+        AtomicReference<Object> written = new AtomicReference<>();
+        ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
+        when(ctx.channel()).thenReturn(mock(Channel.class));
+        when(ctx.writeAndFlush(any())).thenAnswer(invocation -> {
+            written.set(invocation.getArgument(0));
+            return null;
+        });
+
+        ServerConnectionManager manager = new ServerConnectionManager("central", null);
+        try {
+            Method method = ServerConnectionManager.class.getDeclaredMethod(
+                "handleHeartbeatRequest", ChannelHandlerContext.class, byte[].class);
+            method.setAccessible(true);
+            method.invoke(manager, ctx, data);
+
+            Object out = written.get();
+            assertNotNull(out, "SHALL 写出兜底心跳回包");
+            ServerToServerMessageDecoder.ServerMessage message =
+                (ServerToServerMessageDecoder.ServerMessage) out;
+            assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE, message.getMessageId());
+            CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(message.getData());
+            assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet, pong.getMgsid());
+            assertEquals(requestTime, pong.getTime(), "兜底应答 time SHALL 回显请求 time");
+        } finally {
+            manager.shutdown();
+        }
     }
 }

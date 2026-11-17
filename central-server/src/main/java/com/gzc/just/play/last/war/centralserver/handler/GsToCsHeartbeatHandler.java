@@ -41,7 +41,7 @@ public class GsToCsHeartbeatHandler implements SimpleMessageHandler {
 
         CSToGS.AskPing pong = CSToGS.AskPing.newBuilder()
             .setMgsid(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet)
-            .setTime(System.currentTimeMillis())
+            .setTime(remoteTime)
             .build();
 
         // 心跳响应走 acceptor 的 addNettyCodec（长度含自身4字节），与对端

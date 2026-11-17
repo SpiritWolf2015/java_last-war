@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicLong;
 
+import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.embedded.EmbeddedChannel;
 import org.junit.jupiter.api.DisplayName;
@@ -23,6 +24,8 @@ import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
+import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
@@ -124,5 +127,52 @@ class CentralHeartbeatHandlersTest {
         assertThrows(NoSuchFieldException.class,
             () -> GsToCsHeartbeatHandler.class.getDeclaredField("sceneServerRegistry"),
             "GS→CS handler SHALL NOT 持有 SS 注册表");
+    }
+
+    @Test
+    @DisplayName("Scenario 3.1：GS→CS 回包 time SHALL 回显请求 time")
+    void scenario3_1_gsToCsPongEchoesRequestTime() throws Exception {
+        long requestTime = 123456789L;
+        EmbeddedChannel channel = new EmbeddedChannel();
+        ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
+        when(ctx.channel()).thenReturn(channel);
+
+        new GsToCsHeartbeatHandler().handle(
+            GSToCS.Asking.newBuilder().setTime(requestTime).build(), ctx);
+
+        CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(
+            readPongPayload(channel, CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE));
+        assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet, pong.getMgsid());
+        assertEquals(requestTime, pong.getTime(), "回包 time SHALL 回显请求 time，而非应答时刻");
+    }
+
+    @Test
+    @DisplayName("Scenario 3.1：SS→CS 回包 time SHALL 回显请求 time")
+    void scenario3_1_ssToCsPongEchoesRequestTime() throws Exception {
+        long requestTime = 987654321L;
+        EmbeddedChannel channel = new EmbeddedChannel();
+        ChannelHandlerContext ctx = mock(ChannelHandlerContext.class);
+        when(ctx.channel()).thenReturn(channel);
+
+        new SsToCsHeartbeatHandler().handle(
+            SSToCS.AskPing.newBuilder().setTime(requestTime).build(), ctx);
+
+        CSToSS.PingRet pong = CSToSS.PingRet.parseFrom(
+            readPongPayload(channel, CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE));
+        assertEquals(CSToSS.MsgId.eMsgToSSFromCS_AskPingRet, pong.getMsgid());
+        assertEquals(requestTime, pong.getTime(), "回包 time SHALL 回显请求 time，而非应答时刻");
+    }
+
+    private static byte[] readPongPayload(EmbeddedChannel channel, int expectedMsgId) {
+        ByteBuf out = channel.readOutbound();
+        assertNotNull(out, "SHALL 写出心跳回包");
+        try {
+            assertEquals(expectedMsgId, out.getIntLE(0));
+            byte[] payload = new byte[out.readableBytes() - 4];
+            out.getBytes(4, payload);
+            return payload;
+        } finally {
+            out.release();
+        }
     }
 }
