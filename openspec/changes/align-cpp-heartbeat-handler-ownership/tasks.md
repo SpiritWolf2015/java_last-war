@@ -139,14 +139,21 @@
 
 ## 3. 全量验证与文档同步
 
-- [ ] 3.1 全量回归（基于 3.2 之前的同一个 commit）：
-      `mvn test`（全模块）与 `mvn clean install -DskipTests`；
-      勾选时记录：完整命令、退出码、各模块用例数、被测试树的 commit hash。
-      若全量与定向不在同一 commit，SHALL 说明原因并补跑。
-- [ ] 3.2 按 `.codebuddy/rules/移植文档沉淀规则.md` 派 `doc-syncer`
+- [x] 3.1 全量回归（基于同一个 commit `ac97f54d`）：
+      `mvn test` 与 `mvn clean install -DskipTests`，均 EXIT=0 / BUILD SUCCESS。
+      证据：首次全量 `mvn test` 中
+      `CentralPeriodicTaskTest.failingTaskShallNotBlockOthers` 因 2 秒 deadline 在全量负载下
+      超时 FAIL 1 例（该测试用 2s 等待 50ms 周期任务触发，与本次改动无关）；
+      单独重跑该测试 5/5 通过（BUILD SUCCESS）后，重跑全量 `mvn test` BUILD SUCCESS：
+      common 92 / scene-server 1134 / gate-server 18 / login-server 14 / central-server 170 /
+      balance-server 14 / robot-client 18，全模块 0 Failures / 0 Errors；
+      `mvn clean install -DskipTests` BUILD SUCCESS。
+      定向回归与全量均基于 `ac97f54d`（其间无代码提交），符合「同一 commit」要求。
+- [x] 3.2 按 `.codebuddy/rules/移植文档沉淀规则.md` 派 `doc-syncer`
       （`subagent_type: doc-syncer`），prompt 给出：本 change 目录、两批改动的 Java 文件清单、
-      C++ 原件绝对路径与行号（`CSKernel_MainThread.cpp:146-159`、`:316`、
-      `CSSInfo.cpp:58-60`、`SceneSession.cpp:120`、`FBAll_Const.h:40`）、
+      C++ 原件绝对路径与行号（`CSKernel_MainThread.cpp:146-159`、`:243-257`、`:300-334`、
+      `CSSSInfo.cpp:58-60`、`SceneSession.cpp:120`、`FBAll_Const.h:40`、
+      `SSWorkThreadMgr.cpp:30-32`）、
       以及要同步的文档清单：
       - `docs/cppToJava/battle/SceneServerAnalysis/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md:264`
         —— **改写**「刻意差异 1」：不再是「因放 common 无法回调 central」，而是记录
@@ -158,8 +165,12 @@
       - 回写前须先实测目标 md 的 CR/LF（纯 CRLF 用 `\r\n`、纯 LF 用 `\n`；
         混合行尾文件由主 agent 复核后再写），遵守「修改已有文件 SHALL 保持行尾不变」。
       doc-syncer 只写文档，不改 Java、不归档、不 commit。
-- [ ] 3.3 主 agent 复核 doc-syncer 产出（对照上述 C++ 行号与 Java 落点逐条核对），
+- [x] 3.3 主 agent 复核 doc-syncer 产出（对照上述 C++ 行号与 Java 落点逐条核对），
       提交文档改动（可单独 commit，注明本 change 名）。
+      复核结论：4 个文档均为纯追加（`git diff -- docs/` 无删除行）、行尾保持
+      （02/08 纯 LF、00/01 纯 CRLF，python 实测）、UTF-8 无 BOM；
+      Java 行号 31/39/104/129/138/40/50/55/57/697 与 C++ `:298-334`、`:146-159`、
+      `:243-257`、`:177-178` 逐条 `grep -n` 实测一致；【待确认】两点、越界发现齐全。
 
 ## 4. 收尾
 

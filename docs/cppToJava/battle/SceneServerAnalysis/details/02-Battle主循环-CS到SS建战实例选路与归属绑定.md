@@ -287,6 +287,12 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
    那是**新设计**，需另立 change，不要混在"对齐 C++"里。
 6. **多 SS 尚无可观测场景**：目前部署是单 SS / all-in-one，选路与归属过滤
    **只有单测覆盖**（与上一轮文档 §13.7.3 的结论一致）。
+7. **选路新增 ping 新鲜度过滤（本轮补齐，依据见文末 §12 后续修正）**：
+   `SceneServerRegistry.selectLeastLoadedSsid()` 在取 `m_n32BattleNum` 最小者之前，先跳过
+   `lastPingTimeMillis + SS_PING_STALE_THRESHOLD_MILLIS(60_000L) < now` 的实例；`findChannel()` /
+   `isUsable()` 不叠加该判据（对齐 C++：新鲜度只在「选实例」一步生效，取连接仍只按连接可用性）。
+   全部实例不新鲜时返回「无可用实例」而非退回队首（呼应本文提示 3）。新鲜时间由 SS→CS 的 8193 心跳
+   经 `SsToCsHeartbeatHandler.touchPing(int ssid)` 刷新，登记即视为新鲜。
 
 ---
 
@@ -392,3 +398,113 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
      单例），**没有任何"请求方自己承载"的建战路径**。
 5. **`02-Battle主循环-battleId来源与CS-SS对账.md` §13.7.3 已就地标注本 change**，
    原文保留未删。
+
+---
+
+## 12. 后续修正：ping 新鲜判据已补齐（openspec change `align-cpp-heartbeat-handler-ownership`）
+
+> 本节为文末「后续修正」追加小节，遵守只增不覆盖：**§7「Java 侧的刻意差异」表格第 1 条原文保留、不删、不改写**；
+> 但该条结论（「不做 C++ 的 ping 新鲜判据」／「`SsToCsHeartbeatHandler` 在 `common` 模块，无法回调 central 的注册表」）
+> **现已失效**。本轮两批实施完成、全量回归通过：三个服务器间心跳入站 handler 从 `common` 归服后，
+> central 侧处理器已能回调 `SceneServerRegistry`，C++ 的 ping 新鲜判据已补齐。
+> 本节 C++ 行号均为本轮对只读原件 `C:/lastWar/Server_2015021/cpp_lastwar/` 的 Read / `grep -n` 实测，
+> 与本文 §5.1、§9 所记旧行号不是同一套（原件行号漂移，见 12.7），**以本节实测为准**。
+
+### 12.1 结论摘要
+
+1. **差异 1 失效**：原先「`common` 模块无法回调 central 注册表」的前提消失——`SsToCsHeartbeatHandler` 已
+   迁入 `central-server`，可用 `@Autowired(required=false)` 拿到 `SceneServerRegistry`。
+2. **判据补齐**：SS→CS 心跳刷新该 SS 实例 `lastPingTimeMillis`；建战选路跳过超过阈值未 ping 的假死实例；
+   `findChannel()` / `isUsable()` 不叠加新鲜判据；全部不新鲜返回「无可用实例」。
+3. **阈值不照抄**：C++ 是 10s×2=20s，Java 沿用「两倍心跳周期」形态、调足为 60s（推导见 12.4）。
+4. **刻意差异收敛为 1 条**：§7 表格第 2 条（承载计数双向）仍成立；第 1 条由「不做判据」改为「判据已补齐、
+   仅阈值按 Java 周期调足」。第 3 条（注册即可选）与 §10【待确认】不受本轮影响。
+
+### 12.2 新 Java 落点（两批改动文件）
+
+- **第一批（handler 归服）**：`GsToCsHeartbeatHandler.java`、`SsToCsHeartbeatHandler.java` 从
+  `common/.../common/heartbeat/` 迁入 `central-server/.../centralserver/handler/`；
+  `GsToSsHeartbeatHandler.java` 迁入 `scene-server/.../sceneserver/handler/`。
+  `CentralHandlerConfiguration.java` +2 个 `@Bean`、`SceneHandlerConfiguration.java` +1 个 `@Bean`（各服显式清单）；
+  `AllInOneImportConfiguration.java` 删 3 行按类 `@Import`（清单 64→61）；删除
+  `common/.../di/CommonHandlerModule.java`、`CommonHandlerComponent.java`、`CommonHandlerComponentTest.java`；
+  `ServerHeartbeatHandlersTest.java` 拆出注册断言、发送侧用例留 common。**保留在 common 的**：
+  proto（`common/src/main/proto/`）、`ServerConnectionManager`（发送侧）、`HeartbeatTime`、
+  `ServerHeartbeatDeserializerConfig`、`CommonDeserializerConfigContribution`。
+- **第二批（补齐判据）**：`SceneServerRegistry.java` 的 `Entry` 加 `lastPingTimeMillis`、`register()` 初始化为
+  当前时间、新增 `touchPing(int ssid)`、`selectLeastLoadedSsid()` 按 `SS_PING_STALE_THRESHOLD_MILLIS = 60_000L`
+  过滤；`findChannel()` / `isUsable()` 不变。`SceneServerIdentity.java` 未改（复用 `readSsid(channel)`）。
+  `SsToCsHeartbeatHandler.java` 用 `SceneServerIdentity.readSsid(ctx.channel())` 取 ssid 后
+  `sceneServerRegistry.touchPing(ssid)`。测试：`SceneServerRegistryTest` +5 例、`CentralHeartbeatHandlersTest` +2 例。
+- **设计原因（分层事实）**：C++ 心跳收发逻辑**分散在各服自己目录**——central 的 `OnMsgFromSS_AskPing` /
+  `OnMsgFromGS_AskPing`、gate 的 `CheckCSConnect` / `CheckSSConnect`、scene 的 `CSSWorkThreadMgr::CheckCSConnect`；
+  `Share/` 与 `UCore/` **零心跳逻辑**，公共的只有 `ThirdFunc/ProtoFile` 协议定义与
+  `ELogging/ELogging/Timer.h:15` 的通用定时器回调 typedef。故「handler 归服、common 只留 proto + 发送侧」
+  才是对齐 C++ 分层的形态。
+
+### 12.3 C++ 原件实测定位（`C:/lastWar/Server_2015021/cpp_lastwar/`，只读）
+
+| 能力 | 实测位置 |
+|---|---|
+| SS→CS 心跳刷新 ping | `CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:146-159` `OnMsgFromSS_AskPing`（`:155` `set_time(spAskPing->time())` 回显请求 time、`:156` `piSSInfo->ResetPing()`） |
+| GS→CS 心跳（同值 8193，只回包） | `CSKernel_MainThread.cpp:243-257` `OnMsgFromGS_AskPing`，组 `CSToGS::AskPing` 回包（`:251-254`），**不更新任何 ping 时间** |
+| 两个 handler 分表注册 | `CentralServer/CSBattleMgr/CSKernel.cpp:178`（GS）/ `:183`（SS），按来源分表共存 |
+| ResetPing 语义 | `CentralServer/CSBattleMgr/CSSSInfo.cpp:58-60` = `m_tLastPingMilSec = GetUTCMiliSecond()` |
+| 注册初值（登记即新鲜） | `CentralServer/CSBattleMgr/Net/SceneSession.cpp:120` `m_tLastPingMilSec = m_tLastConnMilsec` |
+| 选路过滤 | `CSKernel_MainThread.cpp:298-334` `GetMiniBattleNumSS()`（函数体 `:300-334`），`:312` 网络态、`:316` `if (m_tLastPingMilSec + c_tSSPingCSCDTick * 2 < curTime) continue;`、`:320` NSID、`:324-328` 平局取先——**选路时过滤，不是定时剔除** |
+| 阈值常量 | `CommonCPlus/Include/FBAll_Const.h:40` `c_tSSPingCSCDTick = 1000 * 10`（注释「20秒CS未收到SS消息则不分配战斗」；为确认阈值而查的检索例外） |
+| 心跳周期注册 | `SceneServer/SSBattleMgr/SSWorkThreadMgr.cpp:30-32` `AddTimer(..., CheckCSConnect, c_tSSPingCSCDTick, true)` |
+| GS 侧 | `GateServer/GSKernel/GSKernel_MainThread.cpp:127` `CheckCSConnect` / `:142` `CheckSSConnect` |
+
+### 12.4 60s 阈值推导（SHALL NOT 照抄 C++ 的 20s）
+
+- C++：`c_tSSPingCSCDTick = 10s`（`FBAll_Const.h:40`），判据窗口 `10s × 2 = 20s`（常量注释即「20秒」）。
+- Java：心跳周期是 **30s**（`common/.../connection/ServerConnectionManager.java:697`
+  `scheduleAtFixedRate(this::heartbeatTick, 5, 30, TimeUnit.SECONDS)`）。
+- **照抄 20s 会让所有 SS 在两次心跳之间（30s > 20s）都被误判为假死、选路永远失败**。
+  Java 沿用「两倍周期」的形态，把数值调足为 `2 × 30s = 60s`（`SceneServerRegistry.java:31`
+  `SS_PING_STALE_THRESHOLD_MILLIS = 60_000L`）；心跳周期调整时阈值须随之按两倍关系调整。
+- delta spec `server-to-server-heartbeat/spec.md` 的 Requirement 2 / Scenario 2.3 已固化
+  「阈值是心跳周期的两倍而非固定 20 秒」。
+
+### 12.5 与 §8 第 7 条、delta spec 的一致性核对
+
+- §8「Java 迁移提示」已按「追加、不改原编号」补第 7 条（原 1-6 编号不变），内容即本节 12.1-12.4 的摘要。
+- delta spec（由主 agent 编写，**SHALL NOT 改动，本轮只核对**）与本节一致：Requirement 1（SS→CS 8193 刷新、
+  记录中心服本地时间而非请求 time 字段、只作用该实例、GS 同值不刷新、登记即新鲜、回包仍 `CSToSS.PingRet`(16385)）、
+  Requirement 2（阈值=2×30s=60s、跳过假死、全部不新鲜返回无可用实例、判据只作用选路不作用取连接）；
+  `#### Scenario:` 用 `- **WHEN**` / `- **THEN**`、正文 SHALL/SHALL NOT，格式合规。
+- **注意区分两个「时间」**：spec 要求「记录的新鲜时间用本地当前时间」指 `Entry.lastPingTimeMillis`
+  （Java `touchPing` 用 `clock.getAsLong()`），**不是**回包 `CSToSS.PingRet.time` 字段；后者偏差见 12.6 第 2 点。
+
+### 12.6 【待确认】（规则 5：未通过对抗验证，不写成确定结论）
+
+1. **C++ `SSToGS::AskPingRet`(24577) 全库无任何构造点**：本轮全库 grep 仅命中解析／注册／定义侧——
+   `GateServer/GSKernel/GSKernel_MainThread_SSMsgHandler.cpp:47` `OnMsgFromSS_AskPingRet`、`:54`
+   `SSToGS::AskPingRet pPingRet;`、`GSKernel.cpp:105-106` 注册 handler、
+   `ThirdFunc/ProtoFile/SSToGS.proto:6` 定义 msgId；**未找到任何 `set_time(...)` 后发送该消息的生产构造点**，
+   Scene 侧 `BattleLogicThreadActor.cpp:49-53` 处理的是 `CSToSS::eMsgToSSFromCS_AskPingRet`(16385) 而非本消息。
+   ⇒ GS→SS 链路的 Scene 侧应答实现**存疑**，本 change 未补齐该链路，仅记录，建议后续另开 change 对抗验证。
+2. **心跳回包 `time` 字段**：C++ `OnMsgFromSS_AskPing`（`CSKernel_MainThread.cpp:155`）
+   `sPingRet.set_time(spAskPing->time())` **回显请求里的 time**；Java 现状
+   `SsToCsHeartbeatHandler.java:50` 用 `System.currentTimeMillis()`。这是**既有偏差**，本 change 未扩范围修改
+   （已在 `design.md` 的 Non-Goals 登记），建议后续另开 change 处理，不在本节写成「已对齐」。
+
+### 12.7 越界发现（本轮仅报告，未动手改）
+
+- **既有 change 行号引用存在偏差**：`2026-10-25-align-server-to-server-heartbeat-with-cpp/design.md`
+  记 `CSKernel_MainThread.cpp:198-206 OnMsgFromGS_AskPing()`（实测 `:243`）、`CSKernel.cpp:165`
+  （实测该注册语句位于 `:177-178`）。本轮文档以实测为准。
+- **本文自身行号漂移**：§5.1 / §9 记 `GetMiniBattleNumSS():245-273`、`OnMsgFromSS_AskPing():115-126`，
+  本轮实测为 `:298-334` / `:146-159`；同类现象已在 `08-Java迁移代码对照表.md` §24.3 登记
+  （疑原件在两次考古间被插入注释/内容）。按只增不改不动旧文，建议另开 change 核对后行内标注。
+
+### 12.8 源码定位（Java，本轮迁移/新增，只读核对）
+
+| 能力 | 位置 |
+|---|---|
+| 三个心跳入站 handler（归服后） | `central-server/.../centralserver/handler/{GsToCs,SsToCs}HeartbeatHandler.java`、`scene-server/.../sceneserver/handler/GsToSsHeartbeatHandler.java` |
+| 显式 @Bean 清单 | `central-server/.../config/CentralHandlerConfiguration.java`(+2)、`scene-server/.../config/SceneHandlerConfiguration.java`(+1) |
+| 注册表新鲜时间 | `central-server/.../connection/SceneServerRegistry.java:31`(60_000L)、`:39`(lastPingTimeMillis)、`:104`(touchPing)、`:129/:138`(selectLeastLoadedSsid 过滤) |
+| 心跳刷新入口 | `central-server/.../handler/SsToCsHeartbeatHandler.java:40-41`(@Autowired)、`:55`(readSsid)、`:57`(touchPing) |
+| 30s 心跳周期 | `common/.../connection/ServerConnectionManager.java:697` |

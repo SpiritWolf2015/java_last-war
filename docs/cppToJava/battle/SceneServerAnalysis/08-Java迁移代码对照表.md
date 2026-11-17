@@ -2141,3 +2141,41 @@ Java `CampRelationService` 按「`ALL_PEACE` 不敌对、`ALL_ENEMY` 与所有�
 
 - **行号口径漂移**：既有 `details/01-消息与线程模型-战斗状态线程归属与C++零同步原语设计.md` §2/§4.1/§10.1 记 `SSWorkThreadMgr.cpp` 的 `Start():88` / `Update():241`、`GetMiniLoadActor():16`；本轮实测（design.md D7.1）为 `Start():92-110` / `Update():281-295` / `GetMiniLoadActor():19-32`。同一批函数两套行号，疑 `cpp_lastwar` 原件在两次考古间被插入注释/内容（`RobotConsole.cpp:26-29` 的中文注释直接引用「见 design D7」可佐证），原因未对抗验证。按只增不改不动既有文档，建议另开 change 核对后行内标注。【待确认】
 - 其余模块（消息路由、战斗结束、AOI、技能等）不在本轮主题范围，未做检查。
+
+---
+
+## 25. 服务器间心跳 handler 归服与 SS ping 新鲜选路判据（openspec change `align-cpp-heartbeat-handler-ownership`）
+
+> 本节只增不改、不重编号（承接 §24 之后新增 §25）。两批实施完成、全量回归通过，归档由主 agent 单点执行。
+> C++ 行号为本轮对只读外部源根 `C:/lastWar/Server_2015021/cpp_lastwar/` 的 Read / `grep -n` 实测，
+> 与 §17、§24 等既有条目的行号体系分别对应不同考古批次，引用时以本节标注为准。
+> 细节沉淀：`details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md` §12（含【待确认】与越界发现）、
+> 索引 `details/00-索引与写作约定.md`「02 - Battle主循环」章节、主文档 `01-C++消息与线程模型.md` §8。
+
+### 25.1 本轮涉及项对齐状态
+
+| 项 | C++ 来源定位（实测） | Java 承载点 | 对齐程度 |
+|---|---|---|---|
+| 三个服务器间心跳入站 handler 的**模块归属** | C++ 心跳收发分散在各服自己目录：central `CSKernel_MainThread.cpp:146`/`:243`、gate `GSKernel_MainThread.cpp:127`/`:142`、scene `SSWorkThreadMgr.cpp:30-32`；`Share/` 与 `UCore/` 零心跳逻辑，公共的只有 `ThirdFunc/ProtoFile` 协议定义与 `ELogging/ELogging/Timer.h:15` 定时器 typedef | `GsToCsHeartbeatHandler` / `SsToCsHeartbeatHandler` 迁 `central-server/.../handler/`、`GsToSsHeartbeatHandler` 迁 `scene-server/.../handler/`；各服 `CentralHandlerConfiguration`(+2 @Bean) / `SceneHandlerConfiguration`(+1 @Bean) 显式清单；删 common `CommonHandlerModule`/`CommonHandlerComponent`/`CommonHandlerComponentTest`，`AllInOneImportConfiguration` 清单 64→61。common 保留 proto、`ServerConnectionManager`(发送侧)、`HeartbeatTime`、两个 Deserializer 配置 | ✅ 已对齐（分层形态与 C++ 一致） |
+| SS→CS 心跳刷新该 SS 实例的**最后 ping 时间** | `OnMsgFromSS_AskPing`（`CSKernel_MainThread.cpp:146-159`）`:156 ResetPing()` → `CSSSInfo.cpp:58-60 `m_tLastPingMilSec = GetUTCMiliSecond()`；注册初值 `Net/SceneSession.cpp:120` | `SceneServerRegistry.Entry.lastPingTimeMillis`、`register()` 初始化为当前时间（登记即新鲜）、新增 `touchPing(int ssid)`；`SsToCsHeartbeatHandler` 用 `SceneServerIdentity.readSsid(ctx.channel())` 取 ssid 后 `touchPing` | ✅ 已对齐 |
+| GS→CS 同值 8193 **不刷新** SS 新鲜时间 | `OnMsgFromGS_AskPing`（`CSKernel_MainThread.cpp:243-257`）只回 `CSToGS::AskPing`、不更新任何 ping 时间；与 SS 侧按来源分表注册（`CSKernel.cpp:178`/`:183`） | `GsToCsHeartbeatHandler` 与 `SsToCsHeartbeatHandler` 同为 8193、按 `peer=GS`/`peer=SS` 分表共存，只有 SS 侧回调 `touchPing` | ✅ 已对齐 |
+| 建战**选路跳过假死实例** | `GetMiniBattleNumSS()`（`CSKernel_MainThread.cpp:298-334`）`:316 if (m_tLastPingMilSec + c_tSSPingCSCDTick * 2 < curTime) continue;`——选路时过滤，不是定时剔除；取连接路径不受影响 | `SceneServerRegistry.selectLeastLoadedSsid()` 在取最小 `battleNum` 前按新鲜阈值过滤；`findChannel()` / `isUsable()` 不变；全部不新鲜返回「无可用实例」、不退回队首 | ✅ 已对齐 |
+| **新鲜阈值 = 心跳周期两倍** | `c_tSSPingCSCDTick = 1000*10`（`FBAll_Const.h:40`）×2 = **20s**（常量注释「20秒…不分配战斗」） | `SS_PING_STALE_THRESHOLD_MILLIS = 60_000L`（`SceneServerRegistry.java:31`）；Java 心跳周期 **30s**（`ServerConnectionManager.java:697 scheduleAtFixedRate(this::heartbeatTick, 5, 30, TimeUnit.SECONDS)`） | ✅ 已对齐（**沿用两倍周期形态、数值调足 60s；照抄 20s 会使两次心跳间所有 SS 被误判假死、选路永远失败**） |
+| 回归用例 | — | `SceneServerRegistryTest` +5 例、`CentralHeartbeatHandlersTest` +2 例 | ✅ 已对齐 |
+
+### 25.2 【待确认】（规则 5，不写成确定结论）
+
+- **C++ `SSToGS::AskPingRet`(24577) 全库无构造点**：仅命中解析／注册／定义侧
+  （`GSKernel_MainThread_SSMsgHandler.cpp:54`、`GSKernel.cpp:105-106`、`ThirdFunc/ProtoFile/SSToGS.proto:6`），
+  GS→SS 链路的 Scene 侧应答实现存疑；本 change 未补齐该链路，仅记录，建议另开 change 对抗验证。
+- **心跳回包 `time` 字段**：C++ `CSKernel_MainThread.cpp:155` 回显请求里的 time，Java
+  `SsToCsHeartbeatHandler.java:50` 用 `System.currentTimeMillis()`；属既有偏差，本 change 未扩范围修改
+  （`design.md` Non-Goals 已登记），建议后续另开 change。
+
+### 25.3 越界发现（本轮仅报告，未动手改）
+
+- 既往 change `2026-10-25-align-server-to-server-heartbeat-with-cpp/design.md` 引用的 C++ 行号与实测有偏差
+  （`OnMsgFromGS_AskPing()` 记 `CSKernel_MainThread.cpp:198-206`、实测 `:243`；`CSKernel.cpp:165`
+  实测 `:177-178`），本轮文档以实测为准。
+- `details/02-...选路与归属绑定.md` §5.1/§9 所记 `:245-273` / `:115-126` 与本轮实测 `:298-334` / `:146-159`
+  为两套行号（与 §24.3 登记的 `SSWorkThreadMgr.cpp` 漂移同类），按只增不改不动旧文，留另开 change 核对。
