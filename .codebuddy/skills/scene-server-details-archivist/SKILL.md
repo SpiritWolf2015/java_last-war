@@ -1,6 +1,6 @@
 ---
 name: scene-server-details-archivist
-description: This skill should be used when continuing `SceneServerAnalysis/details` documentation, mining C++ `SceneServer` battle logic, or producing structured module notes that preserve stable source context for later Java migration work.
+description: (ss instance) Continue SceneServerAnalysis/details docs or mine C++ SceneServer battle logic. For other C++ servers use .codebuddy/scripts/search_cpp_server.py --server <token> plus the token-to-directory map in docs/cppToJava/servers/00-服务器知识库索引与写作约定.md; create_detail_doc.py accepts --server.
 ---
 
 # Scene Server Details Archivist
@@ -9,6 +9,8 @@ description: This skill should be used when continuing `SceneServerAnalysis/deta
 
 为 `java_last-war/docs/cppToJava/battle/SceneServerAnalysis/details` 提供固定化的“选题 → 检索 → 归纳 → 沉淀”工作流。把分散在 C++ `SceneServer` 源码中的调用链、关键函数、算法语义、设计原因、优缺点与 Java 迁移提示整理成稳定文档，并通过内置脚本降低后续重复搜索成本。
 
+**本技能是 `ss`（SceneServer）专用实例**，服务已有的 61 篇 details。服务器分类、token→目录映射与其它服的沉淀入口统一见 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`；非 `ss` 的考古请用 `.codebuddy/scripts/search_cpp_server.py --server <token>`，骨架生成用 `create_detail_doc.py --server <token>`。
+
 ## When To Use
 
 在以下场景触发此技能：
@@ -16,6 +18,7 @@ description: This skill should be used when continuing `SceneServerAnalysis/deta
 - 继续撰写或补充 `SceneServerAnalysis/details/*.md`。
 - 需要快速定位 C++ `SceneServer` 某条战斗逻辑的入口、主链、状态边界或算法细节。
 - 需要把一次稳定的 C++ 检索结果沉淀成长期可复用的模块文档，而不是停留在临时聊天结论。
+- 主题属于其它服务器时 SHALL NOT 默认落到 `SceneServerAnalysis`；按总索引的 token→目录映射走。
 - 需要在 Java 迁移、差异分析、Code Review 前先建立可靠的 C++ 上下文。
 
 ## Core Workflow
@@ -78,11 +81,12 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 
 ### `scripts/create_detail_doc.py`
 
-在 `java_last-war/docs/cppToJava/battle/SceneServerAnalysis/details` 下生成标准 Markdown 骨架：
+按 `--server <token>` 在对应服务器知识库的 `details/` 下生成标准 Markdown 骨架（默认 `ss`，即 `java_last-war/docs/cppToJava/battle/SceneServerAnalysis/details`）：
 
 - 防止每次手写标题结构
 - 默认与现有 `details` 文风一致
 - 适合新主题首次沉淀时快速起稿
+- 非 `ss` 时自动把「源码定位」段落的 C++ / Java 路径占位换成该服对应目录
 
 ### `references/details-sedimentation-playbook.md`
 
@@ -91,6 +95,17 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 ### `references/scene-server-search-cheatsheet.md`
 
 提供模块级文件分布、关键词、推荐搜索姿势、现有 `details` 覆盖面与下一批高价值选题建议。
+
+## 其它服务器怎么用（不复制本技能）
+
+本技能的 `search_scene_server.py` 只搜 `SceneServer/SSBattleMgr`，**不要**拿去搜别的服。其它 token 的等价流程：
+
+1. 读 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 确认 token → 知识库目录。
+2. 检索：`python .codebuddy/scripts/search_cpp_server.py <关键字> --server <token> --include-docs`。
+3. 骨架：`python .codebuddy/skills/scene-server-details-archivist/scripts/create_detail_doc.py <文件名> --server <token>`。
+4. 按该服 `00-索引.md` 的结构成文并登记索引；收尾走 `.codebuddy/rules/移植文档沉淀规则.md`。
+
+**不要**为其它服复制一份 `scene-server-*` skill；命名与目录由总索引统一收口。
 
 ## Quality Bar
 

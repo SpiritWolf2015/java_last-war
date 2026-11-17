@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""为 SceneServerAnalysis/details 生成标准 Markdown 文档骨架。"""
+"""按 server token 为对应服务器知识库的 details/ 生成标准 Markdown 文档骨架。"""
 
 from __future__ import annotations
 
@@ -26,7 +26,51 @@ def _resolve_java_root() -> Path:
 
 
 JAVA_ROOT = _resolve_java_root()
-DETAILS_DIR = JAVA_ROOT / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis" / "details"
+
+# server token -> details 目录。与 docs/cppToJava/servers/00-服务器知识库索引与写作约定.md
+# 及 .codebuddy/rules/移植文档沉淀规则.md 第 0 节的映射表保持一致；修改时须三处同步。
+SERVER_DETAILS = {
+    "ss": JAVA_ROOT / "docs" / "cppToJava" / "battle" / "SceneServerAnalysis" / "details",
+    "cs": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "central" / "details",
+    "ls": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "login" / "details",
+    "gs": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "gate" / "details",
+    "bs": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "balance" / "details",
+    "robot": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "robot" / "details",
+    "lg": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "log" / "details",
+    "share": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "common" / "details",
+    "ucore": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "common" / "details",
+    "proto": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "common" / "details",
+    "all": JAVA_ROOT / "docs" / "cppToJava" / "servers" / "common" / "details",
+}
+
+# 骨架「源码定位」段落的 C++ / Java 路径占位，避免别的服文档里出现 SceneServer 路径。
+SERVER_CPP_ROOT = {
+    "ss": "SceneServer/SSBattleMgr",
+    "cs": "CentralServer",
+    "ls": "LoginServer",
+    "gs": "GateServer",
+    "bs": "BalanceServer",
+    "robot": "Robot",
+    "lg": "LogServer",
+    "share": "Share",
+    "ucore": "UCore",
+    "proto": "ThirdFunc/ProtoFile",
+    "all": "cpp_lastwar",
+}
+
+SERVER_JAVA_MODULE = {
+    "ss": "scene-server",
+    "cs": "central-server",
+    "ls": "login-server",
+    "gs": "gate-server",
+    "bs": "balance-server",
+    "robot": "robot-client",
+    "lg": "common",
+    "share": "common",
+    "ucore": "common",
+    "proto": "common",
+    "all": "common",
+}
 
 TEMPLATE = """## 背景与范围
 
@@ -113,7 +157,7 @@ TEMPLATE = """## 背景与范围
 ### 2. [待补：设计目标]
 
 - [待补：设计原因]
-- [待补：与 battle / unit / effect 的耦合动机]
+- [待补：与相关模块的职责边界与耦合动机]
 
 ---
 
@@ -152,13 +196,13 @@ TEMPLATE = """## 背景与范围
 
 ### C++ 主干
 
-- `SceneServer/SSBattleMgr/[待补文件 1]`
-- `SceneServer/SSBattleMgr/[待补文件 2]`
+- `{cpp_root}/[待补文件 1]`
+- `{cpp_root}/[待补文件 2]`
 
 ### Java 对应面（如有）
 
-- `java_last-war/scene-server/[待补文件 1]`
-- `java_last-war/scene-server/[待补文件 2]`
+- `java_last-war/{java_module}/[待补文件 1]`
+- `java_last-war/{java_module}/[待补文件 2]`
 
 ---
 
@@ -172,6 +216,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Create a standard details markdown document skeleton.")
     parser.add_argument("filename", help="输出文件名，例如 06-AI-仇恨选择与切目标.md")
     parser.add_argument("--title", help="文档标题；默认从文件名推导")
+    parser.add_argument("--server", default="ss",
+                        help="服务器 token，默认 ss；可选 " + ", ".join(SERVER_DETAILS))
     parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有文件")
     return parser.parse_args()
 
@@ -187,18 +233,27 @@ def derive_title(filename: str) -> str:
 
 def main() -> int:
     args = parse_args()
+    server = args.server.lower()
+    if server not in SERVER_DETAILS:
+        print("未知 server：%s。可用：%s" % (server, ", ".join(SERVER_DETAILS)))
+        return 2
     filename = normalize_filename(args.filename)
     title = args.title or derive_title(filename)
-    target = DETAILS_DIR / filename
+    details_dir = SERVER_DETAILS[server]
+    target = details_dir / filename
 
-    DETAILS_DIR.mkdir(parents=True, exist_ok=True)
+    details_dir.mkdir(parents=True, exist_ok=True)
 
     if target.exists() and not args.overwrite:
         print(f"文件已存在：{target}\n如需覆盖，请追加 --overwrite")
         return 1
 
-    target.write_text(TEMPLATE.format(title=title), encoding="utf-8")
-    print(f"已生成：{target}")
+    target.write_text(TEMPLATE.format(
+        title=title,
+        cpp_root=SERVER_CPP_ROOT[server],
+        java_module=SERVER_JAVA_MODULE[server],
+    ), encoding="utf-8")
+    print(f"已生成：{target}（server={server}）")
     return 0
 
 

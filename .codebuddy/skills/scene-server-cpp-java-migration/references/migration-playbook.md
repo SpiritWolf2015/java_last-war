@@ -1,4 +1,9 @@
-# SceneServerAnalysis 迁移执行手册
+# SceneServerAnalysis 迁移执行手册（ss 专用实例）
+
+> **适用范围**：本手册 / 速查表是 `ss`（SceneServer）专用实例。其它服务器按
+> `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的 token→目录映射定位知识库，
+> 检索用 `.codebuddy/scripts/search_cpp_server.py --server <token>`，
+> 收尾规则见 `.codebuddy/rules/移植文档沉淀规则.md`。
 
 ## 1. 文档到代码的映射规则
 

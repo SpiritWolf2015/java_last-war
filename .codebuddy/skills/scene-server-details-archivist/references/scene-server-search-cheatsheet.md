@@ -1,5 +1,10 @@
 # SceneServer 检索速查表
 
+> **适用范围**：本手册 / 速查表是 `ss`（SceneServer）专用实例。其它服务器按
+> `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的 token→目录映射定位知识库，
+> 检索用 `.codebuddy/scripts/search_cpp_server.py --server <token>`，
+> 收尾规则见 `.codebuddy/rules/移植文档沉淀规则.md`。
+
 ## 1. 核心目录
 
 - `SceneServer/SSBattleMgr/`：C++ 场景服战斗主逻辑核心目录。
@@ -99,6 +104,7 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 
 ```bash
 python .codebuddy/skills/scene-server-details-archivist/scripts/create_detail_doc.py 06-AI-仇恨选择与切目标主链.md
+python .codebuddy/skills/scene-server-details-archivist/scripts/create_detail_doc.py 01-登录令牌-签发链路.md --server ls
 ```
 
-脚本会直接在 `SceneServerAnalysis/details/` 下生成标准结构，便于后续只补内容不重搭框架。
+脚本默认在 `SceneServerAnalysis/details/` 下生成标准结构；带 `--server <token>` 时按 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的映射落到对应服 `details/`，便于后续只补内容不重搭框架。
