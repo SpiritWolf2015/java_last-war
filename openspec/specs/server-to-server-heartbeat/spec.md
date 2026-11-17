@@ -5,13 +5,19 @@ TBD - created by archiving change align-server-to-server-heartbeat-with-cpp. Upd
 ## Requirements
 ### Requirement: 服务器间心跳 SHALL 只有 C++ 的三条链路，且按方向注册 handler
 
-服务器间心跳 SHALL 只存在三条链路，消息与回包 SHALL 与 C++ 一致：
+服务器间心跳 SHALL 只存在三条链路。下表是 **Java 侧**的消息与回包契约；
+其中 GateServer → SceneServer 的回包在 C++ 参考实现中不存在，属刻意差异（见下注）：
 
 | 方向 | 请求 | 回包 |
 |---|---|---|
 | GateServer → CentralServer | `GSToCS.Asking` 8193 | `CSToGS.AskPing` 24577 |
-| GateServer → SceneServer | `GSToSS.AskPing` 16385 | `SSToGS.AskPingRet` 24577 |
+| GateServer → SceneServer | `GSToSS.AskPing` 16385 | `SSToGS.AskPingRet` 24577（Java 侧应答；C++ 参考实现无应答） |
 | SceneServer → CentralServer | `SSToCS.AskPing` 8193 | `CSToSS.PingRet` 16385 |
+
+注：C++ 参考实现里这条链路是单向的——Gate 发出 16385 后，Scene 侧未注册该消息、
+兜底分发只转发 16387，请求被静默丢弃；24577 的回包消息与处理函数在 C++ 里只有定义、
+没有生产构造点。Java 侧的 24577 应答用于自身的连接健康判定，
+SHALL 被记录为刻意差异，而非「与 C++ 一致」。
 
 LoginServer 与 BalanceServer SHALL NOT 参与服务器间心跳（既不发送也不注册 handler）。
 心跳消息 SHALL 按 (发送方 namespace, msgId) 分方向注册 handler；
@@ -40,7 +46,6 @@ LoginServer 与 BalanceServer SHALL NOT 参与服务器间心跳（既不发送�
 - **WHEN** SceneServer 的心跳周期到达
 - **THEN** SHALL 向 CentralServer 发送 `SSToCS.AskPing`(8193)
 - **AND** 收到 `CSToSS.PingRet`(16385) 后 SHALL 只记录往返耗时，SHALL NOT 影响战斗主循环
-
 
 ### Requirement: SS 到 CS 的心跳 SHALL 刷新该 SceneServer 实例的新鲜时间
 

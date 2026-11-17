@@ -73,15 +73,23 @@
 
 ## 3. 提交、校验与归档
 
-- [ ] 3.1 提交文档改动（本地 commit，不 push），commit message 注明本 change 名与
+- [x] 3.1 提交文档改动（本地 commit，不 push），commit message 注明本 change 名与
       「考古结论更正（无 Java 代码改动）」。
-- [ ] 3.2 勾选本文件全部条目并补齐证据；跑 `openspec validate --changes` 并记录结果。
-- [ ] 3.3 归档 change（`git mv` 到
+      证据：commit `6981e41c`，8 files changed / 535 insertions（4 个文档 + 4 个 change 文件，
+      纯新增）；文档改动在归档 `mv` 之前已提交，符合规则 3。
+- [x] 3.2 勾选本文件全部条目并补齐证据；跑 `openspec validate --changes` 并记录结果。
+      证据：归档前 12 passed, 0 failed（EXIT=0），本 change 在列。
+- [x] 3.3 归档 change（`git mv` 到
       `openspec/changes/archive/2026-11-17-align-cpp-heartbeat-ack-and-pong-time-facts/`），
       按 `## MODIFIED Requirements` 同步主 spec `openspec/specs/server-to-server-heartbeat/spec.md`
       的 Requirement 1（替换第 8 行的 C++ 一致性断言与第 13 行 GS→SS 回包单元格及表格后的注，
       保留全部 5 个 Scenario 与后续 2 条 Requirement）；本地 commit（不 push）。
       归档前 SHALL 确认文档改动已提交（规则 3）。
+      证据：`git mv` 完成（4 个 change 文件 R / RM）；主 spec 按 MODIFIED delta 替换 Requirement 1，
+      3564 → 3815 字符，纯 LF（CR=0 LF=102），3 个 Requirement / 12 个 Scenario 完整（5 + 3 + 4），
+      R2 / R3 保留，新断言「Java 侧」「刻意差异」已写入；python 实测 R1 标题与正文间为 `\n\n`（换行完好）。
+      `openspec validate --changes`：归档前 12 passed / 0 failed、归档后 11 passed / 0 failed（EXIT=0）。
+      文档改动已于 `6981e41c` 提交，符合规则 3。
 
 ## 4. 验收追踪表（config.yaml：Scenario → 验收项）
 
