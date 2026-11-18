@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
+import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -40,7 +41,7 @@ public final class BattleMessageOutbound implements InBattleController {
             payload = new byte[0];
         }
         var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
-        if (netInfo == null || !netInfo.isValid()) {
+        if (!UserNetInfoService.isValid(netInfo)) {
             LOGGER.warn("sendToUser failed: missing netInfo for guid={} otherMsgId={}", guid, otherMsgId);
             return false;
         }

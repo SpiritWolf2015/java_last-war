@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -274,7 +275,7 @@ public class EnhancedBattleSessionManager {
         }
 
         UserNetInfo netInfo = getUserNetInfo(guid);
-        if (netInfo == null || !netInfo.isValid()) {
+        if (!UserNetInfoService.isValid(netInfo)) {
             return false;
         }
 
@@ -327,7 +328,7 @@ public class EnhancedBattleSessionManager {
             }
             long guid = u.getUserId();
             UserNetInfo netInfo = getUserNetInfo(guid);
-            if (netInfo == null || !netInfo.isValid()) {
+            if (!UserNetInfoService.isValid(netInfo)) {
                 missingNetInfo++;
                 continue;
             }

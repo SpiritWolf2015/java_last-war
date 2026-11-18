@@ -658,7 +658,7 @@ public class BattleService implements InBattleService {
             return;
         }
         var netInfo = enhancedBattleSessionManager.getUserNetInfo(userId);
-        if (netInfo == null || !netInfo.isValid()) {
+        if (!UserNetInfoService.isValid(netInfo)) {
             return;
         }
         int gateServerId = netInfo.getGateServerId();
@@ -1276,7 +1276,7 @@ public class BattleService implements InBattleService {
             long guid = u.getUserId();
 
             var netInfo = enhancedBattleSessionManager.getUserNetInfo(guid);
-            if (netInfo == null || !netInfo.isValid()) {
+            if (!UserNetInfoService.isValid(netInfo)) {
                 missingNetInfo++;
                 continue;
             }
