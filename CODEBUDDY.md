@@ -55,7 +55,25 @@ python .codebuddy/skills/scene-server-details-archivist/scripts/search_scene_ser
 
 ## 常用命令
 
-无 mvnw、无 `.mvn/maven.config`、无 CI 配置。Windows 平台，Maven 3.9.9。
+无 mvnw、无 `.mvn/maven.config`。Windows 平台，Maven 3.9.9；
+CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub 同步由用户配置）。
+
+### 脚本选型（跨平台，长期执行）
+
+项目在 **Windows 与 Linux** 两种开发机上都会开发。新增或修改脚本（CI、工具、构建辅助）
+SHALL 优先用 **Python / Node.js** 这类跨平台实现；只有确实无法用它们实现时才退到
+平台专用 shell（PowerShell / bash），并在注释里说明原因。CI workflow 的 `run` 步骤同样适用。
+
+现有落点：`scripts/ci/check_all.py`（项目规则门禁总入口：编码 / spotless / checkstyle /
+契约测试）与 `check_encoding.py`（UTF-8 无 BOM 全库检查）均为 Python；
+原 `scripts/ci/check-all.sh` 已按本约定删除。本地执行 `python scripts/ci/check_all.py`
+即可复现 CI 的全部检查。
+
+Windows 侧写 Python 脚本的实测要点：用 `D:/...` 形式的绝对路径（Git Bash 的 `/d/...`
+形式 Python 不识别）；`os.pathsep` 拼 `PATH`；`shutil.which()` 解析外部命令（`mvn` 在
+Windows 下是 `mvn.CMD`，`subprocess` 列表形式可直接执行）；`sys.executable` 调用其它
+Python 脚本；外部命令一律用列表形式、不经过 shell，避免 `-Dtest=*ContractTest` 这类
+参数被 glob 展开。
 
 ### 构建
 
