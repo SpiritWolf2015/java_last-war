@@ -97,8 +97,8 @@ Surefire 默认 include 模式（`Test*` / `*Test` / `*Tests` / `*TestCase`）�
 ```bash
 mvn test                                          # 全量
 mvn test -pl scene-server                         # 单模块
-mvn test -pl scene-server -Dtest=PositionTest     # 单个测试类
-mvn test -pl scene-server -Dtest=PositionTest#someMethod   # 单个方法
+mvn test -pl scene-server -Dtest=GameObjectTest     # 单个测试类
+mvn test -pl scene-server -Dtest=GameObjectTest#someMethod   # 单个方法
 mvn test -pl common -Dtest=ByteOrderTest
 ```
 
@@ -223,14 +223,17 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
    以代码和 `docs/nacos/` 为准。
 2. **同名类泛滥**，导错包是高频错误：**2026-10-31 已收敛**，权威实现清单见
    `.codebuddy/rules/Java代码格式规范.md` 的「同名类：权威实现清单」。要点：
-   - 消息处理器**注解**是 `common.annotation.MessageHandler`；**接口**是 `common.message.MessageHandler`
-     （框架以全限定名使用它扫描泛型处理器，所以它几乎不出现在 import 里——别误判成死代码）；
-     处理器基类是 `common.handler.SimpleMessageHandler`。
+   - 消息处理器**注解**是 `common.annotation.MessageHandler`；处理器基类是
+     `common.handler.SimpleMessageHandler`。`common.message.MessageHandler` 泛型接口及其
+     `VirtualThreadServerFramework` 注册重载已于 2026-11-18 按死代码删除（见 change
+     `remove-unused-early-java-classes`）。
    - 反序列化：注解 `common.annotation.MessageDeserializer` + 接口 `common.serializer.MessageDeserializer`。
-   - `common.message` 包下的 `MessageDeserializer` / `MessageSerializer` / `SerializerFactory` /
-     `MessageDeserializerFactory` / `SimpleMessageHandler` **已删除**（零引用的旧平行实现）。
-   - `common.model.Position`（带 `distanceTo`/`getDirection`）与
-     `sceneserver.gameobject.base.Position`（lombok 纯 DTO）**语义不等价**，按用途选，别互相替换。
+   - `common.message` 包（`MessageDeserializer` / `MessageSerializer` / `SerializerFactory` /
+     `MessageDeserializerFactory` / `SimpleMessageHandler` / `MessageHandler`）**整包已删除**：
+     2026-10-31 删零引用旧平行实现，2026-11-18 删最后的泛型处理器接口。
+   - 坐标统一用 `sceneserver.gameobject.base.Position`（lombok 纯 DTO）+ `Vector3`；
+     `common.model.Position`（带 `distanceTo`/`getDirection`）是早期 Java 自造、零生产调用，
+     已于 2026-11-18 连同 `PositionTest` 一并删除。
    - 判定某个同名类是否能删，**只统计 import 引用会漏**：同包引用不要 import、跨模块同包引用也查不到，
      必须再查全限定名字符串与反射（见 openspec 归档 `2026-10-31-resolve-duplicate-class-names`）。
 3. `gate-server` / `scene-server` / `robot-client` 的 spring-boot-maven-plugin 用了 `<classifier>exec</classifier>`，

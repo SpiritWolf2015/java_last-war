@@ -274,8 +274,8 @@ AOI 视野（`sight/`）、广播（`network/broadcast/MessageBroadcaster`）。
 ```bash
 mvn test                                          # 全量
 mvn test -pl scene-server                         # 单模块
-mvn test -pl scene-server -Dtest=PositionTest     # 单个测试类
-mvn test -pl scene-server -Dtest=PositionTest#someMethod
+mvn test -pl scene-server -Dtest=GameObjectTest     # 单个测试类
+mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
 ```
 
 当前测试分布：`scene-server` 163 个、`central-server` 9 个、`common` 3 个；

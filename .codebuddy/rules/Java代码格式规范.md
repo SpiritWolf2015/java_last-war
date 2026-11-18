@@ -127,7 +127,8 @@ Checkstyle 共同校验，`//` 无法校验。
 
 > **为什么必须查四个维度**：只统计 import 引用会漏掉两类活跃使用——
 > 同包引用不需要 import（如 `share.communication.MessageHandler` 被同包的 `MessageHandlerRegistry` 使用）；
-> 跨模块同包引用同样查不到（如 `scene-server` 里包名仍为 `common.model` 的 `PositionTest`）。
+> 跨模块同包引用同样查不到（历史上 `scene-server` 里包名仍为 `common.model` 的 `PositionTest`
+> 即属此类；该测试已随 `common.model.Position` 于 2026-11-18 一并删除）。
 > 这是 2026-10-31 治理同名类时连续两次误判后才发现的。
 
 ### 同名类：权威实现清单
@@ -137,17 +138,18 @@ Checkstyle 共同校验，`//` 无法校验。
 | 用途 | 权威类 | 说明 |
 |---|---|---|
 | 消息处理器**注解** | `common.annotation.MessageHandler` | 82 处 import，框架扫描它注册 handler |
-| 消息处理器**接口** | `common.message.MessageHandler` | 框架以**全限定名**使用（MessageHandlerScanner 8 处、VirtualThreadServerFramework 1 处），几乎不出现在 import 里 |
 | 处理器基类 | `common.handler.SimpleMessageHandler` | 86 处 import，写 handler 时继承它 |
 | 线程模型抽象类 | `common.thread.MessageHandler` | 1 处引用，属线程模型，不是上面两个的冗余 |
 | 反序列化注解 | `common.annotation.MessageDeserializer` | 9 处 import |
 | 反序列化接口 | `common.serializer.MessageDeserializer` | 5 处 import |
 | 序列化 | `common.serializer.MessageSerializer` / `SerializerFactory` | — |
-| 坐标（带行为） | `common.model.Position` | 含 `distanceTo` / `isWithinDistance` / `getDirection`，有 300 行测试覆盖 |
-| 坐标（纯 DTO） | `sceneserver.gameobject.base.Position` | lombok `@Data`，72 处 import；**与上者语义不等价，不可互相替换** |
+| 坐标（唯一权威） | `sceneserver.gameobject.base.Position` | lombok `@Data`，72 处 import；`common.model.Position` 已于 2026-11-18 按零生产调用的死代码删除 |
 
 **已删除的冗余实现**（2026-10-31）：`common.message` 包下的 `MessageDeserializer`、`MessageSerializer`、
 `SerializerFactory`、`MessageDeserializerFactory`、`SimpleMessageHandler`——四维核查确认零引用。
+2026-11-18 补删该包最后的 `MessageHandler` 泛型接口及其 `VirtualThreadServerFramework`
+注册重载、以及零生产调用的 `common.model.Position` 与 `PositionTest`（见 change
+`remove-unused-early-java-classes`），`common/message/` 与 `common/model/` 随之删空。
 
 同名类冲突时，`scripts/format-utils-shorten-fqn.py` SHALL 跳过并报告，保留全限定名，
 不生成会造成类型歧义的 import（该行为已通过临时文件反向验证）。
@@ -157,7 +159,7 @@ Checkstyle 共同校验，`//` 无法校验。
 | 组 | 共存方式 | 说明 |
 |---|---|---|
 | `BattleState` | 两个独立枚举，各模块自用 | `centralserver.user`（4 处 import）/ `sceneserver.battle.model`（25 处） |
-| `Position` | **语义不等价，按需选用** | `common.model`（带 `distanceTo`/`isWithinDistance`/`getDirection`，有测试覆盖）/ `sceneserver.gameobject.base`（lombok `@Data` 纯 DTO，72 处 import）。**SHALL NOT 互相替换** |
+| `Position` | **已收敛为一份** | `common.model.Position` 零生产调用、C++ 无对应，2026-11-18 连同 `PositionTest` 删除；唯一权威为 `sceneserver.gameobject.base`（lombok `@Data` 纯 DTO，72 处 import） |
 | `QuestManager` | bean 名已错开 | central 侧 `centralserver.quest.QuestManager` 构造型注解已于 8.2d 清除，由 `CentralMiscConfiguration` 的 `@Bean("central-questManager")` 注册；common 侧 `common.quest.QuestManager` 为 `@Component`，按类 `@Import` 注册时 **bean 名是全限定名**，非默认短名 `questManager` |
 | `CacheManager` | 显式名已错开 | `centralserver.cache.CacheManager` = `@Component("central-cacheManager")` / `common.share.cache.CacheManager` = `@Component("redisCacheManager")`；两侧均带 `@ConditionalOn*` 条件注解，all-in-one 原配置下条件未激活、均未被实例化 |
 | `InventoryManager` | bean 名已错开 | central 侧 `centralserver.inventory.InventoryManager` 构造型注解已于 8.2d 清除，由 `CentralMiscConfiguration` 的 `@Bean("central-inventoryManager")` 注册；common 侧 `common.inventory.InventoryManager` 为 `@Component`，按类 `@Import` 注册时 **bean 名是全限定名**，非默认短名 `inventoryManager` |
