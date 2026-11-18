@@ -97,14 +97,20 @@ class BattleLayerContractTest {
     /**
      * D1 允许保留在 pojo 的最小例外集合：仅登记方法体会被贫血化门禁业务特征命中的方法。
      *
-     * <p>按类显式登记，依据 design D1 / D8 / D11 与 change converge-pojo-exception-allowlist；未登记方法仍按
-     * 方法体特征判定，故新增业务方法若未先迁移就会被 pojoClassesHaveNoBusinessMethods 拦下。本名单
-     * SHALL NOT 用于放行控制流 / 跨对象协作 / 时间 / IO / 状态变更业务方法，SHALL NOT 新增未论证项。
+     * <p>按类显式登记，依据 design D1 / D8 / D11、change converge-pojo-exception-allowlist
+     * 与 change tighten-pojo-event-dispatch-detection；未登记方法仍按方法体特征判定，
+     * 故新增业务方法若未先迁移就会被 pojoClassesHaveNoBusinessMethods 拦下。
+     * <p>battle-pojo-anemia req1 把「事件通知」列为访问器等价形态：GameUnit 的 7 个
+     * notifyXxx 只做 listener 事件派发，无时间/随机源、无状态机、无重控制流，经逐方法论证后登记。
+     * 本名单 SHALL NOT 用于放行时间/随机源、重控制流、状态机或状态变更业务方法，
+     * SHALL NOT 新增未论证项。
      * <p>34 项冗余登记（方法体本不命中门禁）已按最小集合口径移除；移除后门禁对这些方法按特征扫描、
      * 不再跳过，监控更严格。
      */
     private static final Map<Class<?>, Set<String>> D1_ALLOWED_METHODS = Map.of(
-        GameUnit.class, Set.of("normalizePermille"));
+        GameUnit.class, Set.of("normalizePermille",
+            "notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
+            "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved"));
 
     /**
      * 允许保留的静态字段：进程级无状态用途，不承载战斗运行态，按类与字段名显式登记。
@@ -461,6 +467,24 @@ class BattleLayerContractTest {
         }
     }
 
+    @Test
+    @DisplayName("未登记的 lambda 事件派发 SHALL 被判定为 pojo 不应承载的业务特征")
+    void unregisteredEventDispatchShallBeDetected() {
+        String body = "        listeners.forEach(listener -> listener.onDamageTaken(this, damage));";
+        assertTrue(hasBusinessFeature("notifySomethingNew", body),
+            "事件派发属跨对象协作，门禁 SHALL 识别；未登记项 SHALL 被 pojoClassesHaveNoBusinessMethods 拦下");
+    }
+
+    @Test
+    @DisplayName("GameUnit 的 7 个事件通知 SHALL 按 battle-pojo-anemia req1 显式登记")
+    void gameUnitEventNotificationsShallBeRegistered() {
+        Set<String> registered = D1_ALLOWED_METHODS.getOrDefault(GameUnit.class, Set.of());
+        for (String name : List.of("notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
+            "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved")) {
+            assertTrue(registered.contains(name), name + " SHALL 在 D1 登记名单中");
+        }
+    }
+
     /** 定位 scene-server 源码根：兼容从模块目录或仓库根目录运行测试。 */
     private static Path pojoSourceRoot() {
         Path module = Paths.get("src/main/java");
@@ -568,7 +592,7 @@ class BattleLayerContractTest {
         int control = countMatches(Pattern.compile("\\b(if|for|while|switch|synchronized|try|catch)\\b"), b);
         boolean nonAccessorName = !isAccessorPrefix(name) && !isLanguageStructure(name) && control >= 3;
         boolean cross = b.contains("getBehaviorAccess().") || b.contains("getCombatAccess().")
-            || b.contains("getImpactAccess().");
+            || b.contains("getImpactAccess().") || b.contains(".forEach(");
         return time || sync || writeInRead || control >= 6 || nonAccessorName || cross;
     }
 
