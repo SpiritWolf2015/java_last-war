@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""项目规则 CI 门禁：本地与 GitHub Actions 跑同一套检查。
+
+跨平台约定：项目在 Windows 与 Linux 上都会开发，检查逻辑优先用 Python / Node.js
+这类跨平台脚本，只有确实无法替代时才用 PowerShell / bash。本脚本用 subprocess
+的列表形式调用外部命令，不经过 shell，因此 `-Dtest=*ContractTest` 的星号不会被
+glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执行。
+
+用法：
+
+    python scripts/ci/check_all.py
+    python scripts/ci/check_all.py --root <仓库根>
+
+覆盖的规则：
+  - .codebuddy/rules/源码与配置文件编码规则.md（UTF-8 无 BOM）
+  - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 报告）
+  - .codebuddy/rules/BattleSession拆分开发规则.md 4.1 / 4.2（四层契约门禁测试）
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# Windows 本机 JDK21 的固定位置（见 CODEBUDDY.md）。Linux 上该路径不存在，
+# 会自动回落到 setup-java 设置的 JAVA_HOME；可用环境变量显式覆盖。
+LOCAL_JDK21_CANDIDATES = ("D:/soft/green/jdk/konaJdk/21",)
+JDK21_PATTERN = re.compile(r'"(2[1-9]|[3-9][0-9])\.')
+
+
+def resolve_java_home() -> Path | None:
+    """按「显式覆盖 → 本机已知路径 → 现有 JAVA_HOME」顺序定位 JDK。"""
+    override = os.environ.get("LASTWAR_JDK21_HOME")
+    candidates = [override] if override else []
+    candidates.extend(LOCAL_JDK21_CANDIDATES)
+    for item in candidates:
+        if item and Path(item).is_dir():
+            return Path(item).resolve()
+    current = os.environ.get("JAVA_HOME")
+    if current and Path(current).is_dir():
+        return Path(current).resolve()
+    return None
+
+
+def build_env(java_home: Path | None) -> dict[str, str]:
+    """构造子进程环境：把 JDK21 的 bin 前置到 PATH（os.pathsep 兼容平台）。"""
+    env = os.environ.copy()
+    if java_home:
+        env["JAVA_HOME"] = str(java_home)
+        env["PATH"] = str(java_home / "bin") + os.pathsep + env.get("PATH", "")
+    return env
+
+
+def fail(message: str) -> None:
+    """打印错误并以退出码 1 终止。"""
+    print("ERROR: " + message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def run_step(label: str, cmd: list[str], root: Path, env: dict[str, str]) -> None:
+    """执行一步；失败时打印命令与退出码并终止。"""
+    print("===== " + label + " =====", flush=True)
+    result = subprocess.run(cmd, cwd=str(root), env=env, check=False)
+    if result.returncode != 0:
+        print("FAILED (exit=%d): %s" % (result.returncode, " ".join(cmd)), file=sys.stderr)
+        raise SystemExit(result.returncode)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="项目规则 CI 门禁（跨平台）")
+    parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
+    args = parser.parse_args()
+
+    root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
+    if not root.is_dir():
+        fail("root not found: %s" % root)
+
+    java_home = resolve_java_home()
+    env = build_env(java_home)
+
+    java_exe = shutil.which("java", path=env["PATH"])
+    if not java_exe:
+        fail("java not found in PATH")
+    version = subprocess.run(
+        [java_exe, "-version"], cwd=str(root), env=env,
+        capture_output=True, text=True, check=False,
+    )
+    output = version.stderr or version.stdout or ""
+    version_line = output.splitlines()[0] if output.splitlines() else ""
+    print("JDK: " + version_line, flush=True)
+    if not JDK21_PATTERN.search(version_line):
+        fail("JDK 21+ required (pom.xml maven.compiler.source=21)")
+
+    mvn = shutil.which("mvn", path=env["PATH"])
+    if not mvn:
+        fail("mvn not found in PATH")
+
+    encoding_script = Path(__file__).with_name("check_encoding.py")
+    if not encoding_script.is_file():
+        fail("check_encoding.py not found: %s" % encoding_script)
+
+    # 用 sys.executable 调编码检查，不依赖 python/python3 命令名，天然跨平台。
+    run_step("[1/4] encoding check: UTF-8 without BOM",
+             [sys.executable, str(encoding_script), "--root", str(root)], root, env)
+
+    # spotless 配了 ratchetFrom=origin/main，需要完整 git 历史；
+    # CI 侧由 actions/checkout 的 fetch-depth: 0 保证。
+    run_step("[2/4] spotless:check (ratchetFrom=origin/main)",
+             [mvn, "-q", "spotless:check"], root, env)
+
+    # 当前 pom 的 checkstyle 为 failOnViolation=false，只产出报告不阻断；
+    # 后续收紧后本步骤自动变成硬门禁，无需改脚本。
+    run_step("[3/4] checkstyle:check (report only)",
+             [mvn, "-q", "checkstyle:check"], root, env)
+
+    # *ContractTest 覆盖 9 个模块的 10 个四层 / 上下文契约门禁类（实测 54 例）。
+    # all-in-one 的 surefire 硬编码 skipTests=true，其 AllInOneLayerContractTest
+    # 不在此执行（已知陷阱）；failIfNoSpecifiedTests=false 让无匹配模块不报错。
+    run_step("[4/4] layer contract gate tests",
+             [mvn, "-q", "-Dsurefire.failIfNoSpecifiedTests=false",
+              "-Dtest=*ContractTest", "test"], root, env)
+
+    print("===== ALL CHECKS PASSED =====", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
