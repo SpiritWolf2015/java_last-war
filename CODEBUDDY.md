@@ -64,8 +64,9 @@ CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub �
 SHALL 优先用 **Python / Node.js** 这类跨平台实现；只有确实无法用它们实现时才退到
 平台专用 shell（PowerShell / bash），并在注释里说明原因。CI workflow 的 `run` 步骤同样适用。
 
-现有落点：`scripts/ci/check_all.py`（项目规则门禁总入口：编码 / spotless / checkstyle /
-契约测试）与 `check_encoding.py`（UTF-8 无 BOM 全库检查）均为 Python；
+现有落点：`scripts/ci/check_all.py`（项目规则门禁总入口，共 6 步：编码 / 中文注释·
+英文 log 双向扫描 / 战斗内零并发保护 API / spotless / checkstyle 硬门禁 / 契约测试）、
+`check_encoding.py`、`check_language.py`、`check_battle_no_lock.py` 均为 Python；
 原 `scripts/ci/check-all.sh` 已按本约定删除。本地执行 `python scripts/ci/check_all.py`
 即可复现 CI 的全部检查。
 

@@ -110,16 +110,32 @@
 
 ## 4. 全量验证、文档同步与归档
 
-- [ ] 4.1 全量 `mvn test`（BUILD SUCCESS、记录各模块用例数）+ `mvn clean install -DskipTests`；
+- [x] 4.1 全量 `mvn test`（BUILD SUCCESS、记录各模块用例数）+ `mvn clean install -DskipTests`；
       `python scripts/ci/check_all.py`（6 步）端到端 EXIT=0；`git diff --check` 通过；
       全库编码 0 违规；既有文件行尾保持不变。
-- [ ] 4.2 按 `移植文档沉淀规则.md` 派 doc-syncer（token `ss`）：把「§10 零锁结论已硬化为
+      证据：全量 `mvn test` EXIT=0 / BUILD SUCCESS（common 93 / scene-server 1128 /
+      gate 18 / login 14 / central 172 / balance 14 / robot 18，0 Failures）；
+      `mvn clean install -DskipTests` EXIT=0 / BUILD SUCCESS；
+      `python scripts/ci/check_all.py`（6 步）端到端 EXIT=0 / ALL CHECKS PASSED；
+      `git diff --check` 通过；编码 2309 文件 0 违规；既有文件行尾保持
+      （01 纯 CRLF、08/00 索引/ci.yml/CODEBUDDY 纯 LF）。
+- [x] 4.2 按 `移植文档沉淀规则.md` 派 doc-syncer（token `ss`）：把「§10 零锁结论已硬化为
       CI 门禁」交叉引用追加到 `SceneServerAnalysis`（只增不改、行尾实测）；
       同步 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`「仍待后续 change」
       （语言扫描器、零锁规则标为已落地）、`.github/workflows/ci.yml` 注释、
       `CODEBUDDY.md` 规则清单引用。主 agent 复核后提交。
-- [ ] 4.3 勾选本文件全部条目并补齐各验证任务证据（命令 / 退出码 / 用例数 / commit hash）；
+      证据：doc-syncer（token ss）在 `01-C++消息与线程模型.md` 追加 §9（+23 行 CRLF）、
+      `08-Java迁移代码对照表.md` 追加 §28（+32 行 LF），纯追加 0 删除、无 BOM、行尾保持；
+      主 agent 复核并补「26 逻辑对象 vs 22 实测文件」口径澄清（+6 行 CRLF）；
+      未碰混合行尾的 00-索引与术语对照.md 与 details/。另同步 ci.yml 注释、
+      00 服务器总索引「仍待后续 change」、CODEBUDDY.md 脚本选型段为 6 步覆盖。
+- [x] 4.3 勾选本文件全部条目并补齐各验证任务证据（命令 / 退出码 / 用例数 / commit hash）；
       `openspec validate --changes` 通过并记录。
-- [ ] 4.4 归档 change（`mv` 到 `openspec/changes/archive/<日期>-enforce-rules-ci-and-pojo-purity/`）
+- [x] 4.4 归档 change（`mv` 到 `openspec/changes/archive/<日期>-enforce-rules-ci-and-pojo-purity/`）
       并按各 spec delta 同步主 spec（2 个新 capability + `battle-pojo-anemia` 追加 requirement）；
       最终本地 commit（不 push），报告三批汇总与 commit hash。
+      证据：change 移入 `openspec/changes/archive/2026-11-18-enforce-rules-ci-and-pojo-purity/`；
+      主 spec 同步 3 个 delta：`battle-pojo-anemia` 追加「业务判定方法迁 service 并销项」
+      requirement、新建 `comment-and-log-language`（4 Scenario）与 `battle-thread-safety`
+      （4 Scenario）两个主 spec，均在 Purpose 交叉引用既有的规则层/归属层 capability；
+      归档前 validate 12 passed / 0 failed，归档后 11 passed / 0 failed。

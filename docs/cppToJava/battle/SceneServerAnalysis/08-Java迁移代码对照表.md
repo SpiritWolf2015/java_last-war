@@ -2349,3 +2349,35 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   `01-C++消息与线程模型.md` §8 末追加指向。
 - **SHALL NOT 改写归档 change 的任何文件**（历史记录保留原貌）；§26.4 / §13.4【待改文件清单】原文保留，
   §26.3「当前无害的既有偏差」等历史评估不删，以 §27 / §14 的「后续实施结论」为生效口径。
+
+## 28. 零同步原语对齐状态（2026-11-18，CI 门禁化）
+
+### 28.1 对齐状态
+
+- **battle 逻辑层零锁零并发容器：已对齐且已硬化为 CI 门禁**。C++ 每场战斗固定归属一个 actor 线程、
+  battle 逻辑层零同步原语（见 §6 与 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md §10`）；Java 侧运行态
+  一律普通 `Map` / `List` / `long` 字段，不加锁、不用并发容器、不用 `volatile` / `Atomic*`。
+- **本轮无新的 C++ 考古结论**：本小节只登记既有 §10 结论的硬化落点，§6 / §10 原文不改、仍是权威。
+- 交叉引用 change：`openspec/changes/enforce-rules-ci-and-pojo-purity/`（三批已完成、全量回归通过）。
+
+### 28.2 22 项 §10.3 白名单的五类分组（运行态唯一的跨线程边界例外）
+
+> 下列 22 项为 `scripts/ci/check_battle_no_lock.py` 的 `ALLOWED` 逐文件白名单（对应 §10.3 保留清单），
+> 由脚本扫描 scene-server 主源码强制校验；命中违规 API 且不在白名单即 FAIL，白名单失活报 STALE。
+
+1. **框架 command 通道 / 生命周期**：`BattleActorRuntime`、`BattleInbox`、`BattleThreadContext`。
+2. **进程级注册表**：`BattleSessionRegistry`、`UserNetRegistry`、`gs/GateServerManager`。
+3. **战斗内唯一 ID 序列**：`BattleRuntimeContext`、`SightSystem`（缺口 2 收口为 command 通道后
+   再评估降级为普通 `long`，§10.3）。
+4. **进程级配置表**：`config/*ConfigManager`、`PassiveSkillConfigManager`、`RobotAiConfigManager`。
+5. **static 全局 / 单例服务**：`RobotSkillMemory`、`SceneCfgSyncService`、`DamageCalculator`。
+
+### 28.3 落点与生效口径
+
+- 成文规则：`.codebuddy/rules/战斗内线程安全与零额外加锁规则.md`（违规 API 清单、逐文件白名单、
+  不扩白名单纪律、stale 销项）。
+- CI 门禁：`scripts/ci/check_battle_no_lock.py`，接入 `scripts/ci/check_all.py` 第 3 步。
+- 权威依据：`docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md §10`（10.2 / 10.3 / 10.4）、
+  `01-C++消息与线程模型.md §6`；C++ 原件只读 `C:/lastWar/Server_2015021/cpp_lastwar/`。
+- **SHALL NOT 扩白名单**：新增越界写入走 command 通道收口（§10.4）；delta spec 归档与
+  主 spec 同步由主 agent 单点执行，本文不涉。

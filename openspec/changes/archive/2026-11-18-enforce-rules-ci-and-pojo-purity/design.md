@@ -130,3 +130,20 @@
 - **`@ToString` 行为差异**：全库 grep 确认无断言/日志依赖该字符串。
 - **Linux runner 未实测**：与上一轮一致，本机 Windows，`check_all.py` 用 `sys.executable`/`os.pathsep`
   跨平台处理；首次 GitHub Actions 仍需观察（已登记既有待办）。
+
+## 与既有 spec 的分工（收尾实测发现的命名重叠）
+
+`openspec/specs/` 已有三个同主题 spec：`java-comment-language`、`log-message-language`
+（规则 1/2 的**规则层**：代码与注释 SHALL 写成什么样，来自
+`normalize-java-comments-to-chinese` / `normalize-log-messages-to-english` 两个归档 change）、
+`battle-thread-ownership`（**归属层**：battle 状态 SHALL 有唯一 owner 线程、SHALL NOT
+施加并发控制，来自 `audit-battle-thread-ownership`）。
+
+本轮三个 capability 描述的是**执行层**：规则如何被 CI 自动拦截、白名单如何可判定、stale
+如何销项——这是不同的可观察行为（退出码 / 违规清单 / 白名单集合），不与既有 spec 重复，也
+不修改它们。为避免命名混淆，归档同步主 spec 时 SHALL 在新 capability 的 Purpose 里显式
+交叉引用上述三个既有 spec，声明「规则层/归属层 vs 执行层」的分工。
+
+- `comment-and-log-language`（新）→ 对应规则层 `java-comment-language` + `log-message-language`
+- `battle-thread-safety`（新）→ 对应归属层 `battle-thread-ownership` + 审计 `§10.3` 白名单
+- `battle-pojo-anemia`（既有，MODIFIED 追加）→ 销项纪律的落点补充
