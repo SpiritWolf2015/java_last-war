@@ -78,25 +78,35 @@
 
 ## 3. 批次 3：战斗内零锁成文规则 + CI 脚本
 
-- [ ] 3.1 新建 `.codebuddy/rules/战斗内线程安全与零额外加锁规则.md`：
+- [x] 3.1 新建 `.codebuddy/rules/战斗内线程安全与零额外加锁规则.md`：
       C++ N+1 依据（`01-C++消息与线程模型.md §6`、`BATTLE_THREAD_OWNERSHIP_AUDIT.md §10`，
       绝对路径引用）、违规 API 清单、战斗逻辑层包范围、§10.3 保留清单白名单逐文件理由、
       「新增违规走 command 通道不得扩白名单」「stale 销项」纪律、与 A1/A6 的关系。
-- [ ] 3.2 新建 `scripts/ci/check_battle_no_lock.py`（Python、跨平台）：
+- [x] 3.2 新建 `scripts/ci/check_battle_no_lock.py`（Python、跨平台）：
       扫描 `battle/` 业务子包 + `gameobject/` 等运行态包，命中违规 API 且文件不在白名单 → 违规；
       白名单中已无违规 API 的文件 → stale 违规；`--root`、排除目录、
       违规清单 + 退出码 1、全绿 0（对应 Scenario 3.1/3.2/3.3）。
-- [ ] 3.3 `scripts/ci/check_all.py`：把零锁扫描器接入为独立步骤，步骤总数 5→6；
+- [x] 3.3 `scripts/ci/check_all.py`：把零锁扫描器接入为独立步骤，步骤总数 5→6；
       docstring、步骤编号同步。
-- [ ] 3.4 全库基线：`python scripts/ci/check_battle_no_lock.py --root .` 违规数 SHALL 为 0
-      （22 个现存文件全在白名单或范围外，Scenario 3.4）；记录命中文件数、违规数、退出码。
-- [ ] 3.5 真红验证：在范围外业务类临时注入 `private volatile int probe;`，
+- [x] 3.4 全库基线：`python scripts/ci/check_battle_no_lock.py --root .` 违规数 SHALL 为 0
+      （22 个现存文件全在白名单，Scenario 3.4）；记录命中文件数、违规数、退出码。
+      证据：`scanned=396 allowlist=22 used=22 violations=0`，EXIT=0；
+      22 个白名单文件全部确实仍含违规 API（无 stale）。
+- [x] 3.5 真红验证：在范围外业务类临时注入 `private volatile int probe;`，
       扫描器 SHALL 报该文件并 FAIL（exit=1）；再临时删掉一个白名单文件里的违规 API，
       stale 校验 SHALL FAIL；`try/finally` 自动恢复后复跑 EXIT=0
       （对应 Scenario 3.1/3.3）。
-- [ ] 3.6 批次 3 回归：`python scripts/ci/check_all.py`（6 步）端到端 EXIT=0；
+      证据：组 A 注入 `__LockProbe.java`（volatile + synchronized）→ EXIT=1，
+      精确报 `battle/model/__LockProbe.java:3 未登记的并发保护 API volatile（共 2 处）`，
+      `GROUP_A_BLOCKED=1`；组 B 注释掉 `BattleActorRuntime` 的 AtomicBoolean → EXIT=1，
+      精确报 `STALE battle/manager/BattleActorRuntime.java ... SHALL 从白名单销项`，
+      `GROUP_B_STALE_DETECTED=1`；`PROBE_REMOVED` + `RESTORED=1` 后 `BASELINE_GREEN=1` EXIT=0。
+- [x] 3.6 批次 3 回归：`python scripts/ci/check_all.py`（6 步）端到端 EXIT=0；
       记录每步通过情况。
-- [ ] 3.7 **单独本地 commit（不 push）**，message 注明「批次 3：零锁规则成文 + CI 门禁」。
+      证据：`python scripts/ci/check_all.py`（6 步）端到端 EXIT=0 / ALL CHECKS PASSED，
+      `encoding 2309 / language 1050 / battle-no-lock 396` 三扫描均 0 违规，JDK 21.0.12；
+      `py_compile` 三脚本通过；`git diff --check` 通过。
+- [x] 3.7 **单独本地 commit（不 push）**，message 注明「批次 3：零锁规则成文 + CI 门禁」。
 
 ## 4. 全量验证、文档同步与归档
 
