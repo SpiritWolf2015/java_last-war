@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
-
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;

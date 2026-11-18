@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
 /**

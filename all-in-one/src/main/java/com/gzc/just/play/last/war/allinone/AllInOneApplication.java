@@ -71,7 +71,6 @@ public class AllInOneApplication {
      * {@code BeanDefinitionOverrideException: sceneNettyServer}。{@code SceneNettyServer} 已显式导入，
      * 兜底 SHALL NOT 保留。
      */
-
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneApplication.class);
 
     public static void main(String[] args) {

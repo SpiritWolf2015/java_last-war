@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
+import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 public class BattleManager {
@@ -481,7 +482,7 @@ public class BattleManager {
      * @param battle 被清除的孤儿战斗
      */
     private void recycleMatchPlayers(Battle battle) {
-        if (battle == null || battle.getBattleType() != com.gzc.just.play.last.war.centralserver.user.BattleType.Match) {
+        if (battle == null || battle.getBattleType() != BattleType.Match) {
             return;
         }
         if (userService == null) {

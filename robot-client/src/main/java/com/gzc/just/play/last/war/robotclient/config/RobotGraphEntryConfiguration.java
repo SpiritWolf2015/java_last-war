@@ -25,7 +25,8 @@ public class RobotGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
     @Bean
-    public RobotProcessGraphEntry robotProcessGraphEntry(RobotClientProperties properties, NacosServiceWatcher nacosServiceWatcher,
+    public RobotProcessGraphEntry robotProcessGraphEntry(
+            RobotClientProperties properties, NacosServiceWatcher nacosServiceWatcher,
             @Lazy RobotClientManager robotClientManager) {
         return new RobotProcessGraphEntry(properties, nacosServiceWatcher, robotClientManager);
     }

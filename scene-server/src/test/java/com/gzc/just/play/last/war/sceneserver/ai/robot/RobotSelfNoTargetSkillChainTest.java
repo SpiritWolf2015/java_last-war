@@ -85,7 +85,8 @@ class RobotSelfNoTargetSkillChainTest {
         RobotSkillInDistCondition inDist = new RobotSkillInDistCondition("SkillInDist");
         assertEquals(ConditionNode.Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
 
-        assertEquals(noTargetSkillId, session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
+        assertEquals(noTargetSkillId,
+            session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
 
         RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
         assertEquals(ActionNode.Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");

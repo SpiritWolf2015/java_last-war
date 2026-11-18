@@ -43,7 +43,6 @@ public class EnhancedBattleSessionManager {
 
     private final UserNetRegistry userNetRegistry;
 
-
     // ==================== 心跳相关 ====================
 
     public EnhancedBattleSessionManager(BattleSessionRegistry sessionRegistry,

@@ -68,7 +68,6 @@ public class BattlePlayerRuntimeService implements InBattleService {
         return playerRegistry.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
     }
 
-
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
         playerRegistry.setObserver(playerGuid, isObserver);
     }

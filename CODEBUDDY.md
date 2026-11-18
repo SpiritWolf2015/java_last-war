@@ -114,9 +114,14 @@ mvn test -pl common -Dtest=ByteOrderTest
 
 ### Lint / 静态分析
 
-**没有任何** checkstyle / spotbugs / PMD / spotless / enforcer。JaCoCo（0.8.8，含 80% 覆盖率 check）在
+**没有任何** spotbugs / PMD / enforcer。JaCoCo（0.8.8，含 80% 覆盖率 check）在
 `login-server` / `central-server` / `balance-server` 中存在但已注释禁用（注释原因：Java 21 不兼容）。
-所以"跑 lint"这件事在本仓库不存在，别去找。
+格式与结构检查走 **Spotless + Checkstyle**（root pom 的 `pluginManagement`，配置见
+`config/eclipse-java-formatter.xml` 与 `config/checkstyle.xml`）：
+- `mvn spotless:check` 绑 `validate`，`ratchetFrom=origin/main` 只对变更文件生效（CI 需 `fetch-depth: 0`）。
+- `mvn checkstyle:check` 已于 2026-11-18 收紧为**硬门禁**（`failOnViolation=true`、
+  `violationSeverity=warning`，全库存量违规已清理至 0）。
+- CI 由 `python scripts/ci/check_all.py` 统一跑这两步，本地执行同一命令即可复现。
 
 ### 启动
 

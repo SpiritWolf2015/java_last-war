@@ -21,7 +21,8 @@ public class BalanceGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
     @Bean
-    public BalanceProcessGraphEntry balanceProcessGraphEntry(ServiceDiscovery serviceDiscovery, List<SimpleMessageHandler> springHandlers) {
+    public BalanceProcessGraphEntry balanceProcessGraphEntry(
+            ServiceDiscovery serviceDiscovery, List<SimpleMessageHandler> springHandlers) {
         return new BalanceProcessGraphEntry(serviceDiscovery, springHandlers);
     }
 }

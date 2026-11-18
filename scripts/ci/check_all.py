@@ -13,7 +13,7 @@ glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执�
 
 覆盖的规则：
   - .codebuddy/rules/源码与配置文件编码规则.md（UTF-8 无 BOM）
-  - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 报告）
+  - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 硬门禁）
   - .codebuddy/rules/BattleSession拆分开发规则.md 4.1 / 4.2（四层契约门禁测试）
 """
 
@@ -113,9 +113,9 @@ def main() -> int:
     run_step("[2/4] spotless:check (ratchetFrom=origin/main)",
              [mvn, "-q", "spotless:check"], root, env)
 
-    # 当前 pom 的 checkstyle 为 failOnViolation=false，只产出报告不阻断；
-    # 后续收紧后本步骤自动变成硬门禁，无需改脚本。
-    run_step("[3/4] checkstyle:check (report only)",
+    # checkstyle 已是硬门禁（pom failOnViolation=true，severity=warning 也阻断）；
+    # 存量 29 条违规已于 2026-11-18 清理至 0。
+    run_step("[3/4] checkstyle:check (blocking)",
              [mvn, "-q", "checkstyle:check"], root, env)
 
     # *ContractTest 覆盖 9 个模块的 10 个四层 / 上下文契约门禁类（实测 54 例）。

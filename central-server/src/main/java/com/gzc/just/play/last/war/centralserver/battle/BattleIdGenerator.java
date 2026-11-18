@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.battle;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-
 /**
  * 全局唯一 battleId 发号器。
  *

@@ -114,7 +114,8 @@ class HeroAttributeTest {
     @Test
     @DisplayName("测试11: 应用百分比修改器")
     void testApplyPercentModifier() {
-        AttributeModifier modifier = new AttributeModifier("test_mod", "百分比修改", AttributeType.ATTACK, 0.5, -1, true, 0L);
+        AttributeModifier modifier = new AttributeModifier(
+            "test_mod", "百分比修改", AttributeType.ATTACK, 0.5, -1, true, 0L);
         heroAttribute.applyModifier(modifier);
 
         double finalValue = heroAttribute.getAttribute(AttributeType.ATTACK);

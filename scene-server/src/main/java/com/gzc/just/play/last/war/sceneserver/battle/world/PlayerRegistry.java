@@ -19,7 +19,6 @@ public class PlayerRegistry implements BattlePlayerLookup, InBattleDao {
     /** 英雄 objguid -> 玩家 guid（便于从单位反查玩家）。 */
     private final Map<Long, Long> heroObjGuidToPlayerGuid = new HashMap<>();
 
-
     /** 玩家 guid -> 是否为 OB/旁观者（上帝视角）。 */
     private final Map<Long, Boolean> playerIsObserver = new HashMap<>();
 
@@ -72,7 +71,6 @@ public class PlayerRegistry implements BattlePlayerLookup, InBattleDao {
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
         return heroObjGuidToPlayerGuid.get(heroObjGuid);
     }
-
 
     public void setObserver(long playerGuid, boolean isObserver) {
         if (playerGuid <= 0) {

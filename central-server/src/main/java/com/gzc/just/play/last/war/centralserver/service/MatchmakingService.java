@@ -803,7 +803,8 @@ public class MatchmakingService implements BattleMatchedHandler {
             return null;
         }
         return SceneServerIdentity.readSsid(centralServerConnector.getConnectionManager()
-            .getConnection(com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER));
+            .getConnection(
+                com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER));
     }
 
     private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players, Integer ssId) {

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.concurrent.ConcurrentHashMap;
 
-
 /**
  * 用户网络索引表：
  * - guid -> UserNetInfo（用户网络信息）

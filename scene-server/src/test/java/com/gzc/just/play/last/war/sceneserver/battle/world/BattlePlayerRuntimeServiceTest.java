@@ -30,7 +30,6 @@ class BattlePlayerRuntimeServiceTest {
         assertNull(service.resolvePlayerGuidByHeroObjGuid(oldHeroGuid), "旧英雄反查应被移除");
         assertEquals(playerGuid, service.resolvePlayerGuidByHeroObjGuid(newHeroGuid));
 
-
         service.setPlayerObserver(playerGuid, true);
 
         assertTrue(service.isPlayerObserver(playerGuid));

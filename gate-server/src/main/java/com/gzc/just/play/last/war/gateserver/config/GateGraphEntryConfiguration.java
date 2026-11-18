@@ -23,7 +23,8 @@ public class GateGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
     @Bean
-    public GateProcessGraphEntry gateProcessGraphEntry(@Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
+    public GateProcessGraphEntry gateProcessGraphEntry(
+            @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
             GateServerConnector gateServerConnector, List<SimpleMessageHandler> springHandlers) {
         return new GateProcessGraphEntry(serverConnectionManager, gateServerConnector, springHandlers);
     }

@@ -467,7 +467,8 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：InvalidButNotDestory 物品不应走普通使用链")
     void useGoodsShouldRejectInvalidButNotDestroyItem() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9903, 9003, 1, false, Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
+        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9903, 9003, 1, false,
+            Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);

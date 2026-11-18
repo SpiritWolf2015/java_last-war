@@ -22,7 +22,8 @@ public class LoginGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
     @Bean
-    public LoginProcessGraphEntry loginProcessGraphEntry(SDKConfig sdkConfig, ServiceDiscovery serviceDiscovery, AuthService authService,
+    public LoginProcessGraphEntry loginProcessGraphEntry(
+            SDKConfig sdkConfig, ServiceDiscovery serviceDiscovery, AuthService authService,
             List<SimpleMessageHandler> springHandlers) {
         return new LoginProcessGraphEntry(sdkConfig, serviceDiscovery, authService, springHandlers);
     }

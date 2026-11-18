@@ -636,8 +636,8 @@
                     <consoleOutput>true</consoleOutput>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>
                     <failsOnError>false</failsOnError>
-                    <!-- 当前只报告不阻断：severity=warning 的条目见报告，收紧时机另行决定 -->
-                    <failOnViolation>false</failOnViolation>
+                    <!-- severity=warning 的条目也阻断：全库存量违规已于 2026-11-18 清理至 0 -->
+                    <failOnViolation>true</failOnViolation>
                     <violationSeverity>warning</violationSeverity>
                 </configuration>
             </plugin>
