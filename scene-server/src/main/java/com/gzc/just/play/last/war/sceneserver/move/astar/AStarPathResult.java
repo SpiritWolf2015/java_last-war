@@ -2,11 +2,14 @@ package com.gzc.just.play.last.war.sceneserver.move.astar;
 
 import java.util.List;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
  * A* 寻路结果。
  */
+@Getter
 public final class AStarPathResult implements InBattlePojo {
 
     private final boolean success;
@@ -22,18 +25,6 @@ public final class AStarPathResult implements InBattlePojo {
         this.success = success;
         this.path = path;
         this.expandedNodes = expandedNodes;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public List<Cell> getPath() {
-        return path;
-    }
-
-    public int getExpandedNodes() {
-        return expandedNodes;
     }
 
     public record Cell(int x, int y) {

@@ -141,6 +141,59 @@ class BattleLayerContractTest {
      */
     private static final Map<Class<?>, Set<String>> KNOWN_POJO_BUSINESS_METHODS = Map.of();
 
+    /**
+     * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
+     *
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。36 个存量类
+     * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
+     * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
+     */
+    private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
+        "com.gzc.just.play.last.war.sceneserver.ai.AIState",
+        "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier",
+        "com.gzc.just.play.last.war.sceneserver.attribute.AttributeType",
+        "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
+        "com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed",
+        "com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleMessageContext",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId",
+        "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
+        "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
+        "com.gzc.just.play.last.war.sceneserver.damage.CombatResult",
+        "com.gzc.just.play.last.war.sceneserver.damage.DamageResult",
+        "com.gzc.just.play.last.war.sceneserver.damage.DamageType",
+        "com.gzc.just.play.last.war.sceneserver.effect.StatusType",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
+        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC",
+        "com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig",
+        "com.gzc.just.play.last.war.sceneserver.goods.GoodsType",
+        "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem",
+        "com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot",
+        "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig",
+        "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType",
+        "com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig",
+        "com.gzc.just.play.last.war.sceneserver.skill.SkillState",
+        "com.gzc.just.play.last.war.sceneserver.skill.SkillType");
+
+    /** 手写方法声明（构造器无返回类型天然不匹配；排除 record / class / enum 声明）。 */
+    private static final Pattern HANDWRITTEN_METHOD_DECL = Pattern.compile(
+        "^\\s*(?:public|protected|private)\\s+"
+            + "(?!record\\b)(?!class\\b)(?!interface\\b)(?!enum\\b)"
+            + "(?:static\\s+)?(?:final\\s+)?"
+            + "[\\w<>,.?\\[\\]]+\\s+(\\w+)\\s*\\([^;]*\\)\\s*(?:throws [\\w, ]+)?\\s*\\{",
+        Pattern.MULTILINE);
+
     @Test
     @DisplayName("扫描得到的每个战斗内类恰好实现一个层次契约")
     void everyTouchedClassDeclaresExactlyOneLayer() {
@@ -482,6 +535,71 @@ class BattleLayerContractTest {
         for (String name : List.of("notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
             "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved")) {
             assertTrue(registered.contains(name), name + " SHALL 在 D1 登记名单中");
+        }
+    }
+
+    @Test
+    @DisplayName("未登记的 pojo 类 SHALL 零手写方法（由 Lombok 生成访问器）")
+    void pojoClassesHoldNoHandwrittenMethods() {
+        List<String> unregistered = new ArrayList<>();
+        for (Class<?> pojo : layerClasses(InBattlePojo.class)) {
+            if (KNOWN_POJO_HANDWRITTEN_CLASSES.contains(pojo.getName())) {
+                continue;
+            }
+            List<String> names = handwrittenMethodNames(pojo);
+            if (!names.isEmpty()) {
+                unregistered.add(pojo.getSimpleName() + "." + names);
+            }
+        }
+        assertTrue(unregistered.isEmpty(), "未登记的 pojo 手写方法: " + unregistered);
+    }
+
+    @Test
+    @DisplayName("已登记的 pojo 类 SHALL 确有手写方法，stale 登记 SHALL 销项")
+    void knownPojoHandwrittenClassesAreStillImpure() {
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        List<String> stale = new ArrayList<>();
+        for (String fqn : KNOWN_POJO_HANDWRITTEN_CLASSES) {
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            if (pojo == null || handwrittenMethodNames(pojo).isEmpty()) {
+                stale.add(fqn);
+            }
+        }
+        assertTrue(stale.isEmpty(), "已失效的手写方法登记（类已 Lombok 化或不存在）: " + stale);
+    }
+
+    @Test
+    @DisplayName("试点类 AStarPathResult SHALL 零手写方法且不登记为缺口")
+    void lombokPilotClassShallBeClean() {
+        String fqn = "com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult";
+        assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+            "AStarPathResult 已完成 Lombok 化，SHALL NOT 留在登记清单");
+        Class<?> pilot = layerClasses(InBattlePojo.class).stream()
+            .filter(c -> c.getName().equals(fqn)).findFirst().orElse(null);
+        assertTrue(pilot != null, "试点类 SHALL 仍被 InBattlePojo 扫描到");
+        assertTrue(handwrittenMethodNames(pilot).isEmpty(), "AStarPathResult SHALL 零手写方法");
+    }
+
+    /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
+    private static List<String> handwrittenMethodNames(Class<?> pojo) {
+        Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");
+        if (!Files.exists(file)) {
+            return List.of();
+        }
+        try {
+            String src = Files.readString(file).replaceAll("(?s)/\\*.*?\\*/", "");
+            List<String> names = new ArrayList<>();
+            Matcher matcher = HANDWRITTEN_METHOD_DECL.matcher(src);
+            while (matcher.find()) {
+                String name = matcher.group(1);
+                if (!name.equals(pojo.getSimpleName())) {
+                    names.add(name);
+                }
+            }
+            return names;
+        } catch (IOException e) {
+            throw new IllegalStateException("failed to read " + file, e);
         }
     }
 

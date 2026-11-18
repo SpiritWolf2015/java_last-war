@@ -56,6 +56,22 @@
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/architecture-reviewer.md` 检查表。
 
+### 4.1.1 POJO 严格判据（Lombok，长期执行）
+
+战斗内 pojo 层实现类 SHALL 用 Lombok 注解（`@Getter` / `@Setter` / `@Data` / `@ToString`）
+生成状态访问器，源码 SHALL 只保留字段、构造器与注解，**SHALL NOT 声明任何手写方法**
+（含 getter/setter、值查询、值对象原语与 `toString`）；带逻辑的方法 SHALL 迁到 service / dao。
+判据是结构性的：POJO 里还能看到手写函数，就说明没迁干净。
+
+- 执行点：`BattleLayerContractTest.pojoClassesHoldNoHandwrittenMethods`（按类扫描
+  `InBattlePojo` 源码，未登记类含手写方法即失败），由 `check_all.py` 的 `*ContractTest` 门禁统一跑。
+- 存量 36 个类按 `KNOWN_POJO_HANDWRITTEN_CLASSES` 渐进登记，后续批次每完成一个类的
+  Lombok 化 SHALL 同步销项；stale 登记由 `knownPojoHandwrittenClassesAreStillImpure` 拦截。
+- 首批试点 `AStarPathResult`（3 个纯 getter → `@Getter`，调用点零改动）；
+  逻辑方法迁出示例如 `UserNetInfo.isValid()`、`GameUnit.setSummonTotalLife` 留后续批次。
+- 与既有 `hasBusinessFeature` 方法体判据互补：前者管「有没有手写方法」，后者管
+  「手写方法体里有没有业务逻辑」，SHALL NOT 互相替代。
+
 ### 4.2 进程级与 TCP 会话四层契约（与 4.1 并存）
 
 进程级 DI 处理与每 TCP 连接会话 SHALL 与战斗内同等地按四层架构严格处理，另建两套空标记契约：
