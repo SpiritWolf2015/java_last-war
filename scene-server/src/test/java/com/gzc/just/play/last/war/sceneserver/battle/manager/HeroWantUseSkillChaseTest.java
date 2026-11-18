@@ -42,7 +42,7 @@ class HeroWantUseSkillChaseTest {
             .filter(SkillConfig::isRequiresTarget)
             .filter(c -> c.getCastRange() > 0f)
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException("未找到可用于 Hero 追击施法链回归的对敌技能配置"));
+            .orElseThrow(() -> new IllegalStateException("No enemy-target skill config for chase-cast test"));
 
         float castRange = cfg.getCastRange();
         hero.setPosition(new Position(0, 0, 0));

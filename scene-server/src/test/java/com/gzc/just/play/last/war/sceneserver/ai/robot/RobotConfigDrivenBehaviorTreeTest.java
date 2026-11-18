@@ -109,7 +109,7 @@ class RobotConfigDrivenBehaviorTreeTest {
 
             .mapToInt(com.gzc.just.play.last.war.sceneserver.config.SkillConfig::getSkillId)
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置"));
+            .orElseThrow(() -> new IllegalStateException("No skill config available for test"));
 
         var sm = session.getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");

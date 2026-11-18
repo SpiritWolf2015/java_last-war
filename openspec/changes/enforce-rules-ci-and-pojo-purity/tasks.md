@@ -41,28 +41,40 @@
 
 ## 2. 批次 2：中文注释 / 英文 log 双向扫描器 + 修存量
 
-- [ ] 2.1 新建 `scripts/ci/check_language.py`（Python、UTF-8 无 BOM、纯 LF、跨平台）：
+- [x] 2.1 新建 `scripts/ci/check_language.py`（Python、UTF-8 无 BOM、纯 LF、跨平台）：
       方向 A 扫日志/System.out/异常消息首个字符串字面量的 CJK（Scenario 2.1）；
       方向 B 扫英文说明性注释（≥3 英文词 + 空格、不含 CJK、不命中例外）（Scenario 2.2/2.3）；
       例外集逐条对应规则第 4 节；`--root` 参数、排除 `target/`/`generated-sources/`、
       违规清单 + 退出码 1、全绿 0。
-- [ ] 2.2 修 6 处中文异常消息为英文（保持语义）：
+- [x] 2.2 修 6 处中文异常消息为英文（保持语义）：
       `RobotConfigDrivenBehaviorTreeTest.java:112`、`RobotSkillSelectionTest.java:109`、
       `HeroWantUseSkillChaseTest.java:45`、`SolderBornHpAndMoveTest.java:161`、
       `AllInOneImportCoverageTest.java:80`、`:126`。
-- [ ] 2.3 修 4 处 `// default no-op` 为中文注释（`// 默认空实现`）：
+- [x] 2.3 修 4 处 `// default no-op` 为中文注释（`// 默认空实现`）：
       `NacosAwareConnector.java:249`、`PassiveEffect.java:34`、`SkillEffect.java:432`、`:496`。
-- [ ] 2.4 `scripts/ci/check_all.py`：把语言扫描器接入为独立步骤（`sys.executable` 调用），
+- [x] 2.4 `scripts/ci/check_all.py`：把语言扫描器接入为独立步骤（`sys.executable` 调用），
       步骤总数 4→5（批次 3 后为 6）；步骤编号、docstring、覆盖规则说明同步。
-- [ ] 2.5 全库基线：`python scripts/ci/check_language.py --root .` 违规数 SHALL 为 0
+- [x] 2.5 全库基线：`python scripts/ci/check_language.py --root .` 违规数 SHALL 为 0
       （Scenario 2.4）；记录 scanned 文件数、违规数、退出码。
-- [ ] 2.6 真红验证：植入中文日志（`LOGGER.info("中文测试")`）与英文注释
+      证据：修存量前 `scanned=1050 violations=10`（4 处 `default no-op` + 6 处中文异常消息，
+      wire 布局注释已被例外正确排除）；修存量后 `scanned=1050 violations=0`，EXIT=0。
+- [x] 2.6 真红验证：植入中文日志（`LOGGER.info("中文测试")`）与英文注释
       （`// This is an English explanatory comment`），扫描器 SHALL 各报 1 处并 FAIL（exit=1）；
       清理后复跑 EXIT=0（对应 Scenario 2.1/2.2）。
-- [ ] 2.7 批次 2 回归：`python scripts/ci/check_all.py` 端到端 EXIT=0；
+      证据：首轮真红暴露真实覆盖缺口——链式 `LoggerFactory.getLogger(...).info(...)` 未被
+      `LOG_CALL` 匹配；收紧 `LOG_RECEIVER` 覆盖 `LOGGER/log/...`、`getLogger(...)`、
+      `handler.getLogger()` 三形态后重跑：`BROKEN` EXIT=1，2 处各报 1 条
+      （中文日志探针 + 英文说明性注释），`BOTH_DIRECTIONS_DETECTED=1`；
+      `RESTORED=1` 后 `BASELINE_GREEN=1` EXIT=0。
+- [x] 2.7 批次 2 回归：`python scripts/ci/check_all.py` 端到端 EXIT=0；
       改动过的 6 个测试类定向 `mvn -Dtest=... test` 通过（确认中文改英文未破坏断言）。
       勾选时记录命令、退出码、用例数。
-- [ ] 2.8 **单独本地 commit（不 push）**，message 注明「批次 2：语言规则双向 CI 门禁」。
+      证据：`python scripts/ci/check_all.py`（5 步）端到端 EXIT=0 / ALL CHECKS PASSED，
+      `language: scanned=1050 violations=0、`encoding: scanned=2307 violations=0`，JDK 21.0.12；
+      改动的 5 个测试类定向 `mvn -pl scene-server,all-in-one -Dtest=... test` EXIT=0。
+      首轮 checkstyle 曾因翻译行 126 字符 FAIL，缩短 `HeroWantUseSkillChaseTest` 消息后复绿；
+      `RobotSkillSelectionTest:109` 的 150 字符长字符串按 checkstyle ignorePattern 合规豁免。
+- [x] 2.8 **单独本地 commit（不 push）**，message 注明「批次 2：语言规则双向 CI 门禁」。
 
 ## 3. 批次 3：战斗内零锁成文规则 + CI 脚本
 

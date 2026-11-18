@@ -429,7 +429,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
      * 子类可覆写：当 startTime 被调度器调整时，同步重置内部计时器（如 lastTriggerTime）。
      */
     protected void onStartTimeChanged(long newStartTime) {
-        // default no-op
+        // 默认空实现，由子类按需覆写
     }
 
     public boolean isActive() {
@@ -493,6 +493,6 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
      */
     @Override
     public void onForceMoveStopped(GameUnit unit, int effectId, boolean finished) {
-        // default no-op
+        // 默认空实现，由子类按需覆写
     }
 }

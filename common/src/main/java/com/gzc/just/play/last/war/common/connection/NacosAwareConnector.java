@@ -246,7 +246,7 @@ public abstract class NacosAwareConnector {
         ServerConnectionManager.ServerType serverType,
         ServiceInstance instance,
         Channel channel) {
-        // default no-op
+        // 默认空实现，由子类按需覆写
     }
 
     /**

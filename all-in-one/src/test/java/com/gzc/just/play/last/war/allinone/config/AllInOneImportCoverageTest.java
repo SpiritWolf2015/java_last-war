@@ -77,7 +77,7 @@ class AllInOneImportCoverageTest {
             try {
                 cls = Class.forName(fq);
             } catch (ClassNotFoundException e) {
-                throw new AssertionError(fq + " 不可加载", e);
+                throw new AssertionError(fq + " is not loadable", e);
             }
             boolean hasStereotype = cls.isAnnotationPresent(Component.class)
                 || cls.isAnnotationPresent(Service.class)
@@ -123,7 +123,7 @@ class AllInOneImportCoverageTest {
             try {
                 cls = Class.forName(fq);
             } catch (ClassNotFoundException e) {
-                throw new AssertionError(fq + " 不可加载", e);
+                throw new AssertionError(fq + " is not loadable", e);
             }
             assertTrue(cls.isAnnotationPresent(Repository.class), fq + " 的 @Repository 被清除");
             assertTrue(cls.isAnnotationPresent(org.springframework.context.annotation.Profile.class),

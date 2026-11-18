@@ -31,7 +31,7 @@ public interface PassiveEffect {
 
     /** 心跳更新（仅长时效果会被调用）。 */
     default void onHeartBeat(long nowMillis, int tickSpan) {
-        // default no-op
+        // 默认空实现，由子接口按需覆写
     }
 
     /** 是否已结束：结束后会从 keeped 列表移除。 */

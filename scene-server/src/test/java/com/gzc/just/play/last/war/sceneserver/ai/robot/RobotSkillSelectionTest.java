@@ -106,7 +106,7 @@ class RobotSkillSelectionTest {
             .filter(c -> c.getCastRange() <= 0f || c.getCastRange() >= 10f)
             .mapToInt(SkillConfig::getSkillId)
             .findFirst()
-            .orElseThrow(() -> new IllegalStateException("未找到可用于测试的技能配置（需能对敌释放且 castRange>=10 或无限制）"));
+            .orElseThrow(() -> new IllegalStateException("No skill config available for test (requires enemy-castable, castRange>=10 or unlimited)"));
 
         var sm = session.getSkillManager(heroGuid);
         assertTrue(sm != null, "SkillManager 应存在");

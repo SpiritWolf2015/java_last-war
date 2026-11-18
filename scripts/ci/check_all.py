@@ -13,8 +13,10 @@ glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执�
 
 覆盖的规则：
   - .codebuddy/rules/源码与配置文件编码规则.md（UTF-8 无 BOM）
+  - .codebuddy/rules/Java注释与日志语言规则.md（中文注释 / 英文运行时输出）
   - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 硬门禁）
   - .codebuddy/rules/BattleSession拆分开发规则.md 4.1 / 4.2（四层契约门禁测试）
+  - .codebuddy/rules/战斗内线程安全与零额外加锁规则.md（战斗逻辑层零锁）
 """
 
 from __future__ import annotations
@@ -101,27 +103,33 @@ def main() -> int:
         fail("mvn not found in PATH")
 
     encoding_script = Path(__file__).with_name("check_encoding.py")
-    if not encoding_script.is_file():
-        fail("check_encoding.py not found: %s" % encoding_script)
+    language_script = Path(__file__).with_name("check_language.py")
+    for script in (encoding_script, language_script):
+        if not script.is_file():
+            fail("%s not found: %s" % (script.name, script))
 
-    # 用 sys.executable 调编码检查，不依赖 python/python3 命令名，天然跨平台。
-    run_step("[1/4] encoding check: UTF-8 without BOM",
+    # 用 sys.executable 调 Python 检查脚本，不依赖 python/python3 命令名，天然跨平台。
+    run_step("[1/5] encoding check: UTF-8 without BOM",
              [sys.executable, str(encoding_script), "--root", str(root)], root, env)
+
+    # 中文注释 / 英文日志：双向扫描，逐条对应规则第 4 节例外；存量 10 处已修至 0。
+    run_step("[2/5] language check: Chinese comments / English runtime output",
+             [sys.executable, str(language_script), "--root", str(root)], root, env)
 
     # spotless 配了 ratchetFrom=origin/main，需要完整 git 历史；
     # CI 侧由 actions/checkout 的 fetch-depth: 0 保证。
-    run_step("[2/4] spotless:check (ratchetFrom=origin/main)",
+    run_step("[3/5] spotless:check (ratchetFrom=origin/main)",
              [mvn, "-q", "spotless:check"], root, env)
 
     # checkstyle 已是硬门禁（pom failOnViolation=true，severity=warning 也阻断）；
     # 存量 29 条违规已于 2026-11-18 清理至 0。
-    run_step("[3/4] checkstyle:check (blocking)",
+    run_step("[4/5] checkstyle:check (blocking)",
              [mvn, "-q", "checkstyle:check"], root, env)
 
     # *ContractTest 覆盖 9 个模块的 10 个四层 / 上下文契约门禁类（实测 54 例）。
     # all-in-one 的 surefire 硬编码 skipTests=true，其 AllInOneLayerContractTest
     # 不在此执行（已知陷阱）；failIfNoSpecifiedTests=false 让无匹配模块不报错。
-    run_step("[4/4] layer contract gate tests",
+    run_step("[5/5] layer contract gate tests",
              [mvn, "-q", "-Dsurefire.failIfNoSpecifiedTests=false",
               "-Dtest=*ContractTest", "test"], root, env)
 

@@ -158,7 +158,7 @@ class SolderBornHpAndMoveTest {
         NPC npc = born.stream()
             .filter(n -> n.getNpcTypeId() == 20010)
             .findFirst()
-            .orElseThrow(() -> new AssertionError("应有 20010 小兵"));
+            .orElseThrow(() -> new AssertionError("Expected 20010 soldiers"));
         List<Position> path = npc.getOccupyPath();
         assertFalse(path.isEmpty(), "小兵应挂上兵线路径");
 
