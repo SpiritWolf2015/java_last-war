@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
@@ -11,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @version 1.0.0
  * @since 2025-01-07
  */
+@Getter
 public class CombatResult implements InBattlePojo {
 
     private final DamageResult damageResult;    // 伤害结果
@@ -23,24 +26,5 @@ public class CombatResult implements InBattlePojo {
         this.damageResult = damageResult;
         this.lifeSteal = lifeSteal;
         this.targetKilled = targetKilled;
-    }
-
-    public DamageResult getDamageResult() {
-        return damageResult;
-    }
-
-    public int getLifeSteal() {
-        return lifeSteal;
-    }
-
-    public boolean isTargetKilled() {
-        return targetKilled;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("CombatResult{damage=%d, lifeSteal=%d, killed=%b, critical=%b, dodged=%b}",
-            damageResult.getFinalDamage(), lifeSteal, targetKilled,
-            damageResult.isCritical(), damageResult.isDodged());
     }
 }

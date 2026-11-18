@@ -1,10 +1,15 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
  * 战斗参与者信息。
  */
+@Getter
+@Setter
 public class BattlePlayer implements InBattlePojo {
     private final long playerId;
 
@@ -18,25 +23,5 @@ public class BattlePlayer implements InBattlePojo {
         this.playerId = playerId;
         this.playerName = playerName;
         this.joinTime = System.currentTimeMillis();
-    }
-
-    public long getPlayerId() {
-        return playerId;
-    }
-
-    public String getPlayerName() {
-        return playerName;
-    }
-
-    public long getJoinTime() {
-        return joinTime;
-    }
-
-    public boolean isReady() {
-        return ready;
-    }
-
-    public void setReady(boolean ready) {
-        this.ready = ready;
     }
 }

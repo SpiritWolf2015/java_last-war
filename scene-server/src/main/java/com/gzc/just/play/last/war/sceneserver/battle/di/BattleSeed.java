@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.di;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
@@ -20,12 +22,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
  *
  * <p>实现 {@link InBattlePojo}：本类是纯数据载体，不含业务逻辑，属 pojo 层。
  */
+@Getter
 public final class BattleSeed implements InBattlePojo {
-
     private final long battleId;
-
     private final String battleName;
-
     private final long miniBattleObjNum;
 
     private final BattleInfo.BattleType battleType;
@@ -54,29 +54,5 @@ public final class BattleSeed implements InBattlePojo {
         this.battleType = battleType;
         this.battleOutbound = battleOutbound;
         this.battleUnicastOutbound = battleUnicastOutbound;
-    }
-
-    public long getBattleId() {
-        return battleId;
-    }
-
-    public String getBattleName() {
-        return battleName;
-    }
-
-    public long getMiniBattleObjNum() {
-        return miniBattleObjNum;
-    }
-
-    public BattleInfo.BattleType getBattleType() {
-        return battleType;
-    }
-
-    public BattleOutbound getBattleOutbound() {
-        return battleOutbound;
-    }
-
-    public BattleUnicastOutbound getBattleUnicastOutbound() {
-        return battleUnicastOutbound;
     }
 }

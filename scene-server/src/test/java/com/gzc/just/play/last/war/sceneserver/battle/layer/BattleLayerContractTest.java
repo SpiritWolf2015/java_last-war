@@ -41,14 +41,17 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -146,7 +149,7 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。35 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。30 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
@@ -155,16 +158,11 @@ class BattleLayerContractTest {
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier",
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeType",
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
-        "com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleMessageContext",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId",
         "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
         "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
-        "com.gzc.just.play.last.war.sceneserver.damage.CombatResult",
         "com.gzc.just.play.last.war.sceneserver.damage.DamageResult",
         "com.gzc.just.play.last.war.sceneserver.damage.DamageType",
         "com.gzc.just.play.last.war.sceneserver.effect.StatusType",
@@ -600,6 +598,39 @@ class BattleLayerContractTest {
             "gsid 与 gcnid 均为正 SHALL 判为有效");
         assertFalse(UserNetInfoService.isValid(new UserNetInfo(0, 1001)),
             "gsid 非正 SHALL 判为无效");
+    }
+
+    @Test
+    @DisplayName("A 档 5 个纯 DTO SHALL 零手写方法、未登记，访问器由 Lombok 生成")
+    void batchADtoClassesShallBeCleanAndUnregistered() {
+        List<String> batchA = List.of(
+            "com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed",
+            "com.gzc.just.play.last.war.sceneserver.battle.model.BattleMessageContext",
+            "com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer",
+            "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId",
+            "com.gzc.just.play.last.war.sceneserver.damage.CombatResult");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchA) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // Lombok 生成的访问器签名与手写一致，调用点零改动
+        assertTrue(new BattleSeed(1L, "b", 100L, null, null, null).getBattleId() == 1L);
+        BattlePlayer player = new BattlePlayer(7L, "p");
+        assertFalse(player.isReady());
+        player.setReady(true);
+        assertTrue(player.isReady());
+        assertFalse(new CombatResult(null, 0, false).isTargetKilled());
+        BattleUserInfoId id = new BattleUserInfoId(1L, 2L);
+        assertEquals(new BattleUserInfoId(1L, 2L), id);
+        assertEquals(new BattleUserInfoId(1L, 2L).hashCode(), id.hashCode());
+        id.setUserId(9L);
+        assertEquals(Long.valueOf(9L), id.getUserId());
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
