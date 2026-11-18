@@ -53,8 +53,7 @@ SHALL NOT 让使用者靠猜。
 
 ### Requirement: JPA 实体与 Spring bean 的同名消歧
 
-同名类在**运行时注册层面**也会冲突，治理 SHALL 覆盖这一层而不仅判定「类是否冗余」：
-同一持久化单元内的 `@Entity` SHALL 显式指定 `name`；同名 Spring bean SHALL 显式指定 bean 名。
+同名类在**运行时注册层面**也会冲突，治理 SHALL 覆盖这一层而不仅判定「类是否冗余」：同一持久化单元内的 `@Entity` SHALL 显式指定 `name`；同名 Spring bean SHALL 显式指定 bean 名；语义不等价不等于无限期保留，经四维核查确认零生产调用且 C++ 侧无对应原件的一侧 SHALL 按死代码删除流程处理。
 
 #### Scenario: JPA 实体名唯一
 
@@ -75,9 +74,9 @@ SHALL NOT 让使用者靠猜。
 
 #### Scenario: 语义不等价的同名类不得互相替换
 
-- **WHEN** 两个同名类的能力不同（如一个带 `distanceTo`/`getDirection` 行为、另一个是 lombok 纯 DTO）
-- **THEN** SHALL 判定为语义不等价、两侧都保留，SHALL NOT 以「重复」为由删除或互相替换，
-  并 SHALL 在权威实现清单中标注差异
+- **WHEN** 两个同名类的能力不同
+- **THEN** SHALL 判定为语义不等价、SHALL NOT 互相替换；两侧均有活跃生产调用时 SHALL 都保留并在权威实现清单中标注差异
+- **AND** 若其中一侧经四维核查（import / Spring 注解 / 全限定名与反射 / 同包与跨模块同包）确认零生产调用、且 C++ 侧无对应原件，SHALL 连同仅服务于它的测试一并删除，SHALL NOT 以「语义不等价」为由无限期保留
 
 ### Requirement: 聚合场景下同类型多实例依赖必须按名限定
 
