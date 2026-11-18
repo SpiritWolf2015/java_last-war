@@ -1,0 +1,75 @@
+## 0. 建 change 产物
+
+- [x] 0.1 `proposal.md` / `design.md` / `tasks.md` + 2 个 spec delta
+      （`battle-pojo-anemia` ADDED、`battle-pojo-primitive-exceptions` MODIFIED）。
+- [x] 0.2 `openspec validate --changes` 通过，记录结果与退出码。
+      证据：12 passed / 0 failed，EXIT=0（含本 change）。
+
+## 1. 子批 B1：8 个纯枚举迁出 + 销项
+
+- [x] 1.1 8 个枚举加 `@Getter`、删除手写字段 getter；`boolean affectedByBuff → isAffectedByBuff()`
+      等签名由 Lombok 生成、与调用点一致。
+- [x] 1.2 新建 4 个就近静态 service（`implements InBattleService`，中文 Javadoc）：
+      `damage/DamageTypeService`（`fromCode`/`canBeDefended`/`isDOT`）、
+      `gameobject/base/GameObjectCampService`（`fromCode`）、
+      `passive/PassiveSkillTriggerTypeService`（`fromCode`）、
+      `skill/SkillStateService`（`isRunning`/`canBeInterrupted`）。
+- [x] 1.3 8 个枚举删掉全部查找/谓词/toString 方法；零调用死代码
+      （`BattleState.fromCode`、`GameObjectType.fromCode/fromName`、`GameUnitType.fromCode`、
+      `SkillState.fromValue`、`AttributeType.getByPropertyName`、`SkillState.toString`）
+      SHALL 直接删除而非迁到 service。
+- [x] 1.4 改生产调用点到 service（严格甄别 `isRunning` 接收者）：
+      `SkillStateSyncSystem:97,102,103,107,129,143`、`GameUnit:1060,1068`、
+      `MoveRejectStateSyncService:101`、`Skill.java:379`（`canBeInterrupted`）、
+      `GameObjectCamp.fromCode` 6 处（`BattleMapNpcManager`/`BattleSpawnSystem`×3/`SightSystem`×2）、
+      `PassiveSkillConfigManager:240`；`Skill`/`BattleActorRuntime`/`BattleSession` 的同名
+      `isRunning` SHALL NOT 改动。
+- [x] 1.5 改测试调用点到 service：`DamageTypeTest`（47）、`GameObjectCampTest`（9）、
+      `CampRelationServiceTest`（5）等；确认全库 `Enum.fromCode(` / `.isDOT()` /
+      `.canBeDefended()` / `SkillState 接收者 .isRunning()` 零残留。
+- [x] 1.6 门禁测试：从 `KNOWN_POJO_HANDWRITTEN_CLASSES` 删 8 FQN（30→22）、Javadoc 计数；
+      新增 `batchBEnumsShallBeCleanAndUnregistered` 语义锁定测试（9 类零手写方法、未登记、
+      service 方法语义正确）。
+- [x] 1.7 B1 定向回归：`mvn -pl scene-server -Dtest=BattleLayerContractTest,DamageTypeTest,GameObjectCampTest,CampRelationServiceTest,SkillManagerTest,SkillCastSwitchTest,HeroAutoAttackSupportTest test`；
+      记录用例数、退出码。**单独本地 commit（不 push）**。
+      证据：`spotless:apply` EXIT=0；`test-compile -DskipTests` EXIT=0（Lombok 生成签名与
+      全库调用点匹配，暴露并修正所有遗漏）；定向 153 例全绿（BattleLayerContractTest 22、
+      DamageTypeTest 31、GameObjectCampTest 10、CampRelationServiceTest 6、GameUnitTest 41、
+      SkillManagerTest 39、SkillCastSwitchTest 4）；`checkstyle:check` 首轮因 GameUnit:1060
+      全限定名行 130 字符 FAIL，改短名 + import 后 EXIT=0；`git diff --check` 通过；
+      全库枚举类直接调查找/谓词方法残留 ZERO。
+
+## 2. 子批 B2：AttributeModifier 迁移 + 销项
+
+- [ ] 2.1 `AttributeModifier` 加 `@Getter`/`@Setter`，删 10 个手写 getter、
+      `update`/`deactivate`/`toString`；保留 3 个构造器（含参数化 `nowMillis`）与内部
+      `enum ModifierType`。
+- [ ] 2.2 新建 `attribute/AttributeModifierService`（`implements InBattleService`，静态
+      `update(AttributeModifier,long)`/`deactivate(AttributeModifier)`），经
+      `isActive/getEndTime/setActive` 读写，行为与原方法体一致。
+- [ ] 2.3 改 `HeroAttribute:272` 调用点；`isModifierExpired` 的 `isActive/getEndTime`
+      getter 调用不变（Lombok 生成）。
+- [ ] 2.4 门禁测试销最后 1 FQN（22→21）、Javadoc 计数、语义锁定测试补第 9 类。
+- [ ] 2.5 B2 定向回归：`mvn -pl scene-server -Dtest=BattleLayerContractTest,HeroAttributeTest test`；
+      记录用例数、退出码。**单独本地 commit（不 push）**。
+
+## 3. 子批 B3：全量验证、归档
+
+- [ ] 3.1 真红验证：把一个已迁出的查找/谓词方法写回某销项枚举，
+      `pojoClassesHoldNoHandwrittenMethods` 与语义锁定测试 SHALL FAIL；恢复后全绿。
+- [ ] 3.2 全量 `mvn test`（各模块用例数、0 Failures）+ `mvn clean install -DskipTests`；
+      `python scripts/ci/check_all.py` 6 步 EXIT=0；`git diff --check` 通过；
+      全库编码 0 违规；既有文件行尾保持。
+- [ ] 3.3 勾齐 tasks、补证据；`openspec validate --changes` 通过。
+      本轮纯 Java 重构、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节工程化例外
+      不派 doc-syncer，归档说明里注明。
+- [ ] 3.4 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-b-enums/`）；
+      同步 2 个主 spec（`battle-pojo-anemia` ADDED 追加、
+      `battle-pojo-primitive-exceptions` MODIFIED 替换 Requirement 1）；
+      总索引进度 30→21；最终本地 commit（不 push），报告三批汇总与 commit hash。
+
+## 4. 后续待办（本轮不实施）
+
+- C 档 11 个值对象（`Position`/`Vector3` 等，`add` 543 处调用）与 D 档 10 个大类
+  （`GameUnit` 228 方法、继承体系）逐批 / 单独 change。
+- `BattleMessageContext`/`BattlePlayer` 构造器时间源（既存缺口）单独 change 参数化。

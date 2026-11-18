@@ -53,7 +53,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.damage.CombatResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageTypeService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerTypeService;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 
 /**
  * 战斗内四层契约的静态检查：层次声明唯一、依赖单向、契约不引入跨战斗共享状态。
@@ -149,30 +157,24 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。30 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。22 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
         "com.gzc.just.play.last.war.sceneserver.ai.AIState",
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier",
-        "com.gzc.just.play.last.war.sceneserver.attribute.AttributeType",
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo",
         "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
         "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
         "com.gzc.just.play.last.war.sceneserver.damage.DamageResult",
-        "com.gzc.just.play.last.war.sceneserver.damage.DamageType",
         "com.gzc.just.play.last.war.sceneserver.effect.StatusType",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject",
-        "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp",
-        "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit",
-        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC",
         "com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig",
@@ -180,9 +182,7 @@ class BattleLayerContractTest {
         "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem",
         "com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot",
         "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig",
-        "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType",
         "com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig",
-        "com.gzc.just.play.last.war.sceneserver.skill.SkillState",
         "com.gzc.just.play.last.war.sceneserver.skill.SkillType");
 
     /** 手写方法声明（构造器无返回类型天然不匹配；排除 record / class / enum 声明）。 */
@@ -631,6 +631,42 @@ class BattleLayerContractTest {
         assertEquals(new BattleUserInfoId(1L, 2L).hashCode(), id.hashCode());
         id.setUserId(9L);
         assertEquals(Long.valueOf(9L), id.getUserId());
+    }
+
+    @Test
+    @DisplayName("B1 档 8 个枚举 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    void batchBEnumsShallBeCleanAndUnregistered() {
+        List<String> batchB = List.of(
+            "com.gzc.just.play.last.war.sceneserver.attribute.AttributeType",
+            "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
+            "com.gzc.just.play.last.war.sceneserver.damage.DamageType",
+            "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp",
+            "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType",
+            "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType",
+            "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType",
+            "com.gzc.just.play.last.war.sceneserver.skill.SkillState");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchB) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // 就近 service 的判定语义
+        assertEquals(DamageType.PHYSICAL, DamageTypeService.fromCode(1));
+        assertEquals(DamageType.UNKNOWN, DamageTypeService.fromCode(999));
+        assertTrue(DamageTypeService.canBeDefended(DamageType.MAGICAL));
+        assertTrue(DamageTypeService.isDOT(DamageType.POISON));
+        assertEquals(GameObjectCamp.ALL_PEACE, GameObjectCampService.fromCode(999));
+        assertEquals(GameObjectCamp.CAMP_2, GameObjectCampService.fromCode(2));
+        assertEquals(PassiveSkillTriggerType.NONE, PassiveSkillTriggerTypeService.fromCode(999));
+        assertTrue(SkillStateService.isRunning(SkillState.USING));
+        assertFalse(SkillStateService.isRunning(SkillState.FREE));
+        assertTrue(SkillStateService.canBeInterrupted(SkillState.PREPARING));
+        assertFalse(SkillStateService.canBeInterrupted(SkillState.FREE));
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

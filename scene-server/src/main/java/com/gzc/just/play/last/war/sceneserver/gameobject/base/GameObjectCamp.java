@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 游戏对象阵营枚举 - 完全对齐 C++ 的 EGameObjectCamp 枚举
+ * 游戏对象阵营枚举 - 完全对齐 C++ 的 EGameObjectCamp 枚举。编码查找见 {@link GameObjectCampService}。
  *
  * C++ 定义：
  * enum EGameObjectCamp {
@@ -17,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  *     eGOCamp_6,
  * };
  */
+@Getter
 public enum GameObjectCamp implements InBattlePojo {
     ALL_ENEMY(-1),    // 对应 C++ 的 eGOCamp_AllEnemy（所有敌人）
     ALL_PEACE(0),     // 对应 C++ 的 eGOCamp_AllPeace（所有友方/和平）
@@ -32,18 +35,4 @@ public enum GameObjectCamp implements InBattlePojo {
     GameObjectCamp(int code) {
         this.code = code;
     }
-
-    public int getCode() {
-        return code;
-    }
-
-    public static GameObjectCamp fromCode(int code) {
-        for (GameObjectCamp camp : values()) {
-            if (camp.code == code) {
-                return camp;
-            }
-        }
-        return ALL_PEACE; // 默认返回 ALL_PEACE，对齐 C++ 的 eGOCamp_AllPeace = 0
-    }
-
 }

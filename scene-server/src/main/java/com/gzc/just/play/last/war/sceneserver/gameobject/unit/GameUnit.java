@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 
 /**
  * 游戏单位基类 - 具有战斗属性的游戏对象
@@ -1057,7 +1058,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     }
 
     public boolean isInSkillSyncState() {
-        return skillSyncState != null && skillSyncState.isRunning();
+        return skillSyncState != null && SkillStateService.isRunning(skillSyncState);
     }
 
     /**
@@ -1065,7 +1066,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      */
     public void setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState state, int skillId,
         long targetGuid) {
-        if (state == null || !state.isRunning()) {
+        if (state == null || !SkillStateService.isRunning(state)) {
             this.skillSyncState = com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
             this.skillSyncSkillId = 0;
             this.skillSyncTargetGuid = 0;

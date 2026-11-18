@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 
 /**
  * 移动拒绝状态回显服务：承接 MoveDir/MoveTar 被拒绝后的节流、状态快照构包与广播。
@@ -98,7 +99,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private void sendSkillStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
         SkillState state = unit.getSkillSyncState();
-        if (state == null || !state.isRunning()) {
+        if (state == null || !SkillStateService.isRunning(state)) {
             sendFreeStateSnapshotNow(session, objGuid, unit);
             return;
         }

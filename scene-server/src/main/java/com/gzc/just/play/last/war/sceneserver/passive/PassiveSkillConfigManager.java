@@ -237,7 +237,7 @@ public class PassiveSkillConfigManager implements InBattleService {
         // lePassiveSkillTriggerType[64]
         int[] triggerCodes = src.triggerType != null ? src.triggerType : new int[0];
         for (int i = 0; i < triggerCodes.length && i < C_MAX_TRIGGER; i++) {
-            PassiveSkillTriggerType t = PassiveSkillTriggerType.fromCode(triggerCodes[i]);
+            PassiveSkillTriggerType t = PassiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
             if (t != null && t != PassiveSkillTriggerType.NONE && t != PassiveSkillTriggerType.MAX) {
                 cfg.addTriggerType(t);
             }

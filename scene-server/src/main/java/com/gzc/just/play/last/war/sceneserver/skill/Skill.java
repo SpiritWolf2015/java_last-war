@@ -376,7 +376,7 @@ public class Skill implements InBattleService {
      * 中断技能
      */
     public void interrupt() {
-        if (running && config.isInterruptible() && state.canBeInterrupted()) {
+        if (running && config.isInterruptible() && SkillStateService.canBeInterrupted(state)) {
             this.interrupted = true;
             LOGGER.debug("Skill {} was interrupted", config.getSkillName());
         }

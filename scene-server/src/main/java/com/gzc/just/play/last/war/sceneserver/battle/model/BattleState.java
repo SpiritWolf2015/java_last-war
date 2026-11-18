@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
@@ -16,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  *
  * <p>已删除 C++ 中不存在的状态：WAITING、CANCELLED
  */
+@Getter
 public enum BattleState implements InBattlePojo {
     SELECTING_HERO(0),   // 选择英雄阶段（对应 C++ eSSBS_SelectHero）
     SELECTING_RUNE(1),   // 选择符文阶段（对应 C++ eSSBS_SelectRune）
@@ -27,26 +30,5 @@ public enum BattleState implements InBattlePojo {
 
     BattleState(int code) {
         this.code = code;
-    }
-
-    /**
-     * 获取枚举值对应的数字编码（与 C++ ESSBattleState 完全对齐）
-     */
-    public int getCode() {
-        return code;
-    }
-
-    /**
-     * 根据数字编码获取对应的 BattleState 枚举
-     * @param code 数字编码（0-4）
-     * @return 对应的 BattleState 枚举，如果未找到则返回 SELECTING_HERO
-     */
-    public static BattleState fromCode(int code) {
-        for (BattleState state : values()) {
-            if (state.code == code) {
-                return state;
-            }
-        }
-        return SELECTING_HERO;
     }
 }

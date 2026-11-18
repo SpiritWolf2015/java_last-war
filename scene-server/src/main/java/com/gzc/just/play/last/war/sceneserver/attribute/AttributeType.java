@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
@@ -11,19 +13,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @version 1.0
  * @since 2025-11-22
  */
+@Getter
 public enum AttributeType implements InBattlePojo {
     // 基础属性
-    LEVEL("等级", "level", true), EXPERIENCE("经验", "experience", false),
-
-    // 生命相关
+    LEVEL("等级", "level", true), EXPERIENCE("经验", "experience", false),    // 生命相关
     MAX_HEALTH("最大生命值", "maxHealth", true), CURRENT_HEALTH("当前生命值", "currentHealth", false), HEALTH_RECOVER_RATE(
-        "生命恢复速率", "healthRecoverRate", true), HEALTH_RECOVER_DELAY("生命恢复延迟", "healthRecoverDelay", true),
-
-    // 魔力相关
+        "生命恢复速率", "healthRecoverRate", true), HEALTH_RECOVER_DELAY("生命恢复延迟", "healthRecoverDelay", true),    // 魔力相关
     MAX_MANA("最大魔力", "maxMana", true), CURRENT_MANA("当前魔力", "currentMana", false), MANA_RECOVER_RATE("魔力恢复速率",
-        "manaRecoverRate", true), MANA_RECOVER_DELAY("魔力恢复延迟", "manaRecoverDelay", true),
-
-    // 攻防速
+        "manaRecoverRate", true), MANA_RECOVER_DELAY("魔力恢复延迟", "manaRecoverDelay", true),    // 攻防速
     ATTACK("攻击力", "attack", true), DEFENSE("防御力", "defense", true), SPEED("移动速度", "speed", true),
 
     // 战斗属性
@@ -51,32 +48,5 @@ public enum AttributeType implements InBattlePojo {
         this.displayName = displayName;
         this.propertyName = propertyName;
         this.affectedByBuff = affectedByBuff;
-    }
-
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public String getPropertyName() {
-        return propertyName;
-    }
-
-    public boolean isAffectedByBuff() {
-        return affectedByBuff;
-    }
-
-    /**
-     * 根据属性名称获取对应的属性类型
-     *
-     * @param propertyName 属性名称
-     * @return 对应的属性类型，未找到返回null
-     */
-    public static AttributeType getByPropertyName(String propertyName) {
-        for (AttributeType type : AttributeType.values()) {
-            if (type.propertyName.equals(propertyName)) {
-                return type;
-            }
-        }
-        return null;
     }
 }

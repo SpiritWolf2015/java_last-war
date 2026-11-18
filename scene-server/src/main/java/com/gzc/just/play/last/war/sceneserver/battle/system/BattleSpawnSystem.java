@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -468,7 +469,7 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             npcTypeId,
             "solder-born-" + npcTypeId,
-            GameObjectCamp.fromCode(campCode),
+            GameObjectCampService.fromCode(campCode),
             1000,
             0,
             30,
@@ -782,7 +783,7 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             state.monsterTypeId,
             "altar-born-" + state.monsterTypeId,
-            GameObjectCamp.fromCode(state.campId),
+            GameObjectCampService.fromCode(state.campId),
             1000,
             0,
             30,
@@ -924,7 +925,7 @@ public class BattleSpawnSystem implements InBattleService {
         if (campId == -1) {
             return GameObjectCamp.ALL_ENEMY; // 对齐 C++ 的 eGOCamp_AllEnemy = -1
         }
-        return GameObjectCamp.fromCode(campId);
+        return GameObjectCampService.fromCode(campId);
     }
 
     private static final class GuideBornSoldierState {

@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 
 /**
  * 技能态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}
@@ -94,17 +95,17 @@ public class SkillStateSyncSystem implements InBattleService {
         }
 
         // 进入/切换技能态：发送对应协议
-        if (cur.state != null && cur.state.isRunning()) {
+        if (cur.state != null && SkillStateService.isRunning(cur.state)) {
             sendSkillStateToVisibleWatchers(unit, cur);
         }
 
         // 退出技能态：对齐 C++ BeginAction_Free -> SyncState
-        if (prev != null && prev.state != null && prev.state.isRunning()
-            && (cur.state == null || !cur.state.isRunning())) {
+        if (prev != null && prev.state != null && SkillStateService.isRunning(prev.state)
+            && (cur.state == null || !SkillStateService.isRunning(cur.state))) {
             sendFreeStateToVisibleWatchers(unit);
         }
 
-        if (cur.state == null || (!cur.state.isRunning() && cur.skillId <= 0 && cur.tarGuid <= 0)) {
+        if (cur.state == null || (!SkillStateService.isRunning(cur.state) && cur.skillId <= 0 && cur.tarGuid <= 0)) {
             lastSent.remove(objGuid);
         } else {
             lastSent.put(objGuid, cur);
@@ -126,7 +127,7 @@ public class SkillStateSyncSystem implements InBattleService {
         }
 
         Snapshot cur = normalize(unit.getSkillSyncState(), unit.getSkillSyncSkillId(), unit.getSkillSyncTargetGuid());
-        if (cur.state == null || !cur.state.isRunning()) {
+        if (cur.state == null || !SkillStateService.isRunning(cur.state)) {
             return;
         }
 
@@ -140,7 +141,7 @@ public class SkillStateSyncSystem implements InBattleService {
 
     private Snapshot normalize(SkillState state, int skillId, long tar) {
         SkillState s = state;
-        if (s == null || !s.isRunning()) {
+        if (s == null || !SkillStateService.isRunning(s)) {
             s = SkillState.FREE;
         }
         int sid = Math.max(0, skillId);

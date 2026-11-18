@@ -1,14 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 伤害类型枚举
+ * 伤害类型枚举。查找与谓词逻辑见 {@link DamageTypeService}。
  *
  * @author AI Assistant
  * @version 1.0.0
  * @since 2025-11-22
  */
+@Getter
 public enum DamageType implements InBattlePojo {
     PHYSICAL(1, "物理伤害", 1.0f),      // 物理伤害
     MAGICAL(2, "魔法伤害", 1.0f),       // 魔法伤害
@@ -31,43 +34,5 @@ public enum DamageType implements InBattlePojo {
         this.code = code;
         this.name = name;
         this.damageMultiplier = damageMultiplier;
-    }
-
-    public int getCode() {
-        return code;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public float getDamageMultiplier() {
-        return damageMultiplier;
-    }
-
-    /**
-     * 是否可以被防御
-     */
-    public boolean canBeDefended() {
-        return this == PHYSICAL || this == MAGICAL || this == MIXED;
-    }
-
-    /**
-     * 是否是持续伤害
-     */
-    public boolean isDOT() {
-        return this == POISON || this == BURN || this == BLEED;
-    }
-
-    /**
-     * 根据编码获取伤害类型
-     */
-    public static DamageType fromCode(int code) {
-        for (DamageType type : DamageType.values()) {
-            if (type.code == code) {
-                return type;
-            }
-        }
-        return UNKNOWN;
     }
 }

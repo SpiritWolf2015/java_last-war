@@ -314,7 +314,7 @@ public class BattleMapNpcManager implements InBattleService {
             objGuid,
             cfg.objTypeId(),
             "static-npc-" + cfg.objIdx(),
-            com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.fromCode(cfg.campId()),
+            com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService.fromCode(cfg.campId()),
             5000,   // 默认血量（会由 UnitConfigManager.applyTo 覆盖）
             0,
             30,

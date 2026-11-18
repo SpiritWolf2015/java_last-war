@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -1885,7 +1886,7 @@ public class SightSystem implements InBattleService {
 
             if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
-                GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
+                GameObjectCamp campForSight = GameObjectCampService.fromCode(resolvedCampGroup);
                 CssSight sight = getSightByCamp(campForSight, true, false);
                 if (sight != null) {
                     ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
@@ -1910,7 +1911,7 @@ public class SightSystem implements InBattleService {
                 }
                 if (resolvedCampGroup > 0) {
                     // 添加到新阵营 sight 中
-                    GameObjectCamp campForSight = GameObjectCamp.fromCode(resolvedCampGroup);
+                    GameObjectCamp campForSight = GameObjectCampService.fromCode(resolvedCampGroup);
                     CssSight sight = getSightByCamp(campForSight, true, false);
                     if (sight != null) {
                         ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
