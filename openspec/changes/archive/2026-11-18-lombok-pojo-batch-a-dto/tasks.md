@@ -56,9 +56,15 @@
       **单独本地 commit（不 push）**，message 注明「A 档 5 类 Lombok 化销项」。
 - [x] 3.2 本轮纯 Java 重构、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节
       工程化例外不派 doc-syncer；归档说明里注明理由。
+      证据：仅改动 5 个 POJO + 门禁测试 + 总索引进度登记（纯工程化进度，非 C++ 语义结论），
+      `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 待办段把「其余 35 个」
+      更新为 30 并登记 4 档分级与后续分批方针；未触碰 ss 知识库任何 C++ 语义文档。
 - [x] 3.3 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-a-dto/`）
       并按 `specs/battle-pojo-anemia/spec.md` 的 ADDED Requirements 追加到主 spec；
       最终本地 commit（不 push），报告汇总与 commit hash。
+      证据：change 移入 `openspec/changes/archive/2026-11-18-lombok-pojo-batch-a-dto/`；
+      主 spec `battle-pojo-anemia` 追加 ADDED requirement「渐进缺口清单 SHALL 随批次收敛」
+      与 3 个 Scenario；归档前 validate 12 passed / 0 failed，归档后 11 passed / 0 failed。
 
 ## 4. 后续待办（本轮不实施，登记）
 
