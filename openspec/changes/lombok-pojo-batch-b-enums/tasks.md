@@ -41,17 +41,31 @@
 
 ## 2. 子批 B2：AttributeModifier 迁移 + 销项
 
-- [ ] 2.1 `AttributeModifier` 加 `@Getter`/`@Setter`，删 10 个手写 getter、
+- [x] 2.1 `AttributeModifier` 加 `@Getter`/`@Setter`，删 10 个手写 getter、
       `update`/`deactivate`/`toString`；保留 3 个构造器（含参数化 `nowMillis`）与内部
       `enum ModifierType`。
-- [ ] 2.2 新建 `attribute/AttributeModifierService`（`implements InBattleService`，静态
+- [x] 2.2 新建 `attribute/AttributeModifierService`（`implements InBattleService`，静态
       `update(AttributeModifier,long)`/`deactivate(AttributeModifier)`），经
-      `isActive/getEndTime/setActive` 读写，行为与原方法体一致。
-- [ ] 2.3 改 `HeroAttribute:272` 调用点；`isModifierExpired` 的 `isActive/getEndTime`
+      `isActive/getEndTime/setActive` 读写，行为与原方法体一致。`deactivate` 经全库复核
+      当前生产零调用，按 design 决策 2 以对称 API 形式保留于 service（与 `update` 并列），
+      不落回 pojo。
+- [x] 2.3 改 `HeroAttribute:272` 调用点；`isModifierExpired` 的 `isActive/getEndTime`
       getter 调用不变（Lombok 生成）。
-- [ ] 2.4 门禁测试销最后 1 FQN（22→21）、Javadoc 计数、语义锁定测试补第 9 类。
-- [ ] 2.5 B2 定向回归：`mvn -pl scene-server -Dtest=BattleLayerContractTest,HeroAttributeTest test`；
+- [x] 2.4 门禁测试销最后 1 FQN（22→21）、Javadoc 计数（22→21）、语义锁定测试补第 9 类
+      （`batchBClassesShallBeCleanAndUnregistered`，含 `update`/`deactivate` 语义断言）。
+- [x] 2.5 B2 定向回归：`mvn -pl scene-server -Dtest=BattleLayerContractTest,HeroAttributeTest test`；
       记录用例数、退出码。**单独本地 commit（不 push）**。
+      证据：`mvn spotless:apply` EXIT=0；`mvn -pl scene-server test-compile` 首轮 FAIL
+      （`BattleLayerContractTest:672,677` 缺 `AttributeType` import——上一轮
+      `test-compile -DskipTests` 因 `skip-tests-fully` 跳过测试代码编译而未暴露，
+      也是定向后台任务卡住的根因），补 import 后 EXIT=0；定向回归 49 例全绿
+      （HeroAttributeTest 27、BattleLayerContractTest 22），0 Failures / 0 Errors，
+      EXIT=0，24.338s；`mvn -pl scene-server checkstyle:check` EXIT=0；
+      `git diff --check` 通过；4 个改动文件实测纯 CRLF（CR=LF）、行尾保持；
+      全库 `modifier.update(` / `modifier.deactivate(` / `.deactivate()` 零残留，
+      `AttributeModifierService.` 命中 4 处（HeroAttribute:272 生产 + 语义锁定测试 3 处）；
+      3 参数 `new AttributeModifier(...)` 属 `BuffEffect` / `AttributeCalculator` /
+      `EffectConfig` 的同名静态内部类，与本批顶层 `attribute.AttributeModifier` 无关。
 
 ## 3. 子批 B3：全量验证、归档
 

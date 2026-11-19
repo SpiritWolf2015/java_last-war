@@ -269,7 +269,7 @@ public class HeroAttribute implements InBattleService {
         List<AttributeModifier> toRemove = new ArrayList<>();
 
         for (AttributeModifier modifier : modifiers) {
-            if (!modifier.update(currentTime)) {
+            if (!AttributeModifierService.update(modifier, currentTime)) {
                 toRemove.add(modifier);
             }
         }

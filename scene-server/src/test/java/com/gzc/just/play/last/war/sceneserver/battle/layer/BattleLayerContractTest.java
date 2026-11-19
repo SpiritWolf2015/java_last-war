@@ -32,6 +32,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierService;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -157,13 +160,12 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。22 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。21 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
         "com.gzc.just.play.last.war.sceneserver.ai.AIState",
-        "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier",
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo",
@@ -634,8 +636,8 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("B1 档 8 个枚举 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
-    void batchBEnumsShallBeCleanAndUnregistered() {
+    @DisplayName("B 档 9 类 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    void batchBClassesShallBeCleanAndUnregistered() {
         List<String> batchB = List.of(
             "com.gzc.just.play.last.war.sceneserver.attribute.AttributeType",
             "com.gzc.just.play.last.war.sceneserver.battle.model.BattleState",
@@ -644,7 +646,8 @@ class BattleLayerContractTest {
             "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType",
             "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitType",
             "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType",
-            "com.gzc.just.play.last.war.sceneserver.skill.SkillState");
+            "com.gzc.just.play.last.war.sceneserver.skill.SkillState",
+            "com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier");
         List<Class<?>> all = layerClasses(InBattlePojo.class);
         for (String fqn : batchB) {
             assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
@@ -667,6 +670,15 @@ class BattleLayerContractTest {
         assertFalse(SkillStateService.isRunning(SkillState.FREE));
         assertTrue(SkillStateService.canBeInterrupted(SkillState.PREPARING));
         assertFalse(SkillStateService.canBeInterrupted(SkillState.FREE));
+        AttributeModifier mod = new AttributeModifier("m", "m", AttributeType.ATTACK,
+            50, 100, 0L);
+        assertTrue(AttributeModifierService.update(mod, 50L));
+        assertFalse(AttributeModifierService.update(mod, 100L));
+        assertFalse(mod.isActive());
+        AttributeModifier manual = new AttributeModifier("n", "n", AttributeType.ATTACK,
+            50, 100, 0L);
+        AttributeModifierService.deactivate(manual);
+        assertFalse(manual.isActive());
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

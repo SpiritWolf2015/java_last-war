@@ -1,5 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
@@ -11,14 +14,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * - 临时修改
  * - 持续时间限制
  *
- * 对应C++的属性加成系统
+ * 对应C++的属性加成系统。状态判定见 {@link AttributeModifierService}。
  *
  * @author AI编程助手
  * @version 1.0
  * @since 2025-11-22
  */
+@Getter
+@Setter
 public class AttributeModifier implements InBattlePojo {
-
     public enum ModifierType {
         /** 固定值加成 */
         FIXED_VALUE,
@@ -119,79 +123,5 @@ public class AttributeModifier implements InBattlePojo {
         this.active = true;
         this.startTime = nowMillis;
         this.endTime = duration < 0 ? Long.MAX_VALUE : startTime + duration;
-    }
-
-    public String getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public AttributeType getAttributeType() {
-        return attributeType;
-    }
-
-    public ModifierType getModifierType() {
-        return modifierType;
-    }
-
-    public double getValue() {
-        return value;
-    }
-
-    public double getPercentValue() {
-        return percentValue;
-    }
-
-    public long getDuration() {
-        return duration;
-    }
-
-    public long getStartTime() {
-        return startTime;
-    }
-
-    public long getEndTime() {
-        return endTime;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    /**
-     * 更新修改器状态
-     *
-     * @param currentTime 当前时间
-     * @return 如果修改器仍然有效，返回true；否则返回false
-     */
-    public boolean update(long currentTime) {
-        if (!active) {
-            return false;
-        }
-
-        if (currentTime >= endTime) {
-            active = false;
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * 手动停用修改器
-     */
-    public void deactivate() {
-        this.active = false;
-    }
-
-    @Override
-    public String toString() {
-        return String.format(
-            "AttributeModifier{name='%s', type=%s, value=%.1f, percent=%.1f%%, duration=%dms, active=%b}",
-            name, attributeType.getDisplayName(), value, percentValue * 100,
-            duration, active);
     }
 }
