@@ -105,7 +105,7 @@ class PassiveSkillChildSightTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(5001);
         cfg.setHasStartEffect(true);
-        cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getPassiveSkillConfig().register(cfg);
 
         // 挂载被动
@@ -199,7 +199,7 @@ class PassiveSkillChildSightTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(5002);
         cfg.setHasStartEffect(false);
-        cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getPassiveSkillConfig().register(cfg);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();

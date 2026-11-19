@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -53,9 +54,9 @@ class DamageEffectPassiveTriggerTest {
     private static PassiveSkillConfig passive(int id, PassiveSkillTriggerType trigger, int effectId) {
         PassiveSkillConfig ps = new PassiveSkillConfig();
         ps.setPassiveSkillId(id);
-        ps.addTriggerType(trigger);
-        ps.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
-        ps.setTriggerNextEffectIds(List.of(effectId));
+        PassiveSkillConfigService.addTriggerType(ps, trigger);
+        PassiveSkillConfigService.setTargetType(ps, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        PassiveSkillConfigService.setTriggerNextEffectIds(ps, List.of(effectId));
         return ps;
     }
 

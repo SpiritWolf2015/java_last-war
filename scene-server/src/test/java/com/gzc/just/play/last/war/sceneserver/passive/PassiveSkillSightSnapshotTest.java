@@ -77,7 +77,7 @@ class PassiveSkillSightSnapshotTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveSkillId);
         cfg.setHasStartEffect(hasStartEffect);
-        cfg.addTriggerType(PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getPassiveSkillConfig().register(cfg);
     }
 

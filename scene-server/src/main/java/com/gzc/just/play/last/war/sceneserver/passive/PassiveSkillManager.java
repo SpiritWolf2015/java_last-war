@@ -100,7 +100,7 @@ public class PassiveSkillManager implements InBattleService {
         inst.setOwner(owner);
 
         // 注册触发索引（对齐 C++ AddPassiveSkill -> owner.AddPassiveSkill(eType, uniqueId)）
-        for (PassiveSkillTriggerType t : cfg.getTriggerTypes()) {
+        for (PassiveSkillTriggerType t : PassiveSkillConfigService.getTriggerTypes(cfg)) {
             if (t == null || t == PassiveSkillTriggerType.NONE) {
                 continue;
             }

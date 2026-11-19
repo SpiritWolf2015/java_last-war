@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectRebound;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
@@ -34,9 +35,9 @@ class PassiveEffectValueTruncationTest {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setType(PassiveEffectType.BLOOD_SEEK);
         cfg.setBase(0);
-        cfg.setPercentPermille(1);
-        cfg.setTargetMaxHpPercentPermille(0);
-        cfg.setSelfMaxHpPercentPermille(0);
+        PassiveEffectConfigService.setPercentPermille(cfg, 1);
+        PassiveEffectConfigService.setTargetMaxHpPercentPermille(cfg, 0);
+        PassiveEffectConfigService.setSelfMaxHpPercentPermille(cfg, 0);
 
         PassiveEffectBloodSeek pe = new PassiveEffectBloodSeek(cfg);
 
@@ -61,9 +62,9 @@ class PassiveEffectValueTruncationTest {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setType(PassiveEffectType.REBOUND);
         cfg.setBase(0);
-        cfg.setPercentPermille(0);
-        cfg.setTargetMaxHpPercentPermille(0);
-        cfg.setSelfMaxHpPercentPermille(1000);
+        PassiveEffectConfigService.setPercentPermille(cfg, 0);
+        PassiveEffectConfigService.setTargetMaxHpPercentPermille(cfg, 0);
+        PassiveEffectConfigService.setSelfMaxHpPercentPermille(cfg, 1000);
 
         PassiveEffectRebound pe = new PassiveEffectRebound(cfg);
 

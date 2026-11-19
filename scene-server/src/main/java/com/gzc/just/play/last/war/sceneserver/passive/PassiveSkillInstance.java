@@ -277,7 +277,7 @@ public class PassiveSkillInstance implements InBattleService {
         }
 
         // 4) 触发“被动效果对象”（SSPassitiveEffect_*）
-        List<PassiveEffectConfig> peList = cfg.getPassiveEffects();
+        List<PassiveEffectConfig> peList = PassiveSkillConfigService.getPassiveEffects(cfg);
         if (!peList.isEmpty()) {
             for (PassiveEffectConfig pec : peList) {
                 if (pec == null) {

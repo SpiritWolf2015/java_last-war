@@ -38,6 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -151,7 +152,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98501;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        passiveCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        PassiveSkillConfigService.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getPassiveSkillConfig().register(passiveCfg);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -248,7 +249,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98502;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        passiveCfg.addTriggerType(PassiveSkillTriggerType.MOVE);
+        PassiveSkillConfigService.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getPassiveSkillConfig().register(passiveCfg);
 
         UnitConfigManager.GoodsBuyConfig firstGoodsCfg = new UnitConfigManager.GoodsBuyConfig();

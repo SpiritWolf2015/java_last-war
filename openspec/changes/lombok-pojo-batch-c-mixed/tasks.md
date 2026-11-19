@@ -107,12 +107,34 @@
       `getTotalBonus(` 零残留，`DamageResultService` 调用点 16 处
       （`DamageResultTest` 10 + 门禁语义断言 6）。
 
-### 3.B 子批 C4b：PassiveEffectConfig + PassiveSkillConfig（下一轮）
+### 3.B 子批 C4b：PassiveEffectConfig + PassiveSkillConfig（本轮实施）
 
-- [ ] 3.B.1 两个配置类 Lombok 化；带不变量约束的 8 + 14 个 setter / adder / 防御性
-      getter 迁就近 service（约 150 处调用点、20+ 文件），逐接收者甄别 `setTargetType`
-      等与 `SkillConfig` 同名的调用，SHALL NOT 误改。
-- [ ] 3.B.2 门禁销 2 FQN（11→9）+ 语义锁定测试 + 全模块回归 + **单独本地 commit**。
+- [x] 3.B.1 两个配置类 Lombok 化；带不变量约束的 8 + 14 个 setter / adder / 防御性
+      getter 迁就近 service，逐接收者甄别 `setTargetType` 等与 `SkillConfig` 同名的调用，
+      SHALL NOT 误改。
+      证据：逐方法接收者实证——`PassiveEffectConfig` 8 个约束 setter 共 35 处真实调用；
+      `PassiveSkillConfig` 15 个逻辑方法共约 83 处 TARGET 调用；`setTargetType` 48 命中
+      中仅 12 处是 `PassiveSkillConfig`（其余 36 处是 `EffectConfig`/`SkillConfig`），
+      `setConsumeCp`/`setEndNextEffectIds`/`setStartNextEffectIds` 亦有同名干扰。
+      两类加 `@Getter`/`@Setter`、分别删 22 / 41 个手写方法，保留 enum 与构造器；
+      新建 `passive/effect/PassiveEffectConfigService`（8 个约束 setter + `clampPermille`）
+      与 `passive/PassiveSkillConfigService`（13 个约束方法 + 2 个只读视图 getter），
+      承载千分比截断、`Math.max` 下限、null 兜底、`unmodifiableList` 与 adder 过滤。
+      按接收者类型批量替换 13 文件 / 115 处调用点并自动补 import；改后核对
+      「leaked TARGET 直接调用 = 0」，剩余 50 处直接调用经显式类型核实全部是
+      `EffectConfig`/`SkillConfig` 的 `cfg`，SHALL NOT 改动。
+      门禁销 2 FQN（11→9）、Javadoc 计数（11→9）、新增
+      `batchC4bConfigsShallBeCleanAndUnregistered` 语义锁定测试（2 类零手写方法、
+      未登记、两个 service 的不变量语义断言 11 条）。
+- [x] 3.B.2 门禁销 2 FQN（11→9）+ 语义锁定测试 + 全模块回归 + **单独本地 commit（不 push）**。
+      证据：`mvn spotless:apply` EXIT=0（2 个新 service 由 LF 转 CRLF、import 重排）；
+      `mvn -pl scene-server test-compile` EXIT=0；`mvn -pl scene-server test`
+      1134 例全绿（0 Failures / 0 Errors），BUILD SUCCESS（含
+      `PassiveEffectValueTruncationTest` 等约束语义测试），折行修复后重跑仍 1134 全绿；
+      `checkstyle:check` 首轮报 `PassiveSkillConfigManager.java:65` 行宽 141>120
+      （批量替换使日志行变长），按 `, ` 折行后 EXIT=0；`git diff --check` 通过；
+      `openspec validate --changes` 12 passed / 0 failed；
+      18 个 Java 改动文件实测全部纯 CRLF（CR=LF，非纯 CRLF 数 0），行尾保持。
 
 ## 4. 子批 C5：2 个协议/用户态类（后续轮次）
 

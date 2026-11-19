@@ -18,8 +18,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
 @DisplayName("BattlePassiveTickSystem tick 编排拆分回归")
@@ -103,18 +105,18 @@ class BattlePassiveTickSystemTickTest {
         PassiveEffectConfig effect = new PassiveEffectConfig();
         effect.setEffectId(1);
         effect.setType(PassiveEffectType.RELIVE);
-        effect.setWaitMillis(200);
-        effect.setHpBase(100);
-        effect.setHpPercentPermille(500);
-        effect.setMpBase(0);
-        effect.setMpPercentPermille(500);
+        PassiveEffectConfigService.setWaitMillis(effect, 200);
+        PassiveEffectConfigService.setHpBase(effect, 100);
+        PassiveEffectConfigService.setHpPercentPermille(effect, 500);
+        PassiveEffectConfigService.setMpBase(effect, 0);
+        PassiveEffectConfigService.setMpPercentPermille(effect, 500);
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        cfg.addTriggerType(PassiveSkillTriggerType.DIE);
-        cfg.setTriggerRatePermille(1000);
+        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.DIE);
+        PassiveSkillConfigService.setTriggerRatePermille(cfg, 1000);
         cfg.setEffectWhenDead(true);
-        cfg.addPassiveEffect(effect);
+        PassiveSkillConfigService.addPassiveEffect(cfg, effect);
         session.getPassiveSkillConfig().register(cfg);
     }
 

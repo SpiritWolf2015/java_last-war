@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 @DisplayName("Skill 主链父英雄重映射回归测试")
@@ -67,10 +68,10 @@ class SkillMasterRemapTest {
         int passiveSkillId = 98121;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        passiveCfg.addTriggerType(PassiveSkillTriggerType.USE_SKILL);
-        passiveCfg.setTriggerRatePermille(1000);
-        passiveCfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
-        passiveCfg.setTriggerNextEffectIds(List.of(passiveEffectId));
+        PassiveSkillConfigService.addTriggerType(passiveCfg, PassiveSkillTriggerType.USE_SKILL);
+        PassiveSkillConfigService.setTriggerRatePermille(passiveCfg, 1000);
+        PassiveSkillConfigService.setTargetType(passiveCfg, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        PassiveSkillConfigService.setTriggerNextEffectIds(passiveCfg, List.of(passiveEffectId));
         session.getPassiveSkillConfig().register(passiveCfg);
         session.getPassiveSkillManager().addPassiveSkill(hero, passiveSkillId, 900L);
 

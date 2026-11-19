@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
 /**
@@ -61,7 +62,8 @@ public class PassiveSkillConfigManager implements InBattleService {
             return;
         }
         configs.put(cfg.getPassiveSkillId(), cfg);
-        LOGGER.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(), cfg.getTriggerTypes());
+        LOGGER.debug("register passiveSkillCfg: id={} triggers={}", cfg.getPassiveSkillId(),
+            PassiveSkillConfigService.getTriggerTypes(cfg));
     }
 
     public void unregister(int passiveSkillId) {
@@ -201,12 +203,12 @@ public class PassiveSkillConfigManager implements InBattleService {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(src.passiveSkillID);
-        cfg.setConsumeCp(Math.max(0, src.useCP));
-        cfg.setConsumeMp(Math.max(0, src.useMP));
-        cfg.setConsumeHp(Math.max(0, src.useHP));
-        cfg.setCooldownMs(Math.max(0, src.cooldown));
-        cfg.setTriggerRatePermille(Math.max(0, Math.min(1000, src.triggerRate)));
-        cfg.setTriggerInterval(Math.max(1, src.triggerInterval));
+        PassiveSkillConfigService.setConsumeCp(cfg, Math.max(0, src.useCP));
+        PassiveSkillConfigService.setConsumeMp(cfg, Math.max(0, src.useMP));
+        PassiveSkillConfigService.setConsumeHp(cfg, Math.max(0, src.useHP));
+        PassiveSkillConfigService.setCooldownMs(cfg, Math.max(0, src.cooldown));
+        PassiveSkillConfigService.setTriggerRatePermille(cfg, Math.max(0, Math.min(1000, src.triggerRate)));
+        PassiveSkillConfigService.setTriggerInterval(cfg, Math.max(1, src.triggerInterval));
         cfg.setAffectBuilding(src.ifAffectBuilding);
         cfg.setAffectHero(src.ifAffectHero);
         cfg.setAffectMonster(src.ifAffectMonster);
@@ -223,14 +225,14 @@ public class PassiveSkillConfigManager implements InBattleService {
         // ePassiveSkillTargetType（C++ offset=300）
         switch (src.passiveSkillTargetType) {
             case 2:
-                cfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.TRIGGER);
+                PassiveSkillConfigService.setTargetType(cfg, PassiveSkillConfig.PassiveSkillTargetType.TRIGGER);
                 break;
             case 3:
-                cfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.BOTH);
+                PassiveSkillConfigService.setTargetType(cfg, PassiveSkillConfig.PassiveSkillTargetType.BOTH);
                 break;
             case 1:
             default:
-                cfg.setTargetType(PassiveSkillConfig.PassiveSkillTargetType.SELF);
+                PassiveSkillConfigService.setTargetType(cfg, PassiveSkillConfig.PassiveSkillTargetType.SELF);
                 break;
         }
 
@@ -239,14 +241,14 @@ public class PassiveSkillConfigManager implements InBattleService {
         for (int i = 0; i < triggerCodes.length && i < C_MAX_TRIGGER; i++) {
             PassiveSkillTriggerType t = PassiveSkillTriggerTypeService.fromCode(triggerCodes[i]);
             if (t != null && t != PassiveSkillTriggerType.NONE && t != PassiveSkillTriggerType.MAX) {
-                cfg.addTriggerType(t);
+                PassiveSkillConfigService.addTriggerType(cfg, t);
             }
         }
 
         // asStartSkillModelList / asEndSkillModelList / asSkillModelList（三组事件串，各 16 槽）
-        cfg.setStartNextEffectIds(toNextEffectIds(src.startSkillModelList));
-        cfg.setEndNextEffectIds(toNextEffectIds(src.endSkillModelList));
-        cfg.setTriggerNextEffectIds(toNextEffectIds(src.skillModelList));
+        PassiveSkillConfigService.setStartNextEffectIds(cfg, toNextEffectIds(src.startSkillModelList));
+        PassiveSkillConfigService.setEndNextEffectIds(cfg, toNextEffectIds(src.endSkillModelList));
+        PassiveSkillConfigService.setTriggerNextEffectIds(cfg, toNextEffectIds(src.skillModelList));
 
         // PassitiveEventID：被动效果 id 列表
         List<PassiveEffectConfig> effects = new ArrayList<>();
@@ -262,7 +264,7 @@ public class PassiveSkillConfigManager implements InBattleService {
             }
             effects.add(ec);
         }
-        cfg.setPassiveEffects(effects);
+        PassiveSkillConfigService.setPassiveEffects(cfg, effects);
 
         return cfg;
     }
@@ -295,9 +297,9 @@ public class PassiveSkillConfigManager implements InBattleService {
         cfg.setType(type);
         cfg.setBase(src.baseValue);
         // XML 键 n32HarmRate / n32TargetLifeRate / n32SelfLifeRate
-        cfg.setPercentPermille(src.percent);
-        cfg.setTargetMaxHpPercentPermille(src.targetHealthPercent);
-        cfg.setSelfMaxHpPercentPermille(src.selfHealthPercent);
+        PassiveEffectConfigService.setPercentPermille(cfg, src.percent);
+        PassiveEffectConfigService.setTargetMaxHpPercentPermille(cfg, src.targetHealthPercent);
+        PassiveEffectConfigService.setSelfMaxHpPercentPermille(cfg, src.selfHealthPercent);
         return cfg;
     }
 
@@ -310,11 +312,11 @@ public class PassiveSkillConfigManager implements InBattleService {
         PassiveEffectConfig cfg = new PassiveEffectConfig();
         cfg.setEffectId(src.passitiveEffectID);
         cfg.setType(PassiveEffectType.RELIVE);
-        cfg.setWaitMillis(src.waitMilSec);
-        cfg.setHpBase(src.baseHP);
-        cfg.setHpPercentPermille(src.percentHP);
-        cfg.setMpBase(src.baseMP);
-        cfg.setMpPercentPermille(src.percentMP);
+        PassiveEffectConfigService.setWaitMillis(cfg, src.waitMilSec);
+        PassiveEffectConfigService.setHpBase(cfg, src.baseHP);
+        PassiveEffectConfigService.setHpPercentPermille(cfg, src.percentHP);
+        PassiveEffectConfigService.setMpBase(cfg, src.baseMP);
+        PassiveEffectConfigService.setMpPercentPermille(cfg, src.percentMP);
         return cfg;
     }
 

@@ -74,8 +74,12 @@ import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeService;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshotService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerTypeService;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -175,7 +179,7 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。11 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。9 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
@@ -188,9 +192,7 @@ class BattleLayerContractTest {
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
-        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC",
-        "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig",
-        "com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig");
+        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC");
 
     /** 手写方法声明（构造器无返回类型天然不匹配；排除 record / class / enum 声明）。 */
     private static final Pattern HANDWRITTEN_METHOD_DECL = Pattern.compile(
@@ -775,6 +777,44 @@ class BattleLayerContractTest {
             1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, true, true, "common");
         assertTrue(GoodsTypeService.isConsumable(goods.getGoodsType()));
         assertFalse(GoodsTypeService.isEquipment(goods.getGoodsType()));
+    }
+
+    @Test
+    @DisplayName("C4b 档 2 个配置类 SHALL 零手写方法、未登记，不变量由就近 service 承载")
+    void batchC4bConfigsShallBeCleanAndUnregistered() {
+        List<String> batchC4b = List.of(
+            "com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig",
+            "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchC4b) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // 就近 service 的不变量语义
+        PassiveEffectConfig pec = new PassiveEffectConfig();
+        PassiveEffectConfigService.setPercentPermille(pec, 2000);
+        assertEquals(1000, pec.getPercentPermille());
+        PassiveEffectConfigService.setPercentPermille(pec, -5);
+        assertEquals(0, pec.getPercentPermille());
+        PassiveEffectConfigService.setWaitMillis(pec, -3);
+        assertEquals(0, pec.getWaitMillis());
+        PassiveSkillConfig psc = new PassiveSkillConfig();
+        PassiveSkillConfigService.setTriggerRatePermille(psc, 5000);
+        assertEquals(1000, psc.getTriggerRatePermille());
+        PassiveSkillConfigService.setTriggerInterval(psc, 0);
+        assertEquals(1, psc.getTriggerInterval());
+        PassiveSkillConfigService.setTargetType(psc, null);
+        assertEquals(PassiveSkillConfig.PassiveSkillTargetType.SELF, psc.getTargetType());
+        PassiveSkillConfigService.addTriggerType(psc, PassiveSkillTriggerType.NONE);
+        assertTrue(PassiveSkillConfigService.getTriggerTypes(psc).isEmpty());
+        PassiveSkillConfigService.addTriggerType(psc, PassiveSkillTriggerType.MOVE);
+        assertEquals(1, PassiveSkillConfigService.getTriggerTypes(psc).size());
+        assertTrue(PassiveSkillConfigService.getPassiveEffects(psc).isEmpty());
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
