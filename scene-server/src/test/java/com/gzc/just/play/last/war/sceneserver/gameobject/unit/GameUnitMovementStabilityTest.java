@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -38,8 +39,8 @@ class GameUnitMovementStabilityTest {
         Hero mover = new Hero(1001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
         Hero blocker = new Hero(1002, 2, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
 
-        mover.setPosition(new Position(2, 0, 2));
-        blocker.setPosition(new Position(4, 0, 2));
+        GameObjectService.setPosition(mover, new Position(2, 0, 2));
+        GameObjectService.setPosition(blocker, new Position(4, 0, 2));
 
         session.registerUnit(mover);
         session.registerUnit(blocker);
@@ -78,8 +79,8 @@ class GameUnitMovementStabilityTest {
         Hero mover = new Hero(2001, 11, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
         Hero blocker = new Hero(2002, 12, 1, "H2", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
 
-        mover.setPosition(new Position(2, 0, 2));
-        blocker.setPosition(new Position(4, 0, 2));
+        GameObjectService.setPosition(mover, new Position(2, 0, 2));
+        GameObjectService.setPosition(blocker, new Position(4, 0, 2));
 
         session.registerUnit(mover);
         session.registerUnit(blocker);
@@ -95,7 +96,7 @@ class GameUnitMovementStabilityTest {
         for (int i = 0; i < 80 && mover.isMoving(); i++) {
             now += 50;
             mover.getCombatAccess().onHeartBeat(mover, now, 50);
-            Vector3 dir = mover.getDirection();
+            Vector3 dir = GameObjectService.getDirection(mover);
             if (dir != null && Math.abs(dir.getZ()) > 1e-3) {
                 changedDirZ = true;
                 break;
@@ -136,7 +137,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
-        blocker.setPosition(new Position(6, 0, 6));
+        GameObjectService.setPosition(blocker, new Position(6, 0, 6));
         blocker.setNavMap(map);
         session.registerUnit(blocker);
 
@@ -210,7 +211,7 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
         mover.setNavMap(map);
-        mover.setPosition(new Position(2.5, 0, 2.5));
+        GameObjectService.setPosition(mover, new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
 
         Position desired = new Position(5.5, 0, 5.5);
@@ -236,7 +237,7 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
         mover.setNavMap(map);
-        mover.setPosition(new Position(2.5, 0, 2.5));
+        GameObjectService.setPosition(mover, new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
@@ -288,15 +289,15 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
-        mover.setPosition(new Position(2, 0, 2));
+        GameObjectService.setPosition(mover, new Position(2, 0, 2));
         mover.setNavMap(map);
 
         DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
-        soldier.setPosition(new Position(2.6, 0, 2));
+        GameObjectService.setPosition(soldier, new Position(2.6, 0, 2));
         soldier.setNavMap(map);
 
         DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
-        building.setPosition(new Position(2.6, 0, 2));
+        GameObjectService.setPosition(building, new Position(2.6, 0, 2));
         building.setNavMap(map);
 
         session.registerUnit(mover);
@@ -318,11 +319,11 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.CAMP_1);
-        mover.setPosition(new Position(2, 0, 2));
+        GameObjectService.setPosition(mover, new Position(2, 0, 2));
         mover.setNavMap(map);
 
         Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
-        blocker.setPosition(new Position(2.2, 0, 2));
+        GameObjectService.setPosition(blocker, new Position(2.2, 0, 2));
         blocker.setNavMap(map);
 
         session.registerUnit(mover);
@@ -339,12 +340,12 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
-        mover.setPosition(new Position(2, 0, 2));
+        GameObjectService.setPosition(mover, new Position(2, 0, 2));
         mover.setNavMap(map);
 
         // SOLDIER 与 HERO 不同 ImpactGroup（默认都是 GROUP 碰撞，但组不同）
         DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
-        soldier.setPosition(new Position(4, 0, 2));
+        GameObjectService.setPosition(soldier, new Position(4, 0, 2));
         soldier.setNavMap(map);
 
         session.registerUnit(mover);

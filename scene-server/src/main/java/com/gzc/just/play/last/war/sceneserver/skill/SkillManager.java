@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
@@ -634,7 +635,7 @@ public class SkillManager {
             return java.util.Collections.emptyList();
         }
 
-        Vector3 shapeDir = BattleMath.normalizeXZ(caster.getDirection());
+        Vector3 shapeDir = BattleMath.normalizeXZ(GameObjectService.getDirection(caster));
         if (shapeDir == null) {
             shapeDir = new Vector3(1, 0, 0);
         }

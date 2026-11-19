@@ -71,8 +71,11 @@ import com.gzc.just.play.last.war.sceneserver.damage.DamageType;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageTypeService;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusTypeService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -188,12 +191,11 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。4 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。3 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
-        "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC");
@@ -926,6 +928,44 @@ class BattleLayerContractTest {
         AttributeValueService.addPercentModification(value, 0.5);
         assertEquals(-0.5, value.getPercentModification(), 0.0001);
         assertEquals(75.0, AttributeValueService.getFinalValue(value), 0.0001);
+    }
+
+    @Test
+    @DisplayName("D1 档 GameObject SHALL 零手写方法、未登记，派生逻辑由就近 service 承载")
+    void batchD1GameObjectShallBeCleanAndUnregistered() {
+        List<String> batchD1 = List.of(
+            "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchD1) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与派生迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // GameObjectService：位置/方向派生、距离、展示串与活跃判定
+        GameObject obj = new GameObject(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
+        };
+        GameObjectService.setPosition(obj, new Position(3, 4, 5));
+        assertEquals(3.0, obj.getPosX(), 0.0001);
+        assertEquals(4.0, obj.getPosY(), 0.0001);
+        assertEquals(5.0, obj.getPosZ(), 0.0001);
+        assertEquals(3.0, GameObjectService.getPosition(obj).getX(), 0.0001);
+        GameObjectService.setDirection(obj, new Vector3(1, 0, 0));
+        assertEquals(1.0f, obj.getDirectionX(), 0.0001f);
+        GameObject other = new GameObject(2L, GameObjectType.HERO, GameObjectCamp.CAMP_1) {
+        };
+        GameObjectService.setPosition(other, new Position(3, 4, 8));
+        assertEquals(3.0, GameObjectService.getDistance(obj, other), 0.0001);
+        assertTrue(GameObjectService.getDebugString(obj).contains("id=1"));
+        assertEquals(GameObjectService.getDebugString(obj), GameObjectService.toDebugString(obj));
+        assertFalse(GameObjectService.isAlive(obj));
+        obj.setActive(true);
+        assertTrue(GameObjectService.isAlive(obj));
+        obj.setDestroyed(true);
+        assertFalse(GameObjectService.isAlive(obj));
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

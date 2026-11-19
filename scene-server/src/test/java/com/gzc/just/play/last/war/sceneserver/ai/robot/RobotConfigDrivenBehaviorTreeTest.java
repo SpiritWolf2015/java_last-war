@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -87,10 +88,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        enemy.setPosition(new Position(10, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -154,7 +155,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         long heroGuid = 1111L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -206,10 +207,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        enemy.setPosition(new Position(enemyDistance, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(enemyDistance, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);

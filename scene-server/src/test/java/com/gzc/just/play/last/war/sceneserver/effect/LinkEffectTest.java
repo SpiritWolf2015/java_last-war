@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 @DisplayName("LinkEffect最小闭环测试")
@@ -51,13 +50,17 @@ class LinkEffectTest {
         when(caster.isStunned()).thenReturn(false);
         when(caster.isSilenced()).thenReturn(false);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(60002L);
         when(target.isDead()).thenReturn(false);
-        when(target.getPosition()).thenReturn(new Position(10, 0, 0));
+        when(target.getPosX()).thenReturn((double) (10));
+        when(target.getPosY()).thenReturn((double) (0));
+        when(target.getPosZ()).thenReturn((double) (0));
 
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
@@ -106,13 +109,17 @@ class LinkEffectTest {
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(70002L);
         when(target.isDead()).thenReturn(false);
-        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(target.getPosX()).thenReturn((double) (1));
+        when(target.getPosY()).thenReturn((double) (0));
+        when(target.getPosZ()).thenReturn((double) (0));
 
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
@@ -165,13 +172,17 @@ class LinkEffectTest {
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(90002L);
         when(target.isDead()).thenReturn(false);
-        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(target.getPosX()).thenReturn((double) (1));
+        when(target.getPosY()).thenReturn((double) (0));
+        when(target.getPosZ()).thenReturn((double) (0));
 
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
@@ -219,13 +230,17 @@ class LinkEffectTest {
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(100002L);
         when(target.isDead()).thenReturn(false);
-        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(target.getPosX()).thenReturn((double) (1));
+        when(target.getPosY()).thenReturn((double) (0));
+        when(target.getPosZ()).thenReturn((double) (0));
 
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);
@@ -277,13 +292,17 @@ class LinkEffectTest {
         when(caster.isReliving()).thenReturn(false);
         when(caster.isUnderControl()).thenReturn(false);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit target = mock(GameUnit.class);
         when(target.getSession()).thenReturn(session);
         when(target.getObjectId()).thenReturn(110002L);
         when(target.isDead()).thenReturn(false);
-        when(target.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(target.getPosX()).thenReturn((double) (1));
+        when(target.getPosY()).thenReturn((double) (0));
+        when(target.getPosZ()).thenReturn((double) (0));
 
         when(target.isHero()).thenReturn(false);
         when(target.getMasterGuid()).thenReturn(0L);

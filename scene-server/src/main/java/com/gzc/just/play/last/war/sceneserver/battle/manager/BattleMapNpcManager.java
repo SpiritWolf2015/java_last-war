@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -245,8 +246,8 @@ public class BattleMapNpcManager implements InBattleService {
             // 设置位置和方向
             Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
             Position fixed = space.resetPos(spawnPos, objGuid, true, true, 8);
-            npc.setPosition(fixed != null ? fixed : spawnPos);
-            npc.setDirection(cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
+            GameObjectService.setPosition(npc, fixed != null ? fixed : spawnPos);
+            GameObjectService.setDirection(npc, cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!space.registerUnit(npc)) {

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -24,11 +25,11 @@ class AIControllerChaseBoundaryTest {
         long enemyGuid = 3002L;
 
         Hero owner = new Hero(ownerGuid, 901L, 1, "O", "o", GameObjectCamp.CAMP_1, 1000, 500);
-        owner.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 902L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 500);
         // 距离=8（attackRange=5 之外，但在 detectionRange 内）
-        enemy.setPosition(new Position(8, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(8, 0, 0));
 
         AIConfig cfg = AIConfig.createDefault();
         cfg.setCanPatrol(false);

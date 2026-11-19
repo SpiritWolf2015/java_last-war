@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -608,7 +609,7 @@ public final class SightNotifyService implements InBattleService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
         GSToGC.ObjType objType = unit.isHero() ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
         int objTypeId = 0;

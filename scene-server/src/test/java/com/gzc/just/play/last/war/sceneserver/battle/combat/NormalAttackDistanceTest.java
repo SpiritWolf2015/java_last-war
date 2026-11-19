@@ -14,7 +14,6 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -95,6 +94,8 @@ class NormalAttackDistanceTest {
     }
 
     private static void setPosition(GameUnit unit, double x, double z) {
-        when(unit.getPosition()).thenReturn(new Position(x, 0.0, z));
+        when(unit.getPosX()).thenReturn((double) (x));
+        when(unit.getPosY()).thenReturn((double) (0.0));
+        when(unit.getPosZ()).thenReturn((double) (z));
     }
 }

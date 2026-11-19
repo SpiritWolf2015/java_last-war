@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -56,7 +57,7 @@ class TeleportResetPosTest {
 
             u.getMovementAccess().teleportTo(u, desired);
 
-            Position actual = u.getPosition();
+            Position actual = GameObjectService.getPosition(u);
             assertNotNull(actual);
 
             // 不能仍在阻挡格

@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -209,11 +210,11 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         }
 
         // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
-        Position hp = hitTarget.getPosition();
+        Position hp = GameObjectService.getPosition(hitTarget);
         Position hitPosSnap = (hp != null) ? new Position(hp.getX(), hp.getY(), hp.getZ()) : null;
 
         Vector3 hitDirSnap = null;
-        Position cp = caster.getPosition();
+        Position cp = GameObjectService.getPosition(caster);
         if (cp != null && hp != null) {
             Vector3 d = PositionService.directionTo(cp, hp);
             // 只保留 XZ 方向，避免 y 轴扰动。

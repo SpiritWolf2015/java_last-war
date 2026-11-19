@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -67,7 +68,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         this.modelUniqueId = calcModelUniqueId();
         this.notifyGateway = caster.getSession();
         this.effectChain = caster.getSession();
-        this.beginPos = getChainPos() != null ? getChainPos() : caster.getPosition();
+        this.beginPos = getChainPos() != null ? getChainPos() : GameObjectService.getPosition(caster);
         this.state = LinkState.BEGIN;
 
         this.linkTarget = selectTarget();
@@ -116,11 +117,11 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // 距离检查：cfg.range 作为 farthestDistance
         float farthest = Math.max(0f, config.getRange());
         if (farthest > 0f) {
-            Position from = config.isLinkUseCasterPosAsStartPoint() ? caster.getPosition() : beginPos;
+            Position from = config.isLinkUseCasterPosAsStartPoint() ? GameObjectService.getPosition(caster) : beginPos;
             if (from == null) {
                 from = beginPos;
             }
-            Position to = linkTarget.getPosition();
+            Position to = GameObjectService.getPosition(linkTarget);
             if (from != null && to != null) {
                 double dx = to.getX() - from.getX();
                 double dz = to.getZ() - from.getZ();

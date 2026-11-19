@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -28,8 +29,8 @@ class AIManagerTest {
             // 匿名内部类
         };
 
-        owner.setPosition(new Position(0, 0, 0));
-        enemy.setPosition(new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
+        GameObjectService.setPosition(owner, new Position(0, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
 
         AIConfig cfg = AIConfig.createDefault();
         cfg.setDetectionRange(300.0f);

@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -787,13 +788,13 @@ public class BattleNotifyService implements InBattleService {
             return;
         }
 
-        Position pos = unit.getPosition();
+        Position pos = GameObjectService.getPosition(unit);
         if (pos == null) {
             return;
         }
 
         long snapshotNowMillis = nowMillis > 0 ? nowMillis : System.currentTimeMillis();
-        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
         GSToGC.NotifySummonLifeTime msg = GSToGC.NotifySummonLifeTime.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
             .setGuid(unit.getObjectId())

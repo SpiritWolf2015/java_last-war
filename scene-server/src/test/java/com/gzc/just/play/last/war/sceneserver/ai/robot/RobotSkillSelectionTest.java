@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -83,10 +84,10 @@ class RobotSkillSelectionTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        enemy.setPosition(new Position(10, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -136,7 +137,7 @@ class RobotSkillSelectionTest {
         long heroGuid = 2101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990001, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -168,10 +169,10 @@ class RobotSkillSelectionTest {
         int skillId = 75101;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990002, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(20, 0, 0));
+        GameObjectService.setPosition(hero, new Position(20, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 302L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        enemy.setPosition(new Position(25, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(25, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -207,10 +208,10 @@ class RobotSkillSelectionTest {
         int skillId = 75102;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990003, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 303L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        enemy.setPosition(new Position(30, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -246,10 +247,10 @@ class RobotSkillSelectionTest {
         long enemyGuid = 2204L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990004, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        hero.setPosition(new Position(0, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 304L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        enemy.setPosition(new Position(30, 0, 0));
+        GameObjectService.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);

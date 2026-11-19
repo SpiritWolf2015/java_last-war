@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
@@ -59,7 +58,9 @@ class SwitchEffectTest {
         when(u.isActive()).thenReturn(true);
         when(u.isHero()).thenReturn(false);
         when(u.getMasterGuid()).thenReturn(0L);
-        when(u.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(u.getPosX()).thenReturn((double) (0));
+        when(u.getPosY()).thenReturn((double) (0));
+        when(u.getPosZ()).thenReturn((double) (0));
 
         return u;
     }

@@ -65,19 +65,19 @@ class GameObjectTest {
     void testPositionOperations() {
         // 设置新位置
         Position newPos = new Position(100.0, 200.0, 300.0);
-        gameObject.setPosition(newPos);
+        GameObjectService.setPosition(gameObject, newPos);
 
         // 验证位置已更新
         assertEquals(100.0, gameObject.getPosX(), 0.001);
         assertEquals(200.0, gameObject.getPosY(), 0.001);
         assertEquals(300.0, gameObject.getPosZ(), 0.001);
-        assertEquals(newPos, gameObject.getPosition());
+        assertEquals(newPos, GameObjectService.getPosition(gameObject));
 
         // 验证更新时间已更新（应该大于等于创建时间）
         assertTrue(gameObject.getLastUpdateTime() >= gameObject.getCreateTime());
 
         // 测试位置获取
-        Position retrievedPos = gameObject.getPosition();
+        Position retrievedPos = GameObjectService.getPosition(gameObject);
         assertEquals(100.0, retrievedPos.getX(), 0.001);
         assertEquals(200.0, retrievedPos.getY(), 0.001);
         assertEquals(300.0, retrievedPos.getZ(), 0.001);
@@ -88,20 +88,20 @@ class GameObjectTest {
     void testDirectionOperations() {
         // 设置新方向
         Vector3 newDir = new Vector3(0.5f, 0.0f, 0.5f);
-        gameObject.setDirection(newDir);
+        GameObjectService.setDirection(gameObject, newDir);
 
         // 验证方向已更新
         assertEquals(0.5f, gameObject.getDirectionX(), 0.001f);
         assertEquals(0.0f, gameObject.getDirectionY(), 0.001f);
         assertEquals(0.5f, gameObject.getDirectionZ(), 0.001f);
-        assertEquals(newDir, gameObject.getDirection());
+        assertEquals(newDir, GameObjectService.getDirection(gameObject));
     }
 
     @Test
     @DisplayName("测试对象生命周期")
     void testLifecycle() {
         // 初始状态
-        assertFalse(gameObject.isAlive());
+        assertFalse(GameObjectService.isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         assertFalse(gameObject.isActive());
 
@@ -109,7 +109,7 @@ class GameObjectTest {
         gameObject.setActive(true);
         gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertTrue(gameObject.isActive());
-        assertTrue(gameObject.isAlive());
+        assertTrue(GameObjectService.isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         long activatedTime = gameObject.getLastUpdateTime();
 
@@ -122,14 +122,14 @@ class GameObjectTest {
         gameObject.setActive(false);
         gameObject.setLastUpdateTime(System.currentTimeMillis());
         assertFalse(gameObject.isActive());
-        assertFalse(gameObject.isAlive());
+        assertFalse(GameObjectService.isAlive(gameObject));
         assertFalse(gameObject.isDestroyed());
         assertTrue(gameObject.getLastUpdateTime() > activatedTime);
 
         // 销毁对象
         gameObject.destroy();
         assertFalse(gameObject.isActive());
-        assertFalse(gameObject.isAlive());
+        assertFalse(GameObjectService.isAlive(gameObject));
         assertTrue(gameObject.isDestroyed());
     }
 
@@ -178,17 +178,17 @@ class GameObjectTest {
         other.setPosZ(0.0);  // 3-4-5 三角形
 
         // 计算距离
-        double distance = gameObject.getDistance(other);
+        double distance = GameObjectService.getDistance(gameObject, other);
         assertEquals(5.0, distance, 0.001);
 
         // 测试自身距离（应为0）
-        assertEquals(0.0, gameObject.getDistance(gameObject), 0.001);
+        assertEquals(0.0, GameObjectService.getDistance(gameObject, gameObject), 0.001);
     }
 
     @Test
     @DisplayName("测试调试字符串")
     void testDebugString() {
-        String debugString = gameObject.getDebugString();
+        String debugString = GameObjectService.getDebugString(gameObject);
 
         // 验证字符串包含关键信息
         assertTrue(debugString.contains("id=12345"));
@@ -199,7 +199,7 @@ class GameObjectTest {
         assertTrue(debugString.contains("destroyed=false"));
 
         // toString应返回调试字符串
-        assertEquals(debugString, gameObject.toString());
+        assertEquals(debugString, GameObjectService.toDebugString(gameObject));
     }
 
     @Test
@@ -237,7 +237,7 @@ class GameObjectTest {
         }
 
         public void onHeartBeat(long currentTime, long deltaTime) {
-            if (isAlive()) {
+            if (GameObjectService.isAlive(this)) {
                 setLastUpdateTime(currentTime);
             }
         }

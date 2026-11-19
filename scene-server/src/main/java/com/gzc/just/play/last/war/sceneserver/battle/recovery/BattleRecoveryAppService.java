@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -39,9 +40,10 @@ public class BattleRecoveryAppService implements InBattleService {
             HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
             int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
             if (heroRuntime != null) {
-                hero.setPosition(new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+                GameObjectService.setPosition(hero,
+                    new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
                 double radians = Math.toRadians(heroRuntime.getBornAngle());
-                hero.setDirection(new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+                GameObjectService.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
                 targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
             }
 
@@ -83,9 +85,9 @@ public class BattleRecoveryAppService implements InBattleService {
         // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
         // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
         if (hero.isBornPosInitialized()) {
-            hero.setPosition(new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
+            GameObjectService.setPosition(hero, new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
             double radians = Math.toRadians(hero.getBornAngle());
-            hero.setDirection(new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            GameObjectService.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
             targetAngle = normalizeAngleDeg((int) Math.round(hero.getBornAngle()));
         }
 

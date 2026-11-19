@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -268,8 +269,8 @@ public class Skill implements InBattleService {
             float castRange = config.getCastRange();
 
             if (castRange > 0) {
-                Position cp = caster.getPosition();
-                Position tp = target.getPosition();
+                Position cp = GameObjectService.getPosition(caster);
+                Position tp = GameObjectService.getPosition(target);
                 if (cp != null && tp != null) {
                     double dx = cp.getX() - tp.getX();
                     double dz = cp.getZ() - tp.getZ();
@@ -283,7 +284,7 @@ public class Skill implements InBattleService {
             // 无目标技能（例如地面技能）：仅当提供了坐标且 castRange>0 时做距离限制
             float castRange = config.getCastRange();
             if (castRange > 0 && (targetX != 0 || targetY != 0 || targetZ != 0)) {
-                Position cp = caster.getPosition();
+                Position cp = GameObjectService.getPosition(caster);
                 if (cp != null) {
                     double dx = cp.getX() - targetX;
                     double dz = cp.getZ() - targetZ;
@@ -504,8 +505,8 @@ public class Skill implements InBattleService {
             return false;
         }
 
-        Position cp = caster.getPosition();
-        Position tp = target.getPosition();
+        Position cp = GameObjectService.getPosition(caster);
+        Position tp = GameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }

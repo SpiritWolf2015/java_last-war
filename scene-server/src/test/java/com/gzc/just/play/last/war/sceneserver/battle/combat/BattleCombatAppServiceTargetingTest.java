@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionServi
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -382,7 +383,7 @@ class BattleCombatAppServiceTargetingTest {
         double x,
         double z) {
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H" + heroGuid, "P" + playerGuid, camp, 1000, 1000);
-        hero.setPosition(new Position(x, 0, z));
+        GameObjectService.setPosition(hero, new Position(x, 0, z));
         return hero;
     }
 

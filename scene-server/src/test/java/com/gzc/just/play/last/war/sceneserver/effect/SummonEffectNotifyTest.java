@@ -21,8 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -53,8 +51,12 @@ class SummonEffectNotifyTest {
         when(caster.getSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(30001L);
         when(caster.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
-        when(caster.getPosition()).thenReturn(new Position(10, 0, 10));
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (10));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (10));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
         when(caster.getPosX()).thenReturn(10.0);
         when(caster.getPosY()).thenReturn(0.0);
         when(caster.getPosZ()).thenReturn(10.0);

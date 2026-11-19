@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -111,7 +112,7 @@ public class MoveManager implements InBattleService {
             return;
         }
 
-        Position currentPos = owner.getPosition();
+        Position currentPos = GameObjectService.getPosition(owner);
         if (currentPos == null) {
             return;
         }
@@ -199,14 +200,14 @@ public class MoveManager implements InBattleService {
             return;
         }
 
-        Position currentPos = owner.getPosition();
+        Position currentPos = GameObjectService.getPosition(owner);
         if (currentPos == null) {
             return;
         }
 
         // 如果有目标单位，更新移动方向
         if (targetUnit != null) {
-            Position targetPos = targetUnit.getPosition();
+            Position targetPos = GameObjectService.getPosition(targetUnit);
             if (targetPos != null) {
                 moveToPosition(targetPos, (float) Vector3Service.length(moveDirection));
             }
@@ -235,7 +236,7 @@ public class MoveManager implements InBattleService {
 
         // 更新位置
         Position newPos = new Position((float) newX, currentPos.getY(), (float) newZ);
-        owner.setPosition(newPos);
+        GameObjectService.setPosition(owner, newPos);
 
         notifyMoveUpdated(newPos);
     }

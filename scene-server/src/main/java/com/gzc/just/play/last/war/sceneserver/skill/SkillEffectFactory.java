@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
@@ -292,8 +293,9 @@ public class SkillEffectFactory implements InBattleService {
                             npcNums = java.util.Collections.singletonList(Math.max(1, config.getMaxTargets()));
                         }
 
-                        Position masterPos = caster.getPosition();
-                        Vector3 dirSnap = (this.chainDir != null) ? this.chainDir : caster.getDirection();
+                        Position masterPos = GameObjectService.getPosition(caster);
+                        Vector3 dirSnap = (this.chainDir != null) ? this.chainDir
+                            : GameObjectService.getDirection(caster);
 
                         Position tarPos = masterPos;
                         int wayType = config.getSummonWayType();
@@ -315,7 +317,7 @@ public class SkillEffectFactory implements InBattleService {
                             }
                         }
 
-                        Vector3 cdir = caster.getDirection();
+                        Vector3 cdir = GameObjectService.getDirection(caster);
 
                         int spawnIndex = 0;
                         for (int i = 0; i < npcTypeIds.size() && i < npcNums.size(); i++) {
@@ -348,7 +350,7 @@ public class SkillEffectFactory implements InBattleService {
 
                                 npc.setMasterGuid(caster.getObjectId());
                                 if (cdir != null) {
-                                    npc.setDirection(cdir);
+                                    GameObjectService.setDirection(npc, cdir);
                                 }
 
                                 // 对齐 C++ ResetPos/GetAroundFreePos：召唤出生点要可落。
@@ -366,7 +368,7 @@ public class SkillEffectFactory implements InBattleService {
                                     bz + Math.sin(angle) * dist);
 
                                 Position fixed = space.resetPos(desired, objGuid, true, true, 8);
-                                npc.setPosition(fixed != null ? fixed : desired);
+                                GameObjectService.setPosition(npc, fixed != null ? fixed : desired);
 
                                 // 对齐 C++ SetObjTotalLife
                                 npc.setSummonTotalLife(lifeTimeMs, startTime);
@@ -398,8 +400,8 @@ public class SkillEffectFactory implements InBattleService {
                                     objGuid,
                                     lifeTimeMs,
                                     lifeTimeMs,
-                                    npc.getPosition(),
-                                    npc.getDirection());
+                                    GameObjectService.getPosition(npc),
+                                    GameObjectService.getDirection(npc));
 
                                 spawnIndex++;
                             }
@@ -480,10 +482,10 @@ public class SkillEffectFactory implements InBattleService {
                             BattlePlayerIntentLookup intent = movedUnit.getSession();
                             BattleUnitSpaceLookup space = movedUnit.getSession();
                             BattleNotifyGateway notifyGateway = movedUnit.getSession();
-                            Position begin = movedUnit.getPosition();
+                            Position begin = GameObjectService.getPosition(movedUnit);
                             Position beginCopy =
                                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
-                            Vector3 beginDir = movedUnit.getDirection();
+                            Vector3 beginDir = GameObjectService.getDirection(movedUnit);
 
                             int speed = config.getMoveSpeed();
                             int distanceCfg = config.getMoveDistance();
@@ -552,7 +554,7 @@ public class SkillEffectFactory implements InBattleService {
                                     return;
                                 }
                                 // 目标点=当前位置+dir*distance
-                                Position cur = movedUnit.getPosition();
+                                Position cur = GameObjectService.getPosition(movedUnit);
                                 double cx = cur != null ? cur.getX() : movedUnit.getPosX();
                                 double cy = cur != null ? cur.getY() : movedUnit.getPosY();
                                 double cz = cur != null ? cur.getZ() : movedUnit.getPosZ();
@@ -718,7 +720,7 @@ public class SkillEffectFactory implements InBattleService {
                         if (space == null || targetPos == null) {
                             return targetPos;
                         }
-                        Position currentPos = movedUnit.getPosition();
+                        Position currentPos = GameObjectService.getPosition(movedUnit);
                         if (currentPos == null) {
                             currentPos = new Position(movedUnit.getPosX(), movedUnit.getPosY(), movedUnit.getPosZ());
                         }
@@ -752,23 +754,23 @@ public class SkillEffectFactory implements InBattleService {
                     private Position computeAbsoluteTargetPos() {
                         int t = config.getMoveToTargetType();
                         if (t == MOVE_TO_SELF) {
-                            return caster.getPosition();
+                            return GameObjectService.getPosition(caster);
                         }
                         if (t == MOVE_TO_TARGET) {
                             GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
-                            return tar != null ? tar.getPosition() : null;
+                            return tar != null ? GameObjectService.getPosition(tar) : null;
                         }
                         if (t == MOVE_TO_SKILL_TARGET) {
                             // Java 当前没有显式的“技能点选坐标”，先用 startSkillUnit/targets 兜底。
                             if (startSkillUnit != null) {
-                                return startSkillUnit.getPosition();
+                                return GameObjectService.getPosition(startSkillUnit);
                             }
                             GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
-                            return tar != null ? tar.getPosition() : null;
+                            return tar != null ? GameObjectService.getPosition(tar) : null;
                         }
                         // 兜底：用目标点
                         GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
-                        return tar != null ? tar.getPosition() : null;
+                        return tar != null ? GameObjectService.getPosition(tar) : null;
                     }
 
                     private Vector3 computeOppositeDir() {
@@ -776,13 +778,13 @@ public class SkillEffectFactory implements InBattleService {
                         Vector3 base;
 
                         if (t == MOVE_TO_TARGET_ANGER) {
-                            base = movedUnit.getDirection();
+                            base = GameObjectService.getDirection(movedUnit);
                         } else if (t == MOVE_TO_MASTER_ANGER) {
-                            base = caster.getDirection();
+                            base = GameObjectService.getDirection(caster);
                         } else if (t == MOVE_TO_HIT_ANGER) {
                             // 对齐 C++ Hit_Anger：尽量用“施法者->受击者”方向作为击退方向。
-                            Position cp = caster.getPosition();
-                            Position mp = movedUnit.getPosition();
+                            Position cp = GameObjectService.getPosition(caster);
+                            Position mp = GameObjectService.getPosition(movedUnit);
                             if (cp != null && mp != null) {
                                 double dx = mp.getX() - cp.getX();
                                 double dz = mp.getZ() - cp.getZ();
@@ -791,15 +793,15 @@ public class SkillEffectFactory implements InBattleService {
                                     double d = Math.sqrt(d2);
                                     base = new Vector3(dx / d, 0, dz / d);
                                 } else {
-                                    base = movedUnit.getDirection();
+                                    base = GameObjectService.getDirection(movedUnit);
                                 }
                             } else {
-                                base = movedUnit.getDirection();
+                                base = GameObjectService.getDirection(movedUnit);
                             }
                         } else if (t == MOVE_TO_SELF) {
-                            base = movedUnit.getDirection();
+                            base = GameObjectService.getDirection(movedUnit);
                         } else {
-                            base = movedUnit.getDirection();
+                            base = GameObjectService.getDirection(movedUnit);
                         }
 
                         if (base == null) {
@@ -859,7 +861,7 @@ public class SkillEffectFactory implements InBattleService {
                                 }
 
                                 if (config.getTargetType() == EffectConfig.TargetType.SELF) {
-                                    Vector3 d = caster.getDirection();
+                                    Vector3 d = GameObjectService.getDirection(caster);
                                     if (d == null) {
                                         d = new Vector3(1, 0, 0);
                                     }
@@ -870,18 +872,18 @@ public class SkillEffectFactory implements InBattleService {
                                         durationMs, true, null);
                                     if (started && s != null) {
                                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(),
-                                            caster.getPosition(), d, (int) Math.round(speed));
+                                            GameObjectService.getPosition(caster), d, (int) Math.round(speed));
                                     }
 
                                 } else {
-                                    Position casterPos = caster.getPosition();
+                                    Position casterPos = GameObjectService.getPosition(caster);
                                     boolean pushAway = rawDistance < 0;
                                     for (GameUnit target : targets) {
                                         if (target == null || target.isDead()) {
                                             continue;
                                         }
 
-                                        Position tp = target.getPosition();
+                                        Position tp = GameObjectService.getPosition(target);
                                         double dx =
                                             pushAway ? (tp.getX() - casterPos.getX()) : (casterPos.getX() - tp.getX());
                                         double dz =
@@ -897,7 +899,7 @@ public class SkillEffectFactory implements InBattleService {
                                             durationMs, true, null);
                                         if (started && s != null) {
                                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(),
-                                                target.getPosition(), d, (int) Math.round(speed));
+                                                GameObjectService.getPosition(target), d, (int) Math.round(speed));
                                         }
 
                                     }
@@ -910,7 +912,7 @@ public class SkillEffectFactory implements InBattleService {
                                 Position dst = computeForwardDestination(caster, distance);
                                 teleportUnit(caster, dst);
                             } else {
-                                Position casterPos = caster.getPosition();
+                                Position casterPos = GameObjectService.getPosition(caster);
                                 Position dst = new Position(casterPos.getX(), casterPos.getY(), casterPos.getZ());
                                 for (GameUnit target : targets) {
                                     if (target == null || target.isDead()) {
@@ -947,10 +949,10 @@ public class SkillEffectFactory implements InBattleService {
                         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
                         BattleNotifyGateway s = unit.getSession();
                         if (s != null && config.getEffectId() > 0) {
-                            Position begin = unit.getPosition();
+                            Position begin = GameObjectService.getPosition(unit);
                             Position beginCopy =
                                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
-                            Vector3 beginDir = unit.getDirection();
+                            Vector3 beginDir = GameObjectService.getDirection(unit);
                             s.notifySkillModelStartForceMoveTeleport(unit.getObjectId(), config.getEffectId(),
                                 beginCopy, beginDir, finalPos);
                         }
@@ -1022,12 +1024,12 @@ public class SkillEffectFactory implements InBattleService {
                     }
 
                     private Position computeForwardDestination(GameUnit unit, float distance) {
-                        Position cur = unit.getPosition();
+                        Position cur = GameObjectService.getPosition(unit);
                         if (distance <= 0) {
                             return cur;
                         }
 
-                        Vector3 dir = unit.getDirection();
+                        Vector3 dir = GameObjectService.getDirection(unit);
                         if (dir == null) {
                             dir = new Vector3(1, 0, 0);
                         }

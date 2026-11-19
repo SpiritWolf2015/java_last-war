@@ -3,61 +3,84 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 import java.io.Serializable;
 import java.util.UUID;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 游戏对象基类 - 所有游戏对象的基础类
+ * 游戏对象基类（pojo 层）。
  *
- * 对应C++ SSGameObject
- *
- * @author AI Assistant
- * @version 1.0.0
- * @since 2025-11-22
+ * <p>对应 C++ SSGameObject。只保留字段、构造器与 Lombok 访问器；
+ * 位置/方向派生、距离计算与调试展示见 {@link GameObjectService}。
  */
+@Getter
+@Setter
 public abstract class GameObject implements Serializable, InBattlePojo {
     private static final long serialVersionUID = 1L;
 
     // 基础属性
-    private long objectId;              // 对象唯一ID
+    /** 对象唯一 ID。 */
+    private long objectId;
 
-    private String objectUUID;          // 对象UUID
+    /** 对象 UUID。 */
+    private String objectUUID;
 
-    private GameObjectType objectType;  // 对象类型
+    /** 对象类型。 */
+    private GameObjectType objectType;
 
-    private GameObjectCamp camp;        // 所属阵营
+    /** 所属阵营。 */
+    private GameObjectCamp camp;
 
-    private long masterGuid;            // 主人GUID（如宠物的主人）
+    /** 主人 GUID（如宠物的主人）。 */
+    private long masterGuid;
 
     // 位置信息
-    private double posX;                // X坐标
+    /** X 坐标。 */
+    private double posX;
 
-    private double posY;                // Y坐标
+    /** Y 坐标。 */
+    private double posY;
 
-    private double posZ;                // Z坐标
+    /** Z 坐标。 */
+    private double posZ;
 
     // 方向
-    private float directionX;           // 方向向量X
+    /** 方向向量 X。 */
+    private float directionX;
 
-    private float directionY;           // 方向向量Y
+    /** 方向向量 Y。 */
+    private float directionY;
 
-    private float directionZ;           // 方向向量Z
+    /** 方向向量 Z。 */
+    private float directionZ;
 
     // 生命周期
-    private boolean active;             // 是否激活
+    /** 是否激活。 */
+    private boolean active;
 
-    private boolean destroyed;          // 是否销毁
+    /** 是否销毁。 */
+    private boolean destroyed;
 
-    private long createTime;            // 创建时间
+    /** 创建时间。 */
+    private long createTime;
 
-    private long lastUpdateTime;        // 最后更新时间
+    /** 最后更新时间。 */
+    private long lastUpdateTime;
 
     // 可见性
-    private boolean visible;            // 是否可见
+    /** 是否可见。 */
+    private boolean visible;
 
-    private long visibilityRange;       // 可见范围
+    /** 可见范围。 */
+    private long visibilityRange;
 
     /**
-     * 构造函数
+     * 构造游戏对象。
+     *
+     * @param objectId 对象唯一 ID
+     * @param objectType 对象类型
+     * @param camp 所属阵营
      */
     public GameObject(long objectId, GameObjectType objectType, GameObjectCamp camp) {
         this.objectId = objectId;
@@ -70,206 +93,7 @@ public abstract class GameObject implements Serializable, InBattlePojo {
         this.createTime = System.currentTimeMillis();
         this.lastUpdateTime = this.createTime;
         this.masterGuid = 0;
-        // 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）
+        // 对齐 C++ GetLightDistance() = 3000（SSGameUnit.h:154）
         this.visibilityRange = 3000;
-    }
-
-    // Getter和Setter方法
-    public long getObjectId() {
-        return objectId;
-    }
-
-    public void setObjectId(long objectId) {
-        this.objectId = objectId;
-    }
-
-    public String getObjectUUID() {
-        return objectUUID;
-    }
-
-    public void setObjectUUID(String objectUUID) {
-        this.objectUUID = objectUUID;
-    }
-
-    public GameObjectType getObjectType() {
-        return objectType;
-    }
-
-    public void setObjectType(GameObjectType objectType) {
-        this.objectType = objectType;
-    }
-
-    public GameObjectCamp getCamp() {
-        return camp;
-    }
-
-    public void setCamp(GameObjectCamp camp) {
-        this.camp = camp;
-    }
-
-    public long getMasterGuid() {
-        return masterGuid;
-    }
-
-    public void setMasterGuid(long masterGuid) {
-        this.masterGuid = masterGuid;
-    }
-
-    public double getPosX() {
-        return posX;
-    }
-
-    public void setPosX(double posX) {
-        this.posX = posX;
-    }
-
-    public double getPosY() {
-        return posY;
-    }
-
-    public void setPosY(double posY) {
-        this.posY = posY;
-    }
-
-    public double getPosZ() {
-        return posZ;
-    }
-
-    public void setPosZ(double posZ) {
-        this.posZ = posZ;
-    }
-
-    public float getDirectionX() {
-        return directionX;
-    }
-
-    public void setDirectionX(float directionX) {
-        this.directionX = directionX;
-    }
-
-    public float getDirectionY() {
-        return directionY;
-    }
-
-    public void setDirectionY(float directionY) {
-        this.directionY = directionY;
-    }
-
-    public float getDirectionZ() {
-        return directionZ;
-    }
-
-    public void setDirectionZ(float directionZ) {
-        this.directionZ = directionZ;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
-    }
-
-    public boolean isDestroyed() {
-        return destroyed;
-    }
-
-    public void setDestroyed(boolean destroyed) {
-        this.destroyed = destroyed;
-    }
-
-    public long getCreateTime() {
-        return createTime;
-    }
-
-    public void setCreateTime(long createTime) {
-        this.createTime = createTime;
-    }
-
-    public long getLastUpdateTime() {
-        return lastUpdateTime;
-    }
-
-    public void setLastUpdateTime(long lastUpdateTime) {
-        this.lastUpdateTime = lastUpdateTime;
-    }
-
-    public boolean isVisible() {
-        return visible;
-    }
-
-    public void setVisible(boolean visible) {
-        this.visible = visible;
-    }
-
-    public long getVisibilityRange() {
-        return visibilityRange;
-    }
-
-    public void setVisibilityRange(long visibilityRange) {
-        this.visibilityRange = visibilityRange;
-    }
-
-    /**
-     * 获取对象位置
-     */
-    public Position getPosition() {
-        return new Position(posX, posY, posZ);
-    }
-
-    /**
-     * 设置对象位置
-     */
-    public void setPosition(Position position) {
-        this.posX = position.getX();
-        this.posY = position.getY();
-        this.posZ = position.getZ();
-    }
-
-    /**
-     * 获取对象方向
-     */
-    public Vector3 getDirection() {
-        return new Vector3(directionX, directionY, directionZ);
-    }
-
-    /**
-     * 设置对象方向
-     */
-    public void setDirection(Vector3 direction) {
-        this.directionX = (float) direction.getX();
-        this.directionY = (float) direction.getY();
-        this.directionZ = (float) direction.getZ();
-    }
-
-    /**
-     * 获取两个对象之间的距离
-     */
-    public double getDistance(GameObject other) {
-        double dx = this.posX - other.posX;
-        double dy = this.posY - other.posY;
-        double dz = this.posZ - other.posZ;
-        return Math.sqrt(dx * dx + dy * dy + dz * dz);
-    }
-
-    /**
-     * 获取调试字符串
-     */
-    public String getDebugString() {
-        return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
-            objectId, objectType, camp, posX, posY, posZ, active, destroyed);
-    }
-
-    /**
-     * 检查对象是否活跃
-     */
-    public boolean isAlive() {
-        return active && !destroyed;
-    }
-
-    @Override
-    public String toString() {
-        return getDebugString();
     }
 }

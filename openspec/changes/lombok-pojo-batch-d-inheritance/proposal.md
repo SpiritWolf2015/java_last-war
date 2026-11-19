@@ -1,0 +1,46 @@
+## Why
+
+接 C 档（`lombok-pojo-batch-c-mixed`，17 类销项，21→4）。渐进缺口清单剩余 **4 类**，
+即 D 档继承体系 `GameObject` / `GameUnit` / `Hero` / `NPC`，实测共 2806 行 / 340 个手写方法
+（GameObject 42 / GameUnit 229 / Hero 44 / NPC 25）。该 4 类构成
+`GameObject(Serializable, abstract) ← GameUnit(abstract) ← Hero / NPC(abstract)` 继承链，
+父类字段全 private、子类经 getter 访问，且存在 `D1_ALLOWED_METHODS` 登记（GameUnit 8 项）、
+Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束，风险为各档最高，
+按 C 档 design 决策 1 另开 change。
+用户裁定：按类拆 4 子批、父类→子类推进，本轮建 change 并只实施第一批 D1（GameObject）。
+
+## What Changes
+
+- **执行顺序 D1→D2→D3→D4**（父类→子类，GameUnit 内部再按方法组拆小批）：
+  - D1 `GameObject`（42 方法）：34 纯访问器交 Lombok，8 派生迁就近 `GameObjectService`。
+  - D2 `GameUnit`（229 方法）：按方法组拆（纯访问器 / 派生 getter / 联动 setter / 14 逻辑方法与
+    7 个 notify），同步处理 `D1_ALLOWED_METHODS` 判据销项。
+  - D3 `Hero`（44 方法）：已有 `@Data`，派生数组访问与 2 个逻辑方法迁就近 service。
+  - D4 `NPC`（25 方法）：5 个派生 getter 迁就近 service。
+- **逻辑一律迁就近静态 service**（`implements InBattleService`，不动 DI 装配图）；字段访问器交
+  Lombok；零调用死代码按「SHALL NOT 迁移死代码」直接删除；调用点按接收者精确甄别
+  （复用 C3/C5 的编译错误清单驱动法）。
+- **每批销 1 FQN**（4→3→2→1→0），Javadoc 计数同步、补语义锁定测试；change 保持活动
+  直到 4 批全部完成才同步主 spec 并归档。
+- **继承体系特有约束**：`Serializable` 与 `serialVersionUID` SHALL 保持；父类不生成
+  equals/hashCode/toString（避免子类 `callSuper` 语义歧义）；Object 方法调用点单独甄别。
+- **本轮不做**：构造器时间/随机源参数化（既存缺口，登记后续 change）；`D1_ALLOWED_METHODS`
+  判据改造（D2 GameUnit 批处理）；不 push。
+
+## Capabilities
+
+### Modified Capabilities
+
+- `battle-pojo-anemia`：新增「继承体系 pojo SHALL 按父类→子类分批 Lombok 化、派生逻辑迁就近
+  service、Serializable 与构造器时间源约束分治」验收。
+
+## Impact
+
+- **代码**：4 个 POJO 分 4 批 Lombok 化；新建若干就近静态 service；改生产/测试调用点；
+  每批单独本地 commit（不 push）。
+- **门禁**：`BattleLayerContractTest` 分 4 批销项 4 FQN（4→0），Javadoc 计数同步、
+  每批补语义锁定测试；D2 批同步改造 `D1_ALLOWED_METHODS` 与相关判据测试；总索引进度 4→0。
+- **语义**：纯访问器签名 SHALL 与 Lombok 生成一致（继承链上子类调用点零改动）；
+  派生逻辑迁 service 后行为不变；Serializable 序列化形状不变。
+- **C++ 语义**：无变更，纯 Java 重构，按 `移植文档沉淀规则.md` 第 4 节不派 doc-syncer。
+- **不做**：构造器时间源参数化、D 档之外的既存缺口、push。

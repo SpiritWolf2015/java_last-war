@@ -128,19 +128,25 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(20002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
+        when(inRange.getPosX()).thenReturn((double) (3));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (4)); // dist=5
 
         GameUnit outRange = mock(GameUnit.class);
         when(outRange.getSession()).thenReturn(session);
         when(outRange.getObjectId()).thenReturn(20003L);
         when(outRange.isDead()).thenReturn(false);
-        when(outRange.getPosition()).thenReturn(new Position(10, 0, 0));
+        when(outRange.getPosX()).thenReturn((double) (10));
+        when(outRange.getPosY()).thenReturn((double) (0));
+        when(outRange.getPosZ()).thenReturn((double) (0));
 
         markEnemies(caster, inRange);
         markEnemies(caster, outRange);
@@ -188,13 +194,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(30002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(3, 0, 4)); // dist=5
+        when(inRange.getPosX()).thenReturn((double) (3));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (4)); // dist=5
 
         markEnemies(caster, inRange);
 
@@ -240,13 +250,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(40002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(inRange.getPosX()).thenReturn((double) (1));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (0));
 
         markEnemies(caster, inRange);
 
@@ -295,13 +309,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(50002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(inRange.getPosX()).thenReturn((double) (1));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
         session.registerUnit(caster);
@@ -343,13 +361,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(60002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(inRange.getPosX()).thenReturn((double) (1));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
         session.registerUnit(caster);
@@ -390,13 +412,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(70002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(inRange.getPosX()).thenReturn((double) (1));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
         session.registerUnit(caster);
@@ -444,15 +470,21 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(5, 0, 5));
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (5));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (5));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         // 目标恰好站在 AOE 中心（与施法者位置重合）
         GameUnit targetAtCenter = mock(GameUnit.class);
         when(targetAtCenter.getSession()).thenReturn(session);
         when(targetAtCenter.getObjectId()).thenReturn(80002L);
         when(targetAtCenter.isDead()).thenReturn(false);
-        when(targetAtCenter.getPosition()).thenReturn(new Position(5, 0, 5));
+        when(targetAtCenter.getPosX()).thenReturn((double) (5));
+        when(targetAtCenter.getPosY()).thenReturn((double) (0));
+        when(targetAtCenter.getPosZ()).thenReturn((double) (5));
         markEnemies(caster, targetAtCenter);
 
         session.registerUnit(caster);
@@ -495,13 +527,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(90002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(inRange.getPosX()).thenReturn((double) (1));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
         session.registerUnit(caster);
@@ -560,13 +596,17 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit inRange = mock(GameUnit.class);
         when(inRange.getSession()).thenReturn(session);
         when(inRange.getObjectId()).thenReturn(100002L);
         when(inRange.isDead()).thenReturn(false);
-        when(inRange.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(inRange.getPosX()).thenReturn((double) (1));
+        when(inRange.getPosY()).thenReturn((double) (0));
+        when(inRange.getPosZ()).thenReturn((double) (0));
         markEnemies(caster, inRange);
 
         session.registerUnit(caster);
@@ -627,14 +667,18 @@ class RangeEffectTest {
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
 
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
 
         GameUnit building = mock(GameUnit.class);
         when(building.getSession()).thenReturn(session);
         when(building.getObjectId()).thenReturn(110002L);
         when(building.isDead()).thenReturn(false);
         when(building.isDestroyed()).thenReturn(false);
-        when(building.getPosition()).thenReturn(new Position(1, 0, 0));
+        when(building.getPosX()).thenReturn((double) (1));
+        when(building.getPosY()).thenReturn((double) (0));
+        when(building.getPosZ()).thenReturn((double) (0));
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         GameUnit monster = mock(GameUnit.class);
@@ -643,7 +687,9 @@ class RangeEffectTest {
         when(monster.isDead()).thenReturn(false);
         when(monster.isDestroyed()).thenReturn(false);
         when(monster.isNPC()).thenReturn(true);
-        when(monster.getPosition()).thenReturn(new Position(2, 0, 0));
+        when(monster.getPosX()).thenReturn((double) (2));
+        when(monster.getPosY()).thenReturn((double) (0));
+        when(monster.getPosZ()).thenReturn((double) (0));
         when(monster.getObjectType()).thenReturn(GameObjectType.MONSTER);
 
         markEnemies(caster, building);

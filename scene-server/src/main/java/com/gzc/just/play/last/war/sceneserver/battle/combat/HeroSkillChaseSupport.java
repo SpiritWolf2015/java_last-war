@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -91,8 +92,8 @@ public final class HeroSkillChaseSupport implements InBattleService {
         if (range <= 0f) {
             return false;
         }
-        Position cp = attacker.getPosition();
-        Position tp = target.getPosition();
+        Position cp = GameObjectService.getPosition(attacker);
+        Position tp = GameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }
@@ -109,8 +110,8 @@ public final class HeroSkillChaseSupport implements InBattleService {
         if (castRange <= 0f) {
             return false;
         }
-        Position cp = attacker.getPosition();
-        Position tp = target.getPosition();
+        Position cp = GameObjectService.getPosition(attacker);
+        Position tp = GameObjectService.getPosition(target);
         if (cp == null || tp == null) {
             return false;
         }

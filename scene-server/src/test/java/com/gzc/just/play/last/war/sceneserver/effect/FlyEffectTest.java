@@ -90,7 +90,9 @@ class FlyEffectTest {
         when(u.isDestroyed()).thenReturn(false);
         when(u.isActive()).thenReturn(true);
 
-        when(u.getPosition()).thenReturn(pos);
+        when(u.getPosX()).thenReturn(pos.getX());
+        when(u.getPosY()).thenReturn(pos.getY());
+        when(u.getPosZ()).thenReturn(pos.getZ());
         when(u.getEmitPosition()).thenReturn(pos);
         when(u.getOnHitPosition()).thenReturn(pos);
         return u;
@@ -107,7 +109,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(3L, "fly-test");
 
         GameUnit caster = mockUnit(30001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit target = mockUnit(30002L, 10, 0);
 
@@ -149,7 +153,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(4L, "fly-direct-penetrate");
 
         GameUnit caster = mockUnit(40001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit t1 = mockUnit(40002L, 5, 0);
         GameUnit t2 = mockUnit(40003L, 10, 0);
@@ -197,7 +203,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(5L, "fly-direct-non-penetrate");
 
         GameUnit caster = mockUnit(50001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit t1 = mockUnit(50002L, 5, 0);
         GameUnit t2 = mockUnit(50003L, 10, 0);
@@ -241,7 +249,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(6L, "fly-bounce");
 
         GameUnit caster = mockUnit(60001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit a = mockUnit(60002L, 10, 0);
         GameUnit b = mockUnit(60003L, 15, 0);
@@ -293,7 +303,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(7L, "fly-boomerang");
 
         GameUnit caster = mockUnit(70001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
         session.registerUnit(caster);
 
         EffectConfig cfg = new EffectConfig();
@@ -336,7 +348,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(8L, "fly-area");
 
         GameUnit caster = mockUnit(80001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit t1 = mockUnit(80002L, 0, 0);
         markEnemies(caster, t1);
@@ -379,7 +393,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(55L, "fly-direct-small-tick");
 
         GameUnit caster = mockUnit(55001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit t1 = mockUnit(55002L, 5, 0);
         markEnemies(caster, t1);
@@ -418,7 +434,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(93L, "fly-auto-find");
 
         GameUnit caster = mockUnit(93001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit inRange = mockUnit(93002L, 5, 0);
         GameUnit outRange = mockUnit(93003L, 30, 0);
@@ -460,7 +478,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(91L, "fly-follow-destroyed");
 
         GameUnit caster = mockUnit(91001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit target = mockUnit(91002L, 20, 0);
         markEnemies(caster, target);
@@ -503,7 +523,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(920L, "fly-follow-onhit-pos");
 
         GameUnit caster = mockUnit(92011L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit target = mockUnit(92012L, 10, 0);
         when(target.getOnHitPosition()).thenReturn(new Position(6, 0, 0));
@@ -540,7 +562,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(921L, "fly-direct-emit-pos");
 
         GameUnit caster = mockUnit(92101L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
         when(caster.getEmitPosition()).thenReturn(new Position(9, 0, 0));
 
         GameUnit target = mockUnit(92102L, 10, 0);
@@ -580,7 +604,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(92L, "fly-direct-destroyed");
 
         GameUnit caster = mockUnit(92001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         // t1 在 x=5 且 destroyed，t2 在 x=10 正常
         GameUnit t1 = mockUnit(92002L, 5, 0);
@@ -629,7 +655,9 @@ class FlyEffectTest {
         RecordingSession session = new RecordingSession(94L, "fly-direct-filter-building");
 
         GameUnit caster = mockUnit(94001L, 0, 0);
-        when(caster.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(caster.getDirectionX()).thenReturn((float) (1));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (0));
 
         GameUnit building = mockUnit(94002L, 5, 0);
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);

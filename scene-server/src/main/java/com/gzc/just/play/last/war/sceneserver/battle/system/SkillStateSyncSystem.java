@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
@@ -172,7 +173,7 @@ public class SkillStateSyncSystem implements InBattleService {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
         if (snap.state == SkillState.PREPARING) {
             int speed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
@@ -243,7 +244,7 @@ public class SkillStateSyncSystem implements InBattleService {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(unit.getDirection());
+        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)

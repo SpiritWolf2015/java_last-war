@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -602,8 +603,12 @@ class SkillManagerTest {
         when(enemy.getObjectId()).thenReturn(92005L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
         when(enemy.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
-        when(mockOwner.getPosition()).thenReturn(new Position(0, 0, 0));
-        when(enemy.getPosition()).thenReturn(new Position(100, 0, 0));
+        when(mockOwner.getPosX()).thenReturn((double) (0));
+        when(mockOwner.getPosY()).thenReturn((double) (0));
+        when(mockOwner.getPosZ()).thenReturn((double) (0));
+        when(enemy.getPosX()).thenReturn((double) (100));
+        when(enemy.getPosY()).thenReturn((double) (0));
+        when(enemy.getPosZ()).thenReturn((double) (0));
 
         assertTrue(s.startCast(1000, enemy, 0, 0, 0));
     }
@@ -866,8 +871,12 @@ class SkillManagerTest {
         when(target.getObjectId()).thenReturn(91002L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
         when(target.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
-        when(mockOwner.getPosition()).thenReturn(new Position(0, 0, 0));
-        when(target.getPosition()).thenReturn(new Position(50, 0, 0), new Position(1300, 0, 0));
+        when(mockOwner.getPosX()).thenReturn((double) (0));
+        when(mockOwner.getPosY()).thenReturn((double) (0));
+        when(mockOwner.getPosZ()).thenReturn((double) (0));
+        when(target.getPosX()).thenReturn((double) (50), (double) (1300));
+        when(target.getPosY()).thenReturn((double) (0), (double) (0));
+        when(target.getPosZ()).thenReturn((double) (0), (double) (0));
 
         assertTrue(s.startCast(1000, target, 0, 0, 0));
         assertTrue(s.isRunning());
@@ -968,8 +977,8 @@ class SkillManagerTest {
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
-        hero.setPosition(new Position(0, 0, 0));
-        target.setPosition(new Position(10, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectService.setPosition(target, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.registerUnit(hero);
@@ -1037,9 +1046,9 @@ class SkillManagerTest {
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);
-        hero.setPosition(new Position(0, 0, 0));
-        target.setPosition(new Position(10, 0, 0));
-        otherTarget.setPosition(new Position(12, 0, 0));
+        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectService.setPosition(target, new Position(10, 0, 0));
+        GameObjectService.setPosition(otherTarget, new Position(12, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, hero.getObjectId());
         session.registerUnit(hero);

@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -433,10 +434,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (session == null) {
             return;
         }
-        Position desired = unit.getPosition();
+        Position desired = GameObjectService.getPosition(unit);
         Position fixed = session.resetPos(desired, unit.getObjectId(), true, true, 8);
         if (fixed != null) {
-            unit.setPosition(fixed);
+            GameObjectService.setPosition(unit, fixed);
         }
     }
 

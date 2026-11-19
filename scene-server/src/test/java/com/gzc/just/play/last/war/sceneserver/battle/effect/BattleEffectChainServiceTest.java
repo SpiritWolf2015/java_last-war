@@ -49,12 +49,20 @@ class BattleEffectChainServiceTest {
         RecordingSession session = new RecordingSession(98001L, "effect-chain-cfg");
 
         GameUnit hero = mockUnit(98011L, true, 0L);
-        when(hero.getPosition()).thenReturn(new Position(101, 0, 202));
-        when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        when(hero.getPosX()).thenReturn((double) (101));
+        when(hero.getPosY()).thenReturn((double) (0));
+        when(hero.getPosZ()).thenReturn((double) (202));
+        when(hero.getDirectionX()).thenReturn((float) (0));
+        when(hero.getDirectionY()).thenReturn((float) (0));
+        when(hero.getDirectionZ()).thenReturn((float) (1));
 
         GameUnit summon = mockUnit(98012L, false, hero.getObjectId());
-        when(summon.getPosition()).thenReturn(new Position(7, 0, 8));
-        when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(summon.getPosX()).thenReturn((double) (7));
+        when(summon.getPosY()).thenReturn((double) (0));
+        when(summon.getPosZ()).thenReturn((double) (8));
+        when(summon.getDirectionX()).thenReturn((float) (1));
+        when(summon.getDirectionY()).thenReturn((float) (0));
+        when(summon.getDirectionZ()).thenReturn((float) (0));
 
         session.registerUnit(hero);
         session.registerUnit(summon);
@@ -106,8 +114,12 @@ class BattleEffectChainServiceTest {
         RecordingSession session = new RecordingSession(98002L, "effect-chain-next");
 
         GameUnit caster = mockUnit(98031L, true, 0L);
-        when(caster.getPosition()).thenReturn(new Position(0, 0, 0));
-        when(caster.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        when(caster.getPosX()).thenReturn((double) (0));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (0));
+        when(caster.getDirectionX()).thenReturn((float) (0));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (1));
         session.registerUnit(caster);
 
         EffectConfig ownerCfg = new EffectConfig();

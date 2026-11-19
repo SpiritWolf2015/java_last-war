@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -191,10 +192,10 @@ public class BattleEffectChainService implements InBattleService {
 
         Position pos = chainPos;
         if (pos == null && startSkillUnit != null) {
-            pos = startSkillUnit.getPosition();
+            pos = GameObjectService.getPosition(startSkillUnit);
         }
         if (pos == null && master != null) {
-            pos = master.getPosition();
+            pos = GameObjectService.getPosition(master);
         }
         if (pos != null) {
             effect.setChainPos(pos);
@@ -202,7 +203,7 @@ public class BattleEffectChainService implements InBattleService {
 
         Vector3 dir = chainDir;
         if (dir == null && master != null) {
-            dir = master.getDirection();
+            dir = GameObjectService.getDirection(master);
         }
         if (dir != null) {
             Vector3 normalizedDir = BattleMath.normalizeXZ(dir);

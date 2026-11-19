@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -78,10 +79,10 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。
-        Position casterPos = (getChainPos() != null) ? getChainPos() : caster.getPosition();
+        Position casterPos = (getChainPos() != null) ? getChainPos() : GameObjectService.getPosition(caster);
 
         // 扇形/矩形需要方向；圆形也可复用。
-        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : caster.getDirection();
+        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : GameObjectService.getDirection(caster);
         this.shapeDir = BattleMath.normalizeXZ(baseDir);
         if (this.shapeDir == null) {
             this.shapeDir = new Vector3(1, 0, 0);
@@ -111,7 +112,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                         }
                     }
                 }
-                Position tp = (tar != null) ? tar.getPosition() : null;
+                Position tp = (tar != null) ? GameObjectService.getPosition(tar) : null;
                 if (tp != null) {
                     this.centerX = tp.getX();
                     this.centerZ = tp.getZ();
@@ -257,7 +258,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 continue;
             }
 
-            Position up = u.getPosition();
+            Position up = GameObjectService.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -327,7 +328,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 triggerHitPassive(t, nowMillis);
 
                 // 对齐 C++ Range->AddEffectsFromCfg：pos=命中目标位置，dir=从中心指向目标（用于扇形/矩形/飞行起点等）。
-                Position tp = t != null ? t.getPosition() : null;
+                Position tp = t != null ? GameObjectService.getPosition(t) : null;
                 Vector3 tarDir = null;
                 if (tp != null) {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);

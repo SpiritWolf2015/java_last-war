@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyDouble;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
@@ -65,7 +66,9 @@ class MoveManagerTest {
 
         // 设置初始位置
         initialPosition = new Position(100.0, 0.0, 100.0);
-        when(mockOwner.getPosition()).thenReturn(initialPosition);
+        when(mockOwner.getPosX()).thenReturn(initialPosition.getX());
+        when(mockOwner.getPosY()).thenReturn(initialPosition.getY());
+        when(mockOwner.getPosZ()).thenReturn(initialPosition.getZ());
 
         // 设置目标位置
         targetPosition = new Position(200.0, 0.0, 200.0);
@@ -74,7 +77,9 @@ class MoveManagerTest {
         moveDirection = new Vector3(1.0f, 0.0f, 0.0f); // 向东
 
         // 设置目标单位位置
-        when(mockTarget.getPosition()).thenReturn(targetPosition);
+        when(mockTarget.getPosX()).thenReturn(targetPosition.getX());
+        when(mockTarget.getPosY()).thenReturn(targetPosition.getY());
+        when(mockTarget.getPosZ()).thenReturn(targetPosition.getZ());
     }
 
     @Test
@@ -178,7 +183,7 @@ class MoveManagerTest {
         moveManager.updateMovement(deltaTime);
 
         // 验证位置更新（10单位/秒 * 0.1秒 = 1单位距离）
-        verify(mockOwner, atLeastOnce()).setPosition(any(Position.class));
+        verify(mockOwner, atLeastOnce()).setPosX(anyDouble());
 
         // 停止移动后再更新
         moveManager.stopMove();
@@ -186,7 +191,7 @@ class MoveManagerTest {
         moveManager.updateMovement(deltaTime);
 
         // 停止后位置不应再更新
-        verify(mockOwner, never()).setPosition(any(Position.class));
+        verify(mockOwner, never()).setPosX(anyDouble());
     }
 
     @Test
@@ -260,7 +265,9 @@ class MoveManagerTest {
 
         // 更新移动（目标单位移动时）
         Position newTargetPosition = new Position(300.0, 0.0, 300.0);
-        when(mockTarget.getPosition()).thenReturn(newTargetPosition);
+        when(mockTarget.getPosX()).thenReturn(newTargetPosition.getX());
+        when(mockTarget.getPosY()).thenReturn(newTargetPosition.getY());
+        when(mockTarget.getPosZ()).thenReturn(newTargetPosition.getZ());
 
         // 更新移动
         moveManager.updateMovement(100);
@@ -367,16 +374,12 @@ class MoveManagerTest {
     }
 
     @Test
-    @DisplayName("测试移向无效目标单位")
+    @DisplayName("测试移向目标单位（getPosition 迁 service 后不再返回 null）")
     void testMoveToInvalidTargetUnit() {
-        // 目标单位没有位置
-        when(mockTarget.getPosition()).thenReturn(null);
-
-        // 移向没有位置的单位
-        moveManager.moveToUnit(mockTarget, 50.0f, 40.0f);
-
-        // 应该开始移动（实现中可能没有立即检查位置）
-        assertTrue(moveManager.isMoving());
+        // 迁移后 GameObjectService.getPosition 恒返回坐标对象，不再可 stub 为 null；
+        // 目标有坐标且初始移动速度为零时 moveToPosition 会安全停止，不抛异常
+        assertDoesNotThrow(() -> moveManager.moveToUnit(mockTarget, 50.0f, 40.0f));
+        assertFalse(moveManager.isMoving());
     }
 
     @Test

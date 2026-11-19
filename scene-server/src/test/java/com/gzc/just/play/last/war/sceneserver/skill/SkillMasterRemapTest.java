@@ -18,8 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
@@ -51,12 +49,20 @@ class SkillMasterRemapTest {
         RecordingSession session = new RecordingSession(98100L, "skill-master-remap-main");
 
         GameUnit hero = mockUnit(98101L, true, 0L, session);
-        when(hero.getPosition()).thenReturn(new Position(101, 0, 202));
-        when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        when(hero.getPosX()).thenReturn((double) (101));
+        when(hero.getPosY()).thenReturn((double) (0));
+        when(hero.getPosZ()).thenReturn((double) (202));
+        when(hero.getDirectionX()).thenReturn((float) (0));
+        when(hero.getDirectionY()).thenReturn((float) (0));
+        when(hero.getDirectionZ()).thenReturn((float) (1));
 
         GameUnit summon = mockUnit(98102L, false, hero.getObjectId(), session);
-        when(summon.getPosition()).thenReturn(new Position(7, 0, 8));
-        when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(summon.getPosX()).thenReturn((double) (7));
+        when(summon.getPosY()).thenReturn((double) (0));
+        when(summon.getPosZ()).thenReturn((double) (8));
+        when(summon.getDirectionX()).thenReturn((float) (1));
+        when(summon.getDirectionY()).thenReturn((float) (0));
+        when(summon.getDirectionZ()).thenReturn((float) (0));
 
         session.registerUnit(hero);
         session.registerUnit(summon);
@@ -102,12 +108,20 @@ class SkillMasterRemapTest {
         RecordingSession session = new RecordingSession(98200L, "skill-master-remap-interval");
 
         GameUnit hero = mockUnit(98201L, true, 0L, session);
-        when(hero.getPosition()).thenReturn(new Position(0, 0, 0));
-        when(hero.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        when(hero.getPosX()).thenReturn((double) (0));
+        when(hero.getPosY()).thenReturn((double) (0));
+        when(hero.getPosZ()).thenReturn((double) (0));
+        when(hero.getDirectionX()).thenReturn((float) (0));
+        when(hero.getDirectionY()).thenReturn((float) (0));
+        when(hero.getDirectionZ()).thenReturn((float) (1));
 
         GameUnit summon = mockUnit(98202L, false, hero.getObjectId(), session);
-        when(summon.getPosition()).thenReturn(new Position(3, 0, 4));
-        when(summon.getDirection()).thenReturn(new Vector3(1, 0, 0));
+        when(summon.getPosX()).thenReturn((double) (3));
+        when(summon.getPosY()).thenReturn((double) (0));
+        when(summon.getPosZ()).thenReturn((double) (4));
+        when(summon.getDirectionX()).thenReturn((float) (1));
+        when(summon.getDirectionY()).thenReturn((float) (0));
+        when(summon.getDirectionZ()).thenReturn((float) (0));
 
         session.registerUnit(hero);
         session.registerUnit(summon);
@@ -154,8 +168,12 @@ class SkillMasterRemapTest {
         RecordingSession session = new RecordingSession(98300L, "skill-silenced");
 
         GameUnit caster = mockUnit(98301L, true, 0L, session);
-        when(caster.getPosition()).thenReturn(new Position(9, 0, 9));
-        when(caster.getDirection()).thenReturn(new Vector3(0, 0, 1));
+        when(caster.getPosX()).thenReturn((double) (9));
+        when(caster.getPosY()).thenReturn((double) (0));
+        when(caster.getPosZ()).thenReturn((double) (9));
+        when(caster.getDirectionX()).thenReturn((float) (0));
+        when(caster.getDirectionY()).thenReturn((float) (0));
+        when(caster.getDirectionZ()).thenReturn((float) (1));
         when(caster.isSilenced()).thenReturn(true);
 
         session.registerUnit(caster);

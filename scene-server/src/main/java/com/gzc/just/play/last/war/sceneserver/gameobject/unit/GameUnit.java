@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAcc
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -264,14 +265,14 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 对齐 C++：默认发射位置 = 当前坐标 + `cEmitPos`。
      */
     public Position getEmitPosition() {
-        return applyPositionOffset(getPosition(), emitPosOffsetOverride);
+        return applyPositionOffset(GameObjectService.getPosition(this), emitPosOffsetOverride);
     }
 
     /**
      * 对齐 C++：默认命中位置 = 当前坐标 + `cOnHitPos`。
      */
     public Position getOnHitPosition() {
-        return applyPositionOffset(getPosition(), onHitPosOffsetOverride);
+        return applyPositionOffset(GameObjectService.getPosition(this), onHitPosOffsetOverride);
     }
 
     private static Vector3 sanitizeOffset(Vector3 offset) {
@@ -1636,7 +1637,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 获取朝向角度（弧度值）
      */
     public float getDirectionAngle() {
-        Vector3 dir = super.getDirection();
+        Vector3 dir = GameObjectService.getDirection(this);
         if (dir == null) {
             return 0.0f;
         }
@@ -1660,6 +1661,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         if (other == null) {
             return false;
         }
-        return getDistance(other) <= range;
+        return GameObjectService.getDistance(this, other) <= range;
     }
 }

@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -480,8 +481,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(bornDir);
+        GameObjectService.setPosition(npc, spawnPos);
+        GameObjectService.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
@@ -795,8 +796,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(bornDir);
+        GameObjectService.setPosition(npc, spawnPos);
+        GameObjectService.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
@@ -838,8 +839,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(bornDir);
+        GameObjectService.setPosition(npc, spawnPos);
+        GameObjectService.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
@@ -873,8 +874,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed = space.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
             objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : spawnBornPos;
-        npc.setPosition(spawnPos);
-        npc.setDirection(spawnBornDir);
+        GameObjectService.setPosition(npc, spawnPos);
+        GameObjectService.setDirection(npc, spawnBornDir);
 
         npc.setWmBornPos(spawnPos);
         npc.setBelongPoint(belongPoint);

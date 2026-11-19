@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -723,7 +724,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             if (!isTargetAllowed(u)) {
                 continue;
             }
-            Position up = u.getPosition();
+            Position up = GameObjectService.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -889,7 +890,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         }
         double sr2 = (double) sr * (double) sr;
 
-        Position cp = caster.getPosition();
+        Position cp = GameObjectService.getPosition(caster);
         if (cp == null) {
             return Collections.emptyList();
         }
@@ -903,7 +904,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
                 continue;
             }
             if (sr > 0f) {
-                Position up = u.getPosition();
+                Position up = GameObjectService.getPosition(u);
                 if (up == null) {
                     continue;
                 }
@@ -940,7 +941,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             if (!canRepeat && hitSet != null && hitSet.contains(u.getObjectId())) {
                 continue;
             }
-            Position up = u.getPosition();
+            Position up = GameObjectService.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -975,7 +976,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         }
 
         // 1) 再用 caster 朝向
-        d = caster != null ? caster.getDirection() : null;
+        d = caster != null ? GameObjectService.getDirection(caster) : null;
         if (d != null) {
             Vector3 nd = normalizeXZ(d);
             if (nd != null) {
@@ -1056,7 +1057,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return null;
         }
         Position emitPos = unit.getEmitPosition();
-        return emitPos != null ? emitPos : unit.getPosition();
+        return emitPos != null ? emitPos : GameObjectService.getPosition(unit);
     }
 
     private static Position resolveOnHitPosition(GameUnit unit) {
@@ -1064,7 +1065,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return null;
         }
         Position onHitPos = unit.getOnHitPosition();
-        return onHitPos != null ? onHitPos : unit.getPosition();
+        return onHitPos != null ? onHitPos : GameObjectService.getPosition(unit);
     }
 
     private static double safeCollisionRadius(GameUnit u) {
