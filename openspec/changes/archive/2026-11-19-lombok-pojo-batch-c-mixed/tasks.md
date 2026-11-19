@@ -189,15 +189,38 @@
 
 ## 6. 全量验证、归档（C1~C5 全部完成后）
 
-- [ ] 6.1 真红验证：把一个已迁出的查找/谓词方法写回某销项类，
+- [x] 6.1 真红验证：把一个已迁出的查找/谓词方法写回某销项类，
       `pojoClassesHoldNoHandwrittenMethods` 与语义锁定测试 SHALL FAIL；恢复后全绿。
-- [ ] 6.2 全量 `mvn test` + `mvn clean install -DskipTests` + `python scripts/ci/check_all.py`
+      证据：给 `Position` 临时写回 `public double distance(Position)`，跑
+      `mvn -pl scene-server -Dtest=BattleLayerContractTest test` 得 28 例 2 Failures
+      （`pojoClassesHoldNoHandwrittenMethods` 与
+      `batchC3ValueObjectsShallBeCleanAndUnregistered` 失败），BUILD FAILURE；
+      恢复后重跑 28 例 0 Failures，BUILD SUCCESS。
+- [x] 6.2 全量 `mvn test` + `mvn clean install -DskipTests` + `python scripts/ci/check_all.py`
       6 步 EXIT=0；`git diff --check`；全库编码 0 违规；既有文件行尾保持。
-- [ ] 6.3 勾齐 tasks、补证据；`openspec validate --changes` 通过；
+      证据：全量 `mvn test` 9 模块 Reactor BUILD SUCCESS，296 个 surefire 汇总块、
+      0 Failures / 0 Errors；`mvn -q clean install -DskipTests` EXIT=0；
+      `python scripts/ci/check_all.py` 6 步 ALL CHECKS PASSED
+      （encoding 2345 文件 0 违规 / language 1070 文件 0 违规 /
+      battle-no-lock 416 文件 allowlist 22 used 22 0 违规 / spotless:check /
+      checkstyle:check / `*ContractTest` 门禁）；`git diff --check` 通过；
+      全库编码 0 违规；改动 Java 文件全部纯 CRLF、md 产物 LF，行尾保持。
+- [x] 6.3 勾齐 tasks、补证据；`openspec validate --changes` 通过；
       本轮纯 Java 重构、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节工程化例外
       不派 doc-syncer，归档说明里注明。
-- [ ] 6.4 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-c-mixed/`）；
+      证据：归档前 `openspec validate --changes` 12 passed / 0 failed，EXIT=0
+      （含 11 个其它活动 change）；仅改动 Java 源码、门禁测试、openspec 产物与
+      `docs/cppToJava/servers/00` 的工程进度待办段（纯工程化进度，非 C++ 语义结论），
+      未触碰任何 C++ 语义知识库文档，故不派 doc-syncer。
+- [x] 6.4 归档 change（`mv` 到 `openspec/changes/archive/2026-11-19-lombok-pojo-batch-c-mixed/`）；
       同步 2 个主 spec；总索引进度 21→4；最终本地 commit（不 push），报告五批汇总与 hash。
+      证据：change 移入 `openspec/changes/archive/2026-11-19-lombok-pojo-batch-c-mixed/`；
+      主 spec `battle-pojo-anemia` 追加 ADDED requirement「值对象值语义、派生计算与
+      协议转换逻辑 SHALL 迁入就近 service 并销项」与 4 个 Scenario；
+      主 spec `battle-pojo-primitive-exceptions` 合并 MODIFIED Requirement 1
+      （新增值对象原语段与「值对象原语不登记例外」Scenario）；
+      `docs/cppToJava/servers/00` 待办段 21→4、C 档 17 类登记为已完成；
+      归档后 `openspec validate --changes` 11 passed / 0 failed；最终本地 commit（不 push）。
 
 ## 7. 后续待办（本轮不实施）
 
