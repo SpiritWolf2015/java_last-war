@@ -69,18 +69,41 @@
 
 ## 3. 子批 B3：全量验证、归档
 
-- [ ] 3.1 真红验证：把一个已迁出的查找/谓词方法写回某销项枚举，
+- [x] 3.1 真红验证：把一个已迁出的查找/谓词方法写回某销项枚举，
       `pojoClassesHoldNoHandwrittenMethods` 与语义锁定测试 SHALL FAIL；恢复后全绿。
-- [ ] 3.2 全量 `mvn test`（各模块用例数、0 Failures）+ `mvn clean install -DskipTests`；
+      证据：给 `DamageType` 临时写回 `public boolean isDOT()`，跑
+      `mvn -pl scene-server -Dtest=BattleLayerContractTest test` 得 22 例 2 Failures
+      （`pojoClassesHoldNoHandwrittenMethods:555` 报 `[DamageType.[isDOT]]`、
+      `batchBClassesShallBeCleanAndUnregistered:658` 断言零手写方法失败），BUILD FAILURE；
+      `git checkout --` 恢复后重跑 22 例 0 Failures，BUILD SUCCESS。
+- [x] 3.2 全量 `mvn test`（各模块用例数、0 Failures）+ `mvn clean install -DskipTests`；
       `python scripts/ci/check_all.py` 6 步 EXIT=0；`git diff --check` 通过；
       全库编码 0 违规；既有文件行尾保持。
-- [ ] 3.3 勾齐 tasks、补证据；`openspec validate --changes` 通过。
+      证据：全量 `mvn test` 10 模块 Reactor 全 SUCCESS，surefire 汇总
+      289 测试类 / 1459 例 / 0 Failures / 0 Errors，03:40 min；
+      `mvn clean install -DskipTests -q` EXIT=0；`python scripts/ci/check_all.py`
+      6 步 ALL CHECKS PASSED（encoding 2325 文件 0 违规 / language 1055 文件 0 违规 /
+      battle-no-lock 401 文件 allowlist 22 used 22 0 违规 / spotless:check /
+      checkstyle:check / `*ContractTest` 门禁）；`git diff --check` 通过；
+      4 个待编辑 md 实测纯 LF、B2 的 4 个 Java 改动文件纯 CRLF，行尾保持。
+- [x] 3.3 勾齐 tasks、补证据；`openspec validate --changes` 通过。
       本轮纯 Java 重构、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节工程化例外
       不派 doc-syncer，归档说明里注明。
-- [ ] 3.4 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-b-enums/`）；
+      证据：归档前 `openspec validate --changes` 12 passed / 0 failed，EXIT=0
+      （含 11 个其它活动 change）；仅改动 Java 源码、门禁测试、openspec 产物与
+      `docs/cppToJava/servers/00` 的工程进度待办段（纯工程化进度，非 C++ 语义结论），
+      未触碰任何 C++ 语义知识库文档，故不派 doc-syncer。
+- [x] 3.4 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-b-enums/`）；
       同步 2 个主 spec（`battle-pojo-anemia` ADDED 追加、
       `battle-pojo-primitive-exceptions` MODIFIED 替换 Requirement 1）；
       总索引进度 30→21；最终本地 commit（不 push），报告三批汇总与 commit hash。
+      证据：change 移入 `openspec/changes/archive/2026-11-19-lombok-pojo-batch-b-enums/`；
+      主 spec `battle-pojo-anemia` 追加 ADDED requirement「枚举与带状态 POJO 的查找、
+      谓词、状态逻辑 SHALL 迁入就近 service 并销项」与 4 个 Scenario；
+      主 spec `battle-pojo-primitive-exceptions` 用 MODIFIED 替换 Requirement 1
+      （新增「枚举查找与谓词不登记例外」Scenario）；`docs/cppToJava/servers/00`
+      待办段 30→21、B 档 9 类登记为已完成；归档后 `openspec validate --changes`
+      11 passed / 0 failed；最终本地 commit（不 push）。
 
 ## 4. 后续待办（本轮不实施）
 

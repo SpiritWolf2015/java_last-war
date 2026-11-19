@@ -84,7 +84,7 @@ A 档 `CombatResult.toString` 先例，直接删除，SHALL NOT 用 `@ToString` 
 ### 决策 6：门禁不改 + 修订 `primitive-exceptions` spec
 
 - `BattleLayerContractTest` 只删 9 个 FQN（30→21）、同步 Javadoc 计数、新增语义锁定测试
-  `batchBEnumsShallBeCleanAndUnregistered`（断言 9 类零手写方法、未登记、service 方法语义正确）；
+  `batchBClassesShallBeCleanAndUnregistered`（断言 9 类零手写方法、未登记、service 方法语义正确）；
   `HANDWRITTEN_METHOD_DECL`、`pojoClassesHoldNoHandwrittenMethods` 等判据代码不动。
 - `battle-pojo-primitive-exceptions` spec 的「原语例外登记」与本轮「一律迁出」冲突，
   用 MODIFIED 明确：枚举查找/谓词/可变状态逻辑 SHALL 迁出、SHALL NOT 登记为例外；
