@@ -986,6 +986,36 @@ class BattleLayerContractTest {
         verify(listener).onKillAchieved(unit, null);
     }
 
+    @Test
+    @DisplayName("D2a-2 A 组：22 个 clamp setter SHALL 迁入 GameUnitService 且边界语义不变")
+    void batchD2a2ClampSettersShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("setPersonalCp", "setTeamCp", "setHealthRecoverDelay",
+            "setManaRecoverDelay", "setAttackDist", "setCurrentAttackerObjGuid", "setCurrentEnemyObjGuid",
+            "setCooldownReducePermille", "setCritDamage", "setArmorPenetration", "setMagicPenetration",
+            "setArmorPenetrationPercentPermille", "setMagicPenetrationPercentPermille", "setDamageReduceRate",
+            "setPhysicalDamageReduceNum", "setPhysicalDamageReduceRate", "setMagicDamageReduceNum",
+            "setMagicDamageReduceRate", "setTrueDamageReduceNum", "setTrueDamageReduceRate",
+            "setSightInvisibleCounter", "setSightRevealCounter")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        GameUnit unit = mock(GameUnit.class);
+        GameUnitService.setPersonalCp(unit, -5);
+        verify(unit).setPersonalCp(0);
+        GameUnitService.setCooldownReducePermille(unit, 5000);
+        verify(unit).setCooldownReducePermille(1000);
+        GameUnitService.setDamageReduceRate(unit, -1);
+        verify(unit).setDamageReduceRate(0);
+        GameUnitService.setTrueDamageReduceRate(unit, 99999);
+        verify(unit).setTrueDamageReduceRate(10000);
+        GameUnitService.setSightRevealCounter(unit, 37);
+        verify(unit).setSightRevealCounter(37);
+        GameUnitService.setCurrentEnemyObjGuid(unit, -1L);
+        verify(unit).setCurrentEnemyObjGuid(0L);
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

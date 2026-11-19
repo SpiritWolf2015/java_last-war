@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -142,7 +143,7 @@ class AbsorbTargetEnemyCheckTest {
     void hasCpForAbsorbShouldRejectEnemyNpcWithoutWildMonsterMark() {
         TestSession session = newSession();
         Hero hero = newHero(session);
-        hero.setPersonalCp(100);
+        GameUnitService.setPersonalCp(hero, 100);
 
         int typeId = 30020;
         UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -468,9 +469,9 @@ public class BattleMapNpcManager implements InBattleService {
 
             // 5.5 设置敌人仇恨目标
             // 对齐 C++ `pNpc->SetCurEnemyGUID(pcReasonGO->GetObjGUID())`
-            // Java 侧通过 `GameUnit.setCurrentEnemyObjGuid()` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
+            // Java 侧通过 `GameUnitService.setCurrentEnemyObjGuid(GameUnit, )` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
             // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AIController.selectWildTarget()）
-            npc.setCurrentEnemyObjGuid(reasonGo.getObjectId());
+            GameUnitService.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
 
             // 对齐 C++: 将 reasonGo 所在 group 的所有单位加入野怪的敌人列表
             // Java 侧 AI Controller 在 tick 中通过 `selectTarget()` 从 threatTable 选择目标，
@@ -479,7 +480,7 @@ public class BattleMapNpcManager implements InBattleService {
             // 5.6 清除敌人（对齐 C++ 野怪归位 `SetWildNPCGroupCurEnemy(m_pcWildGU, NULL)`）
             // 对齐 C++ 行为：清除当前敌人 → AI 进入巡逻/归位状态
             // Java 侧通过清空 CurEnemyObjGuid 让 AI 失去目标，配合 AIController 的 WILD 策略自动归位
-            npc.setCurrentEnemyObjGuid(0);
+            GameUnitService.setCurrentEnemyObjGuid(npc, 0);
         }
 
         LOGGER.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",

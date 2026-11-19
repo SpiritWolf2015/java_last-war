@@ -141,7 +141,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++ CSSNPC::ChangeCurHP：NPC 在“被扣血但未死亡”时，会把 CurEnemyGUID 记为伤害来源。
         if (attacker != null && actualDamage > 0 && unit.isNPC() && unit.getCurrentHealth() > 0) {
-            unit.setCurrentEnemyObjGuid(attacker.getObjectId());
+            GameUnitService.setCurrentEnemyObjGuid(unit, attacker.getObjectId());
         }
 
         LOGGER.debug("Unit {} took final damage {}, current HP {} (absorbed={})", unit.getObjectId(),
@@ -239,8 +239,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++ ApplyHurt：attacker.CurAtkGUID / victim.CurEnemyGUID 仅在有效扣血时更新。
         if (attacker != null && actualDamage > 0) {
-            attacker.setCurrentAttackerObjGuid(unit.getObjectId());
-            unit.setCurrentEnemyObjGuid(attacker.getObjectId());
+            GameUnitService.setCurrentAttackerObjGuid(attacker, unit.getObjectId());
+            GameUnitService.setCurrentEnemyObjGuid(unit, attacker.getObjectId());
         }
 
         // 记录 HP 变化原因（用于广播 reason）：对齐 C++ ApplyHurt。
@@ -353,8 +353,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setDeathTime(now);
         unit.setCurrentHealth(0);
         unit.setDeathCount(unit.getDeathCount() + 1);
-        unit.setCurrentAttackerObjGuid(0);
-        unit.setCurrentEnemyObjGuid(0);
+        GameUnitService.setCurrentAttackerObjGuid(unit, 0);
+        GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         clearShield(unit);
         unit.setUnderControl(false);
@@ -381,8 +381,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setAlive(true);
         unit.setDead(false);
         unit.setDeathTime(0);
-        unit.setCurrentAttackerObjGuid(0);
-        unit.setCurrentEnemyObjGuid(0);
+        GameUnitService.setCurrentAttackerObjGuid(unit, 0);
+        GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         unit.setUnderControl(false);
         unit.setStunned(false, 0);
@@ -411,8 +411,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setAlive(true);
         unit.setDead(false);
         unit.setDeathTime(0);
-        unit.setCurrentAttackerObjGuid(0);
-        unit.setCurrentEnemyObjGuid(0);
+        GameUnitService.setCurrentAttackerObjGuid(unit, 0);
+        GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         unit.setUnderControl(false);
         unit.setStunned(false, 0);
@@ -634,7 +634,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 unit.setHealthRecoverRate(Math.max(0, unit.getHealthRecoverRate() + delta));
                 break;
             case HEALTH_RECOVER_DELAY:
-                unit.setHealthRecoverDelay(Math.max(0, unit.getHealthRecoverDelay() + (long) delta));
+                GameUnitService.setHealthRecoverDelay(unit, Math.max(0, unit.getHealthRecoverDelay() + (long) delta));
                 break;
             case MAX_MANA:
                 unit.setMaxMana(Math.max(0, (int) (unit.getMaxMana() + delta)));
@@ -650,23 +650,23 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 unit.setManaRecoverRate(Math.max(0, unit.getManaRecoverRate() + delta));
                 break;
             case MANA_RECOVER_DELAY:
-                unit.setManaRecoverDelay(Math.max(0, unit.getManaRecoverDelay() + (long) delta));
+                GameUnitService.setManaRecoverDelay(unit, Math.max(0, unit.getManaRecoverDelay() + (long) delta));
                 break;
             case CRITICAL_RATE:
                 unit.setCriticalRate(Math.max(0, Math.min(1, unit.getCriticalRate() + delta)));
                 break;
             case CRITICAL_DAMAGE:
-                unit.setCritDamage(Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
+                GameUnitService.setCritDamage(unit, Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
                 break;
             case DODGE_RATE:
                 unit.setDodgeRate(Math.max(0, Math.min(10000, unit.getDodgeRate() + (int) delta)));
                 break;
             case DAMAGE_REDUCE_RATE:
-                unit.setDamageReduceRate(Math.max(0,
+                GameUnitService.setDamageReduceRate(unit, Math.max(0,
                     Math.min(10000, unit.getDamageReduceRate() + (int) delta)));
                 break;
             case ARMOR_PENETRATION:
-                unit.setArmorPenetration(Math.max(0, unit.getArmorPenetration() + (int) delta));
+                GameUnitService.setArmorPenetration(unit, Math.max(0, unit.getArmorPenetration() + (int) delta));
                 break;
             case GOLD:
                 LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
@@ -750,7 +750,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (next < 0) {
             return false;
         }
-        unit.setPersonalCp(next);
+        GameUnitService.setPersonalCp(unit, next);
         return true;
     }
 
@@ -760,7 +760,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (next < 0) {
             return false;
         }
-        unit.setTeamCp(next);
+        GameUnitService.setTeamCp(unit, next);
         return true;
     }
 

@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -432,31 +433,33 @@ public class BattleGoodsRuleService implements InBattleService {
                     hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 23 -> hero
                     .setCritRate(hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 24 -> hero.setCritDamage(
+                case 24 -> GameUnitService.setCritDamage(hero,
                     hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 30 ->
-                    hero.setArmorPenetration(hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 31 -> hero.setArmorPenetrationPercentPermille(
+                    GameUnitService.setArmorPenetration(hero,
+                        hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 31 -> GameUnitService.setArmorPenetrationPercentPermille(hero,
                     hero.getArmorPenetrationPercentPermille()
                         + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 32 ->
-                    hero.setMagicPenetration(hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 33 -> hero.setMagicPenetrationPercentPermille(
+                    GameUnitService.setMagicPenetration(hero,
+                        hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+                case 33 -> GameUnitService.setMagicPenetrationPercentPermille(hero,
                     hero.getMagicPenetrationPercentPermille()
                         + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 34 -> hero.setCooldownReducePermille(
+                case 34 -> GameUnitService.setCooldownReducePermille(hero,
                     hero.getCooldownReducePermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 35 -> hero.setPhysicalDamageReduceRate(
+                case 35 -> GameUnitService.setPhysicalDamageReduceRate(hero,
                     hero.getPhysicalDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 36 -> hero.setMagicDamageReduceRate(
+                case 36 -> GameUnitService.setMagicDamageReduceRate(hero,
                     hero.getMagicDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 37 -> hero.setTrueDamageReduceRate(
+                case 37 -> GameUnitService.setTrueDamageReduceRate(hero,
                     hero.getTrueDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 38 -> hero.setPhysicalDamageReduceNum(
+                case 38 -> GameUnitService.setPhysicalDamageReduceNum(hero,
                     hero.getPhysicalDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 39 -> hero.setMagicDamageReduceNum(
+                case 39 -> GameUnitService.setMagicDamageReduceNum(hero,
                     hero.getMagicDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 40 -> hero.setTrueDamageReduceNum(
+                case 40 -> GameUnitService.setTrueDamageReduceNum(hero,
                     hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 41 -> hero.setSpellVamp(
                     hero.getSpellVampPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));

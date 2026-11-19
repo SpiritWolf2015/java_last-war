@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -359,7 +360,7 @@ class RobotHighFreqNodesSemanticTest {
 
         Hero enemyHero = new Hero(enemyHeroGuid, 999L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
         GameObjectService.setPosition(enemyHero, new Position(25, 0, 0));
-        enemyHero.setCurrentAttackerObjGuid(heroGuid);
+        GameUnitService.setCurrentAttackerObjGuid(enemyHero, heroGuid);
 
         TestUnit enemyBuilding =
             new TestUnit(enemyBuildingGuid, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
@@ -525,17 +526,17 @@ class RobotHighFreqNodesSemanticTest {
 
         RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
 
-        hero.setPersonalCp(1);
+        GameUnitService.setPersonalCp(hero, 1);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于 NPCCfg 吸附成本应失败");
 
-        hero.setPersonalCp(2);
+        GameUnitService.setPersonalCp(hero, 2);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到基础吸附成本应成功");
 
         monster.setBelongAltar(7);
-        hero.setPersonalCp(3);
+        GameUnitService.setPersonalCp(hero, 3);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "祭坛归属怪应按翻倍成本判定");
 
-        hero.setPersonalCp(4);
+        GameUnitService.setPersonalCp(hero, 4);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "满足翻倍后的吸附成本应成功");
 
         session.setLockedTarget(playerGuid, 0L);
@@ -634,7 +635,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotCpBiggerCondition cond = new RobotCpBiggerCondition("CpBigger", 2);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
 
-        hero.setPersonalCp(2);
+        GameUnitService.setPersonalCp(hero, 2);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
     }
 
@@ -735,7 +736,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotCheckAttackTargetCondition cond = new RobotCheckAttackTargetCondition("CheckAttackTarget");
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无当前攻击目标应失败");
 
-        hero.setCurrentAttackerObjGuid(enemyGuid);
+        GameUnitService.setCurrentAttackerObjGuid(hero, enemyGuid);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "当前攻击目标与锁定目标一致应成功");
 
         session.setLockedTarget(playerGuid, 0L);
@@ -979,10 +980,10 @@ class RobotHighFreqNodesSemanticTest {
         HeroGoodsSlotService.setGoodsSlot(hero, 0, childGoodsTypeId, 1);
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
-        hero.setPersonalCp(2);
+        GameUnitService.setPersonalCp(hero, 2);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于补差价后的真实成本应失败");
 
-        hero.setPersonalCp(3);
+        GameUnitService.setPersonalCp(hero, 3);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "已有子件时，应按补差价后的真实成本成功");
 
         session.unregisterUnit(1921L, "end");

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 @DisplayName("视野 AOI：隐身(stealth)可见性")
 class SightStealthVisibilityTest {
@@ -189,7 +190,7 @@ class SightStealthVisibilityTest {
         hiddenUnit.setActive(true);
         hiddenUnit.setPosX(10);
         hiddenUnit.setPosZ(0);
-        hiddenUnit.setSightInvisibleCounter(1);
+        GameUnitService.setSightInvisibleCounter(hiddenUnit, 1);
 
         session.bindPlayerHeroObjGuid(pRed, hRed);
         session.bindPlayerHeroObjGuid(pBlue, hBlue);
@@ -210,7 +211,7 @@ class SightStealthVisibilityTest {
 
         appears.clear();
         disappears.clear();
-        heroRed.setSightRevealCounter(1);
+        GameUnitService.setSightRevealCounter(heroRed, 1);
 
         long t1 = 1600;
         session.getSightSystem().tick(t1,
@@ -222,7 +223,7 @@ class SightStealthVisibilityTest {
 
         appears.clear();
         disappears.clear();
-        heroRed.setSightRevealCounter(0);
+        GameUnitService.setSightRevealCounter(heroRed, 0);
 
         long t2 = 2200;
         session.getSightSystem().tick(t2,

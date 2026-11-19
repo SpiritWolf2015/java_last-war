@@ -32,3 +32,9 @@
 - **THEN** 登记名单 SHALL 清空、`pojoClassesHaveNoBusinessMethods` SHALL 对全部 pojo 方法按方法体特征扫描
 - **AND** `GameUnit` SHALL NOT 再声明这 8 项，归一化与事件派发语义 SHALL 由 service 语义锁定测试覆盖
 - **AND** `KNOWN_POJO_HANDWRITTEN_CLASSES` 对 GameUnit 的登记 SHALL 保持有效（仍有手写方法）
+
+#### Scenario: D2a.2 约束 setter 的边界语义 SHALL 由 service 承接
+- **WHEN** 单字段 clamp setter（约束组 A）迁入就近静态 service 且 pojo 仍保留手写方法
+- **THEN** service SHALL 自行完成边界约束后经 pojo 实例 setter 写入，pojo 删去手写方法后语义不丢
+- **AND** 误改到非 GameUnit 接收者的调用点 SHALL 由 service 首参类型在编译期报错拦下
+- **AND** clamp 边界与 long 型入参 SHALL 由语义锁定测试覆盖

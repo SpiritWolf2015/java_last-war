@@ -49,6 +49,116 @@ public final class GameUnitService implements InBattleService {
         unit.getListeners().forEach(listener -> listener.onKillAchieved(unit, victim));
     }
 
+    /** 设置PersonalCp，按迁出前语义做边界约束。 */
+    public static void setPersonalCp(GameUnit unit, int personalCp) {
+        unit.setPersonalCp(Math.max(0, personalCp));
+    }
+
+    /** 设置TeamCp，按迁出前语义做边界约束。 */
+    public static void setTeamCp(GameUnit unit, int teamCp) {
+        unit.setTeamCp(Math.max(0, teamCp));
+    }
+
+    /** 设置HealthRecoverDelay，按迁出前语义做边界约束。 */
+    public static void setHealthRecoverDelay(GameUnit unit, long healthRecoverDelay) {
+        unit.setHealthRecoverDelay(Math.max(0, healthRecoverDelay));
+    }
+
+    /** 设置ManaRecoverDelay，按迁出前语义做边界约束。 */
+    public static void setManaRecoverDelay(GameUnit unit, long manaRecoverDelay) {
+        unit.setManaRecoverDelay(Math.max(0, manaRecoverDelay));
+    }
+
+    /** 设置AttackDist，按迁出前语义做边界约束。 */
+    public static void setAttackDist(GameUnit unit, int attackDist) {
+        unit.setAttackDist(Math.max(0, attackDist));
+    }
+
+    /** 设置CurrentAttackerObjGuid，按迁出前语义做边界约束。 */
+    public static void setCurrentAttackerObjGuid(GameUnit unit, long currentAttackerObjGuid) {
+        unit.setCurrentAttackerObjGuid(Math.max(0, currentAttackerObjGuid));
+    }
+
+    /** 设置CurrentEnemyObjGuid，按迁出前语义做边界约束。 */
+    public static void setCurrentEnemyObjGuid(GameUnit unit, long currentEnemyObjGuid) {
+        unit.setCurrentEnemyObjGuid(Math.max(0, currentEnemyObjGuid));
+    }
+
+    /** 设置CooldownReducePermille，按迁出前语义做边界约束。 */
+    public static void setCooldownReducePermille(GameUnit unit, int cooldownReducePermille) {
+        unit.setCooldownReducePermille(Math.max(0, Math.min(1000, cooldownReducePermille)));
+    }
+
+    /** 设置CritDamage，按迁出前语义做边界约束。 */
+    public static void setCritDamage(GameUnit unit, int critDamage) {
+        unit.setCritDamage(Math.max(0, critDamage));
+    }
+
+    /** 设置ArmorPenetration，按迁出前语义做边界约束。 */
+    public static void setArmorPenetration(GameUnit unit, int armorPenetration) {
+        unit.setArmorPenetration(Math.max(0, armorPenetration));
+    }
+
+    /** 设置MagicPenetration，按迁出前语义做边界约束。 */
+    public static void setMagicPenetration(GameUnit unit, int magicPenetration) {
+        unit.setMagicPenetration(Math.max(0, magicPenetration));
+    }
+
+    /** 设置ArmorPenetrationPercentPermille，按迁出前语义做边界约束。 */
+    public static void setArmorPenetrationPercentPermille(GameUnit unit, int armorPenetrationPercentPermille) {
+        unit.setArmorPenetrationPercentPermille(Math.max(0, Math.min(1000, armorPenetrationPercentPermille)));
+    }
+
+    /** 设置MagicPenetrationPercentPermille，按迁出前语义做边界约束。 */
+    public static void setMagicPenetrationPercentPermille(GameUnit unit, int magicPenetrationPercentPermille) {
+        unit.setMagicPenetrationPercentPermille(Math.max(0, Math.min(1000, magicPenetrationPercentPermille)));
+    }
+
+    /** 设置DamageReduceRate，按迁出前语义做边界约束。 */
+    public static void setDamageReduceRate(GameUnit unit, int damageReduceRate) {
+        unit.setDamageReduceRate(Math.max(0, Math.min(10000, damageReduceRate)));
+    }
+
+    /** 设置PhysicalDamageReduceNum，按迁出前语义做边界约束。 */
+    public static void setPhysicalDamageReduceNum(GameUnit unit, int physicalDamageReduceNum) {
+        unit.setPhysicalDamageReduceNum(Math.max(0, physicalDamageReduceNum));
+    }
+
+    /** 设置PhysicalDamageReduceRate，按迁出前语义做边界约束。 */
+    public static void setPhysicalDamageReduceRate(GameUnit unit, int physicalDamageReduceRate) {
+        unit.setPhysicalDamageReduceRate(Math.max(0, Math.min(10000, physicalDamageReduceRate)));
+    }
+
+    /** 设置MagicDamageReduceNum，按迁出前语义做边界约束。 */
+    public static void setMagicDamageReduceNum(GameUnit unit, int magicDamageReduceNum) {
+        unit.setMagicDamageReduceNum(Math.max(0, magicDamageReduceNum));
+    }
+
+    /** 设置MagicDamageReduceRate，按迁出前语义做边界约束。 */
+    public static void setMagicDamageReduceRate(GameUnit unit, int magicDamageReduceRate) {
+        unit.setMagicDamageReduceRate(Math.max(0, Math.min(10000, magicDamageReduceRate)));
+    }
+
+    /** 设置TrueDamageReduceNum，按迁出前语义做边界约束。 */
+    public static void setTrueDamageReduceNum(GameUnit unit, int trueDamageReduceNum) {
+        unit.setTrueDamageReduceNum(Math.max(0, trueDamageReduceNum));
+    }
+
+    /** 设置TrueDamageReduceRate，按迁出前语义做边界约束。 */
+    public static void setTrueDamageReduceRate(GameUnit unit, int trueDamageReduceRate) {
+        unit.setTrueDamageReduceRate(Math.max(0, Math.min(10000, trueDamageReduceRate)));
+    }
+
+    /** 设置SightInvisibleCounter，按迁出前语义做边界约束。 */
+    public static void setSightInvisibleCounter(GameUnit unit, int sightInvisibleCounter) {
+        unit.setSightInvisibleCounter(Math.max(0, sightInvisibleCounter));
+    }
+
+    /** 设置SightRevealCounter，按迁出前语义做边界约束。 */
+    public static void setSightRevealCounter(GameUnit unit, int sightRevealCounter) {
+        unit.setSightRevealCounter(Math.max(0, sightRevealCounter));
+    }
+
     /**
      * 归一化千分比数值：兼容 [0,1] 比例入参并截断到 [0,1000]。
      *

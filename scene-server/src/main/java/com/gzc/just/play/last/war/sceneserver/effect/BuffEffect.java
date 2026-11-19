@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -197,9 +198,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case CRIT_DAMAGE:
                 if (isMultiplicative) {
-                    target.setCritDamage(Math.round(target.getCritDamage() * (1.0f + value)));
+                    GameUnitService.setCritDamage(target, Math.round(target.getCritDamage() * (1.0f + value)));
                 } else {
-                    target.setCritDamage(target.getCritDamage() + Math.round(value));
+                    GameUnitService.setCritDamage(target, target.getCritDamage() + Math.round(value));
                 }
                 break;
             case DODGE_RATE:
@@ -226,16 +227,18 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             case PENETRATION_PHYSICAL:
                 if (isMultiplicative) {
                     // 当前只对齐 C++ 的平值穿透；乘法按“缩放现有穿透”近似
-                    target.setArmorPenetration(Math.round(target.getArmorPenetration() * (1.0f + value)));
+                    GameUnitService.setArmorPenetration(target,
+                        Math.round(target.getArmorPenetration() * (1.0f + value)));
                 } else {
-                    target.setArmorPenetration(target.getArmorPenetration() + Math.round(value));
+                    GameUnitService.setArmorPenetration(target, target.getArmorPenetration() + Math.round(value));
                 }
                 break;
             case PENETRATION_MAGIC:
                 if (isMultiplicative) {
-                    target.setMagicPenetration(Math.round(target.getMagicPenetration() * (1.0f + value)));
+                    GameUnitService.setMagicPenetration(target,
+                        Math.round(target.getMagicPenetration() * (1.0f + value)));
                 } else {
-                    target.setMagicPenetration(target.getMagicPenetration() + Math.round(value));
+                    GameUnitService.setMagicPenetration(target, target.getMagicPenetration() + Math.round(value));
                 }
                 break;
             // 其他属性类型...
@@ -303,9 +306,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case CRIT_DAMAGE:
                 if (isMultiplicative) {
-                    target.setCritDamage(Math.round(target.getCritDamage() / (1.0f + value)));
+                    GameUnitService.setCritDamage(target, Math.round(target.getCritDamage() / (1.0f + value)));
                 } else {
-                    target.setCritDamage(target.getCritDamage() - Math.round(value));
+                    GameUnitService.setCritDamage(target, target.getCritDamage() - Math.round(value));
                 }
                 break;
             case DODGE_RATE:
@@ -331,16 +334,18 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case PENETRATION_PHYSICAL:
                 if (isMultiplicative) {
-                    target.setArmorPenetration(Math.round(target.getArmorPenetration() / (1.0f + value)));
+                    GameUnitService.setArmorPenetration(target,
+                        Math.round(target.getArmorPenetration() / (1.0f + value)));
                 } else {
-                    target.setArmorPenetration(target.getArmorPenetration() - Math.round(value));
+                    GameUnitService.setArmorPenetration(target, target.getArmorPenetration() - Math.round(value));
                 }
                 break;
             case PENETRATION_MAGIC:
                 if (isMultiplicative) {
-                    target.setMagicPenetration(Math.round(target.getMagicPenetration() / (1.0f + value)));
+                    GameUnitService.setMagicPenetration(target,
+                        Math.round(target.getMagicPenetration() / (1.0f + value)));
                 } else {
-                    target.setMagicPenetration(target.getMagicPenetration() - Math.round(value));
+                    GameUnitService.setMagicPenetration(target, target.getMagicPenetration() - Math.round(value));
                 }
                 break;
             // 其他属性类型...

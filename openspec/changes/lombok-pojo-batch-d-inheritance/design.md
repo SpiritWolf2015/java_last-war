@@ -193,3 +193,55 @@ D2a **不加 `@Getter/@Setter`、不销 FQN、175 个纯访问器原样保留**�
   已计算好的值，语义不丢。
 
 详见 tasks 2.1 的 D2a-1 证据与后续子项。
+
+### 决策 10：D2a-2 约束组范围实测与 A 组实施（2026-11-19）
+
+D2a-2 轮次对 GameUnit 的 **93 个 setter** 逐方法实测，把「约束组约 35」精确拆成六类：
+
+| 分类 | 数量 | 归属 |
+|---|---|---|
+| A 纯 clamp（单字段 `Math.max/min`） | 22 | **D2a-2 本批** |
+| B1 movement 转发（写 `movement.<public 字段>`） | 15 | D2a-2-B |
+| B2 双字段联动（布尔 + `xxxEndTime` / `critRate` + `criticalRate`） | 7 | D2a-2-B |
+| C 复杂真逻辑（`setTarget` / `setSkillSyncState` / `setSummonTotalLife` / `setUnderControl` / `setListeners`） | 5 | D2a-3 |
+| D 工具宿主（`setEmitPosOffset` / `setOnHitPosOffset` / `setLifeSteal` / `setSpellVamp`） | 4 | D2a-3 |
+| ? 纯裸赋值（单字段 `this.x = x`） | 40 | D2b（Lombok 直接生成，无需迁 service） |
+
+用户裁定「A 组优先·本轮 22 个」。两个关键实测：
+
+- **service 可写途径**：`UnitMovementState` 的字段全部 `public`，B1 组 service 可
+  self-contained（`unit.getMovement().speed = v`）。B2 组的 `stunEndTime` 等 EndTime 字段
+  **无单参 setter**，D2a 阶段 POJO 形状不变时 service 只能委托 POJO 双参方法，
+  D2b 加 `@Setter` 生成单字段裸 setter 后再改造为分别写两个字段——这是 B 组形态分歧点，
+  故按用户裁定与 A 组拆成两批。
+- **通用名逐接收者甄别**：`setNavMap`(42) 多为 `space` / `battleSession` / `mockSession`
+  等非 GameUnit 接收者、`setSpeed` 混入 `CharacterService` 的 `newCharacter`、
+  `setCritRate` 含链式接收者。A 组本批的兜底是 **service 方法首参类型为 `GameUnit`**：
+  任何误改到非 GameUnit 接收者的调用点都会编译报错，`clean test-compile` 自动验证
+  107 处替换全部命中 GameUnit 类型接收者。
+
+**A 组实施**（本批）：
+
+- 从 `GameUnit.java` 逐方法提取 22 个 clamp 表达式（`Math.max(0, v)` /
+  `Math.max(0, Math.min(1000, v))` / `Math.max(0, Math.min(10000, v))`），
+  生成 `GameUnitService` 的 22 个静态 self-contained 方法：service 内做 clamp 后
+  调 POJO 实例 setter 写入；POJO 22 个手写 setter 原样保留（D2b 切 Lombok 裸 setter 后
+  写入的是已 clamp 值，语义不丢）。参数类型实测 18 个 `int` + 4 个 `long`
+  （`setHealthRecoverDelay` / `setManaRecoverDelay` / `setCurrentAttackerObjGuid` /
+  `setCurrentEnemyObjGuid`）。
+- 调用点 **107 处 / 19 文件**按接收者精确替换为 `GameUnitService.setXxx(RECV, ...)`：
+  5 处 `verify(mockNpc...).setCurrentEnemyObjGuid(...)` 因接收者是 `verify(...)`
+  表达式天然未被正则匹配、原样保留（service 经 POJO 实例方法写入，verify 仍命中，零改造）；
+  `BattleNotifyService.java:513` 的 `.setTeamCp(...)` 是 protobuf `CurCP.Builder`
+  链式方法，经甄别为同名非 GameUnit 方法，SHALL NOT 改动。
+- POJO 方法保留使调用点漏改**不会编译报错**，故以「全库残留核查」兜底：替换后
+  A 组 22 个方法名的非 service / 非 stub / 非定义命中为 0（仅上述 protobuf 同名方法）。
+- 11 处替换后 >120 行宽按 `, ` 折行（续行 +4 缩进），`spotless:apply` 去行尾空格；
+  5 处 `BattleService.java` 存量长字符串日志模板属 `LineLength.ignorePattern` 豁免，未动。
+- 新增 `batchD2a2ClampSettersShallBeInService` 语义锁定测试：反射断言 22 个方法已在
+  service 声明，Mockito mock 单位验证 4 类 clamp 边界（负值→0、1000 上限、10000 上限、
+  正常值不变）与 long 型入参。
+- 判据与 FQN 不变（`D1_ALLOWED_METHODS` 保持空、GameUnit 仍登记、FQN 仍 3），
+  change 保持活动。
+
+详见 tasks 2.2 证据与 2.3 后续子项。

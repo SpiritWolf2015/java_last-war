@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 的关键口径回归。
@@ -89,8 +90,8 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
-        def.setPhysicalDamageReduceNum(10);
-        def.setPhysicalDamageReduceRate(200); // 千分比：20%
+        GameUnitService.setPhysicalDamageReduceNum(def, 10);
+        GameUnitService.setPhysicalDamageReduceRate(def, 200); // 千分比：20%
 
         EffectConfig cfg = basePhysicalEffect(100);
 
@@ -111,7 +112,7 @@ public class CxxDamageConsistencyTest {
         def.setPhysicalDefense(0);
 
         atk.setCritRate(10000);
-        atk.setCritDamage(0);
+        GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -132,7 +133,7 @@ public class CxxDamageConsistencyTest {
         def.setPhysicalDefense(0);
 
         atk.setCritRate(0);
-        atk.setCritDamage(0);
+        GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
@@ -155,7 +156,7 @@ public class CxxDamageConsistencyTest {
         def.setPhysicalDefense(0);
 
         atk.setCritRate(10000);
-        atk.setCritDamage(0);
+        GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);

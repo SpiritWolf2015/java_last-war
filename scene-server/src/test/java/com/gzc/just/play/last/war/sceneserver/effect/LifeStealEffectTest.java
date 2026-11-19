@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("吸血/法术吸血：按实际扣血×千分比向0截断")
@@ -85,11 +86,11 @@ class LifeStealEffectTest {
         attacker.setCurrentHealth(500);
 
         // 为了让期望值稳定，显式把防御/减伤归零（否则不同默认属性会影响 finalDamage，进而影响吸血取整）。
-        attacker.setArmorPenetration(0);
-        attacker.setArmorPenetrationPercentPermille(0);
+        GameUnitService.setArmorPenetration(attacker, 0);
+        GameUnitService.setArmorPenetrationPercentPermille(attacker, 0);
         defender.setPhysicalDefense(0);
-        defender.setPhysicalDamageReduceNum(0);
-        defender.setPhysicalDamageReduceRate(0);
+        GameUnitService.setPhysicalDamageReduceNum(defender, 0);
+        GameUnitService.setPhysicalDamageReduceRate(defender, 0);
 
         // 伤害：base=8 => 9；护盾吸收2 => actualDamage=7
         // heal=(int)(7*150/1000)=1

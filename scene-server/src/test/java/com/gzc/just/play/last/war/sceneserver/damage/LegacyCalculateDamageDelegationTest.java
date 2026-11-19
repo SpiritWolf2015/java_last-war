@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 class LegacyCalculateDamageDelegationTest {
 
@@ -29,7 +30,7 @@ class LegacyCalculateDamageDelegationTest {
 
         // 避免闪避/暴击干扰
         atk.setCritRate(0);
-        atk.setCritDamage(0);
+        GameUnitService.setCritDamage(atk, 0);
         def.setDodgeRate(0);
         def.setPhysicalDefense(0);
 

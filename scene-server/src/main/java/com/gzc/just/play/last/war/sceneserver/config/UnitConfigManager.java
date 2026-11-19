@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -532,7 +533,7 @@ public class UnitConfigManager {
             }
             int cfgAttackDist = cfg.getBaseAttackDist();
             if (cfgAttackDist > 0) {
-                npc.setAttackDist(cfgAttackDist);
+                GameUnitService.setAttackDist(npc, cfgAttackDist);
             }
             int cfgMoveSpeed = cfg.getBaseMoveSpeed();
             if (cfgMoveSpeed > 0) {

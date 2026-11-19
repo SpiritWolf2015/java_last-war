@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -139,20 +140,25 @@ public class BattleSpecialActionAppService implements InBattleService {
                 case 14 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE, delta);
                 case 20 -> hero.setLifeSteal(hero.getLifeStealPermilleInt() + percentDelta);
                 case 23 -> hero.setCritRate(hero.getCritRate() + percentDelta);
-                case 24 -> hero.setCritDamage(hero.getCritDamage() + percentDelta);
-                case 30 -> hero.setArmorPenetration(hero.getArmorPenetration() + delta);
+                case 24 -> GameUnitService.setCritDamage(hero, hero.getCritDamage() + percentDelta);
+                case 30 -> GameUnitService.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
                 case 31 ->
-                    hero.setArmorPenetrationPercentPermille(hero.getArmorPenetrationPercentPermille() + percentDelta);
-                case 32 -> hero.setMagicPenetration(hero.getMagicPenetration() + delta);
+                    GameUnitService.setArmorPenetrationPercentPermille(hero,
+                        hero.getArmorPenetrationPercentPermille() + percentDelta);
+                case 32 -> GameUnitService.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
                 case 33 ->
-                    hero.setMagicPenetrationPercentPermille(hero.getMagicPenetrationPercentPermille() + percentDelta);
-                case 34 -> hero.setCooldownReducePermille(hero.getCooldownReducePermille() + percentDelta);
-                case 35 -> hero.setPhysicalDamageReduceRate(hero.getPhysicalDamageReduceRate() + percentDelta);
-                case 36 -> hero.setMagicDamageReduceRate(hero.getMagicDamageReduceRate() + percentDelta);
-                case 37 -> hero.setTrueDamageReduceRate(hero.getTrueDamageReduceRate() + percentDelta);
-                case 38 -> hero.setPhysicalDamageReduceNum(hero.getPhysicalDamageReduceNum() + delta);
-                case 39 -> hero.setMagicDamageReduceNum(hero.getMagicDamageReduceNum() + delta);
-                case 40 -> hero.setTrueDamageReduceNum(hero.getTrueDamageReduceNum() + delta);
+                    GameUnitService.setMagicPenetrationPercentPermille(hero,
+                        hero.getMagicPenetrationPercentPermille() + percentDelta);
+                case 34 -> GameUnitService.setCooldownReducePermille(hero,
+                    hero.getCooldownReducePermille() + percentDelta);
+                case 35 -> GameUnitService.setPhysicalDamageReduceRate(hero,
+                    hero.getPhysicalDamageReduceRate() + percentDelta);
+                case 36 -> GameUnitService.setMagicDamageReduceRate(hero,
+                    hero.getMagicDamageReduceRate() + percentDelta);
+                case 37 -> GameUnitService.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + percentDelta);
+                case 38 -> GameUnitService.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
+                case 39 -> GameUnitService.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
+                case 40 -> GameUnitService.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
                 case 41 -> hero.setSpellVamp(hero.getSpellVampPermilleInt() + percentDelta);
                 default -> {
                 }

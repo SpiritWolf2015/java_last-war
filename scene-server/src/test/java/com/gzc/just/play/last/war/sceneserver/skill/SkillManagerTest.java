@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @ExtendWith(MockitoExtension.class)
@@ -1171,8 +1172,8 @@ class SkillManagerTest {
     void testStartCastSkillConsumesCpWhenReleaseCompletes() {
         RecordingSession session = new RecordingSession(98221L, "skill-cp-consume");
         Hero hero = createBattleHero(98222L, 18222L, session);
-        hero.setPersonalCp(25);
-        hero.setTeamCp(8);
+        GameUnitService.setPersonalCp(hero, 25);
+        GameUnitService.setTeamCp(hero, 8);
         session.registerUnit(hero);
 
         SkillConfig cfg = new SkillConfig(98223, "release-cp-skill");
@@ -1218,7 +1219,7 @@ class SkillManagerTest {
     void testStartCastSkillRejectsWhenPersonalCpInsufficient() {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         Hero hero = createBattleHero(98224L, 18224L, session);
-        hero.setPersonalCp(9);
+        GameUnitService.setPersonalCp(hero, 9);
 
         SkillConfig cfg = new SkillConfig(98225, "lack-cp-skill");
         cfg.setSkillType(SkillType.SINGLE_TARGET);

@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
@@ -418,7 +419,7 @@ class PassiveSkillSystemTest {
         PassiveSkillConfigService.setTriggerNextEffectIds(cfg, java.util.List.of(99124));
         cfgMgr.register(cfg);
 
-        owner.setPersonalCp(100);
+        GameUnitService.setPersonalCp(owner, 100);
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 

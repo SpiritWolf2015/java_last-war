@@ -52,3 +52,6 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
 - D2a-1 `GameUnit` 判据 8 项（本轮）：7 个 notify + `normalizePermille` 迁
   `GameUnitService`、判据改造、新增语义锁定测试；FQN 保持 3，change 保持活动。
   D2 按实测订正为两阶段多子批（详见 design 决策 9），D2a 后续子批与 D2b 留后续轮次。
+- D2a-2-A `GameUnit` A 组 22 个纯 clamp setter（本轮）：迁 `GameUnitService`、
+  107 处调用点替换、语义锁定测试；FQN 保持 3，change 保持活动。
+  D2a-2 按 93 个 setter 实测拆成 A / B 两批（详见 design 决策 10），B 组与后续留后续轮次。

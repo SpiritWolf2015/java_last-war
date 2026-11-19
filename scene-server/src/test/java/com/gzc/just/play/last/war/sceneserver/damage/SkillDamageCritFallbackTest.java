@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 class SkillDamageCritFallbackTest {
 
@@ -27,7 +28,7 @@ class SkillDamageCritFallbackTest {
 
         // 单位基础暴击：100%
         atk.setCritRate(10000);
-        atk.setCritDamage(0);
+        GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectConfig.EffectType.DAMAGE);

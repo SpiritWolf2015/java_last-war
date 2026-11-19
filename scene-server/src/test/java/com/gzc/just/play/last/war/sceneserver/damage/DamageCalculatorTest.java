@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("DamageCalculator：对齐 C++ ApplyHurt 关键公式")
@@ -38,8 +39,8 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(100);
-        attacker.setArmorPenetration(0);
-        attacker.setArmorPenetrationPercentPermille(0);
+        GameUnitService.setArmorPenetration(attacker, 0);
+        GameUnitService.setArmorPenetrationPercentPermille(attacker, 0);
 
         EffectConfig cfg = directDamage(2001, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
@@ -55,8 +56,8 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(-50);
-        attacker.setArmorPenetration(0);
-        attacker.setArmorPenetrationPercentPermille(0);
+        GameUnitService.setArmorPenetration(attacker, 0);
+        GameUnitService.setArmorPenetrationPercentPermille(attacker, 0);
 
         EffectConfig cfg = directDamage(2002, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
@@ -74,8 +75,8 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(100);
-        attacker.setArmorPenetration(10);
-        attacker.setArmorPenetrationPercentPermille(500); // 50%
+        GameUnitService.setArmorPenetration(attacker, 10);
+        GameUnitService.setArmorPenetrationPercentPermille(attacker, 500); // 50%
 
         EffectConfig cfg = directDamage(2003, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
@@ -93,8 +94,8 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(-50);
-        attacker.setArmorPenetration(10);
-        attacker.setArmorPenetrationPercentPermille(500); // 50%
+        GameUnitService.setArmorPenetration(attacker, 10);
+        GameUnitService.setArmorPenetrationPercentPermille(attacker, 500); // 50%
 
         EffectConfig cfg = directDamage(2004, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);
@@ -114,11 +115,11 @@ class DamageCalculatorTest {
         Hero defender = hero(1002L, GameObjectCamp.CAMP_2);
 
         defender.setPhysicalDefense(0);
-        attacker.setArmorPenetration(0);
-        attacker.setArmorPenetrationPercentPermille(0);
+        GameUnitService.setArmorPenetration(attacker, 0);
+        GameUnitService.setArmorPenetrationPercentPermille(attacker, 0);
 
-        defender.setPhysicalDamageReduceNum(10);
-        defender.setPhysicalDamageReduceRate(200); // 20%（千分比）
+        GameUnitService.setPhysicalDamageReduceNum(defender, 10);
+        GameUnitService.setPhysicalDamageReduceRate(defender, 200); // 20%（千分比）
 
         EffectConfig cfg = directDamage(2005, 100, EffectConfig.DamageType.PHYSICAL);
         DamageResult r = DamageCalculator.calculateEffectDamage(attacker, defender, cfg);

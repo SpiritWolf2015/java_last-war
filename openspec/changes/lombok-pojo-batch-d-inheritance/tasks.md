@@ -54,11 +54,24 @@
       验证：`mvn -pl scene-server clean test` 1138 例全绿（0 Failures / 0 Errors，
       较 D1 的 1137 正好 +1）；`spotless:apply` 修正 import 顺序；`git diff --check` 通过；
       5 个 Java 改动文件实测纯 CRLF、无 BOM；`openspec validate --changes` 通过。
-- [ ] 2.2 D2a-2：约束 / 联动 setter 组（约 35）迁 service，调用点全库逐接收者 grep +
-      语义锁定兜底静默丢语义风险。
-- [ ] 2.3 D2a-3：派生 getter / 工具 / 真逻辑 / `toString` 组迁 service。
-- [ ] 2.4 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
-- [ ] 2.5 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
+- [x] 2.2 D2a-2-A 本批：A 组 22 个纯 clamp setter 迁 `GameUnitService` + 语义锁定。
+      证据：93 个 setter 逐方法实测分六类（A22 / B1 15 / B2 7 / C5 / D4 / 裸赋值 40），
+      用户裁定 A 组优先，详见 design 决策 10。实施：22 个 clamp 表达式逐字提取生成
+      self-contained service 方法（18 int + 4 long）；107 处调用点 / 19 文件按接收者替换，
+      5 处 verify 天然保留、1 处 protobuf `CurCP.Builder.setTeamCp` 甄别不改；
+      service 首参 `GameUnit` 类型使误改非 GameUnit 接收者必编译报错（自动兜底）；
+      残留核查 A 组非 service 命中为 0；11 处行宽按 `, ` 折行 + spotless 去行尾空格；
+      新增 `batchD2a2ClampSettersShallBeInService`；FQN 保持 3、change 保持活动。
+      验证：`mvn -pl scene-server clean test` 1139 例全绿（0 Failures / 0 Errors，
+      较 D2a-1 的 1138 正好 +1）；`spotless:apply` 修 import 与行尾空格；
+      `git diff --check` 通过；改动 Java 文件纯 CRLF、md 产物纯 LF；
+      `openspec validate --changes` 通过。
+- [ ] 2.3 D2a-2-B：B 组 22 个（15 个 movement 转发 self-contained + 7 个双字段联动
+      委托 POJO 双参方法，D2b 加 `@Setter` 后二次改造），含 `setNavMap` 42 处
+      非 GameUnit 接收者逐条甄别；单独 commit。
+- [ ] 2.4 D2a-3：派生 getter / 工具 / 真逻辑 / `toString` 组（C 5 + D 4 + 6 宿主）迁 service。
+- [ ] 2.5 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
+- [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
       别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。
 
 ## 3. 子批 D3：Hero（后续轮次）
