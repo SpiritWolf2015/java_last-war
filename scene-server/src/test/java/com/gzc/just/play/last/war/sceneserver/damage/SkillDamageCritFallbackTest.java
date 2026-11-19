@@ -27,7 +27,7 @@ class SkillDamageCritFallbackTest {
         def.setPhysicalDefense(0);
 
         // 单位基础暴击：100%
-        atk.setCritRate(10000);
+        GameUnitService.setCritRate(atk, 10000);
         GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = new EffectConfig();

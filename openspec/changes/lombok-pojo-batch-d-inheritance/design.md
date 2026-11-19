@@ -245,3 +245,55 @@ D2a-2 轮次对 GameUnit 的 **93 个 setter** 逐方法实测，把「约束组
   change 保持活动。
 
 详见 tasks 2.2 证据与 2.3 后续子项。
+
+### 决策 11：D2a-2-B 范围实测、形态订正与 17 个 setter 实施（2026-11-19）
+
+B 组 22 个方法逐方法实测（body / 参数类型 / 调用点接收者 / 单参 setter 可用性）：
+
+| 子组 | 数量 | 实测形态 | 调用点 |
+|---|---|---|---|
+| B1 movement 转发 | 15 | `UnitMovementState` 字段全 `public`，service 可 self-contained（`unit.getMovement().field = v`） | ~71 |
+| B2a 双字段 clamp | 2 | **委托**（见下订正） | 15 |
+| B2b CC 状态联动 | 5 | 委托 POJO 双参方法（`stunEndTime` 等 EndTime 字段无单参 setter） | 38 |
+
+**形态订正（重要）**：决策 10 曾按「字段是否有 setXxx 方法」把 B2a 判为 self-contained，
+实测推翻——`criticalRate` 的 setter 就是含 clamp + 联动的 `setCriticalRate(double)` 本身，
+`critRate` 的 setter 就是含 clamp + 联动的 `setCritRate(int)` 本身，**两者都没有裸 setter**，
+service 在 D2a 阶段无法分别写两个字段，只能薄转发 `unit.setCriticalRate(v)` /
+`unit.setCritRate(v)`。故 B 组按真实形态是 **15 self-contained + 7 委托**；本轮按用户裁定
+「按形态拆·本轮 17 个」实施 B1 15 + B2a 2，其中 B2a 2 个与 B2b 5 个同属委托形态。
+**D2b 二次改造范围随之由 5 个订正为 7 个**（B2a 2 + B2b 5），在 tasks 2.3b 显式登记，
+避免归档遗漏：D2b 加 `@Getter/@Setter` 后 Lombok 为 `stunned` / `stunEndTime` /
+`critRate` / `criticalRate` 等字段生成裸 setter，service 二次改造成分别写两个裸 setter
+（B2a 复刻 clamp + 万分比联动），D2a 阶段的薄转发随之删除。
+
+**调用点逐接收者甄别**（本轮最关键工作量）：17 个方法共 86 处粗估命中，精确分为
+**替换 60 处 / 保留 26 处**：
+
+- 保留 21 处非 GameUnit 同名方法：`setNavMap` 的 `session` 15 处（`BattleSession`）、
+  `space` 1（`BattleUnitSpaceLookup`）、`battleSession` 1；`setSpeed` 的 `newCharacter` /
+  `result`；`setMoveSpeed` 的 `cfg` 2 处（配置对象）。
+- 保留 5 处链式 / verify：3 处 `.setSpeed(...)` 是 protobuf `GSToGC.*.Builder` 链式方法，
+  2 处 `verify(mockSession).setNavMap(...)` 落在非 GameUnit mock。
+- 替换 60 处 = 59 处白名单接收者（`unit` / `hero` / `target` / `mover` / `blocker` /
+  `soldier` / `building` / `u` / `caster` / `heroUnit` / `npc` / `atk` 等，均实测声明为
+  GameUnit 子类）+ 1 处 `BattleGoodsRuleService.java:434` 跨行 `hero\n.setCritRate(...)`
+  手工替换并按相邻 `case 24` 格式折行。
+- **编译兜底实证**：`BattleService.java:996` 的 `u` 是 `BattleUserInfo`（非 GameUnit），
+  误改后 `clean test-compile` 报「BattleUserInfo 无法转换为 GameUnit」，回退为
+  `u.setSpeed(...)` 保留；其余 59 处全部编译通过，证明接收者甄别完整。
+- POJO 方法保留使漏改不报错，靠全库残留核查兜底：非 service / 非定义 / 非预期保留命中为 0。
+
+**实施要点**：
+
+- `GameUnitService` 追加 17 个方法：B1 15 个 `unit.getMovement().<field> = <param>;`
+  （参数含 `GameUnit.MoveMode` / `GameUnit.MoveHolder` 嵌套类型、`java.util.List<WorldPoint>`、
+  `GridNavMap`，补 2 个 import）；B2a 2 个薄转发 POJO 联动方法。
+- 新增 `batchD2a2bMovementAndLinkedSettersShallBeInService` 语义锁定测试：反射断言
+  17 个方法已在 service 声明，Mockito mock 单位 + 真实 `UnitMovementState` 验证
+  movement 公共字段写入（speed / moveMode / hasMoveTarget / navMap），并验证 B2a 委托到
+  POJO 实例方法。
+- 判据与 FQN 不变（`D1_ALLOWED_METHODS` 保持空、GameUnit 仍登记、FQN 仍 3），
+  change 保持活动。
+
+详见 tasks 2.3 证据与 2.3b 的 D2b 二次改造登记。

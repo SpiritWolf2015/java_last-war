@@ -539,8 +539,8 @@ public class UnitConfigManager {
             if (cfgMoveSpeed > 0) {
                 // moveSpeed 是「当前生效速度」，speed 是「基础速度」；两者都要覆盖，
                 // 否则 moveToPositionWithPath 里的 Math.min(speed, this.speed) 仍会被旧值压住。
-                npc.setSpeed(cfgMoveSpeed);
-                npc.setMoveSpeed(cfgMoveSpeed);
+                GameUnitService.setSpeed(npc, cfgMoveSpeed);
+                GameUnitService.setMoveSpeed(npc, cfgMoveSpeed);
             }
         }
     }

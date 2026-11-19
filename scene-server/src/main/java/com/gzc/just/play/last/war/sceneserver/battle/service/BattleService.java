@@ -1027,7 +1027,7 @@ public class BattleService implements InBattleService {
                     heroUnit.setPosZ(z);
                     heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
-                    heroUnit.setSpeed(u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
+                    GameUnitService.setSpeed(heroUnit, u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     heroUnit.setReliveTimeMillis(resolveReliveTimeMillis(heroTypeId));
                     GameUnitService.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));

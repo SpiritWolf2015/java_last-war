@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -136,7 +137,7 @@ public class BattleUnitTickSystem implements InBattleService {
     }
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
-        unit.setNavMap(space.getNavMap());
+        GameUnitService.setNavMap(unit, space.getNavMap());
         unit.getCombatAccess().onHeartBeat(unit, nowMillis, deltaMillis);
 
         if (effectChain.getPassiveSkillManager() != null) {

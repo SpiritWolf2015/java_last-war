@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -58,6 +59,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResultService;
@@ -89,6 +91,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeService;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -1014,6 +1017,39 @@ class BattleLayerContractTest {
         verify(unit).setSightRevealCounter(37);
         GameUnitService.setCurrentEnemyObjGuid(unit, -1L);
         verify(unit).setCurrentEnemyObjGuid(0L);
+    }
+
+    @Test
+    @DisplayName("D2a-2-B：17 个 setter SHALL 迁入 GameUnitService，movement 写入与委托语义不变")
+    void batchD2a2bMovementAndLinkedSettersShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("setSpeed", "setMoving", "setMoveSpeed", "setMoveMode",
+            "setHasMoveTarget", "setForceMoveEndTimeMillis", "setForceMoveSpeed", "setForceMoveImpact",
+            "setMovePath", "setMovePathIndex", "setForceMoveEffectId", "setMoveHolder",
+            "setForceMoveAppliedControl", "setLastPathFailStartTimeMillis", "setNavMap",
+            "setCriticalRate", "setCritRate")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        // B1：movement 公共字段写入
+        GameUnit unit = mock(GameUnit.class);
+        UnitMovementState movement = new UnitMovementState();
+        when(unit.getMovement()).thenReturn(movement);
+        GameUnitService.setSpeed(unit, 42.0);
+        assertEquals(42.0, movement.speed, 0.0001);
+        GameUnitService.setMoveMode(unit, GameUnit.MoveMode.NONE);
+        assertEquals(GameUnit.MoveMode.NONE, movement.moveMode);
+        GameUnitService.setHasMoveTarget(unit, true);
+        assertTrue(movement.hasMoveTarget);
+        GridNavMap map = GridNavMap.createDefaultBattleMap();
+        GameUnitService.setNavMap(unit, map);
+        assertSame(map, movement.navMap);
+        // B2a：D2a 阶段委托 POJO 联动方法（D2b 再自包含化）
+        GameUnitService.setCriticalRate(unit, 0.5);
+        verify(unit).setCriticalRate(0.5);
+        GameUnitService.setCritRate(unit, 5000);
+        verify(unit).setCritRate(5000);
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

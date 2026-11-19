@@ -55,3 +55,7 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
 - D2a-2-A `GameUnit` A 组 22 个纯 clamp setter（本轮）：迁 `GameUnitService`、
   107 处调用点替换、语义锁定测试；FQN 保持 3，change 保持活动。
   D2a-2 按 93 个 setter 实测拆成 A / B 两批（详见 design 决策 10），B 组与后续留后续轮次。
+- D2a-2-B `GameUnit` 17 个 setter（本轮）：B1 15 个 movement 转发 + B2a 2 个
+  双字段 clamp 迁 `GameUnitService`、86 处调用点逐接收者甄别（替换 60 / 保留 26）、
+  语义锁定测试；FQN 保持 3。B2b 5 个委托方法与 D2b 对 7 个委托方法的二次改造
+  见 tasks 2.3b / design 决策 11，留后续轮次。

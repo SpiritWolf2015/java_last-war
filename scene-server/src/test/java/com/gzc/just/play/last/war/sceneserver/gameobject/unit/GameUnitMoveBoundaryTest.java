@@ -35,7 +35,7 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("泉水出生点起步 SHALL 正常推进，不被边界 clamp 回去")
     void heroShouldAdvanceNormallyFromSpawnPoint() {
         Hero hero = newHero();
-        hero.setNavMap(GridNavMap.createDefaultBattleMap());
+        GameUnitService.setNavMap(hero, GridNavMap.createDefaultBattleMap());
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
@@ -54,7 +54,7 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("camp2 泉水出生点起步同样 SHALL 不被 clamp")
     void camp2SpawnPointShouldNotBeClamped() {
         Hero hero = newHero();
-        hero.setNavMap(GridNavMap.createDefaultBattleMap());
+        GameUnitService.setNavMap(hero, GridNavMap.createDefaultBattleMap());
         hero.setPosX(23463);
         hero.setPosZ(9949);
 
@@ -70,7 +70,7 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("英雄 1 秒 SHALL 推进约 720 世界单位（对齐 C++ HeroCfg n32BaseMoveSpeed=720）")
     void heroShouldMoveAbout720UnitsPerSecond() {
         Hero hero = newHero();
-        hero.setNavMap(GridNavMap.createDefaultBattleMap());
+        GameUnitService.setNavMap(hero, GridNavMap.createDefaultBattleMap());
         hero.setPosX(7269);
         hero.setPosZ(10018);
 

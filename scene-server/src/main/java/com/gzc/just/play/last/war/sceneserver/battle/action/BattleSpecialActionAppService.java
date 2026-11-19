@@ -139,7 +139,7 @@ public class BattleSpecialActionAppService implements InBattleService {
                 case 13 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.HEALTH_RECOVER_RATE, delta);
                 case 14 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE, delta);
                 case 20 -> hero.setLifeSteal(hero.getLifeStealPermilleInt() + percentDelta);
-                case 23 -> hero.setCritRate(hero.getCritRate() + percentDelta);
+                case 23 -> GameUnitService.setCritRate(hero, hero.getCritRate() + percentDelta);
                 case 24 -> GameUnitService.setCritDamage(hero, hero.getCritDamage() + percentDelta);
                 case 30 -> GameUnitService.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
                 case 31 ->

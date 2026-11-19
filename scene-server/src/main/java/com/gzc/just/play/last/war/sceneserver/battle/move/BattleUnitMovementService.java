@@ -70,16 +70,16 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         int effectId = unit.getForceMoveEffectId();
         GameUnit.MoveHolder holder = unit.getMoveHolder();
 
-        unit.setMoving(false);
-        unit.setMoveMode(GameUnit.MoveMode.NONE);
-        unit.setHasMoveTarget(false);
+        GameUnitService.setMoving(unit, false);
+        GameUnitService.setMoveMode(unit, GameUnit.MoveMode.NONE);
+        GameUnitService.setHasMoveTarget(unit, false);
         boolean prevForceImpact = unit.isForceMoveImpact();
 
-        unit.setForceMoveEndTimeMillis(0);
-        unit.setForceMoveSpeed(0);
-        unit.setForceMoveImpact(true);
-        unit.setMovePath(null);
-        unit.setMovePathIndex(0);
+        GameUnitService.setForceMoveEndTimeMillis(unit, 0);
+        GameUnitService.setForceMoveSpeed(unit, 0);
+        GameUnitService.setForceMoveImpact(unit, true);
+        GameUnitService.setMovePath(unit, null);
+        GameUnitService.setMovePathIndex(unit, 0);
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == GameUnit.MoveMode.FORCE) {
@@ -99,7 +99,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态。
         if (prevMode == GameUnit.MoveMode.FORCE && unit.isForceMoveAppliedControl()) {
             unit.setUnderControl(false);
-            unit.setForceMoveAppliedControl(false);
+            GameUnitService.setForceMoveAppliedControl(unit, false);
         }
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
@@ -121,8 +121,8 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        unit.setForceMoveEffectId(0);
-        unit.setMoveHolder(null);
+        GameUnitService.setForceMoveEffectId(unit, 0);
+        GameUnitService.setMoveHolder(unit, null);
 
         LOGGER.debug("Unit {} stopped moving (prevMode={}, finished={})", unit.getObjectId(), prevMode, finished);
     }
@@ -148,7 +148,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     /** 标记寻路失败时间，对齐迁移前 GameUnit.markPathFindFailed(long)。 */
     @Override
     public void markPathFindFailed(GameUnit unit, long nowMillis) {
-        unit.setLastPathFailStartTimeMillis(nowMillis);
+        GameUnitService.setLastPathFailStartTimeMillis(unit, nowMillis);
     }
 
     public void startMove(GameUnit unit, Vector3 direction, double speed) {

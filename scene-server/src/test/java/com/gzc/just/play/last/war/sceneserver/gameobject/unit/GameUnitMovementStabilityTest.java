@@ -45,8 +45,8 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(mover);
         session.registerUnit(blocker);
 
-        mover.setNavMap(map);
-        blocker.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
+        GameUnitService.setNavMap(blocker, map);
 
         mover.getMovementAccess().startMove(mover, new Vector3(1, 0, 0), 5.0);
 
@@ -85,8 +85,8 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(mover);
         session.registerUnit(blocker);
 
-        mover.setNavMap(map);
-        blocker.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
+        GameUnitService.setNavMap(blocker, map);
 
         mover.getMovementAccess().moveToPosition(mover, 12, 2, 5.0);
 
@@ -138,7 +138,7 @@ class GameUnitMovementStabilityTest {
 
         Hero blocker = new Hero(4002, 22, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
         GameObjectService.setPosition(blocker, new Position(6, 0, 6));
-        blocker.setNavMap(map);
+        GameUnitService.setNavMap(blocker, map);
         session.registerUnit(blocker);
 
         Position desired = new Position(6, 0, 6);
@@ -210,7 +210,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(41001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
-        mover.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
         GameObjectService.setPosition(mover, new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
 
@@ -236,7 +236,7 @@ class GameUnitMovementStabilityTest {
         session.setNavMap(map);
 
         Hero mover = new Hero(42001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
-        mover.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
         GameObjectService.setPosition(mover, new Position(2.5, 0, 2.5));
         session.registerUnit(mover);
 
@@ -290,15 +290,15 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(5001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
         GameObjectService.setPosition(mover, new Position(2, 0, 2));
-        mover.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
 
         DummyUnit soldier = new DummyUnit(5002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         GameObjectService.setPosition(soldier, new Position(2.6, 0, 2));
-        soldier.setNavMap(map);
+        GameUnitService.setNavMap(soldier, map);
 
         DummyUnit building = new DummyUnit(5003, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
         GameObjectService.setPosition(building, new Position(2.6, 0, 2));
-        building.setNavMap(map);
+        GameUnitService.setNavMap(building, map);
 
         session.registerUnit(mover);
         session.registerUnit(soldier);
@@ -320,11 +320,11 @@ class GameUnitMovementStabilityTest {
 
         NoImpactUnit mover = new NoImpactUnit(6001, GameObjectCamp.CAMP_1);
         GameObjectService.setPosition(mover, new Position(2, 0, 2));
-        mover.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
 
         Hero blocker = new Hero(6002, 2, 1, "B", "p2", GameObjectCamp.CAMP_2, 100, 0, session);
         GameObjectService.setPosition(blocker, new Position(2.2, 0, 2));
-        blocker.setNavMap(map);
+        GameUnitService.setNavMap(blocker, map);
 
         session.registerUnit(mover);
         session.registerUnit(blocker);
@@ -341,12 +341,12 @@ class GameUnitMovementStabilityTest {
 
         Hero mover = new Hero(7001, 1, 1, "H1", "p1", GameObjectCamp.CAMP_1, 100, 0, session);
         GameObjectService.setPosition(mover, new Position(2, 0, 2));
-        mover.setNavMap(map);
+        GameUnitService.setNavMap(mover, map);
 
         // SOLDIER 与 HERO 不同 ImpactGroup（默认都是 GROUP 碰撞，但组不同）
         DummyUnit soldier = new DummyUnit(7002, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         GameObjectService.setPosition(soldier, new Position(4, 0, 2));
-        soldier.setNavMap(map);
+        GameUnitService.setNavMap(soldier, map);
 
         session.registerUnit(mover);
         session.registerUnit(soldier);

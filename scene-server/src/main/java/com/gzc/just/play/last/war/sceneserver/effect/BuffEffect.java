@@ -191,9 +191,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case CRIT_RATE:
                 if (isMultiplicative) {
-                    target.setCritRate(Math.round(target.getCritRate() * (1.0f + value)));
+                    GameUnitService.setCritRate(target, Math.round(target.getCritRate() * (1.0f + value)));
                 } else {
-                    target.setCritRate(target.getCritRate() + Math.round(value));
+                    GameUnitService.setCritRate(target, target.getCritRate() + Math.round(value));
                 }
                 break;
             case CRIT_DAMAGE:
@@ -299,9 +299,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case CRIT_RATE:
                 if (isMultiplicative) {
-                    target.setCritRate(Math.round(target.getCritRate() / (1.0f + value)));
+                    GameUnitService.setCritRate(target, Math.round(target.getCritRate() / (1.0f + value)));
                 } else {
-                    target.setCritRate(target.getCritRate() - Math.round(value));
+                    GameUnitService.setCritRate(target, target.getCritRate() - Math.round(value));
                 }
                 break;
             case CRIT_DAMAGE:

@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 @DisplayName("ForceMove 协议边界：起步遇阻不发 Stop（对齐 C++）")
@@ -53,7 +54,7 @@ class ForceMoveStopOnBlockedTest {
         u.setActive(true);
         u.setPosX(0.5);
         u.setPosZ(0.5);
-        u.setNavMap(map);
+        GameUnitService.setNavMap(u, map);
 
         session.registerUnit(u);
         try {

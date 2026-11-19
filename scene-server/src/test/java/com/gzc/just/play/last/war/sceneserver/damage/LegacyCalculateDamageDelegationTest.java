@@ -29,7 +29,7 @@ class LegacyCalculateDamageDelegationTest {
         TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.CAMP_2);
 
         // 避免闪避/暴击干扰
-        atk.setCritRate(0);
+        GameUnitService.setCritRate(atk, 0);
         GameUnitService.setCritDamage(atk, 0);
         def.setDodgeRate(0);
         def.setPhysicalDefense(0);

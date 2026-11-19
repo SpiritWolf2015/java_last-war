@@ -618,7 +618,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 unit.setDefense(unit.getDefense() + delta);
                 break;
             case SPEED:
-                unit.setSpeed(unit.getSpeed() + delta);
+                GameUnitService.setSpeed(unit, unit.getSpeed() + delta);
                 break;
             case MAX_HEALTH:
                 unit.setMaxHealth(Math.max(1, (int) (unit.getMaxHealth() + delta)));
@@ -653,7 +653,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 GameUnitService.setManaRecoverDelay(unit, Math.max(0, unit.getManaRecoverDelay() + (long) delta));
                 break;
             case CRITICAL_RATE:
-                unit.setCriticalRate(Math.max(0, Math.min(1, unit.getCriticalRate() + delta)));
+                GameUnitService.setCriticalRate(unit, Math.max(0, Math.min(1, unit.getCriticalRate() + delta)));
                 break;
             case CRITICAL_DAMAGE:
                 GameUnitService.setCritDamage(unit, Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
@@ -719,12 +719,12 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     @Override
     public void addMoveSpeed(GameUnit unit, int value) {
-        unit.setMoveSpeed(unit.getMoveSpeed() + value);
+        GameUnitService.setMoveSpeed(unit, unit.getMoveSpeed() + value);
     }
 
     @Override
     public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
-        unit.setMoveSpeed(unit.getMoveSpeed() * multiplier);
+        GameUnitService.setMoveSpeed(unit, unit.getMoveSpeed() * multiplier);
     }
 
     @Override

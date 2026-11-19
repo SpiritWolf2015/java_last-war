@@ -38,3 +38,9 @@
 - **THEN** service SHALL 自行完成边界约束后经 pojo 实例 setter 写入，pojo 删去手写方法后语义不丢
 - **AND** 误改到非 GameUnit 接收者的调用点 SHALL 由 service 首参类型在编译期报错拦下
 - **AND** clamp 边界与 long 型入参 SHALL 由语义锁定测试覆盖
+
+#### Scenario: D2a.3 委托形态的二次改造路径 SHALL 显式登记
+- **WHEN** 无裸 setter 的联动 / 双字段 setter 在 D2a 阶段以薄转发迁入 service
+- **THEN** 该批 SHALL 在 tasks 与 design 登记其 D2b 二次改造（加 @Setter 后改造成写 Lombok 裸 setter）
+- **AND** 误改到非 GameUnit 接收者的调用点 SHALL 由 service 首参类型在编译期报错拦下
+- **AND** movement 公共字段写入与委托语义 SHALL 由语义锁定测试覆盖

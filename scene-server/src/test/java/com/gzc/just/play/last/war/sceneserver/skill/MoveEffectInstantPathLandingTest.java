@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
@@ -37,7 +38,7 @@ class MoveEffectInstantPathLandingTest {
         session.setNavMap(map);
 
         Hero caster = new Hero(9400101L, 1L, 1, "Caster", "caster", GameObjectCamp.CAMP_1, 1000, 100, session);
-        caster.setNavMap(map);
+        GameUnitService.setNavMap(caster, map);
         GameObjectService.setPosition(caster, new Position(0.5, 0, 0.5));
         GameObjectService.setDirection(caster, new Vector3(1, 0, 0));
         session.registerUnit(caster);

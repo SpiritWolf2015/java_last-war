@@ -566,7 +566,7 @@ class GameUnitTest {
         blocked[0 * 10 + 6] = true;
         GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
-        unit.setNavMap(navMap);
+        GameUnitService.setNavMap(unit, navMap);
         unit.setPosX(4.0);
         unit.setPosY(0.0);
         unit.setPosZ(0.5);
@@ -601,7 +601,7 @@ class GameUnitTest {
             blocked[0 * 10 + 6] = true;
             GridNavMap navMap = new GridNavMap(0.0, 0.0, 1.0, 10, 10, blocked, null);
 
-            unit.setNavMap(navMap);
+            GameUnitService.setNavMap(unit, navMap);
             unit.setPosX(4.0);
             unit.setPosY(0.0);
             unit.setPosZ(0.5);

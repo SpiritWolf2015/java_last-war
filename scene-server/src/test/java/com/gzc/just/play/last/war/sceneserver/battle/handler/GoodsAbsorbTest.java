@@ -206,7 +206,7 @@ class GoodsAbsorbTest {
     void buyGoodsShouldApplyRateValueAndPercentTogether() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         GameUnitService.setPersonalCp(hero, 5);
-        hero.setCritRate(0);
+        GameUnitService.setCritRate(hero, 0);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.skillId = 9590;

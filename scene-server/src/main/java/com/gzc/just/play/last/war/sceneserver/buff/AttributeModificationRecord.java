@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 属性修改记录
@@ -64,7 +65,7 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            unit.setMoveSpeed(unit.getMoveSpeed() - moveSpeedModification);
+            GameUnitService.setMoveSpeed(unit, unit.getMoveSpeed() - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
@@ -76,7 +77,7 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复暴击率
         if (critRateModification != 0) {
-            unit.setCritRate(unit.getCritRate() - critRateModification);
+            GameUnitService.setCritRate(unit, unit.getCritRate() - critRateModification);
             LOGGER.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }

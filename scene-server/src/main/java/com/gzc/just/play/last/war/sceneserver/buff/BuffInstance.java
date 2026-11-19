@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
@@ -232,7 +233,7 @@ public class BuffInstance implements InBattleService {
             case SPEED_BOOST: {
                 double delta = effectConfig.getBaseValue();
                 modificationRecord.recordMoveSpeed(delta);
-                target.setMoveSpeed(target.getMoveSpeed() + delta);
+                GameUnitService.setMoveSpeed(target, target.getMoveSpeed() + delta);
                 break;
             }
             case ATTACK_SPEED_BOOST: {
@@ -244,7 +245,7 @@ public class BuffInstance implements InBattleService {
             case CRIT_BOOST: {
                 int delta = (int) effectConfig.getBaseValue();
                 modificationRecord.recordCritRate(delta);
-                target.setCritRate(target.getCritRate() + delta);
+                GameUnitService.setCritRate(target, target.getCritRate() + delta);
                 break;
             }
             default:
@@ -282,7 +283,7 @@ public class BuffInstance implements InBattleService {
                 double oldValue = target.getMoveSpeed();
                 double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
                 modificationRecord.recordMoveSpeed(newValue - oldValue);
-                target.setMoveSpeed(newValue);
+                GameUnitService.setMoveSpeed(target, newValue);
                 break;
             }
             case STUN:

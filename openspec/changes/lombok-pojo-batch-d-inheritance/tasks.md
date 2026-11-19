@@ -66,9 +66,23 @@
       较 D2a-1 的 1138 正好 +1）；`spotless:apply` 修 import 与行尾空格；
       `git diff --check` 通过；改动 Java 文件纯 CRLF、md 产物纯 LF；
       `openspec validate --changes` 通过。
-- [ ] 2.3 D2a-2-B：B 组 22 个（15 个 movement 转发 self-contained + 7 个双字段联动
-      委托 POJO 双参方法，D2b 加 `@Setter` 后二次改造），含 `setNavMap` 42 处
-      非 GameUnit 接收者逐条甄别；单独 commit。
+- [x] 2.3 D2a-2-B 本轮：17 个 setter（B1 15 self-contained + B2a 2 委托）迁
+      `GameUnitService` + 语义锁定。证据：B 组 22 方法逐方法实测分 3 子组，用户裁定
+      「按形态拆·本轮 17 个」；形态订正（B2a 2 个无裸 setter、实为委托）见 design 决策 11。
+      实施：`GameUnitService` 追加 17 方法（B1 写 movement public 字段、B2a 薄转发 POJO
+      联动方法）；86 处粗估调用点精确甄别为替换 60 / 保留 26（21 处非 GameUnit 同名方法
+      含 `session`×15，5 处 protobuf builder / verify 链式）；`BattleService:996` 的
+      `u`（`BattleUserInfo`）误改由编译兜底拦下并回退；`BattleGoodsRuleService:434`
+      跨行调用手工替换并折行；残留核查非 service 命中为 0；新增
+      `batchD2a2bMovementAndLinkedSettersShallBeInService`；FQN 保持 3、change 保持活动。
+      验证：`mvn -pl scene-server clean test` 1140 例全绿（0 Failures / 0 Errors，
+      较 D2a-2-A 的 1139 正好 +1）；`spotless:apply` 修 import 与行尾空格；
+      `git diff --check` 通过；改动 Java 文件纯 CRLF、md 产物纯 LF；
+      `openspec validate --changes` 通过。
+- [ ] 2.3b D2a-2-B 后续：B2b 5 个 CC 状态 setter（委托 POJO 双参方法）迁 service；
+      **并登记 D2b 对 7 个委托方法（B2a 2 + B2b 5）的二次改造**——加 `@Getter/@Setter`
+      后 Lombok 生成裸 setter，service 由薄转发改造成分别写两个裸 setter / 复刻 clamp
+      与万分比联动（见 design 决策 11）；单独 commit。
 - [ ] 2.4 D2a-3：派生 getter / 工具 / 真逻辑 / `toString` 组（C 5 + D 4 + 6 宿主）迁 service。
 - [ ] 2.5 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
 - [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`

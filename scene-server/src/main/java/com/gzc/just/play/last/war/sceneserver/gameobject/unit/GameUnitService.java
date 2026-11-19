@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
 /**
  * 游戏单位就近业务服务：承接 {@link GameUnit} 贫血化过程迁出的事件派发与数值归一化逻辑。
@@ -157,6 +159,91 @@ public final class GameUnitService implements InBattleService {
     /** 设置SightRevealCounter，按迁出前语义做边界约束。 */
     public static void setSightRevealCounter(GameUnit unit, int sightRevealCounter) {
         unit.setSightRevealCounter(Math.max(0, sightRevealCounter));
+    }
+
+    /** 设置Speed，按迁出前语义写入。 */
+    public static void setSpeed(GameUnit unit, double speed) {
+        unit.getMovement().speed = speed;
+    }
+
+    /** 设置Moving，按迁出前语义写入。 */
+    public static void setMoving(GameUnit unit, boolean moving) {
+        unit.getMovement().moving = moving;
+    }
+
+    /** 设置MoveSpeed，按迁出前语义写入。 */
+    public static void setMoveSpeed(GameUnit unit, double moveSpeed) {
+        unit.getMovement().moveSpeed = moveSpeed;
+    }
+
+    /** 设置MoveMode，按迁出前语义写入。 */
+    public static void setMoveMode(GameUnit unit, GameUnit.MoveMode moveMode) {
+        unit.getMovement().moveMode = moveMode;
+    }
+
+    /** 设置HasMoveTarget，按迁出前语义写入。 */
+    public static void setHasMoveTarget(GameUnit unit, boolean hasMoveTarget) {
+        unit.getMovement().hasMoveTarget = hasMoveTarget;
+    }
+
+    /** 设置ForceMoveEndTimeMillis，按迁出前语义写入。 */
+    public static void setForceMoveEndTimeMillis(GameUnit unit, long forceMoveEndTimeMillis) {
+        unit.getMovement().forceMoveEndTimeMillis = forceMoveEndTimeMillis;
+    }
+
+    /** 设置ForceMoveSpeed，按迁出前语义写入。 */
+    public static void setForceMoveSpeed(GameUnit unit, double forceMoveSpeed) {
+        unit.getMovement().forceMoveSpeed = forceMoveSpeed;
+    }
+
+    /** 设置ForceMoveImpact，按迁出前语义写入。 */
+    public static void setForceMoveImpact(GameUnit unit, boolean forceMoveImpact) {
+        unit.getMovement().forceMoveImpact = forceMoveImpact;
+    }
+
+    /** 设置MovePath，按迁出前语义写入。 */
+    public static void setMovePath(GameUnit unit, java.util.List<WorldPoint> movePath) {
+        unit.getMovement().movePath = movePath;
+    }
+
+    /** 设置MovePathIndex，按迁出前语义写入。 */
+    public static void setMovePathIndex(GameUnit unit, int movePathIndex) {
+        unit.getMovement().movePathIndex = movePathIndex;
+    }
+
+    /** 设置ForceMoveEffectId，按迁出前语义写入。 */
+    public static void setForceMoveEffectId(GameUnit unit, int forceMoveEffectId) {
+        unit.getMovement().forceMoveEffectId = forceMoveEffectId;
+    }
+
+    /** 设置MoveHolder，按迁出前语义写入。 */
+    public static void setMoveHolder(GameUnit unit, GameUnit.MoveHolder moveHolder) {
+        unit.getMovement().moveHolder = moveHolder;
+    }
+
+    /** 设置ForceMoveAppliedControl，按迁出前语义写入。 */
+    public static void setForceMoveAppliedControl(GameUnit unit, boolean forceMoveAppliedControl) {
+        unit.getMovement().forceMoveAppliedControl = forceMoveAppliedControl;
+    }
+
+    /** 设置LastPathFailStartTimeMillis，按迁出前语义写入。 */
+    public static void setLastPathFailStartTimeMillis(GameUnit unit, long lastPathFailStartTimeMillis) {
+        unit.getMovement().lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
+    }
+
+    /** 设置NavMap，按迁出前语义写入。 */
+    public static void setNavMap(GameUnit unit, GridNavMap navMap) {
+        unit.getMovement().navMap = navMap;
+    }
+
+    /** 设置CriticalRate，按迁出前语义写入。 */
+    public static void setCriticalRate(GameUnit unit, double criticalRate) {
+        unit.setCriticalRate(criticalRate);
+    }
+
+    /** 设置CritRate，按迁出前语义写入。 */
+    public static void setCritRate(GameUnit unit, int critRate) {
+        unit.setCritRate(critRate);
     }
 
     /**

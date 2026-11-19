@@ -431,8 +431,8 @@ public class BattleGoodsRuleService implements InBattleService {
                         signedGoodsEffectDelta(effectCfg.value, add));
                 case 20 -> hero.setLifeSteal(
                     hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 23 -> hero
-                    .setCritRate(hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                case 23 -> GameUnitService.setCritRate(hero,
+                    hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 24 -> GameUnitService.setCritDamage(hero,
                     hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 30 ->

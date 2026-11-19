@@ -111,7 +111,7 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        atk.setCritRate(10000);
+        GameUnitService.setCritRate(atk, 10000);
         GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
@@ -132,7 +132,7 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        atk.setCritRate(0);
+        GameUnitService.setCritRate(atk, 0);
         GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
@@ -155,7 +155,7 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        atk.setCritRate(10000);
+        GameUnitService.setCritRate(atk, 10000);
         GameUnitService.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
