@@ -1,16 +1,24 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 伤害结果类
+ * 伤害结果类。兼容别名与调试展示见 {@link DamageResultService}。
  */
+@Getter
+@Setter
 public class DamageResult implements InBattlePojo {
 
     // ===== 兼容两套调用风格：对象引用 + guid =====
+    @Setter(AccessLevel.NONE)
     private GameUnit attacker;
 
+    @Setter(AccessLevel.NONE)
     private GameUnit target;
 
     private long attackerGuid;
@@ -122,181 +130,4 @@ public class DamageResult implements InBattlePojo {
         this.damageReason = damageReason;
     }
 
-    // ==================== 主字段 Getter/Setter ====================
-
-    public GameUnit getAttacker() {
-        return attacker;
-    }
-
-    public void setAttacker(GameUnit attacker) {
-        this.attacker = attacker;
-        this.attackerGuid = attacker != null ? attacker.getObjectId() : this.attackerGuid;
-    }
-
-    public GameUnit getTarget() {
-        return target;
-    }
-
-    public void setTarget(GameUnit target) {
-        this.target = target;
-        this.targetGuid = target != null ? target.getObjectId() : this.targetGuid;
-    }
-
-    public long getAttackerGuid() {
-        return attackerGuid;
-    }
-
-    public void setAttackerGuid(long attackerGuid) {
-        this.attackerGuid = attackerGuid;
-    }
-
-    public long getTargetGuid() {
-        return targetGuid;
-    }
-
-    public void setTargetGuid(long targetGuid) {
-        this.targetGuid = targetGuid;
-    }
-
-    public int getSkillId() {
-        return skillId;
-    }
-
-    public void setSkillId(int skillId) {
-        this.skillId = skillId;
-    }
-
-    public int getBaseDamage() {
-        return baseDamage;
-    }
-
-    public void setBaseDamage(int baseDamage) {
-        this.baseDamage = baseDamage;
-    }
-
-    public int getDamageAfterBonus() {
-        return damageAfterBonus;
-    }
-
-    public void setDamageAfterBonus(int damageAfterBonus) {
-        this.damageAfterBonus = damageAfterBonus;
-    }
-
-    public int getDamageAfterDefense() {
-        return damageAfterDefense;
-    }
-
-    public void setDamageAfterDefense(int damageAfterDefense) {
-        this.damageAfterDefense = damageAfterDefense;
-    }
-
-    public int getFinalDamage() {
-        return finalDamage;
-    }
-
-    public void setFinalDamage(int finalDamage) {
-        this.finalDamage = finalDamage;
-    }
-
-    public boolean isCritical() {
-        return isCritical;
-    }
-
-    public void setCritical(boolean critical) {
-        isCritical = critical;
-    }
-
-    public boolean isDodged() {
-        return isDodged;
-    }
-
-    public void setDodged(boolean dodged) {
-        isDodged = dodged;
-    }
-
-    public boolean isLethal() {
-        return isLethal;
-    }
-
-    public void setLethal(boolean lethal) {
-        isLethal = lethal;
-    }
-
-    public boolean isResisted() {
-        return isResisted;
-    }
-
-    public void setResisted(boolean resisted) {
-        isResisted = resisted;
-    }
-
-    public float getCriticalMultiplier() {
-        return criticalMultiplier;
-    }
-
-    public void setCriticalMultiplier(float criticalMultiplier) {
-        this.criticalMultiplier = criticalMultiplier;
-    }
-
-    public long getOccurTime() {
-        return occurTime;
-    }
-
-    public void setOccurTime(long occurTime) {
-        this.occurTime = occurTime;
-    }
-
-    public String getDamageReason() {
-        return damageReason;
-    }
-
-    public void setDamageReason(String damageReason) {
-        this.damageReason = damageReason;
-    }
-
-    public DamageType getDamageType() {
-        return damageType;
-    }
-
-    public void setDamageType(DamageType damageType) {
-        this.damageType = damageType;
-    }
-
-    // ==================== 兼容旧测试/旧字段命名 ====================
-
-    public long getAttackerId() {
-        return attackerGuid;
-    }
-
-    public long getDefenderId() {
-        return targetGuid;
-    }
-
-    public long getTimestamp() {
-        return occurTime;
-    }
-
-    public void setTimestamp(long timestamp) {
-        this.occurTime = timestamp;
-    }
-
-    @Override
-    public String toString() {
-        String typeName = damageType != null ? damageType.getName() : "";
-        return String.format(
-            "DamageResult{attacker=%d, defender=%d, base=%d, bonus=%d, defense=%d, final=%d, type=%s, crit=%b, dodged=%b, lethal=%b, resisted=%b, time=%d, reason=%s}",
-            attackerGuid,
-            targetGuid,
-            baseDamage,
-            damageAfterBonus,
-            damageAfterDefense,
-            finalDamage,
-            typeName,
-            isCritical,
-            isDodged,
-            isLethal,
-            isResisted,
-            occurTime,
-            damageReason);
-    }
 }

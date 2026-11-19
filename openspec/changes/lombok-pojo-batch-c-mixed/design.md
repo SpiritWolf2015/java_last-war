@@ -108,3 +108,26 @@ SHALL NOT 因迁移改变线格式。
   `BattleUnitMovementService` 等）与 Netty future 的 `isSuccess()` 属别的类，
   SHALL NOT 改动。两者的 `ERR_OK` 常量随 `isSuccess` 一并迁入 service。
 
+### 决策 8：C4 拆 C4a / C4b（2026-11-19）
+
+C4 实测发现 4 类共 127 手写方法中，`PassiveEffectConfig` / `PassiveSkillConfig`
+有大量带不变量约束的 setter（`clampPermille`/`Math.max`/null 兜底/
+`unmodifiableList` 防御性拷贝/`addTriggerType` 过滤/`addPassiveEffect` 懒初始化），
+Lombok 纯 setter 会改变语义；两者调用点约 150 处、分布 20+ 文件，且
+`setTargetType`/`setConsumeCp`/`setEndNextEffectIds` 等与 `SkillConfig` 同名，
+误改风险高。用户裁定拆两小批、本轮只做 C4a：
+
+- **C4a（本轮）**：`DamageResult` / `GoodsConfig`。前者 `toString`（有
+  `DamageResultTest.testDamageResultSerialization` 断言依赖）与 4 个兼容别名
+  （`getAttackerId`/`getDefenderId`/`getTimestamp`/`setTimestamp`）迁
+  `DamageResultService`；`setAttacker`/`setTarget` 联动 setter 零调用，用
+  `@Setter(AccessLevel.NONE)` 禁用以免生成语义不同的纯 setter；4 个构造器
+  （含既存时间源缺口）保留不动。后者 20 个纯 getter 交 Lombok，
+  `isConsumable`/`isEquipment` 委托已有的 `GoodsTypeService`（改 `GoodsUseSystem` 3 处），
+  `getRarityLevel`/`getTotalBonus`/`toString` 零调用直接删。门禁销 2 FQN（13→11）。
+- **C4b（下一轮）**：两个 Passive*Config，新建 `PassiveEffectConfigService` /
+  `PassiveSkillConfigService` 承载约束逻辑，逐接收者改约 150 处调用点，
+  门禁销 2 FQN（11→9）。
+
+C5 / C3 的销项编号（9→7、7→4）不受拆分影响。
+

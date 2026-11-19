@@ -12,7 +12,8 @@
 - **执行顺序 C1→C2→C4→C5→C3**（值对象原语调用点散布最广，放最后）：
   - C1 遗留枚举 4 类：`AIState`/`StatusType`/`GoodsType`/`SkillType`，与 B 档同构。
   - C2 小 DTO 4 类：`EnterBattleResult`/`MoveDirResult`/`NavMapSnapshot`/`InventoryItem`。
-  - C4 中型 DTO/配置 4 类：`DamageResult`/`GoodsConfig`/`PassiveEffectConfig`/`PassiveSkillConfig`。
+  - C4 中型 DTO/配置 4 类：`DamageResult`/`GoodsConfig`/`PassiveEffectConfig`/`PassiveSkillConfig`
+    （实测后拆 C4a / C4b 两小批，见 design 决策 8）。
   - C5 协议/用户态 2 类：`BattleInfo`/`BattleUserInfo`（`fromProto`/`toProto`/`fromCode`）。
   - C3 值对象原语 3 类：`Position`/`Vector3`/`AttributeValue`（调用点 769/1739/195）。
 - **逻辑一律迁就近静态 service**：查找、谓词、值对象原语、派生计算与协议转换迁各自就近

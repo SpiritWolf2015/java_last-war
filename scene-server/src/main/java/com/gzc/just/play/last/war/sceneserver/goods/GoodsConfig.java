@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 物品配置 - 表示单个物品的配置
+ * 物品配置 - 表示单个物品的配置。类型判定见 {@link GoodsTypeService}。
  *
  * 对应C++的 SGoodsCfg
  *
@@ -11,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * @version 1.0
  * @since 2025-11-22
  */
+@Getter
 public class GoodsConfig implements InBattlePojo {
 
     private final int goodsId;           // 物品ID
@@ -83,127 +86,4 @@ public class GoodsConfig implements InBattlePojo {
         this.rarity = rarity;
     }
 
-    // Getter 方法
-    public int getGoodsId() {
-        return goodsId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public GoodsType getGoodsType() {
-        return goodsType;
-    }
-
-    public int getLevel() {
-        return level;
-    }
-
-    public int getPrice() {
-        return price;
-    }
-
-    public int getSellPrice() {
-        return sellPrice;
-    }
-
-    public int getMaxStack() {
-        return maxStack;
-    }
-
-    public int getWeight() {
-        return weight;
-    }
-
-    public int getAttackBonus() {
-        return attackBonus;
-    }
-
-    public int getDefenseBonus() {
-        return defenseBonus;
-    }
-
-    public int getHealthBonus() {
-        return healthBonus;
-    }
-
-    public int getManaBonus() {
-        return manaBonus;
-    }
-
-    public int getSpeedBonus() {
-        return speedBonus;
-    }
-
-    public int getHealthRestore() {
-        return healthRestore;
-    }
-
-    public int getManaRestore() {
-        return manaRestore;
-    }
-
-    public boolean isTradeable() {
-        return tradeable;
-    }
-
-    public boolean isSellable() {
-        return sellable;
-    }
-
-    public String getRarity() {
-        return rarity;
-    }
-
-    /**
-     * 检查是否是消耗品
-     */
-    public boolean isConsumable() {
-        return GoodsTypeService.isConsumable(goodsType);
-    }
-
-    /**
-     * 检查是否是装备
-     */
-    public boolean isEquipment() {
-        return GoodsTypeService.isEquipment(goodsType);
-    }
-
-    /**
-     * 获取稀有度等级（数值）
-     */
-    public int getRarityLevel() {
-        switch (rarity.toLowerCase()) {
-            case "common":
-                return 1;
-            case "uncommon":
-                return 2;
-            case "rare":
-                return 3;
-            case "epic":
-                return 4;
-            case "legendary":
-                return 5;
-            default:
-                return 0;
-        }
-    }
-
-    /**
-     * 获取总属性加成
-     */
-    public int getTotalBonus() {
-        return attackBonus + defenseBonus + healthBonus + manaBonus + speedBonus;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("GoodsConfig{id=%d, name='%s', type=%s, level=%d, price=%d}",
-            goodsId, name, goodsType.getDisplayName(), level, price);
-    }
 }

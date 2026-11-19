@@ -87,7 +87,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!config.isConsumable()) {
+        if (!GoodsTypeService.isConsumable(config.getGoodsType())) {
             LOGGER.debug("Goods is not a consumable: goodsId={}", goodsId);
             return false;
         }
@@ -182,7 +182,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!config.isEquipment()) {
+        if (!GoodsTypeService.isEquipment(config.getGoodsType())) {
             LOGGER.debug("Goods is not equipment: goodsId={}", goodsId);
             return false;
         }
@@ -229,7 +229,7 @@ public class GoodsUseSystem implements InBattleService {
             return false;
         }
 
-        if (!config.isEquipment()) {
+        if (!GoodsTypeService.isEquipment(config.getGoodsType())) {
             return false;
         }
 

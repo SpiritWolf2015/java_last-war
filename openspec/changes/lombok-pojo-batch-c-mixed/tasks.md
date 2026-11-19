@@ -66,11 +66,53 @@
       `BattleUnitMovementService:871`）属别的类，`snapshot.get(` / `snapshot.size()` 零残留，
       3 个 service 生产调用点 5 处 + 门禁语义断言 6 条。
 
-## 3. 子批 C4：4 个中型 DTO/配置（后续轮次）
+## 3. 子批 C4（拆 C4a / C4b 两小批）
 
-- [ ] 3.1 `DamageResult`/`GoodsConfig`/`PassiveEffectConfig`/`PassiveSkillConfig` Lombok 化；
-      `getTotalBonus`/`clampPermille`/`getRarityLevel`/`toString` 等派生计算迁就近 service 或删。
-- [ ] 3.2 门禁销 4 FQN（13→9）+ 语义锁定测试 + 定向回归 + **单独本地 commit**。
+### 3.A 子批 C4a：DamageResult + GoodsConfig（本轮实施）
+
+- [x] 3.A.1 `DamageResult`/`GoodsConfig` Lombok 化；`toString` 与 4 个兼容别名方法迁
+      `DamageResultService`，`setAttacker`/`setTarget` 联动 setter 零调用，用
+      `@Setter(AccessLevel.NONE)` 禁用以免生成语义不同的纯 setter；
+      `isConsumable`/`isEquipment` 委托已有 `GoodsTypeService`（改 `GoodsUseSystem` 3 处），
+      `getRarityLevel`/`getTotalBonus`/`toString` 零调用直接删。
+      证据：实测 C4 四类共 127 手写方法，两个 Passive*Config 有大量带不变量约束的
+      setter（`clampPermille`/`Math.max`/null 兜底/`unmodifiableList`/adder 懒初始化），
+      调用点约 150 处、20+ 文件，用户裁定拆 C4a/C4b，本轮只做 C4a；
+      `design.md` 决策 8、`tasks.md` 3.B、`proposal.md` 拆分说明同步。
+      `DamageResult` 加 `@Getter`/`@Setter`（`attacker`/`target` 字段
+      `@Setter(AccessLevel.NONE)`）、4 个构造器（含既存时间源缺口）保留，删 39 个手写方法；
+      `toString`（`DamageResultTest.testDamageResultSerialization` 断言依赖）与
+      `getAttackerId`/`getDefenderId`/`getTimestamp`/`setTimestamp` 迁新建
+      `DamageResultService`（5 个静态方法），改 `DamageResultTest` 10 处调用点。
+      `GoodsConfig` 加 `@Getter`、删 24 个手写方法；`isConsumable`/`isEquipment`
+      改调已有 `GoodsTypeService`（`GoodsUseSystem` 3 处），
+      `getRarityLevel`/`getTotalBonus`/`toString` 零调用直接删。
+      逐接收者甄别：`setTarget` 命中是 `GameUnit.unit.setTarget(null)`、
+      `getTarget()` 是 selection/buff、`.toString()` 73 命中几乎全是别的类
+      （`sb.toString()` / `Path.toString()`），均 SHALL NOT 改动；
+      `getRarityLevel`/`getTotalBonus` 全库零调用。
+      门禁销 2 FQN（13→11）、Javadoc 计数（13→11）、新增
+      `batchC4aDtosShallBeCleanAndUnregistered` 语义锁定测试（2 类零手写方法、未登记、
+      `DamageResultService` + `GoodsTypeService` 语义断言 8 条）。
+- [x] 3.A.2 门禁销 2 FQN（13→11）+ 语义锁定测试 + 全模块回归 + **单独本地 commit（不 push）**。
+      证据：`mvn spotless:apply` EXIT=0（新 service 由 LF 转 CRLF）；
+      `mvn -pl scene-server test-compile` EXIT=0（Lombok 生成的 `isCritical()` /
+      `setCritical(boolean)` 等签名与全库调用点匹配）；
+      `mvn -pl scene-server test` 1133 例全绿（0 Failures / 0 Errors），BUILD SUCCESS，
+      49.074s；`mvn -pl scene-server checkstyle:check` EXIT=0；`git diff --check` 通过；
+      `openspec validate --changes` 12 passed / 0 failed；
+      6 个 Java 改动文件实测纯 CRLF（CR=LF）、3 个 md 产物纯 LF，行尾保持；
+      全库 `config.isConsumable(` / `config.isEquipment(` / `.getAttackerId(` /
+      `.getDefenderId(` / `.getTimestamp(` / `.setTimestamp(` / `getRarityLevel(` /
+      `getTotalBonus(` 零残留，`DamageResultService` 调用点 16 处
+      （`DamageResultTest` 10 + 门禁语义断言 6）。
+
+### 3.B 子批 C4b：PassiveEffectConfig + PassiveSkillConfig（下一轮）
+
+- [ ] 3.B.1 两个配置类 Lombok 化；带不变量约束的 8 + 14 个 setter / adder / 防御性
+      getter 迁就近 service（约 150 处调用点、20+ 文件），逐接收者甄别 `setTargetType`
+      等与 `SkillConfig` 同名的调用，SHALL NOT 误改。
+- [ ] 3.B.2 门禁销 2 FQN（11→9）+ 语义锁定测试 + 全模块回归 + **单独本地 commit**。
 
 ## 4. 子批 C5：2 个协议/用户态类（后续轮次）
 
