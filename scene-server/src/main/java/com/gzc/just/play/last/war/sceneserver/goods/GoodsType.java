@@ -1,14 +1,17 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 物品类型枚举 - 定义游戏中所有的物品类型
+ * 物品类型枚举 - 定义游戏中所有的物品类型。类型判定见 {@link GoodsTypeService}。
  *
  * @author AI编程助手
  * @version 1.0
  * @since 2025-11-22
  */
+@Getter
 public enum GoodsType implements InBattlePojo {
     // 装备
     WEAPON("武器", 1), ARMOR("防具", 2), HELMET("头盔", 3), BOOTS("靴子", 4), AMULET("护符", 5),
@@ -37,44 +40,4 @@ public enum GoodsType implements InBattlePojo {
         this.typeId = typeId;
     }
 
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public int getTypeId() {
-        return typeId;
-    }
-
-    /**
-     * 是否为装备类
-     */
-    public boolean isEquipment() {
-        return this.ordinal() >= WEAPON.ordinal() && this.ordinal() <= AMULET.ordinal();
-    }
-
-    /**
-     * 是否为消耗品
-     */
-    public boolean isConsumable() {
-        return this.ordinal() >= HEALTH_POTION.ordinal() && this.ordinal() <= TELEPORT_SCROLL.ordinal();
-    }
-
-    /**
-     * 是否为材料
-     */
-    public boolean isMaterial() {
-        return this.ordinal() >= ORE.ordinal() && this.ordinal() <= FABRIC.ordinal();
-    }
-
-    /**
-     * 根据ID获取物品类型
-     */
-    public static GoodsType getByTypeId(int typeId) {
-        for (GoodsType type : GoodsType.values()) {
-            if (type.typeId == typeId) {
-                return type;
-            }
-        }
-        return UNKNOWN;
-    }
 }

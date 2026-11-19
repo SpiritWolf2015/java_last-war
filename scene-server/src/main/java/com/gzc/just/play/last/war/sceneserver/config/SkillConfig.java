@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeService;
 
 /**
  * 技能配置类
@@ -767,7 +768,7 @@ public class SkillConfig {
      * 获取技能类型枚举
      */
     public SkillType getSkillType() {
-        return SkillType.fromCode(skillType);
+        return SkillTypeService.fromCode(skillType);
     }
 
     /**

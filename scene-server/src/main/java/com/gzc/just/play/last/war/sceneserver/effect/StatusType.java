@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
+import lombok.Getter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
@@ -7,12 +9,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  *
  * 定义所有游戏中可能出现的异常状态，如眩晕、中毒、减速等
  *
- * 对应C++的 SSPassitiveEffect 相关状态
+ * 对应C++的 SSPassitiveEffect 相关状态。状态判定见 {@link StatusTypeService}。
  *
  * @author AI编程助手
  * @version 1.0
  * @since 2025-11-22
  */
+@Getter
 public enum StatusType implements InBattlePojo {
     // 控制类状态
     STUN("眩晕", "无法行动和使用技能", 1), SILENCE("沉默", "无法使用技能", 2), FREEZE("冻结", "移动速度降为0", 3), KNOCK_BACK("击退", "被击退到远处",
@@ -46,59 +49,4 @@ public enum StatusType implements InBattlePojo {
         this.typeId = typeId;
     }
 
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public int getTypeId() {
-        return typeId;
-    }
-
-    /**
-     * 判断是否为控制类状态（会禁止行动）
-     */
-    public boolean isCrowdControl() {
-        return this == STUN || this == SILENCE || this == FREEZE ||
-            this == KNOCK_BACK || this == ROOT || this == POLYMORPH;
-    }
-
-    /**
-     * 判断是否为伤害类状态（会造成持续伤害）
-     */
-    public boolean isDamageable() {
-        return this == POISON || this == BURN || this == BLEED ||
-            this == CURSE || this == DISEASE;
-    }
-
-    /**
-     * 判断是否为减速类状态
-     */
-    public boolean isDebuff() {
-        return this == SLOW || this == WEAKNESS || this == FRAGILE ||
-            this == VULNERABLE || this == EXPOSED;
-    }
-
-    /**
-     * 判断是否为增益类状态
-     */
-    public boolean isBuff() {
-        return this == SHIELD || this == REGENERATION || this == HASTE ||
-            this == POWER || this == INVULNERABLE || this == INVISIBILITY;
-    }
-
-    /**
-     * 根据状态ID获取对应的状态类型
-     */
-    public static StatusType getByTypeId(int typeId) {
-        for (StatusType type : StatusType.values()) {
-            if (type.typeId == typeId) {
-                return type;
-            }
-        }
-        return NONE;
-    }
 }

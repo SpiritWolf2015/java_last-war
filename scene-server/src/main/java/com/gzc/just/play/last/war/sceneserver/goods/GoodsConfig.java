@@ -164,14 +164,14 @@ public class GoodsConfig implements InBattlePojo {
      * 检查是否是消耗品
      */
     public boolean isConsumable() {
-        return goodsType.isConsumable();
+        return GoodsTypeService.isConsumable(goodsType);
     }
 
     /**
      * 检查是否是装备
      */
     public boolean isEquipment() {
-        return goodsType.isEquipment();
+        return GoodsTypeService.isEquipment(goodsType);
     }
 
     /**
