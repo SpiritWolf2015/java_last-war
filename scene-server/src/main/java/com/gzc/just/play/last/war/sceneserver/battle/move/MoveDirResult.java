@@ -1,16 +1,19 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
  * 方向移动结果 DTO：承载 MoveDir 请求的归一化方向与速度。
  * <p>
  * 由 {@link BattleMovementAppService} 产出，
- * {@link BattleMovementMessageService} 透传给协议层。
+ * {@link BattleMovementMessageService} 透传给协议层。成功判定见 {@link MoveDirResultService}。
  */
+@Getter
+@Setter
 public class MoveDirResult implements InBattlePojo {
-
-    private static final int ERR_OK = 0;
 
     private int errorCode;
 
@@ -20,39 +23,4 @@ public class MoveDirResult implements InBattlePojo {
 
     private double speed;
 
-    public int getErrorCode() {
-        return errorCode;
-    }
-
-    public void setErrorCode(int errorCode) {
-        this.errorCode = errorCode;
-    }
-
-    public double getNormalizedDirX() {
-        return normalizedDirX;
-    }
-
-    public void setNormalizedDirX(double normalizedDirX) {
-        this.normalizedDirX = normalizedDirX;
-    }
-
-    public double getNormalizedDirZ() {
-        return normalizedDirZ;
-    }
-
-    public void setNormalizedDirZ(double normalizedDirZ) {
-        this.normalizedDirZ = normalizedDirZ;
-    }
-
-    public double getSpeed() {
-        return speed;
-    }
-
-    public void setSpeed(double speed) {
-        this.speed = speed;
-    }
-
-    public boolean isSuccess() {
-        return errorCode == ERR_OK;
-    }
 }

@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryMessageSer
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
 @ExtendWith(MockitoExtension.class)
@@ -59,7 +60,7 @@ class EnterBattleTest {
         EnterBattleResult result =
             entryHandler.handleAskEnterBattle(userId, battleId, "alice", 70001L, fixedTime);
 
-        assertTrue(result.isSuccess());
+        assertTrue(EnterBattleResultService.isSuccess(result));
         verify(battleEntryAppService).enterBattle(userId, battleId, "alice", 70001L, fixedTime);
     }
 
@@ -80,7 +81,7 @@ class EnterBattleTest {
         EnterBattleResult result =
             entryHandler.handleAskEnterBattle(userId, battleId, "bob", 80001L, null);
 
-        assertTrue(result.isSuccess());
+        assertTrue(EnterBattleResultService.isSuccess(result));
         assertTrue(result.isReconnect());
         verify(battleEntryAppService).enterBattle(userId, battleId, "bob", 80001L, null);
     }

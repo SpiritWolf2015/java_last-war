@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskMoveDir：方向解析 + 移动委托，失败告警。 */
@@ -32,7 +33,7 @@ public final class AskMoveDirMessageHandler implements BattleMessageHandler {
         double x = msg.getDir().getX();
         double z = msg.getDir().getZ();
         var result = service.handlePlayerMove(playerId, x, z);
-        if (!result.isSuccess()) {
+        if (!MoveDirResultService.isSuccess(result)) {
             LOGGER.warn("AskMoveDir failed userId {} err {}", playerId, result.getErrorCode());
         }
     }

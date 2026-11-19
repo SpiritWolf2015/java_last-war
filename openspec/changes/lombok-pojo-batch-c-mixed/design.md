@@ -90,3 +90,21 @@ SHALL NOT 因迁移改变线格式。
 - **继承体系**：D 档另开 change，不在本 change 触碰父类字段与 `Serializable`。
 - **protobuf 线格式**：C5 迁移 SHALL 保持字段编号与默认值，定向回归覆盖协议测试。
 - **stale 登记**：每批销项后剩余登记项仍确有手写方法，门禁自然通过。
+
+### 决策 7：C2 实测补充（2026-11-19）
+
+按逐方法接收者甄别，C2 的实际处置与开工前粗估有三处差异：
+
+- `InventoryItem` 全库仅自身文件与门禁 FQN 清单出现，**零生产零测试引用**；
+  `isEmpty`/`clone`/`toString` 与带 `Math.max` 下限约束的 `setQuantity`/`setLevel`
+  均为零调用死代码，按「SHALL NOT 迁移死代码」直接删除，不建 service；
+  `quantity`/`level` 字段用 `@Setter(AccessLevel.NONE)` 禁用 Lombok setter，
+  避免生成纯赋值破坏原下限约束，其余字段交 `@Getter`/`@Setter`。
+- `NavMapSnapshot.get`/`size` 的粗估 1029/510 命中几乎全是别的 Map/List；
+  真实调用仅 `NavMapManager:46,57` 两处，迁 `NavMapSnapshotService`，
+  经 Lombok 生成的 `getByMapId()`（返回 `Map.copyOf` 不可变映射）只读查询。
+- `EnterBattleResult.isSuccess`/`MoveDirResult.isSuccess` 真实调用 3/2 处，
+  分别迁就近 service；`AStarPathResult.isSuccess`（`NavigationService`、
+  `BattleUnitMovementService` 等）与 Netty future 的 `isSuccess()` 属别的类，
+  SHALL NOT 改动。两者的 `ERR_OK` 常量随 `isSuccess` 一并迁入 service。
+

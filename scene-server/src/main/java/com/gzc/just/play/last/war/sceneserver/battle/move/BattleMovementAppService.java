@@ -62,7 +62,7 @@ public class BattleMovementAppService implements InBattleService {
 
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ, double defaultSpeed) {
         MoveDirResult result = normalizeMoveDir(userId, dirX, dirZ, defaultSpeed);
-        if (result.isSuccess()) {
+        if (MoveDirResultService.isSuccess(result)) {
             moveByDirection(userId, result.getNormalizedDirX(), result.getNormalizedDirZ(), defaultSpeed);
         }
         return result;

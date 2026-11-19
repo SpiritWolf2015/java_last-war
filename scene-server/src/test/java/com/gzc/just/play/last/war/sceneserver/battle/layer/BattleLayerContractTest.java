@@ -48,7 +48,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
+import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
+import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
@@ -65,6 +69,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampServ
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeService;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
+import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshotService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerTypeService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -166,7 +172,7 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。17 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。13 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
@@ -174,8 +180,6 @@ class BattleLayerContractTest {
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
         "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
-        "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
         "com.gzc.just.play.last.war.sceneserver.damage.DamageResult",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
@@ -184,8 +188,6 @@ class BattleLayerContractTest {
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC",
         "com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig",
-        "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem",
-        "com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot",
         "com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig",
         "com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig");
 
@@ -710,6 +712,38 @@ class BattleLayerContractTest {
         assertFalse(GoodsTypeService.isConsumable(GoodsType.WEAPON));
         assertEquals(SkillType.AOE, SkillTypeService.fromCode(3));
         assertEquals(SkillType.UNKNOWN, SkillTypeService.fromCode(999));
+    }
+
+    @Test
+    @DisplayName("C2 档 4 个小 DTO SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    void batchC2DtosShallBeCleanAndUnregistered() {
+        List<String> batchC2 = List.of(
+            "com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult",
+            "com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult",
+            "com.gzc.just.play.last.war.sceneserver.goods.InventoryItem",
+            "com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchC2) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // 就近 service 的判定语义
+        EnterBattleResult enter = new EnterBattleResult();
+        assertTrue(EnterBattleResultService.isSuccess(enter));
+        enter.setErrorCode(1);
+        assertFalse(EnterBattleResultService.isSuccess(enter));
+        MoveDirResult move = new MoveDirResult();
+        assertTrue(MoveDirResultService.isSuccess(move));
+        move.setErrorCode(1);
+        assertFalse(MoveDirResultService.isSuccess(move));
+        NavMapSnapshot snapshot = new NavMapSnapshot(Map.of());
+        assertEquals(0, NavMapSnapshotService.size(snapshot));
+        assertTrue(NavMapSnapshotService.get(snapshot, 1) == null);
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

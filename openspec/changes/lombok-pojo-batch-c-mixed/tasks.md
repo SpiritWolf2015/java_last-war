@@ -37,11 +37,34 @@
       `.isCrowdControl(` / `.getByTypeId(` / `.isDamageSkill(` / `.isHealSkill(` /
       `.isMaterial(` 零残留，3 个 service 生产调用点 4 处 + 门禁语义断言 8 处。
 
-## 2. 子批 C2：4 个小 DTO（后续轮次）
+## 2. 子批 C2：4 个小 DTO（本轮实施）
 
-- [ ] 2.1 `EnterBattleResult`/`MoveDirResult`/`NavMapSnapshot`/`InventoryItem` Lombok 化；
-      `isSuccess`/`isEmpty`/`clone`/`toString` 按调用点甄别迁 service 或删死代码。
-- [ ] 2.2 门禁销 4 FQN（17→13）+ 语义锁定测试 + 定向回归 + **单独本地 commit**。
+- [x] 2.1 `EnterBattleResult`/`MoveDirResult`/`NavMapSnapshot`/`InventoryItem` Lombok 化；
+      `isSuccess` 迁就近 service，`isEmpty`/`clone`/`toString` 与带 `Math.max` 的
+      `setQuantity`/`setLevel` 按零调用死代码直接删除（不迁 service）；
+      `quantity`/`level` 用 `@Setter(AccessLevel.NONE)` 避免 Lombok 纯赋值破坏下限约束。
+      证据：逐方法接收者甄别——`InventoryItem` 全库仅自身 + 门禁 FQN 清单出现，
+      零生产零测试引用；`NavMapSnapshot.get/size` 粗估 1029/510 命中几乎全是别的
+      Map/List，真实调用仅 `NavMapManager:46,57` 2 处；`EnterBattleResult.isSuccess`
+      真实调用 3 处（`AskEnterBattleMessageHandler:32`、`EnterBattleTest:62,83`）、
+      `MoveDirResult.isSuccess` 2 处（`BattleMovementAppService:65`、
+      `AskMoveDirMessageHandler:35`）；`AStarPathResult.isSuccess`、Netty future 的
+      `isSuccess()` 等属别的类，SHALL NOT 改动。
+      新建 3 个就近静态 service（`EnterBattleResultService` / `MoveDirResultService` /
+      `NavMapSnapshotService`，均 `implements InBattleService`）；改 5 处生产/测试调用点；
+      门禁销 4 FQN（17→13）、Javadoc 计数（17→13）、新增
+      `batchC2DtosShallBeCleanAndUnregistered` 语义锁定测试（4 类零手写方法、未登记、
+      3 个 service 语义断言 6 条）。
+- [x] 2.2 门禁销 4 FQN（17→13）+ 语义锁定测试 + 全模块回归 + **单独本地 commit（不 push）**。
+      证据：`mvn spotless:apply` EXIT=0（3 个新 service 由 LF 转 CRLF）；
+      `mvn -pl scene-server test-compile` EXIT=0；`mvn -pl scene-server test`
+      1132 例全绿（0 Failures / 0 Errors），BUILD SUCCESS，58.379s；
+      `mvn -pl scene-server checkstyle:check` EXIT=0；`git diff --check` 通过；
+      `openspec validate --changes` 12 passed / 0 failed；
+      7 个 Java 改动文件实测纯 CRLF（CR=LF），行尾保持；
+      全库 `result.isSuccess()` 仅剩 `AStarPathResult`（`NavigationService:85`、
+      `BattleUnitMovementService:871`）属别的类，`snapshot.get(` / `snapshot.size()` 零残留，
+      3 个 service 生产调用点 5 处 + 门禁语义断言 6 条。
 
 ## 3. 子批 C4：4 个中型 DTO/配置（后续轮次）
 

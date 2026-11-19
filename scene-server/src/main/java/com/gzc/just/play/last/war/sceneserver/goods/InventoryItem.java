@@ -1,20 +1,31 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.Setter;
+
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 背包物品项 - 表示背包中的一个物品
+ * 背包物品项 - 表示背包中的一个物品。
+ *
+ * <p>带不变量约束的 setter 与展示 / 复制方法为零调用死代码，按「SHALL NOT 迁移死代码」删除；
+ * quantity / level 不生成 setter，避免 Lombok 纯赋值破坏原有下限约束。
  *
  * @author AI编程助手
  * @version 1.0
  * @since 2025-11-22
  */
+@Getter
+@Setter
 public class InventoryItem implements InBattlePojo {
 
     private final int goodsId;
 
+    @Setter(AccessLevel.NONE)
     private int quantity;
 
+    @Setter(AccessLevel.NONE)
     private int level;              // 物品等级（装备可升级）
 
     private boolean equipped;       // 是否已装备
@@ -46,60 +57,4 @@ public class InventoryItem implements InBattlePojo {
         this.obtainTime = System.currentTimeMillis();
     }
 
-    // Getter 与 Setter 方法
-
-    public int getGoodsId() {
-        return goodsId;
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = Math.max(0, quantity);
-    }
-
-    public int getLevel() {
-        return level;
-    }
-
-    public void setLevel(int level) {
-        this.level = Math.max(1, level);
-    }
-
-    public boolean isEquipped() {
-        return equipped;
-    }
-
-    public void setEquipped(boolean equipped) {
-        this.equipped = equipped;
-    }
-
-    public long getObtainTime() {
-        return obtainTime;
-    }
-
-    /**
-     * 检查物品是否为空（数量为0）
-     */
-    public boolean isEmpty() {
-        return quantity <= 0;
-    }
-
-    /**
-     * 克隆物品
-     */
-    public InventoryItem clone() {
-        InventoryItem item = new InventoryItem(goodsId, quantity, level);
-        item.equipped = this.equipped;
-        item.obtainTime = this.obtainTime;
-        return item;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("InventoryItem{goodsId=%d, quantity=%d, level=%d, equipped=%b}",
-            goodsId, quantity, level, equipped);
-    }
 }
