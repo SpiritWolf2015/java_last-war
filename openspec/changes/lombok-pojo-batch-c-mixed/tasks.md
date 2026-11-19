@@ -163,12 +163,29 @@
       全库 `getBattleUsers(` / `getIsAI(` / `setIsObserver(` / `BattleInfo.BattleType.fromProto(`
       等旧方法直接调用零残留，3 个 service 语义断言由门禁测试锁定。
 
-## 5. 子批 C3：3 个值对象原语（后续轮次）
+## 5. 子批 C3：3 个值对象原语（本轮实施）
 
-- [ ] 5.1 `Position`/`Vector3`/`AttributeValue` 的 `add`/`subtract`/`dot`/`cross`/`normalized`/
-      `distance`/`directionTo`/`isWithinRange`/`getFinalValue` 等迁就近 service；逐接收者甄别
-      全库散布调用点（769/1739/195）。
-- [ ] 5.2 门禁销 3 FQN（7→4）+ 语义锁定测试 + 定向回归 + **单独本地 commit**。
+- [x] 5.1 3 个 pojo `@Data` 化、原语/派生计算迁就近 service、调用点改造完成。
+      证据：逐接收者实测——`add`(574)/`set`(92)/`equals`(73)/`length`(46)/`toString`(44)
+      绝大多数是 List/AtomicBoolean/String/Path 等别的类，真实目标类调用约 100 处。
+      `PositionService`(2 方法)/`Vector3Service`(12 方法)/`AttributeValueService`(4 方法)
+      均 `implements InBattleService`；`Vector3.toString` 因 `Vector3Test` 断言
+      `x=3.00` 格式迁 `toDebugString`，其余 toString / clone / set / isWithinRange /
+      getFinalValueAsInt 等零调用死代码直接删；Object 方法由 Lombok 接管。
+      调用点按编译错误清单 (文件,行,方法) 精确替换并自动补 import，4 处链式接收者
+      误吞按原始语义订正；详见 design 决策 10。
+- [x] 5.2 门禁销 3 FQN（7→4）+ Javadoc 计数（7→4）+ 新增
+      `batchC3ValueObjectsShallBeCleanAndUnregistered` 语义锁定测试 + 全模块回归 +
+      **单独本地 commit（不 push）**。
+      证据：`mvn -q spotless:apply` EXIT=0（3 个新 service 由 LF 转 CRLF、import 重排）；
+      `mvn -pl scene-server compile` 首轮 36 处 main 错误、`test-compile` 66 处 test 错误
+      （含 javac 100 上限截断），2 轮迭代 + 4 处手工订正后 EXIT=0；
+      `mvn -pl scene-server test` 1136 例全绿（0 Failures / 0 Errors），BUILD SUCCESS
+      （较 C5 的 1135 正好 +1 个 C3 语义锁定测试）；`mvn -pl scene-server checkstyle:check`
+      首轮报 `MoveManagerTest:116,118` 行宽 131/132，按 `/` 折行后 EXIT=0；
+      `git diff --check` 通过；`openspec validate --changes` 通过；旧方法零残留
+      （`Document.normalize()` / `Path.normalize()` 属别的类，SHALL NOT 改动）；
+      14 个 Java 改动文件实测全部纯 CRLF，md 产物 LF。
 
 ## 6. 全量验证、归档（C1~C5 全部完成后）
 

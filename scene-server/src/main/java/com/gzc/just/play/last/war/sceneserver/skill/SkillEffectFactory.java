@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -301,7 +302,7 @@ public class SkillEffectFactory implements InBattleService {
                             int distCfg = config.getSummonDistance();
                             if (masterPos != null && dirSnap != null && distCfg != 0) {
                                 Vector3 nd = new Vector3(dirSnap.x, dirSnap.y, dirSnap.z);
-                                nd.normalize();
+                                Vector3Service.normalize(nd);
                                 tarPos = new Position(
                                     masterPos.getX() + nd.getX() * distCfg,
                                     masterPos.getY(),
@@ -589,7 +590,7 @@ public class SkillEffectFactory implements InBattleService {
 
                             // speed>0：强制位移
                             forceSpeed = Math.max(0.0, speed);
-                            forceDir = dir.normalized();
+                            forceDir = Vector3Service.normalized(dir);
 
                             long durationMs;
                             if (moveType == MOVE_TYPE_OPPOSITE) {
@@ -805,7 +806,7 @@ public class SkillEffectFactory implements InBattleService {
                             base = new Vector3(1, 0, 0);
                         }
                         Vector3 b = new Vector3(base.getX(), 0, base.getZ());
-                        b.normalize();
+                        Vector3Service.normalize(b);
 
                         int ang = config.getMoveAngleDeg();
                         double rad = Math.toRadians(ang);
@@ -814,7 +815,7 @@ public class SkillEffectFactory implements InBattleService {
                         double x = b.getX() * cos - b.getZ() * sin;
                         double z = b.getX() * sin + b.getZ() * cos;
                         Vector3 out = new Vector3(x, 0, z);
-                        out.normalize();
+                        Vector3Service.normalize(out);
                         return out;
                     }
 
@@ -862,7 +863,7 @@ public class SkillEffectFactory implements InBattleService {
                                     if (d == null) {
                                         d = new Vector3(1, 0, 0);
                                     }
-                                    d.normalize();
+                                    Vector3Service.normalize(d);
                                     BattleNotifyGateway s = caster.getSession();
                                     boolean started = caster.getMovementAccess().tryStartForceMove(caster,
                                         config.getEffectId(), d, speed,
@@ -889,7 +890,7 @@ public class SkillEffectFactory implements InBattleService {
                                         if (d.getX() == 0 && d.getZ() == 0) {
                                             d = new Vector3(1, 0, 0);
                                         }
-                                        d.normalize();
+                                        Vector3Service.normalize(d);
                                         BattleNotifyGateway s = target.getSession();
                                         boolean started = target.getMovementAccess().tryStartForceMove(target,
                                             config.getEffectId(), d, speed,

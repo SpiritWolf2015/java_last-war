@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -214,7 +215,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         Vector3 hitDirSnap = null;
         Position cp = caster.getPosition();
         if (cp != null && hp != null) {
-            Vector3 d = cp.directionTo(hp);
+            Vector3 d = PositionService.directionTo(cp, hp);
             // 只保留 XZ 方向，避免 y 轴扰动。
             hitDirSnap = new Vector3(d.getX(), 0.0, d.getZ());
         }

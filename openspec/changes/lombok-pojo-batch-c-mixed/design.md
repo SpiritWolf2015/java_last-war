@@ -194,3 +194,36 @@ C5 实测：两类共 109 个手写方法，真实调用点约 180 处、分布 
 - 实施共 244 处调用点替换 + 2 处链式接收者补改（`users.get(i).getIsObserver()` /
   `runtime.getBattleInfo().getStatus()`，正则漏网由 `test-compile` 兜底）+ 1 处
   `@DisplayName` 文字同步；`getBattleUsers` → `getPlayerInfos` 收敛计入其中。
+
+### 决策 10：C3 值对象原语方案（2026-11-19，全库实测）
+
+C3 实测：3 类共 41 手写方法，按方法名粗估 2703 处调用，但逐接收者甄别后
+真实目标类调用约 100 处，集中在 `Vector3Test` / `MoveManagerTest` /
+`HeroAttribute` / `MoveManager` / `SkillEffectFactory` / `BattleUnitMovementService`。
+通用名 `add`(574) / `set`(92) / `equals`(73) / `length`(46) / `toString`(44) 的
+绝大多数命中是 `List.add` / `AtomicBoolean.set` / `String.equals` / `Path.toString` 等别的类。
+
+- 3 个 pojo 统一 `@Data`（`Position` 已有 `@Data @NoArgsConstructor`）：Lombok 生成
+  getter/setter/equals/hashCode/toString，Vector3 的值语义与 public 字段保持不变；
+  手写 equals/hashCode/toString 删除后由 Lombok 接管，Object 方法调用点零改动。
+- 原语与派生计算迁 3 个就近静态 service（`implements InBattleService`）：
+  `PositionService`（distance/directionTo）、`Vector3Service`（add/subtract/dot/
+  cross/scale/multiply/normalized/length/normalize/angleTo/toDebugString）、
+  `AttributeValueService`（addModificationValue/百分比 clamp/addPercentModification/
+  getFinalValue）。
+- `Vector3.toString()` 的格式化串被 `Vector3Test.testToString` 断言（`x=3.00` 等），
+  故迁 `Vector3Service.toDebugString` 并改该 1 处调用点；`Position` / `AttributeValue`
+  的 toString 全库零调用，按 spec 5.3 直接删（由 Lombok 生成展示串、无格式依赖）。
+- 零调用死代码直接删：`Vector3.set`、`Position.isWithinRange`、
+  `AttributeValue.getFinalValueAsInt` / `clone` / `toString`，以及
+  `setPercentModification` 的手写 clamp（改由 service 承载，Lombok 生成纯 setter
+  供 service 写入截断后的值）。
+- 调用点采用「编译错误清单驱动」替换：改 pojo 后 `mvn compile` / `test-compile` 只对
+  目标类对象报「找不到符号」，据此按 (文件,行,方法) 精确把 `RECV.method(...)` 替换为
+  `Service.method(RECV, ...)` 并自动补 import。首版脚本逐行补 import 导致行号偏移，
+  改为「按文件一次读改写」后收敛；4 处链式接收者（`new Vector3(...).normalized()`、
+  `assertTrue(small.length() > ...)` 等）因正则贪婪误吞，按原始语义手工订正；
+  javac 100 错误上限经 2 轮 `test-compile` 迭代收敛。
+- 门禁销 3 FQN（7→4）、Javadoc 计数（7→4）、新增
+  `batchC3ValueObjectsShallBeCleanAndUnregistered` 语义锁定测试（3 类零手写方法、
+  未登记、距离/方向/向量运算/格式化串/百分比 clamp 断言）。

@@ -8,7 +8,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
@@ -82,8 +84,8 @@ public class MoveManager implements InBattleService {
         }
 
         // 规范化方向
-        Vector3 normalizedDir = direction.normalized();
-        this.moveDirection = normalizedDir.multiply(speed);
+        Vector3 normalizedDir = Vector3Service.normalized(direction);
+        this.moveDirection = Vector3Service.multiply(normalizedDir, speed);
         this.targetUnit = null;
         this.targetPosition = null;
         this.isMoving = true;
@@ -127,7 +129,7 @@ public class MoveManager implements InBattleService {
 
         // 创建移动方向
         Vector3 direction = new Vector3((float) (dx / distance), 0, (float) (dz / distance));
-        this.moveDirection = direction.multiply((float) speed);
+        this.moveDirection = Vector3Service.multiply(direction, (float) speed);
         this.targetPosition = target;
         this.targetUnit = null;
         this.isMoving = true;
@@ -206,13 +208,13 @@ public class MoveManager implements InBattleService {
         if (targetUnit != null) {
             Position targetPos = targetUnit.getPosition();
             if (targetPos != null) {
-                moveToPosition(targetPos, (float) moveDirection.length());
+                moveToPosition(targetPos, (float) Vector3Service.length(moveDirection));
             }
         }
 
         // 如果有目标位置，检查是否到达
         if (targetPosition != null) {
-            double dist = currentPos.distance(targetPosition);
+            double dist = PositionService.distance(currentPos, targetPosition);
             if (dist < 1.0) {
                 stopMove();
                 return;
@@ -221,7 +223,7 @@ public class MoveManager implements InBattleService {
 
         // 计算移动距离
         double deltaSeconds = deltaTime / 1000.0;
-        Vector3 movement = moveDirection.multiply((float) deltaSeconds);
+        Vector3 movement = Vector3Service.multiply(moveDirection, (float) deltaSeconds);
 
         // 计算新位置
         double newX = currentPos.getX() + movement.getX();
@@ -258,17 +260,17 @@ public class MoveManager implements InBattleService {
      * 获取当前移动速度
      */
     public double getSpeed() {
-        return moveDirection.length();
+        return Vector3Service.length(moveDirection);
     }
 
     /**
      * 获取当前移动方向
      */
     public Vector3 getDirection() {
-        if (moveDirection.length() <= 0) {
+        if (Vector3Service.length(moveDirection) <= 0) {
             return Vector3.ZERO;
         }
-        return moveDirection.normalized();
+        return Vector3Service.normalized(moveDirection);
     }
 
     /**

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
@@ -174,7 +175,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveSpeed = 0;
 
         state.moveSpeed = Math.min(speed, state.speed);
-        direction.normalize();
+        Vector3Service.normalize(direction);
         Vector3 normalized = new Vector3(direction.x, direction.y, direction.z);
         unit.setDirection(normalized);
 
@@ -374,7 +375,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         state.forceMoveEffectId = effectId;
 
         Vector3 dir = new Vector3(direction.x, direction.y, direction.z);
-        dir.normalize();
+        Vector3Service.normalize(dir);
         state.forceMoveDirection = dir;
         state.forceMoveSpeed = Math.max(0, speed);
         state.forceMoveEndTimeMillis = System.currentTimeMillis() + durationMillis;
@@ -552,7 +553,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         double startY = unit.getPosY();
         double startZ = unit.getPosZ();
 
-        Vector3 movement = dir.scale((float) moveDistance);
+        Vector3 movement = Vector3Service.scale(dir, (float) moveDistance);
 
         double rawX = startX + movement.getX();
         double rawY = startY + movement.getY();

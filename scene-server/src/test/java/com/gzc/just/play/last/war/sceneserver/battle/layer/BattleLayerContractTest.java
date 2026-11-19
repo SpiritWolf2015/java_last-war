@@ -35,6 +35,8 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeValueService;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -71,6 +73,10 @@ import com.gzc.just.play.last.war.sceneserver.effect.StatusType;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusTypeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
@@ -182,15 +188,12 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。7 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。4 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
-        "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject",
-        "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
-        "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC");
@@ -874,6 +877,55 @@ class BattleLayerContractTest {
         assertEquals(0, info.getCharacterId());
         BattleUserInfoService.setPosition(info, null);
         assertEquals(0, info.getPosition());
+    }
+
+    @Test
+    @DisplayName("C3 档 3 个值对象 SHALL 零手写方法、未登记，原语由就近 service 承载")
+    void batchC3ValueObjectsShallBeCleanAndUnregistered() {
+        List<String> batchC3 = List.of(
+            "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
+            "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
+            "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchC3) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与原语迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // PositionService：距离、方向与 null / 重合兜底
+        Position origin = new Position(0, 0, 0);
+        Position target = new Position(3, 4, 0);
+        assertEquals(5.0, PositionService.distance(origin, target), 0.0001);
+        assertEquals(0.0, PositionService.distance(origin, null), 0.0001);
+        Vector3 dir = PositionService.directionTo(origin, target);
+        assertEquals(0.6, dir.getX(), 0.0001);
+        assertEquals(0.8, dir.getY(), 0.0001);
+        assertEquals(0.0, Vector3Service.length(PositionService.directionTo(origin, origin)), 0.0001);
+        // Vector3Service：运算、标准化与调试展示串
+        Vector3 v1 = new Vector3(3, 4, 0);
+        assertEquals(5.0, Vector3Service.length(v1), 0.0001);
+        assertEquals(25.0, Vector3Service.dot(v1, v1), 0.0001);
+        Vector3 sum = Vector3Service.add(new Vector3(1, 2, 3), new Vector3(4, 5, 6));
+        assertEquals(5.0, sum.getX(), 0.0001);
+        assertEquals(7.0, sum.getY(), 0.0001);
+        assertEquals(9.0, sum.getZ(), 0.0001);
+        assertEquals(1.0, Vector3Service.length(Vector3Service.normalized(v1)), 0.0001);
+        assertEquals("Vector3{x=3.00, y=4.00, z=0.00}", Vector3Service.toDebugString(v1));
+        // AttributeValueService：派生最终值与百分比 [-1.0, 1.0] 截断
+        AttributeValue value = new AttributeValue(AttributeType.ATTACK, 100);
+        AttributeValueService.addModificationValue(value, 50);
+        assertEquals(150.0, AttributeValueService.getFinalValue(value), 0.0001);
+        AttributeValueService.setPercentModification(value, 5.0);
+        assertEquals(1.0, value.getPercentModification(), 0.0001);
+        AttributeValueService.setPercentModification(value, -5.0);
+        assertEquals(-1.0, value.getPercentModification(), 0.0001);
+        AttributeValueService.addPercentModification(value, 0.5);
+        assertEquals(-0.5, value.getPercentModification(), 0.0001);
+        assertEquals(75.0, AttributeValueService.getFinalValue(value), 0.0001);
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
