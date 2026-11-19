@@ -44,10 +44,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
@@ -179,14 +182,12 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。9 个存量类
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。7 个存量类
      * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
         "com.gzc.just.play.last.war.sceneserver.attribute.AttributeValue",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
-        "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.Position",
         "com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3",
@@ -365,13 +366,13 @@ class BattleLayerContractTest {
         BattleInfo firstBattle = new BattleInfo();
         BattleInfo secondBattle = new BattleInfo();
         firstBattle.setBattleId(101L);
-        firstBattle.setStatus(BattleState.IN_PROGRESS);
+        BattleInfoService.setStatus(firstBattle, BattleState.IN_PROGRESS);
         secondBattle.setBattleId(202L);
-        secondBattle.setStatus(BattleState.LOADING);
+        BattleInfoService.setStatus(secondBattle, BattleState.LOADING);
         assertEquals(101L, firstBattle.getBattleId());
         assertEquals(202L, secondBattle.getBattleId());
-        assertEquals(BattleState.IN_PROGRESS, firstBattle.getStatus());
-        assertEquals(BattleState.LOADING, secondBattle.getStatus());
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoService.getStatus(firstBattle));
+        assertEquals(BattleState.LOADING, BattleInfoService.getStatus(secondBattle));
 
         BattleUserInfo firstUser = new BattleUserInfo();
         BattleUserInfo secondUser = new BattleUserInfo();
@@ -815,6 +816,64 @@ class BattleLayerContractTest {
         PassiveSkillConfigService.addTriggerType(psc, PassiveSkillTriggerType.MOVE);
         assertEquals(1, PassiveSkillConfigService.getTriggerTypes(psc).size());
         assertTrue(PassiveSkillConfigService.getPassiveEffects(psc).isEmpty());
+    }
+
+    @Test
+    @DisplayName("C5 档 2 个协议/用户态类 SHALL 零手写方法、未登记，逻辑由就近 service 承载")
+    void batchC5DtosShallBeCleanAndUnregistered() {
+        List<String> batchC5 = List.of(
+            "com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo",
+            "com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo");
+        List<Class<?>> all = layerClasses(InBattlePojo.class);
+        for (String fqn : batchC5) {
+            assertFalse(KNOWN_POJO_HANDWRITTEN_CLASSES.contains(fqn),
+                fqn + " 已完成 Lombok 化与逻辑迁出，SHALL NOT 留在登记清单");
+            Class<?> pojo = all.stream().filter(c -> c.getName().equals(fqn))
+                .findFirst().orElse(null);
+            assertTrue(pojo != null, fqn + " SHALL 仍被 InBattlePojo 扫描到");
+            assertTrue(handwrittenMethodNames(pojo).isEmpty(),
+                fqn + " SHALL 零手写方法");
+        }
+        // BattleTypeService：协议枚举值与 C++ AI 类型映射 SHALL 不变
+        assertEquals(BattleInfo.BattleType.ROOM, BattleTypeService.fromProto(1));
+        assertEquals(BattleInfo.BattleType.GUIDE2, BattleTypeService.fromCode(4));
+        assertEquals(BattleInfo.BattleType.FREE, BattleTypeService.fromProto(99));
+        assertEquals(BattleInfo.BattleType.FREE, BattleTypeService.fromCode(-1));
+        assertEquals(3, BattleTypeService.toProto(BattleInfo.BattleType.GUIDE1));
+        assertEquals(1, BattleTypeService.toRobotAiType(BattleInfo.BattleType.FREE));
+        assertEquals(2, BattleTypeService.toRobotAiType(BattleInfo.BattleType.MATCH));
+        assertEquals(0, BattleTypeService.toRobotAiType(BattleInfo.BattleType.GUIDE1));
+        // BattleInfoService：状态别名、派生与 null 兜底
+        BattleInfo battle = new BattleInfo();
+        battle.getPlayerInfos().put(7L, new BattleUserInfo());
+        BattleInfoService.setStatus(battle, BattleState.LOADING);
+        assertEquals(BattleState.LOADING, BattleInfoService.getStatus(battle));
+        assertEquals(1, BattleInfoService.getPlayerCount(battle));
+        BattleInfoService.setMaxPlayers(battle, 1);
+        assertTrue(BattleInfoService.isFull(battle));
+        BattleInfoService.setMaxPlayers(battle, null);
+        assertEquals(0, battle.getMaxPlayers());
+        BattleInfoService.setLoadingDeadline(battle, null);
+        assertEquals(0L, battle.getLoadingDeadline());
+        BattleInfoService.setMapId(battle, null);
+        assertEquals(0, battle.getMapId());
+        assertTrue(BattleInfoService.getUserBattleInfo(battle, 999L) == null);
+        // BattleUserInfoService：非标准布尔别名与 null 兜底
+        BattleUserInfo info = new BattleUserInfo();
+        BattleUserInfoService.setIsAI(info, true);
+        assertTrue(BattleUserInfoService.getIsAI(info));
+        BattleUserInfoService.setIsObserver(info, true);
+        assertTrue(BattleUserInfoService.getIsObserver(info));
+        BattleUserInfoService.setIsGM(info, true);
+        assertTrue(BattleUserInfoService.getIsGM(info));
+        assertFalse(BattleUserInfoService.getOffline(info));
+        assertFalse(BattleUserInfoService.getReconnected(info));
+        assertFalse(BattleUserInfoService.getHeroChoosed(info));
+        assertFalse(BattleUserInfoService.getLoadComplete(info));
+        BattleUserInfoService.setCharacterId(info, null);
+        assertEquals(0, info.getCharacterId());
+        BattleUserInfoService.setPosition(info, null);
+        assertEquals(0, info.getPosition());
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

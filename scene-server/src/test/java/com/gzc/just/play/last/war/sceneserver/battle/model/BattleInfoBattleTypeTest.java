@@ -53,22 +53,22 @@ class BattleInfoBattleTypeTest {
     }
 
     @Test
-    @DisplayName("BattleType.fromProto() 应正确映射协议枚举值")
+    @DisplayName("BattleTypeService.fromProto() 应正确映射协议枚举值")
     void fromProtoShouldMapProtoValuesCorrectly() {
-        assertEquals(BattleInfo.BattleType.FREE, BattleInfo.BattleType.fromProto(0));
-        assertEquals(BattleInfo.BattleType.ROOM, BattleInfo.BattleType.fromProto(1));
-        assertEquals(BattleInfo.BattleType.MATCH, BattleInfo.BattleType.fromProto(2));
-        assertEquals(BattleInfo.BattleType.GUIDE1, BattleInfo.BattleType.fromProto(3));
-        assertEquals(BattleInfo.BattleType.GUIDE2, BattleInfo.BattleType.fromProto(4));
+        assertEquals(BattleInfo.BattleType.FREE, BattleTypeService.fromProto(0));
+        assertEquals(BattleInfo.BattleType.ROOM, BattleTypeService.fromProto(1));
+        assertEquals(BattleInfo.BattleType.MATCH, BattleTypeService.fromProto(2));
+        assertEquals(BattleInfo.BattleType.GUIDE1, BattleTypeService.fromProto(3));
+        assertEquals(BattleInfo.BattleType.GUIDE2, BattleTypeService.fromProto(4));
     }
 
     @Test
-    @DisplayName("BattleType.toProto() 应正确返回协议枚举值")
+    @DisplayName("BattleTypeService.toProto() 应正确返回协议枚举值")
     void toProtoShouldReturnCorrectProtoValues() {
-        assertEquals(0, BattleInfo.BattleType.FREE.toProto());
-        assertEquals(1, BattleInfo.BattleType.ROOM.toProto());
-        assertEquals(2, BattleInfo.BattleType.MATCH.toProto());
-        assertEquals(3, BattleInfo.BattleType.GUIDE1.toProto());
-        assertEquals(4, BattleInfo.BattleType.GUIDE2.toProto());
+        assertEquals(0, BattleTypeService.toProto(BattleInfo.BattleType.FREE));
+        assertEquals(1, BattleTypeService.toProto(BattleInfo.BattleType.ROOM));
+        assertEquals(2, BattleTypeService.toProto(BattleInfo.BattleType.MATCH));
+        assertEquals(3, BattleTypeService.toProto(BattleInfo.BattleType.GUIDE1));
+        assertEquals(4, BattleTypeService.toProto(BattleInfo.BattleType.GUIDE2));
     }
 }

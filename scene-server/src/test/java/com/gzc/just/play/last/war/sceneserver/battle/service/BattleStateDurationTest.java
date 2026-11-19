@@ -12,8 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -75,7 +77,7 @@ class BattleStateDurationTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(123L);
-        battle.setStatus(BattleState.SELECTING_RUNE);
+        BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
         battle.setSelectRuneDeadline(System.currentTimeMillis() + 60_000L);
 
         long u1 = 101L;
@@ -84,8 +86,8 @@ class BattleStateDurationTest {
             BattleUserInfo bu = new BattleUserInfo();
             bu.setBattleId(123L);
             bu.setUserId(uid);
-            bu.setIsObserver(false);
-            battle.getBattleUsers().put(uid, bu);
+            BattleUserInfoService.setIsObserver(bu, false);
+            battle.getPlayerInfos().put(uid, bu);
             when(mgr.getUserBattleInfo(uid)).thenReturn(battle);
             when(mgr.getUserNetInfo(uid)).thenReturn(null);
         }
@@ -94,7 +96,7 @@ class BattleStateDurationTest {
         svc.selectRunePage(u1, 1);
         svc.selectRunePage(u2, 2);
 
-        assertEquals(BattleState.LOADING, battle.getStatus(), "全员选择后应推进到 LOADING");
+        assertEquals(BattleState.LOADING, BattleInfoService.getStatus(battle), "全员选择后应推进到 LOADING");
         long loadingDuration = battle.getLoadingDeadline() - before;
         assertTrue(loadingDuration >= 3_000L && loadingDuration < 4_000L,
             "加载 deadline 应按配置的 3 秒计算，实际=" + loadingDuration);

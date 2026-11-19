@@ -19,8 +19,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -97,13 +99,13 @@ public class BattleService implements InBattleService {
             return false;
         }
 
-        BattleUserInfo existing = battle.getBattleUsers().get(userId);
+        BattleUserInfo existing = battle.getPlayerInfos().get(userId);
         if (existing != null) {
             if (nickname != null) {
                 existing.setNickname(nickname);
             }
             if (characterId != null) {
-                existing.setCharacterId(characterId);
+                BattleUserInfoService.setCharacterId(existing, characterId);
             }
             if (existing.getJoinTime() <= 0) {
                 existing.setJoinTime(System.currentTimeMillis());
@@ -114,12 +116,12 @@ public class BattleService implements InBattleService {
             return true;
         }
 
-        if (battle.isFull()) {
+        if (BattleInfoService.isFull(battle)) {
             LOGGER.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
-        BattleState status = battle.getStatus();
+        BattleState status = BattleInfoService.getStatus(battle);
         // WAITING 状态已删除，用 SELECTING_HERO 替代（对齐 C++ eSSBS_SelectHero）
         if (status != BattleState.SELECTING_HERO) {
             LOGGER.warn("Invalid battle status, cannot join: battleId={}, status={}", battleId, status);
@@ -131,7 +133,7 @@ public class BattleService implements InBattleService {
         userInfo.setBattleId(battleId);
         userInfo.setUserId(userId);
         userInfo.setNickname(nickname);
-        userInfo.setCharacterId(characterId);
+        BattleUserInfoService.setCharacterId(userInfo, characterId);
         userInfo.setJoinTime(System.currentTimeMillis());
         userInfo.setOffline(false);
         userInfo.setReconnected(false);
@@ -191,7 +193,7 @@ public class BattleService implements InBattleService {
             return;
         }
 
-        BattleUserInfo userInfo = battle.getBattleUsers().get(userId);
+        BattleUserInfo userInfo = battle.getPlayerInfos().get(userId);
         if (userInfo == null) {
             return;
         }
@@ -208,7 +210,7 @@ public class BattleService implements InBattleService {
 
         LOGGER.info(
             "Player disconnected, marked offline in battle and cleaned up watcher subscriptions: userId={}, battleId={}, status={}",
-            userId, battle.getBattleId(), battle.getStatus());
+            userId, battle.getBattleId(), BattleInfoService.getStatus(battle));
 
     }
 
@@ -231,8 +233,8 @@ public class BattleService implements InBattleService {
         if (!canSelectHero(battle, userInfo, heroId, true)) {
             LOGGER.warn(
                 "[BATTLE_FLOW] trySelectHero rejected: battleId={}, status={}, userId={}, heroId={}, heroChoosed={}, currentHero={}",
-                battle.getBattleId(), battle.getStatus(), userId, heroId, userInfo.getHeroChoosed(),
-                userInfo.getCharacterTypeId());
+                battle.getBattleId(), BattleInfoService.getStatus(battle), userId, heroId,
+                BattleUserInfoService.getHeroChoosed(userInfo), userInfo.getCharacterTypeId());
             return false;
         }
 
@@ -283,7 +285,8 @@ public class BattleService implements InBattleService {
 
         if (!canSelectHero(battle, userInfo, heroId, false)) {
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId, battle.getStatus());
+                LOGGER.debug("selectHero rejected: userId={} heroId={} status={}", userId, heroId,
+                    BattleInfoService.getStatus(battle));
             }
             return false;
         }
@@ -309,12 +312,13 @@ public class BattleService implements InBattleService {
 
         // 如果所有玩家均已锁定英雄，进入“选符文”阶段（对齐 C++ 状态机：SelectHero -> SelectRune -> Loading）。
         boolean allChosen =
-            battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+            battle.getPlayerInfos().values().stream()
+                .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(u)));
 
-        if (allChosen && battle.getStatus() == BattleState.SELECTING_HERO) {
+        if (allChosen && BattleInfoService.getStatus(battle) == BattleState.SELECTING_HERO) {
             long now = System.currentTimeMillis();
-            battle.setStatus(BattleState.SELECTING_RUNE);
-            battle.setStateStartTime(now);
+            BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
+            BattleInfoService.setStateStartTime(battle, now);
             battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
                 calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
@@ -322,7 +326,7 @@ public class BattleService implements InBattleService {
             // 这里经常出现：某个玩家还没选完 or 并发状态已推进（例如 deadline 推进），属于正常竞态，避免刷 WARN
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Not all players chosen or wrong status: allChosen={}, status={}", allChosen,
-                    battle.getStatus());
+                    BattleInfoService.getStatus(battle));
             }
         }
 
@@ -332,16 +336,16 @@ public class BattleService implements InBattleService {
     private boolean canSelectHero(BattleInfo battle, BattleUserInfo userInfo, int heroId, boolean checkChange) {
 
         // 仅在选人阶段允许
-        if (battle.getStatus() != BattleState.SELECTING_HERO) {
+        if (BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
             // robot/all-in-one 场景下可能出现迟到包（例如 deadline 已推进到 LOADING），不视为异常
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Cannot select hero: battle {} is in status {}, expected SELECTING_HERO",
-                    battle.getBattleId(), battle.getStatus());
+                    battle.getBattleId(), BattleInfoService.getStatus(battle));
             }
             return false;
         }
 
-        if (Boolean.TRUE.equals(userInfo.getHeroChoosed())) {
+        if (Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(userInfo))) {
             LOGGER.warn("Cannot select hero: player {} already confirmed selection", userInfo.getUserId());
             return false;
         }
@@ -374,7 +378,7 @@ public class BattleService implements InBattleService {
         if (battle == null) {
             return;
         }
-        switch (battle.getStatus()) {
+        switch (BattleInfoService.getStatus(battle)) {
             case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
             case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
             case LOADING -> handleLoadingPhase(battle, now);
@@ -401,13 +405,13 @@ public class BattleService implements InBattleService {
             return false;
         }
 
-        if (battle.getStatus() != BattleState.SELECTING_RUNE) {
+        if (BattleInfoService.getStatus(battle) != BattleState.SELECTING_RUNE) {
             // 迟到包：状态已推进，忽略即可
             return false;
         }
 
         // 旁观者不参与符文选择
-        if (Boolean.TRUE.equals(userInfo.getIsObserver())) {
+        if (Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(userInfo))) {
             return true;
         }
 
@@ -424,16 +428,16 @@ public class BattleService implements InBattleService {
         }
 
         // 若全员已选完，允许提前推进到 Loading（对齐 C++ 收敛逻辑）
-        boolean allSelected = battle.getBattleUsers().values().stream()
+        boolean allSelected = battle.getPlayerInfos().values().stream()
             .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u)))
             .allMatch(u -> u.getRunePage() != null);
 
         if (allSelected) {
             long now = System.currentTimeMillis();
-            battle.setStatus(BattleState.LOADING);
-            battle.setStateStartTime(now);
-            battle.setLoadingDeadline(now + battlePhaseDurations.getLoadingMillis());
+            BattleInfoService.setStatus(battle, BattleState.LOADING);
+            BattleInfoService.setStateStartTime(battle, now);
+            BattleInfoService.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING,
                 calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
@@ -444,11 +448,12 @@ public class BattleService implements InBattleService {
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
         Long deadline = battle.getSelectHeroDeadline();
         boolean allChosen =
-            battle.getBattleUsers().values().stream().allMatch(u -> Boolean.TRUE.equals(u.getHeroChoosed()));
+            battle.getPlayerInfos().values().stream()
+                .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoService.getHeroChoosed(u)));
         if ((deadline != null && now >= deadline) || allChosen) {
             // 进入选符文阶段（对齐 C++）
-            battle.setStatus(BattleState.SELECTING_RUNE);
-            battle.setStateStartTime(now);
+            BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
+            BattleInfoService.setStateStartTime(battle, now);
             battle.setSelectRuneDeadline(now + battlePhaseDurations.getSelectRuneMillis());
             broadcastBattleStateChange(battle, BattleState.SELECTING_RUNE,
                 calcTimeLeftSeconds(battle.getSelectRuneDeadline(), now));
@@ -459,26 +464,26 @@ public class BattleService implements InBattleService {
         long deadline = battle.getSelectRuneDeadline();
         boolean timeout = deadline > 0 && now >= deadline;
 
-        boolean allSelected = battle.getBattleUsers().values().stream()
+        boolean allSelected = battle.getPlayerInfos().values().stream()
             .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
+            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u)))
             .allMatch(u -> u.getRunePage() != null);
 
         if (timeout || allSelected) {
             // 进入加载阶段
-            battle.setStatus(BattleState.LOADING);
-            battle.setStateStartTime(now);
-            battle.setLoadingDeadline(now + battlePhaseDurations.getLoadingMillis());
+            BattleInfoService.setStatus(battle, BattleState.LOADING);
+            BattleInfoService.setStateStartTime(battle, now);
+            BattleInfoService.setLoadingDeadline(battle, now + battlePhaseDurations.getLoadingMillis());
             broadcastBattleStateChange(battle, BattleState.LOADING,
                 calcTimeLeftSeconds(battle.getLoadingDeadline(), now));
         }
     }
 
     private void handleLoadingPhase(BattleInfo battle, long now) {
-        boolean allLoaded = battle.getBattleUsers().values().stream()
+        boolean allLoaded = battle.getPlayerInfos().values().stream()
             .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
-            .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
+            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u)))
+            .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoService.getLoadComplete(u)));
         long loadingDeadline = battle.getLoadingDeadline();
         boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
@@ -530,7 +535,7 @@ public class BattleService implements InBattleService {
         }
 
         // C++ 中无 CANCELLED 状态，用 FINISHED + cancelReason 区分
-        if (battle.getStatus() == BattleState.FINISHED) {
+        if (BattleInfoService.getStatus(battle) == BattleState.FINISHED) {
             return;
         }
 
@@ -616,8 +621,8 @@ public class BattleService implements InBattleService {
             .setMsgid(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_BroadCurBattleResult);
 
         BattleSession session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
-        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
-            if (userInfo == null || Boolean.TRUE.equals(userInfo.getIsObserver())) {
+        for (BattleUserInfo userInfo : battle.getPlayerInfos().values()) {
+            if (userInfo == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(userInfo))) {
                 continue;
             }
             var resInfo = builder.addResinfoBuilder()
@@ -638,7 +643,7 @@ public class BattleService implements InBattleService {
             }
         }
 
-        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
+        for (BattleUserInfo userInfo : battle.getPlayerInfos().values()) {
             if (userInfo == null || userInfo.getUserId() <= 0) {
                 continue;
             }
@@ -720,11 +725,11 @@ public class BattleService implements InBattleService {
             : 0L;
         int safeDurationSeconds = (int) Math.min(Integer.MAX_VALUE, battleDurationSeconds);
 
-        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
+        for (BattleUserInfo userInfo : battle.getPlayerInfos().values()) {
             if (userInfo == null) {
                 continue;
             }
-            if (userInfo.getUserId() <= 0 || Boolean.TRUE.equals(userInfo.getIsObserver())) {
+            if (userInfo.getUserId() <= 0 || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(userInfo))) {
                 continue;
             }
 
@@ -771,7 +776,7 @@ public class BattleService implements InBattleService {
 
                 .setHerolv(Math.max(1, heroLevel))
                 .setTotalcp(Math.max(0, totalCp))
-                .setIfAiRobot(Boolean.TRUE.equals(userInfo.getIsAI()))
+                .setIfAiRobot(Boolean.TRUE.equals(BattleUserInfoService.getIsAI(userInfo)))
                 .build());
         }
         return builder.build();
@@ -808,7 +813,7 @@ public class BattleService implements InBattleService {
         }
 
         // 幂等保护：避免重复广播，但允许补齐 bootstrap / 启动 tick
-        if (battle.getStatus() == BattleState.IN_PROGRESS) {
+        if (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
             bootstrapBattleWorldIfNeeded(battle, "reenter:" + reason);
 
             var session = enhancedBattleSessionManager.getBattleSession(battle.getBattleId());
@@ -818,7 +823,7 @@ public class BattleService implements InBattleService {
             return;
         }
 
-        battle.setStatus(BattleState.IN_PROGRESS);
+        BattleInfoService.setStatus(battle, BattleState.IN_PROGRESS);
         battle.setStartTime(now);
         broadcastBattleStateChange(battle, BattleState.IN_PROGRESS, 0);
 
@@ -888,7 +893,7 @@ public class BattleService implements InBattleService {
             int mapId = battle.getMapId();
             // 对齐 C++：m_asBattleUserInfo 是数组，下标 i 即座位顺序；Java 侧是 HashMap，
             // 迭代顺序不确定会让「第 i 个英雄落在哪个方位」每次都不一样，这里按座位号固定下来。
-            List<BattleUserInfo> sortedUsers = new ArrayList<>(battle.getBattleUsers().values());
+            List<BattleUserInfo> sortedUsers = new ArrayList<>(battle.getPlayerInfos().values());
             sortedUsers.removeIf(java.util.Objects::isNull);
             sortedUsers.sort(Comparator.comparingInt(BattleUserInfo::getPosition));
 
@@ -909,7 +914,7 @@ public class BattleService implements InBattleService {
 
                 // 对齐 C++：OB/旁观者可以进入 battle，但不一定拥有“可控英雄”。
                 // Java 侧约定：OB 绑定 heroObjGuid=0，仅作为 watcher（上帝视角）。
-                if (Boolean.TRUE.equals(u.getIsObserver())) {
+                if (Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u))) {
                     if (session != null) {
                         session.bindPlayerHeroObjGuid(playerGuid, 0L);
                         session.setPlayerObserver(playerGuid, true);
@@ -1055,7 +1060,7 @@ public class BattleService implements InBattleService {
             }
 
             LOGGER.info("[BATTLE_BOOTSTRAP] done: battleId={}, reason={}, heroes={}, players={} ",
-                battleId, reason, idx, battle.getBattleUsers() != null ? battle.getBattleUsers().size() : 0);
+                battleId, reason, idx, battle.getPlayerInfos() != null ? battle.getPlayerInfos().size() : 0);
 
         } catch (Exception e) {
             LOGGER.error("[BATTLE_BOOTSTRAP] failed: battleId={} reason={} ", battle.getBattleId(), reason, e);
@@ -1156,11 +1161,11 @@ public class BattleService implements InBattleService {
             return;
         }
 
-        boolean allLoaded = battle.getBattleUsers().values().stream()
+        boolean allLoaded = battle.getPlayerInfos().values().stream()
             .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(u.getIsObserver()))
-            .allMatch(u -> Boolean.TRUE.equals(u.getLoadComplete()));
-        if (allLoaded && battle.getStatus() == BattleState.LOADING) {
+            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(u)))
+            .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoService.getLoadComplete(u)));
+        if (allLoaded && BattleInfoService.getStatus(battle) == BattleState.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete");
         }
@@ -1254,7 +1259,7 @@ public class BattleService implements InBattleService {
         }
 
         // 直接按 userId 取
-        return userId != null ? battle.getBattleUsers().get(userId) : null;
+        return userId != null ? battle.getPlayerInfos().get(userId) : null;
     }
 
     private void broadcastToBattle(BattleInfo battle, com.google.protobuf.Message msg, int otherMsgId) {
@@ -1269,7 +1274,7 @@ public class BattleService implements InBattleService {
             new java.util.HashMap<>();
         int missingNetInfo = 0;
 
-        for (BattleUserInfo u : battle.getBattleUsers().values()) {
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
             if (u == null) {
                 continue;
             }
@@ -1325,7 +1330,7 @@ public class BattleService implements InBattleService {
             || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange_VALUE) {
             LOGGER.info(
                 "[BATTLE_FLOW] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
-                battle.getBattleId(), otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers,
+                battle.getBattleId(), otherMsgId, battle.getPlayerInfos().size(), sentGsCount, sentGsUsers,
                 missingNetInfo);
         }
     }

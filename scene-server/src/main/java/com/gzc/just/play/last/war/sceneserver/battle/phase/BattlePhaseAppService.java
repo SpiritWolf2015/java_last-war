@@ -6,8 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 
@@ -36,7 +38,7 @@ public class BattlePhaseAppService implements InBattleService {
             try {
                 BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
                 if (userInfo != null) {
-                    userInfo.setCharacterId(cid);
+                    BattleUserInfoService.setCharacterId(userInfo, cid);
                     userInfo.setCharacterTypeId(hid);
                     userInfo.setHeroChoosed(true);
                 }
@@ -111,13 +113,13 @@ public class BattlePhaseAppService implements InBattleService {
         battleCommandExecutor.executeInBattle(uid, session -> {
             try {
                 BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
-                boolean shouldReplayReconnectWorld = userInfo != null && userInfo.getReconnected();
+                boolean shouldReplayReconnectWorld = userInfo != null && BattleUserInfoService.getReconnected(userInfo);
 
                 battleService.markPlayerLoadComplete(uid);
 
                 BattleInfo currentBattle = battleService.getUserBattle(uid);
                 boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
-                    || (currentBattle != null && currentBattle.getStatus() == BattleState.IN_PROGRESS);
+                    || (currentBattle != null && BattleInfoService.getStatus(currentBattle) == BattleState.IN_PROGRESS);
                 if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
                     session.sendReconnectWorldSnapshots(uid);
                     if (userInfo != null) {

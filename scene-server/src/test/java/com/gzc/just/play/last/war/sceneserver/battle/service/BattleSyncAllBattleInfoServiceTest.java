@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 
 @ExtendWith(MockitoExtension.class)
@@ -90,7 +91,7 @@ class BattleSyncAllBattleInfoServiceTest {
     private static BattleInfo battle(long battleId, BattleState state) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        battle.setStatus(state);
+        BattleInfoService.setStatus(battle, state);
         return battle;
     }
 

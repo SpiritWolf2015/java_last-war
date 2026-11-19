@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesSer
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
@@ -116,7 +117,7 @@ public class BattleSessionRuntimeFactory {
             battleSession.getPlayerRuntimeService(),
             rejectSync,
             new NavigationService(new BattlePathCacheService()),
-            battleInfo::getUserBattleInfo));
+            uid -> BattleInfoService.getUserBattleInfo(battleInfo, uid)));
         configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
         return new BattleRuntime(battleInfo, battleSession);
     }
@@ -136,10 +137,10 @@ public class BattleSessionRuntimeFactory {
         Integer mapId,
         Integer maxPlayers) {
         long now = System.currentTimeMillis();
-        battle.setStatus(BattleState.SELECTING_HERO);
+        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
-        battle.setMapId(mapId);
-        battle.setMaxPlayers(maxPlayers);
+        BattleInfoService.setMapId(battle, mapId);
+        BattleInfoService.setMaxPlayers(battle, maxPlayers);
         battle.setStartTime(now);
         battle.setHeartBeatTime(now);
     }
@@ -185,7 +186,7 @@ public class BattleSessionRuntimeFactory {
         if (battleUnicastOutbound != null) {
             battleSession.setBattleUnicastOutbound(battleUnicastOutbound);
         }
-        battleSession.setPlayerBattleStatsProvider(battleInfo::getUserBattleInfo);
+        battleSession.setPlayerBattleStatsProvider(uid -> BattleInfoService.getUserBattleInfo(battleInfo, uid));
         // 心跳阶段推进系统：进程级 BattleService + 本场 BattleInfo，由 owner 线程 100ms 节拍驱动。
         var battleService = seed.getBattleService();
         if (battleService != null) {

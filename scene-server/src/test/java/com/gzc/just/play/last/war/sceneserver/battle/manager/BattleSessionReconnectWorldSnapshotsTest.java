@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -46,7 +47,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         BattleUserInfo playerStats = new BattleUserInfo();
         playerStats.setUserId(playerGuid);
         playerStats.setNickname("alice");
-        playerStats.setPosition(1);
+        BattleUserInfoService.setPosition(playerStats, 1);
         playerStats.setCharacterTypeId(10001);
         playerStats.setAssists(2);
 

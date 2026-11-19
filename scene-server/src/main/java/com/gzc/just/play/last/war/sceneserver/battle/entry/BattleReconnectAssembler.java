@@ -3,8 +3,10 @@ package com.gzc.just.play.last.war.sceneserver.battle.entry;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 
 /**
  * EnterBattle / 重连协议组装器：统一收口 HeroList、BattleStateChange、NotifyReconnectInfo 的构建，
@@ -30,11 +32,11 @@ public class BattleReconnectAssembler implements InBattleService {
             return builder.build();
         }
 
-        if (battle == null || battle.getBattleUsers() == null) {
+        if (battle == null || battle.getPlayerInfos() == null) {
             return builder.build();
         }
 
-        for (BattleUserInfo userInfo : battle.getBattleUsers().values()) {
+        for (BattleUserInfo userInfo : battle.getPlayerInfos().values()) {
             int heroId = userInfo != null && userInfo.getCharacterTypeId() != null
                 ? userInfo.getCharacterTypeId()
                 : 0;
@@ -51,7 +53,7 @@ public class BattleReconnectAssembler implements InBattleService {
     public GSToGC.BattleStateChange buildBattleStateChange(BattleInfo battle) {
         return GSToGC.BattleStateChange.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleStateChange)
-            .setState(mapBattleState(battle != null ? battle.getStatus() : null))
+            .setState(mapBattleState(battle != null ? BattleInfoService.getStatus(battle) : null))
             .setStatetimeleft(estimateStateTimeLeft(battle))
             .build();
     }
@@ -59,22 +61,23 @@ public class BattleReconnectAssembler implements InBattleService {
     public GSToGC.NotifyReconnectInfo buildReconnectInfo(BattleInfo battle, BattleUserInfo currentUserInfo) {
         GSToGC.NotifyReconnectInfo.Builder builder = GSToGC.NotifyReconnectInfo.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromCS_NotifyReconnectInfo)
-            .setBattlestate(mapBattleState(battle != null ? battle.getStatus() : null))
+            .setBattlestate(mapBattleState(battle != null ? BattleInfoService.getStatus(battle) : null))
             .setRemainTimes(estimateStateTimeLeft(battle))
-            .setIfob(currentUserInfo != null && Boolean.TRUE.equals(currentUserInfo.getIsObserver()));
+            .setIfob(currentUserInfo != null
+                && Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(currentUserInfo)));
 
-        if (battle == null || battle.getBattleUsers() == null) {
+        if (battle == null || battle.getPlayerInfos() == null) {
             return builder.build();
         }
 
         int fallbackSeat = 1;
-        for (BattleUserInfo info : battle.getBattleUsers().values()) {
+        for (BattleUserInfo info : battle.getPlayerInfos().values()) {
             if (info == null || info.getUserId() <= 0) {
                 continue;
             }
             int seat = info.getPosition() > 0 ? info.getPosition() : fallbackSeat;
-            boolean heroSelected = info.getHeroChoosed()
-                || (battle.getStatus() == BattleState.IN_PROGRESS
+            boolean heroSelected = BattleUserInfoService.getHeroChoosed(info)
+                || (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS
                     && info.getCharacterTypeId() != null
                     && info.getCharacterTypeId() > 0);
             builder.addReconnectinfo(GSToGC.NotifyReconnectInfo.ReconnectInfo.newBuilder()
@@ -101,11 +104,11 @@ public class BattleReconnectAssembler implements InBattleService {
     }
 
     public int estimateStateTimeLeft(BattleInfo battle) {
-        if (battle == null || battle.getStatus() == null) {
+        if (battle == null || BattleInfoService.getStatus(battle) == null) {
             return 0;
         }
         long now = System.currentTimeMillis();
-        return switch (battle.getStatus()) {
+        return switch (BattleInfoService.getStatus(battle)) {
             case SELECTING_HERO -> calcTimeLeft(battle.getSelectHeroDeadline(), now);
             case SELECTING_RUNE -> calcTimeLeft(battle.getSelectRuneDeadline(), now);
             case LOADING -> calcTimeLeft(battle.getLoadingDeadline(), now);

@@ -136,11 +136,32 @@
       `openspec validate --changes` 12 passed / 0 failed；
       18 个 Java 改动文件实测全部纯 CRLF（CR=LF，非纯 CRLF 数 0），行尾保持。
 
-## 4. 子批 C5：2 个协议/用户态类（后续轮次）
+## 4. 子批 C5：2 个协议/用户态类（本轮实施）
 
-- [ ] 4.1 `BattleInfo`/`BattleUserInfo` 的 `fromProto`/`toProto`/`fromCode`/`toRobotAiType`/
-      `canUseHero` 等迁就近 service，协议字段编号与默认值 SHALL 不变。
-- [ ] 4.2 门禁销 2 FQN（9→7）+ 语义锁定测试 + 定向回归（含协议测试）+ **单独本地 commit**。
+- [x] 4.1 `BattleInfo`/`BattleUserInfo` 全部迁就近 service，协议字段编号与默认值 SHALL 不变。
+      证据：两类共 109 手写方法、真实调用点约 200 处；new 3 个就近静态 service
+      （`BattleInfoService` 12 个方法、`BattleTypeService` 4 个协议/AI 映射方法、
+      `BattleUserInfoService` 13 个非标准访问器与 null 兜底方法，均 `implements InBattleService`）。
+      实测推翻决策 9 的两处死代码判定：`getBattleUsers()` 有 55 处 `battle.getBattleUsers()`
+      真实调用（收敛为 Lombok `getPlayerInfos()`）、`getUserBattleInfo(long)` 有 2 处
+      `battleInfo::getUserBattleInfo` 方法引用（迁 service 后改 lambda），详见 design 订正。
+      真正零调用直接删：`getAllBattleInfos`/`isCancelled`/`setTeam1Players`/`setTeam2Players`/
+      `canUseHero`。两个 pojo 加 `@Getter/@Setter`（enum `BattleType` 加 `@Getter` 生成
+      `getCode()`），删全部手写方法，保留字段/构造器/enum；纯 CRLF 保持。
+      按接收者类型批量替换 244 处调用点并自动补 import（排除 central/balance 同名
+      `BattleRoom.setStatus` 等别的类），2 处链式接收者漏网由 `test-compile` 兜底补改，
+      1 处 `@DisplayName` 文字同步。
+- [x] 4.2 门禁销 2 FQN（9→7）+ Javadoc 计数（9→7）+ 新增
+      `batchC5DtosShallBeCleanAndUnregistered` 语义锁定测试（2 类零手写方法、未登记、
+      3 个 service 的协议映射 / 状态别名 / null 兜底断言）+ 全模块回归 + **单独本地 commit（不 push）**。
+      证据：`mvn spotless:apply` EXIT=0（3 个新 service 由 LF 转 CRLF、import 重排）；
+      `mvn -pl scene-server test-compile` 首轮暴露 3 处链式漏网，逐处补改后 EXIT=0；
+      `mvn -pl scene-server test` 1135 例全绿（0 Failures / 0 Errors），BUILD SUCCESS
+      （较 C4b 的 1134 正好 +1 个 C5 语义锁定测试）；`mvn -pl scene-server checkstyle:check`
+      EXIT=0；`git diff --check` 通过；`openspec validate --changes` 通过；
+      42 个 Java 改动文件实测全部纯 CRLF（非纯 CRLF 数 0），md 产物 LF；
+      全库 `getBattleUsers(` / `getIsAI(` / `setIsObserver(` / `BattleInfo.BattleType.fromProto(`
+      等旧方法直接调用零残留，3 个 service 语义断言由门禁测试锁定。
 
 ## 5. 子批 C3：3 个值对象原语（后续轮次）
 

@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 /**
@@ -98,7 +99,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 result[i] = 0;
                 continue;
             }
-            if (user.getIsObserver()) {
+            if (BattleUserInfoService.getIsObserver(user)) {
                 result[i] = 0;
                 continue;
             }
@@ -109,7 +110,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 continue;
             }
             // 对齐 C++ SSBattle.cpp:339：真实玩家未选英雄时按 mapId 取地图默认英雄（机器人不走这条）
-            if (!Boolean.TRUE.equals(user.getIsAI())) {
+            if (!Boolean.TRUE.equals(BattleUserInfoService.getIsAI(user))) {
                 int mapDefault = resolveMapDefaultHero(mapId);
                 if (mapDefault > 0) {
                     result[i] = mapDefault;
@@ -137,7 +138,8 @@ public class BattleHeroTypeAssigner implements InBattleService {
         // 第二遍：为未指定英雄的座位随机取；先不重复取完，池不够时允许重复
         boolean duplicated = false;
         for (int i = 0; i < users.size(); i++) {
-            if (result[i] != 0 || users.get(i) == null || users.get(i).getIsObserver()) {
+            if (result[i] != 0 || users.get(i) == null
+                || BattleUserInfoService.getIsObserver(users.get(i))) {
                 continue;
             }
             int picked;

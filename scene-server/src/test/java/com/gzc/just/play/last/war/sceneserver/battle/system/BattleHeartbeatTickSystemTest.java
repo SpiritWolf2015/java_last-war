@@ -11,8 +11,10 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -39,13 +41,13 @@ class BattleHeartbeatTickSystemTest {
     private static BattleInfo battleWithOnePlayer(BattleState state, long battleId) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        battle.setStatus(state);
+        BattleInfoService.setStatus(battle, state);
         battle.setStartTime(System.currentTimeMillis() - 1_000L);
         BattleUserInfo user = new BattleUserInfo();
         user.setUserId(battleId * 10);
         user.setBattleId(battleId);
-        user.setIsObserver(false);
-        battle.getBattleUsers().put(user.getUserId(), user);
+        BattleUserInfoService.setIsObserver(user, false);
+        battle.getPlayerInfos().put(user.getUserId(), user);
         return battle;
     }
 
@@ -71,7 +73,7 @@ class BattleHeartbeatTickSystemTest {
 
         tickSystemFor(battleService(mgr), battle).tick(now);
 
-        assertEquals(BattleState.SELECTING_RUNE, battle.getStatus());
+        assertEquals(BattleState.SELECTING_RUNE, BattleInfoService.getStatus(battle));
     }
 
     @Test
@@ -84,7 +86,7 @@ class BattleHeartbeatTickSystemTest {
 
         tickSystemFor(battleService(mgr), battle).tick(now);
 
-        assertEquals(BattleState.LOADING, battle.getStatus());
+        assertEquals(BattleState.LOADING, BattleInfoService.getStatus(battle));
     }
 
     @Test
@@ -93,11 +95,11 @@ class BattleHeartbeatTickSystemTest {
         EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
         BattleInfo battle = battleWithOnePlayer(BattleState.LOADING, 8103L);
         long now = System.currentTimeMillis();
-        battle.setLoadingDeadline(now - 1L);
+        BattleInfoService.setLoadingDeadline(battle, now - 1L);
 
         tickSystemFor(battleService(mgr), battle).tick(now);
 
-        assertEquals(BattleState.IN_PROGRESS, battle.getStatus());
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoService.getStatus(battle));
     }
 
     @Test

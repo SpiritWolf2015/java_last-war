@@ -17,8 +17,10 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoService;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -155,21 +157,22 @@ public class EnhancedBattleSessionManager {
             return false;
         }
 
-        if (battle.isFull()) {
+        if (BattleInfoService.isFull(battle)) {
             LOGGER.warn("Battle is full: battleId={}", battleId);
             return false;
         }
 
         // 添加到BattleInfo
-        battle.addBattleUser(userInfo);
+        BattleInfoService.addBattleUser(battle, userInfo);
         sessionRegistry.bindUserToBattle(userInfo.getUserId(), battleId);
 
         // 添加到BattleSession
         session.addPlayer(userInfo.getUserId(), userInfo.getNickname());
-        session.setPlayerIsAi(userInfo.getUserId(), Boolean.TRUE.equals(userInfo.getIsAI()));
+        session.setPlayerIsAi(userInfo.getUserId(), Boolean.TRUE.equals(BattleUserInfoService.getIsAI(userInfo)));
 
         LOGGER.info("Player joined battle session: userId={}, battleId={}, playerCount={}, thread={}",
-            userInfo.getUserId(), battleId, battle.getPlayerCount(), session.getProcessingThread().getName());
+            userInfo.getUserId(), battleId, BattleInfoService.getPlayerCount(battle),
+            session.getProcessingThread().getName());
 
         return true;
     }
@@ -188,7 +191,7 @@ public class EnhancedBattleSessionManager {
         BattleSession session = getBattleSession(battleId);
 
         if (battle != null) {
-            battle.getBattleUsers().remove(userId);
+            battle.getPlayerInfos().remove(userId);
         }
 
         if (session != null) {
@@ -196,12 +199,12 @@ public class EnhancedBattleSessionManager {
         }
 
         // 检查是否需要结束战斗
-        if (battle != null && battle.getBattleUsers().isEmpty()) {
+        if (battle != null && battle.getPlayerInfos().isEmpty()) {
             endBattle(battleId);
         }
 
         LOGGER.info("Player left battle session: userId={}, battleId={}, playerCount={}",
-            userId, battleId, battle != null ? battle.getPlayerCount() : 0);
+            userId, battleId, battle != null ? BattleInfoService.getPlayerCount(battle) : 0);
     }
 
     /**
@@ -313,7 +316,7 @@ public class EnhancedBattleSessionManager {
         }
 
         BattleInfo battle = getBattleInfo(battleId);
-        if (battle == null || battle.getBattleUsers() == null || battle.getBattleUsers().isEmpty()) {
+        if (battle == null || battle.getPlayerInfos() == null || battle.getPlayerInfos().isEmpty()) {
             return;
         }
 
@@ -322,7 +325,7 @@ public class EnhancedBattleSessionManager {
         Map<Integer, List<SSToGS.OrderPostToGC.UserNetInfo>> byGsid = new HashMap<>();
         int missingNetInfo = 0;
 
-        for (BattleUserInfo u : battle.getBattleUsers().values()) {
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
             if (u == null) {
                 continue;
             }
@@ -377,7 +380,7 @@ public class EnhancedBattleSessionManager {
             || otherMsgId == GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState_VALUE) {
             LOGGER.debug(
                 "[BATTLE_MOVE_SYNC] broadcastToBattle: battleId={}, otherMsgId={}, usersTotal={}, gsTargets={}, gsUsers={}, missingNetInfo={}",
-                battleId, otherMsgId, battle.getBattleUsers().size(), sentGsCount, sentGsUsers, missingNetInfo);
+                battleId, otherMsgId, battle.getPlayerInfos().size(), sentGsCount, sentGsUsers, missingNetInfo);
         }
     }
 
@@ -406,13 +409,13 @@ public class EnhancedBattleSessionManager {
 
         // 更新BattleInfo状态
         if (battle != null) {
-            battle.setStatus(BattleState.FINISHED);
+            BattleInfoService.setStatus(battle, BattleState.FINISHED);
             battle.setEndTime(System.currentTimeMillis());
-            battle.setDuration(battle.getEndTime() - battle.getStartTime());
+            BattleInfoService.setDuration(battle, battle.getEndTime() - battle.getStartTime());
 
             // 移除所有玩家
             List<Long> playerIds = new ArrayList<>();
-            for (BattleUserInfo user : battle.getBattleUsers().values()) {
+            for (BattleUserInfo user : battle.getPlayerInfos().values()) {
                 playerIds.add(user.getUserId());
             }
             playerIds.forEach(this::removePlayerFromBattle);
@@ -431,7 +434,7 @@ public class EnhancedBattleSessionManager {
         submitBattleUnregister(battleId);
 
         LOGGER.info("Battle ended: battleId={}, duration={}ms",
-            battleId, battle != null ? battle.getDuration() : 0);
+            battleId, battle != null ? BattleInfoService.getDuration(battle) : 0);
     }
 
     /** 注册表清理 SHALL 由进程全局线程执行，SHALL NOT 由非 owner 线程就地写。 */
@@ -540,7 +543,7 @@ public class EnhancedBattleSessionManager {
             return null;
         }
 
-        return battle.getBattleUsers().get(userId);
+        return battle.getPlayerInfos().get(userId);
     }
 
     /**
@@ -549,7 +552,7 @@ public class EnhancedBattleSessionManager {
     public void updatePlayerBattleInfo(Long userId, BattleUserInfo userInfo) {
         BattleInfo battle = getUserBattleInfo(userId);
         if (battle != null) {
-            battle.getBattleUsers().put(userId, userInfo);
+            battle.getPlayerInfos().put(userId, userInfo);
         }
     }
 

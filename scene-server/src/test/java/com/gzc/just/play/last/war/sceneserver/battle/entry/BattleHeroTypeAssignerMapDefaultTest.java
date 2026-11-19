@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager;
 
@@ -38,7 +39,7 @@ class BattleHeroTypeAssignerMapDefaultTest {
         List<BattleUserInfo> users = new ArrayList<>();
         BattleUserInfo real = new BattleUserInfo();
         real.setUserId(1L);
-        real.setIsAI(false);
+        BattleUserInfoService.setIsAI(real, false);
         users.add(real);
 
         int[] result = assigner.assign(20261026L, users, 1000);
@@ -55,7 +56,7 @@ class BattleHeroTypeAssignerMapDefaultTest {
         List<BattleUserInfo> users = new ArrayList<>();
         BattleUserInfo real = new BattleUserInfo();
         real.setUserId(2L);
-        real.setIsAI(false);
+        BattleUserInfoService.setIsAI(real, false);
         users.add(real);
 
         int[] result = assigner.assign(20261026L, users, 1000);
@@ -73,7 +74,7 @@ class BattleHeroTypeAssignerMapDefaultTest {
         List<BattleUserInfo> users = new ArrayList<>();
         BattleUserInfo ai = new BattleUserInfo();
         ai.setUserId(3L);
-        ai.setIsAI(true);
+        BattleUserInfoService.setIsAI(ai, true);
         users.add(ai);
 
         int[] result = assigner.assign(20261026L, users, 1000);

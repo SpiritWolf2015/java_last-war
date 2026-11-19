@@ -29,8 +29,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleMapNpcManager
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -85,7 +87,7 @@ class BattleServiceFinishRulesTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
-        assertSame(BattleState.IN_PROGRESS, battle.getStatus());
+        assertSame(BattleState.IN_PROGRESS, BattleInfoService.getStatus(battle));
         verify(mgr, never()).endBattle(BATTLE_ID);
     }
 
@@ -93,7 +95,7 @@ class BattleServiceFinishRulesTest {
     @DisplayName("一方全灭：不应结束战斗（C++ 无此规则）")
     void oneTeamEliminated_shouldNotFinish() {
         BattleInfo battle = battleInProgress(5_000L, false);
-        for (BattleUserInfo u : battle.getBattleUsers().values()) {
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
             u.setCurrentHealth(0);
             u.setAlive(false);
         }
@@ -101,7 +103,7 @@ class BattleServiceFinishRulesTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
-        assertSame(BattleState.IN_PROGRESS, battle.getStatus());
+        assertSame(BattleState.IN_PROGRESS, BattleInfoService.getStatus(battle));
         verify(mgr, never()).endBattle(BATTLE_ID);
     }
 
@@ -155,17 +157,17 @@ class BattleServiceFinishRulesTest {
     private static BattleInfo battleInProgress(long elapsedMillis, boolean offline) {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        battle.setStatus(BattleState.IN_PROGRESS);
+        BattleInfoService.setStatus(battle, BattleState.IN_PROGRESS);
         battle.setStartTime(System.currentTimeMillis() - elapsedMillis);
         for (int i = 0; i < 2; i++) {
             BattleUserInfo user = new BattleUserInfo();
             user.setUserId(2001L + i);
             user.setTeamId(i + 1);
-            user.setIsObserver(false);
+            BattleUserInfoService.setIsObserver(user, false);
             user.setOffline(offline);
             user.setCurrentHealth(100);
             user.setAlive(true);
-            battle.getBattleUsers().put(user.getUserId(), user);
+            battle.getPlayerInfos().put(user.getUserId(), user);
         }
         return battle;
     }

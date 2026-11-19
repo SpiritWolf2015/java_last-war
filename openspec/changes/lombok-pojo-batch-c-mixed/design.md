@@ -131,3 +131,66 @@ Lombok 纯 setter 会改变语义；两者调用点约 150 处、分布 20+ 文�
 
 C5 / C3 的销项编号（9→7、7→4）不受拆分影响。
 
+### 决策 9：C5 全部迁 service 方案（2026-11-19）
+
+C5 实测：两类共 109 个手写方法，真实调用点约 180 处、分布 60+ 文件；
+大量是**非标准命名访问器**，Lombok `@Getter/@Setter` 生成签名不匹配：
+`BattleInfo.getStatus/setStatus`（字段 `battleStatus`）、
+`BattleUserInfo.getOffline/getReconnected/getIsAI/setIsAI/getIsObserver/setIsObserver/`
+`getIsGM/setIsGM/getHeroChoosed/getLoadComplete`（boolean 字段却用 `getXxx` 命名）、
+`setCharacterId(Long)`/`setPosition(Integer)`/`setMaxPlayers(Integer)`/`setLoadingDeadline(Long)`/
+`setMapId(Integer)`（包装类型参数带 null 兜底）。
+另有内嵌 `BattleType` enum 的 5 个方法（`fromProto`/`toProto`/`getCode`/`fromCode`/
+`toRobotAiType`）会被门禁并入 `BattleInfo.java` 扫描。用户裁定「全部迁 service」：
+
+- 两个 pojo 用 `@Getter/@Setter` 生成标准访问器；`BattleType` enum 加 `@Getter` 生成 `getCode()`；
+  删全部手写方法，保留字段 / enum 常量 / 构造器（含既存时间源缺口）。
+- 新建 3 个就近 service（均放 `battle/model/` 包、`implements InBattleService`）：
+  - `BattleInfoService`：`getStatus`/`setStatus`/`setMaxPlayers`/`setLoadingDeadline`/`setMapId`/
+    `isFull`/`getPlayerCount`/`addBattleUser`/`getDuration`/`setDuration`/`setStateStartTime`。
+  - `BattleTypeService`：`fromProto(int)`/`fromCode(int)`/`toProto(BattleType)`/
+    `toRobotAiType(BattleType)`；协议枚举值与 C++ 映射、默认值 FREE、AI 类型 0/1/2 SHALL 不变。
+  - `BattleUserInfoService`：`getOffline`/`getReconnected`/`getIsAI`/`getIsObserver`/`getIsGM`/
+    `getHeroChoosed`/`getLoadComplete`/`setIsAI`/`setIsObserver`/`setIsGM`/
+    `setCharacterId(Long)`/`setPosition(Integer)`。
+- 零调用死代码直接删：`BattleInfo.isCancelled`/`getBattleUsers`/`getUserBattleInfo`/
+  `getAllBattleInfos`/`setTeam1Players`/`setTeam2Players`、`BattleUserInfo.canUseHero`；
+  纯访问器由 Lombok 生成（签名一致，调用点零改动）。
+- 关键签名差异（Lombok 生成 vs 原手写）：`battleStatus`→`getBattleStatus()`（故 getStatus 迁 service）；
+  `isOffline`→`isOffline()`（getter 不匹配，setter `setOffline(boolean)` 匹配可零改动）；
+  `isAI`→`isAI()`/`setAI(boolean)`（getter、setter 均迁 service）；
+  `heroChoosed`→`isHeroChoosed()`（getter 迁 service，setter 匹配）；
+  `isAlive`→`isAlive()`/`setAlive(boolean)`（均匹配，零改动）；
+  `setBattleId(long)` 重载删除后由 `setBattleId(Long)` 自动装箱兼容。
+- 调用点按接收者类型精确批量替换（只改 `BattleInfo`/`BattleUserInfo`/`BattleType` 实例，
+  `BattleInfo.BattleType.fromProto(` 等静态形式单独替换），排除 `ServerManager.setStatus`、
+  `GameUnit.getCurrentHealth` 等其它类同名方法；编译 + 全模块回归兜底。
+- `BattleType` 方法调用集中在 `BattleTypeTest`/`BattleInfoBattleTypeTest`/
+  `BattleMessageService:191`，`getCode()` 由 enum `@Getter` 生成，调用点零改动。
+- 门禁销 2 FQN（9→7）、Javadoc 计数（9→7）、新增
+  `batchC5DtosShallBeCleanAndUnregistered` 语义锁定测试（2 类零手写方法、未登记、
+  3 个 service 的协议映射与不变量语义断言）。
+
+#### 决策 9 实施订正（2026-11-19，C5 全库实测复核）
+
+上一节把 `getBattleUsers` / `getUserBattleInfo` 列为「零调用死代码直接删」，
+实施时全库 `grep -rn` + `mvn compile` 实证推翻，按真实调用点订正：
+
+- `BattleInfo.getBattleUsers()` 实为 `playerInfos` 字段的纯别名，全库 **55 处**
+  `battle.getBattleUsers()` 生产/测试调用（`.values()` / `.get()` / `.put()` /
+  `.remove()` / `.size()`），非零调用。收敛为 Lombok 生成的标准访问器：55 处调用点
+  改名 `battle.getPlayerInfos()`（返回同一 Map，语义等价），不迁 service、不删除。
+- `BattleInfo.getUserBattleInfo(long)` 有 **2 处方法引用** `battleInfo::getUserBattleInfo`
+  （`BattleSessionRuntimeFactory:119,188`，作为 `LongFunction<BattleUserInfo>` 传入），
+  非零调用。迁 `BattleInfoService.getUserBattleInfo(BattleInfo, long)`，2 处方法引用改
+  lambda `uid -> BattleInfoService.getUserBattleInfo(battleInfo, uid)`。
+- 真正零 BattleInfo 调用、直接删的是 `getAllBattleInfos`（命中均为
+  `EnhancedBattleSessionManager` / `BattleSessionRegistry` 自身方法）、`isCancelled`
+  （命中均为 `Future.isCancelled()`）、`setTeam1Players` / `setTeam2Players` 与
+  `BattleUserInfo.canUseHero`；`getIsGM` 零调用但按对称性保留 service 方法供语义锁定覆盖。
+- `getStatus`/`setStatus` 在 central-server 的命中是 `BattleRoom`（比较用 `BattleStatus`），
+  scene-server 侧才用 `BattleState`；import 实测确认除 scene-server 外无模块引用
+  `battle.model.BattleInfo`，`-pl scene-server` 编译可精确区分，central/balance 同名调用零改动。
+- 实施共 244 处调用点替换 + 2 处链式接收者补改（`users.get(i).getIsObserver()` /
+  `runtime.getBattleInfo().getStatus()`，正则漏网由 `test-compile` 兜底）+ 1 处
+  `@DisplayName` 文字同步；`getBattleUsers` → `getPlayerInfos` 收敛计入其中。

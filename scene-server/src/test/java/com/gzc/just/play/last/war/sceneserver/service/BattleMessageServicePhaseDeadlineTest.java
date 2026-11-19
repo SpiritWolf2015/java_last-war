@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -57,7 +58,7 @@ class BattleMessageServicePhaseDeadlineTest {
 
         assertTrue(svc.handleCreateBattle(null, null, 0, request.toByteArray()), "建战应成功");
 
-        assertEquals(BattleState.SELECTING_HERO, battle.getStatus());
+        assertEquals(BattleState.SELECTING_HERO, BattleInfoService.getStatus(battle));
         assertEquals(2_000L, battle.getSelectHeroDeadline() - battle.getStartTime(),
             "选英雄 deadline = now + 选英雄时长");
         assertEquals(5_000L, battle.getSelectRuneDeadline() - battle.getStartTime(),

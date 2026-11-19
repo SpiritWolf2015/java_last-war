@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 
@@ -58,7 +59,7 @@ public class BattleSyncAllBattleInfoService implements InBattleService {
             if (battleId <= 0) {
                 continue;
             }
-            if (battle.getStatus() == BattleState.IN_PROGRESS) {
+            if (BattleInfoService.getStatus(battle) == BattleState.IN_PROGRESS) {
                 builder.addPlaybattle(battleId);
                 playing++;
             }

@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
@@ -79,7 +80,7 @@ class BattleSessionRuntimeFactoryTest {
         try {
             assertNotNull(runtime.getBattleInfo());
             assertEquals(9401L, runtime.getBattleInfo().getBattleId());
-            assertEquals(BattleState.SELECTING_HERO, runtime.getBattleInfo().getStatus());
+            assertEquals(BattleState.SELECTING_HERO, BattleInfoService.getStatus(runtime.getBattleInfo()));
             assertTrue(session.isRunning());
             assertNotNull(session.getProcessingThread());
         } finally {

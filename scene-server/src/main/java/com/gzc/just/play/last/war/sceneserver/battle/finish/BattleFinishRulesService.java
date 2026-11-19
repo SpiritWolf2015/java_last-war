@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -97,14 +98,14 @@ public class BattleFinishRulesService implements InBattleService {
      * Java 侧 BattleUserInfo 即已入场的玩家，等价处理。
      */
     public boolean isAllUsersOffline(BattleInfo battle) {
-        if (battle == null || battle.getBattleUsers() == null || battle.getBattleUsers().isEmpty()) {
+        if (battle == null || battle.getPlayerInfos() == null || battle.getPlayerInfos().isEmpty()) {
             return true;
         }
-        for (BattleUserInfo user : battle.getBattleUsers().values()) {
-            if (user == null || Boolean.TRUE.equals(user.getIsObserver())) {
+        for (BattleUserInfo user : battle.getPlayerInfos().values()) {
+            if (user == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(user))) {
                 continue;
             }
-            if (!Boolean.TRUE.equals(user.getOffline())) {
+            if (!Boolean.TRUE.equals(BattleUserInfoService.getOffline(user))) {
                 return false;
             }
         }

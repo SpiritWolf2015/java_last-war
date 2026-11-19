@@ -58,10 +58,10 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
         // 强 A 形态：离线标记也收口到 battle 线程（避免并发改 BattleUserInfo）。
         session.submitCommand(s -> {
             var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-            if (battle == null || battle.getBattleUsers() == null) {
+            if (battle == null || battle.getPlayerInfos() == null) {
                 return;
             }
-            for (BattleUserInfo u : battle.getBattleUsers().values()) {
+            for (BattleUserInfo u : battle.getPlayerInfos().values()) {
                 if (u != null && u.getUserId() == guid) {
                     u.setOffline(true);
                     u.setReconnected(false);

@@ -33,7 +33,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -88,7 +90,7 @@ class BattleServiceHeroAppearNotifyTest {
     private static BattleInfo buildBattle() {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        battle.setMapId(MAP_ID);
+        BattleInfoService.setMapId(battle, MAP_ID);
 
         addUser(battle, REAL_USER_ID, 1, 1);
         for (int seat = 2; seat <= 6; seat++) {
@@ -101,11 +103,11 @@ class BattleServiceHeroAppearNotifyTest {
         BattleUserInfo u = new BattleUserInfo();
         u.setBattleId(BATTLE_ID);
         u.setUserId(userId);
-        u.setPosition(seat);
+        BattleUserInfoService.setPosition(u, seat);
         u.setTeamId(teamId);
-        u.setIsObserver(false);
+        BattleUserInfoService.setIsObserver(u, false);
         u.setNickname(seat == 1 ? "Player_1" : ("AI-" + seat));
-        battle.getBattleUsers().put(userId, u);
+        battle.getPlayerInfos().put(userId, u);
     }
 
     /** 装配 BattleService：真人挂到 gsid=1 的 Gate 上，AI 没有真实连接。 */

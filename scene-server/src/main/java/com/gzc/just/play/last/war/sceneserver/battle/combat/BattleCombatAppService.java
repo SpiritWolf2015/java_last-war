@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
@@ -95,7 +96,7 @@ public class BattleCombatAppService implements InBattleService {
         if (curBattle == null || curBattle.getBattleId() != session.getBattleId()) {
             return;
         }
-        if (curBattle.getStatus() != BattleState.IN_PROGRESS) {
+        if (BattleInfoService.getStatus(curBattle) != BattleState.IN_PROGRESS) {
             return;
         }
 
