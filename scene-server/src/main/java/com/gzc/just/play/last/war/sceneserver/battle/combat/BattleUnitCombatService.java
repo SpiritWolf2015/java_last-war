@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -147,7 +148,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             actualDamage, unit.getCurrentHealth(), absorbed);
 
         unit.getBehaviorAccess().recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
-        unit.notifyDamageTaken(actualDamage);
+        GameUnitService.notifyDamageTaken(unit, actualDamage);
 
         boolean died = false;
         if (unit.getCurrentHealth() <= 0) {
@@ -269,7 +270,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         if (actualDamage > 0) {
             unit.getBehaviorAccess().recordDamageTakenForRobotAi(unit, actualDamage, attacker, now);
-            unit.notifyDamageTaken(actualDamage);
+            GameUnitService.notifyDamageTaken(unit, actualDamage);
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
@@ -326,7 +327,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         int actualHeal = unit.getCurrentHealth() - oldHealth;
         if (actualHeal > 0) {
             unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
-            unit.notifyHealthRestored(actualHeal);
+            GameUnitService.notifyHealthRestored(unit, actualHeal);
         }
     }
 
@@ -362,7 +363,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setRooted(false, 0);
         unit.setBlinded(false, 0);
         unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.NormalHurt);
-        unit.notifyDead(killer);
+        GameUnitService.notifyDead(unit, killer);
         if (unit instanceof Hero hero) {
             hero.getBehaviorAccess().resetKillStreak(hero);
         }
@@ -395,7 +396,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setReliveEndTimeMillis(0);
         unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
         unit.setLastMpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
-        unit.notifyRevived();
+        GameUnitService.notifyRevived(unit);
     }
 
     /** 复活到指定 HP/MP，对齐迁移前 GameUnit.reviveTo(int, int)。 */
@@ -425,7 +426,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setReliveEndTimeMillis(0);
         unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
         unit.setLastMpChangeReason(GSToGC.HPMPChangeReason.RecoverHurt);
-        unit.notifyRevived();
+        GameUnitService.notifyRevived(unit);
     }
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
@@ -536,7 +537,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             unit.setLastHpChangeReason(reason != null ? reason : GSToGC.HPMPChangeReason.RecoverHurt);
             LOGGER.debug("Unit {} restored {} HP, current HP {}", unit.getObjectId(), actualRestore,
                 unit.getCurrentHealth());
-            unit.notifyHealthRestored(actualRestore);
+            GameUnitService.notifyHealthRestored(unit, actualRestore);
         }
     }
 
@@ -557,7 +558,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setLastHealthRecoverTime(now);
         unit.setCurrentHealth(unit.getCurrentHealth() - amount);
         unit.setLastHpChangeReason(reason != null ? reason : GSToGC.HPMPChangeReason.SkillConsume);
-        unit.notifyDamageTaken(amount);
+        GameUnitService.notifyDamageTaken(unit, amount);
         if (unit.getCurrentHealth() <= 0) {
             die(unit);
         }
@@ -593,7 +594,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 : GSToGC.HPMPChangeReason.RecoverHurt);
             LOGGER.debug("Unit {} mana changed by {}, current mana {}", unit.getObjectId(), delta,
                 unit.getCurrentMana());
-            unit.notifyManaRestored(delta);
+            GameUnitService.notifyManaRestored(unit, delta);
         }
     }
 
@@ -769,7 +770,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setKillCount(unit.getKillCount() + 1);
         LOGGER.debug("Unit {} killed {}, total kills: {}", unit.getObjectId(), victim.getObjectId(),
             unit.getKillCount());
-        unit.notifyKillAchieved(victim);
+        GameUnitService.notifyKillAchieved(unit, victim);
     }
 
     /** 记录击杀，对齐迁移前 GameUnit.recordKillIfNeeded。 */

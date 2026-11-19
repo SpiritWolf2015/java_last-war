@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -141,7 +142,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         GameObjectService.setPosition(unit, finalPos);
         // Teleport 会打断已有移动（尤其是技能 FORCE 位移），对齐 C++：不应视为“正常结束”。
         stopMove(unit, false);
-        unit.notifyMoved();
+        GameUnitService.notifyMoved(unit);
     }
 
     /** 标记寻路失败时间，对齐迁移前 GameUnit.markPathFindFailed(long)。 */
@@ -197,7 +198,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        unit.notifyMoved();
+        GameUnitService.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -254,7 +255,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        unit.notifyMoved();
+        GameUnitService.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -316,7 +317,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        unit.notifyMoved();
+        GameUnitService.notifyMoved(unit);
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
@@ -398,7 +399,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             }
         }
 
-        unit.notifyMoved();
+        GameUnitService.notifyMoved(unit);
 
         LOGGER.debug(
             "Unit {} started forced displacement (FORCE), effectId={}, dir={}, speed={}, durationMs={}, ifImpact={}",
@@ -427,7 +428,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             if (state.forceMoveEndTimeMillis > 0 && currentTime >= state.forceMoveEndTimeMillis) {
                 // 对齐 C++：FORCE 位移时间到属于“正常结束”，允许下发 StopForceMove 协议。
                 stopMove(unit, true);
-                unit.notifyMoved();
+                GameUnitService.notifyMoved(unit);
                 return;
             }
 
@@ -471,7 +472,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             // 只有在“终点直追模式”才判断到达终点。
             if (state.movePath == null && d2 <= 0.04) { // 0.2m 以内视为到达
                 stopMove(unit);
-                unit.notifyMoved();
+                GameUnitService.notifyMoved(unit);
                 return;
             }
 
@@ -514,7 +515,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (state.moveMode == GameUnit.MoveMode.DIR) {
                     if (!tryTurnDirForBlocked(unit, spd, session, checkStatic, checkDynamic)) {
                         stopMove(unit);
-                        unit.notifyMoved();
+                        GameUnitService.notifyMoved(unit);
                         return;
                     }
                     // 方向可能已被转向，刷新一下。
@@ -526,12 +527,12 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                         return;
                     }
                     stopMove(unit);
-                    unit.notifyMoved();
+                    GameUnitService.notifyMoved(unit);
                     return;
                 } else {
                     // FORCE：若做碰撞检测则遇阻直接停止。
                     stopMove(unit);
-                    unit.notifyMoved();
+                    GameUnitService.notifyMoved(unit);
                     return;
                 }
             }
@@ -572,7 +573,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             unit.setPosY(rawY);
             unit.setPosZ(newZ);
             stopMove(unit);
-            unit.notifyMoved();
+            GameUnitService.notifyMoved(unit);
             return;
         }
 
@@ -596,7 +597,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (!repathOk) {
                     stopMove(unit);
                 }
-                unit.notifyMoved();
+                GameUnitService.notifyMoved(unit);
                 return;
             }
         }
@@ -619,7 +620,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (!repathOk) {
                     stopMove(unit);
                 }
-                unit.notifyMoved();
+                GameUnitService.notifyMoved(unit);
                 return;
             }
         }
@@ -628,7 +629,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         unit.setPosY(rawY);
         unit.setPosZ(newZ);
 
-        unit.notifyMoved();
+        GameUnitService.notifyMoved(unit);
     }
 
     private boolean predictStepBlocked(GameUnit unit, Vector3 dir,

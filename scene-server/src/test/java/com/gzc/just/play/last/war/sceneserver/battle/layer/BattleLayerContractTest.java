@@ -3,6 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.layer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.io.IOException;
@@ -81,6 +84,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeService;
@@ -142,22 +147,13 @@ class BattleLayerContractTest {
     }
 
     /**
-     * D1 允许保留在 pojo 的最小例外集合：仅登记方法体会被贫血化门禁业务特征命中的方法。
+     * D1 登记例外的历史名单：D2a 首个子批把 8 项（7 个 notify 与 normalizePermille）
+     * 全部迁入 {@link GameUnitService} 后清空。
      *
-     * <p>按类显式登记，依据 design D1 / D8 / D11、change converge-pojo-exception-allowlist
-     * 与 change tighten-pojo-event-dispatch-detection；未登记方法仍按方法体特征判定，
-     * 故新增业务方法若未先迁移就会被 pojoClassesHaveNoBusinessMethods 拦下。
-     * <p>battle-pojo-anemia req1 把「事件通知」列为访问器等价形态：GameUnit 的 7 个
-     * notifyXxx 只做 listener 事件派发，无时间/随机源、无状态机、无重控制流，经逐方法论证后登记。
-     * 本名单 SHALL NOT 用于放行时间/随机源、重控制流、状态机或状态变更业务方法，
-     * SHALL NOT 新增未论证项。
-     * <p>34 项冗余登记（方法体本不命中门禁）已按最小集合口径移除；移除后门禁对这些方法按特征扫描、
-     * 不再跳过，监控更严格。
+     * <p>保留空常量以维持 isRegisteredException 的既有结构；空名单意味着门禁对 pojo
+     * 全部方法按方法体特征扫描、不再跳过任何项，监控更严格。SHALL NOT 重新登记未论证项。
      */
-    private static final Map<Class<?>, Set<String>> D1_ALLOWED_METHODS = Map.of(
-        GameUnit.class, Set.of("normalizePermille",
-            "notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
-            "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved"));
+    private static final Map<Class<?>, Set<String>> D1_ALLOWED_METHODS = Map.of();
 
     /**
      * 允许保留的静态字段：进程级无状态用途，不承载战斗运行态，按类与字段名显式登记。
@@ -517,21 +513,9 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("D1 登记原语在对应类确有声明，且不与前缀白名单重复")
+    @DisplayName("D2a 后 D1 登记名单 SHALL 清空（8 项已迁入 GameUnitService）")
     void d1AllowedMethodsAreDeclaredAndNonRedundant() {
-        assertFalse(D1_ALLOWED_METHODS.isEmpty(), "D1 登记名单不应为空");
-        for (Map.Entry<Class<?>, Set<String>> entry : D1_ALLOWED_METHODS.entrySet()) {
-            Set<String> declared = Arrays.stream(entry.getKey().getDeclaredMethods())
-                .map(Method::getName)
-                .collect(Collectors.toSet());
-            for (String name : entry.getValue()) {
-                assertTrue(declared.contains(name),
-                    entry.getKey().getSimpleName() + "." + name + " 未在类中声明，登记项已失效");
-                assertFalse(name.startsWith("get") || name.startsWith("set") || name.startsWith("is")
-                    || name.startsWith("has") || name.startsWith("can"),
-                    entry.getKey().getSimpleName() + "." + name + " 已被前缀白名单覆盖，登记冗余");
-            }
-        }
+        assertTrue(D1_ALLOWED_METHODS.isEmpty(), "D2a 后 8 项已迁入 service，登记名单 SHALL 清空");
     }
 
     @Test
@@ -543,12 +527,18 @@ class BattleLayerContractTest {
     }
 
     @Test
-    @DisplayName("GameUnit 的 7 个事件通知 SHALL 按 battle-pojo-anemia req1 显式登记")
+    @DisplayName("D2a 后 7 个事件通知 SHALL 迁入 GameUnitService 且 GameUnit 不再声明")
     void gameUnitEventNotificationsShallBeRegistered() {
-        Set<String> registered = D1_ALLOWED_METHODS.getOrDefault(GameUnit.class, Set.of());
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        Set<String> unitMethods = Arrays.stream(GameUnit.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
         for (String name : List.of("notifyDamageTaken", "notifyHealthRestored", "notifyManaRestored",
             "notifyDead", "notifyRevived", "notifyMoved", "notifyKillAchieved")) {
-            assertTrue(registered.contains(name), name + " SHALL 在 D1 登记名单中");
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+            assertFalse(unitMethods.contains(name), name + " SHALL NOT 再由 GameUnit 声明");
         }
     }
 
@@ -966,6 +956,34 @@ class BattleLayerContractTest {
         assertTrue(GameObjectService.isAlive(obj));
         obj.setDestroyed(true);
         assertFalse(GameObjectService.isAlive(obj));
+    }
+
+    @Test
+    @DisplayName("D2a 首个子批：8 项 SHALL 迁入 GameUnitService，归一化与事件派发语义不变")
+    void batchD2aNotifyAndPermilleShallBeInService() {
+        // normalizePermille：比例兼容与 [0,1000] 截断
+        assertEquals(150.0f, GameUnitService.normalizePermille(0.15f), 0.0001f);
+        assertEquals(0.0f, GameUnitService.normalizePermille(-5.0f), 0.0001f);
+        assertEquals(1000.0f, GameUnitService.normalizePermille(5000.0f), 0.0001f);
+        assertEquals(500.0f, GameUnitService.normalizePermille(500.0f), 0.0001f);
+        // 7 个 notify：经 GameUnitService 派发到 listener，参数与接收者保持不变
+        GameUnit unit = mock(GameUnit.class);
+        GameUnitListener listener = mock(GameUnitListener.class);
+        when(unit.getListeners()).thenReturn(List.of(listener));
+        GameUnitService.notifyDamageTaken(unit, 42);
+        GameUnitService.notifyHealthRestored(unit, 7);
+        GameUnitService.notifyManaRestored(unit, 3);
+        GameUnitService.notifyDead(unit, null);
+        GameUnitService.notifyRevived(unit);
+        GameUnitService.notifyMoved(unit);
+        GameUnitService.notifyKillAchieved(unit, null);
+        verify(listener).onDamageTaken(unit, 42);
+        verify(listener).onHealthRestored(unit, 7);
+        verify(listener).onManaRestored(unit, 3);
+        verify(listener).onDead(unit, null);
+        verify(listener).onRevived(unit);
+        verify(listener).onMoved(unit);
+        verify(listener).onKillAchieved(unit, null);
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

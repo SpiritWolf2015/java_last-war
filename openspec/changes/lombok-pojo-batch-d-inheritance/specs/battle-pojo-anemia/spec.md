@@ -24,5 +24,11 @@
 #### Scenario: D1.4 分 4 批销项且门禁判据分治
 - **WHEN** D1~D4 逐批完成 Lombok 化
 - **THEN** 每批 SHALL 从 `KNOWN_POJO_HANDWRITTEN_CLASSES` 销 1 个 FQN（4→0）并补语义锁定测试
-- **AND** `D1_ALLOWED_METHODS` 判据 SHALL 仅在 GameUnit 销项批次同步改造
+- **AND** `D1_ALLOWED_METHODS` 判据 SHALL 在 D2a-1 随 8 项迁出清空（见 D2a.1）
 - **AND** 每批 SHALL 独立跑定向回归并单独本地 commit
+
+#### Scenario: D2a.1 判据 8 项先于 GameUnit 销项迁出
+- **WHEN** `D1_ALLOWED_METHODS` 登记的 8 项（7 个 notify 与 `normalizePermille`）迁入就近静态 service
+- **THEN** 登记名单 SHALL 清空、`pojoClassesHaveNoBusinessMethods` SHALL 对全部 pojo 方法按方法体特征扫描
+- **AND** `GameUnit` SHALL NOT 再声明这 8 项，归一化与事件派发语义 SHALL 由 service 语义锁定测试覆盖
+- **AND** `KNOWN_POJO_HANDWRITTEN_CLASSES` 对 GameUnit 的登记 SHALL 保持有效（仍有手写方法）

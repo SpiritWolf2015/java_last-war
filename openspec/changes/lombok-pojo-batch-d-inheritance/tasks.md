@@ -38,12 +38,28 @@
       全部纯 CRLF、md 产物 LF；`when(GameObjectService.` 零残留，53 处同名命中经甄别
       均为别的类方法（GameUnit.isAlive / BattleUserInfo.getPosition / Thread.isAlive）。
 
-## 2. 子批 D2：GameUnit（后续轮次，内部再拆方法组）
+## 2. 子批 D2：GameUnit（两阶段，D2a 进行中）
 
-- [ ] 2.1 实测 229 方法按方法组（纯访问器 / 派生 getter / 联动 setter / 14 逻辑与 7 notify）
-      拆小批并定范围。
-- [ ] 2.2 逐小批 Lombok 化、逻辑迁就近 service、同步改造 `D1_ALLOWED_METHODS` 判据与
-      相关门禁测试，每小批单独 commit。
+- [x] 2.1 D2a-1 首个 commit：8 项判据登记项迁 `GameUnitService` + 判据改造 + 语义锁定。
+      证据：全库实测 229 方法构成（175 纯访问器 / 54 非纯 / 13 OTHER / 6 宿主）与
+      两个技术约束（private 字段、约束 setter 静默丢语义）、`*Access` 601 处 + 30 stub、
+      `getAttribute` 混入 XML `Element.getAttribute`，详见 design 决策 9。
+      实施：新建 `GameUnitService`（8 个静态无状态方法）；`GameUnit.java` 删 7 notify +
+      `normalizePermille`，`setLifeSteal` / `setSpellVamp` 改调 service；24 处调用点
+      （`BattleUnitCombatService` 10 / `BattleUnitMovementService` 14）按接收者精确替换，
+      `s.notifyBlastHurt` / `session.notifySkillModelStartForceMoveStop` / 历史注释甄别不改；
+      判据 `D1_ALLOWED_METHODS` 清空、`d1AllowedMethodsAreDeclaredAndNonRedundant` 与
+      `gameUnitEventNotificationsShallBeRegistered` 改造，新增
+      `batchD2aNotifyAndPermilleShallBeInService`；FQN 保持 3、change 保持活动。
+      验证：`mvn -pl scene-server clean test` 1138 例全绿（0 Failures / 0 Errors，
+      较 D1 的 1137 正好 +1）；`spotless:apply` 修正 import 顺序；`git diff --check` 通过；
+      5 个 Java 改动文件实测纯 CRLF、无 BOM；`openspec validate --changes` 通过。
+- [ ] 2.2 D2a-2：约束 / 联动 setter 组（约 35）迁 service，调用点全库逐接收者 grep +
+      语义锁定兜底静默丢语义风险。
+- [ ] 2.3 D2a-3：派生 getter / 工具 / 真逻辑 / `toString` 组迁 service。
+- [ ] 2.4 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
+- [ ] 2.5 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
+      别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。
 
 ## 3. 子批 D3：Hero（后续轮次）
 

@@ -135,3 +135,61 @@ GameUnit 销项时 8 个登记方法全部迁出，`d1AllowedMethodsAreDeclaredA
 - **残留甄别**：`unit.isAlive()`（GameUnit override）、`info.getPosition()`（BattleUserInfo
   的 int 座位）、`t.isAlive()`（Thread）等 53 处命中均为别的类同名方法，SHALL NOT 改动；
   编译通过 + 全模块回归确认目标类调用点零残留。
+
+### 决策 9：D2 两阶段、D2a 首个子批收窄（2026-11-19，全库实测订正）
+
+D2 轮次实测把「229 方法」拆成更精确的结构，并发现两个影响方案的技术约束：
+
+- **方法构成实测**：229 个手写方法 = 175 个纯访问器（单语句 get/set/is/can/has）
+  + 54 个方法体含多重语句或复杂关键字的方法。按前缀另分出 13 个 OTHER
+  （7 个 notify、`addListener`、3 个 private static 工具、`updateShieldState`、`toString`）；
+  两视角并集为需处理集合。另有 6 个宿主方法（`setEmitPosOffset` / `setOnHitPosOffset` /
+  `getEmitPosition` / `getOnHitPosition` / `setLifeSteal` / `setSpellVamp`）调用 3 个
+  private static 工具，工具迁出后它们也要改调 service。
+- **约束 1（private 字段）**：93 个字段全 `private`。若删除带语义的手写方法且暂不加
+  `@Setter`，service 将没有途径写这些字段（约束 setter 就是字段唯一写入口）。
+- **约束 2（静默丢语义）**：D1 的派生方法无对应字段，删了调用点必报「找不到符号」，
+  编译清单驱动有效；但 GameUnit 的约 35 个约束 / 联动 setter **有对应字段**，加 `@Setter`
+  后 Lombok 生成同名裸 setter，漏改的 `unit.setXxx(v)` 调用点不报错、静默丢掉 clamp /
+  联动语义，编译清单驱动失效，必须靠全库逐接收者 grep + 语义锁定测试兜底。
+- **`*Access` 重子块**：`getCombatAccess` / `getMovementAccess` / `getBehaviorAccess`
+  独占 601 处链式调用（75+ 文件）与 30+ 处 Mockito `when(unit.getXxxAccess())` stub，
+  迁静态 service 后 stub 无法生效，需专门改造；`getAttribute` 高频命中混入大量
+  `org.w3c.dom.Element.getAttribute` 等非 GameUnit 接收者，须逐接收者甄别。
+- **final 字段与别名**：6 个 `final` 字段（含 `battleSession` / `movement` / 4 个受击
+  ring buffer）`@Setter` 不生成 setter；`getSession()` 是非标准名（字段 `battleSession`，
+  Lombok 会生成 `getBattleSession()`），D2b 销项时要处理该别名调用点。
+
+据此把 D2 拆成 **两阶段**，D2a 阶段内再分多个独立 commit；本轮只做首个最小闭环。
+先前「暂不加 @Getter/@Setter、删 54 方法」的前提因约束 1 不成立，订正如下：
+D2a **不加 `@Getter/@Setter`、不销 FQN、175 个纯访问器原样保留**，只把不写 private
+字段的纯逻辑方法迁出并改调用点到 service；漏改的 `unit.setXxx(v)` 仍走 POJO 带完整
+语义的手写方法，**绝对安全**。
+
+- **D2a-1（首个 commit，本轮）**：只迁 `D1_ALLOWED_METHODS` 登记的 **8 项**
+  （7 个 `notifyXxx` + `normalizePermille`）。选它们的理由：纯逻辑、删了不需要 `@Setter`
+  （notify 经 `getListeners()` 读、`normalizePermille` 为纯函数）、零 Mockito stub、
+  调用点仅 24 处生产代码 + 2 处内部宿主，且正好完成用户裁定要求的 **判据改造**（决策 6）。
+  - 新建 `GameUnitService`（`implements InBattleService`、静态无状态），7 个 notify 经
+    `unit.getListeners().forEach(...)` 派发，`normalizePermille` 逐字保留 `[0,1]` 比例兼容
+    与 `[0,1000]` 截断。
+  - `GameUnit.java` 删 8 项；`setLifeSteal` / `setSpellVamp` 改调
+    `GameUnitService.normalizePermille(...)`；其余 221 个手写方法原样保留。
+  - 24 处调用点（`BattleUnitCombatService` 10 / `BattleUnitMovementService` 14）按接收者
+    精确替换为 `GameUnitService.notifyXxx(unit, ...)`；`s.notifyBlastHurt`、
+    `session.notifySkillModelStartForceMoveStop` 与一句历史注释经甄别为别的方法 / 注释，不改。
+  - 判据改造：`D1_ALLOWED_METHODS` 清空为 `Map.of()`；
+    `d1AllowedMethodsAreDeclaredAndNonRedundant` 改为断言名单已清空；
+    `gameUnitEventNotificationsShallBeRegistered` 改为反射断言 7 个 notify 已在
+    `GameUnitService` 声明且 `GameUnit` 不再声明；`isRegisteredException` 因空名单恒返回
+    false，`pojoClassesHaveNoBusinessMethods` 对全部 pojo 方法按方法体特征扫描。
+  - 新增 `batchD2aNotifyAndPermilleShallBeInService` 语义锁定测试（归一化边界 + 7 个 notify
+    经 Mockito mock listener 验证派发参数与接收者）。
+  - FQN 保持 3（GameUnit 仍有 221 个手写方法，登记有效），change 保持活动。
+- **D2a 后续 commit**（本轮不做）：约束 / 联动 setter 组、派生 getter 组、
+  3 个 `*Access` 组（含 601 处调用与 30+ stub 改造）、真逻辑 / 工具 / `toString` 组。
+- **D2b**：加 `@Getter/@Setter`、删 175 纯访问器与剩余逻辑方法的手写版本、处理
+  `getSession` 别名、销 FQN 3→2、补语义锁定；此时 service 内部经 Lombok 裸访问器写入
+  已计算好的值，语义不丢。
+
+详见 tasks 2.1 的 D2a-1 证据与后续子项。

@@ -24,8 +24,8 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   直到 4 批全部完成才同步主 spec 并归档。
 - **继承体系特有约束**：`Serializable` 与 `serialVersionUID` SHALL 保持；父类不生成
   equals/hashCode/toString（避免子类 `callSuper` 语义歧义）；Object 方法调用点单独甄别。
-- **本轮不做**：构造器时间/随机源参数化（既存缺口，登记后续 change）；`D1_ALLOWED_METHODS`
-  判据改造（D2 GameUnit 批处理）；不 push。
+- **本轮不做**：构造器时间/随机源参数化（既存缺口，登记后续 change）；不 push。
+  `D1_ALLOWED_METHODS` 判据改造已由 D2a-1 提前完成（见「已完成批次」）。
 
 ## Capabilities
 
@@ -44,3 +44,11 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   派生逻辑迁 service 后行为不变；Serializable 序列化形状不变。
 - **C++ 语义**：无变更，纯 Java 重构，按 `移植文档沉淀规则.md` 第 4 节不派 doc-syncer。
 - **不做**：构造器时间源参数化、D 档之外的既存缺口、push。
+
+## 已完成批次（随每批同步）
+
+- D1 `GameObject`（commit `de2a1fdc`）：42 方法清零、8 派生迁 `GameObjectService`、
+  销 FQN 4→3。
+- D2a-1 `GameUnit` 判据 8 项（本轮）：7 个 notify + `normalizePermille` 迁
+  `GameUnitService`、判据改造、新增语义锁定测试；FQN 保持 3，change 保持活动。
+  D2 按实测订正为两阶段多子批（详见 design 决策 9），D2a 后续子批与 D2b 留后续轮次。

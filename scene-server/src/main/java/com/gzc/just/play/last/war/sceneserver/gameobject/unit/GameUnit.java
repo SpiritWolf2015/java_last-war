@@ -1108,43 +1108,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         }
     }
 
-    // 通知方法
-
-    /** 派发受击事件，由 battle/combat 的 service 调用。 */
-    public void notifyDamageTaken(int damage) {
-        listeners.forEach(listener -> listener.onDamageTaken(this, damage));
-    }
-
-    /** 派发治疗事件，由 battle/combat 的 service 调用。 */
-    public void notifyHealthRestored(int amount) {
-        listeners.forEach(listener -> listener.onHealthRestored(this, amount));
-    }
-
-    /** 派发魔力变化事件，由 battle/combat 的 service 调用。 */
-    public void notifyManaRestored(int amount) {
-        listeners.forEach(listener -> listener.onManaRestored(this, amount));
-    }
-
-    /** 派发死亡事件，由 battle/combat 的 service 调用。 */
-    public void notifyDead(GameUnit killer) {
-        listeners.forEach(listener -> listener.onDead(this, killer));
-    }
-
-    /** 派发复活事件，由 battle/combat 的 service 调用。 */
-    public void notifyRevived() {
-        listeners.forEach(listener -> listener.onRevived(this));
-    }
-
-    /** 派发移动事件，由 battle/move 的 service 调用。 */
-    public void notifyMoved() {
-        listeners.forEach(listener -> listener.onMoved(this));
-    }
-
-    /** 派发击杀成就事件，由 battle/combat 的 service 调用。 */
-    public void notifyKillAchieved(GameUnit victim) {
-        listeners.forEach(listener -> listener.onKillAchieved(this, victim));
-    }
-
     /**
      * 获取属性值（用于通用属性访问）
      * @param type 属性类型
@@ -1481,7 +1444,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 兼容：若传入值在 [0,1]，则按“比例”自动转换为千分比（0.15 -> 150）。
      */
     public void setLifeSteal(float lifeSteal) {
-        this.lifeSteal = normalizePermille(lifeSteal);
+        this.lifeSteal = GameUnitService.normalizePermille(lifeSteal);
     }
 
     /**
@@ -1490,20 +1453,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 兼容：若传入值在 [0,1]，则按“比例”自动转换为千分比。
      */
     public void setSpellVamp(float spellVamp) {
-        this.spellVamp = normalizePermille(spellVamp);
-    }
-
-    private static float normalizePermille(float v) {
-        if (v <= 1.0f && v >= 0.0f) {
-            v = v * 1000.0f;
-        }
-        if (v < 0.0f) {
-            return 0.0f;
-        }
-        if (v > 1000.0f) {
-            return 1000.0f;
-        }
-        return v;
+        this.spellVamp = GameUnitService.normalizePermille(spellVamp);
     }
 
     public void setCritRate(int critRate) {
