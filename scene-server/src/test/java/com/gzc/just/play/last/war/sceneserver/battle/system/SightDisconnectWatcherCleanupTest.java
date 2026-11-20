@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 @DisplayName("视野 AOI：断线 watcher 清理与重连恢复")
 class SightDisconnectWatcherCleanupTest {
@@ -68,21 +69,21 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero1.getCombatAccess().initialize(hero1);
+        GameUnitService.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero2.getCombatAccess().initialize(hero2);
+        GameUnitService.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
         hero2.setPosZ(0);
 
         TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 0, 10, 10, 10);
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);
@@ -161,14 +162,14 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero1 = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero1.getCombatAccess().initialize(hero1);
+        GameUnitService.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         TestGameUnit hero2 = new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero2.getCombatAccess().initialize(hero2);
+        GameUnitService.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -251,14 +252,14 @@ class SightDisconnectWatcherCleanupTest {
         });
 
         TestGameUnit hero = new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestGameUnit npc = new TestGameUnit(npcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_1, 1000, 0, 10, 10, 10);
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
         npc.setVisible(true);
         npc.setActive(true);
         npc.setPosX(10);

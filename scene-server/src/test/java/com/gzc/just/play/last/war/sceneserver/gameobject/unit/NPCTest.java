@@ -82,7 +82,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC初始化")
     void testNPCInitialization() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
         assertTrue(npc.isActive());
         assertTrue(npc.isAlive());
         assertFalse(npc.isDead());
@@ -91,8 +91,8 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC销毁")
     void testNPCDestroy() {
-        npc.getCombatAccess().initialize(npc);
-        npc.getCombatAccess().destroy(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
+        GameUnitService.getCombatAccess(npc).destroy(npc);
 
         assertFalse(npc.isActive());
         assertFalse(npc.isAlive());
@@ -121,14 +121,14 @@ class NPCTest {
     @Test
     @DisplayName("测试AI处理")
     void testAIProcessing() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
         GameUnitService.getBehaviorAccess(npc).enableAI(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 处理心跳，应该触发AI处理
-        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AI处理被调用
         verify(mockAIController, times(1)).heartBeat(anyLong(), anyInt());
@@ -137,14 +137,14 @@ class NPCTest {
     @Test
     @DisplayName("测试死亡处理")
     void testDeathHandling() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
 
         // 初始化前NPC应该存活
         assertTrue(npc.isAlive());
         assertFalse(npc.isDead());
 
         // 造成伤害导致死亡
-        npc.getCombatAccess().takeDamage(npc, 1000); // 超过最大生命值
+        GameUnitService.getCombatAccess(npc).takeDamage(npc, 1000); // 超过最大生命值
         assertTrue(npc.isDead());
         assertEquals(0, npc.getCurrentHealth());
     }
@@ -152,7 +152,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC特有方法")
     void testNPCSpecificMethods() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
 
         // isHero应该返回false
         assertFalse(npc.isHero());
@@ -164,18 +164,18 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC心跳处理")
     void testNPCHeartbeat() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 正常情况下的心跳处理
-        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
         assertTrue(npc.isActive());
 
         // 死亡后的心跳处理
-        npc.getCombatAccess().die(npc);
-        npc.getCombatAccess().onHeartBeat(npc, currentTime + 100, deltaTime);
+        GameUnitService.getCombatAccess(npc).die(npc);
+        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime + 100, deltaTime);
 
         // 死亡状态下心跳不会处理
         assertTrue(npc.isDead());
@@ -204,7 +204,7 @@ class NPCTest {
     @Test
     @DisplayName("测试AI逻辑处理")
     void testAILogicProcessing() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
 
         // 禁用AI时，isHasAI应该返回false
         GameUnitService.getBehaviorAccess(npc).disableAI(npc);
@@ -217,38 +217,38 @@ class NPCTest {
         // 处理心跳不应抛出异常
         long currentTime = System.currentTimeMillis();
         long deltaTime = 500; // 0.5秒
-        assertDoesNotThrow(() -> npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime));
+        assertDoesNotThrow(() -> GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime));
     }
 
     @Test
     @DisplayName("测试NPC复杂场景")
     void testComplexNPCScenarios() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
         GameUnitService.getBehaviorAccess(npc).enableAI(npc);
 
         // 处理一次心跳
         long currentTime = System.currentTimeMillis();
-        npc.getCombatAccess().onHeartBeat(npc, currentTime, 1000);
+        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime, 1000);
 
         // 验证状态
         assertTrue(npc.isActive());
         assertTrue(npc.isHasAI());
 
         // 死亡并验证
-        npc.getCombatAccess().die(npc);
+        GameUnitService.getCombatAccess(npc).die(npc);
         assertTrue(npc.isDead());
     }
 
     @Test
     @DisplayName("测试NPC.onHeartBeat()正确调用AIController.heartBeat() - 任务2.5")
     void testOnHeartBeatCallsAIControllerHeartBeat() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用NPC的onHeartBeat方法
-        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AIController.heartBeat()被调用（对齐C++ CSSNPC::OnHeartBeat()中的m_pAI->HeartBeat()）
         verify(mockAIController, times(1)).heartBeat(currentTime, (int) Math.max(0, deltaTime));
@@ -257,16 +257,16 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC.onHeartBeat()在NPC死亡时不调用AIController.heartBeat()")
     void testOnHeartBeatDoesNotCallAIControllerWhenDead() {
-        npc.getCombatAccess().initialize(npc);
+        GameUnitService.getCombatAccess(npc).initialize(npc);
 
         // 先让NPC死亡
-        npc.getCombatAccess().die(npc);
+        GameUnitService.getCombatAccess(npc).die(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用死亡NPC的onHeartBeat方法
-        npc.getCombatAccess().onHeartBeat(npc, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AIController.heartBeat()没有被调用（因为NPC已死亡，onHeartBeat直接返回）
         verify(mockAIController, never()).heartBeat(anyLong(), anyInt());

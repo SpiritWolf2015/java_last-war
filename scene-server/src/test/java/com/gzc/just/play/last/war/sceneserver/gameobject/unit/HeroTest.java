@@ -105,7 +105,7 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄初始化")
     void testHeroInitialization() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         assertTrue(hero.isActive());
         assertTrue(hero.isAlive());
         assertFalse(hero.isDead());
@@ -114,8 +114,8 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄销毁")
     void testHeroDestroy() {
-        hero.getCombatAccess().initialize(hero);
-        hero.getCombatAccess().destroy(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitService.getCombatAccess(hero).destroy(hero);
 
         assertFalse(hero.isActive());
         assertFalse(hero.isAlive());
@@ -125,7 +125,7 @@ class HeroTest {
     @Test
     @DisplayName("测试经验获得和升级")
     void testExperienceAndLevelUp() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 获得少量经验，不足以升级
         GameUnitService.getBehaviorAccess(hero).gainExperience(hero, 500);
@@ -146,7 +146,7 @@ class HeroTest {
     @Test
     @DisplayName("测试金币管理")
     void testGoldManagement() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 获得金币
         GameUnitService.getBehaviorAccess(hero).gainGold(hero, 100);
@@ -170,7 +170,7 @@ class HeroTest {
     @Test
     @DisplayName("测试连杀和助攻")
     void testKillStreakAndAssist() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 增加连杀
         GameUnitService.getBehaviorAccess(hero).addKillStreak(hero);
@@ -219,7 +219,7 @@ class HeroTest {
     @Test
     @DisplayName("测试购买复活成本梯度与成功扣费")
     void testBuyRebornCostAndConsume() {
-        hero.getCombatAccess().die(hero);
+        GameUnitService.getCombatAccess(hero).die(hero);
         hero.setGems(20);
 
         assertEquals(Hero.FIRST_BUY_REBORN_COST, hero.getBuyRebornCost());
@@ -231,7 +231,7 @@ class HeroTest {
         assertEquals(Hero.SECOND_BUY_REBORN_COST, hero.getBuyRebornCost());
 
         Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.CAMP_2, 1000, 500);
-        vipHero.getCombatAccess().die(vipHero);
+        GameUnitService.getCombatAccess(vipHero).die(vipHero);
         vipHero.setVipLevel(2);
         assertEquals(Hero.VIP_FIRST_BUY_REBORN_COST, vipHero.getBuyRebornCost());
     }
@@ -252,7 +252,7 @@ class HeroTest {
     @Test
     @DisplayName("测试战斗力计算")
     void testBattlePowerCalculation() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 初始战斗力
         double initialPower = GameUnitService.getBehaviorAccess(hero).calculateBattlePower(hero);
@@ -275,7 +275,7 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄死亡和复活")
     void testHeroDeathAndRevival() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 设置一个连杀数
         GameUnitService.getBehaviorAccess(hero).addKillStreak(hero);
@@ -283,7 +283,7 @@ class HeroTest {
         assertEquals(2, hero.getKillStreak());
 
         // 死亡
-        hero.getCombatAccess().takeDamage(hero, 2000); // 超过最大生命值
+        GameUnitService.getCombatAccess(hero).takeDamage(hero, 2000); // 超过最大生命值
         assertTrue(hero.isDead());
         assertEquals(0, hero.getCurrentHealth());
 
@@ -302,7 +302,7 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄特有方法")
     void testHeroSpecificMethods() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // isHero应该返回true
         assertTrue(hero.isHero());
@@ -314,18 +314,18 @@ class HeroTest {
     @Test
     @DisplayName("测试英雄心跳处理")
     void testHeroHeartbeat() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 正常情况下的心跳处理
-        hero.getCombatAccess().onHeartBeat(hero, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, currentTime, deltaTime);
         assertTrue(hero.isActive());
 
         // 设置为离线状态后再处理心跳
         hero.setOffline(true);
-        hero.getCombatAccess().onHeartBeat(hero, currentTime + 100, deltaTime);
+        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, currentTime + 100, deltaTime);
 
         // 离线状态下应该正常处理
         assertTrue(hero.isOffline());
@@ -353,10 +353,10 @@ class HeroTest {
     @Test
     @DisplayName("测试经验系统细节")
     void testExperienceSystemDetails() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 死亡状态下不能获得经验
-        hero.getCombatAccess().die(hero);
+        GameUnitService.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
         long oldExp = hero.getExperience();
         GameUnitService.getBehaviorAccess(hero).gainExperience(hero, 100);
@@ -378,10 +378,10 @@ class HeroTest {
     @Test
     @DisplayName("测试金币系统细节")
     void testGoldSystemDetails() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 死亡状态下不能获得金币
-        hero.getCombatAccess().die(hero);
+        GameUnitService.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
         int oldGold = hero.getGold();
         GameUnitService.getBehaviorAccess(hero).gainGold(hero, 100);
@@ -396,7 +396,7 @@ class HeroTest {
     @Test
     @DisplayName("测试多级升级")
     void testMultipleLevelUps() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // 一次获得大量经验，连续升级多次
         GameUnitService.getBehaviorAccess(hero).gainExperience(hero, 5000); // 足够升多级
@@ -428,13 +428,13 @@ class HeroTest {
     @Test
     @DisplayName("测试Hero.onHeartBeat()不调用AIController.heartBeat() - 任务3.3")
     void testOnHeartBeatDoesNotCallAIControllerHeartBeat() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用Hero的onHeartBeat方法（Hero是玩家控制的，不应该调用AI逻辑）
-        hero.getCombatAccess().onHeartBeat(hero, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, currentTime, deltaTime);
 
         // 验证AIController.heartBeat()没有被调用（对齐C++：英雄不需要AI逻辑）
         verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
@@ -443,14 +443,14 @@ class HeroTest {
     @Test
     @DisplayName("测试Hero.onHeartBeat()在离线时不调用AIController.heartBeat()")
     void testOnHeartBeatDoesNotCallAIControllerWhenOffline() {
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setOffline(true);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
 
         // 调用离线Hero的onHeartBeat方法
-        hero.getCombatAccess().onHeartBeat(hero, currentTime, deltaTime);
+        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, currentTime, deltaTime);
 
         // 验证AIController.heartBeat()没有被调用
         verify(mockAIController, never()).heartBeat(anyLong(), anyInt());

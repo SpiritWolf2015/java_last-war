@@ -110,7 +110,7 @@ class SkillManagerTest {
     private static Hero createBattleHero(long heroGuid, long playerGuid, BattleSession session) {
         Hero hero =
             new Hero(heroGuid, playerGuid, 13001, "SkillStateHero", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
@@ -969,12 +969,12 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98101L, "leading-target-death");
         long playerGuid = 18101L;
         Hero hero = new Hero(98102L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98103L, 28103L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
-        target.getCombatAccess().initialize(target);
+        GameUnitService.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
@@ -1012,7 +1012,7 @@ class SkillManagerTest {
             assertEquals(SkillState.USING, skill.getState());
             assertEquals(ConditionNode.Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
-            target.getCombatAccess().die(target);
+            GameUnitService.getCombatAccess(target).die(target);
             session.getEffectManager().tick(2100L, 100);
             skill.heartBeat(2100L, 100);
 
@@ -1032,18 +1032,18 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98104L, "leading-locked-target-change");
         long playerGuid = 18104L;
         Hero hero = new Hero(98105L, playerGuid, 13001, "Caster", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         Hero target = new Hero(98106L, 28106L, 13002, "Target", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
-        target.getCombatAccess().initialize(target);
+        GameUnitService.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setCurrentMana(100);
         Hero otherTarget =
             new Hero(98107L, 28107L, 13003, "OtherTarget", "P3", GameObjectCamp.CAMP_2, 1000, 100, session);
-        otherTarget.getCombatAccess().initialize(otherTarget);
+        GameUnitService.getCombatAccess(otherTarget).initialize(otherTarget);
         otherTarget.setVisible(true);
         otherTarget.setActive(true);
         otherTarget.setCurrentMana(100);

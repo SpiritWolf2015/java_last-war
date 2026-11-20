@@ -1306,16 +1306,16 @@ public class Skill implements InBattleService {
         }
 
         if (manaCost > 0) {
-            caster.getCombatAccess().restoreMana(caster, -manaCost);
+            GameUnitService.getCombatAccess(caster).restoreMana(caster, -manaCost);
         }
         if (healthCost > 0) {
-            if (!caster.getCombatAccess().consumeHealth(caster, healthCost,
+            if (!GameUnitService.getCombatAccess(caster).consumeHealth(caster, healthCost,
                 com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume)) {
                 return false;
             }
         }
         if (caster.isHero() && consumeCp > 0) {
-            if (!caster.getCombatAccess().changePersonalCp(caster, -consumeCp)) {
+            if (!GameUnitService.getCombatAccess(caster).changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
             BattleOutboundGateway outbound = caster.getSession();

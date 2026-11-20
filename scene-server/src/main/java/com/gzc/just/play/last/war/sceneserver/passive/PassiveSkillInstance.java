@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffect;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectFactory;
@@ -223,14 +224,14 @@ public class PassiveSkillInstance implements InBattleService {
         // 扣除资源（仅 Hero；对齐 C++）
         if (owner.isHero()) {
             if (consumeCp > 0) {
-                owner.getCombatAccess().changePersonalCp(owner, -consumeCp);
+                GameUnitService.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
             }
             if (consumeMp > 0) {
-                owner.getCombatAccess().restoreMana(owner, -consumeMp);
+                GameUnitService.getCombatAccess(owner).restoreMana(owner, -consumeMp);
             }
             if (consumeHp > 0) {
-                owner.getCombatAccess().takeFinalDamage(owner, consumeHp, owner);
+                GameUnitService.getCombatAccess(owner).takeFinalDamage(owner, consumeHp, owner);
             }
         }
 

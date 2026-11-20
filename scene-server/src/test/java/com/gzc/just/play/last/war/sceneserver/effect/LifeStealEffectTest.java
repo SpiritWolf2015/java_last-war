@@ -51,7 +51,7 @@ class LifeStealEffectTest {
 
         // 伤害：base=8 => 对齐 C++ value++ => 9
         // 给目标加足够护盾完全吸收 => actualDamage=0
-        defender.getCombatAccess().applyShield(defender, 999, 1000, 10_000, true);
+        GameUnitService.getCombatAccess(defender).applyShield(defender, 999, 1000, 10_000, true);
 
         try {
             int attackerBefore = attacker.getCurrentHealth();
@@ -94,7 +94,7 @@ class LifeStealEffectTest {
 
         // 伤害：base=8 => 9；护盾吸收2 => actualDamage=7
         // heal=(int)(7*150/1000)=1
-        defender.getCombatAccess().applyShield(defender, 2, 1000, 10_000, true);
+        GameUnitService.getCombatAccess(defender).applyShield(defender, 2, 1000, 10_000, true);
 
         try {
             int attackerBefore = attacker.getCurrentHealth();

@@ -72,7 +72,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        heroRed.getCombatAccess().initialize(heroRed);
+        GameUnitService.getCombatAccess(heroRed).initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -80,7 +80,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        heroBlue.getCombatAccess().initialize(heroBlue);
+        GameUnitService.getCombatAccess(heroBlue).initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
@@ -88,7 +88,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit stealthUnit =
             new TestGameUnit(stealthGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        stealthUnit.getCombatAccess().initialize(stealthUnit);
+        GameUnitService.getCombatAccess(stealthUnit).initialize(stealthUnit);
         stealthUnit.setVisible(true);
         stealthUnit.setActive(true);
         stealthUnit.setPosX(10);
@@ -169,7 +169,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        heroRed.getCombatAccess().initialize(heroRed);
+        GameUnitService.getCombatAccess(heroRed).initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -177,7 +177,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        heroBlue.getCombatAccess().initialize(heroBlue);
+        GameUnitService.getCombatAccess(heroBlue).initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
@@ -185,7 +185,7 @@ class SightStealthVisibilityTest {
 
         TestGameUnit hiddenUnit =
             new TestGameUnit(hiddenGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hiddenUnit.getCombatAccess().initialize(hiddenUnit);
+        GameUnitService.getCombatAccess(hiddenUnit).initialize(hiddenUnit);
         hiddenUnit.setVisible(true);
         hiddenUnit.setActive(true);
         hiddenUnit.setPosX(10);

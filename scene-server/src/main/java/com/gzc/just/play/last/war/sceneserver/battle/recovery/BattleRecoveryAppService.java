@@ -51,7 +51,7 @@ public class BattleRecoveryAppService implements InBattleService {
 
             // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
             session.notifyHeroReborn(heroObjGuid);
-            hero.getCombatAccess().revive(hero, 100);
+            GameUnitService.getCombatAccess(hero).revive(hero, 100);
             GameUnitService.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
 
             int posX = (int) Math.round(hero.getPosX());
@@ -97,7 +97,7 @@ public class BattleRecoveryAppService implements InBattleService {
         session.notifyHeroReborn(heroObjGuid);
         hero.setCurrentHealth(hero.getMaxHealth());
         hero.setCurrentMana(hero.getMaxMana());
-        hero.getCombatAccess().revive(hero, 100);
+        GameUnitService.getCombatAccess(hero).revive(hero, 100);
         // 对齐 C++ AskRebornHero 的 FullHP/FullMP：revive 只回血，蓝量与血量上限需显式补满。
         hero.setCurrentHealth(hero.getMaxHealth());
         hero.setCurrentMana(hero.getMaxMana());

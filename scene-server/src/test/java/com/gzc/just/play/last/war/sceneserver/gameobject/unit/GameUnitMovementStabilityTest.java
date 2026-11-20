@@ -56,7 +56,7 @@ class GameUnitMovementStabilityTest {
         // 运行一段时间：允许 TryTurnDir 绕行，但不允许"穿模/重叠"。
         for (int i = 0; i < 80; i++) {
             now += 100;
-            mover.getCombatAccess().onHeartBeat(mover, now, 100);
+            GameUnitService.getCombatAccess(mover).onHeartBeat(mover, now, 100);
 
             double dx = mover.getPosX() - blocker.getPosX();
             double dz = mover.getPosZ() - blocker.getPosZ();
@@ -95,7 +95,7 @@ class GameUnitMovementStabilityTest {
 
         for (int i = 0; i < 80 && GameUnitService.isMoving(mover); i++) {
             now += 50;
-            mover.getCombatAccess().onHeartBeat(mover, now, 50);
+            GameUnitService.getCombatAccess(mover).onHeartBeat(mover, now, 50);
             Vector3 dir = GameObjectService.getDirection(mover);
             if (dir != null && Math.abs(dir.getZ()) > 1e-3) {
                 changedDirZ = true;
@@ -247,7 +247,7 @@ class GameUnitMovementStabilityTest {
         long now = start;
         for (int i = 0; i < 10; i++) {
             now += 100;
-            mover.getCombatAccess().onHeartBeat(mover, now, 100);
+            GameUnitService.getCombatAccess(mover).onHeartBeat(mover, now, 100);
         }
 
         assertFalse(GameUnitService.isMoving(mover), "期望 FORCE 位移到期后停止");
@@ -356,7 +356,7 @@ class GameUnitMovementStabilityTest {
         long now = System.currentTimeMillis();
         for (int i = 0; i < 30 && GameUnitService.isMoving(mover); i++) {
             now += 100;
-            mover.getCombatAccess().onHeartBeat(mover, now, 100);
+            GameUnitService.getCombatAccess(mover).onHeartBeat(mover, now, 100);
         }
 
         assertTrue(mover.getPosX() > 4.5, "不同碰撞组不应导致 mover 在 soldier 前停住");

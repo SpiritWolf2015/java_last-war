@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 @DisplayName("视野 AOI：可见性策略测试")
 class SightRangeEffectVisibilityTest {
@@ -58,7 +59,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit watcherHero =
             new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        watcherHero.getCombatAccess().initialize(watcherHero);
+        GameUnitService.getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(0);
@@ -67,7 +68,7 @@ class SightRangeEffectVisibilityTest {
         // caster 放很远，确保 watcher 看不到 caster
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.getCombatAccess().initialize(caster);
+        GameUnitService.getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10000);
@@ -113,7 +114,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit watcherHero =
             new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        watcherHero.getCombatAccess().initialize(watcherHero);
+        GameUnitService.getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         // 视野半径 3000（对齐 C++ GetLightDistance），初始位置取 5000 确保在视野外
@@ -122,7 +123,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.getCombatAccess().initialize(caster);
+        GameUnitService.getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10000);
@@ -181,7 +182,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit nearHero =
             new TestGameUnit(nearHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        nearHero.getCombatAccess().initialize(nearHero);
+        GameUnitService.getCombatAccess(nearHero).initialize(nearHero);
         nearHero.setVisible(true);
         nearHero.setActive(true);
         nearHero.setPosX(0);
@@ -189,7 +190,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit farHero =
             new TestGameUnit(farHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        farHero.getCombatAccess().initialize(farHero);
+        GameUnitService.getCombatAccess(farHero).initialize(farHero);
         farHero.setVisible(true);
         farHero.setActive(true);
         // 视野半径 3000：far 需放到 3000 之外才是真的「远」
@@ -199,7 +200,7 @@ class SightRangeEffectVisibilityTest {
         // caster 放远一点，不影响 range 的可见性（range 以位置判定）
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.getCombatAccess().initialize(caster);
+        GameUnitService.getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10000);
@@ -254,7 +255,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit normalHero =
             new TestGameUnit(normalHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        normalHero.getCombatAccess().initialize(normalHero);
+        GameUnitService.getCombatAccess(normalHero).initialize(normalHero);
         normalHero.setVisible(true);
         normalHero.setActive(true);
         normalHero.setPosX(0);
@@ -263,7 +264,7 @@ class SightRangeEffectVisibilityTest {
         // 敌人放很远：普通玩家默认看不到，但 OB 应该能看到
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        enemy.getCombatAccess().initialize(enemy);
+        GameUnitService.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10000);
@@ -324,7 +325,7 @@ class SightRangeEffectVisibilityTest {
         // 两个同阵营英雄相距很远
         TestGameUnit hero1 =
             new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero1.getCombatAccess().initialize(hero1);
+        GameUnitService.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -332,7 +333,7 @@ class SightRangeEffectVisibilityTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero2.getCombatAccess().initialize(hero2);
+        GameUnitService.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(100);
@@ -341,7 +342,7 @@ class SightRangeEffectVisibilityTest {
         // 敌人在 hero2 附近：hero1 自己的视野看不到，但 CAMP sight 的 light 并集应让 p1 也能看到
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        enemy.getCombatAccess().initialize(enemy);
+        GameUnitService.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(100);

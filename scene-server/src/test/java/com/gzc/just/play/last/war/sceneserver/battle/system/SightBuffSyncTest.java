@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
 
 @DisplayName("视野 ChildSightObject：Buff 快照同步测试")
@@ -61,7 +62,7 @@ class SightBuffSyncTest {
         long ownerPlayerGuid = 901L;
         TestGameUnit owner =
             new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        owner.getCombatAccess().initialize(owner);
+        GameUnitService.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -123,7 +124,7 @@ class SightBuffSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -132,7 +133,7 @@ class SightBuffSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        target.getCombatAccess().initialize(target);
+        GameUnitService.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);

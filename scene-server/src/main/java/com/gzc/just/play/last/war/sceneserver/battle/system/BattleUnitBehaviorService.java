@@ -209,7 +209,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public void reviveHero(GameUnit unit, int healthPercent) {
         Hero hero = (Hero) unit;
-        unit.getCombatAccess().revive(unit, healthPercent);
+        GameUnitService.getCombatAccess(unit).revive(unit, healthPercent);
         hero.setKillStreak(0);
     }
 

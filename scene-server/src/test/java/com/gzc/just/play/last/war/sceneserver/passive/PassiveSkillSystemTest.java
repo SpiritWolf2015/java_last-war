@@ -111,8 +111,8 @@ class PassiveSkillSystemTest {
 
         owner = new TestGameUnit(1001L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 100, 50, 100, session);
         target = new TestGameUnit(2001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 800, 150, 80, 40, 80, session);
-        owner.getCombatAccess().initialize(owner);
-        target.getCombatAccess().initialize(target);
+        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitService.getCombatAccess(target).initialize(target);
     }
 
     @Test
@@ -139,7 +139,7 @@ class PassiveSkillSystemTest {
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
 
-        owner.getCombatAccess().takeFinalDamage(owner, 500, target);
+        GameUnitService.getCombatAccess(owner).takeFinalDamage(owner, 500, target);
         int before = owner.getCurrentHealth();
 
         pm.trigger(owner, PassiveSkillTriggerType.SKILL_HURT, target, 500, 0, 0, now);
@@ -204,12 +204,12 @@ class PassiveSkillSystemTest {
         // 对齐 C++ CSSPassiveEffect_Relive::Trigger（SSPassitiveEffect_Relive.cpp:19-23）：
         // 只有 NPC 进入回生态并被这个被动效果复活；英雄的复活走 AskRebornHero。
         GameUnit npcOwner = new TestNpc(3001L, session);
-        npcOwner.getCombatAccess().initialize(npcOwner);
+        GameUnitService.getCombatAccess(npcOwner).initialize(npcOwner);
 
         pm.addPassiveSkill(npcOwner, passiveId, now);
 
         // 击杀 npcOwner
-        npcOwner.getCombatAccess().takeFinalDamage(npcOwner, 2000, target);
+        GameUnitService.getCombatAccess(npcOwner).takeFinalDamage(npcOwner, 2000, target);
         assertTrue(npcOwner.isDead());
 
         pm.trigger(npcOwner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -250,7 +250,7 @@ class PassiveSkillSystemTest {
 
         long now = 1000;
         pm.addPassiveSkill(owner, passiveId, now);
-        owner.getCombatAccess().takeFinalDamage(owner, 2000, target);
+        GameUnitService.getCombatAccess(owner).takeFinalDamage(owner, 2000, target);
         assertTrue(owner.isDead());
 
         pm.trigger(owner, PassiveSkillTriggerType.DIE, target, 0, 0, 0, now);
@@ -363,7 +363,7 @@ class PassiveSkillSystemTest {
         // 非 Hero：即使配置了高额资源消耗，也不应拦截触发（对齐 C++）
         TestGameUnit soldier =
             new TestGameUnit(3001L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_1, 100, 10, 50, 20, 80, session);
-        soldier.getCombatAccess().initialize(soldier);
+        GameUnitService.getCombatAccess(soldier).initialize(soldier);
 
         int soldierPassiveId = 9022;
         PassiveSkillConfig soldierCfg = new PassiveSkillConfig();

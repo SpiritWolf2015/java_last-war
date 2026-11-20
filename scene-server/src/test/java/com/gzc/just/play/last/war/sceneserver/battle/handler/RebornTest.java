@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @ExtendWith(MockitoExtension.class)
@@ -87,7 +88,7 @@ class RebornTest {
         hero.setPosZ(99.0);
         hero.setVipLevel(1);
         hero.setGems(20);
-        hero.getCombatAccess().die(hero);
+        GameUnitService.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -125,7 +126,7 @@ class RebornTest {
     void buyRebornHeroShouldRejectWhenDiamondNotEnough() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGems(0);
-        hero.getCombatAccess().die(hero);
+        GameUnitService.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);

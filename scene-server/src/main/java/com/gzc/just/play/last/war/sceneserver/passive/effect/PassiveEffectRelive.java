@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 复活/回生（对齐 C++ `SSPassitiveEffect_Relive`）。
@@ -85,7 +86,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
-            o.getCombatAccess().reviveTo(o, targetHp, targetMp);
+            GameUnitService.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
         o.getSession().endReliving(o);

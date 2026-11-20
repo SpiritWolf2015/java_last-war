@@ -61,7 +61,7 @@ public class BattleSpecialActionAppService implements InBattleService {
             if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
                 return;
             }
-            if (absorbCost > 0 && !hero.getCombatAccess().changePersonalCp(hero, -absorbCost)) {
+            if (absorbCost > 0 && !GameUnitService.getCombatAccess(hero).changePersonalCp(hero, -absorbCost)) {
                 return;
             }
 
@@ -132,12 +132,16 @@ public class BattleSpecialActionAppService implements InBattleService {
                 case 6 -> hero.setMagicAttack(hero.getMagicAttack() + delta);
                 case 7 -> hero.setPhysicalDefense(hero.getPhysicalDefense() + delta);
                 case 8 -> hero.setMagicDefense(hero.getMagicDefense() + delta);
-                case 9 -> hero.getCombatAccess().addMoveSpeed(hero, delta);
-                case 10 -> hero.getCombatAccess().addAttackSpeed(hero, delta);
-                case 11 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
-                case 12 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_MANA, delta);
-                case 13 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.HEALTH_RECOVER_RATE, delta);
-                case 14 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE, delta);
+                case 9 -> GameUnitService.getCombatAccess(hero).addMoveSpeed(hero, delta);
+                case 10 -> GameUnitService.getCombatAccess(hero).addAttackSpeed(hero, delta);
+                case 11 -> GameUnitService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
+                case 12 -> GameUnitService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
+                case 13 ->
+                    GameUnitService.getCombatAccess(hero).modifyAttribute(hero,
+                        AttributeType.HEALTH_RECOVER_RATE, delta);
+                case 14 ->
+                    GameUnitService.getCombatAccess(hero).modifyAttribute(hero,
+                        AttributeType.MANA_RECOVER_RATE, delta);
                 case 20 ->
                     GameUnitService.setLifeSteal(hero,
                         GameUnitService.getLifeStealPermilleInt(hero) + percentDelta);

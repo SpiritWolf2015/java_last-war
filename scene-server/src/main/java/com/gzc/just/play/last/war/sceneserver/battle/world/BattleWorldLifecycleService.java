@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
 /**
@@ -132,7 +133,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         GameUnit removed = unitRegistry.unregisterUnit(objGuid);
         if (removed != null) {
             try {
-                removed.getCombatAccess().destroy(removed);
+                GameUnitService.getCombatAccess(removed).destroy(removed);
             } catch (Exception ex) {
                 LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", identity.getBattleId(),
                     objGuid, reason, ex);

@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 @DisplayName("视野接口化：GameUnit adapter 接线")
 class SightGameUnitAdapterTest {
@@ -38,7 +39,7 @@ class SightGameUnitAdapterTest {
         long heroGuid = 8101L;
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
 
@@ -79,7 +80,7 @@ class SightGameUnitAdapterTest {
 
         TestGameUnit watcher =
             new TestGameUnit(watcherGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        watcher.getCombatAccess().initialize(watcher);
+        GameUnitService.getCombatAccess(watcher).initialize(watcher);
         watcher.setVisible(true);
         watcher.setActive(true);
         watcher.setPosX(0);
@@ -87,7 +88,7 @@ class SightGameUnitAdapterTest {
 
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        enemy.getCombatAccess().initialize(enemy);
+        GameUnitService.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10);
@@ -116,7 +117,7 @@ class SightGameUnitAdapterTest {
         long heroGuid = 8301L;
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);

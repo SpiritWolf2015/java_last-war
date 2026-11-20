@@ -85,3 +85,10 @@
 - **AND** 因 stub 直接 stub POJO 方法，self-contained SHALL NOT 采用，否则 stub 失效
 - **AND** 因 Lombok 不生成同名 getter，其 D2b 二次改造 SHALL 登记为 self-contained 复刻依赖查找与兜底构造，二次改造范围 SHALL 由 39 订正为 41
 - **AND** 薄转发语义 SHALL 由 service 方法声明与 mock verify 语义锁定测试覆盖
+
+#### Scenario: D2a.10 最后一个组件访问器 SHALL 薄转发迁入且 D2a 收尾
+- **WHEN** getCombatAccess 在 2.5b 作为 D2a 最后一个方法迁入 service
+- **THEN** 417 处 GameUnit 链式调用 SHALL 被替换、1 处值 stub SHALL 保留、注释中的同名引用 SHALL NOT 被误改
+- **AND** self-contained SHALL NOT 采用（stub 约束），其 D2b 二次改造 SHALL 登记为复刻依赖查找与兜底构造，二次改造范围 SHALL 由 41 订正为 42
+- **AND** 全部 3 个 *Access getter 迁出后 D2a 阶段 SHALL 收尾，剩余手写方法统一留 D2b
+- **AND** 薄转发语义 SHALL 由 service 方法声明与 mock verify 语义锁定测试覆盖

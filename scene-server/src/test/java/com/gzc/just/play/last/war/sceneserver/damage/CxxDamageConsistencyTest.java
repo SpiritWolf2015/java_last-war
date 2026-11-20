@@ -180,7 +180,7 @@ public class CxxDamageConsistencyTest {
         TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         u.setMaxHealth(1000);
         u.setCurrentHealth(900);
-        u.getCombatAccess().restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
+        GameUnitService.getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
         assertThat(u.getCurrentHealth()).isEqualTo(901);
         assertThat(u.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.SkillConsume);
     }
@@ -253,7 +253,7 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        int actual = def.getCombatAccess().takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+        int actual = GameUnitService.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
             System.currentTimeMillis());
         assertThat(actual).isEqualTo(10);
         assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
@@ -277,7 +277,7 @@ public class CxxDamageConsistencyTest {
         session.registerUnit(def);
 
         try {
-            int actual = def.getCombatAccess().takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+            int actual = GameUnitService.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
                 System.currentTimeMillis());
             assertThat(actual).isEqualTo(10);
 

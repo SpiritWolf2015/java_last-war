@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectBloodSeek;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
@@ -29,7 +30,7 @@ class PassiveEffectValueTruncationTest {
     @DisplayName("BloodSeek：percent*para1/1000 采用截断（0.999 -> 0）")
     void bloodSeekPercentShouldTruncate() {
         TestGameUnit owner = new TestGameUnit(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 100, 0, 0, 0);
-        owner.getCombatAccess().initialize(owner);
+        GameUnitService.getCombatAccess(owner).initialize(owner);
 
         // para1=999, percent=1permille => 0.999 -> trunc 0
         PassiveEffectConfig cfg = new PassiveEffectConfig();
@@ -52,8 +53,8 @@ class PassiveEffectValueTruncationTest {
     void reboundShouldUseTargetPercentForOwnerMaxHpTerm() {
         TestGameUnit owner = new TestGameUnit(1L, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 100, 0, 0, 0);
         TestGameUnit target = new TestGameUnit(2L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 100, 0, 0, 0);
-        owner.getCombatAccess().initialize(owner);
-        target.getCombatAccess().initialize(target);
+        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitService.getCombatAccess(target).initialize(target);
 
         // 只让“最后一项”产生贡献：targetPercent=1000(100%), selfPercent=1000(100%)
         // 若实现错误地用 selfPercent，则会算出 1000；正确应算 targetPercent => 1000。

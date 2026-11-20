@@ -44,7 +44,7 @@ class TriBlockResetPosPrecisionTest {
         session.setNavMap(map);
 
         TestGameUnit u = new TestGameUnit(7002001L);
-        u.getCombatAccess().initialize(u);
+        GameUnitService.getCombatAccess(u).initialize(u);
         u.setVisible(true);
         u.setActive(true);
         GameUnitService.setNavMap(u, map);

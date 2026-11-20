@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("BattleSession：重连世界恢复")
@@ -61,7 +62,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10001, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
         GameObjectService.setPosition(hero, new Position(0, 0, 0));
-        hero.getCombatAccess().die(hero);
+        GameUnitService.getCombatAccess(hero).die(hero);
         session.beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
         session.registerUnit(hero);

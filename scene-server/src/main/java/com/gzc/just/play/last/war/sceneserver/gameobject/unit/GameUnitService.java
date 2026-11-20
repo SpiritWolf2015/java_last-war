@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -464,6 +465,11 @@ public final class GameUnitService implements InBattleService {
     /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
         return unit.getBehaviorAccess();
+    }
+
+    /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
+    public static BattleCombatAccess getCombatAccess(GameUnit unit) {
+        return unit.getCombatAccess();
     }
 
     /**

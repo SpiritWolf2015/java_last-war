@@ -149,44 +149,44 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyPhysicalAttack(target, 1.0f + value);
+                    GameUnitService.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f + value);
                 } else {
-                    target.getCombatAccess().addPhysicalAttack(target, (int) value);
+                    GameUnitService.getCombatAccess(target).addPhysicalAttack(target, (int) value);
                 }
                 break;
             case MAGIC_ATTACK:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyMagicAttack(target, 1.0f + value);
+                    GameUnitService.getCombatAccess(target).multiplyMagicAttack(target, 1.0f + value);
                 } else {
-                    target.getCombatAccess().addMagicAttack(target, (int) value);
+                    GameUnitService.getCombatAccess(target).addMagicAttack(target, (int) value);
                 }
                 break;
             case PHYSICAL_DEFENSE:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyPhysicalDefense(target, 1.0f + value);
+                    GameUnitService.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f + value);
                 } else {
-                    target.getCombatAccess().addPhysicalDefense(target, (int) value);
+                    GameUnitService.getCombatAccess(target).addPhysicalDefense(target, (int) value);
                 }
                 break;
             case MAGIC_DEFENSE:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyMagicDefense(target, 1.0f + value);
+                    GameUnitService.getCombatAccess(target).multiplyMagicDefense(target, 1.0f + value);
                 } else {
-                    target.getCombatAccess().addMagicDefense(target, (int) value);
+                    GameUnitService.getCombatAccess(target).addMagicDefense(target, (int) value);
                 }
                 break;
             case MOVE_SPEED:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyMoveSpeed(target, 1.0f + value);
+                    GameUnitService.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f + value);
                 } else {
-                    target.getCombatAccess().addMoveSpeed(target, (int) value);
+                    GameUnitService.getCombatAccess(target).addMoveSpeed(target, (int) value);
                 }
                 break;
             case ATTACK_SPEED:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyAttackSpeed(target, 1.0f + value);
+                    GameUnitService.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f + value);
                 } else {
-                    target.getCombatAccess().addAttackSpeed(target, (int) value);
+                    GameUnitService.getCombatAccess(target).addAttackSpeed(target, (int) value);
                 }
                 break;
             case CRIT_RATE:
@@ -257,44 +257,44 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         switch (attributeType) {
             case PHYSICAL_ATTACK:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
+                    GameUnitService.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
                 } else {
-                    target.getCombatAccess().addPhysicalAttack(target, -(int) value);
+                    GameUnitService.getCombatAccess(target).addPhysicalAttack(target, -(int) value);
                 }
                 break;
             case MAGIC_ATTACK:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyMagicAttack(target, 1.0f / (1.0f + value));
+                    GameUnitService.getCombatAccess(target).multiplyMagicAttack(target, 1.0f / (1.0f + value));
                 } else {
-                    target.getCombatAccess().addMagicAttack(target, -(int) value);
+                    GameUnitService.getCombatAccess(target).addMagicAttack(target, -(int) value);
                 }
                 break;
             case PHYSICAL_DEFENSE:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
+                    GameUnitService.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
                 } else {
-                    target.getCombatAccess().addPhysicalDefense(target, -(int) value);
+                    GameUnitService.getCombatAccess(target).addPhysicalDefense(target, -(int) value);
                 }
                 break;
             case MAGIC_DEFENSE:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyMagicDefense(target, 1.0f / (1.0f + value));
+                    GameUnitService.getCombatAccess(target).multiplyMagicDefense(target, 1.0f / (1.0f + value));
                 } else {
-                    target.getCombatAccess().addMagicDefense(target, -(int) value);
+                    GameUnitService.getCombatAccess(target).addMagicDefense(target, -(int) value);
                 }
                 break;
             case MOVE_SPEED:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyMoveSpeed(target, 1.0f / (1.0f + value));
+                    GameUnitService.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f / (1.0f + value));
                 } else {
-                    target.getCombatAccess().addMoveSpeed(target, -(int) value);
+                    GameUnitService.getCombatAccess(target).addMoveSpeed(target, -(int) value);
                 }
                 break;
             case ATTACK_SPEED:
                 if (isMultiplicative) {
-                    target.getCombatAccess().multiplyAttackSpeed(target, 1.0f / (1.0f + value));
+                    GameUnitService.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f / (1.0f + value));
                 } else {
-                    target.getCombatAccess().addAttackSpeed(target, -(int) value);
+                    GameUnitService.getCombatAccess(target).addAttackSpeed(target, -(int) value);
                 }
                 break;
             case CRIT_RATE:

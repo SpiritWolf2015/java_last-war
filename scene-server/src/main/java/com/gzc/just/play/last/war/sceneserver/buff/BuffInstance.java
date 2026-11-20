@@ -239,7 +239,7 @@ public class BuffInstance implements InBattleService {
             case ATTACK_SPEED_BOOST: {
                 int delta = (int) effectConfig.getBaseValue();
                 modificationRecord.recordAttackSpeed(delta);
-                target.getCombatAccess().addAttackSpeed(target, delta);
+                GameUnitService.getCombatAccess(target).addAttackSpeed(target, delta);
                 break;
             }
             case CRIT_BOOST: {
@@ -402,7 +402,7 @@ public class BuffInstance implements InBattleService {
             if (buffType == EffectConfig.BuffType.HEAL_OVER_TIME) {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
-                target.getCombatAccess().heal(target, healAmount);
+                GameUnitService.getCombatAccess(target).heal(target, healAmount);
                 LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
@@ -413,7 +413,7 @@ public class BuffInstance implements InBattleService {
 
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
-                target.getCombatAccess().takeDamage(target, damageAmount, caster);
+                GameUnitService.getCombatAccess(target).takeDamage(target, damageAmount, caster);
                 LOGGER.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }

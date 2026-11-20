@@ -71,7 +71,7 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
-            unit.getCombatAccess().addAttackSpeed(unit, -attackSpeedModification);
+            GameUnitService.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
             LOGGER.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
 

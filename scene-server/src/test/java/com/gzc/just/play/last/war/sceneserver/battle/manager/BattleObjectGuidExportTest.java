@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -62,14 +63,14 @@ class BattleObjectGuidExportTest {
         assertEquals(MINI_BATTLE_OBJ_NUM + 2, hero2Guid);
 
         Hero hero1 = new Hero(hero1Guid, player1, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        hero1.getCombatAccess().initialize(hero1);
+        GameUnitService.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(hero2Guid, player2, 13002, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 200, session);
-        hero2.getCombatAccess().initialize(hero2);
+        GameUnitService.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(5);
@@ -80,7 +81,7 @@ class BattleObjectGuidExportTest {
             session) {
             // 匿名实现（NPC 是抽象类，与 BattleMapNpcManager#createStaticNpc 一致）
         };
-        base.getCombatAccess().initialize(base);
+        GameUnitService.getCombatAccess(base).initialize(base);
         base.setVisible(true);
         base.setActive(true);
         base.setPosX(3);
@@ -89,7 +90,7 @@ class BattleObjectGuidExportTest {
         NPC tower = new NPC(session.nextStaticNpcObjGuid(4), 21004, "tower", GameObjectCamp.CAMP_1, 3000, 0, 30, 10, 4,
             session) {
         };
-        tower.getCombatAccess().initialize(tower);
+        GameUnitService.getCombatAccess(tower).initialize(tower);
         tower.setVisible(true);
         tower.setActive(true);
         tower.setPosX(8);

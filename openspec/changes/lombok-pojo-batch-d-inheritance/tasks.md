@@ -155,14 +155,14 @@
       全绿（较上批 1144 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
       `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF / md 纯 LF /
       UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 16。
-- [ ] 2.4b-4 后续：D2b 对 **41 个**方法（39→41，含 2.5a 的 2 个 *Access getter）先删
+- [ ] 2.4b-4 后续：D2b 对 **42 个**方法（41→42，含 2.5b 的 getCombatAccess）先删
       POJO 手写方法再加 `@Getter/@Setter`，service 改 self-contained：3 个坐标
       getter 因 Lombok 生成的是父类 `getPosX()`、不是 `getX()`，须改为
       `(float) unit.getPosX()`；8 个逻辑型 getter 因 Lombok 生成不同名裸 getter、
       2 个带参需透传参数，须改调裸 getter 并保留 NaN 兜底 / switch / 时间计算；
       10 个 movement getter 读 `unit.getMovement().<field>`；7 个委托方法按
-      决策 12 改；2 个 *Access getter 复刻 `getSession()` 兜底 + `new XxxService()`；
-      逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16 / 17；归档前
+      决策 12 改；3 个 *Access getter 复刻 `getSession()` 兜底 + `new XxxService()`；
+      逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16 / 17 / 18；归档前
       SHALL 逐项核验，SHALL NOT 静默遗漏。单独 commit。
 - [x] 2.5a 本轮（M+B）：`getMovementAccess` / `getBehaviorAccess` 薄转发迁
       `GameUnitService`（返回接口、方法体含 `getSession()` 兜底 + `new XxxService()`
@@ -178,9 +178,23 @@
       1145 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
       `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF /
       md 纯 LF / UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 17。
-- [ ] 2.5b 后续：`getCombatAccess`（418 处调用、1 处 stub）单独一批，按同一
-      「方法名 + 排除 stub + 仅 scene-server」形态薄转发迁 service；完成后 D2b
-      二次改造范围由 41 订正为 42。单独 commit。
+- [x] 2.5b 本轮（D2a 收尾）：`getCombatAccess` 薄转发迁 `GameUnitService`
+      （返回 `BattleCombatAccess` 接口、方法体 `getSession()` 兜底 +
+      `new BattleUnitCombatService()`）。任务 2.5b 实测：418 处调用（main 82 /
+      test 335 / 1 处 stub）、75 文件（main 21 / test 54）、接收者全 GameUnit 系、
+      GameUnit 内部自调用 0、POJO 文件零命中、`GameUnitService` 88 方法无重名；
+      1 处 stub 使 self-contained 不可行，用户裁定「一次做完·417 处」。按「方法名 +
+      排除 stub 行 + 仅 scene-server + 排除 service 自身」替换 417 处 / 75 文件、
+      保留 1 处 stub；残留核查 SERVICE 417 / STUB 1 / OTHER 1（OTHER 为回退后的
+      `BattleCombatAccess` Javadoc 注释 `unit.getCombatAccess()`，预期保留）、零漏改；
+      补 46 文件 import（spotless 排序删同包冗余）；回退脚本误改的 1 处 Javadoc
+      注释（接口文件与 HEAD 一致）；12 处链式 LineLength 超宽折行（121~132）；
+      新增 `batchD2a5bCombatAccessShallBeInService`；FQN 保持 3、change 保持活动。
+      D2b 二次改造范围由 41 订正为 42；**D2a 阶段全部完成**。
+      验证：`mvn -pl scene-server clean test` 1147 例全绿（较上批 1146 正好 +1）；
+      `python scripts/ci/check_all.py` 6 步 EXIT=0；`openspec validate --changes`
+      通过；`git diff --check`、Java 纯 CRLF / md 纯 LF / UTF-8 无 BOM 终检；
+      单独本地 commit（不 push）。详见 design 决策 18。
 - [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
       别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。
 

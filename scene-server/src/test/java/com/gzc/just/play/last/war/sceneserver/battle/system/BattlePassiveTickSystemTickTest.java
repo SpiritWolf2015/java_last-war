@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -68,7 +69,7 @@ class BattlePassiveTickSystemTickTest {
 
         // 对齐 C++：被动回生只对 NPC 生效，这里用 NPC 类型的 owner 验证回生结束后的 FreeState 同步
         TestNpc owner = new TestNpc(1001L, session);
-        owner.getCombatAccess().initialize(owner);
+        GameUnitService.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -77,14 +78,14 @@ class BattlePassiveTickSystemTickTest {
 
         TestGameUnit attacker =
             new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        attacker.getCombatAccess().initialize(attacker);
+        GameUnitService.getCombatAccess(attacker).initialize(attacker);
 
         int passiveId = 9003;
         registerRelivePassive(session, passiveId);
 
         long nowMillis = 1000L;
         session.getPassiveSkillManager().addPassiveSkill(owner, passiveId, nowMillis);
-        owner.getCombatAccess().takeFinalDamage(owner, 2000, attacker);
+        GameUnitService.getCombatAccess(owner).takeFinalDamage(owner, 2000, attacker);
         assertTrue(owner.isDead());
 
         session.getPassiveSkillManager().trigger(owner, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, nowMillis);

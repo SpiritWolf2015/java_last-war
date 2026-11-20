@@ -112,7 +112,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
             if (healAmount > 0) {
                 // 应用治疗
                 int beforeHp = target.getCurrentHealth();
-                target.getCombatAccess().heal(target, healAmount);
+                GameUnitService.getCombatAccess(target).heal(target, healAmount);
                 int afterHp = target.getCurrentHealth();
 
                 triggerCount++;

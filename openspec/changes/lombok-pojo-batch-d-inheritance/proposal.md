@@ -97,3 +97,9 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   `getCombatAccess`（418 处）与 D2b 对 41 个方法的二次改造（39→41）见
   design 决策 17 / tasks 2.5b / 2.4b-4，留后续轮次。订正上条「D2a 阶段全部
   完成」：实为 2.4b-3 坐标 getter 完成，2.5b 仍待。
+- D2a-5b `GameUnit` 最后一个 *Access getter（本轮，任务 2.5b）：`getCombatAccess`
+  薄转发迁 `GameUnitService`、417 处调用点替换 / 75 文件、1 处值 stub 保留、
+  12 处行宽折行、回退 1 处 Javadoc 注释误改、新增语义锁定测试；FQN 保持 3、
+  change 保持活动。D2b 二次改造范围由 41 订正为 42（见 design 决策 18 /
+  tasks 2.5b / 2.4b-4）。**D2a 阶段至此全部完成**，剩 2.6 D2b 主体、
+  D3 Hero、D4 NPC 与归档。

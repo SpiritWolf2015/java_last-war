@@ -190,8 +190,9 @@ public class BattleGoodsRuleService implements InBattleService {
         }
 
         return switch (costType) {
-            case PERSONAL -> hero.getPersonalCp() >= cost && hero.getCombatAccess().changePersonalCp(hero, -cost);
-            case TEAM -> hero.getTeamCp() >= cost && hero.getCombatAccess().changeTeamCp(hero, -cost);
+            case PERSONAL -> hero.getPersonalCp() >= cost
+                && GameUnitService.getCombatAccess(hero).changePersonalCp(hero, -cost);
+            case TEAM -> hero.getTeamCp() >= cost && GameUnitService.getCombatAccess(hero).changeTeamCp(hero, -cost);
             default -> false;
         };
     }
@@ -205,8 +206,8 @@ public class BattleGoodsRuleService implements InBattleService {
         }
 
         return switch (costType) {
-            case PERSONAL -> hero.getCombatAccess().changePersonalCp(hero, amount);
-            case TEAM -> hero.getCombatAccess().changeTeamCp(hero, amount);
+            case PERSONAL -> GameUnitService.getCombatAccess(hero).changePersonalCp(hero, amount);
+            case TEAM -> GameUnitService.getCombatAccess(hero).changeTeamCp(hero, amount);
             default -> false;
         };
     }
@@ -418,16 +419,19 @@ public class BattleGoodsRuleService implements InBattleService {
                 case 7 ->
                     hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 8 -> hero.setMagicDefense(hero.getMagicDefense() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 9 -> hero.getCombatAccess().addMoveSpeed(hero, signedGoodsEffectDelta(effectCfg.value, add));
-                case 10 -> hero.getCombatAccess().addAttackSpeed(hero, signedGoodsEffectDelta(effectCfg.value, add));
-                case 11 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_HEALTH,
+                case 9 -> GameUnitService.getCombatAccess(hero).addMoveSpeed(hero,
                     signedGoodsEffectDelta(effectCfg.value, add));
-                case 12 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_MANA,
+                case 10 -> GameUnitService.getCombatAccess(hero).addAttackSpeed(hero,
                     signedGoodsEffectDelta(effectCfg.value, add));
-                case 13 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.HEALTH_RECOVER_RATE,
+                case 11 -> GameUnitService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH,
+                    signedGoodsEffectDelta(effectCfg.value, add));
+                case 12 -> GameUnitService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA,
+                    signedGoodsEffectDelta(effectCfg.value, add));
+                case 13 -> GameUnitService.getCombatAccess(hero).modifyAttribute(hero,
+                    AttributeType.HEALTH_RECOVER_RATE,
                     signedGoodsEffectDelta(effectCfg.value, add));
                 case 14 ->
-                    hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE,
+                    GameUnitService.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE,
                         signedGoodsEffectDelta(effectCfg.value, add));
                 case 20 -> GameUnitService.setLifeSteal(hero,
                     GameUnitService.getLifeStealPermilleInt(hero)

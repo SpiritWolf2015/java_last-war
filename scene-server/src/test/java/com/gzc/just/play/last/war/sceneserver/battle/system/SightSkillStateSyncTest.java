@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 
 @DisplayName("视野 Appear：技能态 SyncState 快照测试")
@@ -57,7 +58,7 @@ class SightSkillStateSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        hero.getCombatAccess().initialize(hero);
+        GameUnitService.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -66,7 +67,7 @@ class SightSkillStateSyncTest {
         // 施法单位
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.getCombatAccess().initialize(caster);
+        GameUnitService.getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10);
@@ -112,7 +113,7 @@ class SightSkillStateSyncTest {
 
         TestGameUnit caster =
             new TestGameUnit(casterGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        caster.getCombatAccess().initialize(caster);
+        GameUnitService.getCombatAccess(caster).initialize(caster);
         caster.setVisible(true);
         caster.setActive(true);
         caster.setPosX(10);

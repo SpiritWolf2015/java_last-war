@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -148,7 +149,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
             int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
-                actualDamage = target.getCombatAccess().takeFinalDamageWithPassive(target,
+                actualDamage = GameUnitService.getCombatAccess(target).takeFinalDamageWithPassive(target,
                     damageResult.getFinalDamage(),
                     caster,
                     normalAttack,
@@ -211,7 +212,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
                 .calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
-                caster.getCombatAccess().restoreHealth(caster, healAmount,
+                GameUnitService.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
@@ -222,7 +223,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
                 .calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
-                caster.getCombatAccess().restoreHealth(caster, healAmount,
+                GameUnitService.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

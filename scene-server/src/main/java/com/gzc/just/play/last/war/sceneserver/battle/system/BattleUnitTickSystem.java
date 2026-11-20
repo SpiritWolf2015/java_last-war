@@ -138,13 +138,13 @@ public class BattleUnitTickSystem implements InBattleService {
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
         GameUnitService.setNavMap(unit, space.getNavMap());
-        unit.getCombatAccess().onHeartBeat(unit, nowMillis, deltaMillis);
+        GameUnitService.getCombatAccess(unit).onHeartBeat(unit, nowMillis, deltaMillis);
 
         if (effectChain.getPassiveSkillManager() != null) {
             effectChain.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
         }
 
-        unit.getCombatAccess().heartBeat(unit, nowMillis, (int) deltaMillis);
+        GameUnitService.getCombatAccess(unit).heartBeat(unit, nowMillis, (int) deltaMillis);
 
         StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
         if (effects != null) {

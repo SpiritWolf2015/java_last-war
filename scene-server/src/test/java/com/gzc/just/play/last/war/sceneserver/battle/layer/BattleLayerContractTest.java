@@ -1216,6 +1216,19 @@ class BattleLayerContractTest {
         verify(unit).getBehaviorAccess();
     }
 
+    @Test
+    @DisplayName("2.5b：getCombatAccess SHALL 迁入 GameUnitService 且薄转发语义不变")
+    void batchD2a5bCombatAccessShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        assertTrue(serviceMethods.contains("getCombatAccess"),
+            "getCombatAccess SHALL 在 GameUnitService 中声明");
+        GameUnit unit = mock(GameUnit.class);
+        GameUnitService.getCombatAccess(unit);
+        verify(unit).getCombatAccess();
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 @DisplayName("视野 AOI：OB 全图视野")
 class SightObserverFullMapTest {
@@ -58,7 +59,7 @@ class SightObserverFullMapTest {
         // 一个离得非常远的对象：非 OB 理论上不可见
         TestGameUnit farNpc =
             new TestGameUnit(farNpcGuid, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        farNpc.getCombatAccess().initialize(farNpc);
+        GameUnitService.getCombatAccess(farNpc).initialize(farNpc);
         farNpc.setVisible(true);
         farNpc.setActive(true);
         farNpc.setPosX(10000);

@@ -625,3 +625,45 @@ BUILD SUCCESS 证明 152 处接收者均可转 GameUnit。替换后 9 处链式
 6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
 md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
 详见 tasks 2.5a 证据与 2.5b 登记。
+
+### 决策 18：任务 2.5b 范围实测与 getCombatAccess 实施（2026-11-20，D2a 收尾）
+
+任务 2.5b 只剩 `getCombatAccess`：返回 `BattleCombatAccess` 接口，方法体
+`getSession()` 兜底 + `new BattleUnitCombatService()`（与 2.5a 两方法同形态）。
+实测 **418 处**调用（main 82 / test 335 / stub 1），排除 stub 后需替换 417 处，
+分布在 **75 文件**（main 21 / test 54，比 2.5a 的 43 文件更分散）；接收者全为
+GameUnit 系变量（60+ 种）、非 scene-server 0；`GameUnitService` 现有 88 方法
+无重名、GameUnit 内部自调用 0、POJO 文件（GameUnit/Hero/NPC）零命中。
+链式后续方法以 `initialize`(192) / `onHeartBeat`(41) / `die`(33) /
+`modifyAttribute`(22) 为主。文件密度：Top1 `GameUnitTest` 62 处、
+`>=8` 处的 17 文件覆盖 268 处（64%）、剩余 51 文件各 1~7 处。
+**1 处 stub**（`SkillManagerTest:72 when(mockOwner.getCombatAccess())
+.thenReturn(mockCombatAccess)`）⇒ self-contained 不可行，沿用薄转发。
+用户裁定「一次做完·417 处」。
+
+实施：按「方法名 + 排除 stub 行 + 仅 scene-server + 排除 GameUnitService 自身」
+替换 417 处 / 75 文件，补 46 文件 import（同包冗余由 spotless 删除）；
+编译兜底 BUILD SUCCESS 证明 417 处接收者均可转 GameUnit。
+残留核查 SERVICE 417 / STUB 1 / OTHER 1（OTHER 为 `BattleCombatAccess.java`
+Javadoc 注释里 `unit.getCombatAccess()`，属预期保留）——脚本曾把该注释
+误改为 `GameUnitService.getCombatAccess(unit)` 并补冗余 import，已精确回退，
+接口文件与 HEAD 一致、注释误改归零。替换后 12 处链式 `LineLength` 超宽
+（121~132）按 `, ` 后 / 方法链 `.` 置行首 / `case ->` 后折行、续行 +4，
+重扫归零（长日志字符串 / `@DisplayName` 按 checkstyle 豁免不折行）。
+新增 `batchD2a5bCombatAccessShallBeInService`。
+
+#### D2b 二次改造范围订正（41 → 42 个方法，D2a 收尾）
+
+本轮 1 个薄转发加入清单，与决策 17 的 41 个合计 **42 个**（决策 12 的 7 委托 +
+决策 13 的 11 薄转发 + 决策 14 的 10 movement getter + 决策 15 的 8 逻辑型 +
+决策 16 的 3 坐标 getter + 决策 17 的 2 + 本轮 1 = 42）。D2b 删 GameUnit
+手写方法并加 `@Getter/@Setter` 后，`getCombatAccess` 同 2.5a 两方法须
+self-contained 复刻 `getSession()` 兜底 + `new BattleUnitCombatService()`，
+且 `getSession()` 非标准别名须一并处理。**D2a 阶段至此全部完成**（订正
+决策 16 的误述、闭合 tasks 2.5），GameUnit 剩余手写方法统一留 D2b 处理。
+
+验证：`mvn -pl scene-server clean test` 1147 例全绿（较上批 1146 正好 +1，即新增
+`batchD2a5bCombatAccessShallBeInService`）；`python scripts/ci/check_all.py`
+6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
+md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
+详见 tasks 2.5b 证据。

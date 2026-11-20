@@ -1074,7 +1074,7 @@ public class SkillEffectFactory implements InBattleService {
                                 continue;
                             }
 
-                            t.getCombatAccess().applyShield(t, shield, startTime, durationMs, stackable);
+                            GameUnitService.getCombatAccess(t).applyShield(t, shield, startTime, durationMs, stackable);
 
                             if (LOGGER.isDebugEnabled()) {
                                 LOGGER.debug(
