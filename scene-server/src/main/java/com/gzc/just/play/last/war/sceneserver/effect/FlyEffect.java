@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -1056,7 +1057,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         if (unit == null) {
             return null;
         }
-        Position emitPos = unit.getEmitPosition();
+        Position emitPos = GameUnitService.getEmitPosition(unit);
         return emitPos != null ? emitPos : GameObjectService.getPosition(unit);
     }
 
@@ -1064,7 +1065,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         if (unit == null) {
             return null;
         }
-        Position onHitPos = unit.getOnHitPosition();
+        Position onHitPos = GameUnitService.getOnHitPosition(unit);
         return onHitPos != null ? onHitPos : GameObjectService.getPosition(unit);
     }
 

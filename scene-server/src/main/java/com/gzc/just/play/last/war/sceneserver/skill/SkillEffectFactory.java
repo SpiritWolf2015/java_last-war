@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Service;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
@@ -371,7 +372,7 @@ public class SkillEffectFactory implements InBattleService {
                                 GameObjectService.setPosition(npc, fixed != null ? fixed : desired);
 
                                 // 对齐 C++ SetObjTotalLife
-                                npc.setSummonTotalLife(lifeTimeMs, startTime);
+                                GameUnitService.setSummonTotalLife(npc, lifeTimeMs, startTime);
 
                                 if (!space.registerUnit(npc)) {
                                     // 对齐 C++：召唤物创建失败时不再发 SummonEffect / SummonLife

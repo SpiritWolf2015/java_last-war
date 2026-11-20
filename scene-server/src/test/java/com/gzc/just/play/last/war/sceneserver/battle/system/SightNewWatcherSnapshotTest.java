@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -291,7 +292,7 @@ class SightNewWatcherSnapshotTest {
         summon.setPosZ(0);
         summon.setDirectionX(1);
         summon.setDirectionZ(0);
-        summon.setSummonTotalLife(5000, 1000);
+        GameUnitService.setSummonTotalLife(summon, 5000, 1000);
 
         session.bindPlayerHeroObjGuid(p1, h1);
         session.registerUnit(hero1);

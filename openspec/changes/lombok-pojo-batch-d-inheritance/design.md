@@ -351,3 +351,78 @@ service 在 D2a 阶段无法分别写两个字段，只能薄转发 `unit.setCri
 加 `@Getter/@Setter`，属 D2b 主体）、`BattleLayerContractTest.java`（语义锁定改为断言
 裸 setter 写入与 clamp 边界）、tasks / spec 同步。**FQN 3→2 在 D2b 才销。**
 该改造已登记 tasks 2.3c，归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。
+
+### 决策 13：D2a-3 范围实测、形态订正与 16 个方法实施（2026-11-20）
+
+本轮按用户裁定「工具/真逻辑/死代码·本轮 16 个」实施 D2a-3 首个子批。
+
+#### 范围实测（订正 tasks 2.4 的粗估）
+
+GameUnit 当前 221 个手写方法逐方法实测分类：纯访问器 136（D2b）、`*Access` 3（D2a-4）、
+已迁出 44（D2a-1/2）、其它 4；**D2a-3 候选约 37 个** = 派生 getter 23 + 真逻辑 5 +
+工具宿主 6 + `private static` 工具 2 + `toString` 1 + 死代码 2。tasks 2.4 曾写
+「C 5 + D 4 + 6 宿主 = 15」，实测远大于此。
+
+关键订正：
+
+- `sanitizeOffset` / `applyPositionOffset` 此前被标「零调用死代码」是**假象**：
+  `private static` 被 GameUnit 内部方法**不带点直接调用**（3 / 2 处），`.name(` 模式匹配不到。
+  真死代码只有 `getHpPercent` / `isInRange` 2 个。
+- 4 个工具宿主 setter（`setEmitPosOffset` / `setOnHitPosOffset` / `setLifeSteal` /
+  `setSpellVamp`）被分类脚本误判为纯访问器，实为工具调用，属 D2a-3。
+- `toString` **零格式断言**（全库仅 GameUnit.java 定义处出现 `GameUnit{`），可按零调用直接删。
+- 派生 getter 23 个含 `getX`(259) / `getZ`(247) / `getY`(98) 通用名高估与 45 处
+  `when`/`doReturn` 值 stub；本轮不动，留下一批单独论证形态（薄转发零 stub 改造
+  vs self-contained 需改 stub）。`setUnderControl` 依赖 `getMovementAccess()`（D2a-4）。
+
+#### 本轮实施（16 个方法）
+
+- **13 个迁 `GameUnitService`**：
+  - 2 个纯函数工具 **self-contained**：`sanitizeOffset(Vector3)` /
+    `applyPositionOffset(Position, Vector3)`，逐字保留 null 兜底、值复制与坐标叠加，
+    service 补 `Position` / `Vector3` import。
+  - 11 个**薄转发**：6 个工具宿主 setter/getter + 5 个真逻辑（`setUnderControl` /
+    `setSummonTotalLife` / `updateShieldState` / `setTarget` / `addListener`）。
+    形态为 `unit.xxx(...)`，因 `emitPosOffsetOverride` / `onHitPosOffsetOverride` /
+    `summonTotalLifeTimeMs` / `summonExpireAtMillis` / `shieldValue` 等字段无独立
+    setter 或 getter（D2a 阶段不加 `@Setter`）；`setTarget` 因 LOGGER 依赖、
+    `setUnderControl` 因依赖 `*Access` 同样先薄转发。
+- **3 个直接删**（零调用 / 零格式断言，按「SHALL NOT 迁移死代码」）：
+  `toString` / `getHpPercent` / `isInRange`，连带删除前置 Javadoc 与 `@Override`。
+- POJO 4 处工具调用改指 `GameUnitService.sanitizeOffset` / `applyPositionOffset`。
+- 调用点 51 处粗估精确甄别为 **替换 39 / 保留 12**：
+  4 处 `when` stub（FlyEffectTest 的 `getEmitPosition` / `getOnHitPosition`）保留
+  （薄转发仍命中）、1 处 `doNothing().when(caster).addListener(any())` 天然跳过、
+  3 处 Netty `ChannelFuture.addListener`（ServerConnectionManager / NettyRobotClient /
+  common/NetUtils）同名保留、5 处非 GameUnit 接收者（MoveManager ×4 /
+  HeroAttribute ×1）由 **scene-server 编译兜底**（service 首参 `GameUnit` 类型报错）
+  拦下并回退；另修复无参方法替换产生的多余逗号 3 处
+  （FlyEffect ×2 / BattleMapNpcManager ×1）。
+- **跨模块误改订正（本轮教训）**：`addListener` / `setTarget` 是通用名，实施脚本遍历
+  全库时误改了 `central-server/AchievementManagerTest`（AchievementManager.addListener）
+  与 `common/NetUtils`（Netty `ChannelFuture.addListener`）并补了 scene-server 的
+  import。`mvn -pl scene-server` 使用已装 common jar、未重新编译该两模块，故
+  scene-server 编译未暴露；**全库 `mvn spotless:check`（check_all.py 第 4 步）才在
+  central-server 报格式违规**。两处已按「非 GameUnit 同名方法」精确回退、与 HEAD
+  无差异，全库跨模块 `GameUnitService` 引用核查为 0。后续批次 SHALL 把调用点替换
+  范围收窄到 scene-server 模块，并在 spotless:apply 之后跑一次全库
+  `mvn spotless:check` 再归档。
+- 新增 `batchD2a3ToolsAndLogicShallBeInService` 语义锁定测试：反射断言 13 个方法已在
+  service 声明、5 个方法不再由 GameUnit 声明；纯函数工具边界与坐标叠加；薄转发委托参数。
+- 判据与 FQN 不变（`D1_ALLOWED_METHODS` 保持空、GameUnit 仍登记、FQN 仍 3），
+  change 保持活动。
+
+#### D2b 二次改造范围订正（7 → 18 个方法）
+
+本轮 11 个薄转发加入「D2b 二次改造」清单，与决策 12 的 7 个委托方法合计 **18 个**：
+
+- 6 个工具宿主：D2b 加 `@Getter/@Setter` 后 Lombok 为 `emitPosOffsetOverride` /
+  `onHitPosOffsetOverride` / `lifeSteal` / `spellVamp` 生成裸访问器，service 改为
+  self-contained（调本轮迁入的 2 个纯函数工具）。
+- 5 个真逻辑：`setSummonTotalLife` / `updateShieldState` 改分别写 Lombok 裸 setter；
+  `setTarget` 把英文日志迁入 service；`setUnderControl` 改调 D2a-4 迁入的
+  `GameUnitService.getMovementAccess(unit)`；`addListener` 用 `getListeners()`。
+- 硬前提仍是「先删 POJO 手写方法再加 `@Getter/@Setter`」（Lombok 按方法名跳过已有同名方法）。
+
+已在 tasks 2.4b 登记，归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。
+详见 tasks 2.4 证据与 2.4b 登记。

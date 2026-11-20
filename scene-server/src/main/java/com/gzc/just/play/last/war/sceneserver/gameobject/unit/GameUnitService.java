@@ -1,6 +1,8 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
@@ -269,6 +271,81 @@ public final class GameUnitService implements InBattleService {
     /** 设置Disarmed 状态，按迁出前语义委托 POJO 双参方法。 */
     public static void setDisarmed(GameUnit unit, boolean disarmed, long endTime) {
         unit.setDisarmed(disarmed, endTime);
+    }
+
+    /** 归一化偏移向量：null 兜底为零向量并复制值，供位置派生使用。 */
+    public static Vector3 sanitizeOffset(Vector3 offset) {
+        if (offset == null) {
+            return Vector3.ZERO;
+        }
+        return new Vector3(offset.getX(), offset.getY(), offset.getZ());
+    }
+
+    /** 将偏移叠加到基准坐标：基准为 null 时返回 null。 */
+    public static Position applyPositionOffset(Position basePos, Vector3 offset) {
+        if (basePos == null) {
+            return null;
+        }
+        Vector3 safeOffset = sanitizeOffset(offset);
+        return new Position(
+            basePos.getX() + safeOffset.getX(),
+            basePos.getY() + safeOffset.getY(),
+            basePos.getZ() + safeOffset.getZ());
+    }
+
+    /** setEmitPosOffset，按迁出前语义委托 POJO 方法。 */
+    public static void setEmitPosOffset(GameUnit unit, Vector3 emitPosOffset) {
+        unit.setEmitPosOffset(emitPosOffset);
+    }
+
+    /** setOnHitPosOffset，按迁出前语义委托 POJO 方法。 */
+    public static void setOnHitPosOffset(GameUnit unit, Vector3 onHitPosOffset) {
+        unit.setOnHitPosOffset(onHitPosOffset);
+    }
+
+    /** getEmitPosition，按迁出前语义委托 POJO 方法。 */
+    public static Position getEmitPosition(GameUnit unit) {
+        return unit.getEmitPosition();
+    }
+
+    /** getOnHitPosition，按迁出前语义委托 POJO 方法。 */
+    public static Position getOnHitPosition(GameUnit unit) {
+        return unit.getOnHitPosition();
+    }
+
+    /** setLifeSteal，按迁出前语义委托 POJO 方法。 */
+    public static void setLifeSteal(GameUnit unit, float lifeSteal) {
+        unit.setLifeSteal(lifeSteal);
+    }
+
+    /** setSpellVamp，按迁出前语义委托 POJO 方法。 */
+    public static void setSpellVamp(GameUnit unit, float spellVamp) {
+        unit.setSpellVamp(spellVamp);
+    }
+
+    /** setUnderControl，按迁出前语义委托 POJO 方法。 */
+    public static void setUnderControl(GameUnit unit, boolean underControl) {
+        unit.setUnderControl(underControl);
+    }
+
+    /** setSummonTotalLife，按迁出前语义委托 POJO 方法。 */
+    public static void setSummonTotalLife(GameUnit unit, int totalLifeTimeMs, long nowMillis) {
+        unit.setSummonTotalLife(totalLifeTimeMs, nowMillis);
+    }
+
+    /** updateShieldState，按迁出前语义委托 POJO 方法。 */
+    public static void updateShieldState(GameUnit unit, long currentTimeMillis) {
+        unit.updateShieldState(currentTimeMillis);
+    }
+
+    /** setTarget，按迁出前语义委托 POJO 方法。 */
+    public static void setTarget(GameUnit unit, GameUnit target) {
+        unit.setTarget(target);
+    }
+
+    /** addListener，按迁出前语义委托 POJO 方法。 */
+    public static void addListener(GameUnit unit, GameUnitListener listener) {
+        unit.addListener(listener);
     }
 
     /**

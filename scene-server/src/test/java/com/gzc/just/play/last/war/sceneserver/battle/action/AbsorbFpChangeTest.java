@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -32,7 +33,7 @@ class AbsorbFpChangeTest {
         hero.setMagicAttack(80);
         hero.setPhysicalDefense(50);
         hero.setMagicDefense(40);
-        hero.setLifeSteal(200);  // 千分比，用于百分比测试
+        GameUnitService.setLifeSteal(hero, 200);  // 千分比，用于百分比测试
     }
 
     @Test

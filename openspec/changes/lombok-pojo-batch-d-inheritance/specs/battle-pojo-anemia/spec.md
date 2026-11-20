@@ -50,3 +50,10 @@
 - **THEN** 7 个委托方法的 D2b 目标形态、12 字段清单与 Lombok 顺序前提 SHALL 逐方法登记到 design 与 tasks
 - **AND** 委托参数与接收者 SHALL 由语义锁定测试覆盖
 - **AND** FQN SHALL 保持有效直到 D2b 销项
+
+#### Scenario: D2a.5 工具与真逻辑 SHALL 按可写途径分形态迁入且死代码直接删
+- **WHEN** 纯函数工具与无独立访问器的真逻辑在 D2a 阶段迁入 service
+- **THEN** 纯函数工具 SHALL self-contained、其余 SHALL 薄转发并登记 D2b 二次改造
+- **AND** 零调用死代码与零格式断言的 toString SHALL 直接删除、SHALL NOT 迁 service
+- **AND** 薄转发 SHALL 保持 Mockito 值 stub 命中，非 GameUnit 同名方法 SHALL 由编译期类型拦下
+- **AND** 调用点替换 SHALL 收窄到 scene-server 模块，其它模块的同名方法 SHALL NOT 被误改或引入跨模块依赖

@@ -469,7 +469,7 @@ public class BattleMapNpcManager implements InBattleService {
 
             // 5.5 设置敌人仇恨目标
             // 对齐 C++ `pNpc->SetCurEnemyGUID(pcReasonGO->GetObjGUID())`
-            // Java 侧通过 `GameUnitService.setCurrentEnemyObjGuid(GameUnit, )` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
+            // Java 侧通过 `GameUnitService.setCurrentEnemyObjGuid(GameUnit)` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
             // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AIController.selectWildTarget()）
             GameUnitService.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
 

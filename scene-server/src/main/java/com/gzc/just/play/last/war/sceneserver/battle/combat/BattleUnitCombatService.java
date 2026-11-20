@@ -114,7 +114,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setLastHealthRecoverTime(now);
 
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
-        unit.updateShieldState(now);
+        GameUnitService.updateShieldState(unit, now);
         int absorbed = 0;
         if (unit.getShieldValueRaw() > 0) {
             absorbed = Math.min(unit.getShieldValueRaw(), actualDamage);
@@ -199,7 +199,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setLastHealthRecoverTime(now);
 
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
-        unit.updateShieldState(now);
+        GameUnitService.updateShieldState(unit, now);
         int absorbed = 0;
         if (unit.getShieldValueRaw() > 0) {
             absorbed = Math.min(unit.getShieldValueRaw(), remaining);
@@ -347,7 +347,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         LOGGER.info("Unit {} died", unit.getObjectId());
         long now = System.currentTimeMillis();
         unit.getMovementAccess().stopMove(unit, false);
-        unit.setTarget(null);
+        GameUnitService.setTarget(unit, null);
         unit.setAlive(false);
         unit.setDead(true);
         unit.setDeathTime(now);
@@ -357,7 +357,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         clearShield(unit);
-        unit.setUnderControl(false);
+        GameUnitService.setUnderControl(unit, false);
         GameUnitService.setStunned(unit, false, 0);
         GameUnitService.setSilenced(unit, false, 0);
         GameUnitService.setRooted(unit, false, 0);
@@ -376,7 +376,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
         LOGGER.info("Unit {} revived", unit.getObjectId());
         unit.getMovementAccess().stopMove(unit, false);
-        unit.setTarget(null);
+        GameUnitService.setTarget(unit, null);
         clearShield(unit);
         unit.setAlive(true);
         unit.setDead(false);
@@ -384,7 +384,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitService.setCurrentAttackerObjGuid(unit, 0);
         GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
-        unit.setUnderControl(false);
+        GameUnitService.setUnderControl(unit, false);
         GameUnitService.setStunned(unit, false, 0);
         GameUnitService.setSilenced(unit, false, 0);
         GameUnitService.setRooted(unit, false, 0);
@@ -406,7 +406,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
         LOGGER.info("Unit {} revived (specified value)", unit.getObjectId());
         unit.getMovementAccess().stopMove(unit, false);
-        unit.setTarget(null);
+        GameUnitService.setTarget(unit, null);
         clearShield(unit);
         unit.setAlive(true);
         unit.setDead(false);
@@ -414,7 +414,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitService.setCurrentAttackerObjGuid(unit, 0);
         GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
-        unit.setUnderControl(false);
+        GameUnitService.setUnderControl(unit, false);
         GameUnitService.setStunned(unit, false, 0);
         GameUnitService.setSilenced(unit, false, 0);
         GameUnitService.setRooted(unit, false, 0);
@@ -502,7 +502,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
         long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
         long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
-        unit.updateShieldState(now);
+        GameUnitService.updateShieldState(unit, now);
         if (unit.getShieldValueRaw() <= 0) {
             unit.setShieldValue(amount);
             unit.setShieldExpireTimeMillis(expireAt);
@@ -854,7 +854,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (unit.getBuffManager() != null) {
             unit.getBuffManager().heartBeat(currentTime, tickSpan);
         }
-        unit.updateShieldState(currentTime);
+        GameUnitService.updateShieldState(unit, currentTime);
         updateControlStates(unit, currentTime);
     }
 

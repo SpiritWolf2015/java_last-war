@@ -46,7 +46,7 @@ class LifeStealEffectTest {
         // 注意：registerUnit 内部会触发 initialize，可能重置血量/属性；测试需要在注册后再覆写。
 
         // 让攻击者有 15% 吸血，但先把血量压低，便于观察是否回血
-        attacker.setLifeSteal(150);
+        GameUnitService.setLifeSteal(attacker, 150);
         attacker.setCurrentHealth(500);
 
         // 伤害：base=8 => 对齐 C++ value++ => 9
@@ -82,7 +82,7 @@ class LifeStealEffectTest {
         session.registerUnit(defender);
 
         // 15% 吸血（注册后覆写，避免 initialize 重置）
-        attacker.setLifeSteal(150);
+        GameUnitService.setLifeSteal(attacker, 150);
         attacker.setCurrentHealth(500);
 
         // 为了让期望值稳定，显式把防御/减伤归零（否则不同默认属性会影响 finalDamage，进而影响吸血取整）。
@@ -127,7 +127,7 @@ class LifeStealEffectTest {
         session.registerUnit(defender);
 
         // 20% 法术吸血（注册后覆写，避免 initialize 重置）
-        attacker.setSpellVamp(200);
+        GameUnitService.setSpellVamp(attacker, 200);
         attacker.setCurrentHealth(500);
 
         try {

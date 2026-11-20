@@ -251,46 +251,28 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 配置覆盖投射物发射偏移（对齐 C++ `GetEmitPos`）。
      */
     public void setEmitPosOffset(Vector3 emitPosOffset) {
-        this.emitPosOffsetOverride = sanitizeOffset(emitPosOffset);
+        this.emitPosOffsetOverride = GameUnitService.sanitizeOffset(emitPosOffset);
     }
 
     /**
      * 配置覆盖投射物命中偏移（对齐 C++ `GetOnHitPos`）。
      */
     public void setOnHitPosOffset(Vector3 onHitPosOffset) {
-        this.onHitPosOffsetOverride = sanitizeOffset(onHitPosOffset);
+        this.onHitPosOffsetOverride = GameUnitService.sanitizeOffset(onHitPosOffset);
     }
 
     /**
      * 对齐 C++：默认发射位置 = 当前坐标 + `cEmitPos`。
      */
     public Position getEmitPosition() {
-        return applyPositionOffset(GameObjectService.getPosition(this), emitPosOffsetOverride);
+        return GameUnitService.applyPositionOffset(GameObjectService.getPosition(this), emitPosOffsetOverride);
     }
 
     /**
      * 对齐 C++：默认命中位置 = 当前坐标 + `cOnHitPos`。
      */
     public Position getOnHitPosition() {
-        return applyPositionOffset(GameObjectService.getPosition(this), onHitPosOffsetOverride);
-    }
-
-    private static Vector3 sanitizeOffset(Vector3 offset) {
-        if (offset == null) {
-            return Vector3.ZERO;
-        }
-        return new Vector3(offset.getX(), offset.getY(), offset.getZ());
-    }
-
-    private static Position applyPositionOffset(Position basePos, Vector3 offset) {
-        if (basePos == null) {
-            return null;
-        }
-        Vector3 safeOffset = sanitizeOffset(offset);
-        return new Position(
-            basePos.getX() + safeOffset.getX(),
-            basePos.getY() + safeOffset.getY(),
-            basePos.getZ() + safeOffset.getZ());
+        return GameUnitService.applyPositionOffset(GameObjectService.getPosition(this), onHitPosOffsetOverride);
     }
 
     /**
@@ -1554,12 +1536,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         return buffManager;
     }
 
-    @Override
-    public String toString() {
-        return String.format("GameUnit{id=%d, type=%s, camp=%s, hp=%d/%d, alive=%b, dead=%b, kill=%d, death=%d}",
-            getObjectId(), getObjectType(), getCamp(), currentHealth, maxHealth, alive, dead, killCount, deathCount);
-    }
-
     // ===== 位置相关方法 =====
 
     /**
@@ -1594,23 +1570,4 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         return (float) Math.atan2(dir.z, dir.x);
     }
 
-    /**
-     * 获取当前血量百分比
-     */
-    public float getHpPercent() {
-        if (maxHealth <= 0) {
-            return 0.0f;
-        }
-        return (float) currentHealth / maxHealth;
-    }
-
-    /**
-     * 检查是否在指定范围内
-     */
-    public boolean isInRange(GameUnit other, float range) {
-        if (other == null) {
-            return false;
-        }
-        return GameObjectService.getDistance(this, other) <= range;
-    }
 }

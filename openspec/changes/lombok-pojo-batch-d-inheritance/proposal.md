@@ -63,3 +63,8 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   `GameUnitService`、38 处调用点替换、语义锁定测试；FQN 保持 3。
   7 个委托方法的 D2b 二次改造清单已逐方法定死（design 决策 12 / tasks 2.3c），
   本轮只登记不实施，留 D2b 批次。
+- D2a-3-A `GameUnit` 16 个方法（本轮）：13 个（2 纯函数工具 + 11 薄转发）迁
+  `GameUnitService`、3 个死方法（`toString` / `getHpPercent` / `isInRange`）直接删、
+  51 处调用点逐接收者甄别、语义锁定测试；FQN 保持 3。
+  D2a-3 候选实测约 37 个（订正原粗估），派生 getter 23 个与 D2b 对 18 个方法的
+  二次改造见 design 决策 13 / tasks 2.4b，留后续轮次。

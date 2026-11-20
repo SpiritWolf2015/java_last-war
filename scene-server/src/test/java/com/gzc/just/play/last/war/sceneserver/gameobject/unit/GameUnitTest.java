@@ -362,7 +362,7 @@ class GameUnitTest {
     void testLethalDamageShouldAutoRecordKillAndNotify() {
         final int[] killEvents = {0};
         final long[] victimIds = {0L};
-        enemy.addListener(new GameUnitListener() {
+        GameUnitService.addListener(enemy, new GameUnitListener() {
             @Override
             public void onDamageTaken(GameUnit unit, int damage) {
             }
@@ -447,9 +447,9 @@ class GameUnitTest {
     @DisplayName("测试15: 设置目标")
     void testSetTarget() {
         assertNull(gameUnit.getCurrentTarget());
-        gameUnit.setTarget(enemy);
+        GameUnitService.setTarget(gameUnit, enemy);
         assertEquals(enemy, gameUnit.getCurrentTarget());
-        gameUnit.setTarget(null);
+        GameUnitService.setTarget(gameUnit, null);
         assertNull(gameUnit.getCurrentTarget());
     }
 

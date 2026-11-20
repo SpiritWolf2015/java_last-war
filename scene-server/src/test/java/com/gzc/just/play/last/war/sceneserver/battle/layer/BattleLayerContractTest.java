@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -1072,6 +1074,45 @@ class BattleLayerContractTest {
         verify(unit).setBlinded(false, 789L);
         GameUnitService.setDisarmed(unit, true, 0L);
         verify(unit).setDisarmed(true, 0L);
+    }
+
+    @Test
+    @DisplayName("D2a-3：13 个方法 SHALL 迁入 GameUnitService，工具语义与薄转发不变；3 个死方法 SHALL 删除")
+    void batchD2a3ToolsAndLogicShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("sanitizeOffset", "applyPositionOffset", "setEmitPosOffset",
+            "setOnHitPosOffset", "getEmitPosition", "getOnHitPosition", "setLifeSteal", "setSpellVamp",
+            "setUnderControl", "setSummonTotalLife", "updateShieldState", "setTarget", "addListener")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        Set<String> unitMethods = Arrays.stream(GameUnit.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("toString", "getHpPercent", "isInRange", "sanitizeOffset",
+            "applyPositionOffset")) {
+            assertFalse(unitMethods.contains(name), name + " SHALL NOT 再由 GameUnit 声明");
+        }
+        // 纯函数工具 self-contained 语义
+        assertSame(Vector3.ZERO, GameUnitService.sanitizeOffset(null));
+        Vector3 src = new Vector3(1.0, 2.0, 3.0);
+        Vector3 copy = GameUnitService.sanitizeOffset(src);
+        assertEquals(1.0, copy.getX(), 0.0001);
+        assertNotSame(src, copy);
+        assertNull(GameUnitService.applyPositionOffset(null, src));
+        Position p = GameUnitService.applyPositionOffset(new Position(10, 20, 30), src);
+        assertEquals(11.0, p.getX(), 0.0001);
+        assertEquals(22.0, p.getY(), 0.0001);
+        assertEquals(33.0, p.getZ(), 0.0001);
+        // 薄转发语义
+        GameUnit unit = mock(GameUnit.class);
+        GameUnitService.setTarget(unit, null);
+        verify(unit).setTarget(null);
+        GameUnitService.setSummonTotalLife(unit, 100, 500L);
+        verify(unit).setSummonTotalLife(100, 500L);
+        GameUnitService.addListener(unit, null);
+        verify(unit).addListener(null);
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

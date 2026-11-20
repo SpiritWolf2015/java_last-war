@@ -94,7 +94,28 @@
       ④ 语义锁定测试改为断言裸 setter 写入与 clamp 边界 ⑤ 销 FQN 3→2。
       逐方法目标形态与 Lombok 顺序前提见 design 决策 12；单独 commit。
       归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。
-- [ ] 2.4 D2a-3：派生 getter / 工具 / 真逻辑 / `toString` 组（C 5 + D 4 + 6 宿主）迁 service。
+- [x] 2.4 D2a-3-A 本轮：13 个方法（2 纯函数工具 self-contained + 11 薄转发）迁
+      `GameUnitService` + 3 个死方法删除。证据：GameUnit 221 个手写方法逐方法实测，
+      D2a-3 候选约 37 个（订正 tasks 2.4 原「15 个」粗估）；`sanitizeOffset` /
+      `applyPositionOffset` 非死代码（内部不带点直接调用 3 / 2 处）、4 个工具宿主
+      setter 误判订正、`toString` 零格式断言，详见 design 决策 13。
+      实施：service 追加 13 方法（2 纯函数工具逐字保留 + 11 薄转发）；POJO 删 5 方法、
+      4 处工具调用改指 service；51 处调用点甄别为替换 39 / 保留 12（4 when stub、
+      1 doNothing、3 Netty ChannelFuture.addListener、5 非 GameUnit 接收者编译兜底回退）；
+      修复无参方法多余逗号 3 处；**跨模块误改**（central-server/AchievementManagerTest、
+      common/NetUtils 的 addListener + 非法 import）由全库 spotless:check 发现并精确
+      回退、与 HEAD 无差异（详见 design 决策 13）；新增
+      `batchD2a3ToolsAndLogicShallBeInService`；FQN 保持 3、change 保持活动。
+      验证：`mvn -pl scene-server clean test` 1142 例全绿（0 Failures / 0 Errors，
+      较上批 1141 正好 +1）；`spotless:apply`；`git diff --check` 通过；
+      改动 Java 文件纯 CRLF、md 产物纯 LF；`openspec validate --changes` 通过。
+- [ ] 2.4b D2a-3 后续 + **D2b 对 18 个薄转发/委托方法的二次改造登记**：
+      ① 派生 getter 23 个（含 `getX`/`getY`/`getZ` 604 处通用名高估与 45 处值 stub）
+      单独论证形态（薄转发零 stub 改造 vs self-contained 需改 stub）后迁 service；
+      ② D2b 对 18 个方法（决策 12 的 7 个委托 + 本轮 11 个薄转发）先删 POJO 手写方法
+      再加 `@Getter/@Setter`，service 改 self-contained（工具宿主调 2 个纯函数工具、
+      真逻辑写裸 setter / 迁英文日志 / 改调 `*Access` service），逐方法目标形态见
+      design 决策 12 / 13；归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。单独 commit。
 - [ ] 2.5 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
 - [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
       别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。

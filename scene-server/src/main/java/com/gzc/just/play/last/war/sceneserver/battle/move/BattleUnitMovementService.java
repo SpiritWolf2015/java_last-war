@@ -98,7 +98,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态。
         if (prevMode == GameUnit.MoveMode.FORCE && unit.isForceMoveAppliedControl()) {
-            unit.setUnderControl(false);
+            GameUnitService.setUnderControl(unit, false);
             GameUnitService.setForceMoveAppliedControl(unit, false);
         }
 

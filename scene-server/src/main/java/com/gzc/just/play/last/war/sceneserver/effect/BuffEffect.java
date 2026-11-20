@@ -212,16 +212,16 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case LIFE_STEAL:
                 if (isMultiplicative) {
-                    target.setLifeSteal(target.getLifeSteal() * (1.0f + value));
+                    GameUnitService.setLifeSteal(target, target.getLifeSteal() * (1.0f + value));
                 } else {
-                    target.setLifeSteal(target.getLifeSteal() + value);
+                    GameUnitService.setLifeSteal(target, target.getLifeSteal() + value);
                 }
                 break;
             case SPELL_VAMP:
                 if (isMultiplicative) {
-                    target.setSpellVamp(target.getSpellVamp() * (1.0f + value));
+                    GameUnitService.setSpellVamp(target, target.getSpellVamp() * (1.0f + value));
                 } else {
-                    target.setSpellVamp(target.getSpellVamp() + value);
+                    GameUnitService.setSpellVamp(target, target.getSpellVamp() + value);
                 }
                 break;
             case PENETRATION_PHYSICAL:
@@ -320,16 +320,16 @@ public class BuffEffect extends SkillEffect implements InBattleService {
                 break;
             case LIFE_STEAL:
                 if (isMultiplicative) {
-                    target.setLifeSteal(target.getLifeSteal() / (1.0f + value));
+                    GameUnitService.setLifeSteal(target, target.getLifeSteal() / (1.0f + value));
                 } else {
-                    target.setLifeSteal(target.getLifeSteal() - value);
+                    GameUnitService.setLifeSteal(target, target.getLifeSteal() - value);
                 }
                 break;
             case SPELL_VAMP:
                 if (isMultiplicative) {
-                    target.setSpellVamp(target.getSpellVamp() / (1.0f + value));
+                    GameUnitService.setSpellVamp(target, target.getSpellVamp() / (1.0f + value));
                 } else {
-                    target.setSpellVamp(target.getSpellVamp() - value);
+                    GameUnitService.setSpellVamp(target, target.getSpellVamp() - value);
                 }
                 break;
             case PENETRATION_PHYSICAL:

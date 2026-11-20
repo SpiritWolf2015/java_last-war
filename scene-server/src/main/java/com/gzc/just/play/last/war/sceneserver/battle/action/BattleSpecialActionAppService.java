@@ -138,7 +138,7 @@ public class BattleSpecialActionAppService implements InBattleService {
                 case 12 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MAX_MANA, delta);
                 case 13 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.HEALTH_RECOVER_RATE, delta);
                 case 14 -> hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE, delta);
-                case 20 -> hero.setLifeSteal(hero.getLifeStealPermilleInt() + percentDelta);
+                case 20 -> GameUnitService.setLifeSteal(hero, hero.getLifeStealPermilleInt() + percentDelta);
                 case 23 -> GameUnitService.setCritRate(hero, hero.getCritRate() + percentDelta);
                 case 24 -> GameUnitService.setCritDamage(hero, hero.getCritDamage() + percentDelta);
                 case 30 -> GameUnitService.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
@@ -159,7 +159,7 @@ public class BattleSpecialActionAppService implements InBattleService {
                 case 38 -> GameUnitService.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
                 case 39 -> GameUnitService.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
                 case 40 -> GameUnitService.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
-                case 41 -> hero.setSpellVamp(hero.getSpellVampPermilleInt() + percentDelta);
+                case 41 -> GameUnitService.setSpellVamp(hero, hero.getSpellVampPermilleInt() + percentDelta);
                 default -> {
                 }
             }
