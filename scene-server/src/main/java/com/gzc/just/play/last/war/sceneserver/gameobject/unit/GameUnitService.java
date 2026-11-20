@@ -439,6 +439,21 @@ public final class GameUnitService implements InBattleService {
         return unit.getDirectionAngle();
     }
 
+    /** 读取getX，按迁出前语义委托 POJO 方法。 */
+    public static float getX(GameUnit unit) {
+        return unit.getX();
+    }
+
+    /** 读取getY，按迁出前语义委托 POJO 方法。 */
+    public static float getY(GameUnit unit) {
+        return unit.getY();
+    }
+
+    /** 读取getZ，按迁出前语义委托 POJO 方法。 */
+    public static float getZ(GameUnit unit) {
+        return unit.getZ();
+    }
+
     /**
      * 归一化千分比数值：兼容 [0,1] 比例入参并截断到 [0,1000]。
      *

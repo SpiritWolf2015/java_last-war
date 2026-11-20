@@ -107,8 +107,8 @@ public class AIController {
         this.lastMoveTime = 0;
 
         // 设置巡逻中心点为当前位置（战斗平面：X/Z）
-        this.patrolCenterX = owner != null ? owner.getX() : 0f;
-        this.patrolCenterZ = owner != null ? owner.getZ() : 0f;
+        this.patrolCenterX = owner != null ? GameUnitService.getX(owner) : 0f;
+        this.patrolCenterZ = owner != null ? GameUnitService.getZ(owner) : 0f;
         this.patrolRadius = this.config.getPatrolRadius();
         this.isPatrolling = false;
         this.soldierPathIndex = 0;
@@ -485,7 +485,8 @@ public class AIController {
 
     private boolean isAtReturnAnchor() {
         if (npcStrategyType == NpcStrategyType.SOLDIER && soldierHasReturnTarget) {
-            return isNear(owner.getX(), owner.getZ(), soldierReturnTargetX, soldierReturnTargetZ, 10.0f);
+            return isNear(GameUnitService.getX(owner), GameUnitService.getZ(owner),
+                soldierReturnTargetX, soldierReturnTargetZ, 10.0f);
         }
         return isAtPatrolCenter();
     }
@@ -500,7 +501,8 @@ public class AIController {
             Position currentPoint = path.get(soldierPathIndex);
             // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
-            if (!isNear(owner.getX(), owner.getZ(), currentPoint.getX(), currentPoint.getZ(),
+            if (!isNear(GameUnitService.getX(owner), GameUnitService.getZ(owner),
+                currentPoint.getX(), currentPoint.getZ(),
                 SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
@@ -522,7 +524,8 @@ public class AIController {
             soldierHasReturnTarget = false;
             return;
         }
-        PathReturnTarget target = findNearestPathReturnTarget(path, owner.getX(), owner.getZ());
+        PathReturnTarget target = findNearestPathReturnTarget(path, GameUnitService.getX(owner),
+            GameUnitService.getZ(owner));
         if (target == null) {
             soldierHasReturnTarget = false;
             return;
@@ -584,8 +587,8 @@ public class AIController {
     }
 
     private float distanceTo(float x, float z) {
-        double dx = owner.getX() - x;
-        double dz = owner.getZ() - z;
+        double dx = GameUnitService.getX(owner) - x;
+        double dz = GameUnitService.getZ(owner) - z;
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
@@ -628,8 +631,8 @@ public class AIController {
                 break;
             case COMBAT:
                 if (npcStrategyType == NpcStrategyType.SOLDIER) {
-                    combatAnchorX = owner.getX();
-                    combatAnchorZ = owner.getZ();
+                    combatAnchorX = GameUnitService.getX(owner);
+                    combatAnchorZ = GameUnitService.getZ(owner);
                 }
                 break;
             case RETURN:
@@ -838,14 +841,14 @@ public class AIController {
 
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
             // 计算逃跑方向（远离目标，战斗平面：X/Z）
-            float dx = owner.getX() - currentTarget.getX();
-            float dz = owner.getZ() - currentTarget.getZ();
+            float dx = GameUnitService.getX(owner) - GameUnitService.getX(currentTarget);
+            float dz = GameUnitService.getZ(owner) - GameUnitService.getZ(currentTarget);
             float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
             if (distance > 0) {
                 float fleeDistance = 100.0f; // 逃跑距离
-                float targetX = owner.getX() + (dx / distance) * fleeDistance;
-                float targetZ = owner.getZ() + (dz / distance) * fleeDistance;
+                float targetX = GameUnitService.getX(owner) + (dx / distance) * fleeDistance;
+                float targetZ = GameUnitService.getZ(owner) + (dz / distance) * fleeDistance;
 
                 moveToPosition(targetX, targetZ);
                 lastMoveTime = currentTime;
@@ -994,17 +997,20 @@ public class AIController {
         }
 
         if (currentTarget != null && !currentTarget.isDead() && cfg.isTargetAllowed(owner, currentTarget)) {
-            return new SkillCastRequest(currentTarget, currentTarget.getX(), currentTarget.getY(),
-                currentTarget.getZ());
+            return new SkillCastRequest(currentTarget,
+                GameUnitService.getX(currentTarget), GameUnitService.getY(currentTarget),
+                GameUnitService.getZ(currentTarget));
         }
 
         SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
         if (targetCate == SkillConfig.SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
-            return new SkillCastRequest(owner, owner.getX(), owner.getY(), owner.getZ());
+            return new SkillCastRequest(owner, GameUnitService.getX(owner),
+                GameUnitService.getY(owner), GameUnitService.getZ(owner));
         }
 
         if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET) {
-            return new SkillCastRequest(null, owner.getX(), owner.getY(), owner.getZ());
+            return new SkillCastRequest(null, GameUnitService.getX(owner),
+                GameUnitService.getY(owner), GameUnitService.getZ(owner));
         }
 
         return null;
@@ -1045,9 +1051,9 @@ public class AIController {
             ok = sm.startCastSkill(
                 normalAttackSkillId,
                 target,
-                target.getX(),
-                target.getY(),
-                target.getZ(),
+                GameUnitService.getX(target),
+                GameUnitService.getY(target),
+                GameUnitService.getZ(target),
                 currentTime > 0 ? currentTime : System.currentTimeMillis());
         } catch (Exception e) {
             ok = false;
@@ -1103,16 +1109,16 @@ public class AIController {
         }
 
         // 计算接近目标的位置（保持一定距离，战斗平面：X/Z）
-        float dx = target.getX() - owner.getX();
-        float dz = target.getZ() - owner.getZ();
+        float dx = GameUnitService.getX(target) - GameUnitService.getX(owner);
+        float dz = GameUnitService.getZ(target) - GameUnitService.getZ(owner);
         float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
         if (distance > 0) {
             float targetDistance = config.getAttackRange() * 0.8f; // 保持80%攻击距离
             float ratio = targetDistance / distance;
 
-            float targetX = owner.getX() + dx * ratio;
-            float targetZ = owner.getZ() + dz * ratio;
+            float targetX = GameUnitService.getX(owner) + dx * ratio;
+            float targetZ = GameUnitService.getZ(owner) + dz * ratio;
 
             moveToPosition(targetX, targetZ);
         }
@@ -1138,8 +1144,8 @@ public class AIController {
      */
     private boolean isAtPatrolCenter() {
         float distance = (float) Math.sqrt(
-            Math.pow(owner.getX() - patrolCenterX, 2) +
-                Math.pow(owner.getZ() - patrolCenterZ, 2));
+            Math.pow(GameUnitService.getX(owner) - patrolCenterX, 2) +
+                Math.pow(GameUnitService.getZ(owner) - patrolCenterZ, 2));
         return distance <= 10.0f; // 10像素内认为到达
     }
 

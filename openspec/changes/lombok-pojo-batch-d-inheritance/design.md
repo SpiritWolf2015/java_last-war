@@ -518,3 +518,59 @@ switch、时间计算等计算逻辑，不能简单改为字段直读。B 组 `g
 6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
 md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
 详见 tasks 2.4b-2 证据与 2.4b-3 登记。
+
+### 决策 16：任务 2.4b-3 范围实测、逐处甄别与 B 组 getX/Y/Z 实施（2026-11-20）
+
+任务 2.4b-3 只剩 3 个坐标 getter。实测订正 tasks 2.4b-3 原「32 唯一行」粗估：
+全库 `getX` / `getY` / `getZ` 共 **646 处粗估 / 448 唯一行**，其中 GameUnit 真实
+调用点 **42 处 / 34 唯一行**（`AIController.java` 38 处 +
+`AIControllerNpcStrategyTest.java` 4 处）。三方法体均 `(float) getPosX()`，
+`getPosX/Y/Z` 在 scene-server 源码无手写定义——来自 `GameObject` 的 `@Getter` 从
+`private double posX/posY/posZ` 生成（robot-client 另有一份手写同名，不在本批范围）。
+`GameUnitService` 现有 83 方法无重名；**零值 stub**（12 处 stub 全为
+`when(u.getPosX()).thenReturn(pos.getX())`，stub 目标是 `getPosX` 而非 `getX`）、
+**GameUnit 内部自调用 0**。
+
+形态：用户裁定「一次做 3 个·薄转发」，与前 9 批一致——service 加 `getX/getY/getZ`
+三个 `return unit.getXxx()`，逻辑留 POJO 待 D2b；放弃 self-contained 选项
+（虽因零 stub 与 `getPosX` 为继承 Lombok getter 而可行，但会偏离既定 D2a 策略）。
+
+#### 逐处甄别（本批最大风险，按行号 + 行内接收者替换，SHALL NOT 按变量名批量替换）
+
+`target` 变量名在 AIController 跨作用域类型不同，是误改主因：
+
+- `AIController:511`（`Position target`，`(float)` 强转）/ `:503` 的 `currentPoint`
+  （`Position`）/ `RobotMoveByPathAction:66`（`Position target`）/
+  `MoveManager:121-122`（`Position target` + `currentPos`）：**保留**，
+  600+ 处非 GameUnit 同名方法同此。
+- `AIController:1048-1050`（`attack(GameUnit target)`）/ `:1106-1107`
+  （`moveToTarget(GameUnit target)`）：**替换**。
+- `owner`（`private final GameUnit owner`）/ `currentTarget`（`private GameUnit`）
+  / 测试 `soldier` / `building`（`NPC`）：**替换**。
+- 同一行混合接收者 `AIController:503` `isNear(owner.getX(), owner.getZ(),
+  currentPoint.getX(), currentPoint.getZ(), ...)`：只改前两处，后两处保留。
+
+实施：按「文件 + 行号 + 该行允许替换的接收者集合」精确替换 42 处；
+`AIController.java` 已有 import、`AIControllerNpcStrategyTest.java` 补 1 处 import
+（spotless 排序）；编译兜底 BUILD SUCCESS 证明 42 处接收者均可转 GameUnit、
+零 Position 误传；替换后 6 处 `LineLength` 超宽（123~135）按 `, ` 后折行、
+续行 +4，重扫归零。残留核查：`GameUnitService.getX/Y/Z` 调用 45 处
+（42 生产 + 3 语义锁定测试）、GameUnit 接收者仍为 OTHER 0 处、`currentPoint` /
+`(float) target.getX()` / `currentPos` 等保留项原样。新增
+`batchD2a4dCoordinateGettersShallBeInService`。
+
+#### D2b 二次改造范围订正（36 → 39 个方法）
+
+本轮 3 个薄转发加入清单，与决策 15 的 36 个合计 **39 个**（决策 12 的 7 委托 +
+决策 13 的 11 薄转发 + 决策 14 的 10 movement getter + 决策 15 的 8 逻辑型 +
+本轮 3 坐标）。注意：D2b 删 GameUnit 手写 `getX/getY/getZ` 并加 `@Getter/@Setter`
+后，Lombok 不会为 GameUnit 生成 `getX()`（字段 `posX` 在 GameObject、生成的
+getter 名是 `getPosX()`），故这 3 个 service 方法 D2b 须改为 self-contained
+`return (float) unit.getPosX();`，不能继续薄转发。其余 36 个的目标形态见
+决策 12 / 13 / 14 / 15。
+
+验证：`mvn -pl scene-server clean test` 1145 例全绿（较上批 1144 正好 +1，即新增
+`batchD2a4dCoordinateGettersShallBeInService`）；`python scripts/ci/check_all.py`
+6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
+md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
+详见 tasks 2.4b-3 证据与 2.4b-4 登记。D2a 阶段至此全部完成。

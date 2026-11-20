@@ -1182,6 +1182,24 @@ class BattleLayerContractTest {
         assertEquals(1.57, GameUnitService.getDirectionAngle(unit), 0.0001);
     }
 
+    @Test
+    @DisplayName("2.4b-3：getX/getY/getZ SHALL 迁入 GameUnitService 且薄转发语义不变")
+    void batchD2a4dCoordinateGettersShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("getX", "getY", "getZ")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        GameUnit unit = mock(GameUnit.class);
+        when(unit.getX()).thenReturn(1.5f);
+        assertEquals(1.5, GameUnitService.getX(unit), 0.0001);
+        when(unit.getY()).thenReturn(2.5f);
+        assertEquals(2.5, GameUnitService.getY(unit), 0.0001);
+        when(unit.getZ()).thenReturn(3.5f);
+        assertEquals(3.5, GameUnitService.getZ(unit), 0.0001);
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -129,8 +130,8 @@ class AIControllerNpcStrategyTest {
         soldier.getCombatAccess().onHeartBeat(soldier, 2000L, 1000L);
 
         assertEquals(AIController.NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
-        assertTrue(soldier.getX() > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
-        assertEquals(0.0, soldier.getZ(), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
+        assertTrue(GameUnitService.getX(soldier) > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
+        assertEquals(0.0, GameUnitService.getZ(soldier), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
     }
 
     @Test
@@ -246,8 +247,8 @@ class AIControllerNpcStrategyTest {
         }
 
         assertEquals(AIController.NpcStrategyType.BUILDING, controller.getNpcStrategyType());
-        assertEquals(0.0, building.getX(), 0.01, "Building 不应发生 X 位移");
-        assertEquals(0.0, building.getZ(), 0.01, "Building 不应发生 Z 位移");
+        assertEquals(0.0, GameUnitService.getX(building), 0.01, "Building 不应发生 X 位移");
+        assertEquals(0.0, GameUnitService.getZ(building), 0.01, "Building 不应发生 Z 位移");
     }
 
     @Test

@@ -138,16 +138,31 @@
       `python scripts/ci/check_all.py` 6 步 EXIT=0；`openspec validate --changes` 通过；
       `git diff --check`、Java 纯 CRLF / md 纯 LF / UTF-8 无 BOM 终检；单独本地
       commit（不 push）。详见 design 决策 15。
-- [ ] 2.4b-3 后续：① B 组 `getX` / `getY` / `getZ`（全库 646 处粗估、GameUnit
-      真实接收者仅 32 唯一行，集中 `AIController.owner` 与 4 处测试 `soldier`/`building`，
-      同一行混有 `owner.getX()` 与 `currentPoint.getX()` 须逐处而非逐行甄别，
-      600+ 处 `Position`/`Vector3` 同名方法保留）单独论证形态后迁 service；
-      ② D2b 对 **36 个**方法（28→36，含本轮 8 个薄转发）先删 POJO 手写方法再加
-      `@Getter/@Setter`，service 改 self-contained：8 个逻辑型 getter 因 Lombok 生成
-      不同名裸 getter、2 个带参需透传参数，须改调裸 getter 并保留 NaN 兜底 / switch /
-      时间计算；10 个 movement getter 读 `unit.getMovement().<field>`；逐方法目标形态
-      见 design 决策 12 / 13 / 14 / 15；归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。
-      单独 commit。
+- [x] 2.4b-3 本轮（B 组 3 个坐标 getter）：`getX` / `getY` / `getZ` 薄转发迁
+      `GameUnitService`，service 加 3 个 `return unit.getXxx()`。任务 2.4b-3 实测订正：
+      全库 646 处粗估 / 448 唯一行，GameUnit 真实调用点 **42 处 / 34 唯一行**
+      （`AIController.java` 38 + `AIControllerNpcStrategyTest.java` 4；原粗估 32）。
+      三方法体 `(float) getPosX()`，`getPosX` 为 `GameObject` 的 `@Getter` 从
+      `private double posX` 生成；`GameUnitService` 83 方法无重名、零值 stub、
+      GameUnit 内部自调用 0。按「文件 + 行号 + 行内允许替换的接收者」逐处替换
+      42 处（同名 `target` 跨作用域：`AIController:511` / `RobotMoveByPathAction:66` /
+      `MoveManager:121-122` 为 `Position` 保留，`:1048-1050` / `:1106-1107` 为
+      `GameUnit` 替换；`:503` 同行只改 `owner` 保留 `currentPoint`）；补 1 处
+      import（spotless 排序）；6 处 LineLength 超宽折行；新增
+      `batchD2a4dCoordinateGettersShallBeInService`；残留核查
+      `GameUnitService.getX/Y/Z` 45 处（42 生产 + 3 语义锁定）/ 零漏改 / 保留项原样。
+      FQN 保持 3、change 保持活动。验证：`mvn -pl scene-server clean test` 1145 例
+      全绿（较上批 1144 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
+      `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF / md 纯 LF /
+      UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 16。
+- [ ] 2.4b-4 后续：D2b 对 **39 个**方法（36→39，含本轮 3 个坐标 getter）先删
+      POJO 手写方法再加 `@Getter/@Setter`，service 改 self-contained：3 个坐标
+      getter 因 Lombok 生成的是父类 `getPosX()`、不是 `getX()`，须改为
+      `(float) unit.getPosX()`；8 个逻辑型 getter 因 Lombok 生成不同名裸 getter、
+      2 个带参需透传参数，须改调裸 getter 并保留 NaN 兜底 / switch / 时间计算；
+      10 个 movement getter 读 `unit.getMovement().<field>`；7 个委托方法按
+      决策 12 改；逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16；归档前
+      SHALL 逐项核验，SHALL NOT 静默遗漏。单独 commit。
 - [ ] 2.5 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
 - [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
       别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。

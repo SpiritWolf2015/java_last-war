@@ -81,3 +81,11 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   9 处行宽折行、新增语义锁定测试；FQN 保持 3、change 保持活动。B 组
   `getX/Y/Z`（646 处粗估、32 唯一行 GameUnit 接收者、同行混合接收者）与
   D2b 对 36 个方法的二次改造（28→36）见 design 决策 15 / tasks 2.4b-3，留后续轮次。
+- D2a-4d `GameUnit` 3 个坐标 getter（本轮，任务 2.4b-3）：`getX`/`getY`/`getZ`
+  薄转发迁 `GameUnitService`、42 处 GameUnit 调用点按「行号 + 行内接收者」逐处
+  甄别替换（保留 `currentPoint` / `(float) target.getX()` / `currentPos` 等
+  600+ 处非 GameUnit 同名方法）、6 处行宽折行、新增语义锁定测试；FQN 保持 3、
+  change 保持活动。本批实测订正 GameUnit 调用点为 42 处 / 34 唯一行（原粗估
+  32）；零值 stub、零内部自调用。D2b 二次改造范围由 36 订正为 39
+  （见 design 决策 16 / tasks 2.4b-4）。至此 D2a 阶段全部完成，剩 2.5
+  `*Access` getter 与 2.6 D2b 主体。

@@ -71,3 +71,10 @@
 - **AND** Mockito 值 stub SHALL 保持命中，非 GameUnit 同名方法（`HeroAttribute` / XML `Element`）与其它模块的同名方法 SHALL NOT 被误改
 - **AND** 因字段在 GameUnit 自身且 Lombok 生成不同名裸 getter，其 D2b 二次改造 SHALL 登记为改调裸 getter 并保留计算逻辑，二次改造范围 SHALL 由 28 订正为 36
 - **AND** 薄转发与带参语义 SHALL 由 service 方法声明与 mock stub 语义锁定测试覆盖
+
+#### Scenario: D2a.8 坐标 getter SHALL 逐处甄别后薄转发迁入
+- **WHEN** 委托父类 Lombok getter 的 getX/getY/getZ 在 D2a 阶段迁入 service
+- **THEN** 3 个 getter SHALL 薄转发 `return unit.getXxx()`，仅 42 处 GameUnit 接收者 SHALL 被替换
+- **AND** 同一行混合接收者与跨作用域同名变量（Position / GameUnit）SHALL 按行号与行内接收者逐处甄别，非 GameUnit 同名方法 SHALL 保留
+- **AND** 因 getPosX 为父类生成的不同名 getter，其 D2b 二次改造 SHALL 登记为 self-contained 读 getPosX，二次改造范围 SHALL 由 36 订正为 39
+- **AND** 薄转发语义 SHALL 由 service 方法声明与 mock stub 语义锁定测试覆盖
