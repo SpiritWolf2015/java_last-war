@@ -45,7 +45,7 @@ public class BattleSpaceService implements InBattleService {
             ? BattleUnitImpactService.getImpactType(mover) : GameUnit.ImpactType.ALL;
         GameUnit.ImpactGroup moverGroup = mover != null
             ? BattleUnitImpactService.getImpactGroupId(mover) : GameUnit.ImpactGroup.ALL;
-        double moverRadius = mover != null ? mover.getCollisionRadius() : DEFAULT_UNIT_RADIUS;
+        double moverRadius = mover != null ? GameUnitService.getCollisionRadius(mover) : DEFAULT_UNIT_RADIUS;
 
         if (moverImpactType == GameUnit.ImpactType.NO_IMPACT) {
             return false;
@@ -79,7 +79,7 @@ public class BattleSpaceService implements InBattleService {
                 continue;
             }
 
-            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, u.getCollisionRadius());
+            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, GameUnitService.getCollisionRadius(u));
             double rr2 = rr * rr;
             if ((dx * dx + dz * dz) <= rr2) {
                 return true;

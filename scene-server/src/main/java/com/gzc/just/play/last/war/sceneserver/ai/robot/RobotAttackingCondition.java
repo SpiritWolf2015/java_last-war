@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_Attacking(80009)`：pAI->IfAttacking()
@@ -22,7 +23,7 @@ public class RobotAttackingCondition extends ConditionNode {
         if (unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
-        if (!unit.isInSkillSyncState()) {
+        if (!GameUnitService.isInSkillSyncState(unit)) {
             return Result.FAILURE;
         }
         return unit.getSkillSyncSkillId() == NORMAL_ATTACK_SKILL_ID ? Result.SUCCESS : Result.FAILURE;

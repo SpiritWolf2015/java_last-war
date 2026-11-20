@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -799,7 +800,7 @@ public class BattleNotifyService implements InBattleService {
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifySummonLifeTime)
             .setGuid(unit.getObjectId())
             .setLifetime(lifeTimeMs)
-            .setResttime(unit.getSummonRestLifeTimeMs(snapshotNowMillis))
+            .setResttime(GameUnitService.getSummonRestLifeTimeMs(unit, snapshotNowMillis))
             .setPos(GSToGC.Pos.newBuilder()
                 .setX((int) Math.round(pos.getX()))
                 .setZ((int) Math.round(pos.getZ()))

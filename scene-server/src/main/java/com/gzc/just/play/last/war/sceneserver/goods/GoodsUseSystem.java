@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 物品使用系统 - 处理物品的购买、使用、售卖等操作
@@ -57,7 +58,8 @@ public class GoodsUseSystem implements InBattleService {
         int totalPrice = config.getPrice() * quantity;
 
         // 检查金币是否足够
-        int currentGold = (int) owner.getAttribute(com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD);
+        int currentGold = (int) GameUnitService.getAttribute(
+            owner, com.gzc.just.play.last.war.sceneserver.attribute.AttributeType.GOLD);
         if (currentGold < totalPrice) {
             LOGGER.debug("Insufficient gold: required={}, owned={}", totalPrice, currentGold);
             notifyPurchaseFailed(goodsId, quantity, "金币不足");

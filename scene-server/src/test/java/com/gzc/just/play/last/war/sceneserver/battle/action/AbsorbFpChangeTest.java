@@ -72,10 +72,10 @@ class AbsorbFpChangeTest {
         entries.add(e);
 
         BattleSpecialActionAppService.applyAbsorbFpChanges(hero, entries, true);
-        assertEquals(250, hero.getLifeStealPermilleInt(), "吸附后吸血应 +50‰");
+        assertEquals(250, GameUnitService.getLifeStealPermilleInt(hero), "吸附后吸血应 +50‰");
 
         BattleSpecialActionAppService.applyAbsorbFpChanges(hero, entries, false);
-        assertEquals(200, hero.getLifeStealPermilleInt(), "解吸后吸血应恢复");
+        assertEquals(200, GameUnitService.getLifeStealPermilleInt(hero), "解吸后吸血应恢复");
     }
 
     @Test

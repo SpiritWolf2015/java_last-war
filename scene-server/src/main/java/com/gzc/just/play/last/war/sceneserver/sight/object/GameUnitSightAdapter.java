@@ -63,7 +63,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isInvisibleTo(long watcherGuid, SightContext ctx) {
         GameUnit target = resolveUnit(ctx);
-        if (target == null || !target.isInvisibleForSight()) {
+        if (target == null || !GameUnitService.isInvisibleForSight(target)) {
             return false;
         }
         if (ctx.isPlayerObserver(watcherGuid)) {
@@ -123,7 +123,8 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isSensitive(SightContext ctx) {
         GameUnit unit = resolveUnit(ctx);
-        return unit != null && (unit.isHero() || GameUnitService.isMoving(unit) || unit.isInvisibleForSight());
+        return unit != null && (unit.isHero() || GameUnitService.isMoving(unit)
+            || GameUnitService.isInvisibleForSight(unit));
     }
 
     @Override

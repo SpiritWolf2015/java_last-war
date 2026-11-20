@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -396,6 +397,46 @@ public final class GameUnitService implements InBattleService {
     /** 读取getNavMap，按迁出前语义委托 POJO 方法。 */
     public static GridNavMap getNavMap(GameUnit unit) {
         return unit.getNavMap();
+    }
+
+    /** 读取getCollisionRadius，按迁出前语义委托 POJO 方法。 */
+    public static double getCollisionRadius(GameUnit unit) {
+        return unit.getCollisionRadius();
+    }
+
+    /** 读取getSummonRestLifeTimeMs，按迁出前语义委托 POJO 方法。 */
+    public static int getSummonRestLifeTimeMs(GameUnit unit, long nowMillis) {
+        return unit.getSummonRestLifeTimeMs(nowMillis);
+    }
+
+    /** 读取isInSkillSyncState，按迁出前语义委托 POJO 方法。 */
+    public static boolean isInSkillSyncState(GameUnit unit) {
+        return unit.isInSkillSyncState();
+    }
+
+    /** 读取getAttribute，按迁出前语义委托 POJO 方法。 */
+    public static double getAttribute(GameUnit unit, AttributeType type) {
+        return unit.getAttribute(type);
+    }
+
+    /** 读取getLifeStealPermilleInt，按迁出前语义委托 POJO 方法。 */
+    public static int getLifeStealPermilleInt(GameUnit unit) {
+        return unit.getLifeStealPermilleInt();
+    }
+
+    /** 读取getSpellVampPermilleInt，按迁出前语义委托 POJO 方法。 */
+    public static int getSpellVampPermilleInt(GameUnit unit) {
+        return unit.getSpellVampPermilleInt();
+    }
+
+    /** 读取isInvisibleForSight，按迁出前语义委托 POJO 方法。 */
+    public static boolean isInvisibleForSight(GameUnit unit) {
+        return unit.isInvisibleForSight();
+    }
+
+    /** 读取getDirectionAngle，按迁出前语义委托 POJO 方法。 */
+    public static float getDirectionAngle(GameUnit unit) {
+        return unit.getDirectionAngle();
     }
 
     /**

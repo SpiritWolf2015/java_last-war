@@ -64,3 +64,10 @@
 - **AND** 非 GameUnit 同名方法接收者 SHALL 由编译期首参类型拦下，误改 SHALL 精确回退
 - **AND** 因字段不在 GameUnit 自身、Lombok `@Getter` 不生成这些访问器，其 D2b 二次改造 SHALL 登记为 self-contained 读 `unit.getMovement().<field>`，二次改造范围 SHALL 由 18 订正为 28
 - **AND** 薄转发语义 SHALL 由 service 方法声明与 mock/verify 语义锁定测试覆盖
+
+#### Scenario: D2a.7 逻辑型派生 getter SHALL 薄转发迁入且带参与同名方法可甄别
+- **WHEN** 含 NaN 兜底 / switch / 工具调用 / 时间计算的派生 getter 在 D2a 阶段迁入 service
+- **THEN** 8 个 getter SHALL 薄转发 `return unit.getXxx(...)`，带参方法 SHALL 透传参数与返回值
+- **AND** Mockito 值 stub SHALL 保持命中，非 GameUnit 同名方法（`HeroAttribute` / XML `Element`）与其它模块的同名方法 SHALL NOT 被误改
+- **AND** 因字段在 GameUnit 自身且 Lombok 生成不同名裸 getter，其 D2b 二次改造 SHALL 登记为改调裸 getter 并保留计算逻辑，二次改造范围 SHALL 由 28 订正为 36
+- **AND** 薄转发与带参语义 SHALL 由 service 方法声明与 mock stub 语义锁定测试覆盖

@@ -51,7 +51,7 @@ public class MoveRejectStateSyncService implements InBattleService {
         }
         moveRejectStateSyncAt.put(throttleKey, now);
 
-        if (unit.isInSkillSyncState()) {
+        if (GameUnitService.isInSkillSyncState(unit)) {
             sendSkillStateSnapshotNow(session, objGuid, unit);
             return;
         }
@@ -66,7 +66,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(GameUnitService.getDirectionAngle(unit))));
 
         GSToGC.FreeState free = GSToGC.FreeState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)
@@ -81,7 +81,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
     private String buildMoveRejectStateThrottleKey(long playerGuid, GameUnit unit) {
         int stateBucket;
-        if (unit != null && unit.isInSkillSyncState()) {
+        if (unit != null && GameUnitService.isInSkillSyncState(unit)) {
             SkillState state = unit.getSkillSyncState();
             if (state == SkillState.PREPARING) {
                 stateBucket = 1;
@@ -107,7 +107,7 @@ public class MoveRejectStateSyncService implements InBattleService {
 
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(unit.getDirectionAngle())));
+        int angle = normalizeAngleDeg((int) Math.round(Math.toDegrees(GameUnitService.getDirectionAngle(unit))));
         int skillId = Math.max(0, unit.getSkillSyncSkillId());
         long tarGuid = Math.max(0L, unit.getSkillSyncTargetGuid());
 

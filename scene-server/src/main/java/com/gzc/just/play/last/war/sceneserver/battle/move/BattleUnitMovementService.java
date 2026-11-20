@@ -757,7 +757,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             return false;
         }
 
-        double moverRadius = unit.getCollisionRadius();
+        double moverRadius = GameUnitService.getCollisionRadius(unit);
         if (moverRadius <= 0) {
             moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
         }
@@ -788,7 +788,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 continue;
             }
 
-            double rr = moverRadius + Math.max(0.0, u.getCollisionRadius());
+            double rr = moverRadius + Math.max(0.0, GameUnitService.getCollisionRadius(u));
             if (rr <= 0) {
                 rr = moverRadius + GameUnit.DEFAULT_UNIT_RADIUS;
             }
@@ -828,7 +828,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         var units = session.getAllUnits();
         if (units != null && !units.isEmpty()
             && BattleUnitImpactService.getImpactType(unit) != GameUnit.ImpactType.NO_IMPACT) {
-            double moverRadius = unit.getCollisionRadius();
+            double moverRadius = GameUnitService.getCollisionRadius(unit);
             if (moverRadius <= 0) {
                 moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
             }
@@ -854,7 +854,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                     continue;
                 }
 
-                double r = moverRadius + Math.max(0.0, u.getCollisionRadius());
+                double r = moverRadius + Math.max(0.0, GameUnitService.getCollisionRadius(u));
                 if (r <= 0) {
                     r = GameUnit.DEFAULT_UNIT_RADIUS + GameUnit.DEFAULT_UNIT_RADIUS;
                 }

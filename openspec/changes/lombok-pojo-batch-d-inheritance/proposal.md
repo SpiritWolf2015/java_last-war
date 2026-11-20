@@ -74,3 +74,10 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   新增语义锁定测试；FQN 保持 3、change 保持活动。任务 2.4b 实测订正派生 getter
   为 21 个（原粗估 23），剩余 11 个其它派生 getter 与 D2b 对 28 个方法的二次改造
   （18→28）见 design 决策 14 / tasks 2.4b-2，留后续轮次。
+- D2a-4c `GameUnit` 8 个逻辑型派生 getter（本轮，任务 2.4b-2）：薄转发迁
+  `GameUnitService`（含 `getSummonRestLifeTimeMs(long)` / `getAttribute(AttributeType)`
+  两个带参方法）、49 处调用点逐接收者甄别（保留 10 处值 stub 与 37 处
+  `HeroAttribute` / XML `Element` 同名方法，2 处 central-server 零改动）、
+  9 处行宽折行、新增语义锁定测试；FQN 保持 3、change 保持活动。B 组
+  `getX/Y/Z`（646 处粗估、32 唯一行 GameUnit 接收者、同行混合接收者）与
+  D2b 对 36 个方法的二次改造（28→36）见 design 决策 15 / tasks 2.4b-3，留后续轮次。

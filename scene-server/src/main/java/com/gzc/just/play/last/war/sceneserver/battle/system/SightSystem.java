@@ -421,7 +421,7 @@ public class SightSystem implements InBattleService {
             public boolean isSensitive(long objGuid) {
                 GameUnit u = currentUnits.get(objGuid);
                 if (u != null) {
-                    return u.isHero() || GameUnitService.isMoving(u) || u.isInvisibleForSight();
+                    return u.isHero() || GameUnitService.isMoving(u) || GameUnitService.isInvisibleForSight(u);
                 }
                 ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
                 if (sightObject != null) {
@@ -1070,7 +1070,7 @@ public class SightSystem implements InBattleService {
                 // - 对敌方：默认不可见
                 // - 对同阵营 sight：可见（由 CAMP 容器语义兜底）
                 // - 若 watcher 显式具备反隐能力，则继续走正常距离判定
-                if (unit.isInvisibleForSight()) {
+                if (GameUnitService.isInvisibleForSight(unit)) {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
                     if (oc != null && tc != null && CampRelationService.isEnemy(oc, tc)

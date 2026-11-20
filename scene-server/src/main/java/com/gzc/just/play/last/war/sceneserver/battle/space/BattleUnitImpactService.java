@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.space;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -106,7 +107,7 @@ public class BattleUnitImpactService implements InBattleService {
         return unit.isActive()
             && !unit.isDestroyed()
             && !unit.isDead()
-            && unit.getCollisionRadius() > 0
+            && GameUnitService.getCollisionRadius(unit) > 0
             && getImpactType(unit) != GameUnit.ImpactType.NO_IMPACT;
     }
 }

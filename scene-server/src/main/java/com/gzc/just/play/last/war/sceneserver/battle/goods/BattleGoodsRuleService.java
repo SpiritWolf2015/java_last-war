@@ -430,7 +430,8 @@ public class BattleGoodsRuleService implements InBattleService {
                     hero.getCombatAccess().modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE,
                         signedGoodsEffectDelta(effectCfg.value, add));
                 case 20 -> GameUnitService.setLifeSteal(hero,
-                    hero.getLifeStealPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                    GameUnitService.getLifeStealPermilleInt(hero)
+                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 23 -> GameUnitService.setCritRate(hero,
                     hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 case 24 -> GameUnitService.setCritDamage(hero,
@@ -462,7 +463,8 @@ public class BattleGoodsRuleService implements InBattleService {
                 case 40 -> GameUnitService.setTrueDamageReduceNum(hero,
                     hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
                 case 41 -> GameUnitService.setSpellVamp(hero,
-                    hero.getSpellVampPermilleInt() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+                    GameUnitService.getSpellVampPermilleInt(hero)
+                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
                 default -> {
                 }
             }

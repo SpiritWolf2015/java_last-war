@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -26,7 +27,7 @@ public class RobotAbsorbingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        if (!hero.isInSkillSyncState()) {
+        if (!GameUnitService.isInSkillSyncState(hero)) {
             return Result.FAILURE;
         }
 

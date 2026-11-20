@@ -1074,7 +1074,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return 0.0;
         }
         try {
-            double r = u.getCollisionRadius();
+            double r = GameUnitService.getCollisionRadius(u);
             return r > 0 ? r : 0.0;
         } catch (Exception e) {
             return 0.0;

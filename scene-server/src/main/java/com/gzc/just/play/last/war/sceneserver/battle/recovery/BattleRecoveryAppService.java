@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -38,7 +39,8 @@ public class BattleRecoveryAppService implements InBattleService {
             }
 
             HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
-            int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
+            int targetAngle = normalizeAngleDeg(
+                (int) Math.round(Math.toDegrees(GameUnitService.getDirectionAngle(hero))));
             if (heroRuntime != null) {
                 GameObjectService.setPosition(hero,
                     new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
@@ -81,7 +83,7 @@ public class BattleRecoveryAppService implements InBattleService {
             return false;
         }
 
-        int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(hero.getDirectionAngle())));
+        int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(GameUnitService.getDirectionAngle(hero))));
         // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
         // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
         if (hero.isBornPosInitialized()) {

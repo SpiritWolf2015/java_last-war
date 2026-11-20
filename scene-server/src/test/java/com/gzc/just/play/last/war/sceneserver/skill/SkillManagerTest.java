@@ -1017,7 +1017,7 @@ class SkillManagerTest {
             skill.heartBeat(2100L, 100);
 
             assertEquals(SkillState.END, skill.getState(), "Leading 目标死亡后技能应直接结束");
-            assertFalse(hero.isInSkillSyncState(), "Leading 中断后应退出技能同步态");
+            assertFalse(GameUnitService.isInSkillSyncState(hero), "Leading 中断后应退出技能同步态");
             assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
@@ -1088,7 +1088,7 @@ class SkillManagerTest {
             skill.heartBeat(2300L, 100);
 
             assertEquals(SkillState.END, skill.getState(), "锁定目标切换后技能应直接结束");
-            assertFalse(hero.isInSkillSyncState(), "锁定目标变化后应退出技能同步态");
+            assertFalse(GameUnitService.isInSkillSyncState(hero), "锁定目标变化后应退出技能同步态");
             assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {

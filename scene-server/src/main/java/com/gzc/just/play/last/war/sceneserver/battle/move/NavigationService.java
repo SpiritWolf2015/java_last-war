@@ -123,7 +123,7 @@ public class NavigationService implements InBattleService {
             return obstacles;
         }
 
-        double moverRadius = unit.getCollisionRadius();
+        double moverRadius = GameUnitService.getCollisionRadius(unit);
         if (moverRadius <= 0) {
             moverRadius = DEFAULT_UNIT_RADIUS;
         }
@@ -149,7 +149,7 @@ public class NavigationService implements InBattleService {
                 continue;
             }
 
-            double radius = Math.max(0.0, obstacle.getCollisionRadius()) + moverRadius;
+            double radius = Math.max(0.0, GameUnitService.getCollisionRadius(obstacle)) + moverRadius;
             if (radius <= 0) {
                 radius = DEFAULT_UNIT_RADIUS + moverRadius;
             }

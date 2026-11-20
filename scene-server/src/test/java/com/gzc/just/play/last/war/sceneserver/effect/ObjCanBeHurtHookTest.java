@@ -101,7 +101,7 @@ class ObjCanBeHurtHookTest {
         GameUnitService.setLifeSteal(u, 0.15f);
         GameUnitService.setSpellVamp(u, 0.20f);
 
-        assertEquals(150, u.getLifeStealPermilleInt());
-        assertEquals(200, u.getSpellVampPermilleInt());
+        assertEquals(150, GameUnitService.getLifeStealPermilleInt(u));
+        assertEquals(200, GameUnitService.getSpellVampPermilleInt(u));
     }
 }

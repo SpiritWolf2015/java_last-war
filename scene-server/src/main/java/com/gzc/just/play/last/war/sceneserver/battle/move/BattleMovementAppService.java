@@ -254,7 +254,7 @@ public class BattleMovementAppService implements InBattleService {
     private void syncStoppedHeroState(BattleSession targetSession, long heroObjGuid, GameUnit unit) {
         int ix = (int) Math.round(unit.getPosX());
         int iz = (int) Math.round(unit.getPosZ());
-        int angle = normalizeAngleDeg(Math.toDegrees(unit.getDirectionAngle()));
+        int angle = normalizeAngleDeg(Math.toDegrees(GameUnitService.getDirectionAngle(unit)));
         playerRuntimeService.updateHeroPos(heroObjGuid, ix, iz, angle);
 
         if (rejectSync != null) {

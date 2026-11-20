@@ -1151,6 +1151,37 @@ class BattleLayerContractTest {
         verify(unit).getNavMap();
     }
 
+    @Test
+    @DisplayName("2.4b-2：8 个逻辑型派生 getter SHALL 迁入 GameUnitService 且带参/薄转发语义不变")
+    void batchD2a4cLogicalGettersShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("getCollisionRadius", "getSummonRestLifeTimeMs",
+            "isInSkillSyncState", "getAttribute", "getLifeStealPermilleInt",
+            "getSpellVampPermilleInt", "isInvisibleForSight", "getDirectionAngle")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        // 薄转发语义：stub 底层 getter 后 service 返回同一值；带参方法同时锁定参数透传
+        GameUnit unit = mock(GameUnit.class);
+        when(unit.getCollisionRadius()).thenReturn(0.4);
+        assertEquals(0.4, GameUnitService.getCollisionRadius(unit), 0.0001);
+        when(unit.getSummonRestLifeTimeMs(1000L)).thenReturn(250);
+        assertEquals(250, GameUnitService.getSummonRestLifeTimeMs(unit, 1000L));
+        when(unit.isInSkillSyncState()).thenReturn(true);
+        assertTrue(GameUnitService.isInSkillSyncState(unit));
+        when(unit.getAttribute(AttributeType.ATTACK)).thenReturn(100.0);
+        assertEquals(100.0, GameUnitService.getAttribute(unit, AttributeType.ATTACK), 0.0001);
+        when(unit.getLifeStealPermilleInt()).thenReturn(250);
+        assertEquals(250, GameUnitService.getLifeStealPermilleInt(unit));
+        when(unit.getSpellVampPermilleInt()).thenReturn(200);
+        assertEquals(200, GameUnitService.getSpellVampPermilleInt(unit));
+        when(unit.isInvisibleForSight()).thenReturn(true);
+        assertTrue(GameUnitService.isInvisibleForSight(unit));
+        when(unit.getDirectionAngle()).thenReturn(1.57f);
+        assertEquals(1.57, GameUnitService.getDirectionAngle(unit), 0.0001);
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

@@ -458,11 +458,11 @@ class GameUnitTest {
     @Test
     @DisplayName("测试扩展1: getAttribute 方法")
     void testGetAttribute() {
-        assertEquals(100, gameUnit.getAttribute(AttributeType.ATTACK));
-        assertEquals(50, gameUnit.getAttribute(AttributeType.DEFENSE));
-        assertEquals(100, gameUnit.getAttribute(AttributeType.SPEED));
-        assertEquals(1000, gameUnit.getAttribute(AttributeType.MAX_HEALTH));
-        assertEquals(1000, gameUnit.getAttribute(AttributeType.CURRENT_HEALTH));
+        assertEquals(100, GameUnitService.getAttribute(gameUnit, AttributeType.ATTACK));
+        assertEquals(50, GameUnitService.getAttribute(gameUnit, AttributeType.DEFENSE));
+        assertEquals(100, GameUnitService.getAttribute(gameUnit, AttributeType.SPEED));
+        assertEquals(1000, GameUnitService.getAttribute(gameUnit, AttributeType.MAX_HEALTH));
+        assertEquals(1000, GameUnitService.getAttribute(gameUnit, AttributeType.CURRENT_HEALTH));
     }
 
     @Test

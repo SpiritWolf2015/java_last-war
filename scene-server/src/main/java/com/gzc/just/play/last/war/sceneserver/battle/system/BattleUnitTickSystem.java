@@ -331,7 +331,8 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (hero.isInSkillSyncState() && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
+        if (GameUnitService.isInSkillSyncState(hero)
+            && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
             robotAi.stopMoveByPath();
             return;
         }

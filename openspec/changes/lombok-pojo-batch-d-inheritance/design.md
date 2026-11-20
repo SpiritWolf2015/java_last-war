@@ -467,3 +467,54 @@ GameUnit 当前 221 个手写方法逐方法实测分类：纯访问器 136（D2
 6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 文件纯
 CRLF、md 产物纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
 详见 tasks 2.4b 证据与 2.4b-2 登记。
+
+### 决策 15：任务 2.4b-2 范围实测、形态订正与 A 组 8 个逻辑型派生 getter 实施（2026-11-20）
+
+任务 2.4b-2 实测 11 个派生 getter 分两组：
+
+- **A 组 8 个**：`getCollisionRadius`（NaN 兜底）/ `getSummonRestLifeTimeMs`（带
+  `long` 参数 + 时间计算）/ `isInSkillSyncState`（调 `SkillStateService`）/ `getAttribute`
+  （带 `AttributeType` 参数 + 16 分支 switch）/ `getLifeStealPermilleInt` /
+  `getSpellVampPermilleInt`（调 `BattleMath.truncToInt`）/ `isInvisibleForSight`（buff
+  查询）/ `getDirectionAngle`（`atan2`）。全部含**真实计算逻辑**，与前批「纯
+  `return movement.<field>`」形态不同；字段均在 GameUnit 自身。
+- **B 组 3 个**：`getX` / `getY` / `getZ`，方法体 `(float) getPosX()` 转发；全库
+  646 处粗估中 GameUnit 真实接收者仅 32 唯一行（`AIController.owner` 确认为
+  `GameUnit`），其余是 `Position` / `Vector3` / `self` / `desired` 同名方法，且同一行
+  混有 `owner.getX()` 与 `currentPoint.getX()` 需逐处甄别。
+
+用户裁定「A 组优先·本轮 8 个」，沿用 D2a 薄转发形态（逻辑留 POJO、D2b 再迁）。
+`GameUnitService` 现有 75 个方法无重名冲突。
+
+调用点甄别：按「方法 + 接收者白名单 + 排除 stub 行 + 仅 scene-server」替换
+**49 处**（14 / 1 / 11 / 6 / 5 / 3 / 4 / 5），保留 **10 处** Mockito 值 stub
+（`isInSkillSyncState` 7 / `getCollisionRadius` 2 / `getDirectionAngle` 1）与
+**37 处** `getAttribute` 同名方法（12 处 config XML、23 处 `HeroAttributeTest`、
+2 处 central-server），2 处 central-server 跨模块文件零改动。
+残留核查：SERVICE 49 / STUB 10 / OTHER 37，OTHER 全为预期保留项，零漏改。
+
+实施教训（三处订正）：
+
+1. 替换脚本遍历到 `GameUnitService.java` 自身，把新加的 5 处薄转发方法体
+   （`return unit.getXxx();`）误改成 `GameUnitService.getXxx(unit)` 无限递归；
+   按文本块精确回退为 POJO 调用。
+2. 17 个文件缺 `GameUnitService` import：10 个跨包文件需补（编译期「找不到符号」），
+   7 个同包文件（`GameUnit.java` 与 `gameobject.unit` 包下测试）被脚本误补冗余 import；
+   `mvn -pl scene-server spotless:apply` 一次完成 ASCII 排序与冗余删除。
+3. 替换后 9 处 `LineLength` 超宽（123~137），按 `&&` / `||` / `, ` / 参数边界折行、
+   续行 +4，重扫归零。
+
+#### D2b 二次改造范围订正（28 → 36 个方法）
+
+本轮 8 个薄转发加入清单，与决策 14 的 28 个合计 **36 个**。这 8 个字段在
+GameUnit 自身（`collisionRadiusOverride` / `summonExpireAtMillis` / `skillSyncState` /
+`attack` 等 / `lifeSteal` / `spellVamp` / `sightInvisibleCounter`），D2b 加
+`@Getter/@Setter` 生成的是**不同名**裸 getter（如 `getCollisionRadiusOverride()`），
+且 2 个带参方法需透传参数，故 service 二次改造须改调裸 getter 并保留 NaN 兜底、
+switch、时间计算等计算逻辑，不能简单改为字段直读。B 组 `getX/Y/Z` 留 tasks 2.4b-3。
+
+验证：`mvn -pl scene-server clean test` 1144 例全绿（较上批 1143 正好 +1，即新增
+`batchD2a4cLogicalGettersShallBeInService`）；`python scripts/ci/check_all.py`
+6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
+md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
+详见 tasks 2.4b-2 证据与 2.4b-3 登记。

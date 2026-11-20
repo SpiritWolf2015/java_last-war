@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_CheckAttackTarget(80043)`：
@@ -34,7 +35,8 @@ public class RobotCheckAttackTargetCondition extends ConditionNode {
         }
 
         long attackTarget = unit.getCurrentAttackerObjGuid();
-        if (attackTarget <= 0 && unit.isInSkillSyncState() && unit.getSkillSyncSkillId() == NORMAL_ATTACK_SKILL_ID) {
+        if (attackTarget <= 0 && GameUnitService.isInSkillSyncState(unit)
+            && unit.getSkillSyncSkillId() == NORMAL_ATTACK_SKILL_ID) {
             attackTarget = unit.getSkillSyncTargetGuid();
         }
 
