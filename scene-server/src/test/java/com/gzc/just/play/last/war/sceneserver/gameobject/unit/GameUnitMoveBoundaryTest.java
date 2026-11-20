@@ -28,7 +28,7 @@ class GameUnitMoveBoundaryTest {
     }
 
     private static void invokeUpdateMove(GameUnit unit, long now, long deltaMs) {
-        unit.getMovementAccess().updateMove(unit, now, deltaMs);
+        GameUnitService.getMovementAccess(unit).updateMove(unit, now, deltaMs);
     }
 
     @Test
@@ -39,7 +39,7 @@ class GameUnitMoveBoundaryTest {
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
-        hero.getMovementAccess().startMove(hero, new Vector3(1.0f, 0f, 0f), 6.0);
+        GameUnitService.getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
         assertTrue(GameUnitService.isMoving(hero), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
@@ -58,7 +58,7 @@ class GameUnitMoveBoundaryTest {
         hero.setPosX(23463);
         hero.setPosZ(9949);
 
-        hero.getMovementAccess().startMove(hero, new Vector3(-1.0f, 0f, 0f), 6.0);
+        GameUnitService.getMovementAccess(hero).startMove(hero, new Vector3(-1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
         assertTrue(GameUnitService.isMoving(hero), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
@@ -75,7 +75,7 @@ class GameUnitMoveBoundaryTest {
         hero.setPosZ(10018);
 
         double startX = hero.getPosX();
-        hero.getMovementAccess().startMove(hero, new Vector3(1.0f, 0f, 0f),
+        GameUnitService.getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f),
             BattleMovementMessageService.DEFAULT_MOVE_SPEED);
         // 20 tick x 50ms = 1 秒
         for (int i = 0; i < 20; i++) {

@@ -389,7 +389,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
-        unit.getMovementAccess().moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
+        GameUnitService.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
             Math.max(0.1, GameUnitService.getMoveSpeed(unit)));
     }
 

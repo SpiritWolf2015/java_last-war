@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -51,7 +52,7 @@ public class RobotAiSystem implements InBattleService {
             if (!(unit instanceof Hero hero) || hero.getUserId() != playerGuid) {
                 continue;
             }
-            hero.getBehaviorAccess().demoteRobotAi(hero);
+            GameUnitService.getBehaviorAccess(hero).demoteRobotAi(hero);
         }
     }
 
@@ -125,7 +126,7 @@ public class RobotAiSystem implements InBattleService {
         if (!playerRegistry.isAiRobot(playerGuid)) {
             return;
         }
-        HeroRobotAiController robotAi = hero.getBehaviorAccess().ensureRobotAi(hero);
+        HeroRobotAiController robotAi = GameUnitService.getBehaviorAccess(hero).ensureRobotAi(hero);
         if (robotAi.getBehaviorTree() == null) {
             robotAi.setBehaviorTree(RobotHeroBehaviorTreeFactory.createForHero(hero));
         }

@@ -123,7 +123,7 @@ public class AIController {
         if (!(owner instanceof NPC npc)) {
             return NpcStrategyType.DEFAULT;
         }
-        return switch (npc.getBehaviorAccess().resolveAiKind(npc)) {
+        return switch (GameUnitService.getBehaviorAccess(npc).resolveAiKind(npc)) {
             case SOLDIER -> NpcStrategyType.SOLDIER;
             case WILD -> NpcStrategyType.WILD;
             case BUILDING -> NpcStrategyType.BUILDING;
@@ -451,7 +451,8 @@ public class AIController {
         // - 普通建筑 LookForEnemy(..., ifChooseWildMonster=false) 不把“纯野怪”作为选敌。
         // - 召唤建筑（FatherHeroGUID>0，对应 Java masterGuid>0）允许攻击野怪。
         if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
-            boolean isWildEnemy = npcEnemy.getBehaviorAccess().resolveAiKind(npcEnemy) == NPC.NpcAiKind.WILD;
+            boolean isWildEnemy = GameUnitService.getBehaviorAccess(npcEnemy).resolveAiKind(npcEnemy)
+                == NPC.NpcAiKind.WILD;
             boolean summonedBuilding = owner != null && owner.getMasterGuid() > 0;
             return isWildEnemy && !summonedBuilding;
         }
@@ -1093,7 +1094,7 @@ public class AIController {
 
         // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
         double speed = Math.max(0.1, GameUnitService.getMoveSpeed(owner));
-        owner.getMovementAccess().moveToPosition(owner, x, z, speed);
+        GameUnitService.getMovementAccess(owner).moveToPosition(owner, x, z, speed);
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);

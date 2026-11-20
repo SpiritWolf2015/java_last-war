@@ -67,7 +67,7 @@ class HeroWantUseSkillChaseTest {
         assertTrue(session.isChasingSkill(playerGuid), "追击施法运行态应保留");
 
         GameObjectService.setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
-        hero.getMovementAccess().stopMove(hero, false);
+        GameUnitService.getMovementAccess(hero).stopMove(hero, false);
 
         session.getLifecycleCoordinator().processActorTick(1100L);
 

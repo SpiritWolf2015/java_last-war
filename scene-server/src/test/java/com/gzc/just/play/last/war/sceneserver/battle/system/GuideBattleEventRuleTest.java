@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -152,7 +153,7 @@ class GuideBattleEventRuleTest {
 
         rule.setHeroInvincible(defender.getObjectId(), true);
         defender.getCombatAccess().die(defender);
-        defender.getBehaviorAccess().reviveHero(defender, 100);
+        GameUnitService.getBehaviorAccess(defender).reviveHero(defender, 100);
 
         int before = defender.getCurrentHealth();
 

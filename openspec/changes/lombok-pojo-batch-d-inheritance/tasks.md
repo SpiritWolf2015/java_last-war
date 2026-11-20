@@ -155,15 +155,32 @@
       全绿（较上批 1144 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
       `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF / md 纯 LF /
       UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 16。
-- [ ] 2.4b-4 后续：D2b 对 **39 个**方法（36→39，含本轮 3 个坐标 getter）先删
+- [ ] 2.4b-4 后续：D2b 对 **41 个**方法（39→41，含 2.5a 的 2 个 *Access getter）先删
       POJO 手写方法再加 `@Getter/@Setter`，service 改 self-contained：3 个坐标
       getter 因 Lombok 生成的是父类 `getPosX()`、不是 `getX()`，须改为
       `(float) unit.getPosX()`；8 个逻辑型 getter 因 Lombok 生成不同名裸 getter、
       2 个带参需透传参数，须改调裸 getter 并保留 NaN 兜底 / switch / 时间计算；
       10 个 movement getter 读 `unit.getMovement().<field>`；7 个委托方法按
-      决策 12 改；逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16；归档前
+      决策 12 改；2 个 *Access getter 复刻 `getSession()` 兜底 + `new XxxService()`；
+      逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16 / 17；归档前
       SHALL 逐项核验，SHALL NOT 静默遗漏。单独 commit。
-- [ ] 2.5 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
+- [x] 2.5a 本轮（M+B）：`getMovementAccess` / `getBehaviorAccess` 薄转发迁
+      `GameUnitService`（返回接口、方法体含 `getSession()` 兜底 + `new XxxService()`
+      真实逻辑）。任务 2.5 实测：3 个 *Access 共 601 处调用、32 处值 stub、
+      全在 scene-server、接收者全 GameUnit 系、`GameUnitService` 86 方法无重名；
+      32 处 stub 使 self-contained 不可行，用户裁定「先做 2 个小的」。按「方法名 +
+      排除 stub 行 + 仅 scene-server + 排除 service 自身」替换 152 处（103 + 49）
+      / 43 文件、保留 31 处 stub；残留核查 SERVICE 152 / STUB 31 / OTHER 0 零漏改
+      （含语义锁定后 SERVICE 154）；补 25 文件 import（spotless 排序删同包冗余）；
+      9 处链式 LineLength 超宽折行（另 9 处长字符串 / @DisplayName 按 checkstyle
+      豁免不折行）；新增 `batchD2a5aAccessGettersShallBeInService`；FQN 保持 3、
+      change 保持活动。验证：`mvn -pl scene-server clean test` 1146 例全绿（较上批
+      1145 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
+      `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF /
+      md 纯 LF / UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 17。
+- [ ] 2.5b 后续：`getCombatAccess`（418 处调用、1 处 stub）单独一批，按同一
+      「方法名 + 排除 stub + 仅 scene-server」形态薄转发迁 service；完成后 D2b
+      二次改造范围由 41 订正为 42。单独 commit。
 - [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
       别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。
 

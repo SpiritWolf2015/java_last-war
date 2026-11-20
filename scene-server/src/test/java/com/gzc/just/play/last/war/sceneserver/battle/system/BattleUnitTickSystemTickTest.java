@@ -164,7 +164,7 @@ class BattleUnitTickSystemTickTest {
         hero.setPosX(0);
         hero.setPosZ(0);
         hero.setCurrentFuryValue(100);
-        hero.getBehaviorAccess().tryEnterFuryRunState(hero, 1L);
+        GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);

@@ -181,7 +181,7 @@ public class BattleUnitTickSystem implements InBattleService {
 
         if (HeroSkillChaseSupport.canStartSkillNow(skill, hero, target)) {
             if (GameUnitService.isMoving(hero)) {
-                hero.getMovementAccess().stopMove(hero, false);
+                GameUnitService.getMovementAccess(hero).stopMove(hero, false);
             }
             boolean started = skillManager.startCastSkill(
                 heroAi.getChaseSkillId(),
@@ -202,7 +202,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
-            hero.getMovementAccess().moveToPosition(hero, target.getPosX(), target.getPosZ(),
+            GameUnitService.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
                 GameUnitService.getSpeed(hero));
             heroAi.refreshSkillChaseMoveTarget(target.getPosX(), target.getPosZ(), nowMillis);
         }
@@ -411,7 +411,7 @@ public class BattleUnitTickSystem implements InBattleService {
             skillManager.heartBeat(nowMillis, (int) deltaMillis);
         }
 
-        if (unit instanceof Hero hero && hero.getBehaviorAccess().checkFuryRunTimeout(hero, nowMillis)) {
+        if (unit instanceof Hero hero && GameUnitService.getBehaviorAccess(hero).checkFuryRunTimeout(hero, nowMillis)) {
             notifyGateway.notifyFuryStateChanged(hero.getObjectId());
             notifyGateway.notifySkillInfoChanged(hero.getObjectId());
         }

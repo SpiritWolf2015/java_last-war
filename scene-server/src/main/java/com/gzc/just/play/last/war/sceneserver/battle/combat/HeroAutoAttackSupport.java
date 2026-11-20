@@ -137,7 +137,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
         if (HeroSkillChaseSupport.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             heroAi.enterUseSkill();
             if (GameUnitService.isMoving(attacker)) {
-                attacker.getMovementAccess().stopMove(attacker, false);
+                GameUnitService.getMovementAccess(attacker).stopMove(attacker, false);
             }
             if (!effectiveNormalAttackSkill.isRunning()
                 && effectiveNormalAttackSkill.canCast(nowMillis, attacker.getCurrentMana())) {
@@ -154,7 +154,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
 
         heroAi.enterPursue(target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
-            attacker.getMovementAccess().moveToPosition(attacker, target.getPosX(), target.getPosZ(),
+            GameUnitService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
                 GameUnitService.getSpeed(attacker));
             heroAi.markAutoAttackMoveIssued(target.getPosX(), target.getPosZ(), nowMillis);
         }
@@ -240,7 +240,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
             heroAi.stopAutoAttack();
         }
         if (attacker != null && GameUnitService.isMoving(attacker)) {
-            attacker.getMovementAccess().stopMove(attacker, false);
+            GameUnitService.getMovementAccess(attacker).stopMove(attacker, false);
         }
     }
 }

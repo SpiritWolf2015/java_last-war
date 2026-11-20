@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_BeHurted(80013)`：
@@ -35,7 +36,7 @@ public class RobotBeHurtedCondition extends ConditionNode {
         long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
 
-        int sum = unit.getBehaviorAccess()
+        int sum = GameUnitService.getBehaviorAccess(unit)
             .sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, now);
         int maxHp = unit.getMaxHealth();
         if (maxHp <= 0) {

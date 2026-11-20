@@ -405,7 +405,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         int typeToSend = objType > 0 ? objType : npc.getHoldNpcObjectType();
-        npc.getBehaviorAccess().clearHoldNpcState(npc);
+        GameUnitService.getBehaviorAccess(npc).clearHoldNpcState(npc);
         if (typeToSend > 0) {
             notifyAltarBSIco(altarGuid, typeToSend, BattleSession.ALTAR_ICON_OP_DEL);
         }

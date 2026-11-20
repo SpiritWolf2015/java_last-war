@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.AIConfig;
 import com.gzc.just.play.last.war.sceneserver.ai.AIController;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -34,7 +35,7 @@ public class BattleAiFactory implements InBattleService {
         if (npc == null) {
             return AIConfig.createDefault();
         }
-        return switch (npc.getBehaviorAccess().resolveAiKind(npc)) {
+        return switch (GameUnitService.getBehaviorAccess(npc).resolveAiKind(npc)) {
             case SOLDIER -> AIConfig.createSoldierDefault();
             case WILD -> AIConfig.createWildDefault();
             case BUILDING -> AIConfig.createBuildingDefault();

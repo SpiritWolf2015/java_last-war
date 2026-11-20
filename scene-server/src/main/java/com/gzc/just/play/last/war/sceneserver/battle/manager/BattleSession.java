@@ -95,6 +95,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -1806,7 +1807,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
                 hero.setAssistCount(assistCount);
             }
         } else if (hero != null) {
-            hero.getBehaviorAccess().addAssist(hero);
+            GameUnitService.getBehaviorAccess(hero).addAssist(hero);
             assistCount = Math.max(0, hero.getAssistCount());
         } else {
             return;

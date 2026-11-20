@@ -55,7 +55,7 @@ class TeleportResetPosTest {
             Position desired = new Position(2.5, 0.0, 2.5);
             assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-            u.getMovementAccess().teleportTo(u, desired);
+            GameUnitService.getMovementAccess(u).teleportTo(u, desired);
 
             Position actual = GameObjectService.getPosition(u);
             assertNotNull(actual);

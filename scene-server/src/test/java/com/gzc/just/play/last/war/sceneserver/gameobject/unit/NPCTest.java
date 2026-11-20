@@ -106,11 +106,11 @@ class NPCTest {
         assertFalse(npc.isHasAI());
 
         // 启用AI
-        npc.getBehaviorAccess().enableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).enableAI(npc);
         assertTrue(npc.isHasAI());
 
         // 禁用AI
-        npc.getBehaviorAccess().disableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).disableAI(npc);
         assertFalse(npc.isHasAI());
 
         // 设置AI状态
@@ -122,7 +122,7 @@ class NPCTest {
     @DisplayName("测试AI处理")
     void testAIProcessing() {
         npc.getCombatAccess().initialize(npc);
-        npc.getBehaviorAccess().enableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).enableAI(npc);
 
         long currentTime = System.currentTimeMillis();
         long deltaTime = 100;
@@ -196,7 +196,7 @@ class NPCTest {
         assertTrue(npcString.contains("alive=true"));
 
         // 启用AI后再测试
-        npc.getBehaviorAccess().enableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).enableAI(npc);
         npcString = npc.toString();
         assertTrue(npcString.contains("hasAI=true"));
     }
@@ -207,11 +207,11 @@ class NPCTest {
         npc.getCombatAccess().initialize(npc);
 
         // 禁用AI时，isHasAI应该返回false
-        npc.getBehaviorAccess().disableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).disableAI(npc);
         assertFalse(npc.isHasAI());
 
         // 启用AI时，isHasAI应该返回true
-        npc.getBehaviorAccess().enableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).enableAI(npc);
         assertTrue(npc.isHasAI());
 
         // 处理心跳不应抛出异常
@@ -224,7 +224,7 @@ class NPCTest {
     @DisplayName("测试NPC复杂场景")
     void testComplexNPCScenarios() {
         npc.getCombatAccess().initialize(npc);
-        npc.getBehaviorAccess().enableAI(npc);
+        GameUnitService.getBehaviorAccess(npc).enableAI(npc);
 
         // 处理一次心跳
         long currentTime = System.currentTimeMillis();

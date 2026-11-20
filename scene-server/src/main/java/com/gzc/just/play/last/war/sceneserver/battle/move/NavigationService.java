@@ -61,7 +61,7 @@ public class NavigationService implements InBattleService {
             long now = System.currentTimeMillis();
             GridNavMap navMap = session != null ? session.getNavMap() : GameUnitService.getNavMap(unit);
             if (navMap == null || !unit.canAttemptPathFind(now)) {
-                unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
+                GameUnitService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
                 return;
             }
 
@@ -89,22 +89,22 @@ public class NavigationService implements InBattleService {
                         battlePathCacheService.cachePath(navMap, startX, startY, targetCellX, targetCellY, true, path);
                     }
                 } else {
-                    unit.getMovementAccess().markPathFindFailed(unit, now);
+                    GameUnitService.getMovementAccess(unit).markPathFindFailed(unit, now);
                 }
             }
 
             if (path != null && path.size() > 1) {
-                unit.getMovementAccess().moveToPositionWithPath(unit, toWaypoints(path, navMap), targetX, targetZ,
-                    speed);
+                GameUnitService.getMovementAccess(unit).moveToPositionWithPath(unit,
+                    toWaypoints(path, navMap), targetX, targetZ, speed);
                 return;
             }
-            unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
+            GameUnitService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
         } catch (Exception e) {
             try {
-                unit.getMovementAccess().markPathFindFailed(unit, System.currentTimeMillis());
+                GameUnitService.getMovementAccess(unit).markPathFindFailed(unit, System.currentTimeMillis());
             } catch (Exception ignore) {
             }
-            unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
+            GameUnitService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
             long battleId = session != null ? session.getBattleId() : 0L;
             LOGGER.debug("A* pathfinding failed, fallback to direct MoveTar: userId={} battleId={} target=({}, {})",
                 userId, battleId, targetX, targetZ, e);

@@ -537,7 +537,7 @@ public class Skill implements InBattleService {
             this.usingEffects.clear();
 
             if (caster != null) {
-                caster.getBehaviorAccess().clearSkillSyncState(caster);
+                GameUnitService.getBehaviorAccess(caster).clearSkillSyncState(caster);
             }
 
             LOGGER.debug("Skill {} force ended", config.getSkillName());
@@ -806,7 +806,7 @@ public class Skill implements InBattleService {
 
         if (caster != null) {
 
-            caster.getBehaviorAccess().clearSkillSyncState(caster);
+            GameUnitService.getBehaviorAccess(caster).clearSkillSyncState(caster);
         }
 
         // 触发结束事件

@@ -129,14 +129,14 @@ public class BattleMovementAppService implements InBattleService {
             }
 
             if (isMoveRejectedByControl(unit)) {
-                unit.getMovementAccess().stopMove(unit, false);
+                GameUnitService.getMovementAccess(unit).stopMove(unit, false);
                 syncRejectedMoveState(s, userId, heroObjGuid, unit);
                 return;
             }
 
             SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
             if (skillManager != null && !skillManager.tryPrepareForMove()) {
-                unit.getMovementAccess().stopMove(unit, false);
+                GameUnitService.getMovementAccess(unit).stopMove(unit, false);
                 syncRejectedMoveState(s, userId, heroObjGuid, unit);
                 return;
             }
@@ -162,7 +162,7 @@ public class BattleMovementAppService implements InBattleService {
             }
 
             clearHeroIntents(unit);
-            unit.getMovementAccess().stopMove(unit);
+            GameUnitService.getMovementAccess(unit).stopMove(unit);
             syncStoppedHeroState(s, heroObjGuid, unit);
         });
     }
@@ -209,20 +209,20 @@ public class BattleMovementAppService implements InBattleService {
         clearHeroIntents(unit);
 
         if (isMoveRejectedByControl(unit)) {
-            unit.getMovementAccess().stopMove(unit, false);
+            GameUnitService.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
         SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
         if (skillManager != null && !skillManager.tryPrepareForMove()) {
-            unit.getMovementAccess().stopMove(unit, false);
+            GameUnitService.getMovementAccess(unit).stopMove(unit, false);
             syncRejectedMoveState(targetSession, userId, heroObjGuid, unit);
             return;
         }
 
-        unit.getMovementAccess().startMove(unit, new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ),
-            speed);
+        GameUnitService.getMovementAccess(unit).startMove(unit,
+            new Vector3((float) normalizedDirX, 0f, (float) normalizedDirZ), speed);
     }
 
     private void markUserActive(long userId) {

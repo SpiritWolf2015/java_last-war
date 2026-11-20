@@ -156,7 +156,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
-        hero.getBehaviorAccess().clearGoodsSlot(hero, 0);
+        GameUnitService.getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
         HeroGoodsSlotService.setGoodsSlot(hero, 0, secondSkillId, 1);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
@@ -451,7 +451,7 @@ class RobotHighFreqNodesSemanticTest {
         hero.setSkillSyncState(SkillState.USING, 90009, monsterGuid);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
 
-        hero.getBehaviorAccess().clearSkillSyncState(hero);
+        GameUnitService.getBehaviorAccess(hero).clearSkillSyncState(hero);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "清除技能态后应失败");
 
         session.unregisterUnit(heroGuid, "end");
@@ -592,7 +592,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotHasSelfAltarCondition needNoMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 1);
         assertEquals(ConditionNode.Result.FAILURE, needNoMonster.tick(hero, 16), "祭坛有怪时，不应满足无怪过滤");
 
-        allyAltar.getBehaviorAccess().clearHoldNpcState(allyAltar);
+        GameUnitService.getBehaviorAccess(allyAltar).clearHoldNpcState(allyAltar);
         assertEquals(ConditionNode.Result.SUCCESS, needNoMonster.tick(hero, 16), "祭坛无怪时应满足无怪过滤");
 
         session.unregisterUnit(heroGuid, "end");

@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_FriendHeroHurted(80020)`：
@@ -52,7 +53,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
                 continue;
             }
 
-            Set<Long> heroAttackers = around.getBehaviorAccess()
+            Set<Long> heroAttackers = GameUnitService.getBehaviorAccess(around)
             .getRecentHeroAttackerObjGuidsForRobotAi(around, HURT_WINDOW_MS, now);
             for (Long attackerGuid : heroAttackers) {
                 if (attackerGuid <= 0) {

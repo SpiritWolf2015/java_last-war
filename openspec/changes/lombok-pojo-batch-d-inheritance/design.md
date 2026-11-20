@@ -574,3 +574,54 @@ getter 名是 `getPosX()`），故这 3 个 service 方法 D2b 须改为 self-co
 6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
 md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
 详见 tasks 2.4b-3 证据与 2.4b-4 登记。D2a 阶段至此全部完成。
+
+### 决策 17：任务 2.5 范围实测、形态裁定与 2.5a（M+B）实施（2026-11-20）
+
+订正决策 16 末尾「D2a 阶段至此全部完成」：实为 2.4b-3 坐标 getter 完成，
+tasks 2.5 的 3 个 `*Access` getter 仍待迁，D2a 尚未收尾（proposal 已完成批次
+同句一并订正）。
+
+任务 2.5 实测：3 个 `*Access` getter 返回接口
+（`BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess`），
+方法体均为 `getSession()` 依赖查找 + `new XxxService()` 兜底的真实逻辑
+（`return session != null ? session : new BattleUnitCombatService();` 等），
+不是纯字段/转发访问器。全库 **601 处**调用（`getCombatAccess` 418 /
+`getBehaviorAccess` 131 / `getMovementAccess` 52；main 158 / test 443），
+全在 scene-server、接收者全为 GameUnit 系变量、零同名方法混淆；
+**32 处 Mockito 值 stub**（`getBehaviorAccess` 28 / `getMovementAccess` 3 /
+`getCombatAccess` 1，形态 `when(hero.getXxxAccess()).thenReturn(mock)`）。
+`GameUnitService` 现有 86 方法无重名。链式后续方法以 `initialize`(192) /
+`onHeartBeat`(41) / `die`(33) / `modifyAttribute`(22) 为主。
+
+形态裁定：**self-contained 不可行**——32 处 stub 直接 stub POJO 方法，若
+service 不调 `unit.getXxxAccess()`，stub 失效、测试拿到真实 `new XxxService()`
+实例，大面积失败。故只能沿用 D2a 薄转发（用户裁定「先做 2 个小的·本轮 M+B」）。
+
+#### 2.5a 实施（getMovementAccess + getBehaviorAccess）
+
+按「方法名 + 排除 stub 行 + 仅 scene-server + 排除 GameUnitService 自身」替换
+**152 处**（`getBehaviorAccess` 103 / `getMovementAccess` 49）/ 43 文件；
+接收者分布复核全为 GameUnit 系变量、无 `this`/`super`、无非 GameUnit 接收者；
+保留 **31 处** stub（3 + 28）；残留核查 SERVICE 152 / STUB 31 / OTHER 0 零漏改
+（含语义锁定测试后 SERVICE 154）。补 25 个文件 import（同包冗余由
+`mvn -pl scene-server spotless:apply` 删除、跨包文件保留并排序）；编译兜底
+BUILD SUCCESS 证明 152 处接收者均可转 GameUnit。替换后 9 处链式
+`LineLength` 超宽（121~134）按 `, ` 后 / 方法链 `.` 置行首 / `=` 后折行、
+续行 +4，重扫归零（另 9 处超宽为长日志字符串 / `@DisplayName`，checkstyle
+`LineLength.ignorePattern` 已豁免，不折行）。新增
+`batchD2a5aAccessGettersShallBeInService`（service 声明 + verify 薄转发）。
+
+#### D2b 二次改造范围订正（39 → 41 个方法）
+
+本轮 2 个薄转发加入清单，与决策 16 的 39 个合计 **41 个**。这 2 个方法体含
+`getSession()` 依赖查找 + `new XxxService()` 兜底，D2b 加 `@Getter/@Setter`
+后 Lombok 不会生成 `getMovementAccess()` / `getBehaviorAccess()`（GameUnit 无
+对应字段），故 service 二次改造须 self-contained 复刻该逻辑，且 `getSession()`
+非标准别名须在 D2b 一并处理。`getCombatAccess`（418 处）留 tasks 2.5b，
+完成后 D2b 范围再订正为 42。
+
+验证：`mvn -pl scene-server clean test` 1146 例全绿（较上批 1145 正好 +1，即新增
+`batchD2a5aAccessGettersShallBeInService`）；`python scripts/ci/check_all.py`
+6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
+md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
+详见 tasks 2.5a 证据与 2.5b 登记。

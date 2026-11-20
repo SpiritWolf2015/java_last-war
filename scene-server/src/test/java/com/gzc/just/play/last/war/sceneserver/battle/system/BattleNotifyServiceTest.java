@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -107,7 +108,7 @@ class BattleNotifyServiceTest {
         ownerHero.setPosX(0);
         ownerHero.setPosZ(0);
         ownerHero.setCurrentFuryValue(100);
-        ownerHero.getBehaviorAccess().tryEnterFuryRunState(ownerHero, 1000L);
+        GameUnitService.getBehaviorAccess(ownerHero).tryEnterFuryRunState(ownerHero, 1000L);
 
         Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
             1000, 100, session);
@@ -194,7 +195,7 @@ class BattleNotifyServiceTest {
         hero.setActive(true);
         hero.setCurrentMana(100);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
-        assertTrue(hero.getBehaviorAccess().tryEnterFuryRunState(hero, 1000L));
+        assertTrue(GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6202L);
@@ -370,7 +371,7 @@ class BattleNotifyServiceTest {
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
-        assertTrue(hero.getBehaviorAccess().tryEnterFuryRunState(hero, 1000L));
+        assertTrue(GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
         session.registerUnit(hero);
 
         Skill skillSlot1 = session.getSkillManager(heroGuid).ensureSkill(91001);
@@ -579,9 +580,9 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        hero.getBehaviorAccess().addKillNPC(hero);
-        hero.getBehaviorAccess().addKillNPC(hero);
-        hero.getBehaviorAccess().addKillNPC(hero);
+        GameUnitService.getBehaviorAccess(hero).addKillNPC(hero);
+        GameUnitService.getBehaviorAccess(hero).addKillNPC(hero);
+        GameUnitService.getBehaviorAccess(hero).addKillNPC(hero);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6402L);

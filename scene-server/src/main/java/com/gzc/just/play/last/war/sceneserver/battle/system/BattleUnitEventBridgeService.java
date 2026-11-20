@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -169,7 +170,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
             if (unit == null) {
                 return;
             }
-            unit.getBehaviorAccess().clearRecentDamageTakenRecords(unit);
+            GameUnitService.getBehaviorAccess(unit).clearRecentDamageTakenRecords(unit);
             int currentHealth = Math.max(0, unit.getCurrentHealth());
             int currentMana = unit.getCurrentMana();
             syncPlayerRevive(unit, currentHealth);
@@ -314,7 +315,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
 
             long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
             Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
-            for (Long attackerObjGuid : victim.getBehaviorAccess()
+            for (Long attackerObjGuid : GameUnitService.getBehaviorAccess(victim)
                 .getRecentAttackerObjGuidsForAssist(victim, ASSIST_WINDOW_MILLIS, System.currentTimeMillis())) {
                 long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
                 if (assistHeroObjGuid <= 0L
@@ -328,7 +329,7 @@ public class BattleUnitEventBridgeService implements InBattleService {
             for (Long assistHeroObjGuid : assistHeroObjGuids) {
                 lifecycle.addHeroAssist(assistHeroObjGuid);
             }
-            victim.getBehaviorAccess().clearRecentDamageTakenRecords(victim);
+            GameUnitService.getBehaviorAccess(victim).clearRecentDamageTakenRecords(victim);
         }
 
         private long resolveAssistHeroObjGuid(long sourceObjGuid) {

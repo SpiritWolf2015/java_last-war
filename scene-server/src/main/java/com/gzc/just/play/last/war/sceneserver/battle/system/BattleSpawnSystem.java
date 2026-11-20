@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -489,7 +490,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        npc.getBehaviorAccess().applyOccupyPathMoveIfNeeded(npc);
+        GameUnitService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -804,7 +805,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        npc.getBehaviorAccess().applyOccupyPathMoveIfNeeded(npc);
+        GameUnitService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -847,7 +848,7 @@ public class BattleSpawnSystem implements InBattleService {
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
-        npc.getBehaviorAccess().applyOccupyPathMoveIfNeeded(npc);
+        GameUnitService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
     }
 
     public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,

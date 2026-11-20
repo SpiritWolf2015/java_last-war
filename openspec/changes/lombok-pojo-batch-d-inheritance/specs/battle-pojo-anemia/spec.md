@@ -78,3 +78,10 @@
 - **AND** 同一行混合接收者与跨作用域同名变量（Position / GameUnit）SHALL 按行号与行内接收者逐处甄别，非 GameUnit 同名方法 SHALL 保留
 - **AND** 因 getPosX 为父类生成的不同名 getter，其 D2b 二次改造 SHALL 登记为 self-contained 读 getPosX，二次改造范围 SHALL 由 36 订正为 39
 - **AND** 薄转发语义 SHALL 由 service 方法声明与 mock stub 语义锁定测试覆盖
+
+#### Scenario: D2a.9 组件访问器 SHALL 薄转发迁入且值 stub 命中
+- **WHEN** 返回接口且方法体含 getSession() 兜底 + new XxxService() 的 *Access getter 在 D2a 阶段迁入 service
+- **THEN** 2 个 getter SHALL 薄转发 `return unit.getXxxAccess()`，152 处 GameUnit 链式调用 SHALL 被替换、31 处值 stub SHALL 保留
+- **AND** 因 stub 直接 stub POJO 方法，self-contained SHALL NOT 采用，否则 stub 失效
+- **AND** 因 Lombok 不生成同名 getter，其 D2b 二次改造 SHALL 登记为 self-contained 复刻依赖查找与兜底构造，二次改造范围 SHALL 由 39 订正为 41
+- **AND** 薄转发语义 SHALL 由 service 方法声明与 mock verify 语义锁定测试覆盖

@@ -640,11 +640,13 @@ class GoodsAbsorbTest {
         hero.setCurrentFuryValue(100);
 
         long start = 10_000L;
-        assertEquals(true, hero.getBehaviorAccess().tryEnterFuryRunState(hero, start));
-        assertEquals(false, hero.getBehaviorAccess().checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS - 1));
+        assertEquals(true, GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
+        assertEquals(false, GameUnitService.getBehaviorAccess(hero)
+            .checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS - 1));
         assertEquals(true, hero.isFuryRunState());
 
-        assertEquals(true, hero.getBehaviorAccess().checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS));
+        assertEquals(true, GameUnitService.getBehaviorAccess(hero)
+            .checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS));
         assertEquals(0, hero.getCurrentFuryValue());
         assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
         assertEquals(false, hero.isFuryRunState());
@@ -658,7 +660,7 @@ class GoodsAbsorbTest {
         hero.setFuryRunState(true);
         hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
 
-        hero.getBehaviorAccess().resetFuryOnEnterBattle(hero);
+        GameUnitService.getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
         assertEquals(0, hero.getCurrentFuryValue());
         assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());

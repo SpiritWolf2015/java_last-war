@@ -48,7 +48,7 @@ class GameUnitMovementStabilityTest {
         GameUnitService.setNavMap(mover, map);
         GameUnitService.setNavMap(blocker, map);
 
-        mover.getMovementAccess().startMove(mover, new Vector3(1, 0, 0), 5.0);
+        GameUnitService.getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 5.0);
 
         long now = System.currentTimeMillis();
         double minDist = Double.MAX_VALUE;
@@ -88,7 +88,7 @@ class GameUnitMovementStabilityTest {
         GameUnitService.setNavMap(mover, map);
         GameUnitService.setNavMap(blocker, map);
 
-        mover.getMovementAccess().moveToPosition(mover, 12, 2, 5.0);
+        GameUnitService.getMovementAccess(mover).moveToPosition(mover, 12, 2, 5.0);
 
         long now = System.currentTimeMillis();
         boolean changedDirZ = false;
@@ -217,7 +217,7 @@ class GameUnitMovementStabilityTest {
         Position desired = new Position(5.5, 0, 5.5);
         assertTrue(session.isStaticBlockedAt(desired.getX(), desired.getZ()));
 
-        mover.getMovementAccess().teleportTo(mover, desired);
+        GameUnitService.getMovementAccess(mover).teleportTo(mover, desired);
 
         assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "Teleport 后落点应为静态可走");
     }
@@ -242,7 +242,7 @@ class GameUnitMovementStabilityTest {
 
         // 让 FORCE 位移在 300ms 时落到 (5.5, 2.5)（阻挡格中心）。
         long start = System.currentTimeMillis();
-        mover.getMovementAccess().startForceMove(mover, 1, new Vector3(1, 0, 0), 10.0, 350, false, null);
+        GameUnitService.getMovementAccess(mover).startForceMove(mover, 1, new Vector3(1, 0, 0), 10.0, 350, false, null);
 
         long now = start;
         for (int i = 0; i < 10; i++) {
@@ -351,7 +351,7 @@ class GameUnitMovementStabilityTest {
         session.registerUnit(mover);
         session.registerUnit(soldier);
 
-        mover.getMovementAccess().startMove(mover, new Vector3(1, 0, 0), 2.0);
+        GameUnitService.getMovementAccess(mover).startMove(mover, new Vector3(1, 0, 0), 2.0);
 
         long now = System.currentTimeMillis();
         for (int i = 0; i < 30 && GameUnitService.isMoving(mover); i++) {

@@ -89,3 +89,11 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   32）；零值 stub、零内部自调用。D2b 二次改造范围由 36 订正为 39
   （见 design 决策 16 / tasks 2.4b-4）。至此 D2a 阶段全部完成，剩 2.5
   `*Access` getter 与 2.6 D2b 主体。
+- D2a-5a `GameUnit` 2 个 *Access getter（本轮，任务 2.5a）：`getMovementAccess` /
+  `getBehaviorAccess` 薄转发迁 `GameUnitService`（返回接口、含 `getSession()`
+  兜底 + `new XxxService()` 真实逻辑）、152 处链式调用替换、31 处值 stub 保留、
+  9 处行宽折行、新增语义锁定测试；FQN 保持 3、change 保持活动。任务 2.5 实测
+  3 个 *Access 共 601 处 / 32 处 stub，stub 使 self-contained 不可行、只能薄转发；
+  `getCombatAccess`（418 处）与 D2b 对 41 个方法的二次改造（39→41）见
+  design 决策 17 / tasks 2.5b / 2.4b-4，留后续轮次。订正上条「D2a 阶段全部
+  完成」：实为 2.4b-3 坐标 getter 完成，2.5b 仍待。

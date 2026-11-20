@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -92,9 +93,9 @@ class BattleServiceFinishBattleReportTest {
         Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setLevel(7);
         hero.setGold(500);
-        assertTrue(hero.getBehaviorAccess().spendGold(hero, 120));
+        assertTrue(GameUnitService.getBehaviorAccess(hero).spendGold(hero, 120));
         hero.setGems(10);
-        hero.getBehaviorAccess().applyBuyRebornSuccess(hero, Hero.FIRST_BUY_REBORN_COST);
+        GameUnitService.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, Hero.FIRST_BUY_REBORN_COST);
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
         when(mgr.getBattleSession(battleId)).thenReturn(session);

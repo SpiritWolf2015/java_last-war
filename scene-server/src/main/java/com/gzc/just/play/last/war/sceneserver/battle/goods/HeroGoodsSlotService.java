@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -54,7 +55,7 @@ public class HeroGoodsSlotService implements InBattleService {
         int normalizedSpecialFlag = normalizeGoodsSpecialFlag(specialFlag);
         int normalizedCount = normalizeGoodsCount(count, normalizedSpecialFlag);
         if (normalizedGoodsTypeId <= 0 || normalizedCount <= 0) {
-            hero.getBehaviorAccess().clearGoodsSlot(hero, pos);
+            GameUnitService.getBehaviorAccess(hero).clearGoodsSlot(hero, pos);
             return;
         }
 

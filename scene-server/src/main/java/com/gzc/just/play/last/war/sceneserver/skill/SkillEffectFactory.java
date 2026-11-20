@@ -510,7 +510,7 @@ public class SkillEffectFactory implements InBattleService {
                                             notifyGateway.notifySkillModelStartForceMoveTeleport(
                                                 movedUnit.getObjectId(), effectId, beginCopy, beginDir, finalPos);
                                         }
-                                        movedUnit.getMovementAccess().teleportTo(movedUnit, finalPos);
+                                        GameUnitService.getMovementAccess(movedUnit).teleportTo(movedUnit, finalPos);
 
                                         // HOME 为立即结束：对齐 C++，在 Begin 内触发“结束链”并抑制 end() 二次触发。
                                         triggerMoveEndChainInBegin(startTime);
@@ -584,7 +584,7 @@ public class SkillEffectFactory implements InBattleService {
                                     }
                                 }
 
-                                movedUnit.getMovementAccess().teleportTo(movedUnit, finalPos);
+                                GameUnitService.getMovementAccess(movedUnit).teleportTo(movedUnit, finalPos);
 
                                 triggerMoveEndChainInBegin(startTime);
                                 suppressEndNextEffects = true;
@@ -613,8 +613,9 @@ public class SkillEffectFactory implements InBattleService {
                             boolean ifImpact = (moveType == MOVE_TYPE_OPPOSITE);
 
                             boolean started =
-                                movedUnit.getMovementAccess().tryStartForceMove(movedUnit, effectId, forceDir,
-                                    forceSpeed, durationMs, ifImpact, this);
+                                GameUnitService.getMovementAccess(movedUnit)
+                                    .tryStartForceMove(movedUnit, effectId, forceDir,
+                                        forceSpeed, durationMs, ifImpact, this);
                             if (!started) {
                                 // 起步即遇阻：视为中断，不触发结束链。
                                 interrupted = true;
@@ -675,7 +676,7 @@ public class SkillEffectFactory implements InBattleService {
                                     movedUnit.setPosY(finalPos.getY());
                                     movedUnit.setPosZ(finalPos.getZ());
 
-                                    movedUnit.getMovementAccess().stopMove(movedUnit, true);
+                                    GameUnitService.getMovementAccess(movedUnit).stopMove(movedUnit, true);
                                     return true;
                                 }
                             }
@@ -700,7 +701,7 @@ public class SkillEffectFactory implements InBattleService {
                     protected void onEnd() {
                         // 若效果生命周期结束但目标仍在 FORCE 位移中，视为被打断。
                         if (movedUnit != null && GameUnitService.isMoving(movedUnit)) {
-                            movedUnit.getMovementAccess().stopMove(movedUnit, false);
+                            GameUnitService.getMovementAccess(movedUnit).stopMove(movedUnit, false);
                         }
                     }
 
@@ -868,9 +869,10 @@ public class SkillEffectFactory implements InBattleService {
                                     }
                                     Vector3Service.normalize(d);
                                     BattleNotifyGateway s = caster.getSession();
-                                    boolean started = caster.getMovementAccess().tryStartForceMove(caster,
-                                        config.getEffectId(), d, speed,
-                                        durationMs, true, null);
+                                    boolean started =
+                                        GameUnitService.getMovementAccess(caster).tryStartForceMove(caster,
+                                            config.getEffectId(), d, speed,
+                                            durationMs, true, null);
                                     if (started && s != null) {
                                         s.notifySkillModelStartForceMove(caster.getObjectId(), config.getEffectId(),
                                             GameObjectService.getPosition(caster), d, (int) Math.round(speed));
@@ -895,9 +897,10 @@ public class SkillEffectFactory implements InBattleService {
                                         }
                                         Vector3Service.normalize(d);
                                         BattleNotifyGateway s = target.getSession();
-                                        boolean started = target.getMovementAccess().tryStartForceMove(target,
-                                            config.getEffectId(), d, speed,
-                                            durationMs, true, null);
+                                        boolean started =
+                                            GameUnitService.getMovementAccess(target).tryStartForceMove(target,
+                                                config.getEffectId(), d, speed,
+                                                durationMs, true, null);
                                         if (started && s != null) {
                                             s.notifySkillModelStartForceMove(target.getObjectId(), config.getEffectId(),
                                                 GameObjectService.getPosition(target), d, (int) Math.round(speed));
@@ -958,7 +961,7 @@ public class SkillEffectFactory implements InBattleService {
                                 beginCopy, beginDir, finalPos);
                         }
 
-                        unit.getMovementAccess().teleportTo(unit, finalPos);
+                        GameUnitService.getMovementAccess(unit).teleportTo(unit, finalPos);
 
                     }
 
