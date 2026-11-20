@@ -86,7 +86,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
         if (oc == null || tc == null || !CampRelationService.isEnemy(oc, tc)) {
             return false;
         }
-        return !observer.canRevealInvisibleForSight();
+        return !GameUnitService.canRevealInvisibleForSight(observer);
     }
 
     /**
@@ -123,7 +123,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isSensitive(SightContext ctx) {
         GameUnit unit = resolveUnit(ctx);
-        return unit != null && (unit.isHero() || GameUnitService.isMoving(unit)
+        return unit != null && (GameUnitService.isHero(unit) || GameUnitService.isMoving(unit)
             || GameUnitService.isInvisibleForSight(unit));
     }
 

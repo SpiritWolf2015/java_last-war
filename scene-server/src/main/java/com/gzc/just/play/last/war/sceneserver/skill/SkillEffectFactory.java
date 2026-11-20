@@ -56,7 +56,7 @@ public class SkillEffectFactory implements InBattleService {
             if (chance <= 0f) {
                 return null;
             }
-            BattleIdentityAccess identity = caster.getSession();
+            BattleIdentityAccess identity = GameUnitService.getSession(caster);
             java.util.Random rng =
                 (identity != null) ? identity.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
             if (chance < 1.0f && rng.nextFloat() > chance) {
@@ -114,7 +114,7 @@ public class SkillEffectFactory implements InBattleService {
                         if (config == null || caster == null || targets == null) {
                             return;
                         }
-                        BattleEffectChainAccess effectChain = caster.getSession();
+                        BattleEffectChainAccess effectChain = GameUnitService.getSession(caster);
                         if (effectChain == null) {
                             return;
                         }
@@ -223,7 +223,7 @@ public class SkillEffectFactory implements InBattleService {
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        BattleNotifyGateway notifyGateway = caster != null ? caster.getSession() : null;
+                        BattleNotifyGateway notifyGateway = caster != null ? GameUnitService.getSession(caster) : null;
                         for (GameUnit t : targets) {
                             if (t == null || t.isDead()) {
                                 continue;
@@ -267,11 +267,11 @@ public class SkillEffectFactory implements InBattleService {
                 return new SkillEffect(config, caster, targets, currentTime) {
                     @Override
                     protected void onBegin() {
-                        BattleIdentityAccess identity = caster.getSession();
-                        BattleEffectChainAccess effectChain = caster.getSession();
-                        BattleUnitSpaceLookup space = caster.getSession();
-                        BattleOutboundGateway outbound = caster.getSession();
-                        BattleNotifyGateway notifyGateway = caster.getSession();
+                        BattleIdentityAccess identity = GameUnitService.getSession(caster);
+                        BattleEffectChainAccess effectChain = GameUnitService.getSession(caster);
+                        BattleUnitSpaceLookup space = GameUnitService.getSession(caster);
+                        BattleOutboundGateway outbound = GameUnitService.getSession(caster);
+                        BattleNotifyGateway notifyGateway = GameUnitService.getSession(caster);
                         if (identity == null) {
                             LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
                                 caster.getObjectId(), config.getEffectId(), config.getEffectName());
@@ -480,9 +480,9 @@ public class SkillEffectFactory implements InBattleService {
                                 suppressEndNextEffects = true;
                                 return;
                             }
-                            BattlePlayerIntentLookup intent = movedUnit.getSession();
-                            BattleUnitSpaceLookup space = movedUnit.getSession();
-                            BattleNotifyGateway notifyGateway = movedUnit.getSession();
+                            BattlePlayerIntentLookup intent = GameUnitService.getSession(movedUnit);
+                            BattleUnitSpaceLookup space = GameUnitService.getSession(movedUnit);
+                            BattleNotifyGateway notifyGateway = GameUnitService.getSession(movedUnit);
                             Position begin = GameObjectService.getPosition(movedUnit);
                             Position beginCopy =
                                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
@@ -665,7 +665,7 @@ public class SkillEffectFactory implements InBattleService {
 
                                 // 对齐 C++：dist <= canMoveDist/2 或发生过冲（dot<=0）则认为到达
                                 if ((canMoveDist > 0 && dist <= canMoveDist * 0.5) || dot <= 0.0) {
-                                    BattleUnitSpaceLookup space = movedUnit.getSession();
+                                    BattleUnitSpaceLookup space = GameUnitService.getSession(movedUnit);
                                     Position finalPos = absoluteTargetPos;
                                     if (space != null) {
                                         finalPos =
@@ -868,7 +868,7 @@ public class SkillEffectFactory implements InBattleService {
                                         d = new Vector3(1, 0, 0);
                                     }
                                     Vector3Service.normalize(d);
-                                    BattleNotifyGateway s = caster.getSession();
+                                    BattleNotifyGateway s = GameUnitService.getSession(caster);
                                     boolean started =
                                         GameUnitService.getMovementAccess(caster).tryStartForceMove(caster,
                                             config.getEffectId(), d, speed,
@@ -896,7 +896,7 @@ public class SkillEffectFactory implements InBattleService {
                                             d = new Vector3(1, 0, 0);
                                         }
                                         Vector3Service.normalize(d);
-                                        BattleNotifyGateway s = target.getSession();
+                                        BattleNotifyGateway s = GameUnitService.getSession(target);
                                         boolean started =
                                             GameUnitService.getMovementAccess(target).tryStartForceMove(target,
                                                 config.getEffectId(), d, speed,
@@ -951,7 +951,7 @@ public class SkillEffectFactory implements InBattleService {
                         Position finalPos = adjustTeleportDestination(unit, dst);
 
                         // 下行 Teleport 表现协议（对齐 C++ NotifyTeleportToGC）。
-                        BattleNotifyGateway s = unit.getSession();
+                        BattleNotifyGateway s = GameUnitService.getSession(unit);
                         if (s != null && config.getEffectId() > 0) {
                             Position begin = GameObjectService.getPosition(unit);
                             Position beginCopy =
@@ -967,7 +967,7 @@ public class SkillEffectFactory implements InBattleService {
 
                     private Position adjustTeleportDestination(GameUnit unit, Position desired) {
                         // 优先使用 battle/session 的统一入口做落点修正（对齐 C++ GetAroundFreePos/ResetPos）。
-                        BattleUnitSpaceLookup s = unit.getSession();
+                        BattleUnitSpaceLookup s = GameUnitService.getSession(unit);
                         if (s != null) {
                             // TELEPORT 不做动态阻挡修正（避免“瞬移到敌人身边”被推开），仅修正静态阻挡。
                             return s.resetPos(desired, unit.getObjectId(), true, false, 8);

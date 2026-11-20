@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -150,7 +151,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         if (caster == null) {
             return null;
         }
-        return caster.getSession();
+        return GameUnitService.getSession(caster);
     }
 
     /**
@@ -286,7 +287,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
         BattleContextView session =
-            caster.getSession();
+            GameUnitService.getSession(caster);
         if (session == null) {
             return;
         }

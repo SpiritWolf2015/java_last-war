@@ -98,7 +98,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
-        if (unit.isNPC() && unit.getAiController() == null) {
+        if (GameUnitService.isNPC(unit) && unit.getAiController() == null) {
             unit.setAiController(effectChain.getAiFactory().createForUnit(unit));
         }
 
@@ -210,7 +210,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         if (unit == null) {
             return false;
         }
-        if (unit.isHero()) {
+        if (GameUnitService.isHero(unit)) {
             return false;
         }
         return unit.getMasterGuid() > 0;

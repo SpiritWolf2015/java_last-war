@@ -361,7 +361,7 @@ public class Skill implements InBattleService {
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
-        BattleConfigLookup config = hero.getSession();
+        BattleConfigLookup config = GameUnitService.getSession(hero);
         if (config == null) {
             return false;
         }
@@ -836,12 +836,13 @@ public class Skill implements InBattleService {
                     .map(e -> String.valueOf(e.getEffectId()))
                     .collect(java.util.stream.Collectors.joining(","))
                 : "null",
-            caster != null && caster.getSession() != null ? caster.getSession().getBattleId() : -1L,
+            caster != null && GameUnitService.getSession(caster) != null
+                ? GameUnitService.getSession(caster).getBattleId() : -1L,
             getSkillType() == SkillType.NORMAL_ATTACK,
             targets != null && !targets.isEmpty() ? targets.get(0).getObjectId() : 0L,
             describeEffectTypes());
-        BattleUnitSpaceLookup space = caster != null ? caster.getSession() : null;
-        BattleEffectChainAccess effectChain = caster != null ? caster.getSession() : null;
+        BattleUnitSpaceLookup space = caster != null ? GameUnitService.getSession(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? GameUnitService.getSession(caster) : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
 
         GameUnit masterForEffects = caster;
@@ -928,8 +929,8 @@ public class Skill implements InBattleService {
      * 触发间隔效果
      */
     private void triggerIntervalEffects(long currentTime) {
-        BattleUnitSpaceLookup space = caster != null ? caster.getSession() : null;
-        BattleEffectChainAccess effectChain = caster != null ? caster.getSession() : null;
+        BattleUnitSpaceLookup space = caster != null ? GameUnitService.getSession(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? GameUnitService.getSession(caster) : null;
         GameUnit masterForEffects = caster;
         if (space != null && caster != null) {
             GameUnit remap = space.resolveMasterAsHeroForEffects(caster);
@@ -1121,7 +1122,7 @@ public class Skill implements InBattleService {
         }
 
         // 对齐 C++ 主动技能 ConsumeCP：仅英雄检查个人 CP 起手门禁。
-        if (caster.isHero() && caster.getPersonalCp() < Math.max(0, config.getConsumeCp())) {
+        if (GameUnitService.isHero(caster) && caster.getPersonalCp() < Math.max(0, config.getConsumeCp())) {
             return false;
         }
 
@@ -1180,7 +1181,7 @@ public class Skill implements InBattleService {
         }
 
         if (caster instanceof Hero hero) {
-            BattleNotifyGateway notify = hero.getSession();
+            BattleNotifyGateway notify = GameUnitService.getSession(hero);
             if (notify != null) {
                 notify.notifySkillInfoChanged(hero.getObjectId());
             }
@@ -1272,7 +1273,7 @@ public class Skill implements InBattleService {
         if (!(caster instanceof Hero hero)) {
             return;
         }
-        BattleNotifyGateway notify = hero.getSession();
+        BattleNotifyGateway notify = GameUnitService.getSession(hero);
         if (notify != null) {
             notify.notifySkillInfoChanged(hero.getObjectId());
         }
@@ -1301,7 +1302,7 @@ public class Skill implements InBattleService {
         if (caster.getCurrentHealth() < healthCost) {
             return false;
         }
-        if (caster.isHero() && caster.getPersonalCp() < consumeCp) {
+        if (GameUnitService.isHero(caster) && caster.getPersonalCp() < consumeCp) {
             return false;
         }
 
@@ -1314,11 +1315,11 @@ public class Skill implements InBattleService {
                 return false;
             }
         }
-        if (caster.isHero() && consumeCp > 0) {
+        if (GameUnitService.isHero(caster) && consumeCp > 0) {
             if (!GameUnitService.getCombatAccess(caster).changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
-            BattleOutboundGateway outbound = caster.getSession();
+            BattleOutboundGateway outbound = GameUnitService.getSession(caster);
             if (outbound != null) {
                 outbound.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
             }

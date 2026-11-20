@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_NoEnemyHero(80019)`：
@@ -33,7 +34,7 @@ public class RobotNoEnemyHeroCondition extends ConditionNode {
             if (other == null || other == unit || other.isDead()) {
                 continue;
             }
-            if (!other.isHero()) {
+            if (!GameUnitService.isHero(other)) {
                 continue;
             }
             if (!CampRelationService.isEnemy(unit.getCamp(), other.getCamp())) {

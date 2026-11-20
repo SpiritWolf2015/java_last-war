@@ -27,7 +27,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
         BattleUnitSpaceLookup session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead() || !unit.isHero()) {
+        if (session == null || unit == null || unit.isDead() || !GameUnitService.isHero(unit)) {
             return Result.FAILURE;
         }
 
@@ -43,7 +43,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (around == null || around == unit || around.isDead()) {
                 continue;
             }
-            if (!around.isHero()) {
+            if (!GameUnitService.isHero(around)) {
                 continue;
             }
             if (CampRelationService.isEnemy(unit.getCamp(), around.getCamp())) {
@@ -61,7 +61,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
                 continue;
             }
             GameUnit enemy = session.getUnit(attackerGuid);
-            if (enemy == null || enemy.isDead() || !enemy.isHero()) {
+            if (enemy == null || enemy.isDead() || !GameUnitService.isHero(enemy)) {
                 continue;
             }
             if (!CampRelationService.isEnemy(unit.getCamp(), enemy.getCamp())) {

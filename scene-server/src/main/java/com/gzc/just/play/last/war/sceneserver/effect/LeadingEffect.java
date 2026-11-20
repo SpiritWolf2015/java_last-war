@@ -88,10 +88,10 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         this.endAtMillis = startTime + durationMs;
 
         if (caster != null) {
-            this.notifyGateway = caster.getSession();
-            this.playerLookup = caster.getSession();
-            this.intent = caster.getSession();
-            this.outbound = caster.getSession();
+            this.notifyGateway = GameUnitService.getSession(caster);
+            this.playerLookup = GameUnitService.getSession(caster);
+            this.intent = GameUnitService.getSession(caster);
+            this.outbound = GameUnitService.getSession(caster);
         }
         this.leadingTarget = selectTarget();
         this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
@@ -111,10 +111,10 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         }
 
         if (notifyGateway == null) {
-            notifyGateway = caster.getSession();
-            playerLookup = caster.getSession();
-            intent = caster.getSession();
-            outbound = caster.getSession();
+            notifyGateway = GameUnitService.getSession(caster);
+            playerLookup = GameUnitService.getSession(caster);
+            intent = GameUnitService.getSession(caster);
+            outbound = GameUnitService.getSession(caster);
         }
 
         // ── 对齐 C++ Leading::Update 中断门 ──
@@ -147,7 +147,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
             }
 
             // 英雄引导：锁定目标发生变化则断（对齐 C++ GetLockedTargetGUID 校验）
-            if (caster.isHero() && notifyGateway != null) {
+            if (GameUnitService.isHero(caster) && notifyGateway != null) {
                 Long playerGuid = playerLookup.resolvePlayerGuidByHeroObjGuid(caster.getObjectId());
                 if (playerGuid != null && playerGuid > 0) {
                     Long locked = intent.getLockedTarget(playerGuid);

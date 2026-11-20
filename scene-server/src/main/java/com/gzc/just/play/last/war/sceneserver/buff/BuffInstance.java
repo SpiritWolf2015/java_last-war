@@ -200,7 +200,7 @@ public class BuffInstance implements InBattleService {
     }
 
     private boolean shouldExpireBecauseDeadCaster() {
-        return caster != null && caster.isDead() && !caster.isHero();
+        return caster != null && caster.isDead() && !GameUnitService.isHero(caster);
     }
 
     private boolean shouldExpireBecauseDeadTarget() {
@@ -351,7 +351,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillId <= 0 || target == null) {
             return true;
         }
-        BattleEffectChainAccess battleSession = target.getSession();
+        BattleEffectChainAccess battleSession = GameUnitService.getSession(target);
         if (battleSession == null) {
             return true;
         }
@@ -368,7 +368,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillUniqueId <= 0 || target == null) {
             return;
         }
-        BattleEffectChainAccess battleSession = target.getSession();
+        BattleEffectChainAccess battleSession = GameUnitService.getSession(target);
         if (battleSession == null) {
             return;
         }
@@ -426,9 +426,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = caster.getSession();
+        BattleEffectChainAccess session = GameUnitService.getSession(caster);
         if (session == null) {
-            session = target.getSession();
+            session = GameUnitService.getSession(target);
         }
         if (session == null) {
             return;
@@ -453,9 +453,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = caster.getSession();
+        BattleEffectChainAccess session = GameUnitService.getSession(caster);
         if (session == null) {
-            session = target.getSession();
+            session = GameUnitService.getSession(target);
         }
         if (session == null) {
             return;

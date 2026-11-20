@@ -60,7 +60,7 @@ public class NavigationService implements InBattleService {
         try {
             long now = System.currentTimeMillis();
             GridNavMap navMap = session != null ? session.getNavMap() : GameUnitService.getNavMap(unit);
-            if (navMap == null || !unit.canAttemptPathFind(now)) {
+            if (navMap == null || !GameUnitService.canAttemptPathFind(unit, now)) {
                 GameUnitService.getMovementAccess(unit).moveToPosition(unit, targetX, targetZ, speed);
                 return;
             }

@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit.ImpactType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 @DisplayName("动态碰撞/组碰撞：配置驱动回归")
 class DynamicCollisionConfigDrivenTest {
@@ -30,23 +31,23 @@ class DynamicCollisionConfigDrivenTest {
         TestUnit mover = new TestUnit(10001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
-        mover.setCollisionRadius(0.5);
-        mover.setImpactType(ImpactType.GROUP);
-        mover.setImpactGroupId(ImpactGroup.HERO);
+        GameUnitService.setCollisionRadius(mover, 0.5);
+        GameUnitService.setImpactType(mover, ImpactType.GROUP);
+        GameUnitService.setImpactGroupId(mover, ImpactGroup.HERO);
 
         TestUnit obstacleOtherGroup = new TestUnit(10002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacleOtherGroup.setPosX(0);
         obstacleOtherGroup.setPosZ(0);
-        obstacleOtherGroup.setCollisionRadius(0.5);
-        obstacleOtherGroup.setImpactType(ImpactType.GROUP);
-        obstacleOtherGroup.setImpactGroupId(ImpactGroup.SOLDIER);
+        GameUnitService.setCollisionRadius(obstacleOtherGroup, 0.5);
+        GameUnitService.setImpactType(obstacleOtherGroup, ImpactType.GROUP);
+        GameUnitService.setImpactGroupId(obstacleOtherGroup, ImpactGroup.SOLDIER);
 
         TestUnit obstacleAll = new TestUnit(10003L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2);
         obstacleAll.setPosX(0);
         obstacleAll.setPosZ(0);
-        obstacleAll.setCollisionRadius(0.5);
-        obstacleAll.setImpactType(ImpactType.ALL);
-        obstacleAll.setImpactGroupId(ImpactGroup.ALL);
+        GameUnitService.setCollisionRadius(obstacleAll, 0.5);
+        GameUnitService.setImpactType(obstacleAll, ImpactType.ALL);
+        GameUnitService.setImpactGroupId(obstacleAll, ImpactGroup.ALL);
 
         session.registerUnit(mover);
         session.registerUnit(obstacleOtherGroup);
@@ -71,16 +72,16 @@ class DynamicCollisionConfigDrivenTest {
         TestUnit mover = new TestUnit(11001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
-        mover.setCollisionRadius(0.5);
-        mover.setImpactType(ImpactType.ALL);
-        mover.setImpactGroupId(ImpactGroup.HERO);
+        GameUnitService.setCollisionRadius(mover, 0.5);
+        GameUnitService.setImpactType(mover, ImpactType.ALL);
+        GameUnitService.setImpactGroupId(mover, ImpactGroup.HERO);
 
         TestUnit obstacle = new TestUnit(11002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacle.setPosX(0);
         obstacle.setPosZ(0);
-        obstacle.setCollisionRadius(0.5);
-        obstacle.setImpactType(ImpactType.GROUP);
-        obstacle.setImpactGroupId(ImpactGroup.SOLDIER);
+        GameUnitService.setCollisionRadius(obstacle, 0.5);
+        GameUnitService.setImpactType(obstacle, ImpactType.GROUP);
+        GameUnitService.setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
 
         session.registerUnit(mover);
         session.registerUnit(obstacle);
@@ -99,16 +100,16 @@ class DynamicCollisionConfigDrivenTest {
         TestUnit mover = new TestUnit(12001L, GameObjectType.HERO, GameObjectCamp.CAMP_1);
         mover.setPosX(0);
         mover.setPosZ(0);
-        mover.setCollisionRadius(0.10);
-        mover.setImpactType(ImpactType.ALL);
-        mover.setImpactGroupId(ImpactGroup.HERO);
+        GameUnitService.setCollisionRadius(mover, 0.10);
+        GameUnitService.setImpactType(mover, ImpactType.ALL);
+        GameUnitService.setImpactGroupId(mover, ImpactGroup.HERO);
 
         TestUnit obstacle = new TestUnit(12002L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2);
         obstacle.setPosX(0.25);
         obstacle.setPosZ(0);
-        obstacle.setCollisionRadius(0.10);
-        obstacle.setImpactType(ImpactType.ALL);
-        obstacle.setImpactGroupId(ImpactGroup.SOLDIER);
+        GameUnitService.setCollisionRadius(obstacle, 0.10);
+        GameUnitService.setImpactType(obstacle, ImpactType.ALL);
+        GameUnitService.setImpactGroupId(obstacle, ImpactGroup.SOLDIER);
 
         session.registerUnit(mover);
         session.registerUnit(obstacle);
@@ -117,7 +118,7 @@ class DynamicCollisionConfigDrivenTest {
         assertFalse(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         // 增大 mover 半径：r=0.20+0.10=0.30，距离=0.25 => 碰撞
-        mover.setCollisionRadius(0.20);
+        GameUnitService.setCollisionRadius(mover, 0.20);
         assertTrue(session.isDynamicBlockedAt(0, 0, mover.getObjectId()));
 
         session.unregisterUnit(mover.getObjectId(), "test-end");

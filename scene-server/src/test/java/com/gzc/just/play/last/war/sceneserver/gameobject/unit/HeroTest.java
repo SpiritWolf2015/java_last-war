@@ -305,10 +305,10 @@ class HeroTest {
         GameUnitService.getCombatAccess(hero).initialize(hero);
 
         // isHero应该返回true
-        assertTrue(hero.isHero());
+        assertTrue(GameUnitService.isHero(hero));
 
         // isNPC应该返回false
-        assertFalse(hero.isNPC());
+        assertFalse(GameUnitService.isNPC(hero));
     }
 
     @Test

@@ -1229,6 +1229,46 @@ class BattleLayerContractTest {
         verify(unit).getCombatAccess();
     }
 
+    @Test
+    @DisplayName("2.6a：13 个未迁非标准方法 SHALL 迁入 GameUnitService 且薄转发语义不变")
+    void batchD2b1UnmigratedMethodsShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("getSession", "isHero", "isNPC", "isSoldier", "isCasting",
+            "getMovement", "getShieldValueRaw", "hasBuffType", "canAttemptPathFind",
+            "canRevealInvisibleForSight", "setCollisionRadius", "setImpactType", "setImpactGroupId")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        GameUnit unit = mock(GameUnit.class);
+        GameUnitService.getSession(unit);
+        verify(unit).getSession();
+        GameUnitService.isHero(unit);
+        verify(unit).isHero();
+        GameUnitService.isNPC(unit);
+        verify(unit).isNPC();
+        GameUnitService.isSoldier(unit);
+        verify(unit).isSoldier();
+        GameUnitService.isCasting(unit);
+        verify(unit).isCasting();
+        GameUnitService.getMovement(unit);
+        verify(unit).getMovement();
+        GameUnitService.getShieldValueRaw(unit);
+        verify(unit).getShieldValueRaw();
+        GameUnitService.hasBuffType(unit, null);
+        verify(unit).hasBuffType(null);
+        GameUnitService.canAttemptPathFind(unit, 1000L);
+        verify(unit).canAttemptPathFind(1000L);
+        GameUnitService.canRevealInvisibleForSight(unit);
+        verify(unit).canRevealInvisibleForSight();
+        GameUnitService.setCollisionRadius(unit, 0.5);
+        verify(unit).setCollisionRadius(0.5);
+        GameUnitService.setImpactType(unit, null);
+        verify(unit).setImpactType(null);
+        GameUnitService.setImpactGroupId(unit, null);
+        verify(unit).setImpactGroupId(null);
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

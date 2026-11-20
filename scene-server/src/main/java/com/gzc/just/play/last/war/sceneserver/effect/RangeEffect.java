@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -72,10 +73,10 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         if (caster == null) {
             return;
         }
-        this.notifyGateway = caster.getSession();
-        this.unitLookup = caster.getSession();
-        this.identity = caster.getSession();
-        this.effectChain = caster.getSession();
+        this.notifyGateway = GameUnitService.getSession(caster);
+        this.unitLookup = GameUnitService.getSession(caster);
+        this.identity = GameUnitService.getSession(caster);
+        this.effectChain = GameUnitService.getSession(caster);
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。

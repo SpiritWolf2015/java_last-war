@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -159,7 +160,7 @@ public class BattleEffectChainService implements InBattleService {
         if (master == null) {
             return null;
         }
-        if (master.isHero()) {
+        if (GameUnitService.isHero(master)) {
             return master;
         }
 
@@ -173,7 +174,7 @@ public class BattleEffectChainService implements InBattleService {
             if (next == null) {
                 break;
             }
-            if (next.isHero()) {
+            if (GameUnitService.isHero(next)) {
                 return next;
             }
             current = next;

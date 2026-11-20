@@ -92,3 +92,11 @@
 - **AND** self-contained SHALL NOT 采用（stub 约束），其 D2b 二次改造 SHALL 登记为复刻依赖查找与兜底构造，二次改造范围 SHALL 由 41 订正为 42
 - **AND** 全部 3 个 *Access getter 迁出后 D2a 阶段 SHALL 收尾，剩余手写方法统一留 D2b
 - **AND** 薄转发语义 SHALL 由 service 方法声明与 mock verify 语义锁定测试覆盖
+
+#### Scenario: D2b.1 未迁非标准方法 SHALL 先铺路且 POJO 形状不变
+- **WHEN** D2b 按两阶段推进且本轮为 D2b-1 铺路
+- **THEN** 13 个未迁非标准方法 SHALL 薄转发迁入 service，197 处 GameUnit 调用点 SHALL 被替换、116 处值 stub SHALL 保留、同名方法（`SightContext.getSession` / `BuffManager.hasBuffType` / `NpcAiKindService.isSoldier`）与注释中的同名引用 SHALL 保留
+- **AND** POJO 的 216 个手写方法 SHALL 全部保留、SHALL NOT 在本批加 @Getter/@Setter 或删除手写方法
+- **AND** 因 Lombok 生成不同名访问器，其阶段 2 二次改造 SHALL 登记为 self-contained，二次改造范围 SHALL 由 42 订正为 54
+- **AND** 阶段 2 SHALL 同一批先删手写方法再加 @Getter/@Setter，SHALL NOT 颠倒顺序
+- **AND** 薄转发与带参语义 SHALL 由 service 方法声明与 mock verify 语义锁定测试覆盖

@@ -340,7 +340,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     /** 重置自身技能冷却，对齐迁移前 Hero.resetSelfSkillCooldowns。 */
     private void resetSelfSkillCooldowns(GameUnit unit) {
-        BattleUnitSpaceLookup session = unit.getSession();
+        BattleUnitSpaceLookup session = GameUnitService.getSession(unit);
         if (session == null) {
             return;
         }
@@ -425,7 +425,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         if (NpcAiKindService.isSoldier(attacker)) {
             return 2;
         }
-        if (attacker.isHero()) {
+        if (GameUnitService.isHero(attacker)) {
             return 3;
         }
         if (attacker.getObjectType() == GameObjectType.BUILDING) {

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 被动技能管理器（对齐 C++ CSSPassiveSkillMgr 的最小闭环）。
@@ -282,7 +283,7 @@ public class PassiveSkillManager implements InBattleService {
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
         BattleIdentityAccess battleSession = identity;
         if (battleSession == null && owner != null) {
-            battleSession = owner.getSession();
+            battleSession = GameUnitService.getSession(owner);
         }
         long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : fallbackMillis;

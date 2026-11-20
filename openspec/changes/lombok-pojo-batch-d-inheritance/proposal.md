@@ -103,3 +103,10 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   change 保持活动。D2b 二次改造范围由 41 订正为 42（见 design 决策 18 /
   tasks 2.5b / 2.4b-4）。**D2a 阶段至此全部完成**，剩 2.6 D2b 主体、
   D3 Hero、D4 NPC 与归档。
+- D2b-1 `GameUnit` 13 个未迁非标准方法（本轮，任务 2.6a）：薄转发迁
+  `GameUnitService`、197 处调用点逐接收者甄别替换 / 46 文件、116 处值 stub
+  与 9 处同名/注释保留项原样、5 处行宽折行、新增语义锁定测试；POJO 形状不变、
+  216 手写方法全保留，FQN 保持 3。2.6 实测 GameUnit 216 手写方法 / 93 字段，
+  加 `@Getter/@Setter` 后 61 个非标准方法不补回；用户裁定两阶段，本轮为 D2b-1
+  铺路。D2b 二次改造范围由 42 订正为 54；阶段 2（2.6b：删 216 方法 + Lombok +
+  54 个 self-contained 改造 + 销 FQN 3→2）见 design 决策 19 / tasks 2.6b。

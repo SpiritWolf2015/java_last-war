@@ -83,7 +83,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == GameUnit.MoveMode.FORCE) {
-            BattleContextView session = unit.getSession();
+            BattleContextView session = GameUnitService.getSession(unit);
             if (session != null) {
                 Position desired = new Position(unit.getPosX(), unit.getPosY(), unit.getPosZ());
                 boolean checkDynamic = prevForceImpact;
@@ -104,7 +104,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
         if (wasMoving && prevMode == GameUnit.MoveMode.FORCE && effectId > 0 && finished) {
-            BattleContextView session = unit.getSession();
+            BattleContextView session = GameUnitService.getSession(unit);
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(unit.getObjectId(), effectId,
                     new Position(unit.getPosX(), unit.getPosY(), unit.getPosZ()));
@@ -135,7 +135,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
         // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
         Position finalPos = dst;
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         if (session != null) {
             finalPos = session.resetPos(dst, unit.getObjectId(), true, true, 8);
         }
@@ -152,7 +152,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     public void startMove(GameUnit unit, Vector3 direction, double speed) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -185,7 +185,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = session != null;
 
@@ -211,7 +211,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     public void moveToPosition(GameUnit unit, double targetX, double targetZ, double speed) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -240,7 +240,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = session != null;
 
@@ -272,7 +272,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         double targetX,
         double targetZ,
         double speed) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return;
         }
@@ -303,7 +303,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         boolean checkStatic = state.navMap != null;
         boolean checkDynamic = session != null;
 
@@ -353,7 +353,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         long durationMillis,
         boolean ifImpact,
         GameUnit.MoveHolder holder) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (!unit.isAlive() || unit.isDead()) {
             return false;
         }
@@ -390,7 +390,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
-            BattleContextView session = unit.getSession();
+            BattleContextView session = GameUnitService.getSession(unit);
             if (predictStepBlocked(unit, dir, state.forceMoveSpeed, session, true, true)) {
 
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
@@ -409,7 +409,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     @Override
     public void updateMove(GameUnit unit, long currentTime, long deltaTime) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (!state.moving) {
             return;
         }
@@ -504,7 +504,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         boolean allowImpact = (state.moveMode != GameUnit.MoveMode.FORCE) || state.forceMoveImpact;
 
         boolean checkStatic = allowImpact && state.navMap != null;
@@ -637,7 +637,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         BattleContextView session,
         boolean checkStatic,
         boolean checkDynamic) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (dir == null) {
             return false;
         }
@@ -687,7 +687,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private double[] adjustMoveByStaticCollision(GameUnit unit, double startX, double startZ, double endX,
         double endZ) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (state.navMap == null) {
             return new double[]{endX, endZ};
         }
@@ -803,7 +803,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     private boolean repathToMoveTarget(GameUnit unit, BattleContextView session, long nowMillis) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (session == null || !state.hasMoveTarget) {
             return false;
         }
@@ -930,7 +930,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     private boolean isStaticBlockedAt(GameUnit unit, double worldX, double worldZ) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         if (state.navMap == null) {
             return false;
         }
@@ -938,22 +938,22 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     }
 
     private double mapMinX(GameUnit unit) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         return state.navMap != null ? state.navMap.getOriginX() : GridNavMap.FALLBACK_ORIGIN_X;
     }
 
     private double mapMaxX(GameUnit unit) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         return state.navMap != null ? state.navMap.getMaxWorldX() : GridNavMap.FALLBACK_WORLD_MAX_X;
     }
 
     private double mapMinZ(GameUnit unit) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         return state.navMap != null ? state.navMap.getOriginZ() : GridNavMap.FALLBACK_ORIGIN_Z;
     }
 
     private double mapMaxZ(GameUnit unit) {
-        UnitMovementState state = unit.getMovement();
+        UnitMovementState state = GameUnitService.getMovement(unit);
         return state.navMap != null ? state.navMap.getMaxWorldZ() : GridNavMap.FALLBACK_WORLD_MAX_Z;
     }
 }

@@ -116,11 +116,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
         GameUnitService.updateShieldState(unit, now);
         int absorbed = 0;
-        if (unit.getShieldValueRaw() > 0) {
-            absorbed = Math.min(unit.getShieldValueRaw(), actualDamage);
-            unit.setShieldValue(unit.getShieldValueRaw() - absorbed);
+        if (GameUnitService.getShieldValueRaw(unit) > 0) {
+            absorbed = Math.min(GameUnitService.getShieldValueRaw(unit), actualDamage);
+            unit.setShieldValue(GameUnitService.getShieldValueRaw(unit) - absorbed);
             actualDamage -= absorbed;
-            if (unit.getShieldValueRaw() <= 0) {
+            if (GameUnitService.getShieldValueRaw(unit) <= 0) {
                 unit.setShieldValue(0);
                 unit.setShieldExpireTimeMillis(0);
             }
@@ -129,7 +129,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (actualDamage <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
             LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", unit.getObjectId(),
-                damage, absorbed, unit.getShieldValueRaw());
+                damage, absorbed, GameUnitService.getShieldValueRaw(unit));
             return;
         }
 
@@ -140,7 +140,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.SkillHurt);
 
         // 对齐 C++ CSSNPC::ChangeCurHP：NPC 在“被扣血但未死亡”时，会把 CurEnemyGUID 记为伤害来源。
-        if (attacker != null && actualDamage > 0 && unit.isNPC() && unit.getCurrentHealth() > 0) {
+        if (attacker != null && actualDamage > 0 && GameUnitService.isNPC(unit) && unit.getCurrentHealth() > 0) {
             GameUnitService.setCurrentEnemyObjGuid(unit, attacker.getObjectId());
         }
 
@@ -201,11 +201,11 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         // 护盾吸收：先扣护盾，再扣血（对齐 C++ 吸收/护盾类语义的最小闭环）。
         GameUnitService.updateShieldState(unit, now);
         int absorbed = 0;
-        if (unit.getShieldValueRaw() > 0) {
-            absorbed = Math.min(unit.getShieldValueRaw(), remaining);
-            unit.setShieldValue(unit.getShieldValueRaw() - absorbed);
+        if (GameUnitService.getShieldValueRaw(unit) > 0) {
+            absorbed = Math.min(GameUnitService.getShieldValueRaw(unit), remaining);
+            unit.setShieldValue(GameUnitService.getShieldValueRaw(unit) - absorbed);
             remaining -= absorbed;
-            if (unit.getShieldValueRaw() <= 0) {
+            if (GameUnitService.getShieldValueRaw(unit) <= 0) {
                 unit.setShieldValue(0);
                 unit.setShieldExpireTimeMillis(0);
             }
@@ -214,7 +214,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (remaining <= 0) {
             // 伤害被护盾完全吸收：不扣血，但仍视为“受到攻击”，会触发恢复延迟。
             LOGGER.debug("Unit {} took damage {}, shield absorbed {}, current shield {}", unit.getObjectId(),
-                damage, absorbed, unit.getShieldValueRaw());
+                damage, absorbed, GameUnitService.getShieldValueRaw(unit));
             return 0;
         }
 
@@ -256,9 +256,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++：暴击时额外广播 NotifyBlastHurt（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleContextView s = unit.getSession();
+            BattleContextView s = GameUnitService.getSession(unit);
             if (s == null && attacker != null) {
-                s = attacker.getSession();
+                s = GameUnitService.getSession(attacker);
             }
             if (s != null) {
                 s.notifyBlastHurt(unit.getObjectId(), actualDamage);
@@ -274,9 +274,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
-        BattleContextView session = attacker != null ? attacker.getSession() : unit.getSession();
+        BattleContextView session = attacker != null
+            ? GameUnitService.getSession(attacker) : GameUnitService.getSession(unit);
         if (session == null) {
-            session = unit.getSession();
+            session = GameUnitService.getSession(unit);
         }
         PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
 
@@ -431,7 +432,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
     private void resetPositionAfterRevive(GameUnit unit) {
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         if (session == null) {
             return;
         }
@@ -464,14 +465,14 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         if (!hero.isReliving()) {
-            BattleLifecycleAccess session = hero.getSession();
+            BattleLifecycleAccess session = GameUnitService.getSession(hero);
             if (session != null) {
                 session.beginReliving(hero, hero.getDeathTime() + hero.getReliveTimeMillis());
             }
             return;
         }
         if (System.currentTimeMillis() >= hero.getReliveEndTimeMillis()) {
-            BattleLifecycleAccess session = hero.getSession();
+            BattleLifecycleAccess session = GameUnitService.getSession(hero);
             if (session != null) {
                 session.rebornHero(hero.getObjectId());
             }
@@ -503,16 +504,16 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         long now = currentTimeMillis > 0 ? currentTimeMillis : System.currentTimeMillis();
         long expireAt = (durationMillis > 0) ? (now + durationMillis) : Long.MAX_VALUE;
         GameUnitService.updateShieldState(unit, now);
-        if (unit.getShieldValueRaw() <= 0) {
+        if (GameUnitService.getShieldValueRaw(unit) <= 0) {
             unit.setShieldValue(amount);
             unit.setShieldExpireTimeMillis(expireAt);
             return;
         }
         if (stackable) {
-            unit.setShieldValue(unit.getShieldValueRaw() + amount);
+            unit.setShieldValue(GameUnitService.getShieldValueRaw(unit) + amount);
             unit.setShieldExpireTimeMillis(Math.max(unit.getShieldExpireTimeMillis(), expireAt));
         } else {
-            unit.setShieldValue(Math.max(unit.getShieldValueRaw(), amount));
+            unit.setShieldValue(Math.max(GameUnitService.getShieldValueRaw(unit), amount));
             unit.setShieldExpireTimeMillis(Math.max(unit.getShieldExpireTimeMillis(), expireAt));
         }
     }
@@ -788,7 +789,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (oldAttackSpeed == newAttackSpeed) {
             return;
         }
-        BattleContextView session = unit.getSession();
+        BattleContextView session = GameUnitService.getSession(unit);
         if (session == null) {
             return;
         }
@@ -954,7 +955,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
         recoverHealth(unit, currentTime, deltaTime);
         recoverMana(unit, currentTime, deltaTime);
-        if (unit.getMovement().moving) {
+        if (GameUnitService.getMovement(unit).moving) {
             GameUnitService.getMovementAccess(unit).updateMove(unit, currentTime, deltaTime);
         }
         checkDeadState(unit);

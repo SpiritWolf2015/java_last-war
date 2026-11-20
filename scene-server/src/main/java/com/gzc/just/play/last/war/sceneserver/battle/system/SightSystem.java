@@ -421,7 +421,8 @@ public class SightSystem implements InBattleService {
             public boolean isSensitive(long objGuid) {
                 GameUnit u = currentUnits.get(objGuid);
                 if (u != null) {
-                    return u.isHero() || GameUnitService.isMoving(u) || GameUnitService.isInvisibleForSight(u);
+                    return GameUnitService.isHero(u) || GameUnitService.isMoving(u)
+                        || GameUnitService.isInvisibleForSight(u);
                 }
                 ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
                 if (sightObject != null) {
@@ -1074,7 +1075,7 @@ public class SightSystem implements InBattleService {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
                     if (oc != null && tc != null && CampRelationService.isEnemy(oc, tc)
-                        && !observer.canRevealInvisibleForSight()) {
+                        && !GameUnitService.canRevealInvisibleForSight(observer)) {
                         continue;
                     }
                 }

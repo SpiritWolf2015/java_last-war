@@ -502,13 +502,13 @@ public class UnitConfigManager {
         }
 
         if (cfg.collisionRadius > 0) {
-            unit.setCollisionRadius(cfg.collisionRadius);
+            GameUnitService.setCollisionRadius(unit, cfg.collisionRadius);
         }
         if (cfg.impactType != null) {
-            unit.setImpactType(cfg.impactType);
+            GameUnitService.setImpactType(unit, cfg.impactType);
         }
         if (cfg.impactGroup != null) {
-            unit.setImpactGroupId(cfg.impactGroup);
+            GameUnitService.setImpactGroupId(unit, cfg.impactGroup);
         }
         if (cfg.visibilityRange > 0) {
             unit.setVisibilityRange(cfg.visibilityRange);

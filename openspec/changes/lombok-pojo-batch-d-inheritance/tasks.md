@@ -155,14 +155,14 @@
       全绿（较上批 1144 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
       `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF / md 纯 LF /
       UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 16。
-- [ ] 2.4b-4 后续：D2b 对 **42 个**方法（41→42，含 2.5b 的 getCombatAccess）先删
+- [ ] 2.4b-4 后续：D2b 对 **54 个**方法（42→54，含 2.6a 的 12 个非标准方法）先删
       POJO 手写方法再加 `@Getter/@Setter`，service 改 self-contained：3 个坐标
       getter 因 Lombok 生成的是父类 `getPosX()`、不是 `getX()`，须改为
       `(float) unit.getPosX()`；8 个逻辑型 getter 因 Lombok 生成不同名裸 getter、
       2 个带参需透传参数，须改调裸 getter 并保留 NaN 兜底 / switch / 时间计算；
       10 个 movement getter 读 `unit.getMovement().<field>`；7 个委托方法按
       决策 12 改；3 个 *Access getter 复刻 `getSession()` 兜底 + `new XxxService()`；
-      逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16 / 17 / 18；归档前
+      逐方法目标形态见 design 决策 12 / 13 / 14 / 15 / 16 / 17 / 18 / 19；实施归入 2.6b；归档前
       SHALL 逐项核验，SHALL NOT 静默遗漏。单独 commit。
 - [x] 2.5a 本轮（M+B）：`getMovementAccess` / `getBehaviorAccess` 薄转发迁
       `GameUnitService`（返回接口、方法体含 `getSession()` 兜底 + `new XxxService()`
@@ -195,8 +195,37 @@
       `python scripts/ci/check_all.py` 6 步 EXIT=0；`openspec validate --changes`
       通过；`git diff --check`、Java 纯 CRLF / md 纯 LF / UTF-8 无 BOM 终检；
       单独本地 commit（不 push）。详见 design 决策 18。
-- [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`
-      别名、销 FQN 3→2、补语义锁定；每子项单独本地 commit（不 push）。
+- [x] 2.6a 本轮（D2b-1 铺路）：13 个未迁 service 的非标准方法薄转发迁
+      `GameUnitService`（`getSession` / `isHero` / `isNPC` / `isSoldier` / `isCasting` /
+      `getMovement` / `getShieldValueRaw` / `hasBuffType` / `canAttemptPathFind` /
+      `canRevealInvisibleForSight` / `setCollisionRadius` / `setImpactType` /
+      `setImpactGroupId`）。2.6 实测：GameUnit 1573 行 / 216 手写方法 / 93 字段，
+      加 `@Getter/@Setter` 后 61 个非标准命名方法不补回（48 已迁 service、13 未迁）；
+      `battleSession` 为 final ⇒ Lombok 生成 `getBattleSession()` 而非 `getSession()`；
+      Hero/NPC 有 `@Override isHero/isNPC`、`SightContext.getSession()` 同名须甄别。
+      用户裁定「两阶段·本轮 D2b-1 铺路」。按「方法 + 排除 stub 行 / 注释行 /
+      黑名单接收者（ctx / buffManager / NpcAiKindService / GameUnit）/ service 自身」
+      替换 197 处 / 46 文件（其中 `isSoldier` / `hasBuffType` 零 GameUnit 调用点，
+      仅建 service 入口）；保留 116 处值 stub（`getSession` 62 / `isHero` 47 等，
+      薄转发仍命中）与 9 处预期保留项（`NpcAiKindService.isSoldier` 3、
+      `ctx.getSession()` 3、2 处注释、`buffManager.hasBuffType` 1）；
+      残留核查 SERVICE 197 / STUB 116 / OTHER 9 零漏改、注释误改 0；
+      补 22 文件 import（spotless 排序删同包冗余）；5 处 LineLength 超宽折行；
+      新增 `batchD2b1UnmigratedMethodsShallBeInService`；FQN 保持 3、change 保持活动。
+      POJO 形状不变、216 方法全保留。验证：`mvn -pl scene-server clean test`
+      1148 例全绿（较上批 1147 正好 +1）；`python scripts/ci/check_all.py` 6 步
+      EXIT=0；`openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF /
+      md 纯 LF / UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 19。
+- [ ] 2.6b 后续（D2b-2 主体，GameUnit 销项）：**同一批先删 216 个手写方法再加
+      `@Getter/@Setter`**（Lombok 按方法名跳过已有同名方法，顺序不可颠倒）；
+      Lombok 生成约 190 个标准访问器；对 **54 个**薄转发/委托方法做 self-contained
+      二次改造（见 2.4b-4 / design 决策 12~19），其中 12 个本批新增非标准方法
+      改调 Lombok 生成的不同名裸访问器或复刻逻辑（`getSession`→`getBattleSession()`、
+      `setCollisionRadius`→`setCollisionRadiusOverride()` 等），`getMovement` 由
+      Lombok 从 `movement` 字段补回同名、无需改造；处理 `getSession()` 别名、
+      6 个 final 字段、`Serializable` 形状、Hero/NPC 的 `@Override isHero/isNPC`
+      与测试匿名类覆盖；销 FQN 3→2、调整 42+ 个语义锁定测试、真红验证；
+      单独 commit。
 
 ## 3. 子批 D3：Hero（后续轮次）
 

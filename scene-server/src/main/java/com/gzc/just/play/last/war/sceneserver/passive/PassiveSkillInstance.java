@@ -201,7 +201,7 @@ public class PassiveSkillInstance implements InBattleService {
         int consumeCp = cfg.getConsumeCp();
         int consumeMp = cfg.getConsumeMp();
         int consumeHp = cfg.getConsumeHp();
-        if (owner.isHero()) {
+        if (GameUnitService.isHero(owner)) {
             if (consumeCp > 0 && owner.getPersonalCp() < consumeCp) {
                 return;
             }
@@ -222,7 +222,7 @@ public class PassiveSkillInstance implements InBattleService {
         triggerTimesCounter = 0;
 
         // 扣除资源（仅 Hero；对齐 C++）
-        if (owner.isHero()) {
+        if (GameUnitService.isHero(owner)) {
             if (consumeCp > 0) {
                 GameUnitService.getCombatAccess(owner).changePersonalCp(owner, -consumeCp);
                 notifyGateway.notifyCurCp(owner.getObjectId(), owner.getPersonalCp(), owner.getTeamCp());
@@ -317,7 +317,7 @@ public class PassiveSkillInstance implements InBattleService {
         if (type == GameObjectType.BUILDING && !cfg.isAffectBuilding()) {
             return false;
         }
-        if (triggerTarget.isHero() && !cfg.isAffectHero()) {
+        if (GameUnitService.isHero(triggerTarget) && !cfg.isAffectHero()) {
             return false;
         }
         boolean isMonsterLike = type == GameObjectType.MONSTER || type == GameObjectType.NPC;

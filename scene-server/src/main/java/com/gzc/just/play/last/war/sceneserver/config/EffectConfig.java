@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactServi
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 效果配置类
@@ -1089,7 +1090,7 @@ public class EffectConfig {
         if (target == null) {
             return false;
         }
-        if (target.isHero()) {
+        if (GameUnitService.isHero(target)) {
             return affectHero;
         }
 
@@ -1100,7 +1101,7 @@ public class EffectConfig {
             return affectBuilding;
         }
 
-        boolean monsterLike = target.isNPC()
+        boolean monsterLike = GameUnitService.isNPC(target)
             || type == GameObjectType.MONSTER
             || type == GameObjectType.SOLDIER
             || type == GameObjectType.NPC;

@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -349,10 +350,10 @@ public class SkillManager {
     }
 
     private GameUnit resolveQueuedTarget() {
-        if (nextTargetObjGuid <= 0 || owner == null || owner.getSession() == null) {
+        if (nextTargetObjGuid <= 0 || owner == null || GameUnitService.getSession(owner) == null) {
             return null;
         }
-        return owner.getSession().getUnit(nextTargetObjGuid);
+        return GameUnitService.getSession(owner).getUnit(nextTargetObjGuid);
     }
 
     private double getOwnerPosX() {
@@ -478,7 +479,7 @@ public class SkillManager {
     }
 
     private long resolveNowMillis() {
-        BattleIdentityAccess identity = owner != null ? owner.getSession() : null;
+        BattleIdentityAccess identity = owner != null ? GameUnitService.getSession(owner) : null;
         long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }

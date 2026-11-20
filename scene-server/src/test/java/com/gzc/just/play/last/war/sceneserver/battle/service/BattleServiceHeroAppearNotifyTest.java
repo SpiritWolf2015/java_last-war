@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -223,7 +224,7 @@ class BattleServiceHeroAppearNotifyTest {
 
         assertEquals(6, unit.getAllValues().size(), "6 个英雄 SHALL 注册进战斗世界");
         for (GameUnit u : unit.getAllValues()) {
-            assertTrue(u.isHero(), "注册的 SHALL 是英雄");
+            assertTrue(GameUnitService.isHero(u), "注册的 SHALL 是英雄");
             assertTrue(u.getMasterGuid() > 0, "Hero.masterGuid SHALL NOT 为 0");
         }
     }

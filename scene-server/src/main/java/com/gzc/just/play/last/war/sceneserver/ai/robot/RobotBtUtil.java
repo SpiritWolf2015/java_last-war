@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemor
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 final class RobotBtUtil {
@@ -19,7 +20,7 @@ final class RobotBtUtil {
         if (unit == null) {
             return null;
         }
-        return unit.getSession();
+        return GameUnitService.getSession(unit);
     }
 
     /**

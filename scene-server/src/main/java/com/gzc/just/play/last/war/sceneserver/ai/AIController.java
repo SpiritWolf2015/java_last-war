@@ -166,7 +166,7 @@ public class AIController {
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleUnitSpaceLookup session = owner.getSession();
+        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
         if (session == null) {
             return;
         }
@@ -318,7 +318,7 @@ public class AIController {
             clearCombatIntent(true);
             return;
         }
-        BattleUnitSpaceLookup session = owner.getSession();
+        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
         long enemyGuid = owner.getCurrentEnemyObjGuid();
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
@@ -329,7 +329,7 @@ public class AIController {
         if (candidate == null
             || candidate.isDead()
             || !CampRelationService.isEnemy(owner.getCamp(), candidate.getCamp())
-            || !candidate.isHero()) {
+            || !GameUnitService.isHero(candidate)) {
             GameUnitService.setCurrentEnemyObjGuid(owner, 0);
             currentTarget = null;
             return;
@@ -356,7 +356,7 @@ public class AIController {
             return;
         }
 
-        if (owner.isCasting()) {
+        if (GameUnitService.isCasting(owner)) {
             if (currentState != AIState.CASTING) {
                 changeState(AIState.CASTING, currentTime);
             }
@@ -445,7 +445,7 @@ public class AIController {
         }
         // 对齐 C++ Wild：Sleep/Attack 目标只接受 Hero。
         if (npcStrategyType == NpcStrategyType.WILD) {
-            return !enemy.isHero();
+            return !GameUnitService.isHero(enemy);
         }
         // 对齐 C++ Building：
         // - 普通建筑 LookForEnemy(..., ifChooseWildMonster=false) 不把“纯野怪”作为选敌。
@@ -601,7 +601,7 @@ public class AIController {
 
     private java.util.Random getBattleRandom() {
         BattleIdentityAccess session =
-            owner != null ? owner.getSession() : null;
+            owner != null ? GameUnitService.getSession(owner) : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
@@ -878,7 +878,7 @@ public class AIController {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-        BattleUnitSpaceLookup session = owner.getSession();
+        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return false;
@@ -1033,7 +1033,7 @@ public class AIController {
         if (!CampRelationService.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
-        BattleUnitSpaceLookup session = owner.getSession();
+        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return;
@@ -1042,7 +1042,8 @@ public class AIController {
         // 对齐 AskAttack：走“普攻技能”入口，避免旁路写伤害。
         // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
         // 不是全局常量 1001。
-        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(owner.getSession(), owner);
+        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(
+            GameUnitService.getSession(owner), owner);
         if (normalAttackSkillId <= 0) {
             return;
         }

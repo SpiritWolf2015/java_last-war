@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeService;
 
@@ -560,7 +561,7 @@ public class SkillConfig {
             return false;
         }
 
-        if (target.isHero()) {
+        if (GameUnitService.isHero(target)) {
             return affectHero;
         }
 
@@ -571,7 +572,7 @@ public class SkillConfig {
             return affectBuilding;
         }
 
-        boolean monsterLike = target.isNPC()
+        boolean monsterLike = GameUnitService.isNPC(target)
             || type == GameObjectType.MONSTER
             || type == GameObjectType.SOLDIER;
         if (monsterLike) {

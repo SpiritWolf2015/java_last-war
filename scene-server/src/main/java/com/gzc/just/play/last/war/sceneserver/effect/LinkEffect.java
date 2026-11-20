@@ -67,8 +67,8 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         this.casterGuid = caster.getObjectId();
         this.effectId = config.getEffectId();
         this.modelUniqueId = calcModelUniqueId();
-        this.notifyGateway = caster.getSession();
-        this.effectChain = caster.getSession();
+        this.notifyGateway = GameUnitService.getSession(caster);
+        this.effectChain = GameUnitService.getSession(caster);
         this.beginPos = getChainPos() != null ? getChainPos() : GameObjectService.getPosition(caster);
         this.state = LinkState.BEGIN;
 
@@ -150,7 +150,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // stopLink：即使后续链无法触发，也要先把表现闭环
         if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
             BattleNotifyGateway notifier = notifyGateway != null ? notifyGateway
-                : (caster != null ? caster.getSession() : null);
+                : (caster != null ? GameUnitService.getSession(caster) : null);
             if (notifier != null) {
                 notifier.notifySkillModelStopLink(casterGuid, modelUniqueId);
             }

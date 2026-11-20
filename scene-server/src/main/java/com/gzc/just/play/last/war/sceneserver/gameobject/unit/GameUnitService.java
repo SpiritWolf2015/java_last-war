@@ -2,9 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -470,6 +473,71 @@ public final class GameUnitService implements InBattleService {
     /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleCombatAccess getCombatAccess(GameUnit unit) {
         return unit.getCombatAccess();
+    }
+
+    /** 读取getSession，按迁出前语义委托 POJO 方法。 */
+    public static BattleContextView getSession(GameUnit unit) {
+        return unit.getSession();
+    }
+
+    /** 读取isHero，按迁出前语义委托 POJO 方法。 */
+    public static boolean isHero(GameUnit unit) {
+        return unit.isHero();
+    }
+
+    /** 读取isNPC，按迁出前语义委托 POJO 方法。 */
+    public static boolean isNPC(GameUnit unit) {
+        return unit.isNPC();
+    }
+
+    /** 读取isSoldier，按迁出前语义委托 POJO 方法。 */
+    public static boolean isSoldier(GameUnit unit) {
+        return unit.isSoldier();
+    }
+
+    /** 读取isCasting，按迁出前语义委托 POJO 方法。 */
+    public static boolean isCasting(GameUnit unit) {
+        return unit.isCasting();
+    }
+
+    /** 读取getMovement，按迁出前语义委托 POJO 方法。 */
+    public static UnitMovementState getMovement(GameUnit unit) {
+        return unit.getMovement();
+    }
+
+    /** 读取getShieldValueRaw，按迁出前语义委托 POJO 方法。 */
+    public static int getShieldValueRaw(GameUnit unit) {
+        return unit.getShieldValueRaw();
+    }
+
+    /** 读取hasBuffType，按迁出前语义委托 POJO 方法。 */
+    public static boolean hasBuffType(GameUnit unit, EffectConfig.BuffType buffType) {
+        return unit.hasBuffType(buffType);
+    }
+
+    /** 读取canAttemptPathFind，按迁出前语义委托 POJO 方法。 */
+    public static boolean canAttemptPathFind(GameUnit unit, long nowMillis) {
+        return unit.canAttemptPathFind(nowMillis);
+    }
+
+    /** 读取canRevealInvisibleForSight，按迁出前语义委托 POJO 方法。 */
+    public static boolean canRevealInvisibleForSight(GameUnit unit) {
+        return unit.canRevealInvisibleForSight();
+    }
+
+    /** setCollisionRadius，按迁出前语义委托 POJO 方法。 */
+    public static void setCollisionRadius(GameUnit unit, double collisionRadius) {
+        unit.setCollisionRadius(collisionRadius);
+    }
+
+    /** setImpactType，按迁出前语义委托 POJO 方法。 */
+    public static void setImpactType(GameUnit unit, GameUnit.ImpactType impactType) {
+        unit.setImpactType(impactType);
+    }
+
+    /** setImpactGroupId，按迁出前语义委托 POJO 方法。 */
+    public static void setImpactGroupId(GameUnit unit, GameUnit.ImpactGroup impactGroup) {
+        unit.setImpactGroupId(impactGroup);
     }
 
     /**

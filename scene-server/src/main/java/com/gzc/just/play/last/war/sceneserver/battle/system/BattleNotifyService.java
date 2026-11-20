@@ -780,7 +780,7 @@ public class BattleNotifyService implements InBattleService {
         if (watcherGuid <= 0 || outbound.getBattleUnicastOutboundInternal() == null || unit == null) {
             return;
         }
-        if (unit.isHero() || unit.getMasterGuid() <= 0) {
+        if (GameUnitService.isHero(unit) || unit.getMasterGuid() <= 0) {
             return;
         }
 

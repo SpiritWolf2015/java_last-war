@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -98,7 +99,7 @@ public final class SightNotifyService implements InBattleService {
             LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
                 watcherGuid,
                 unit.getObjectId(),
-                unit.isHero() ? "Hero" : "NPC",
+                GameUnitService.isHero(unit) ? "Hero" : "NPC",
                 resolveObjTypeId(unit),
                 unit.getCamp() != null ? unit.getCamp().getCode() : 0,
                 unit.getMasterGuid(),
@@ -611,7 +612,8 @@ public final class SightNotifyService implements InBattleService {
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
-        GSToGC.ObjType objType = unit.isHero() ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
+        GSToGC.ObjType objType = GameUnitService.isHero(unit)
+            ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
         int objTypeId = 0;
         if (unit instanceof Hero) {
             objTypeId = ((Hero) unit).getHeroTypeId();

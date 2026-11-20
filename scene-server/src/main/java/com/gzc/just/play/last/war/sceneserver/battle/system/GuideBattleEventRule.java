@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -107,7 +108,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
             return true;
         }
 
-        if (beHurtObj.isHero() && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
+        if (GameUnitService.isHero(beHurtObj) && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
             return false;
         }
 
@@ -146,7 +147,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
     private static boolean matchesAtkType(GameUnit atkObj, int atkType) {
         return switch (atkType) {
             case GUIDE_ATK_TYPE_SOLDIER -> atkObj instanceof NPC && !isBuildingLike(atkObj);
-            case GUIDE_ATK_TYPE_USER -> atkObj != null && atkObj.isHero();
+            case GUIDE_ATK_TYPE_USER -> atkObj != null && GameUnitService.isHero(atkObj);
             case GUIDE_ATK_TYPE_ALL, 0 -> true;
             default -> false;
         };
@@ -160,7 +161,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (npc == null) {
             return null;
         }
-        BattleConfigLookup session = npc.getSession();
+        BattleConfigLookup session = GameUnitService.getSession(npc);
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }

@@ -101,7 +101,7 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.registerUnit(building);
 
-        building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
+        GameUnitService.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
 
@@ -125,12 +125,12 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.registerUnit(building);
 
-        building.setImpactGroupId(GameUnit.ImpactGroup.ALL);
+        GameUnitService.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
         session.registerUnit(soldier);
 
-        soldier.setImpactGroupId(GameUnit.ImpactGroup.SOLDIER);
+        GameUnitService.setImpactGroupId(soldier, GameUnit.ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100, session);
 

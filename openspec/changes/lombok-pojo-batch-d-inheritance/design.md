@@ -667,3 +667,69 @@ self-contained 复刻 `getSession()` 兜底 + `new BattleUnitCombatService()`，
 6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
 md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
 详见 tasks 2.5b 证据。
+
+### 决策 19：任务 2.6 范围实测、两阶段裁定与 2.6a（D2b-1 铺路）实施（2026-11-20）
+
+任务 2.6 实测（GameUnit 销项关键批次）：GameUnit.java 1573 行、**216 个手写方法**、
+**93 字段**（含 `battleSession` final、4 个 final transient 数组、static 常量）。
+加 `@Getter/@Setter` 后 Lombok 预期生成约 194 个访问器，但 **61 个「非标准命名」
+方法删后不会被补回**：其中 48 个已在 `GameUnitService`（D2a 各批迁过）、
+**13 个未迁**（需新建 service 入口 + 改调用点）。13 个未迁方法合计约 337 处调用：
+`getSession` 158、`isHero` 85、`getMovement` 30、`getShieldValueRaw` 16、
+`setImpactGroupId` 11、`isNPC` / `setCollisionRadius` 各 9、`setImpactType` 8 等。
+
+关键结构风险：
+
+- `battleSession` 为 `private final BattleContextView` ⇒ Lombok 生成
+  `getBattleSession()` / 无 setter，而代码用 `getSession()` ⇒ 别名须显式处理。
+- `Hero` / `NPC` 有 `@Override isHero()` / `isNPC()`（+ `toString()`），删基类
+  方法会让子类 `@Override` 失效；测试里另有 6 处匿名类覆盖 `isHero/isNPC`。
+- `SightContext.getSession()` 同名、`BuffManager.hasBuffType()` 同名、
+  `NpcAiKindService.isSoldier(...)` 静态方法 ⇒ 逐接收者甄别，不得批量按变量名替换。
+- `GameUnitService` 89 方法中 **71 个依赖 POJO 手写方法**；约 **42 个**薄转发/委托
+  需二次改造 self-contained，其余 29 个（clamp setter / notify / movement setter）
+  由 Lombok 补回同名标准访问器后无需改造（clamp 逻辑已在 service）。
+- **硬前提**：Lombok 按方法名跳过已有同名方法 ⇒ 阶段 2 必须「同一批先删 216 个
+  手写方法再加 `@Getter/@Setter`」，顺序不可颠倒。
+- 门禁：`pojoClassesHoldNoHandwrittenMethods` 要求 POJO 零手写方法；销 FQN 3→2
+  后 42+ 个语义锁定测试的 `verify(unit.getXxx())` 断言在 service 改 self-contained
+  后会失效，须同步调整。
+
+用户裁定「两阶段·本轮 D2b-1 铺路」：本轮只迁 13 个未迁方法的调用点、
+POJO 形状不变（216 方法全保留）；阶段 2（2.6b）再删方法 + Lombok + 销项。
+
+#### 2.6a 实施（13 个未迁方法）
+
+`GameUnitService` 新增 13 个薄转发方法（含 `UnitMovementState` /
+`BattleContextView` / `EffectConfig` import；`ImpactType` / `ImpactGroup` 用
+`GameUnit.` 同包嵌套枚举）。按「方法 + 排除 stub 行 / 注释行 / 黑名单接收者
+（`ctx` / `buffManager` / `NpcAiKindService` / `GameUnit`）/ service 自身」替换
+**197 处 / 46 文件**；`isSoldier`（3 处均为 `NpcAiKindService.isSoldier`）与
+`hasBuffType`（1 处为 `buffManager.hasBuffType`）**GameUnit 本体零外部调用点**，
+仅建 service 入口。保留 **116 处值 stub**（`getSession` 62 / `isHero` 47 等，
+薄转发仍命中）与 **9 处预期保留项**（`NpcAiKindService.isSoldier` 3、
+`ctx.getSession()` 3、2 处 Javadoc/`//` 注释、`buffManager.hasBuffType` 1）。
+残留核查 SERVICE 197 / STUB 116 / OTHER 9 零漏改、注释误改 0；补 22 文件 import
+（spotless 排序删同包冗余）；5 处链式 `LineLength` 超宽折行（121~130）；
+新增 `batchD2b1UnmigratedMethodsShallBeInService`（13 方法声明 + verify 薄转发，
+引用类型参数用 null 规避额外 import）。
+
+#### D2b 二次改造范围订正（42 → 54 个方法）
+
+本批 13 个薄转发中，`getMovement` 由 Lombok 从 `movement` 字段补回同名、
+无需改造；其余 **12 个**因 Lombok 生成的是不同名裸访问器（或不生成）须
+self-contained 改造：`getSession`→`getBattleSession()`、
+`setCollisionRadius`→`setCollisionRadiusOverride()`、
+`setImpactType`→`setImpactTypeOverride()`、
+`setImpactGroupId`→`setImpactGroupOverride()`、
+`getShieldValueRaw`→`getShieldValue()`、
+`isHero/isNPC/isSoldier/isCasting`→类型/字段判断（含子类 `@Override` 收口）、
+`hasBuffType`→`getBuffManager()`、`canAttemptPathFind` /
+`canRevealInvisibleForSight`→裸字段 + 逻辑。与决策 18 的 42 个合计 **54 个**。
+阶段 2 实施归入 tasks 2.6b，逐方法目标形态见 2.4b-4 与决策 12~19。
+
+验证：`mvn -pl scene-server clean test` 1148 例全绿（较上批 1147 正好 +1，即新增
+`batchD2b1UnmigratedMethodsShallBeInService`）；`python scripts/ci/check_all.py`
+6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
+md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
+详见 tasks 2.6a 证据与 2.6b 登记。
