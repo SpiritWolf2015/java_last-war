@@ -76,7 +76,7 @@ class NPCTest {
         assertEquals(200, npc.getCurrentMana());
         assertEquals(60.0, npc.getAttack(), 0.001);
         assertEquals(30.0, npc.getDefense(), 0.001);
-        assertEquals(40.0, npc.getSpeed(), 0.001);
+        assertEquals(40.0, GameUnitService.getSpeed(npc), 0.001);
     }
 
     @Test

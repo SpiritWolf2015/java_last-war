@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -126,7 +127,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         // Java 这里继续保留 Reliving/UnderControl，作为来自 Skill/AI/ActionState 的安全前移；
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
-        if (caster.isDead() || caster.isReliving() || caster.isUnderControl()
+        if (caster.isDead() || caster.isReliving() || GameUnitService.isUnderControl(caster)
             || caster.isStunned() || caster.isSilenced()) {
 
             success = false;

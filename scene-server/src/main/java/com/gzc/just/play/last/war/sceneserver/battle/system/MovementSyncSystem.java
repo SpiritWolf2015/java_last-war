@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 移动同步系统：决定何时下发 RunState/FreeState，并把消息仅发送给“可见 watcher”。
@@ -62,7 +63,7 @@ public class MovementSyncSystem implements InBattleService {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
         int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
-        boolean moving = unit.isMoving();
+        boolean moving = GameUnitService.isMoving(unit);
 
         UnitMoveSyncState st = unitMoveSyncStates.computeIfAbsent(objGuid, k -> new UnitMoveSyncState());
 
@@ -73,7 +74,7 @@ public class MovementSyncSystem implements InBattleService {
             shouldSend = (!st.sentInitialized) || (!st.sentMoving)
                 || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
             if (shouldSend) {
-                int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
+                int moveSpeed = (int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit)));
                 GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
                     .setObjguid(objGuid)

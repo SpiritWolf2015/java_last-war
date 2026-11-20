@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -122,7 +123,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isSensitive(SightContext ctx) {
         GameUnit unit = resolveUnit(ctx);
-        return unit != null && (unit.isHero() || unit.isMoving() || unit.isInvisibleForSight());
+        return unit != null && (unit.isHero() || GameUnitService.isMoving(unit) || unit.isInvisibleForSight());
     }
 
     @Override

@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("Guide ebornsolder 出兵链路")
@@ -34,7 +35,7 @@ class GuideBornSoldierSpawnTest {
         GameUnit first = session.getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
         assertFalse(npc.getOccupyPath().isEmpty());
-        assertTrue(npc.isMoving());
+        assertTrue(GameUnitService.isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
         assertEquals(1, session.getAllUnits().size());

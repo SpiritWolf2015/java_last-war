@@ -68,3 +68,9 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   51 处调用点逐接收者甄别、语义锁定测试；FQN 保持 3。
   D2a-3 候选实测约 37 个（订正原粗估），派生 getter 23 个与 D2b 对 18 个方法的
   二次改造见 design 决策 13 / tasks 2.4b，留后续轮次。
+- D2a-4b `GameUnit` 10 个 movement 派生 getter（本轮，任务 2.4b）：薄转发迁
+  `GameUnitService`、96 处调用点逐接收者甄别（替换 96 / 保留 22 stub 与非 GameUnit
+  接收者）、`BattleService` 3 处 `BattleUserInfo u.getSpeed()` 误改回退、
+  新增语义锁定测试；FQN 保持 3、change 保持活动。任务 2.4b 实测订正派生 getter
+  为 21 个（原粗估 23），剩余 11 个其它派生 getter 与 D2b 对 28 个方法的二次改造
+  （18→28）见 design 决策 14 / tasks 2.4b-2，留后续轮次。

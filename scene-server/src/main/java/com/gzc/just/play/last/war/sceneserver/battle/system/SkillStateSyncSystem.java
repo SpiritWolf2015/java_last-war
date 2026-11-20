@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 
@@ -176,7 +177,7 @@ public class SkillStateSyncSystem implements InBattleService {
         int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
 
         if (snap.state == SkillState.PREPARING) {
-            int speed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
+            int speed = (int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit)));
             return GSToGC.PrepareSkillState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState)
                 .setObjguid(objGuid)

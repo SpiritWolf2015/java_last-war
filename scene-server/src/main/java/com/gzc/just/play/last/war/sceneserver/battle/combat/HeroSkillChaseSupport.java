@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -22,7 +23,7 @@ public final class HeroSkillChaseSupport implements InBattleService {
         if (attacker == null || skill == null || skillManager == null || attacker.isDead()) {
             return false;
         }
-        if (attacker.isUnderControl() || attacker.isStunned()) {
+        if (GameUnitService.isUnderControl(attacker) || attacker.isStunned()) {
             return false;
         }
         SkillType skillType = skill.getSkillType();

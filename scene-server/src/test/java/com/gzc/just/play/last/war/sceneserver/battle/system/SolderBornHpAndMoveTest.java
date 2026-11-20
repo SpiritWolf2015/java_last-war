@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -108,7 +109,7 @@ class SolderBornHpAndMoveTest {
         List<NPC> born = spawnFirstWave(session);
 
         for (NPC npc : born) {
-            assertEquals(NPC_MOVE_SPEED, (int) npc.getMoveSpeed(), "生效移动速度应取 NPCCfg.n32MoveSpeed");
+            assertEquals(NPC_MOVE_SPEED, (int) GameUnitService.getMoveSpeed(npc), "生效移动速度应取 NPCCfg.n32MoveSpeed");
         }
     }
 

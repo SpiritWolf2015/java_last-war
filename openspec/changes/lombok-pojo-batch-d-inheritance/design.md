@@ -426,3 +426,44 @@ GameUnit 当前 221 个手写方法逐方法实测分类：纯访问器 136（D2
 
 已在 tasks 2.4b 登记，归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。
 详见 tasks 2.4 证据与 2.4b 登记。
+
+### 决策 14：任务 2.4b 范围实测、形态订正与 10 个 movement 派生 getter 实施（2026-11-20）
+
+任务 2.4b 实测两块：① 派生 getter 21 个（订正 tasks 2.4b 原「23 个」粗估，含
+`getX` / `getY` / `getZ` 614 处通用名高估、45 处值 stub、`getAttribute` 与 XML
+`Element.getAttribute` 混淆），其中 3 个 `*Access` 属 D2a-4（tasks 2.5）；
+② D2b 对 18 个方法的二次改造依赖 D2b 主体，本轮不能单独实施。用户裁定本轮只做
+「movement getter 批·本轮 10 个」。
+
+本轮迁入 `GameUnitService` 的 10 个 movement 派生 getter：
+`getSpeed` / `isUnderControl` / `isMoving` / `getMoveSpeed` / `getMoveMode` /
+`isForceMoveImpact` / `getForceMoveEffectId` / `getMoveHolder` /
+`isForceMoveAppliedControl` / `getNavMap`。10 个方法签名全部无参，返回类型含
+`double` / `boolean` / `int` / `GameUnit.MoveMode` / `GameUnit.MoveHolder` /
+`GridNavMap`；GameUnit 原方法体均为 `return movement.<field>`，字段在
+`UnitMovementState` 且为 `public`，**非 GameUnit 自身字段**。
+
+形态：D2a 阶段一律薄转发 `return unit.getXxx()`，保住 22 处 Mockito 值 stub 命中
+（静态 service 无法直接 stub，薄转发是本批不改动测试的既定选择）。
+
+调用点甄别：149 处粗估全部在 scene-server，逐接收者甄别后替换 96 处 / 43 文件、
+保留 22 处 stub 行与非 GameUnit 同名方法接收者（`moveManager` / `sm` / `obstacle` /
+`config` / `navMapManager` / `session` / `battleSession` / `space`）。编译兜底暴露
+`BattleService` 3 处 `BattleUserInfo u.getSpeed()` 误改（类型不兼容），精确回退为
+`u.getSpeed()`，保留上一批 `GameUnitService.setSpeed(heroUnit, ...)`。
+残留核查：非 service / 非 stub / 非预期保留的 10 方法调用为 0。
+
+#### D2b 二次改造范围订正（18 → 28 个方法）
+
+本轮 10 个 movement getter 加入「D2b 二次改造」清单，与决策 13 的 18 个合计 **28 个**。
+关键：这 10 个 getter 读的是 `UnitMovementState` 的公共字段，D2b 给 GameUnit 加
+`@Getter/@Setter` 后 Lombok **不会**为它们生成裸访问器（GameUnit 无对应自身字段），
+因此 D2b 删去 GameUnit 手写方法后，service 必须 self-contained 直接读
+`unit.getMovement().<field>`，不能继续依赖薄转发。硬前提仍是「先删 POJO 手写方法
+再加 `@Getter/@Setter`」，与决策 12 / 13 一致。
+
+验证：`mvn -pl scene-server clean test` 1143 例全绿（较上批 1142 正好 +1，即新增
+`batchD2a4bMovementGettersShallBeInService`）；`python scripts/ci/check_all.py`
+6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 文件纯
+CRLF、md 产物纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
+详见 tasks 2.4b 证据与 2.4b-2 登记。

@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -107,7 +108,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
         if (config.isLinkCanBeBreak()
-            && (caster.isReliving() || caster.isUnderControl()
+            && (caster.isReliving() || GameUnitService.isUnderControl(caster)
                 || caster.isStunned() || caster.isSilenced())) {
 
             state = LinkState.BREAK;

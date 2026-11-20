@@ -57,3 +57,10 @@
 - **AND** 零调用死代码与零格式断言的 toString SHALL 直接删除、SHALL NOT 迁 service
 - **AND** 薄转发 SHALL 保持 Mockito 值 stub 命中，非 GameUnit 同名方法 SHALL 由编译期类型拦下
 - **AND** 调用点替换 SHALL 收窄到 scene-server 模块，其它模块的同名方法 SHALL NOT 被误改或引入跨模块依赖
+
+#### Scenario: D2a.6 movement 派生 getter SHALL 薄转发迁入且 D2b 自包含改造可追溯
+- **WHEN** 读 `UnitMovementState` 公共字段的 movement 派生 getter 在 D2a 阶段迁入 service
+- **THEN** 10 个 getter SHALL 薄转发 `return unit.getXxx()` 以保持 Mockito 值 stub 命中
+- **AND** 非 GameUnit 同名方法接收者 SHALL 由编译期首参类型拦下，误改 SHALL 精确回退
+- **AND** 因字段不在 GameUnit 自身、Lombok `@Getter` 不生成这些访问器，其 D2b 二次改造 SHALL 登记为 self-contained 读 `unit.getMovement().<field>`，二次改造范围 SHALL 由 18 订正为 28
+- **AND** 薄转发语义 SHALL 由 service 方法声明与 mock/verify 语义锁定测试覆盖

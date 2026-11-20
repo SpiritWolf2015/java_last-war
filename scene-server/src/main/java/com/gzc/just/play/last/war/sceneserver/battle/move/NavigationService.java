@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -58,7 +59,7 @@ public class NavigationService implements InBattleService {
 
         try {
             long now = System.currentTimeMillis();
-            GridNavMap navMap = session != null ? session.getNavMap() : unit.getNavMap();
+            GridNavMap navMap = session != null ? session.getNavMap() : GameUnitService.getNavMap(unit);
             if (navMap == null || !unit.canAttemptPathFind(now)) {
                 unit.getMovementAccess().moveToPosition(unit, targetX, targetZ, speed);
                 return;
@@ -131,7 +132,7 @@ public class NavigationService implements InBattleService {
             if (obstacle == null || obstacle == unit) {
                 continue;
             }
-            if (obstacle.isMoving()) {
+            if (GameUnitService.isMoving(obstacle)) {
                 continue;
             }
             if (!BattleUnitImpactService.ifCanImpact(obstacle) || obstacle.isDead()

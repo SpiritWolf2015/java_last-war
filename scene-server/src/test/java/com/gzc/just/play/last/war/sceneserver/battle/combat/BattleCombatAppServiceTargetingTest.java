@@ -31,6 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -103,7 +104,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(heroAi.isChasingSkill(), "距离不足时应进入追击施法运行态");
         assertEquals(skillId, heroAi.getChaseSkillId());
         assertEquals(enemyGuid, heroAi.getChaseTargetObjGuid());
-        assertTrue(hero.isMoving(), "进入追击施法后应开始朝目标移动");
+        assertTrue(GameUnitService.isMoving(hero), "进入追击施法后应开始朝目标移动");
     }
 
     @Test
@@ -231,7 +232,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
         assertEquals(HeroAiController.AttackState.PURSUE, autoAi.getAttackState());
-        assertTrue(hero.isMoving(), "超距普通攻击应进入追击移动，而不是当场直伤结算");
+        assertTrue(GameUnitService.isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
     @Test

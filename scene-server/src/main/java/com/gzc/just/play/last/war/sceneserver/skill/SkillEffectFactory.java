@@ -650,7 +650,7 @@ public class SkillEffectFactory implements InBattleService {
 
                         // Absolute：到达/过冲即结束，并强行对齐到目标点
                         if (config.getMoveType() == MOVE_TYPE_ABSOLUTE && absoluteTargetPos != null) {
-                            if (movedUnit.isMoving()) {
+                            if (GameUnitService.isMoving(movedUnit)) {
                                 double dx = absoluteTargetPos.getX() - movedUnit.getPosX();
                                 double dz = absoluteTargetPos.getZ() - movedUnit.getPosZ();
 
@@ -682,7 +682,7 @@ public class SkillEffectFactory implements InBattleService {
                         }
 
                         // 对齐 C++：若 FORCE 位移已停止（时间到/外部停止），则结束效果。
-                        if (!movedUnit.isMoving()) {
+                        if (!GameUnitService.isMoving(movedUnit)) {
                             // 如果不是我们主动 stop(true) 导致的停止，则视为中断
                             if (config.getMoveType() == MOVE_TYPE_ABSOLUTE
                                 || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
@@ -699,7 +699,7 @@ public class SkillEffectFactory implements InBattleService {
                     @Override
                     protected void onEnd() {
                         // 若效果生命周期结束但目标仍在 FORCE 位移中，视为被打断。
-                        if (movedUnit != null && movedUnit.isMoving()) {
+                        if (movedUnit != null && GameUnitService.isMoving(movedUnit)) {
                             movedUnit.getMovementAccess().stopMove(movedUnit, false);
                         }
                     }
@@ -971,7 +971,7 @@ public class SkillEffectFactory implements InBattleService {
                         }
 
                         // 兜底：无 battle/session 时只做静态格子检查。
-                        GridNavMap navMap = unit.getNavMap();
+                        GridNavMap navMap = GameUnitService.getNavMap(unit);
                         if (navMap == null) {
                             return desired;
                         }

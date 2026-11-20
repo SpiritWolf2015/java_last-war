@@ -149,7 +149,7 @@ class GameUnitTest {
     void testInitialAttributes() {
         assertEquals(100, gameUnit.getAttack());
         assertEquals(50, gameUnit.getDefense());
-        assertEquals(100, gameUnit.getSpeed());
+        assertEquals(100, GameUnitService.getSpeed(gameUnit));
         assertEquals(0.0, gameUnit.getCriticalRate());
         assertEquals(0, gameUnit.getKillCount());
         assertEquals(0, gameUnit.getDeathCount());
@@ -224,7 +224,7 @@ class GameUnitTest {
     void testDieShouldCleanupMoveAndRelations() {
         // 先进入 FORCE 位移，确保 underControl 由 forceMoveAppliedControl 控制
         gameUnit.getMovementAccess().startForceMove(gameUnit, new Vector3(1, 0, 0), 5.0, 2000, true);
-        assertTrue(gameUnit.isUnderControl());
+        assertTrue(GameUnitService.isUnderControl(gameUnit));
 
         // 先制造一次关系
         gameUnit.getCombatAccess().takeFinalDamageWithPassive(gameUnit, 10, enemy, true, false, 10,
@@ -237,7 +237,7 @@ class GameUnitTest {
         assertTrue(gameUnit.isDead());
         assertFalse(gameUnit.isAlive());
 
-        assertFalse(gameUnit.isUnderControl());
+        assertFalse(GameUnitService.isUnderControl(gameUnit));
         assertEquals(0, gameUnit.getCurrentAttackerObjGuid());
         assertEquals(0, gameUnit.getCurrentEnemyObjGuid());
     }
@@ -579,7 +579,7 @@ class GameUnitTest {
         unit.getCombatAccess().onHeartBeat(unit, now, 300);
 
         // 应该在撞到静态阻挡后停止，并回退到 < 6 的最后可落点
-        assertFalse(unit.isMoving());
+        assertFalse(GameUnitService.isMoving(unit));
         assertTrue(unit.getPosX() < 6.0, "期望回退到阻挡格之前");
     }
 
@@ -608,7 +608,7 @@ class GameUnitTest {
             unit.getMovementAccess().startMove(unit, new Vector3(1.0f, 0.0f, 0.0f), 10.0);
             unit.getCombatAccess().onHeartBeat(unit, System.currentTimeMillis(), 300);
 
-            assertFalse(unit.isMoving());
+            assertFalse(GameUnitService.isMoving(unit));
             assertTrue(unit.getPosX() < 6.0, "未注册 unit 应优先使用自身 navMap，而不是残留 battle 绑定");
         } finally {
             staleSession.getUnitRegistry().unregisterUnit(staleUnit.getObjectId());

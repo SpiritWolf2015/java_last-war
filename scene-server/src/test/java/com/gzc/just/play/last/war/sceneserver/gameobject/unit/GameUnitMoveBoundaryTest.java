@@ -42,7 +42,7 @@ class GameUnitMoveBoundaryTest {
         hero.getMovementAccess().startMove(hero, new Vector3(1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
-        assertTrue(hero.isMoving(), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
+        assertTrue(GameUnitService.isMoving(hero), "泉水点在地图内，起步后 SHALL 仍在移动（不应被边界截断停下）");
 
         double movedX = hero.getPosX() - 7269;
         assertTrue(movedX > 0, "SHALL 朝摇杆方向推进");
@@ -61,7 +61,7 @@ class GameUnitMoveBoundaryTest {
         hero.getMovementAccess().startMove(hero, new Vector3(-1.0f, 0f, 0f), 6.0);
         invokeUpdateMove(hero, System.currentTimeMillis(), 50);
 
-        assertTrue(hero.isMoving(), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
+        assertTrue(GameUnitService.isMoving(hero), "camp2 泉水点在地图内，起步后 SHALL 仍在移动");
         assertTrue(hero.getPosX() < 23463, "SHALL 朝 -x 方向推进");
         assertTrue(Math.abs(hero.getPosX() - 23463) < 1.0, "位移 SHALL 是 speed*dt 量级");
     }

@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -277,7 +278,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
                     ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
                     : 0;
             case SELF_MOVE_SPEED:
-                return master != null ? (float) master.getMoveSpeed() : 0;
+                return master != null ? (float) GameUnitService.getMoveSpeed(master) : 0;
 
             // 目标
             case TAR_PHY_ATTACK:
@@ -307,7 +308,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
                     ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
                     : 0;
             case TAR_MOVE_SPEED:
-                return target != null ? (float) target.getMoveSpeed() : 0;
+                return target != null ? (float) GameUnitService.getMoveSpeed(target) : 0;
 
             case NONE:
             default:

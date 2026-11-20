@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
 
@@ -120,7 +121,7 @@ public class MoveRejectStateSyncService implements InBattleService {
                 .setPos(GSToGC.Pos.newBuilder().setX(x).setZ(z).build())
                 .setDir(GSToGC.Dir.newBuilder().setAngle(angle).build())
                 .setTarguid(tarGuid)
-                .setSpeed((int) Math.max(0, Math.round(unit.getMoveSpeed())))
+                .setSpeed((int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit))))
                 .build();
             msgId = GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE;
         } else if (state == SkillState.RELEASING) {

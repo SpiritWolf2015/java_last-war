@@ -65,7 +65,7 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            GameUnitService.setMoveSpeed(unit, unit.getMoveSpeed() - moveSpeedModification);
+            GameUnitService.setMoveSpeed(unit, GameUnitService.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 

@@ -58,22 +58,22 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
     /** 停止移动，对齐迁移前 GameUnit.stopMove()。 */
     @Override
     public void stopMove(GameUnit unit) {
-        boolean finished = unit.getMoveMode() != GameUnit.MoveMode.FORCE;
+        boolean finished = GameUnitService.getMoveMode(unit) != GameUnit.MoveMode.FORCE;
         stopMove(unit, finished);
     }
 
     /** 停止移动并指明是否正常结束，对齐迁移前 GameUnit.stopMove(boolean)。 */
     @Override
     public void stopMove(GameUnit unit, boolean finished) {
-        boolean wasMoving = unit.isMoving();
-        GameUnit.MoveMode prevMode = unit.getMoveMode();
-        int effectId = unit.getForceMoveEffectId();
-        GameUnit.MoveHolder holder = unit.getMoveHolder();
+        boolean wasMoving = GameUnitService.isMoving(unit);
+        GameUnit.MoveMode prevMode = GameUnitService.getMoveMode(unit);
+        int effectId = GameUnitService.getForceMoveEffectId(unit);
+        GameUnit.MoveHolder holder = GameUnitService.getMoveHolder(unit);
 
         GameUnitService.setMoving(unit, false);
         GameUnitService.setMoveMode(unit, GameUnit.MoveMode.NONE);
         GameUnitService.setHasMoveTarget(unit, false);
-        boolean prevForceImpact = unit.isForceMoveImpact();
+        boolean prevForceImpact = GameUnitService.isForceMoveImpact(unit);
 
         GameUnitService.setForceMoveEndTimeMillis(unit, 0);
         GameUnitService.setForceMoveSpeed(unit, 0);
@@ -97,7 +97,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 对齐 C++ EndAction_Controled：FORCE 位移结束后回收 Controlled 状态。
-        if (prevMode == GameUnit.MoveMode.FORCE && unit.isForceMoveAppliedControl()) {
+        if (prevMode == GameUnit.MoveMode.FORCE && GameUnitService.isForceMoveAppliedControl(unit)) {
             GameUnitService.setUnderControl(unit, false);
             GameUnitService.setForceMoveAppliedControl(unit, false);
         }
@@ -161,7 +161,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveDir）。
-        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             return;
         }
 
@@ -217,7 +217,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
-        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             return;
         }
 
@@ -278,7 +278,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 对齐 C++：被控/眩晕/定身时，不允许自主移动（MoveTar）。
-        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             return;
         }
 
@@ -774,7 +774,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 continue;
             }
             // 对齐 C++：只把 Stand 的对象当阻挡，moving 的不当阻挡避免互卡。
-            if (u.isMoving()) {
+            if (GameUnitService.isMoving(u)) {
                 continue;
             }
             // 对齐 C++：Group/All/NoImpact 碰撞规则
@@ -841,7 +841,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                 if (id <= 0 || id == unit.getObjectId()) {
                     continue;
                 }
-                if (!BattleUnitImpactService.ifCanImpact(u) || u.isMoving()) {
+                if (!BattleUnitImpactService.ifCanImpact(u) || GameUnitService.isMoving(u)) {
                     continue;
                 }
                 if (!BattleUnitImpactService.canCollideWith(unit, u)) {

@@ -618,7 +618,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 unit.setDefense(unit.getDefense() + delta);
                 break;
             case SPEED:
-                GameUnitService.setSpeed(unit, unit.getSpeed() + delta);
+                GameUnitService.setSpeed(unit, GameUnitService.getSpeed(unit) + delta);
                 break;
             case MAX_HEALTH:
                 unit.setMaxHealth(Math.max(1, (int) (unit.getMaxHealth() + delta)));
@@ -719,12 +719,12 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     @Override
     public void addMoveSpeed(GameUnit unit, int value) {
-        GameUnitService.setMoveSpeed(unit, unit.getMoveSpeed() + value);
+        GameUnitService.setMoveSpeed(unit, GameUnitService.getMoveSpeed(unit) + value);
     }
 
     @Override
     public void multiplyMoveSpeed(GameUnit unit, float multiplier) {
-        GameUnitService.setMoveSpeed(unit, unit.getMoveSpeed() * multiplier);
+        GameUnitService.setMoveSpeed(unit, GameUnitService.getMoveSpeed(unit) * multiplier);
     }
 
     @Override
@@ -875,8 +875,8 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (unit.isDisarmed() && currentTime >= unit.getDisarmEndTime()) {
             GameUnitService.setDisarmed(unit, false, 0L);
         }
-        if (unit.isMoving() && unit.getMoveMode() != GameUnit.MoveMode.FORCE) {
-            if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitService.isMoving(unit) && GameUnitService.getMoveMode(unit) != GameUnit.MoveMode.FORCE) {
+            if (GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
                 unit.getMovementAccess().stopMove(unit, false);
             }
         }

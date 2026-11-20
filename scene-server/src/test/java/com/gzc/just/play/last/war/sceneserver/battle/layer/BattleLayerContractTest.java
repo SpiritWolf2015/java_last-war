@@ -1115,6 +1115,42 @@ class BattleLayerContractTest {
         verify(unit).addListener(null);
     }
 
+    @Test
+    @DisplayName("2.4b：10 个 movement 派生 getter SHALL 迁入 GameUnitService 且薄转发语义不变")
+    void batchD2a4bMovementGettersShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("getSpeed", "isUnderControl", "isMoving", "getMoveSpeed",
+            "getMoveMode", "isForceMoveImpact", "getForceMoveEffectId", "getMoveHolder",
+            "isForceMoveAppliedControl", "getNavMap")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        // 薄转发语义：stub 底层 getter 后 service 返回同一值
+        GameUnit unit = mock(GameUnit.class);
+        when(unit.getSpeed()).thenReturn(12.5);
+        assertEquals(12.5, GameUnitService.getSpeed(unit), 0.0001);
+        when(unit.isUnderControl()).thenReturn(true);
+        assertTrue(GameUnitService.isUnderControl(unit));
+        when(unit.isMoving()).thenReturn(true);
+        assertTrue(GameUnitService.isMoving(unit));
+        when(unit.getMoveSpeed()).thenReturn(9.5);
+        assertEquals(9.5, GameUnitService.getMoveSpeed(unit), 0.0001);
+        when(unit.isForceMoveImpact()).thenReturn(true);
+        assertTrue(GameUnitService.isForceMoveImpact(unit));
+        when(unit.getForceMoveEffectId()).thenReturn(42);
+        assertEquals(42, GameUnitService.getForceMoveEffectId(unit));
+        when(unit.isForceMoveAppliedControl()).thenReturn(true);
+        assertTrue(GameUnitService.isForceMoveAppliedControl(unit));
+        // enum / 对象返回类型不断言具体值，verify 转发调用确实发生
+        GameUnitService.getMoveMode(unit);
+        GameUnitService.getMoveHolder(unit);
+        GameUnitService.getNavMap(unit);
+        verify(unit).getMoveMode();
+        verify(unit).getMoveHolder();
+        verify(unit).getNavMap();
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -262,7 +263,7 @@ public class BattleMovementAppService implements InBattleService {
     }
 
     private static boolean isMoveRejectedByControl(GameUnit unit) {
-        return unit.isUnderControl() || unit.isStunned() || unit.isRooted();
+        return GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
     }
 
     private static int normalizeAngleDeg(double angle) {

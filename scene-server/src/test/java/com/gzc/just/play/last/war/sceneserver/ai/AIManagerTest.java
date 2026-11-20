@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("AI管理器测试")
@@ -51,6 +52,6 @@ class AIManagerTest {
 
         assertTrue(controller.getEnemiesInRange().contains(enemy), "enemy 应出现在 enemiesInRange 中");
         assertEquals(enemy, controller.getCurrentTarget(), "应锁定 enemy 作为当前目标（用于追击/战斗）");
-        assertTrue(owner.isMoving(), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
+        assertTrue(GameUnitService.isMoving(owner), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
     }
 }

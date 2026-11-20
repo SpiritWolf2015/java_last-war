@@ -93,7 +93,7 @@ class GameUnitMovementStabilityTest {
         long now = System.currentTimeMillis();
         boolean changedDirZ = false;
 
-        for (int i = 0; i < 80 && mover.isMoving(); i++) {
+        for (int i = 0; i < 80 && GameUnitService.isMoving(mover); i++) {
             now += 50;
             mover.getCombatAccess().onHeartBeat(mover, now, 50);
             Vector3 dir = GameObjectService.getDirection(mover);
@@ -104,7 +104,7 @@ class GameUnitMovementStabilityTest {
         }
 
         // 若发生重寻路，通常会绕开阻挡而产生 z 分量（不再严格沿 x 轴走）。
-        assertTrue(changedDirZ || !mover.isMoving(), "遇到动态阻挡时应尝试重寻路(或最终停止)");
+        assertTrue(changedDirZ || !GameUnitService.isMoving(mover), "遇到动态阻挡时应尝试重寻路(或最终停止)");
     }
 
     @Test
@@ -250,7 +250,7 @@ class GameUnitMovementStabilityTest {
             mover.getCombatAccess().onHeartBeat(mover, now, 100);
         }
 
-        assertFalse(mover.isMoving(), "期望 FORCE 位移到期后停止");
+        assertFalse(GameUnitService.isMoving(mover), "期望 FORCE 位移到期后停止");
         assertFalse(session.isStaticBlockedAt(mover.getPosX(), mover.getPosZ()), "结束落点不应在静态阻挡格");
     }
 
@@ -354,7 +354,7 @@ class GameUnitMovementStabilityTest {
         mover.getMovementAccess().startMove(mover, new Vector3(1, 0, 0), 2.0);
 
         long now = System.currentTimeMillis();
-        for (int i = 0; i < 30 && mover.isMoving(); i++) {
+        for (int i = 0; i < 30 && GameUnitService.isMoving(mover); i++) {
             now += 100;
             mover.getCombatAccess().onHeartBeat(mover, now, 100);
         }

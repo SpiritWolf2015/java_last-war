@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 属性计算器
@@ -94,7 +95,7 @@ public class AttributeCalculator implements InBattleService {
             case MAGIC_DEFENSE:
                 return unit.getMagicDefense();
             case MOVE_SPEED:
-                return (float) unit.getMoveSpeed();
+                return (float) GameUnitService.getMoveSpeed(unit);
             case ATTACK_SPEED:
                 return unit.getAttackSpeed();
             case CRIT_RATE:

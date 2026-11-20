@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -262,7 +263,7 @@ class BattleUnitTickSystemTickTest {
         HeroAiController heroAi = session.getHeroAi(playerGuid);
         assertNotNull(heroAi);
         assertEquals(HeroAiController.AttackState.PURSUE, heroAi.getAttackState());
-        assertTrue(hero.isMoving(), "超距时自动普攻应驱动 Hero 进入追击移动");
+        assertTrue(GameUnitService.isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
 
         enemy.setPosX(40);
         system.tick(1600L, 50L);
@@ -271,7 +272,7 @@ class BattleUnitTickSystemTickTest {
         assertNotNull(normalAttack, "自动普攻 heartbeat 应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "进入普攻距离后应自动起手普通攻击技能");
         assertEquals(HeroAiController.AttackState.USE_SKILL, heroAi.getAttackState());
-        assertFalse(hero.isMoving(), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
+        assertFalse(GameUnitService.isMoving(hero), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
     }
 
     @Test
@@ -311,7 +312,7 @@ class BattleUnitTickSystemTickTest {
         assertTrue(normalAttack.getLastCastTime() > 0L, "非 AI Hero 静止且目标在射程内时应直接起手普通攻击");
         assertTrue(session.isStandAttacking(playerGuid), "起手后应建立 stand-attack 运行态");
         assertFalse(session.isAutoAttacking(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
-        assertFalse(hero.isMoving(), "站立普攻兜底不应驱动 Hero 进入追击移动");
+        assertFalse(GameUnitService.isMoving(hero), "站立普攻兜底不应驱动 Hero 进入追击移动");
     }
 
     @Test

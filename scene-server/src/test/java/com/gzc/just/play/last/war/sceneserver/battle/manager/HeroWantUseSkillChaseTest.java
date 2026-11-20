@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -62,7 +63,7 @@ class HeroWantUseSkillChaseTest {
         session.startBattle();
 
         session.getLifecycleCoordinator().processActorTick(1050L);
-        assertTrue(hero.isMoving(), "距离不足时应进入持续追击移动");
+        assertTrue(GameUnitService.isMoving(hero), "距离不足时应进入持续追击移动");
         assertTrue(session.isChasingSkill(playerGuid), "追击施法运行态应保留");
 
         GameObjectService.setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));

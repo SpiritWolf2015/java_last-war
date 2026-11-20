@@ -757,7 +757,7 @@ public class AIController {
         }
 
         // 对齐 C++：被控/眩晕时不执行主动行为。
-        if (owner.isUnderControl() || owner.isStunned()) {
+        if (GameUnitService.isUnderControl(owner) || owner.isStunned()) {
             return;
         }
 
@@ -1081,12 +1081,12 @@ public class AIController {
         }
 
         // 对齐 C++：被控/眩晕/定身时不允许自主移动。
-        if (owner.isUnderControl() || owner.isStunned() || owner.isRooted()) {
+        if (GameUnitService.isUnderControl(owner) || owner.isStunned() || owner.isRooted()) {
             return;
         }
 
         // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
-        double speed = Math.max(0.1, owner.getMoveSpeed());
+        double speed = Math.max(0.1, GameUnitService.getMoveSpeed(owner));
         owner.getMovementAccess().moveToPosition(owner, x, z, speed);
 
         if (LOGGER.isDebugEnabled()) {

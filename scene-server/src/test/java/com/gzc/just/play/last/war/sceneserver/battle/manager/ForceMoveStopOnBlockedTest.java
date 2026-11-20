@@ -63,7 +63,7 @@ class ForceMoveStopOnBlockedTest {
 
             // 起步 100ms 预测就会进入阻挡格：对齐 C++，视为未启动成功，不下发 StopForceMove。
             assertEquals(0, stopMsgs.size());
-            assertFalse(u.isMoving());
+            assertFalse(GameUnitService.isMoving(u));
 
         } finally {
             session.unregisterUnit(u.getObjectId(), "test-cleanup");

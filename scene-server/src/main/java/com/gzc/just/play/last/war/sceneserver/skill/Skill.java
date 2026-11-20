@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -207,7 +208,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ `CheckStatus()`：被控/眩晕/沉默时的释放限制
         // - 眩晕/被控：任何技能都不可释放
         // - 沉默：非普攻技能不可释放
-        if (caster.isUnderControl() || caster.isStunned()) {
+        if (GameUnitService.isUnderControl(caster) || caster.isStunned()) {
             return false;
         }
         if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {
@@ -465,7 +466,7 @@ public class Skill implements InBattleService {
         }
 
         // 被动态（Reliving/Dead/Controlled）
-        if (caster.isDead() || caster.isReliving() || caster.isUnderControl() || caster.isStunned()) {
+        if (caster.isDead() || caster.isReliving() || GameUnitService.isUnderControl(caster) || caster.isStunned()) {
             return true;
         }
 
@@ -1090,7 +1091,7 @@ public class Skill implements InBattleService {
         // - 眩晕/被控：任何技能都不可释放
         // - 沉默：非普攻技能不可释放（当前只认 `isSilenced()` 主链）
         // - 缴械：普攻不可释放
-        if (caster.isUnderControl() || caster.isStunned()) {
+        if (GameUnitService.isUnderControl(caster) || caster.isStunned()) {
             return false;
         }
         if (caster.isSilenced() && getSkillType() != SkillType.NORMAL_ATTACK) {

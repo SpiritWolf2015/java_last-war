@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionServi
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -112,7 +113,7 @@ public class BattleCombatAppService implements InBattleService {
             stopAutoAttack(attacker);
             return;
         }
-        if (attacker.isUnderControl() || attacker.isStunned()) {
+        if (GameUnitService.isUnderControl(attacker) || attacker.isStunned()) {
             stopSkillChase(attacker);
             stopAutoAttack(attacker);
             return;
@@ -153,7 +154,7 @@ public class BattleCombatAppService implements InBattleService {
                     (skill != null && skill.getConfig() != null) ? skill.getConfig().getManaCost() : -1,
                     attacker.getLockedTargetObjGuid(),
                     attacker.isSilenced(), attacker.isBlinded(), attacker.isDisarmed(),
-                    attacker.isStunned(), attacker.isUnderControl(),
+                    attacker.isStunned(), GameUnitService.isUnderControl(attacker),
                     skillManager.hasOtherRunningSkill(skillId));
             }
             stopSkillChase(attacker);
@@ -375,7 +376,8 @@ public class BattleCombatAppService implements InBattleService {
         GameUnit target,
         long nowMillis) {
         startSkillChase(attacker, skillId, targetObjGuid, target.getPosX(), target.getPosZ(), nowMillis);
-        attacker.getMovementAccess().moveToPosition(attacker, target.getPosX(), target.getPosZ(), attacker.getSpeed());
+        attacker.getMovementAccess().moveToPosition(attacker, target.getPosX(), target.getPosZ(),
+            GameUnitService.getSpeed(attacker));
     }
 
     /**

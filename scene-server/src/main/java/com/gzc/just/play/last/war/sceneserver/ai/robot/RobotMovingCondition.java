@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_Moving(80007)`：是否处于移动状态。
@@ -17,6 +18,6 @@ public class RobotMovingCondition extends ConditionNode {
         if (unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
-        return unit.isMoving() ? Result.SUCCESS : Result.FAILURE;
+        return GameUnitService.isMoving(unit) ? Result.SUCCESS : Result.FAILURE;
     }
 }

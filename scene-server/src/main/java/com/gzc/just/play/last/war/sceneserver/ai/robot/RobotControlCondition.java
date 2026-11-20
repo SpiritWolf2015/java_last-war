@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_Control(80005)`：是否处于“被控”状态。
@@ -19,7 +20,7 @@ public class RobotControlCondition extends ConditionNode {
         if (unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
-        boolean controlled = unit.isUnderControl() || unit.isStunned() || unit.isRooted();
+        boolean controlled = GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted();
         return controlled ? Result.SUCCESS : Result.FAILURE;
     }
 }

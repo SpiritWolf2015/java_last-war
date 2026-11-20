@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 对齐 C++ `SSBTreeCon_AutoAttacking(80037)`：是否处于自动普攻流程。
@@ -43,7 +44,7 @@ public class RobotAutoAttackingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }

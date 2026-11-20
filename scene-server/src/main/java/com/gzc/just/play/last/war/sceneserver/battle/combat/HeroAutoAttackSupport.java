@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -135,7 +136,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
 
         if (HeroSkillChaseSupport.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
             heroAi.enterUseSkill();
-            if (attacker.isMoving()) {
+            if (GameUnitService.isMoving(attacker)) {
                 attacker.getMovementAccess().stopMove(attacker, false);
             }
             if (!effectiveNormalAttackSkill.isRunning()
@@ -154,7 +155,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
         heroAi.enterPursue(target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
             attacker.getMovementAccess().moveToPosition(attacker, target.getPosX(), target.getPosZ(),
-                attacker.getSpeed());
+                GameUnitService.getSpeed(attacker));
             heroAi.markAutoAttackMoveIssued(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
@@ -165,7 +166,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
         if (attacker == null || skillManager == null || normalAttackSkill == null || attacker.isDead()) {
             return false;
         }
-        if (attacker.isUnderControl() || attacker.isStunned() || attacker.isRooted()) {
+        if (GameUnitService.isUnderControl(attacker) || attacker.isStunned() || attacker.isRooted()) {
             return false;
         }
         if (attacker.isBlinded() || attacker.isDisarmed()) {
@@ -213,7 +214,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
         if (attacker == null || heroAi == null || target == null) {
             return false;
         }
-        if (!attacker.isMoving()) {
+        if (!GameUnitService.isMoving(attacker)) {
             return true;
         }
         if (nowMillis - heroAi.getAutoAttackMoveIssueMillis() <= AUTO_ATTACK_MOVE_REFRESH_MS) {
@@ -238,7 +239,7 @@ public final class HeroAutoAttackSupport implements InBattleService {
         if (heroAi != null) {
             heroAi.stopAutoAttack();
         }
-        if (attacker != null && attacker.isMoving()) {
+        if (attacker != null && GameUnitService.isMoving(attacker)) {
             attacker.getMovementAccess().stopMove(attacker, false);
         }
     }

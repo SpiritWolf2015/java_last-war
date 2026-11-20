@@ -98,7 +98,7 @@ public class BattleSpecialActionAppService implements InBattleService {
                 return;
             }
 
-            if (hero.isUnderControl() || hero.isStunned() || hero.isSilenced()) {
+            if (GameUnitService.isUnderControl(hero) || hero.isStunned() || hero.isSilenced()) {
                 return;
             }
             if (!hero.getBehaviorAccess().tryEnterFuryRunState(hero)) {

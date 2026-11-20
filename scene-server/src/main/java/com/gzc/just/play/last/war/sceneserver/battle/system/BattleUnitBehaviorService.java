@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -198,7 +199,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         power += hero.getMaxMana() * 0.05;
         power += hero.getAttack() * 2.0;
         power += hero.getDefense() * 1.5;
-        power += hero.getSpeed() * 1.0;
+        power += GameUnitService.getSpeed(hero) * 1.0;
         power += hero.getLevel() * 10;
         power += hero.getGoldSpent() * 0.5;
         hero.setBattlePower(power);
@@ -389,7 +390,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
         unit.getMovementAccess().moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
-            Math.max(0.1, unit.getMoveSpeed()));
+            Math.max(0.1, GameUnitService.getMoveSpeed(unit)));
     }
 
     @Override

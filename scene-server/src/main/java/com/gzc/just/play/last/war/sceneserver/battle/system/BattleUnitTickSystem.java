@@ -180,7 +180,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (HeroSkillChaseSupport.canStartSkillNow(skill, hero, target)) {
-            if (hero.isMoving()) {
+            if (GameUnitService.isMoving(hero)) {
                 hero.getMovementAccess().stopMove(hero, false);
             }
             boolean started = skillManager.startCastSkill(
@@ -202,7 +202,8 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
-            hero.getMovementAccess().moveToPosition(hero, target.getPosX(), target.getPosZ(), hero.getSpeed());
+            hero.getMovementAccess().moveToPosition(hero, target.getPosX(), target.getPosZ(),
+                GameUnitService.getSpeed(hero));
             heroAi.refreshSkillChaseMoveTarget(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
@@ -211,7 +212,7 @@ public class BattleUnitTickSystem implements InBattleService {
         HeroAiController heroAi,
         GameUnit target,
         long nowMillis) {
-        if (!hero.isMoving()) {
+        if (!GameUnitService.isMoving(hero)) {
             return true;
         }
         if (nowMillis - heroAi.getChaseMoveIssueMillis() <= WANT_USE_SKILL_MOVE_REFRESH_MS) {
@@ -247,7 +248,7 @@ public class BattleUnitTickSystem implements InBattleService {
             heroAi.stopStandAttack();
             return;
         }
-        if (hero.isMoving()) {
+        if (GameUnitService.isMoving(hero)) {
             return;
         }
 
@@ -342,7 +343,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (!hero.isMoving()) {
+        if (!GameUnitService.isMoving(hero)) {
             if (RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
                 Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
                     identity,

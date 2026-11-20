@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 
 /**
  * 动作状态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}。
@@ -128,8 +129,8 @@ public class ActionStateSyncSystem implements InBattleService {
             return;
         }
 
-        if (unit.isMoving()) {
-            int moveSpeed = (int) Math.max(0, Math.round(unit.getMoveSpeed()));
+        if (GameUnitService.isMoving(unit)) {
+            int moveSpeed = (int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit)));
             GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
                 .setObjguid(clientGuid)

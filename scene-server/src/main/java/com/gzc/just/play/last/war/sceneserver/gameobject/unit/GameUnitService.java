@@ -348,6 +348,56 @@ public final class GameUnitService implements InBattleService {
         unit.addListener(listener);
     }
 
+    /** 读取getSpeed，按迁出前语义委托 POJO 方法。 */
+    public static double getSpeed(GameUnit unit) {
+        return unit.getSpeed();
+    }
+
+    /** 读取isUnderControl，按迁出前语义委托 POJO 方法。 */
+    public static boolean isUnderControl(GameUnit unit) {
+        return unit.isUnderControl();
+    }
+
+    /** 读取isMoving，按迁出前语义委托 POJO 方法。 */
+    public static boolean isMoving(GameUnit unit) {
+        return unit.isMoving();
+    }
+
+    /** 读取getMoveSpeed，按迁出前语义委托 POJO 方法。 */
+    public static double getMoveSpeed(GameUnit unit) {
+        return unit.getMoveSpeed();
+    }
+
+    /** 读取getMoveMode，按迁出前语义委托 POJO 方法。 */
+    public static GameUnit.MoveMode getMoveMode(GameUnit unit) {
+        return unit.getMoveMode();
+    }
+
+    /** 读取isForceMoveImpact，按迁出前语义委托 POJO 方法。 */
+    public static boolean isForceMoveImpact(GameUnit unit) {
+        return unit.isForceMoveImpact();
+    }
+
+    /** 读取getForceMoveEffectId，按迁出前语义委托 POJO 方法。 */
+    public static int getForceMoveEffectId(GameUnit unit) {
+        return unit.getForceMoveEffectId();
+    }
+
+    /** 读取getMoveHolder，按迁出前语义委托 POJO 方法。 */
+    public static GameUnit.MoveHolder getMoveHolder(GameUnit unit) {
+        return unit.getMoveHolder();
+    }
+
+    /** 读取isForceMoveAppliedControl，按迁出前语义委托 POJO 方法。 */
+    public static boolean isForceMoveAppliedControl(GameUnit unit) {
+        return unit.isForceMoveAppliedControl();
+    }
+
+    /** 读取getNavMap，按迁出前语义委托 POJO 方法。 */
+    public static GridNavMap getNavMap(GameUnit unit) {
+        return unit.getNavMap();
+    }
+
     /**
      * 归一化千分比数值：兼容 [0,1] 比例入参并截断到 [0,1000]。
      *

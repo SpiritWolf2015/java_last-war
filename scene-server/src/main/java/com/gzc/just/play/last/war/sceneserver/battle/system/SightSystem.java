@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampServ
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -420,7 +421,7 @@ public class SightSystem implements InBattleService {
             public boolean isSensitive(long objGuid) {
                 GameUnit u = currentUnits.get(objGuid);
                 if (u != null) {
-                    return u.isHero() || u.isMoving() || u.isInvisibleForSight();
+                    return u.isHero() || GameUnitService.isMoving(u) || u.isInvisibleForSight();
                 }
                 ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
                 if (sightObject != null) {

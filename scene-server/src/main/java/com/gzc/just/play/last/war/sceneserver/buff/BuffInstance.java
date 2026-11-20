@@ -233,7 +233,7 @@ public class BuffInstance implements InBattleService {
             case SPEED_BOOST: {
                 double delta = effectConfig.getBaseValue();
                 modificationRecord.recordMoveSpeed(delta);
-                GameUnitService.setMoveSpeed(target, target.getMoveSpeed() + delta);
+                GameUnitService.setMoveSpeed(target, GameUnitService.getMoveSpeed(target) + delta);
                 break;
             }
             case ATTACK_SPEED_BOOST: {
@@ -280,7 +280,7 @@ public class BuffInstance implements InBattleService {
                 break;
             }
             case SPEED_REDUCTION: {
-                double oldValue = target.getMoveSpeed();
+                double oldValue = GameUnitService.getMoveSpeed(target);
                 double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
                 modificationRecord.recordMoveSpeed(newValue - oldValue);
                 GameUnitService.setMoveSpeed(target, newValue);
