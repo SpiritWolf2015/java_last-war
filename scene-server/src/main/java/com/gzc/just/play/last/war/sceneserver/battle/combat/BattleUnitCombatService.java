@@ -358,10 +358,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         clearShield(unit);
         unit.setUnderControl(false);
-        unit.setStunned(false, 0);
-        unit.setSilenced(false, 0);
-        unit.setRooted(false, 0);
-        unit.setBlinded(false, 0);
+        GameUnitService.setStunned(unit, false, 0);
+        GameUnitService.setSilenced(unit, false, 0);
+        GameUnitService.setRooted(unit, false, 0);
+        GameUnitService.setBlinded(unit, false, 0);
         unit.setLastHpChangeReason(GSToGC.HPMPChangeReason.NormalHurt);
         GameUnitService.notifyDead(unit, killer);
         if (unit instanceof Hero hero) {
@@ -385,10 +385,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         unit.setUnderControl(false);
-        unit.setStunned(false, 0);
-        unit.setSilenced(false, 0);
-        unit.setRooted(false, 0);
-        unit.setBlinded(false, 0);
+        GameUnitService.setStunned(unit, false, 0);
+        GameUnitService.setSilenced(unit, false, 0);
+        GameUnitService.setRooted(unit, false, 0);
+        GameUnitService.setBlinded(unit, false, 0);
         unit.setCurrentHealth(Math.max(1, (int) (unit.getMaxHealth() * healthPercent / 100.0)));
         unit.setCurrentMana(unit.getMaxMana());
         resetPositionAfterRevive(unit);
@@ -415,10 +415,10 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         GameUnitService.setCurrentEnemyObjGuid(unit, 0);
         unit.getBehaviorAccess().clearSkillSyncState(unit);
         unit.setUnderControl(false);
-        unit.setStunned(false, 0);
-        unit.setSilenced(false, 0);
-        unit.setRooted(false, 0);
-        unit.setBlinded(false, 0);
+        GameUnitService.setStunned(unit, false, 0);
+        GameUnitService.setSilenced(unit, false, 0);
+        GameUnitService.setRooted(unit, false, 0);
+        GameUnitService.setBlinded(unit, false, 0);
         unit.setCurrentHealth(Math.max(1, Math.min(unit.getMaxHealth(), targetHp)));
         unit.setCurrentMana(Math.max(0, Math.min(unit.getMaxMana(), targetMp)));
         resetPositionAfterRevive(unit);
@@ -861,19 +861,19 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
     /** 控制状态刷新，对齐迁移前 GameUnit.updateControlStates。 */
     private void updateControlStates(GameUnit unit, long currentTime) {
         if (unit.isStunned() && currentTime >= unit.getStunEndTime()) {
-            unit.setStunned(false, 0L);
+            GameUnitService.setStunned(unit, false, 0L);
         }
         if (unit.isSilenced() && currentTime >= unit.getSilenceEndTime()) {
-            unit.setSilenced(false, 0L);
+            GameUnitService.setSilenced(unit, false, 0L);
         }
         if (unit.isRooted() && currentTime >= unit.getRootEndTime()) {
-            unit.setRooted(false, 0L);
+            GameUnitService.setRooted(unit, false, 0L);
         }
         if (unit.isBlinded() && currentTime >= unit.getBlindEndTime()) {
-            unit.setBlinded(false, 0L);
+            GameUnitService.setBlinded(unit, false, 0L);
         }
         if (unit.isDisarmed() && currentTime >= unit.getDisarmEndTime()) {
-            unit.setDisarmed(false, 0L);
+            GameUnitService.setDisarmed(unit, false, 0L);
         }
         if (unit.isMoving() && unit.getMoveMode() != GameUnit.MoveMode.FORCE) {
             if (unit.isUnderControl() || unit.isStunned() || unit.isRooted()) {

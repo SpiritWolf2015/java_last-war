@@ -246,6 +246,31 @@ public final class GameUnitService implements InBattleService {
         unit.setCritRate(critRate);
     }
 
+    /** 设置Stunned 状态，按迁出前语义委托 POJO 双参方法。 */
+    public static void setStunned(GameUnit unit, boolean stunned, long endTime) {
+        unit.setStunned(stunned, endTime);
+    }
+
+    /** 设置Silenced 状态，按迁出前语义委托 POJO 双参方法。 */
+    public static void setSilenced(GameUnit unit, boolean silenced, long endTime) {
+        unit.setSilenced(silenced, endTime);
+    }
+
+    /** 设置Rooted 状态，按迁出前语义委托 POJO 双参方法。 */
+    public static void setRooted(GameUnit unit, boolean rooted, long endTime) {
+        unit.setRooted(rooted, endTime);
+    }
+
+    /** 设置Blinded 状态，按迁出前语义委托 POJO 双参方法。 */
+    public static void setBlinded(GameUnit unit, boolean blinded, long endTime) {
+        unit.setBlinded(blinded, endTime);
+    }
+
+    /** 设置Disarmed 状态，按迁出前语义委托 POJO 双参方法。 */
+    public static void setDisarmed(GameUnit unit, boolean disarmed, long endTime) {
+        unit.setDisarmed(disarmed, endTime);
+    }
+
     /**
      * 归一化千分比数值：兼容 [0,1] 比例入参并截断到 [0,1000]。
      *

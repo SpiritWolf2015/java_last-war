@@ -297,3 +297,57 @@ service 在 D2a 阶段无法分别写两个字段，只能薄转发 `unit.setCri
   change 保持活动。
 
 详见 tasks 2.3 证据与 2.3b 的 D2b 二次改造登记。
+
+### 决策 12：剩余 5 个委托方法迁移与 7 个委托方法 D2b 改造清单（2026-11-20）
+
+本轮按用户裁定「迁 5 个 + 定死改造清单」：实施 B2b 5 个 CC 状态 setter 薄转发迁
+`GameUnitService`，并把 B2a 2 + B2b 5 共 **7 个委托方法**在 D2b 的二次改造范围逐方法定死。
+
+#### 本轮实测（B2b 5 个方法）
+
+- body 全为「布尔标志 + EndTime」双字段写：`this.stunned = stunned;
+  this.stunEndTime = endTime;` 等 5 组，无 clamp / 无控制流 / 无日志。
+- **38 处调用点**接收者全是 GameUnit 子类（`unit` 17 / `gameUnit` 10 / `target` 9 /
+  `hero` 2），零 stub / verify、零链式、零死代码、零 GameUnit 内部自调用，为全 D 档最干净一批。
+- 10 个 EndTime 字段（`stunEndTime` / `silenceEndTime` / `rootEndTime` / `blindEndTime` /
+  `disarmEndTime`）**无任何 setter**；标志字段的现有 setter 是 2 参方法本身
+  （`setStunned(boolean, long)` 等），故 D2a 阶段 service 只能薄转发。
+
+#### 本轮实施（D2a-2-C）
+
+- `GameUnitService` 追加 5 个薄转发方法：`unit.setStunned(stunned, endTime)` 等，逻辑仍在 POJO。
+- 38 处调用点 / 4 文件（`BattleUnitCombatService` 17 / `GameUnitTest` 10 / `BuffInstance` 9 /
+  `RobotHighFreqNodesSemanticTest` 2）按接收者精确替换为
+  `GameUnitService.setXxx(RECV, flag, endTime)`，零保留、零残留；
+  service 首参 `GameUnit` 类型提供编译兜底。
+- 新增 `batchD2a2cDelegatedCcSettersShallBeInService` 语义锁定测试
+  （5 方法声明 + 5 组薄转发参数 verify）。
+- 判据与 FQN 不变（`D1_ALLOWED_METHODS` 保持空、GameUnit 仍登记、FQN 仍 3），change 保持活动。
+
+#### D2b 二次改造清单（7 个委托方法，本轮只登记、不实施）
+
+实测 12 个字段全部 `private` 非 `final`（`criticalRate` / `critRate` / `stunned` /
+`stunEndTime` / `silenced` / `silenceEndTime` / `rooted` / `rootEndTime` / `blinded` /
+`blindEndTime` / `disarmed` / `disarmEndTime`），`@Setter` 均可生成裸 setter。
+
+**硬前提**：Lombok 按方法名跳过已有同名方法——`setStunned(boolean, long)`、
+`setCriticalRate(double)` 存在时不会生成单参裸 setter。故 D2b 必须**同一批**
+① 先删 POJO 这 7 个手写方法 ② 再加 `@Getter/@Setter`，否则 service 改造后
+`unit.setStunEndTime(...)` 等方法找不到符号。顺序 SHALL NOT 颠倒。
+
+逐方法改造后的 service 目标形态（7 个方法从薄转发变为 self-contained）：
+
+| service 方法 | D2a 现状（薄转发） | D2b 目标形态 |
+|---|---|---|
+| `setStunned` | `unit.setStunned(f, t)` | `unit.setStunned(f); unit.setStunEndTime(t);` |
+| `setSilenced` | `unit.setSilenced(f, t)` | `unit.setSilenced(f); unit.setSilenceEndTime(t);` |
+| `setRooted` | `unit.setRooted(f, t)` | `unit.setRooted(f); unit.setRootEndTime(t);` |
+| `setBlinded` | `unit.setBlinded(f, t)` | `unit.setBlinded(f); unit.setBlindEndTime(t);` |
+| `setDisarmed` | `unit.setDisarmed(f, t)` | `unit.setDisarmed(f); unit.setDisarmEndTime(t);` |
+| `setCriticalRate` | `unit.setCriticalRate(v)` | `double c = Math.max(0.0, Math.min(1.0, v)); unit.setCriticalRate(c); unit.setCritRate((int) Math.round(c * 10000.0));` |
+| `setCritRate` | `unit.setCritRate(v)` | `int c = Math.max(0, Math.min(10000, v)); unit.setCritRate(c); unit.setCriticalRate(c / 10000.0);` |
+
+改造触达文件：`GameUnitService.java`（7 个方法体）、`GameUnit.java`（删 7 个手写方法 +
+加 `@Getter/@Setter`，属 D2b 主体）、`BattleLayerContractTest.java`（语义锁定改为断言
+裸 setter 写入与 clamp 边界）、tasks / spec 同步。**FQN 3→2 在 D2b 才销。**
+该改造已登记 tasks 2.3c，归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。

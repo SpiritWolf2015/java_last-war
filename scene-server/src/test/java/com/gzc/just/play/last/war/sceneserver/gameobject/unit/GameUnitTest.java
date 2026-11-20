@@ -738,11 +738,11 @@ class GameUnitTest {
     @DisplayName("heartBeat 应按传入的战斗时间刷新 5 个控制状态的过期标记")
     void heartBeatShouldRefreshExpiredControlStates() {
         long now = 10_000L;
-        gameUnit.setStunned(true, now - 1);
-        gameUnit.setSilenced(true, now - 1);
-        gameUnit.setRooted(true, now - 1);
-        gameUnit.setBlinded(true, now - 1);
-        gameUnit.setDisarmed(true, now - 1);
+        GameUnitService.setStunned(gameUnit, true, now - 1);
+        GameUnitService.setSilenced(gameUnit, true, now - 1);
+        GameUnitService.setRooted(gameUnit, true, now - 1);
+        GameUnitService.setBlinded(gameUnit, true, now - 1);
+        GameUnitService.setDisarmed(gameUnit, true, now - 1);
 
         // getter 为纯读：刷新前仍返回 true（不触达系统时间、不自行清理）
         assertTrue(gameUnit.isStunned());
@@ -764,11 +764,11 @@ class GameUnitTest {
     @DisplayName("heartBeat 在控制状态未到期时 SHALL 保留状态")
     void heartBeatShouldKeepActiveControlStates() {
         long now = 10_000L;
-        gameUnit.setStunned(true, now + 5_000);
-        gameUnit.setSilenced(true, now + 5_000);
-        gameUnit.setRooted(true, now + 5_000);
-        gameUnit.setBlinded(true, now + 5_000);
-        gameUnit.setDisarmed(true, now + 5_000);
+        GameUnitService.setStunned(gameUnit, true, now + 5_000);
+        GameUnitService.setSilenced(gameUnit, true, now + 5_000);
+        GameUnitService.setRooted(gameUnit, true, now + 5_000);
+        GameUnitService.setBlinded(gameUnit, true, now + 5_000);
+        GameUnitService.setDisarmed(gameUnit, true, now + 5_000);
 
         new BattleUnitCombatService().heartBeat(gameUnit, now, 50);
 

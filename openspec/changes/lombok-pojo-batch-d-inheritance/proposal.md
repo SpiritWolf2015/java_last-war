@@ -59,3 +59,7 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   双字段 clamp 迁 `GameUnitService`、86 处调用点逐接收者甄别（替换 60 / 保留 26）、
   语义锁定测试；FQN 保持 3。B2b 5 个委托方法与 D2b 对 7 个委托方法的二次改造
   见 tasks 2.3b / design 决策 11，留后续轮次。
+- D2a-2-C `GameUnit` 剩余 5 个委托方法（本轮）：B2b 5 个 CC 状态 setter 薄转发迁
+  `GameUnitService`、38 处调用点替换、语义锁定测试；FQN 保持 3。
+  7 个委托方法的 D2b 二次改造清单已逐方法定死（design 决策 12 / tasks 2.3c），
+  本轮只登记不实施，留 D2b 批次。

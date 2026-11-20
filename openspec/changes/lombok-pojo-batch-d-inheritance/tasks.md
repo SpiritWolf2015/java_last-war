@@ -79,10 +79,21 @@
       较 D2a-2-A 的 1139 正好 +1）；`spotless:apply` 修 import 与行尾空格；
       `git diff --check` 通过；改动 Java 文件纯 CRLF、md 产物纯 LF；
       `openspec validate --changes` 通过。
-- [ ] 2.3b D2a-2-B 后续：B2b 5 个 CC 状态 setter（委托 POJO 双参方法）迁 service；
-      **并登记 D2b 对 7 个委托方法（B2a 2 + B2b 5）的二次改造**——加 `@Getter/@Setter`
-      后 Lombok 生成裸 setter，service 由薄转发改造成分别写两个裸 setter / 复刻 clamp
-      与万分比联动（见 design 决策 11）；单独 commit。
+- [x] 2.3b D2a-2-C 本轮：B2b 5 个 CC 状态 setter 薄转发迁 `GameUnitService`。
+      证据：5 方法逐方法实测（body 双字段写、38 处调用点接收者全 GameUnit、零 stub /
+      链式 / 死代码 / 内部自调用），用户裁定「迁 5 个 + 定死改造清单」，详见 design 决策 12。
+      实施：`GameUnitService` 追加 5 个薄转发方法；38 处调用点 / 4 文件按接收者精确替换、
+      零保留零残留；新增 `batchD2a2cDelegatedCcSettersShallBeInService`；
+      FQN 保持 3、change 保持活动。
+      验证：`mvn -pl scene-server clean test` 1141 例全绿（0 Failures / 0 Errors，
+      较上批 1140 正好 +1）；`spotless:apply` 修 import；`git diff --check` 通过；
+      改动 Java 文件纯 CRLF、md 产物纯 LF；`openspec validate --changes` 通过。
+- [ ] 2.3c **D2b 对 7 个委托方法（B2a 2 + B2b 5）的二次改造**（本轮只登记、不实施）：
+      ① 先删 POJO 这 7 个手写方法 ② 再加 `@Getter/@Setter` 生成 12 个字段的裸 setter
+      ③ service 7 个方法由薄转发改为分别写两个裸 setter / 复刻 clamp 与万分比联动
+      ④ 语义锁定测试改为断言裸 setter 写入与 clamp 边界 ⑤ 销 FQN 3→2。
+      逐方法目标形态与 Lombok 顺序前提见 design 决策 12；单独 commit。
+      归档前 SHALL 逐项核验，SHALL NOT 静默遗漏。
 - [ ] 2.4 D2a-3：派生 getter / 工具 / 真逻辑 / `toString` 组（C 5 + D 4 + 6 宿主）迁 service。
 - [ ] 2.5 D2a-4：3 个 `*Access` getter 迁 service（601 处链式 + 30+ Mockito stub 改造）。
 - [ ] 2.6 D2b：加 `@Getter/@Setter`、删 175 纯访问器与剩余手写方法、处理 `getSession`

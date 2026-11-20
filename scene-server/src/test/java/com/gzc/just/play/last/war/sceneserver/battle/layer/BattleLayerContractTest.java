@@ -1052,6 +1052,28 @@ class BattleLayerContractTest {
         verify(unit).setCritRate(5000);
     }
 
+    @Test
+    @DisplayName("D2a-2-C：5 个委托方法 SHALL 迁入 GameUnitService 且薄转发语义不变")
+    void batchD2a2cDelegatedCcSettersShallBeInService() {
+        Set<String> serviceMethods = Arrays.stream(GameUnitService.class.getDeclaredMethods())
+            .map(Method::getName)
+            .collect(Collectors.toSet());
+        for (String name : List.of("setStunned", "setSilenced", "setRooted", "setBlinded", "setDisarmed")) {
+            assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitService 中声明");
+        }
+        GameUnit unit = mock(GameUnit.class);
+        GameUnitService.setStunned(unit, true, 123L);
+        verify(unit).setStunned(true, 123L);
+        GameUnitService.setSilenced(unit, false, 0L);
+        verify(unit).setSilenced(false, 0L);
+        GameUnitService.setRooted(unit, true, 456L);
+        verify(unit).setRooted(true, 456L);
+        GameUnitService.setBlinded(unit, false, 789L);
+        verify(unit).setBlinded(false, 789L);
+        GameUnitService.setDisarmed(unit, true, 0L);
+        verify(unit).setDisarmed(true, 0L);
+    }
+
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */
     private static List<String> handwrittenMethodNames(Class<?> pojo) {
         Path file = pojoSourceRoot().resolve(pojo.getName().replace('.', File.separatorChar) + ".java");

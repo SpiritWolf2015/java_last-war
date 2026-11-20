@@ -44,3 +44,9 @@
 - **THEN** 该批 SHALL 在 tasks 与 design 登记其 D2b 二次改造（加 @Setter 后改造成写 Lombok 裸 setter）
 - **AND** 误改到非 GameUnit 接收者的调用点 SHALL 由 service 首参类型在编译期报错拦下
 - **AND** movement 公共字段写入与委托语义 SHALL 由语义锁定测试覆盖
+
+#### Scenario: D2a.4 剩余委托方法 SHALL 薄转发迁入且改造清单逐方法可追溯
+- **WHEN** B2b 5 个 CC 状态 setter 在 D2a 阶段以薄转发迁入 service
+- **THEN** 7 个委托方法的 D2b 目标形态、12 字段清单与 Lombok 顺序前提 SHALL 逐方法登记到 design 与 tasks
+- **AND** 委托参数与接收者 SHALL 由语义锁定测试覆盖
+- **AND** FQN SHALL 保持有效直到 D2b 销项

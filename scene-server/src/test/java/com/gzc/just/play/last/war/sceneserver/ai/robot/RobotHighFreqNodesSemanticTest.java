@@ -996,10 +996,10 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1922L, 921L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
         RobotRestrainCondition cond = new RobotRestrainCondition("Restrain");
 
-        hero.setRooted(false, 0L);
+        GameUnitService.setRooted(hero, false, 0L);
         assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
 
-        hero.setRooted(true, System.currentTimeMillis() + 3000L);
+        GameUnitService.setRooted(hero, true, System.currentTimeMillis() + 3000L);
         assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
     }
 

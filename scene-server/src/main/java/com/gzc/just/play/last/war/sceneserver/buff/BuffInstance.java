@@ -287,13 +287,13 @@ public class BuffInstance implements InBattleService {
                 break;
             }
             case STUN:
-                target.setStunned(true, startTime + effectConfig.getDuration());
+                GameUnitService.setStunned(target, true, startTime + effectConfig.getDuration());
                 break;
             case SILENCE:
-                target.setSilenced(true, startTime + effectConfig.getDuration());
+                GameUnitService.setSilenced(target, true, startTime + effectConfig.getDuration());
                 break;
             case ROOT:
-                target.setRooted(true, startTime + effectConfig.getDuration());
+                GameUnitService.setRooted(target, true, startTime + effectConfig.getDuration());
                 break;
             default:
                 // 其他Debuff类型的处理
@@ -323,13 +323,13 @@ public class BuffInstance implements InBattleService {
 
         switch (debuffType) {
             case STUN:
-                target.setStunned(false, 0);
+                GameUnitService.setStunned(target, false, 0);
                 break;
             case SILENCE:
-                target.setSilenced(false, 0);
+                GameUnitService.setSilenced(target, false, 0);
                 break;
             case ROOT:
-                target.setRooted(false, 0);
+                GameUnitService.setRooted(target, false, 0);
                 break;
             default:
                 break;
@@ -528,11 +528,11 @@ public class BuffInstance implements InBattleService {
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
             EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
             if (debuffType == EffectConfig.DebuffType.STUN) {
-                target.setStunned(true, endTime);
+                GameUnitService.setStunned(target, true, endTime);
             } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
-                target.setSilenced(true, endTime);
+                GameUnitService.setSilenced(target, true, endTime);
             } else if (debuffType == EffectConfig.DebuffType.ROOT) {
-                target.setRooted(true, endTime);
+                GameUnitService.setRooted(target, true, endTime);
             }
         }
 
