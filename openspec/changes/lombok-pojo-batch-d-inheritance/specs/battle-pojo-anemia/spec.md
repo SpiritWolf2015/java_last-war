@@ -100,3 +100,11 @@
 - **AND** 因 Lombok 生成不同名访问器，其阶段 2 二次改造 SHALL 登记为 self-contained，二次改造范围 SHALL 由 42 订正为 54
 - **AND** 阶段 2 SHALL 同一批先删手写方法再加 @Getter/@Setter，SHALL NOT 颠倒顺序
 - **AND** 薄转发与带参语义 SHALL 由 service 方法声明与 mock verify 语义锁定测试覆盖
+
+#### Scenario: D2b.2 A 组标准方法 SHALL 交 Lombok 且带逻辑方法须甄别
+- **WHEN** 两阶段第 1 批给 GameUnit 加 @Getter/@Setter 并删 A 组标准命名手写方法
+- **THEN** 145 个纯访问器 SHALL 删除并由 Lombok 同名补回，service 调用点 SHALL 零改动
+- **AND** 方法体含 clamp / 联动 / 归一化的方法 SHALL 按 service 承接形态甄别：clamp 已在 service 的 22 个可删，薄转发委托与无 service 入口的 5 个 SHALL 保留并登记阶段 2
+- **AND** enum / interface / 构造器 / serialVersionUID / final 字段 / Serializable 形状 SHALL 完好，FQN SHALL 保持登记直到阶段 2 销项
+- **AND** 11 个语义锁定测试 SHALL 仍命中 Lombok 生成方法，全部回归 SHALL 通过
+- **AND** 阶段 2 二次改造范围 SHALL 由 54 订正为 55（含新发现的 setLockedTargetObjGuid）

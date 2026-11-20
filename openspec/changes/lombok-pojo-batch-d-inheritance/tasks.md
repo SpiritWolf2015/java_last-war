@@ -216,16 +216,29 @@
       1148 例全绿（较上批 1147 正好 +1）；`python scripts/ci/check_all.py` 6 步
       EXIT=0；`openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF /
       md 纯 LF / UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 19。
-- [ ] 2.6b 后续（D2b-2 主体，GameUnit 销项）：**同一批先删 216 个手写方法再加
-      `@Getter/@Setter`**（Lombok 按方法名跳过已有同名方法，顺序不可颠倒）；
-      Lombok 生成约 190 个标准访问器；对 **54 个**薄转发/委托方法做 self-contained
-      二次改造（见 2.4b-4 / design 决策 12~19），其中 12 个本批新增非标准方法
-      改调 Lombok 生成的不同名裸访问器或复刻逻辑（`getSession`→`getBattleSession()`、
-      `setCollisionRadius`→`setCollisionRadiusOverride()` 等），`getMovement` 由
-      Lombok 从 `movement` 字段补回同名、无需改造；处理 `getSession()` 别名、
-      6 个 final 字段、`Serializable` 形状、Hero/NPC 的 `@Override isHero/isNPC`
-      与测试匿名类覆盖；销 FQN 3→2、调整 42+ 个语义锁定测试、真红验证；
-      单独 commit。
+- [x] 2.6b-1 本轮（两阶段第 1 批，删 A 组 + Lombok）：给 `GameUnit` 加
+      `@Getter/@Setter`（含 `lombok.Getter/Setter` import）、删除 **145 个**
+      A 组标准命名手写方法（Lombok 同名补回），POJO 1573→938 行、剩 70 个
+      手写方法。2.6b 实测：215 手写方法 / 94 字段 / A 组 150 + B 组 65；
+      纯访问器判据发现 27 个非纯方法，其中 22 个 clamp setter 的 clamp 已由
+      service 承接（可删），**排除 5 个**留阶段 2：`setCriticalRate` /
+      `setCritRate`（决策 12 委托）、`setLifeSteal` / `setSpellVamp`（决策 13
+      薄转发）、`setLockedTargetObjGuid`（**新发现**：无 service 入口、带 clamp、
+      14 处直调且测试验证 `-1L→0L`）。D2b 二次改造范围由 54 订正为 **55**。
+      本批不销 FQN（仍 3）、不改 service / Hero/NPC / 语义锁定测试。
+      验证：`mvn -pl scene-server clean test` 1148 例全绿（11 个语义锁定测试
+      仍命中 Lombok 生成方法）、`python scripts/ci/check_all.py` 六步
+      ALL CHECKS PASSED、`openspec validate --changes` 通过、`git diff --check`、
+      Java 纯 CRLF / UTF-8 无 BOM 终检；单独本地 commit（不 push）。
+      详见 design 决策 20。
+- [ ] 2.6b-2 后续（D2b-2 主体，GameUnit 销项）：删剩余 **70 个**手写方法
+      （65 个 B 组 + 5 个排除项）→ Lombok 补回同名标准访问器，POJO 零手写；
+      对 **55 个**薄转发/委托方法做 self-contained 二次改造（见 2.4b-4 /
+      design 决策 12~20），其中 `setLockedTargetObjGuid` 须新建 service 入口
+      并改 14 处调用点、`getSession`→`getBattleSession()` 等别名处理；
+      处理 6 个 final 字段、`Serializable` 形状、Hero/NPC 4 处 `@Override`
+      与测试匿名类覆盖；调整 11 个语义锁定测试 35 处 verify/when 断言；
+      销 FQN 3→2、真红验证、单独 commit。
 
 ## 3. 子批 D3：Hero（后续轮次）
 

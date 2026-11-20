@@ -733,3 +733,56 @@ self-contained 改造：`getSession`→`getBattleSession()`、
 6 步 EXIT=0；`openspec validate --changes` 通过；`git diff --check`；Java 纯 CRLF、
 md 纯 LF、UTF-8 无 BOM。FQN 保持 3、change 保持活动。
 详见 tasks 2.6a 证据与 2.6b 登记。
+
+### 决策 20：2.6b 范围实测、两阶段裁定与 2.6b-1（删 A 组 + Lombok）实施（2026-11-20）
+
+2.6b 实测：GameUnit 1573 行 / **215 手写方法** / **94 字段**；`@Getter/@Setter`
+预期 190 个访问器。按「方法名 ∈ Lombok 预期名 且 0/1 参」分 A 组 **150 个**
+（删后 Lombok 同名补回、service 无需改造）与 B 组 **65 个**（非标准/带参/双参，
+删后须同批完成 54 个 service 二次改造）。加注解即生成 **27 个不同名访问器**
+（`getBattleSession` / `setCollisionRadiusOverride` / `getShieldValue` 等），
+**68 个**因同名手写方法被跳过、须删手写后才生成 ⇒ 渐进路径「先加注解、再分批删」
+不违反硬前提。Hero/NPC 4 处 `@Override`、测试 6 文件匿名类覆盖、11 个语义锁定
+测试 35 处 verify/when 断言须在阶段 2 调整。
+
+用户裁定「两阶段·本轮先删 A 组 150 个」。
+
+#### 纯访问器判据订正：A 组实际可删 145 个（排除 5 个）
+
+对 A 组 150 个做「方法体只含 `return <field>;` 或 `this.<field>=<param>;`」
+判据，发现 **27 个非纯方法**，其中：
+
+- 22 个 clamp setter（`setPersonalCp` 等）：D2a-2-A 已把 clamp 迁入
+  `GameUnitService`（service 方法体 `unit.setXxx(Math.max(...))`），调用点已迁
+  service ⇒ 删 POJO 方法后 Lombok 裸 setter 承接、**语义不丢**，本批可删。
+- `setCriticalRate` / `setCritRate`：service 是**薄转发**（`unit.setXxx(v)`），
+  clamp 与 `criticalRate`/`critRate` 双字段联动仍在 POJO ⇒ 属决策 12 的委托方法，
+  **本批排除**、留阶段 2 二次改造。
+- `setLifeSteal` / `setSpellVamp`：service 薄转发，POJO 内调
+  `GameUnitService.normalizePermille` ⇒ 属决策 13 的薄转发对象，**本批排除**。
+- `setLockedTargetObjGuid`：**新发现遗漏**——service 无入口、方法体带
+  `targetObjGuid > 0 ? ... : 0L` clamp、14 处生产直调且 `GameUnitTest` 明确
+  验证 `-1L → 0L`。删了会丢 clamp 且无 service 承接 ⇒ **本批排除**，
+  阶段 2 须新建 service 入口并改 14 处调用点。
+
+故本批实际删除 **145 个** A 组方法，保留 5 个 + B 组 65 个 = **70 个手写方法**
+（实测剩余 71 个直接成员方法）；POJO 从 1573 行降至 938 行。
+
+#### 阶段 2 二次改造范围订正（54 → 55 个方法）
+
+新增 `setLockedTargetObjGuid`（+1），与决策 19 的 54 个合计 **55 个**；
+其余 4 个排除项本就在 54 个清单内（决策 12/13）。
+
+实施：同一批加 `@Getter/@Setter` + `lombok.Getter/Setter` import、删除 145 个
+方法块（连同上方 Javadoc / `//` 注释，压缩连续空行）。编译兜底 BUILD SUCCESS
+证明 145 个方法均由 Lombok 同名补回、与保留方法零冲突；`mvn -pl scene-server
+clean test` 1148 例全绿（11 个语义锁定测试的 `verify(unit.setXxx())` 仍命中
+Lombok 生成方法）；`python scripts/ci/check_all.py` 六步 ALL CHECKS PASSED
+（契约门禁确认 GameUnit 仍登记且仍含手写方法）；enum / interface / 2 个构造器 /
+`serialVersionUID` / final 字段 / `Serializable` 形状完好。
+
+本批**不销 FQN**（仍为 3）、不改任何 service 方法、不动 Hero/NPC 与语义锁定测试。
+
+验证：`git diff --check`；Java 纯 CRLF、md 纯 LF、UTF-8 无 BOM；
+`openspec validate --changes` 通过。change 保持活动。
+详见 tasks 2.6b-1 证据与 2.6b-2 登记。

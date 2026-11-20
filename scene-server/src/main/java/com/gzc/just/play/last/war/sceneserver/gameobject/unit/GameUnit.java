@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 import java.util.ArrayList;
 import java.util.List;
 
+import lombok.Getter;
+import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,6 +40,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
  * @version 1.0.0
  * @since 2025-11-22
  */
+@Getter
+@Setter
 public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 所属战斗：对齐 C++ CSSGameObject::m_pcBattle，构造时注入，生命周期内不变。 */
@@ -83,15 +87,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     }
 
     /**
-     * 返回本单位的锁定目标 objguid（对齐 C++ GetLockedTargetGUID）。
-     *
-     * @return 锁定目标的 objguid；未锁定时返回 0
-     */
-    public long getLockedTargetObjGuid() {
-        return lockedTargetObjGuid;
-    }
-
-    /**
      * 设置本单位的锁定目标 objguid（对齐 C++ AskLockTar 的赋值分支与 ClearLockedTargetGUID）。
      *
      * @param targetObjGuid 目标 objguid；小于等于 0 表示清除锁定
@@ -125,11 +120,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 移动运行态（纯数据载体，由 BattleUnitMovementService 读写）。 */
     private final UnitMovementState movement = new UnitMovementState();
-
-    /** 取得移动运行态（纯访问器，不含业务逻辑）。 */
-    public UnitMovementState getMovement() {
-        return movement;
-    }
 
     private double criticalRate;        // 暴击率（0-1）
 
@@ -237,16 +227,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         this.impactGroupOverride = impactGroup;
     }
 
-    /** 碰撞类型覆盖字段的只读访问器：供 battle/space 碰撞规则服务读取。 */
-    public ImpactType getImpactTypeOverride() {
-        return impactTypeOverride;
-    }
-
-    /** 碰撞组覆盖字段的只读访问器：供 battle/space 碰撞规则服务读取。 */
-    public ImpactGroup getImpactGroupOverride() {
-        return impactGroupOverride;
-    }
-
     /**
      * 配置覆盖投射物发射偏移（对齐 C++ `GetEmitPos`）。
      */
@@ -295,14 +275,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * - 由 {@link #onHeartBeat(long, long)} 在 battle tick 内驱动（对齐 C++ CSSGameUnit::OnHeartBeat()）。
      */
     private transient AIController aiController;
-
-    public AIController getAiController() {
-        return aiController;
-    }
-
-    public void setAiController(AIController aiController) {
-        this.aiController = aiController;
-    }
 
     /**
      * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
@@ -383,30 +355,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     private transient int hurtRecordPos = 0;
 
-    public int getHurtRecordPos() {
-        return hurtRecordPos;
-    }
-
-    public void setHurtRecordPos(int hurtRecordPos) {
-        this.hurtRecordPos = hurtRecordPos;
-    }
-
-    public long[] getHurtTimesMillis() {
-        return hurtTimesMillis;
-    }
-
-    public int[] getHurtAmounts() {
-        return hurtAmounts;
-    }
-
-    public int[] getHurtSourceTypes() {
-        return hurtSourceTypes;
-    }
-
-    public long[] getHurtAttackerObjGuids() {
-        return hurtAttackerObjGuids;
-    }
-
     private transient double healthRecoverAccumulator = 0;
 
     private transient double manaRecoverAccumulator = 0;
@@ -419,71 +367,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     // Getter和Setter方法
 
-    public int getMaxHealth() {
-        return maxHealth;
-    }
-
-    public void setMaxHealth(int maxHealth) {
-        this.maxHealth = maxHealth;
-    }
-
-    public int getCurrentHealth() {
-        return currentHealth;
-    }
-
-    public void setCurrentHealth(int currentHealth) {
-        this.currentHealth = currentHealth;
-    }
-
-    public int getMaxMana() {
-        return maxMana;
-    }
-
-    public void setMaxMana(int maxMana) {
-        this.maxMana = maxMana;
-    }
-
-    public int getCurrentMana() {
-        return currentMana;
-    }
-
-    public void setCurrentMana(int currentMana) {
-        this.currentMana = currentMana;
-    }
-
-    public int getPersonalCp() {
-        return personalCp;
-    }
-
-    public void setPersonalCp(int personalCp) {
-        this.personalCp = Math.max(0, personalCp);
-    }
-
-    public int getTeamCp() {
-        return teamCp;
-    }
-
-    public void setTeamCp(int teamCp) {
-        this.teamCp = Math.max(0, teamCp);
-    }
-
-    public double getAttack() {
-
-        return attack;
-    }
-
-    public void setAttack(double attack) {
-        this.attack = attack;
-    }
-
-    public double getDefense() {
-        return defense;
-    }
-
-    public void setDefense(double defense) {
-        this.defense = defense;
-    }
-
     public double getSpeed() {
         return movement.speed;
     }
@@ -492,31 +375,11 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         movement.speed = speed;
     }
 
-    public double getCriticalRate() {
-        return criticalRate;
-    }
-
     public void setCriticalRate(double criticalRate) {
         // 兼容旧字段（0-1）与新字段（万分比）。
         double v = Math.max(0.0, Math.min(1.0, criticalRate));
         this.criticalRate = v;
         this.critRate = (int) Math.round(v * 10000.0);
-    }
-
-    public boolean isAlive() {
-        return alive;
-    }
-
-    public void setAlive(boolean alive) {
-        this.alive = alive;
-    }
-
-    public boolean isDead() {
-        return dead;
-    }
-
-    public void setDead(boolean dead) {
-        this.dead = dead;
     }
 
     public boolean isUnderControl() {
@@ -537,22 +400,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      */
     public boolean isCasting() {
         return false;
-    }
-
-    public long getDeathTime() {
-        return deathTime;
-    }
-
-    public void setDeathTime(long deathTime) {
-        this.deathTime = deathTime;
-    }
-
-    public int getSummonTotalLifeTimeMs() {
-        return summonTotalLifeTimeMs;
-    }
-
-    public long getSummonExpireAtMillis() {
-        return summonExpireAtMillis;
     }
 
     /**
@@ -597,102 +444,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     public void setMoveSpeed(double moveSpeed) {
         movement.moveSpeed = moveSpeed;
-    }
-
-    public GameUnit getCurrentTarget() {
-        return currentTarget;
-    }
-
-    public void setCurrentTarget(GameUnit currentTarget) {
-        this.currentTarget = currentTarget;
-    }
-
-    public int getTotalDamageDealt() {
-        return totalDamageDealt;
-    }
-
-    public void setTotalDamageDealt(int totalDamageDealt) {
-        this.totalDamageDealt = totalDamageDealt;
-    }
-
-    public int getTotalDamageReceived() {
-        return totalDamageReceived;
-    }
-
-    public void setTotalDamageReceived(int totalDamageReceived) {
-        this.totalDamageReceived = totalDamageReceived;
-    }
-
-    public int getKillCount() {
-        return killCount;
-    }
-
-    public void setKillCount(int killCount) {
-        this.killCount = killCount;
-    }
-
-    public int getDeathCount() {
-        return deathCount;
-    }
-
-    public void setDeathCount(int deathCount) {
-        this.deathCount = deathCount;
-    }
-
-    public List<GameUnitListener> getListeners() {
-        return listeners;
-    }
-
-    public void setListeners(List<GameUnitListener> listeners) {
-        this.listeners = listeners;
-    }
-
-    public long getLastHealthRecoverTime() {
-        return lastHealthRecoverTime;
-    }
-
-    public void setLastHealthRecoverTime(long lastHealthRecoverTime) {
-        this.lastHealthRecoverTime = lastHealthRecoverTime;
-    }
-
-    public long getLastManaRecoverTime() {
-        return lastManaRecoverTime;
-    }
-
-    public void setLastManaRecoverTime(long lastManaRecoverTime) {
-        this.lastManaRecoverTime = lastManaRecoverTime;
-    }
-
-    public double getHealthRecoverRate() {
-        return healthRecoverRate;
-    }
-
-    public void setHealthRecoverRate(double healthRecoverRate) {
-        this.healthRecoverRate = healthRecoverRate;
-    }
-
-    public double getManaRecoverRate() {
-        return manaRecoverRate;
-    }
-
-    public void setManaRecoverRate(double manaRecoverRate) {
-        this.manaRecoverRate = manaRecoverRate;
-    }
-
-    public long getHealthRecoverDelay() {
-        return healthRecoverDelay;
-    }
-
-    public void setHealthRecoverDelay(long healthRecoverDelay) {
-        this.healthRecoverDelay = Math.max(0, healthRecoverDelay);
-    }
-
-    public long getManaRecoverDelay() {
-        return manaRecoverDelay;
-    }
-
-    public void setManaRecoverDelay(long manaRecoverDelay) {
-        this.manaRecoverDelay = Math.max(0, manaRecoverDelay);
     }
 
     /**
@@ -775,42 +526,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         }
     }
 
-    public boolean isReliving() {
-        return reliving;
-    }
-
-    /** 设置回生态标记，由 battle/combat 的 service 写入。 */
-    public void setReliving(boolean reliving) {
-        this.reliving = reliving;
-    }
-
-    /**
-     * 取攻击距离（对齐 C++ GetFPData(eEffectCAte_AttackDist)）。
-     *
-     * @return 攻击距离；未配置时为 0
-     */
-    public int getAttackDist() {
-        return attackDist;
-    }
-
-    /**
-     * 设置攻击距离，由入场时按单位配置写入。
-     *
-     * @param attackDist 攻击距离
-     */
-    public void setAttackDist(int attackDist) {
-        this.attackDist = Math.max(0, attackDist);
-    }
-
-    public long getReliveEndTimeMillis() {
-        return reliveEndTimeMillis;
-    }
-
-    /** 设置回生到期时间，由 battle/combat 的 service 写入。 */
-    public void setReliveEndTimeMillis(long reliveEndTimeMillis) {
-        this.reliveEndTimeMillis = reliveEndTimeMillis;
-    }
-
     /** 读取移动模式，由 battle/move 的 service 使用。 */
     public MoveMode getMoveMode() {
         return movement.moveMode;
@@ -886,98 +601,9 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         movement.forceMoveAppliedControl = forceMoveAppliedControl;
     }
 
-    /** 读取眩晕结束时间，由 battle/combat 的 service 使用。 */
-    public long getStunEndTime() {
-        return stunEndTime;
-    }
-
-    /** 读取沉默结束时间，由 battle/combat 的 service 使用。 */
-    public long getSilenceEndTime() {
-        return silenceEndTime;
-    }
-
-    /** 读取定身结束时间，由 battle/combat 的 service 使用。 */
-    public long getRootEndTime() {
-        return rootEndTime;
-    }
-
-    /** 读取致盲结束时间，由 battle/combat 的 service 使用。 */
-    public long getBlindEndTime() {
-        return blindEndTime;
-    }
-
-    /** 读取缴械结束时间，由 battle/combat 的 service 使用。 */
-    public long getDisarmEndTime() {
-        return disarmEndTime;
-    }
-
-    /** 读取血量恢复累加器，由 battle/combat 的 service 使用。 */
-    public double getHealthRecoverAccumulator() {
-        return healthRecoverAccumulator;
-    }
-
-    /** 读取最近受击时间，由 battle/combat 的 service 使用。 */
-    public long getLastDamageTakenTimeMillis() {
-        return lastDamageTakenTimeMillis;
-    }
-
-    /** 读取魔力恢复累加器，由 battle/combat 的 service 使用。 */
-    public double getManaRecoverAccumulator() {
-        return manaRecoverAccumulator;
-    }
-
-    /** 读取最近耗魔时间，由 battle/combat 的 service 使用。 */
-    public long getLastManaConsumeTimeMillis() {
-        return lastManaConsumeTimeMillis;
-    }
     /** 设置最近寻路失败时间，由 battle/move 的 service 写入。 */
     public void setLastPathFailStartTimeMillis(long lastPathFailStartTimeMillis) {
         movement.lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
-    }
-
-    /** 设置护盾值，由 battle/combat 的 service 写入。 */
-    public void setShieldValue(int shieldValue) {
-        this.shieldValue = shieldValue;
-    }
-
-    /** 设置护盾到期时间，由 battle/combat 的 service 写入。 */
-    public void setShieldExpireTimeMillis(long shieldExpireTimeMillis) {
-        this.shieldExpireTimeMillis = shieldExpireTimeMillis;
-    }
-
-    /** 设置最近受击时间，由 battle/combat 的 service 写入。 */
-    public void setLastDamageTakenTimeMillis(long lastDamageTakenTimeMillis) {
-        this.lastDamageTakenTimeMillis = lastDamageTakenTimeMillis;
-    }
-
-    /** 设置血量恢复累加器，由 battle/combat 的 service 写入。 */
-    public void setHealthRecoverAccumulator(double healthRecoverAccumulator) {
-        this.healthRecoverAccumulator = healthRecoverAccumulator;
-    }
-
-    /** 设置最近 HP 变化原因，由 battle/combat 的 service 写入。 */
-    public void setLastHpChangeReason(GSToGC.HPMPChangeReason lastHpChangeReason) {
-        this.lastHpChangeReason = lastHpChangeReason;
-    }
-
-    /** 设置最近 MP 变化原因，由 battle/combat 的 service 写入。 */
-    public void setLastMpChangeReason(GSToGC.HPMPChangeReason lastMpChangeReason) {
-        this.lastMpChangeReason = lastMpChangeReason;
-    }
-
-    /** 读取护盾到期时间（纯访问器，不触发过期刷新）。 */
-    public long getShieldExpireTimeMillis() {
-        return shieldExpireTimeMillis;
-    }
-
-    /** 设置最近耗魔时间，由 battle/combat 的 service 写入。 */
-    public void setLastManaConsumeTimeMillis(long lastManaConsumeTimeMillis) {
-        this.lastManaConsumeTimeMillis = lastManaConsumeTimeMillis;
-    }
-
-    /** 设置魔力恢复累加器，由 battle/combat 的 service 写入。 */
-    public void setManaRecoverAccumulator(double manaRecoverAccumulator) {
-        this.manaRecoverAccumulator = manaRecoverAccumulator;
     }
 
     public void setNavMap(GridNavMap navMap) {
@@ -1002,42 +628,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         } else {
             LOGGER.debug("Unit {} cleared target", getObjectId());
         }
-    }
-
-    public long getCurrentAttackerObjGuid() {
-        return currentAttackerObjGuid;
-    }
-
-    public void setCurrentAttackerObjGuid(long currentAttackerObjGuid) {
-        this.currentAttackerObjGuid = Math.max(0, currentAttackerObjGuid);
-    }
-
-    public long getCurrentEnemyObjGuid() {
-        return currentEnemyObjGuid;
-    }
-
-    public void setCurrentEnemyObjGuid(long currentEnemyObjGuid) {
-        this.currentEnemyObjGuid = Math.max(0, currentEnemyObjGuid);
-    }
-
-    public com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason getLastHpChangeReason() {
-        return lastHpChangeReason;
-    }
-
-    public com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason getLastMpChangeReason() {
-        return lastMpChangeReason;
-    }
-
-    public com.gzc.just.play.last.war.sceneserver.skill.SkillState getSkillSyncState() {
-        return skillSyncState;
-    }
-
-    public int getSkillSyncSkillId() {
-        return skillSyncSkillId;
-    }
-
-    public long getSkillSyncTargetGuid() {
-        return skillSyncTargetGuid;
     }
 
     public boolean isInSkillSyncState() {
@@ -1235,72 +825,12 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     private long disarmEndTime = 0;
 
-    /**
-     * 获取物理攻击力
-     */
-    public int getPhysicalAttack() {
-        return physicalAttack;
-    }
-
-    /**
-     * 获取魔法攻击力
-     */
-    public int getMagicAttack() {
-        return magicAttack;
-    }
-
-    /**
-     * 获取生命偷取（千分比 permille；兼容旧接口）。
-     */
-    public float getLifeSteal() {
-        return lifeSteal;
-    }
-
     public int getLifeStealPermilleInt() {
         return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(lifeSteal);
     }
 
-    /**
-     * 获取法术吸血（千分比 permille；兼容旧接口）。
-     */
-    public float getSpellVamp() {
-        return spellVamp;
-    }
-
     public int getSpellVampPermilleInt() {
         return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(spellVamp);
-    }
-
-    // 属性修改方法（用于Buff/Debuff）
-    public int getCooldownReducePermille() {
-
-        return cooldownReducePermille;
-    }
-
-    public void setCooldownReducePermille(int cooldownReducePermille) {
-        this.cooldownReducePermille = Math.max(0, Math.min(1000, cooldownReducePermille));
-    }
-
-    // 控制效果应用方法
-    // 控制状态检查方法
-    public boolean isStunned() {
-        return stunned;
-    }
-
-    public boolean isSilenced() {
-        return silenced;
-    }
-
-    public boolean isRooted() {
-        return rooted;
-    }
-
-    public boolean isBlinded() {
-        return blinded;
-    }
-
-    public boolean isDisarmed() {
-        return disarmed;
     }
 
     // 设置控制状态的方法
@@ -1329,96 +859,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         this.disarmEndTime = endTime;
     }
 
-    // Getter方法
-    public int getPhysicalDefense() {
-        return physicalDefense;
-    }
-
-    public int getMagicDefense() {
-        return magicDefense;
-    }
-
-    public int getAttackSpeed() {
-        return attackSpeed;
-    }
-
-    public int getCritRate() {
-        return critRate;
-    }
-
-    public int getCritDamage() {
-        return critDamage;
-    }
-
-    public int getDodgeRate() {
-        return dodgeRate;
-    }
-
-    public int getArmorPenetration() {
-        return armorPenetration;
-    }
-
-    public int getMagicPenetration() {
-        return magicPenetration;
-    }
-
-    public int getArmorPenetrationPercentPermille() {
-        return armorPenetrationPercentPermille;
-    }
-
-    public int getMagicPenetrationPercentPermille() {
-        return magicPenetrationPercentPermille;
-    }
-
-    public int getDamageReduceRate() {
-        return damageReduceRate;
-    }
-
-    public int getPhysicalDamageReduceNum() {
-        return physicalDamageReduceNum;
-    }
-
-    public int getPhysicalDamageReduceRate() {
-        return physicalDamageReduceRate;
-    }
-
-    public int getMagicDamageReduceNum() {
-        return magicDamageReduceNum;
-    }
-
-    public int getMagicDamageReduceRate() {
-        return magicDamageReduceRate;
-    }
-
-    public int getTrueDamageReduceNum() {
-        return trueDamageReduceNum;
-    }
-
-    public int getTrueDamageReduceRate() {
-        return trueDamageReduceRate;
-    }
-
     // Setter方法
-
-    public void setPhysicalAttack(int physicalAttack) {
-        this.physicalAttack = physicalAttack;
-    }
-
-    public void setMagicAttack(int magicAttack) {
-        this.magicAttack = magicAttack;
-    }
-
-    public void setPhysicalDefense(int physicalDefense) {
-        this.physicalDefense = physicalDefense;
-    }
-
-    public void setMagicDefense(int magicDefense) {
-        this.magicDefense = magicDefense;
-    }
-
-    public void setAttackSpeed(int attackSpeed) {
-        this.attackSpeed = attackSpeed;
-    }
 
     /**
      * 设置生命偷取（千分比 permille）。
@@ -1443,58 +884,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         this.criticalRate = this.critRate / 10000.0;
     }
 
-    public void setCritDamage(int critDamage) {
-        this.critDamage = Math.max(0, critDamage);
-    }
-
-    public void setDodgeRate(int dodgeRate) {
-        this.dodgeRate = dodgeRate;
-    }
-
-    public void setArmorPenetration(int armorPenetration) {
-        this.armorPenetration = Math.max(0, armorPenetration);
-    }
-
-    public void setMagicPenetration(int magicPenetration) {
-        this.magicPenetration = Math.max(0, magicPenetration);
-    }
-
-    public void setArmorPenetrationPercentPermille(int armorPenetrationPercentPermille) {
-        this.armorPenetrationPercentPermille = Math.max(0, Math.min(1000, armorPenetrationPercentPermille));
-    }
-
-    public void setMagicPenetrationPercentPermille(int magicPenetrationPercentPermille) {
-        this.magicPenetrationPercentPermille = Math.max(0, Math.min(1000, magicPenetrationPercentPermille));
-    }
-
-    public void setDamageReduceRate(int damageReduceRate) {
-        this.damageReduceRate = Math.max(0, Math.min(10000, damageReduceRate));
-    }
-
-    public void setPhysicalDamageReduceNum(int physicalDamageReduceNum) {
-        this.physicalDamageReduceNum = Math.max(0, physicalDamageReduceNum);
-    }
-
-    public void setPhysicalDamageReduceRate(int physicalDamageReduceRate) {
-        this.physicalDamageReduceRate = Math.max(0, Math.min(10000, physicalDamageReduceRate));
-    }
-
-    public void setMagicDamageReduceNum(int magicDamageReduceNum) {
-        this.magicDamageReduceNum = Math.max(0, magicDamageReduceNum);
-    }
-
-    public void setMagicDamageReduceRate(int magicDamageReduceRate) {
-        this.magicDamageReduceRate = Math.max(0, Math.min(10000, magicDamageReduceRate));
-    }
-
-    public void setTrueDamageReduceNum(int trueDamageReduceNum) {
-        this.trueDamageReduceNum = Math.max(0, trueDamageReduceNum);
-    }
-
-    public void setTrueDamageReduceRate(int trueDamageReduceRate) {
-        this.trueDamageReduceRate = Math.max(0, Math.min(10000, trueDamageReduceRate));
-    }
-
     /**
      * 对齐 C++ `IfInvisible()` 的统一入口：
      * - `BuffType.STEALTH` 仍作为当前最小闭环来源；
@@ -1509,31 +898,8 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         return sightRevealCounter > 0;
     }
 
-    public int getSightInvisibleCounter() {
-        return sightInvisibleCounter;
-    }
-
-    public void setSightInvisibleCounter(int sightInvisibleCounter) {
-        this.sightInvisibleCounter = Math.max(0, sightInvisibleCounter);
-    }
-
-    public int getSightRevealCounter() {
-        return sightRevealCounter;
-    }
-
-    public void setSightRevealCounter(int sightRevealCounter) {
-        this.sightRevealCounter = Math.max(0, sightRevealCounter);
-    }
-
     public boolean hasBuffType(EffectConfig.BuffType buffType) {
         return buffManager != null && buffManager.hasBuffType(buffType);
-    }
-
-    /**
-     * 获取Buff管理器
-     */
-    public com.gzc.just.play.last.war.sceneserver.buff.BuffManager getBuffManager() {
-        return buffManager;
     }
 
     // ===== 位置相关方法 =====

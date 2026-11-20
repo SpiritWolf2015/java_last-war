@@ -110,3 +110,11 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   加 `@Getter/@Setter` 后 61 个非标准方法不补回；用户裁定两阶段，本轮为 D2b-1
   铺路。D2b 二次改造范围由 42 订正为 54；阶段 2（2.6b：删 216 方法 + Lombok +
   54 个 self-contained 改造 + 销 FQN 3→2）见 design 决策 19 / tasks 2.6b。
+- D2b-2 `GameUnit` A 组 Lombok 化（本轮，任务 2.6b-1）：加 `@Getter/@Setter`、
+  删除 **145 个**标准命名手写方法（Lombok 同名补回），POJO 1573→938 行、剩 70 个
+  手写方法、FQN 仍 3（不销项）。纯访问器判据从 A 组 150 个中排除 5 个
+  （`setCriticalRate`/`setCritRate`/`setLifeSteal`/`setSpellVamp` 属阶段 2 委托
+  /薄转发对象，`setLockedTargetObjGuid` 为无 service 入口带 clamp 的新发现遗漏）；
+  D2b 二次改造范围由 54 订正为 55。本批不改 service / Hero/NPC / 语义锁定测试，
+  11 个语义锁定测试仍全绿。阶段 2（2.6b-2：删剩余 70 方法 + 55 个 self-contained
+  改造 + 销 FQN 3→2）见 design 决策 20 / tasks 2.6b-2。
