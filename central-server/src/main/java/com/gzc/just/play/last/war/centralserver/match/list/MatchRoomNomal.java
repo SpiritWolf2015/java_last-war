@@ -67,12 +67,12 @@ public class MatchRoomNomal {
 
     public MatchRoomNomal(SMapLogicCfg mapLogicCfg, int aiFillWaitMinSeconds, int aiFillWaitMaxSeconds) {
         this(mapLogicCfg, System.currentTimeMillis() / 1000, new Random(),
-            () -> System.currentTimeMillis() / 1000, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
+            new SystemSecondsClock(), aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
     }
 
     /** 测试用构造器：可注入当前时间（秒）与随机源 */
     MatchRoomNomal(SMapLogicCfg mapLogicCfg, long nowSeconds, Random random) {
-        this(mapLogicCfg, nowSeconds, random, () -> System.currentTimeMillis() / 1000,
+        this(mapLogicCfg, nowSeconds, random, new SystemSecondsClock(),
             MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS, MatchAiFillWaitConfig.DEFAULT_MAX_SECONDS);
     }
 
@@ -174,7 +174,12 @@ public class MatchRoomNomal {
         for (int i = 1; i <= mapLogicCfg.getPlayerModel().size(); i++) {
             int curTeamSize = teamSizeOfCamp(i);
             if (curTeamSize + team.getPlayerCount() <= mapLogicCfg.getPlayerModel().get(i - 1)) {
-                teamMap.computeIfAbsent(i, k -> new ArrayList<>()).add(team);
+                List<MatchTeam> teamList = teamMap.get(i);
+                if (teamList == null) {
+                    teamList = new ArrayList<>();
+                    teamMap.put(i, teamList);
+                }
+                teamList.add(team);
                 userCount += team.getPlayerCount();
                 team.switchMatch(true);
                 postMatcherCount();

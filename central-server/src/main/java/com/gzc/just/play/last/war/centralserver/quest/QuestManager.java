@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
 import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
 import com.gzc.just.play.last.war.centralserver.quest.model.QuestProgress;
 import com.gzc.just.play.last.war.centralserver.quest.model.Status;
@@ -43,7 +43,7 @@ public class QuestManager {
      * 异步执行器：默认同步串行（C++ 主线程语义）。
      * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
      */
-    private Executor actorExecutor = Runnable::run;
+    private Executor actorExecutor = new DirectExecutor();
 
     @Transactional
     public void initializePlayerQuests(Long playerId) {
@@ -99,49 +99,8 @@ public class QuestManager {
 
     @Transactional
     public CompletableFuture<Boolean> acceptQuest(Long playerId, Long questId) {
-        return CompletableFuture.supplyAsync(() -> {
-            if (!isValidPlayerId(playerId) || questId == null || questId <= 0) {
-                return false;
-            }
-
-            try {
-                Quest quest = getQuest(questId);
-                if (quest == null) {
-                    log.warn("Quest not found: {}", questId);
-                    return false;
-                }
-
-                if (questProgressRepository.findByPlayerIdAndQuestId(playerId, questId).isPresent()) {
-                    log.warn("Player {} already has quest {}", playerId, questId);
-                    return false;
-                }
-
-                Optional<User> userOptional = statusRepository.findById(playerId);
-                if (userOptional.isEmpty()) {
-                    log.warn("User not found: {}", playerId);
-                    return false;
-                }
-
-                User user = userOptional.get();
-                if (safeInt(user.getLevel()) < safeInt(quest.getLevelRequired())) {
-                    log.warn("User level {} is not enough for quest {}", user.getLevel(), questId);
-                    return false;
-                }
-
-                if (!arePrerequisitesCompleted(playerId, quest)) {
-                    log.warn("Prerequisites not completed for quest {}", questId);
-                    return false;
-                }
-
-                questProgressRepository.save(buildAcceptedProgress(playerId, questId));
-                playerQuestCache.remove(playerId);
-                log.info("Player {} accepted quest {}", playerId, questId);
-                return true;
-            } catch (Exception e) {
-                log.error("Error accepting quest {} for player {}", questId, playerId, e);
-                return false;
-            }
-        }, actorExecutor);
+        return CompletableFuture.supplyAsync(
+            new AcceptQuestSupplier(this, playerId, questId), actorExecutor);
     }
 
     @Transactional
@@ -173,34 +132,8 @@ public class QuestManager {
 
     @Transactional
     public CompletableFuture<Boolean> abandonQuest(Long playerId, Long questId) {
-        return CompletableFuture.supplyAsync(() -> {
-            if (!isValidPlayerId(playerId) || questId == null || questId <= 0) {
-                return false;
-            }
-
-            try {
-                Optional<QuestProgress> progressOptional =
-                    questProgressRepository.findByPlayerIdAndQuestId(playerId, questId);
-                if (progressOptional.isEmpty()) {
-                    log.warn("Quest progress not found: {} for player {}", questId, playerId);
-                    return false;
-                }
-
-                QuestProgress progress = progressOptional.get();
-                if (progress.getStatus() == Status.COMPLETED) {
-                    log.warn("Cannot abandon completed quest {} for player {}", questId, playerId);
-                    return false;
-                }
-
-                questProgressRepository.delete(progress);
-                playerQuestCache.remove(playerId);
-                log.info("Player {} abandoned quest {}", playerId, questId);
-                return true;
-            } catch (Exception e) {
-                log.error("Error abandoning quest {} for player {}", questId, playerId, e);
-                return false;
-            }
-        }, actorExecutor);
+        return CompletableFuture.supplyAsync(
+            new AbandonQuestSupplier(this, playerId, questId), actorExecutor);
     }
 
     @Transactional
@@ -274,15 +207,28 @@ public class QuestManager {
     }
 
     private List<QuestProgress> getQuestProgress(Long playerId) {
-        return playerQuestCache.computeIfAbsent(playerId,
-            key -> new ArrayList<>(questProgressRepository.findByPlayerId(key)));
+        List<QuestProgress> cached = playerQuestCache.get(playerId);
+        if (cached == null) {
+            List<QuestProgress> loaded = new ArrayList<>(questProgressRepository.findByPlayerId(playerId));
+            List<QuestProgress> prev = playerQuestCache.putIfAbsent(playerId, loaded);
+            cached = prev != null ? prev : loaded;
+        }
+        return cached;
     }
 
     private Quest getQuest(Long questId) {
         if (questId == null || questId <= 0) {
             return null;
         }
-        return questCache.computeIfAbsent(questId, key -> questRepository.findById(key).orElse(null));
+        Quest cached = questCache.get(questId);
+        if (cached == null) {
+            Quest loaded = questRepository.findById(questId).orElse(null);
+            if (loaded != null) {
+                Quest prev = questCache.putIfAbsent(questId, loaded);
+                cached = prev != null ? prev : loaded;
+            }
+        }
+        return cached;
     }
 
     private boolean arePrerequisitesCompleted(Long playerId, Quest quest) {
@@ -380,10 +326,11 @@ public class QuestManager {
     }
 
     private int resolvePlayerLevel(Long playerId) {
-        return statusRepository.findById(playerId)
-            .map(User::getLevel)
-            .filter(Objects::nonNull)
-            .orElse(1);
+        Optional<User> found = statusRepository.findById(playerId);
+        if (found.isPresent() && found.get().getLevel() != null) {
+            return found.get().getLevel();
+        }
+        return 1;
     }
 
     private boolean containsPrerequisite(Quest quest, Long prerequisiteId) {
@@ -437,4 +384,79 @@ public class QuestManager {
     public void setActorExecutor(Executor actorExecutor) {
         this.actorExecutor = actorExecutor;
     }
+    Boolean computeAcceptQuest(Long playerId, Long questId) {
+
+            if (!isValidPlayerId(playerId) || questId == null || questId <= 0) {
+                return false;
+            }
+
+            try {
+                Quest quest = getQuest(questId);
+                if (quest == null) {
+                    log.warn("Quest not found: {}", questId);
+                    return false;
+                }
+
+                if (questProgressRepository.findByPlayerIdAndQuestId(playerId, questId).isPresent()) {
+                    log.warn("Player {} already has quest {}", playerId, questId);
+                    return false;
+                }
+
+                Optional<User> userOptional = statusRepository.findById(playerId);
+                if (userOptional.isEmpty()) {
+                    log.warn("User not found: {}", playerId);
+                    return false;
+                }
+
+                User user = userOptional.get();
+                if (safeInt(user.getLevel()) < safeInt(quest.getLevelRequired())) {
+                    log.warn("User level {} is not enough for quest {}", user.getLevel(), questId);
+                    return false;
+                }
+
+                if (!arePrerequisitesCompleted(playerId, quest)) {
+                    log.warn("Prerequisites not completed for quest {}", questId);
+                    return false;
+                }
+
+                questProgressRepository.save(buildAcceptedProgress(playerId, questId));
+                playerQuestCache.remove(playerId);
+                log.info("Player {} accepted quest {}", playerId, questId);
+                return true;
+            } catch (Exception e) {
+                log.error("Error accepting quest {} for player {}", questId, playerId, e);
+                return false;
+            }
+    }
+
+    Boolean computeAbandonQuest(Long playerId, Long questId) {
+
+            if (!isValidPlayerId(playerId) || questId == null || questId <= 0) {
+                return false;
+            }
+
+            try {
+                Optional<QuestProgress> progressOptional =
+                    questProgressRepository.findByPlayerIdAndQuestId(playerId, questId);
+                if (progressOptional.isEmpty()) {
+                    log.warn("Quest progress not found: {} for player {}", questId, playerId);
+                    return false;
+                }
+
+                QuestProgress progress = progressOptional.get();
+                if (progress.getStatus() == Status.COMPLETED) {
+                    log.warn("Cannot abandon completed quest {} for player {}", questId, playerId);
+                    return false;
+                }
+
+                questProgressRepository.delete(progress);
+                playerQuestCache.remove(playerId);
+                log.info("Player {} abandoned quest {}", playerId, questId);
+                return true;
+            } catch (Exception e) {
+                log.error("Error abandoning quest {} for player {}", questId, playerId, e);
+                return false;
+            }
+    }
+
 }

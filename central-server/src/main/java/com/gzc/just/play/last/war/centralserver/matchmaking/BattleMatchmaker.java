@@ -151,15 +151,7 @@ public class BattleMatchmaker {
      */
     private List<MatchmakingRequest> sortByLevel() {
         List<MatchmakingRequest> sorted = new ArrayList<>(waitingQueue);
-        sorted.sort((a, b) -> {
-            // 按评分从高到低排序
-            int ratingCompare = Integer.compare(b.getRating(), a.getRating());
-            if (ratingCompare != 0) {
-                return ratingCompare;
-            }
-            // 评分相同，按等级排序
-            return Integer.compare(b.getPlayerLevel(), a.getPlayerLevel());
-        });
+        sorted.sort(new MatchRequestRatingComparator());
         return sorted;
     }
 

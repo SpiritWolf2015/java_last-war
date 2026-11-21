@@ -112,10 +112,11 @@ public class CharacterService {
         try {
             // 获取旧的主角色
             Optional<Character> oldMain = characterRepository.findByUserIdAndIsMainTrue(userId);
-            oldMain.ifPresent(c -> {
+            if (oldMain.isPresent()) {
+                Character c = oldMain.get();
                 c.setIsMain(false);
                 characterRepository.save(c);
-            });
+            }
 
             // 设置新主角色
             Character newMain = characterRepository.findById(characterId).orElse(null);
@@ -210,10 +211,13 @@ public class CharacterService {
                 }
 
                 // 转换主角色
-                Character newMain = otherCharacters.stream()
-                    .filter(c -> !c.getCharacterId().equals(characterId))
-                    .findFirst()
-                    .orElse(null);
+                Character newMain = null;
+                for (Character c : otherCharacters) {
+                    if (!c.getCharacterId().equals(characterId)) {
+                        newMain = c;
+                        break;
+                    }
+                }
                 if (newMain != null) {
                     newMain.setIsMain(true);
                     characterRepository.save(newMain);

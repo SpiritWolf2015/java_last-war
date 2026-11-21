@@ -3,27 +3,6 @@
 # 增量形态门禁跳过；一旦其违规被修掉，STALE 检测会要求从本清单销项。
 # 新文件一律不在清单内，仍受硬门禁检查。
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleAchievementFacade.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleIdGenerator.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/bootstrap/CentralProcessGraphEntry.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/service/CharacterService.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/MapLogicCfgManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/connection/SceneServerRegistry.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/CentralGlobalActorRuntime.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/guild/GuildManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/inventory/InventoryManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/match/list/MatchRoomNomal.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/match/mgr/MatchMgr.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/matchmaking/BattleMatchmaker.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/message/handler/GuildHandler.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/quest/QuestManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/JdbcStatusRepository.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/MatchmakingService.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/RankingService.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/UserStatusService.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/persistence/AsyncPersistenceManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/team/TeamManager.java
 common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java
 common/src/main/java/com/gzc/just/play/last/war/common/annotation/MessageHandler.java
 common/src/main/java/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.repository;
 
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -418,7 +417,9 @@ public class JdbcStatusRepository implements StatusRepository {
                 """,
             "CREATE INDEX IF NOT EXISTS idx_game_logs_player ON game_logs(player_id)");
 
-        statements.forEach(statement -> jdbcTemplate.execute(statement));
+        for (String statement : statements) {
+            jdbcTemplate.execute(statement);
+        }
     }
 
     private void normalizePlayerSchema() {
@@ -585,7 +586,7 @@ public class JdbcStatusRepository implements StatusRepository {
 
     private Map<String, String> getTableColumns(String tableName) {
         String sql = "PRAGMA table_info('" + tableName + "')";
-        List<String> columnNames = jdbcTemplate.query(sql, (rs, rowNum) -> rs.getString("name"));
+        List<String> columnNames = jdbcTemplate.query(sql, new ColumnNameRowMapper());
         Map<String, String> columns = new HashMap<>();
         for (String name : columnNames) {
             if (name != null) {
@@ -719,11 +720,7 @@ public class JdbcStatusRepository implements StatusRepository {
                 """;
 
         KeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbcTemplate.update(connection -> {
-            PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-            setStatementParams(ps, user);
-            return ps;
-        }, keyHolder);
+        jdbcTemplate.update(new InsertPlayerStatementCreator(this, sql, user), keyHolder);
 
         Number key = keyHolder.getKey();
         if (key != null) {
@@ -750,16 +747,11 @@ public class JdbcStatusRepository implements StatusRepository {
                     WHERE player_id=?
                 """;
 
-        jdbcTemplate.update(connection -> {
-            PreparedStatement ps = connection.prepareStatement(sql);
-            setStatementParams(ps, user);
-            ps.setLong(40, user.getUserId());
-            return ps;
-        });
+        jdbcTemplate.update(new UpdatePlayerStatementCreator(this, sql, user));
 
     }
 
-    private void setStatementParams(PreparedStatement ps, User user) throws SQLException {
+    void setStatementParams(PreparedStatement ps, User user) throws SQLException {
         ps.setString(1, user.getUsername());
         ps.setString(2, user.getPasswordHash());
         ps.setString(3, user.getSalt());

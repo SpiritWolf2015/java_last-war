@@ -81,20 +81,7 @@ public class GuildHandler implements MessageHandlerInterface {
         String guildDesc = (String) data.getOrDefault("guildDesc", "");
 
         guildManager.createGuild(playerId, guildName, guildDesc)
-
-            .thenAccept(guild -> {
-
-                if (guild != null) {
-
-                    log.info("Player {} created guild: {}", playerId, guildName);
-
-                } else {
-
-                    log.warn("Failed to create guild {} for player: {}", guildName, playerId);
-
-                }
-
-            });
+            .thenAccept(new CreateGuildResultConsumer(playerId, guildName));
 
     }
 
@@ -103,40 +90,14 @@ public class GuildHandler implements MessageHandlerInterface {
         Long guildId = Long.valueOf(data.get("guildId").toString());
 
         guildManager.joinGuild(playerId, guildId)
-
-            .thenAccept(success -> {
-
-                if (success) {
-
-                    log.info("Player {} joined guild: {}", playerId, guildId);
-
-                } else {
-
-                    log.warn("Failed to join guild {} for player: {}", guildId, playerId);
-
-                }
-
-            });
+            .thenAccept(new JoinGuildResultConsumer(playerId, guildId));
 
     }
 
     private void handleLeaveGuild(Long playerId) {
 
         guildManager.leaveGuild(playerId)
-
-            .thenAccept(success -> {
-
-                if (success) {
-
-                    log.info("Player {} left guild", playerId);
-
-                } else {
-
-                    log.warn("Failed to leave guild for player: {}", playerId);
-
-                }
-
-            });
+            .thenAccept(new LeaveGuildResultConsumer(playerId));
 
     }
 
@@ -177,20 +138,7 @@ public class GuildHandler implements MessageHandlerInterface {
     private void handleGuildUpgrade(Long playerId) {
 
         guildManager.upgradeGuild(playerId)
-
-            .thenAccept(success -> {
-
-                if (success) {
-
-                    log.info("Guild upgraded by player: {}", playerId);
-
-                } else {
-
-                    log.warn("Failed to upgrade guild for player: {}", playerId);
-
-                }
-
-            });
+            .thenAccept(new UpgradeGuildResultConsumer(playerId));
 
     }
 

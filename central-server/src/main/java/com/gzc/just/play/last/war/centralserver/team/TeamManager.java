@@ -108,8 +108,11 @@ public class TeamManager {
             long invitationId = invitationIdGenerator.incrementAndGet();
             TeamInvitation invitation = new TeamInvitation(invitationId, teamId, inviterId, inviteeId);
 
-            List<TeamInvitation> invitations =
-                pendingInvitations.computeIfAbsent(inviteeId, k -> new CopyOnWriteArrayList<>());
+            List<TeamInvitation> invitations = pendingInvitations.get(inviteeId);
+            if (invitations == null) {
+                invitations = new CopyOnWriteArrayList<>();
+                pendingInvitations.put(inviteeId, invitations);
+            }
             invitations.add(invitation);
 
             notifyInvitationSent(invitation);

@@ -40,7 +40,7 @@ public class AsyncPersistenceManager {
     public void start() {
         // 启动 10 个消费线程
         for (int i = 0; i < 10; i++) {
-            executorService.submit(this::processQueue);
+            executorService.submit(new ProcessQueueRunnable(this));
         }
         LOGGER.info("AsyncPersistenceManager started with 10 virtual thread consumers.");
     }
@@ -70,7 +70,7 @@ public class AsyncPersistenceManager {
         }
     }
 
-    private void processQueue() {
+    void processQueue() {
         while (running && !Thread.currentThread().isInterrupted()) {
             try {
                 User user = userUpdateQueue.poll(1, TimeUnit.SECONDS);

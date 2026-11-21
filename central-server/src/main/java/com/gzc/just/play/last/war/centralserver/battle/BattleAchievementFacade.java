@@ -104,9 +104,11 @@ public class BattleAchievementFacade {
         try {
             for (PlayerAchievement memory : achievementManager.getPlayerAchievements(playerId)) {
                 AchievementConfig config = achievementManager.getAchievementConfig(memory.getAchievementId());
-                PlayerAchievement entity = playerAchievementRepository
-                    .findByPlayerIdAndAchievementId(playerId, memory.getAchievementId())
-                    .orElseGet(() -> new PlayerAchievement(playerId, memory.getAchievementId(), config));
+                java.util.Optional<PlayerAchievement> existing = playerAchievementRepository
+                    .findByPlayerIdAndAchievementId(playerId, memory.getAchievementId());
+                PlayerAchievement entity = existing.isPresent()
+                    ? existing.get()
+                    : new PlayerAchievement(playerId, memory.getAchievementId(), config);
 
                 entity.attachConfig(config);
                 if (config != null) {

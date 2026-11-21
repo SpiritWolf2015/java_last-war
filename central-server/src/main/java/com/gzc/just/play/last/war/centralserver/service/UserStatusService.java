@@ -517,8 +517,8 @@ public class UserStatusService {
             return false;
         }
 
-        userFriends.computeIfAbsent(userId, k -> new HashSet<>()).add(friendId);
-        userFriends.computeIfAbsent(friendId, k -> new HashSet<>()).add(userId);
+        friendsOf(userId).add(friendId);
+        friendsOf(friendId).add(userId);
 
         LOGGER.info("Added friendship between user {} and {}", userId, friendId);
         return true;
@@ -747,4 +747,14 @@ public class UserStatusService {
     public boolean isUserOnline(Long userId) {
         return onlineUsers.containsKey(userId);
     }
+    private Set<Long> friendsOf(Long userId) {
+        Set<Long> set = userFriends.get(userId);
+        if (set == null) {
+            Set<Long> created = new HashSet<>();
+            Set<Long> prev = userFriends.putIfAbsent(userId, created);
+            set = prev != null ? prev : created;
+        }
+        return set;
+    }
+
 }

@@ -128,12 +128,11 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         globalActor = component.globalActor();
         handlers = component.handlers();
         // 按裁定①保持现有触发间隔值，注册 SHALL 在 start() 之前完成
-        globalActor.registerPeriodicTask(MATCHING_INTERVAL_MILLIS, matchmakingService::processMatching);
-        globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, matchmakingService::updateMatchMgr);
-        globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, battleManager::cleanupExpiredBattles);
+        globalActor.registerPeriodicTask(MATCHING_INTERVAL_MILLIS, new ProcessMatchingTask(matchmakingService));
+        globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, new UpdateMatchMgrTask(matchmakingService));
+        globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, new BattleCleanupTask(battleManager));
         // 8.2c-6c：8 处 supplyAsync 改走全局 actor 命令队列，注入 SHALL 在 start() 之前完成
-        CentralActorExecutor actorExecutor = new CentralActorExecutor(
-            command -> globalActor.submit(command::run));
+        CentralActorExecutor actorExecutor = new CentralActorExecutor(new ActorCommandSink(globalActor));
         guildManager.setActorExecutor(actorExecutor);
         inventoryManager.setActorExecutor(actorExecutor);
         questManager.setActorExecutor(actorExecutor);

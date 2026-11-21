@@ -393,14 +393,7 @@ public class BattleManager {
      * @param battleId 战斗 ID
      */
     public void markPlayersInBattle(long battleId) {
-        forEachBattleInfo(battleId, (playerId, info) -> {
-            if (info.getBattleState() != com.gzc.just.play.last.war.centralserver.user.BattleState.Async) {
-                LOGGER.debug("[BATTLE_FLOW] userId={} state={} not Async when entering battle",
-                    playerId,
-                    info.getBattleState());
-            }
-            info.changeState(com.gzc.just.play.last.war.centralserver.user.BattleState.Play);
-        });
+        forEachBattleInfo(battleId, new MarkPlayersInBattleConsumer());
         Battle battle = battleMap.get(battleId);
         if (battle != null) {
             // 进入战斗中即不再是异步态，避免超时兜底误伤
@@ -416,10 +409,7 @@ public class BattleManager {
      * @param battleId 战斗 ID
      */
     public void rollbackPlayersToLobby(long battleId) {
-        forEachBattleInfo(battleId, (playerId, info) -> {
-            // 对齐 C++ CCSBattle::Abort() 的 Clear(1)（CSBattle.cpp:217）：回大厅（Free/Free）且清零 battleId
-            info.clear(1);
-        });
+        forEachBattleInfo(battleId, new RollbackPlayersToLobbyConsumer());
     }
 
     /**

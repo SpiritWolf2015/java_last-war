@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.service;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,28 +41,32 @@ public class RankingService {
      * 查询排名靠前的玩家
      */
     public List<Map.Entry<Long, Integer>> getTopPlayers(int count) {
-        return playerRanks.entrySet().stream()
-            .sorted(Map.Entry.comparingByValue())
-            .limit(count)
-            .toList();
+        List<Map.Entry<Long, Integer>> sorted = new ArrayList<>(playerRanks.entrySet());
+        sorted.sort(new RankEntryComparator());
+        List<Map.Entry<Long, Integer>> result = new ArrayList<>();
+        for (int i = 0; i < count && i < sorted.size(); i++) {
+            result.add(sorted.get(i));
+        }
+        return result;
     }
 
     /**
      * 查询玩家排行榜列表
      */
     public List<Map<String, Object>> getRankingList(String type, int limit) {
-        return playerRanks.entrySet().stream()
-            .sorted(Map.Entry.comparingByValue())
-            .limit(limit)
-            .map(entry -> {
-                Map<String, Object> playerInfo = new HashMap<>();
-                playerInfo.put("playerId", entry.getKey());
-                playerInfo.put("rank", entry.getValue());
-                playerInfo.put("score", entry.getValue() * 100);
-                playerInfo.put("rankingType", type);
-                return playerInfo;
-            })
-            .toList();
+        List<Map.Entry<Long, Integer>> sorted = new ArrayList<>(playerRanks.entrySet());
+        sorted.sort(new RankEntryComparator());
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int i = 0; i < limit && i < sorted.size(); i++) {
+            Map.Entry<Long, Integer> entry = sorted.get(i);
+            Map<String, Object> playerInfo = new HashMap<>();
+            playerInfo.put("playerId", entry.getKey());
+            playerInfo.put("rank", entry.getValue());
+            playerInfo.put("score", entry.getValue() * 100);
+            playerInfo.put("rankingType", type);
+            result.add(playerInfo);
+        }
+        return result;
     }
 
     /**
@@ -84,19 +89,24 @@ public class RankingService {
     public List<Map<String, Object>> getFriendRanking(Long playerId, String type) {
         // 好友列表的简单实现
         // 真实系统中这里会查询社交关系数据
-        return playerRanks.entrySet().stream()
-            .filter(entry -> isFriend(entry.getKey(), playerId))
-            .sorted(Map.Entry.comparingByValue())
-            .limit(10)
-            .map(entry -> {
-                Map<String, Object> friendInfo = new HashMap<>();
-                friendInfo.put("playerId", entry.getKey());
-                friendInfo.put("rank", entry.getValue());
-                friendInfo.put("score", entry.getValue() * 100);
-                friendInfo.put("isFriend", true);
-                return friendInfo;
-            })
-            .toList();
+        List<Map.Entry<Long, Integer>> filtered = new ArrayList<>();
+        for (Map.Entry<Long, Integer> entry : playerRanks.entrySet()) {
+            if (isFriend(entry.getKey(), playerId)) {
+                filtered.add(entry);
+            }
+        }
+        filtered.sort(new RankEntryComparator());
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int i = 0; i < 10 && i < filtered.size(); i++) {
+            Map.Entry<Long, Integer> entry = filtered.get(i);
+            Map<String, Object> friendInfo = new HashMap<>();
+            friendInfo.put("playerId", entry.getKey());
+            friendInfo.put("rank", entry.getValue());
+            friendInfo.put("score", entry.getValue() * 100);
+            friendInfo.put("isFriend", true);
+            result.add(friendInfo);
+        }
+        return result;
     }
 
     /**

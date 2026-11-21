@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
 import com.gzc.just.play.last.war.centralserver.inventory.model.Inventory;
 import com.gzc.just.play.last.war.centralserver.inventory.model.Item;
 import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
@@ -39,7 +40,7 @@ public class InventoryManager {
      * 异步执行器：默认同步串行（C++ 主线程语义）。
      * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
      */
-    private Executor actorExecutor = Runnable::run;
+    private Executor actorExecutor = new DirectExecutor();
 
     @Transactional
 
@@ -93,7 +94,10 @@ public class InventoryManager {
 
             List<ItemStack> itemStacks = itemStackRepository.findByInventoryIdAndItemId(inventory.getId(), itemId);
 
-            int totalQuantity = itemStacks.stream().mapToInt(ItemStack::getQuantity).sum();
+            int totalQuantity = 0;
+            for (ItemStack itemStack : itemStacks) {
+                totalQuantity += itemStack.getQuantity();
+            }
 
             return totalQuantity >= quantity;
 
@@ -397,29 +401,8 @@ public class InventoryManager {
 
     public CompletableFuture<List<ItemStack>> getPlayerItems(Long playerId) {
 
-        return CompletableFuture.supplyAsync(() -> {
-
-            try {
-
-                Inventory inventory = getPlayerInventory(playerId);
-
-                if (inventory == null) {
-
-                    return Collections.emptyList();
-
-                }
-
-                return itemStackRepository.findByInventoryId(inventory.getId());
-
-            } catch (Exception e) {
-
-                log.error("Error getting player items: {}", playerId, e);
-
-                return Collections.emptyList();
-
-            }
-
-        }, actorExecutor);
+        return CompletableFuture.supplyAsync(
+            new GetPlayerItemsSupplier(this, playerId), actorExecutor);
 
     }
 
@@ -495,11 +478,12 @@ public class InventoryManager {
 
         }
 
-        return existingStacks.stream().anyMatch(stack ->
-
-        stack.getQuantity() < item.getMaxStack()
-
-        );
+        for (ItemStack stack : existingStacks) {
+            if (stack.getQuantity() < item.getMaxStack()) {
+                return true;
+            }
+        }
+        return false;
 
     }
 
@@ -511,4 +495,27 @@ public class InventoryManager {
     public void setActorExecutor(Executor actorExecutor) {
         this.actorExecutor = actorExecutor;
     }
+    List<ItemStack> computeGetPlayerItems(Long playerId) {
+
+            try {
+
+                Inventory inventory = getPlayerInventory(playerId);
+
+                if (inventory == null) {
+
+                    return Collections.emptyList();
+
+                }
+
+                return itemStackRepository.findByInventoryId(inventory.getId());
+
+            } catch (Exception e) {
+
+                log.error("Error getting player items: {}", playerId, e);
+
+                return Collections.emptyList();
+
+            }
+    }
+
 }

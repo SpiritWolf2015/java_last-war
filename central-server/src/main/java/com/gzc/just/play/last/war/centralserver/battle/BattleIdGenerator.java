@@ -34,7 +34,13 @@ public class BattleIdGenerator {
      * @param candidate SS 上报的最大 battleId
      */
     public void raiseTo(long candidate) {
-        maxBattleId.updateAndGet(cur -> Math.max(cur, candidate));
+        while (true) {
+            long cur = maxBattleId.get();
+            long next = Math.max(cur, candidate);
+            if (cur == next || maxBattleId.compareAndSet(cur, next)) {
+                return;
+            }
+        }
     }
 
     /**

@@ -71,7 +71,11 @@ public class MapLogicCfgManager {
                     continue;
                 }
 
-                SMapLogicCfg cfg = mapLogicCfgMap.computeIfAbsent(mapId, k -> new SMapLogicCfg());
+                SMapLogicCfg cfg = mapLogicCfgMap.get(mapId);
+                if (cfg == null) {
+                    cfg = new SMapLogicCfg();
+                    mapLogicCfgMap.put(mapId, cfg);
+                }
                 cfg.setMapId(mapId);
                 cfg.setMapName(childText(info, "NameCn", ""));
                 cfg.setMapPic(parseIntOrDefault(childText(info, "ShowPic", "0"), 0));

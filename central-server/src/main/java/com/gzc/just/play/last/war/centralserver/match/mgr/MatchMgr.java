@@ -236,7 +236,11 @@ public class MatchMgr {
     }
 
     private IMatchList getOrCreateList(EBattleMatchType matchType, int mapId) {
-        Map<Integer, IMatchList> byMapId = allMatchList.computeIfAbsent(matchType, k -> new LinkedHashMap<>());
+        Map<Integer, IMatchList> byMapId = allMatchList.get(matchType);
+        if (byMapId == null) {
+            byMapId = new LinkedHashMap<>();
+            allMatchList.put(matchType, byMapId);
+        }
         IMatchList list = byMapId.get(mapId);
         if (list != null) {
             return list;

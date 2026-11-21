@@ -39,7 +39,7 @@ public class SceneServerRegistry {
 
     /** 以系统时钟构造注册表（生产路径）。 */
     public SceneServerRegistry() {
-        this(System::currentTimeMillis);
+        this(new SystemMillisClock());
     }
 
     /**

@@ -40,7 +40,8 @@ public class CentralGlobalActorRuntime extends ProcessGlobalActorRuntime {
     }
 
     private CentralGlobalActorRuntime(TickState state) {
-        super("central-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS, state::onTick);
+        super("central-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS,
+            new CentralTickAction(state));
         this.state = state;
     }
 

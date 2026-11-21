@@ -391,7 +391,12 @@ public class MatchmakingService implements BattleMatchedHandler {
         Map<Integer, List<PlayerQueueInfo>> mapGroups = new HashMap<>();
         for (PlayerQueueInfo player : matchingPlayers) {
             int mapId = player.getMapId();
-            mapGroups.computeIfAbsent(mapId, k -> new ArrayList<>()).add(player);
+            List<PlayerQueueInfo> group = mapGroups.get(mapId);
+            if (group == null) {
+                group = new ArrayList<>();
+                mapGroups.put(mapId, group);
+            }
+            group.add(player);
         }
 
         // 尝试匹配
@@ -497,7 +502,7 @@ public class MatchmakingService implements BattleMatchedHandler {
                 lastSceneNotReadyLogMs = now;
                 LOGGER.warn(
                     "SceneServer not ready (no Nacos tcpReady instance yet), postpone createBattle, mapId={}, players={}",
-                    mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
+                    mapId, collectNsids(players));
             }
             return false;
         }
@@ -505,7 +510,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         long battleId = battleIdGenerator.next();
 
         LOGGER.info("createBattle: battleId={}, mapId={}, players={}",
-            battleId, mapId, players.stream().map(PlayerQueueInfo::getNsid).toList());
+            battleId, mapId, collectNsids(players));
 
         // 1. 发送 CreateBattle 到 SceneServer
         boolean sent = sendCreateBattleToScene(battleId, mapId, players, aiRobots);
@@ -683,7 +688,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             // 这里必须传玩家列表——此时战斗尚未登记进 battleMap，按 battleId 推不动。
             if (battleManager != null) {
                 battleManager.markPlayersAsync(battleId,
-                    players.stream().map(PlayerQueueInfo::getPlayerId).toList());
+                    collectPlayerIds(players));
             }
 
             // 对齐 C++ CCSKernel::GetMiniBattleNumSS()：先选定承载实例，再把建战请求只发给它。
@@ -816,4 +821,19 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
         return "Player_" + nsid;
     }
+    private List<Integer> collectNsids(List<PlayerQueueInfo> players) {
+        List<Integer> result = new ArrayList<>();
+        for (PlayerQueueInfo player : players) {
+            result.add(player.getNsid());
+        }
+        return result;
+    }
+    private List<Long> collectPlayerIds(List<PlayerQueueInfo> players) {
+        List<Long> result = new ArrayList<>();
+        for (PlayerQueueInfo player : players) {
+            result.add(player.getPlayerId());
+        }
+        return result;
+    }
+
 }
