@@ -252,7 +252,12 @@ public final class CssSightMgr implements InBattleService {
             }
         }
 
-        parentToChildren.computeIfAbsent(parentObjGuid, k -> new HashSet<>()).add(childObjGuid);
+        var childSet = parentToChildren.get(parentObjGuid);
+        if (childSet == null) {
+            childSet = new HashSet<>();
+            parentToChildren.put(parentObjGuid, childSet);
+        }
+        childSet.add(childObjGuid);
     }
 
     public void unbindChild(long childObjGuid) {
@@ -377,7 +382,12 @@ public final class CssSightMgr implements InBattleService {
             if (sight == null) {
                 sight = defaultSight;
             }
-            sightToWatchers.computeIfAbsent(sight, k -> new ArrayList<>()).add(wg);
+            var sightWatchers = sightToWatchers.get(sight);
+            if (sightWatchers == null) {
+                sightWatchers = new ArrayList<>();
+                sightToWatchers.put(sight, sightWatchers);
+            }
+            sightWatchers.add(wg);
         }
 
         // 同步 sightList（供 removeWatcher / getSightList 使用）
@@ -776,12 +786,21 @@ public final class CssSightMgr implements InBattleService {
         }
         if (!visible.add(objGuid)) {
             // 已在可见集合中，无需重复添加，但需确保 objectToSights 中有记录
-            objectToSights.computeIfAbsent(objGuid, k -> new HashSet<>()).add(sight);
+            var sights = objectToSights.get(objGuid);
+            if (sights == null) {
+                sights = new HashSet<>();
+                objectToSights.put(objGuid, sights);
+            }
+            sights.add(sight);
             return false;
         }
 
         // 检查 MAX_SIGHTS_PER_OBJECT 限制
-        Set<CssSight> sighted = objectToSights.computeIfAbsent(objGuid, k -> new HashSet<>());
+        Set<CssSight> sighted = objectToSights.get(objGuid);
+        if (sighted == null) {
+            sighted = new HashSet<>();
+            objectToSights.put(objGuid, sighted);
+        }
         if (!sighted.contains(sight)) {
             // 该对象尚未在这个 sight 中，检查是否达到上限
             if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
@@ -827,7 +846,12 @@ public final class CssSightMgr implements InBattleService {
     }
 
     private void addWatcherToObjIndex(long objGuid, long watcherGuid) {
-        objectToWatchers.computeIfAbsent(objGuid, k -> new HashSet<>()).add(watcherGuid);
+        var objWatchers = objectToWatchers.get(objGuid);
+        if (objWatchers == null) {
+            objWatchers = new HashSet<>();
+            objectToWatchers.put(objGuid, objWatchers);
+        }
+        objWatchers.add(watcherGuid);
     }
 
     /**
@@ -842,7 +866,11 @@ public final class CssSightMgr implements InBattleService {
 
         // 强制执行 MAX_SIGHTS_PER_OBJECT 限制
         if (sight != null) {
-            Set<CssSight> sighted = objectToSights.computeIfAbsent(objGuid, k -> new HashSet<>());
+            Set<CssSight> sighted = objectToSights.get(objGuid);
+            if (sighted == null) {
+                sighted = new HashSet<>();
+                objectToSights.put(objGuid, sighted);
+            }
             if (!sighted.contains(sight)) {
                 if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
                     // 诊断日志

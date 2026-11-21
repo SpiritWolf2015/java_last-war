@@ -87,7 +87,12 @@ public final class RobotSkillMemory implements InBattleService {
         if (heroObjGuid <= 0) {
             return null;
         }
-        return mem.computeIfAbsent(heroObjGuid, k -> new Memory());
+        Memory m = mem.get(heroObjGuid);
+        if (m == null) {
+            m = new Memory();
+            mem.put(heroObjGuid, m);
+        }
+        return m;
     }
 
     public void clear(long heroObjGuid) {

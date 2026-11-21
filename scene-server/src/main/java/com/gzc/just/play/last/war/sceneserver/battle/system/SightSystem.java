@@ -518,8 +518,12 @@ public class SightSystem implements InBattleService {
             return;
         }
 
-        long childObjGuid =
-            buffIdToChildObjGuid.computeIfAbsent(buff.getBuffId(), key -> buffChildObjGuidSeq.getAndDecrement());
+        var buffChild = buffIdToChildObjGuid.get(buff.getBuffId());
+        if (buffChild == null) {
+            buffChild = buffChildObjGuidSeq.getAndDecrement();
+            buffIdToChildObjGuid.put(buff.getBuffId(), buffChild);
+        }
+        long childObjGuid = buffChild;
         BuffSightObject sightObject = new BuffSightObject(childObjGuid, buff);
         buffChildObjects.put(childObjGuid, sightObject);
         sightRegistryCenter.registerObject(sightObject);
@@ -532,7 +536,11 @@ public class SightSystem implements InBattleService {
             if (resolvedWatcherGuid <= 0) {
                 continue;
             }
-            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(resolvedWatcherGuid, k -> new HashSet<>());
+            Set<Long> visible = playerVisibleObjGuids.get(resolvedWatcherGuid);
+            if (visible == null) {
+                visible = new HashSet<>();
+                playerVisibleObjGuids.put(resolvedWatcherGuid, visible);
+            }
             if (addVisibleObjectForWatcher(resolvedWatcherGuid, childObjGuid, visible)) {
                 sightNotifyService.sendBuffAppear(resolvedWatcherGuid, buff, notifyNowMillis);
             }
@@ -595,8 +603,12 @@ public class SightSystem implements InBattleService {
         if (parentObjGuid <= 0) {
             return;
         }
-        long childObjGuid = passiveUniqueIdToChildObjGuid.computeIfAbsent(passive.getUniqueId(),
-            key -> passiveChildObjGuidSeq.getAndDecrement());
+        var passiveChild = passiveUniqueIdToChildObjGuid.get(passive.getUniqueId());
+        if (passiveChild == null) {
+            passiveChild = passiveChildObjGuidSeq.getAndDecrement();
+            passiveUniqueIdToChildObjGuid.put(passive.getUniqueId(), passiveChild);
+        }
+        long childObjGuid = passiveChild;
         PassiveSightObject sightObject = new PassiveSightObject(childObjGuid, passive);
         passiveChildObjects.put(childObjGuid, sightObject);
         sightRegistryCenter.registerObject(sightObject);
@@ -621,7 +633,11 @@ public class SightSystem implements InBattleService {
         if (watcherGuid <= 0 || parentObjGuid <= 0) {
             return;
         }
-        Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+        Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+        if (visible == null) {
+            visible = new HashSet<>();
+            playerVisibleObjGuids.put(watcherGuid, visible);
+        }
         for (Long childObjGuid : collectChildSightObjectSnapshot(parentObjGuid)) {
             long resolvedChildObjGuid = childObjGuid != null ? childObjGuid : 0L;
             if (resolvedChildObjGuid <= 0) {
@@ -686,7 +702,11 @@ public class SightSystem implements InBattleService {
         if (observerObjGuid != null && observerObjGuid > 0) {
             GameUnit observer = units.get(observerObjGuid);
             if (observer != null && observer.isVisible()) {
-                Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+                Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+                if (visible == null) {
+                    visible = new HashSet<>();
+                    playerVisibleObjGuids.put(watcherGuid, visible);
+                }
                 if (addVisibleObjectForWatcher(watcherGuid, observerObjGuid, visible)) {
                     ArrayList<Long> selfOnly = new ArrayList<>(1);
                     selfOnly.add(observerObjGuid);
@@ -1057,8 +1077,11 @@ public class SightSystem implements InBattleService {
                 }
             }
 
-            Set<Long> current = playerVisibleObjGuids.computeIfAbsent(playerGuid,
-                k -> (visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>()));
+            Set<Long> current = playerVisibleObjGuids.get(playerGuid);
+            if (current == null) {
+                current = visibleSeedSnapshot != null ? new HashSet<>(visibleSeedSnapshot) : new HashSet<>();
+                playerVisibleObjGuids.put(playerGuid, current);
+            }
 
             if (addVisibleObjectForWatcher(playerGuid, objGuid, current)) {
                 sendAppear(playerGuid, single, units);
@@ -1092,7 +1115,11 @@ public class SightSystem implements InBattleService {
             if (watcherGuid == null || watcherGuid <= 0) {
                 continue;
             }
-            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+            Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+            if (visible == null) {
+                visible = new HashSet<>();
+                playerVisibleObjGuids.put(watcherGuid, visible);
+            }
             if (addVisibleObjectForWatcher(watcherGuid, childObjGuid, visible)) {
                 sendAppear(watcherGuid, single, units);
             }
@@ -1678,7 +1705,12 @@ public class SightSystem implements InBattleService {
             if (camp == null || camp == GameObjectCamp.ALL_PEACE) {
                 continue;
             }
-            campToLights.computeIfAbsent(camp, k -> new HashSet<>()).add(heroGuid);
+            Set<Long> lightSet = campToLights.get(camp);
+            if (lightSet == null) {
+                lightSet = new HashSet<>();
+                campToLights.put(camp, lightSet);
+            }
+            lightSet.add(heroGuid);
         }
         // 收集 CAMP sight 的光源（用于"多 light 并集"的视野判定）
         for (CssSight sight : cssSightMgr.getSightList()) {
@@ -1701,7 +1733,12 @@ public class SightSystem implements InBattleService {
             if (lights.isEmpty()) {
                 continue;
             }
-            campToLights.computeIfAbsent(camp, k -> new HashSet<>()).addAll(lights);
+            Set<Long> lightSet = campToLights.get(camp);
+            if (lightSet == null) {
+                lightSet = new HashSet<>();
+                campToLights.put(camp, lightSet);
+            }
+            lightSet.addAll(lights);
         }
 
         double px = pos.getX();
@@ -1808,7 +1845,12 @@ public class SightSystem implements InBattleService {
         }
 
         RangeKey key = new RangeKey(casterGuid, uniqueId, specialGroup);
-        long rangeObjGuid = rangeKeyToObjGuid.computeIfAbsent(key, k -> rangeObjGuidSeq.getAndDecrement());
+        var rangeVal = rangeKeyToObjGuid.get(key);
+        if (rangeVal == null) {
+            rangeVal = rangeObjGuidSeq.getAndDecrement();
+            rangeKeyToObjGuid.put(key, rangeVal);
+        }
+        long rangeObjGuid = rangeVal;
 
         // 对齐 C++ AddSightLight(effect, effect, camp)：普通 Range 可作为 camp sight 的 Light。
         // SPECIAL 分组 Range 不挂载 CAMP Light，避免跨容器泄漏。
@@ -2042,7 +2084,11 @@ public class SightSystem implements InBattleService {
                 continue;
             }
 
-            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+            Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+            if (visible == null) {
+                visible = new HashSet<>();
+                playerVisibleObjGuids.put(watcherGuid, visible);
+            }
             if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible, sight)) {
                 needSendWatchers.add(watcherGuid);
             }
@@ -2423,7 +2469,12 @@ public class SightSystem implements InBattleService {
         }
 
         LinkKey key = new LinkKey(casterGuid, uniqueId);
-        long linkObjGuid = linkKeyToObjGuid.computeIfAbsent(key, k -> linkObjGuidSeq.getAndDecrement());
+        var linkVal = linkKeyToObjGuid.get(key);
+        if (linkVal == null) {
+            linkVal = linkObjGuidSeq.getAndDecrement();
+            linkKeyToObjGuid.put(key, linkVal);
+        }
+        long linkObjGuid = linkVal;
         // 获取旧的 LinkSightObject（替代从 linkObjGuidToModel 获取旧 Model）
         LinkSightObject prev = (LinkSightObject) sightRegistryCenter.getObject(linkObjGuid);
         LinkSightObject sightObject = new LinkSightObject(
@@ -2513,7 +2564,11 @@ public class SightSystem implements InBattleService {
             if (watcherGuid <= 0) {
                 continue;
             }
-            Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+            Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+            if (visible == null) {
+                visible = new HashSet<>();
+                playerVisibleObjGuids.put(watcherGuid, visible);
+            }
             if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible)) {
                 needSendWatchers.add(watcherGuid);
             }
@@ -2605,7 +2660,12 @@ public class SightSystem implements InBattleService {
 
         int scopedGroup = specialGroup;
         VirtualKey key = new VirtualKey(category, ownerObjGuid, uniqueId, scopedGroup);
-        long objGuid = virtualKeyToObjGuid.computeIfAbsent(key, k -> virtualObjGuidSeq.getAndDecrement());
+        var virtualVal = virtualKeyToObjGuid.get(key);
+        if (virtualVal == null) {
+            virtualVal = virtualObjGuidSeq.getAndDecrement();
+            virtualKeyToObjGuid.put(key, virtualVal);
+        }
+        long objGuid = virtualVal;
 
         // 获取旧的 VirtualSightObject（替代从 virtualObjGuidToModel 获取旧 Model）
         VirtualSightObject prev = (VirtualSightObject) sightRegistryCenter.getObject(objGuid);
@@ -2652,7 +2712,11 @@ public class SightSystem implements InBattleService {
                         }
                     }
 
-                    Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+                    Set<Long> visible = playerVisibleObjGuids.get(watcherGuid);
+                    if (visible == null) {
+                        visible = new HashSet<>();
+                        playerVisibleObjGuids.put(watcherGuid, visible);
+                    }
                     if (addVisibleObjectForWatcher(watcherGuid, sightObject.getSightGuid(), visible)) {
                     }
 
@@ -2666,7 +2730,11 @@ public class SightSystem implements InBattleService {
             || sightObject.getCategory() == VirtualSightObject.Category.PRIVATE_EFFECT) {
             Long playerGuid = playerView.resolvePlayerGuidByHeroObjGuid(sightObject.getOwnerObjGuid());
             if (playerGuid != null && isWatcherEligibleForAoi(playerGuid)) {
-                Set<Long> visible = playerVisibleObjGuids.computeIfAbsent(playerGuid, k -> new HashSet<>());
+                Set<Long> visible = playerVisibleObjGuids.get(playerGuid);
+                if (visible == null) {
+                    visible = new HashSet<>();
+                    playerVisibleObjGuids.put(playerGuid, visible);
+                }
                 addVisibleObjectForWatcher(playerGuid, sightObject.getSightGuid(), visible);
             }
         }

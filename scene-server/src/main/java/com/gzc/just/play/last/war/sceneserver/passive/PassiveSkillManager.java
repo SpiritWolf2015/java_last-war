@@ -80,8 +80,17 @@ public class PassiveSkillManager implements InBattleService {
         if (ownerObjGuid <= 0 || effectId <= 0) {
             return null;
         }
-        Map<Integer, SwitchRuntime> m = switchRuntimes.computeIfAbsent(ownerObjGuid, k -> new HashMap<>());
-        return m.computeIfAbsent(effectId, k -> new SwitchRuntime());
+        Map<Integer, SwitchRuntime> m = switchRuntimes.get(ownerObjGuid);
+        if (m == null) {
+            m = new HashMap<>();
+            switchRuntimes.put(ownerObjGuid, m);
+        }
+        SwitchRuntime runtime = m.get(effectId);
+        if (runtime == null) {
+            runtime = new SwitchRuntime();
+            m.put(effectId, runtime);
+        }
+        return runtime;
     }
 
     public long addPassiveSkill(GameUnit owner, int passiveSkillId, long nowMillis) {
@@ -105,10 +114,17 @@ public class PassiveSkillManager implements InBattleService {
             if (t == null || t == PassiveSkillTriggerType.NONE) {
                 continue;
             }
-            ownerTriggerIndex
-                .computeIfAbsent(owner.getObjectId(), k -> new EnumMap<>(PassiveSkillTriggerType.class))
-                .computeIfAbsent(t, k -> new ArrayList<>())
-                .add(uid);
+            var byOwner = ownerTriggerIndex.get(owner.getObjectId());
+            if (byOwner == null) {
+                byOwner = new EnumMap<>(PassiveSkillTriggerType.class);
+                ownerTriggerIndex.put(owner.getObjectId(), byOwner);
+            }
+            var byTrigger = byOwner.get(t);
+            if (byTrigger == null) {
+                byTrigger = new ArrayList<>();
+                byOwner.put(t, byTrigger);
+            }
+            byTrigger.add(uid);
         }
 
         instances.put(uid, inst);
