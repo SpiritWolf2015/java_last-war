@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
@@ -49,10 +50,10 @@ public class SceneServerConnector extends NacosAwareConnector {
      */
     @Override
     protected void onConnected(String serviceName,
-        ServerConnectionManager.ServerType serverType,
+        ConnectionServerType serverType,
         com.gzc.just.play.last.war.common.distributed.ServiceInstance instance,
         io.netty.channel.Channel channel) {
-        if (serverType != ServerConnectionManager.ServerType.CENTRAL_SERVER
+        if (serverType != ConnectionServerType.CENTRAL_SERVER
             || battleSyncAllBattleInfoService == null) {
             return;
         }
@@ -64,10 +65,10 @@ public class SceneServerConnector extends NacosAwareConnector {
     }
 
     @Override
-    protected Map<String, ServerConnectionManager.ServerType> getDependencies() {
-        Map<String, ServerConnectionManager.ServerType> dependencies = new HashMap<>();
+    protected Map<String, ConnectionServerType> getDependencies() {
+        Map<String, ConnectionServerType> dependencies = new HashMap<>();
         // Nacos服务名与ServerType的映射
-        dependencies.put("central-server", ServerConnectionManager.ServerType.CENTRAL_SERVER);
+        dependencies.put("central-server", ConnectionServerType.CENTRAL_SERVER);
         return dependencies;
     }
 

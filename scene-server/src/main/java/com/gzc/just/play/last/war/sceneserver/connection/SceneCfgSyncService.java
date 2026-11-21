@@ -15,7 +15,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.ServerMessageHandler;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -84,15 +86,15 @@ public class SceneCfgSyncService {
         // all-in-one 下 ServerConnectionManager 是进程级单例，必须以本地身份注册，
         // 否则会顶掉 GateServer 的注册（登录回包 24581 被丢弃）。
         connectionManager.registerServerMessageHandler(
-            ServerConnectionManager.ServerType.SCENE_SERVER,
-            new ServerConnectionManager.ServerMessageHandler() {
+            ConnectionServerType.SCENE_SERVER,
+            new ServerMessageHandler() {
                 @Override
-                public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+                public boolean owns(ConnectionServerType sourceType, int messageId) {
                     return SceneCfgSyncService.this.owns(sourceType, messageId);
                 }
 
                 @Override
-                public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
+                public void handle(ConnectionServerType sourceType, int messageId,
                     byte[] messageData, ChannelHandlerContext ctx) {
                     SceneCfgSyncService.this.onServerMessage(sourceType, messageId, messageData, ctx);
                 }
@@ -112,7 +114,7 @@ public class SceneCfgSyncService {
             return;
         }
         try {
-            if (!connectionManager.hasServerConfig(ServerConnectionManager.ServerType.CENTRAL_SERVER)) {
+            if (!connectionManager.hasServerConfig(ConnectionServerType.CENTRAL_SERVER)) {
                 return;
             }
             SSToCS.AskRegiste request = SSToCS.AskRegiste.newBuilder()
@@ -122,7 +124,7 @@ public class SceneCfgSyncService {
                 .setPort(port)
                 .setUserpwd(userpwd)
                 .build();
-            connectionManager.sendMsg(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            connectionManager.sendMsg(ConnectionServerType.CENTRAL_SERVER,
                 MSG_ASK_REGISTE, request);
             LOGGER.info("[SceneCfgSync] sent AskRegiste to CentralServer, ssid={}", ssid);
         } catch (Exception e) {
@@ -136,8 +138,8 @@ public class SceneCfgSyncService {
      * 判定与客户端消息分发一致：以 (发送方 namespace, msgId) 为键查 SceneServer 的 handler 注册表，
      * 而不是按注册顺序抢。AskRegisteRet 属于握手消息，由本服务直接承接。
      */
-    boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
-        if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER
+    boolean owns(ConnectionServerType sourceType, int messageId) {
+        if (sourceType == ConnectionServerType.CENTRAL_SERVER
             && messageId == MSG_ASK_REGISTE_RET) {
             return true;
         }
@@ -147,9 +149,9 @@ public class SceneCfgSyncService {
     }
 
     /** CS 侧通过本连接下发消息的入口（仅在 owns() 判定归属 SceneServer 后被调用） */
-    void onServerMessage(ServerConnectionManager.ServerType sourceType, int messageId,
+    void onServerMessage(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
-        if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER
+        if (sourceType == ConnectionServerType.CENTRAL_SERVER
             && messageId == MSG_ASK_REGISTE_RET) {
             registered.set(true);
             LOGGER.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
@@ -174,7 +176,7 @@ public class SceneCfgSyncService {
             SSToCS.AskAllCfgList request = SSToCS.AskAllCfgList.newBuilder()
                 .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList)
                 .build();
-            connectionManager.sendMsg(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            connectionManager.sendMsg(ConnectionServerType.CENTRAL_SERVER,
                 MSG_ASK_ALL_CFG_LIST, request);
             LOGGER.info("[SceneCfgSync] sent AskAllCfgList to CentralServer");
         } catch (Exception e) {
@@ -184,7 +186,7 @@ public class SceneCfgSyncService {
     }
 
     /** 服务器间消息的发送方：CS→SS 为 CS，GS→SS 为 GS */
-    private static MessagePeer toPeer(ServerConnectionManager.ServerType sourceType) {
+    private static MessagePeer toPeer(ConnectionServerType sourceType) {
         if (sourceType == null) {
             return MessagePeer.GS;
         }

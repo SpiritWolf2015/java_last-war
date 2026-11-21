@@ -10,7 +10,7 @@ public class ServiceInstanceChangeConsumer implements Consumer<List<ServiceInsta
 
     private final NacosAwareConnector host;
     private final String serviceName;
-    private final ServerConnectionManager.ServerType serverType;
+    private final ConnectionServerType serverType;
 
     /**
      * 构造回调。
@@ -20,7 +20,7 @@ public class ServiceInstanceChangeConsumer implements Consumer<List<ServiceInsta
      * @param serverType 服务类型
      */
     public ServiceInstanceChangeConsumer(NacosAwareConnector host, String serviceName,
-        ServerConnectionManager.ServerType serverType) {
+        ConnectionServerType serverType) {
         this.host = host;
         this.serviceName = serviceName;
         this.serverType = serverType;

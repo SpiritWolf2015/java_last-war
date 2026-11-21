@@ -79,11 +79,11 @@ public abstract class NacosAwareConnector {
     protected void initializeWithNacos() {
         LOGGER.info("Initializing connections with Nacos service discovery");
         // 获取需要连接的服务列表
-        Map<String, ServerConnectionManager.ServerType> dependencies = getDependencies();
+        Map<String, ConnectionServerType> dependencies = getDependencies();
 
-        for (Map.Entry<String, ServerConnectionManager.ServerType> entry : dependencies.entrySet()) {
+        for (Map.Entry<String, ConnectionServerType> entry : dependencies.entrySet()) {
             String serviceName = entry.getKey();
-            ServerConnectionManager.ServerType serverType = entry.getValue();
+            ConnectionServerType serverType = entry.getValue();
 
             try {
                 // 订阅服务变更
@@ -116,7 +116,7 @@ public abstract class NacosAwareConnector {
      * key: 服务名称（Nacos中的服务名）
      * value: ServerType（连接管理器中的服务类型）
      */
-    protected abstract Map<String, ServerConnectionManager.ServerType> getDependencies();
+    protected abstract Map<String, ConnectionServerType> getDependencies();
 
     /** 供各服务器的业务代码发送消息（如 SceneServer 向 CentralServer 请求配置） */
     public ServerConnectionManager getConnectionManager() {
@@ -127,7 +127,7 @@ public abstract class NacosAwareConnector {
      * 处理服务实例变更
      */
     protected void handleServiceInstancesChange(String serviceName,
-        ServerConnectionManager.ServerType serverType,
+        ConnectionServerType serverType,
         List<ServiceInstance> instances) {
         LOGGER.debug("Service {} instances changed, count={}", serviceName, instances.size());
 
@@ -214,7 +214,7 @@ public abstract class NacosAwareConnector {
      * 连接到服务实例
      */
     protected void connectToInstance(String serviceName,
-        ServerConnectionManager.ServerType serverType,
+        ConnectionServerType serverType,
         ServiceInstance instance) {
         LOGGER.info("Connecting to service instance: serviceName={}, host={}, port={}",
             serviceName, instance.getHost(), instance.getPort());
@@ -235,7 +235,7 @@ public abstract class NacosAwareConnector {
         // 注册服务器配置（连接建立由 ServerConnectionManager 的状态机驱动）
         connectionManager.registerServerConfig(
             serverType,
-            new ServerConnectionManager.ServerConfig(instance.getHost(), instance.getPort()),
+            new ServerConfig(instance.getHost(), instance.getPort()),
             firstHook ? new OnConnectedHook(this, serviceName, serverType, instance) : null);
     }
 
@@ -243,7 +243,7 @@ public abstract class NacosAwareConnector {
      * 连接建立成功后的回调钩子，子类可重写（例如：连接到某服务后发送注册包）
      */
     protected void onConnected(String serviceName,
-        ServerConnectionManager.ServerType serverType,
+        ConnectionServerType serverType,
         ServiceInstance instance,
         Channel channel) {
         // 默认空实现，由子类按需覆写
@@ -251,7 +251,7 @@ public abstract class NacosAwareConnector {
 
     /** 连接建立回调的实际处理：由 OnConnectedHook 转发。 */
     void handleConnected(String serviceName,
-        ServerConnectionManager.ServerType serverType,
+        ConnectionServerType serverType,
         ServiceInstance instance,
         Channel channel) {
         ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
@@ -272,7 +272,7 @@ public abstract class NacosAwareConnector {
 
         if (serviceDiscovery != null) {
             // 取消订阅所有服务
-            Map<String, ServerConnectionManager.ServerType> dependencies = getDependencies();
+            Map<String, ConnectionServerType> dependencies = getDependencies();
             for (String svcName : dependencies.keySet()) {
                 try {
                     serviceDiscovery.unsubscribe(svcName);

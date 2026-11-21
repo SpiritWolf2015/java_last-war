@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 //
 // 注意：AskPingSS(16385) 不在本列表内——ping 由 GateServer 本地应答（AskPingSSHandler），
 // 对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93（在 TransToSS 之前 return），不转发给 SceneServer。
-@GcForward(target = ServerConnectionManager.ServerType.SCENE_SERVER, msgIds = {
+@GcForward(target = ConnectionServerType.SCENE_SERVER, msgIds = {
     GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
     GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMoveDir_VALUE,
     GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE,
@@ -105,7 +105,7 @@ public class SceneMessageForwarder implements SimpleMessageHandler {
                     .build();
 
             gateServerConnector.getConnectionManager().sendMsg(
-                ServerConnectionManager.ServerType.SCENE_SERVER,
+                ConnectionServerType.SCENE_SERVER,
                 com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg_VALUE,
                 reportMsg);
 

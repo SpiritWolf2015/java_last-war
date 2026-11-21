@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -173,7 +174,7 @@ public class BattleMessageService {
             // 注意：8300 是 SS->CS 协议（SSToCS.CreateBattleResponse），不应该发到 Gate。
             // all-in-one 下我们通过 Scene->Central 的 server-to-server 连接直接发送给 Central。
             boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-                ServerConnectionManager.ServerType.CENTRAL_SERVER,
+                ConnectionServerType.CENTRAL_SERVER,
                 com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS.MsgID.eMsgToCSFromSS_CreateBattleResponse_VALUE,
                 rsp);
             if (!ok) {

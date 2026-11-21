@@ -12,9 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerMessageHandler;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType;
-
 /**
  * 服务器间消息路由：按 (发送方 namespace, msgId) 归属投递，而不是按注册顺序抢。
  *
@@ -42,11 +39,11 @@ class ServerMessageRoutingTest {
     void routesToUniqueOwner() {
         RecordingHandler gate = new RecordingHandler();
         RecordingHandler scene = new RecordingHandler();
-        gate.owned.add(ServerType.CENTRAL_SERVER);   // Gate 拥有 CS 发来的消息
-        manager.registerServerMessageHandler(ServerType.GATE_SERVER, gate);
-        manager.registerServerMessageHandler(ServerType.SCENE_SERVER, scene);
+        gate.owned.add(ConnectionServerType.CENTRAL_SERVER);   // Gate 拥有 CS 发来的消息
+        manager.registerServerMessageHandler(ConnectionServerType.GATE_SERVER, gate);
+        manager.registerServerMessageHandler(ConnectionServerType.SCENE_SERVER, scene);
 
-        manager.routeServerMessage(ServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
+        manager.routeServerMessage(ConnectionServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
 
         assertEquals(List.of(24581), gate.handled, "Gate SHALL 收到 CSToGS.OrderPostToGC");
         assertTrue(scene.handled.isEmpty(), "Scene SHALL NOT 收到不属于它的消息");
@@ -57,12 +54,12 @@ class ServerMessageRoutingTest {
     void registrationOrderDoesNotMatter() {
         RecordingHandler gate = new RecordingHandler();
         RecordingHandler scene = new RecordingHandler();
-        gate.owned.add(ServerType.CENTRAL_SERVER);
+        gate.owned.add(ConnectionServerType.CENTRAL_SERVER);
         // 先注册 Scene（它没有归属），再注册 Gate
-        manager.registerServerMessageHandler(ServerType.SCENE_SERVER, scene);
-        manager.registerServerMessageHandler(ServerType.GATE_SERVER, gate);
+        manager.registerServerMessageHandler(ConnectionServerType.SCENE_SERVER, scene);
+        manager.registerServerMessageHandler(ConnectionServerType.GATE_SERVER, gate);
 
-        manager.routeServerMessage(ServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
+        manager.routeServerMessage(ConnectionServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
 
         assertTrue(scene.handled.isEmpty(), "先注册但不拥有该消息的服务器 SHALL NOT 收到");
         assertEquals(List.of(24581), gate.handled);
@@ -73,10 +70,10 @@ class ServerMessageRoutingTest {
     void dropsWhenNoOwner() {
         RecordingHandler gate = new RecordingHandler();
         RecordingHandler scene = new RecordingHandler();
-        manager.registerServerMessageHandler(ServerType.GATE_SERVER, gate);
-        manager.registerServerMessageHandler(ServerType.SCENE_SERVER, scene);
+        manager.registerServerMessageHandler(ConnectionServerType.GATE_SERVER, gate);
+        manager.registerServerMessageHandler(ConnectionServerType.SCENE_SERVER, scene);
 
-        manager.routeServerMessage(ServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
+        manager.routeServerMessage(ConnectionServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
 
         assertTrue(gate.handled.isEmpty());
         assertTrue(scene.handled.isEmpty());
@@ -87,12 +84,12 @@ class ServerMessageRoutingTest {
     void refusesToRouteWhenAmbiguous() {
         RecordingHandler gate = new RecordingHandler();
         RecordingHandler scene = new RecordingHandler();
-        gate.owned.add(ServerType.CENTRAL_SERVER);
-        scene.owned.add(ServerType.CENTRAL_SERVER);
-        manager.registerServerMessageHandler(ServerType.GATE_SERVER, gate);
-        manager.registerServerMessageHandler(ServerType.SCENE_SERVER, scene);
+        gate.owned.add(ConnectionServerType.CENTRAL_SERVER);
+        scene.owned.add(ConnectionServerType.CENTRAL_SERVER);
+        manager.registerServerMessageHandler(ConnectionServerType.GATE_SERVER, gate);
+        manager.registerServerMessageHandler(ConnectionServerType.SCENE_SERVER, scene);
 
-        manager.routeServerMessage(ServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
+        manager.routeServerMessage(ConnectionServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
 
         assertTrue(gate.handled.isEmpty(), "归属冲突时 SHALL NOT 投给第一个注册者");
         assertTrue(scene.handled.isEmpty());
@@ -103,12 +100,12 @@ class ServerMessageRoutingTest {
     void repeatedRegistrationIsIdempotent() {
         RecordingHandler first = new RecordingHandler();
         RecordingHandler second = new RecordingHandler();
-        second.owned.add(ServerType.CENTRAL_SERVER);
-        manager.registerServerMessageHandler(ServerType.GATE_SERVER, first);
-        manager.registerServerMessageHandler(ServerType.GATE_SERVER, second);
+        second.owned.add(ConnectionServerType.CENTRAL_SERVER);
+        manager.registerServerMessageHandler(ConnectionServerType.GATE_SERVER, first);
+        manager.registerServerMessageHandler(ConnectionServerType.GATE_SERVER, second);
 
         assertEquals(1, manager.getServerMessageHandlerCount());
-        manager.routeServerMessage(ServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
+        manager.routeServerMessage(ConnectionServerType.CENTRAL_SERVER, 24581, new byte[]{1}, null);
 
         assertTrue(first.handled.isEmpty(), "被替换的旧处理器 SHALL NOT 再收到消息");
         assertEquals(List.of(24581), second.handled);
@@ -116,17 +113,17 @@ class ServerMessageRoutingTest {
 
     /** 记录 handle 调用的测试替身；owned 里的来源类型即“本服务器拥有该消息”。 */
     private static final class RecordingHandler implements ServerMessageHandler {
-        private final Set<ServerType> owned = new java.util.HashSet<>();
+        private final Set<ConnectionServerType> owned = new java.util.HashSet<>();
 
         private final List<Integer> handled = new ArrayList<>();
 
         @Override
-        public boolean owns(ServerType sourceType, int messageId) {
+        public boolean owns(ConnectionServerType sourceType, int messageId) {
             return owned.contains(sourceType);
         }
 
         @Override
-        public void handle(ServerType sourceType, int messageId, byte[] messageData,
+        public void handle(ConnectionServerType sourceType, int messageId, byte[] messageData,
             io.netty.channel.ChannelHandlerContext ctx) {
             handled.add(messageId);
         }

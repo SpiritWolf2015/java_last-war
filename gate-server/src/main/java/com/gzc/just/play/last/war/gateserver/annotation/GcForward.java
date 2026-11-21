@@ -6,7 +6,7 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 
 /**
  * 标记 GC 消息转发目标及消息 ID 列表的注解。
@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 @Retention(RUNTIME)
 @Target(TYPE)
 public @interface GcForward {
-    ServerConnectionManager.ServerType target();
+    ConnectionServerType target();
 
     int[] msgIds();
 }

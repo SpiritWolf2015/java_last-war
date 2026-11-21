@@ -41,15 +41,15 @@ class ServerConnectionManagerIsolationTest {
             assertEquals("gate", gate.getRoleName());
             assertEquals("scene", scene.getRoleName());
 
-            gate.registerServerMessageHandler(ServerConnectionManager.ServerType.GATE_SERVER,
-                new ServerConnectionManager.ServerMessageHandler() {
+            gate.registerServerMessageHandler(ConnectionServerType.GATE_SERVER,
+                new ServerMessageHandler() {
                     @Override
-                    public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
+                    public boolean owns(ConnectionServerType sourceType, int messageId) {
                         return false;
                     }
 
                     @Override
-                    public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
+                    public void handle(ConnectionServerType sourceType, int messageId,
                         byte[] messageData, io.netty.channel.ChannelHandlerContext ctx) {
                         // no-op
                     }

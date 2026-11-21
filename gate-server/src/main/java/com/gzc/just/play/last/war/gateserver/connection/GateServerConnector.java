@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
@@ -47,23 +48,23 @@ public class GateServerConnector extends NacosAwareConnector {
     }
 
     @Override
-    protected Map<String, ServerConnectionManager.ServerType> getDependencies() {
-        Map<String, ServerConnectionManager.ServerType> dependencies = new HashMap<>();
+    protected Map<String, ConnectionServerType> getDependencies() {
+        Map<String, ConnectionServerType> dependencies = new HashMap<>();
         // Nacos服务名与ServerType的映射
         // CentralServer 为 GS 单独开了一个端口（C++ GSPort），服务名 central-server-gs
-        dependencies.put("central-server-gs", ServerConnectionManager.ServerType.CENTRAL_SERVER);
-        dependencies.put("scene-server", ServerConnectionManager.ServerType.SCENE_SERVER);
-        dependencies.put("login-server", ServerConnectionManager.ServerType.LOGIN_SERVER);
+        dependencies.put("central-server-gs", ConnectionServerType.CENTRAL_SERVER);
+        dependencies.put("scene-server", ConnectionServerType.SCENE_SERVER);
+        dependencies.put("login-server", ConnectionServerType.LOGIN_SERVER);
         return dependencies;
     }
 
     @Override
     protected void onConnected(String serviceName,
-        ServerConnectionManager.ServerType serverType,
+        ConnectionServerType serverType,
         ServiceInstance instance,
         Channel channel) {
         // 连接到 Scene 后发送注册（AskRegiste）：让 Scene 建立 gsid->Channel 路由表
-        if (serverType != ServerConnectionManager.ServerType.SCENE_SERVER) {
+        if (serverType != ConnectionServerType.SCENE_SERVER) {
             return;
         }
         try {
@@ -72,7 +73,7 @@ public class GateServerConnector extends NacosAwareConnector {
                 .setGsid(gateServerId)
                 .setPwd(sceneServerPassword)
                 .build();
-            connectionManager.sendMsg(ServerConnectionManager.ServerType.SCENE_SERVER,
+            connectionManager.sendMsg(ConnectionServerType.SCENE_SERVER,
                 GSToSS.MsgID.eMsgToSSFromGS_AskRegiste_VALUE,
                 reg);
             LOGGER.info("Sent AskRegiste to SceneServer: gsid={}, channel={}", gateServerId, channel.remoteAddress());

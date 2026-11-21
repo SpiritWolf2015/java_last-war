@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -31,14 +32,14 @@ class SceneCfgSyncServiceTest {
     void sendsAskRegisteWhenCentralReady() throws Exception {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
-        when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.CENTRAL_SERVER))
+        when(connectionManager.hasServerConfig(ConnectionServerType.CENTRAL_SERVER))
             .thenReturn(true);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         invokeTryRegister(service);
 
         ArgumentCaptor<Object> payload = ArgumentCaptor.forClass(Object.class);
-        verify(connectionManager).sendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+        verify(connectionManager).sendMsg(eq(ConnectionServerType.CENTRAL_SERVER),
             eq(SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE), payload.capture());
         assertInstanceOf(SSToCS.AskRegiste.class, payload.getValue());
     }
@@ -50,12 +51,12 @@ class SceneCfgSyncServiceTest {
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
-        service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+        service.onServerMessage(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
-        service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+        service.onServerMessage(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE, new byte[0], null);
 
-        verify(connectionManager).sendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+        verify(connectionManager).sendMsg(eq(ConnectionServerType.CENTRAL_SERVER),
             eq(SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE),
             org.mockito.ArgumentMatchers.any());
     }
@@ -65,14 +66,14 @@ class SceneCfgSyncServiceTest {
     void skipsWhenCentralNotReady() throws Exception {
         ServerConnectionManager connectionManager = mock(ServerConnectionManager.class);
         SceneNettyServer nettyServer = mock(SceneNettyServer.class);
-        when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.CENTRAL_SERVER))
+        when(connectionManager.hasServerConfig(ConnectionServerType.CENTRAL_SERVER))
             .thenReturn(false);
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         invokeTryRegister(service);
 
         verify(connectionManager, never()).sendMsg(
-            eq(ServerConnectionManager.ServerType.CENTRAL_SERVER), anyInt(),
+            eq(ConnectionServerType.CENTRAL_SERVER), anyInt(),
             org.mockito.ArgumentMatchers.any());
     }
 
@@ -89,9 +90,9 @@ class SceneCfgSyncServiceTest {
             .thenReturn(mock(com.gzc.just.play.last.war.common.handler.SimpleMessageHandler.class));
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
-        assertTrue(service.owns(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+        assertTrue(service.owns(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE), "SceneServer 拥有自己注册过的 CS 消息");
-        service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
+        service.onServerMessage(ConnectionServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, new byte[]{1, 2}, null);
 
         ArgumentCaptor<com.gzc.just.play.last.war.common.annotation.MessagePeer> peer =
@@ -115,7 +116,7 @@ class SceneCfgSyncServiceTest {
 
         SceneCfgSyncService service = newService(connectionManager, nettyServer);
         // 24581 = CSToGS.OrderPostToGC（CS 下发给 Gate 的登录回包），SceneServer 无此 handler
-        assertFalse(service.owns(ServerConnectionManager.ServerType.CENTRAL_SERVER, 24581),
+        assertFalse(service.owns(ConnectionServerType.CENTRAL_SERVER, 24581),
             "未注册的消息 SHALL NOT 归 SceneServer，应由 GateServer 路由命中");
         verify(handlerManager, never()).processMessage(anyInt(), org.mockito.ArgumentMatchers.any(),
             org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());

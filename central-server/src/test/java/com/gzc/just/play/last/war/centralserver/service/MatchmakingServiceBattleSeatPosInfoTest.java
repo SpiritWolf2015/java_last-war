@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -106,7 +107,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         MatchmakingService service = new MatchmakingService();
         inject(service, "centralServerConnector", connector);
         when(connector.getConnectionManager()).thenReturn(connectionManager);
-        when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))
+        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
             .thenReturn(true);
 
         List<PlayerQueueInfo> players = new ArrayList<>();
@@ -132,7 +133,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         org.mockito.Mockito.verify(connectionManager).trySendMsg(
-            eq(ServerConnectionManager.ServerType.SCENE_SERVER),
+            eq(ConnectionServerType.SCENE_SERVER),
             eq(CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE),
             captor.capture());
         CSToSS.CreateBattle createBattleMsg = (CSToSS.CreateBattle) captor.getValue();

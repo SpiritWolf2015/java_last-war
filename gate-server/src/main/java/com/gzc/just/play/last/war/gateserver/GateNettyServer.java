@@ -12,7 +12,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.ServerMessageHandler;
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.ServerAttributes;
@@ -93,20 +95,20 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      * 因此必须显式按 sourceType 选择发送方，否则 CSToGS / SSToGS 会共用同一个 msgId 坑位。
      */
     private static com.gzc.just.play.last.war.common.annotation.MessagePeer toPeer(
-        com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType sourceType) {
+        com.gzc.just.play.last.war.common.connection.ConnectionServerType sourceType) {
         if (sourceType == null) {
             return com.gzc.just.play.last.war.common.annotation.MessagePeer.GS;
         }
-        if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER) {
+        if (sourceType == ConnectionServerType.CENTRAL_SERVER) {
             return com.gzc.just.play.last.war.common.annotation.MessagePeer.CS;
         }
-        if (sourceType == ServerConnectionManager.ServerType.SCENE_SERVER) {
+        if (sourceType == ConnectionServerType.SCENE_SERVER) {
             return com.gzc.just.play.last.war.common.annotation.MessagePeer.SS;
         }
-        if (sourceType == ServerConnectionManager.ServerType.LOGIN_SERVER) {
+        if (sourceType == ConnectionServerType.LOGIN_SERVER) {
             return com.gzc.just.play.last.war.common.annotation.MessagePeer.LS;
         }
-        if (sourceType == ServerConnectionManager.ServerType.BALANCE_SERVER) {
+        if (sourceType == ConnectionServerType.BALANCE_SERVER) {
             return com.gzc.just.play.last.war.common.annotation.MessagePeer.BS;
         }
         return com.gzc.just.play.last.war.common.annotation.MessagePeer.GS;
@@ -121,9 +123,9 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
             // 以本地身份 GATE_SERVER 注册：归属由 GateServer 自己的 (发送方 namespace, msgId)
             // 注册表判定，不依赖注册顺序，也不写死 msgId 白名单。
-            ServerConnectionManager.ServerMessageHandler gateHandler = new GateServerMessageHandler(this);
+            ServerMessageHandler gateHandler = new GateServerMessageHandler(this);
             serverConnectionManager.registerServerMessageHandler(
-                ServerConnectionManager.ServerType.GATE_SERVER, gateHandler);
+                ConnectionServerType.GATE_SERVER, gateHandler);
         } else {
             LOGGER.error("ServerConnectionManager is null, cannot set up server message handling");
         }
@@ -136,7 +138,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      * @param messageId 消息号
      * @return 本地是否存在对应处理器
      */
-    boolean ownsServerMessage(ServerConnectionManager.ServerType sourceType, int messageId) {
+    boolean ownsServerMessage(ConnectionServerType sourceType, int messageId) {
         MessageHandlerManager manager = framework != null ? framework.getHandlerManager() : null;
         return manager != null && manager.getHandler(messageId, toPeer(sourceType)) != null;
     }
@@ -149,7 +151,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      * @param messageData 原始负载
      * @param ctx 连接上下文
      */
-    void handleServerMessage(ServerConnectionManager.ServerType sourceType, int messageId,
+    void handleServerMessage(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
         LOGGER.debug("Handling server message {} from {} server", messageId, sourceType.getName());
         if (framework != null && framework.getHandlerManager() != null) {

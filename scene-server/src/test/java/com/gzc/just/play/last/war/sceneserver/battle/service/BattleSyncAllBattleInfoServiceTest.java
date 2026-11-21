@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -52,14 +53,14 @@ class BattleSyncAllBattleInfoServiceTest {
         BattleInfo finished = battle(42L, BattleState.FINISHED);
         BattleInfo selecting = battle(9L, BattleState.SELECTING_HERO);
         when(enhancedBattleSessionManager.getAllBattleInfos()).thenReturn(List.of(playing, finished, selecting));
-        when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER), anyInt(), any()))
+        when(connectionManager.trySendMsg(eq(ConnectionServerType.CENTRAL_SERVER), anyInt(), any()))
             .thenReturn(true);
 
         assertTrue(service.reportToCentral());
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager).trySendMsg(
-            eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+            eq(ConnectionServerType.CENTRAL_SERVER),
             eq(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE),
             captor.capture());
 
@@ -72,14 +73,14 @@ class BattleSyncAllBattleInfoServiceTest {
     @DisplayName("无战斗时 maxbattleid 为 0 且仍上报")
     void emptyBattleTableStillReports() {
         when(enhancedBattleSessionManager.getAllBattleInfos()).thenReturn(List.of());
-        when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.CENTRAL_SERVER), anyInt(), any()))
+        when(connectionManager.trySendMsg(eq(ConnectionServerType.CENTRAL_SERVER), anyInt(), any()))
                 .thenReturn(true);
 
         assertTrue(service.reportToCentral());
 
         ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
         verify(connectionManager).trySendMsg(
-                eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+                eq(ConnectionServerType.CENTRAL_SERVER),
                 eq(SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE),
                 captor.capture());
 

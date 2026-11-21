@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -104,7 +105,7 @@ class BattleServiceFinishBattleReportTest {
 
         ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
         when(serverConnectionManager.trySendMsg(
-            eq(ServerConnectionManager.ServerType.CENTRAL_SERVER),
+            eq(ConnectionServerType.CENTRAL_SERVER),
             eq(SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE),
             payloadCaptor.capture())).thenReturn(true);
 

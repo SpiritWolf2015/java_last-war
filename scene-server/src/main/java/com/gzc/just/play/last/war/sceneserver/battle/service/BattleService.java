@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -694,7 +695,7 @@ public class BattleService implements InBattleService {
 
         SSToCS.FinishBattle finishBattle = buildFinishBattleReport(battle, now);
         boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-            ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            ConnectionServerType.CENTRAL_SERVER,
             SSToCS.MsgID.eMsgToCSFromSS_FinishBattle_VALUE,
             finishBattle);
 

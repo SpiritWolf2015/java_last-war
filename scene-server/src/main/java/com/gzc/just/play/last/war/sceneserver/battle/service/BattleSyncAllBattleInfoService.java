@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -70,7 +71,7 @@ public class BattleSyncAllBattleInfoService implements InBattleService {
         builder.setMaxbattleid(maxBattleId);
 
         boolean ok = serverConnectionManager != null && serverConnectionManager.trySendMsg(
-            ServerConnectionManager.ServerType.CENTRAL_SERVER,
+            ConnectionServerType.CENTRAL_SERVER,
             SSToCS.MsgID.eMsgToCSFromSS_AllBattleInfo_VALUE,
             builder.build());
 

@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
-import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
@@ -86,7 +86,7 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
                 .build();
 
             gateServerConnector.getConnectionManager().sendMsg(
-                ServerConnectionManager.ServerType.CENTRAL_SERVER,
+                ConnectionServerType.CENTRAL_SERVER,
                 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg_VALUE, // eMsgToCSFromGS_ReportGCMsg
                 reportMsg);
 

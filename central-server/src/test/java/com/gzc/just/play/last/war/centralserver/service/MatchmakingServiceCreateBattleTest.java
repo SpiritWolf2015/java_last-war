@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,8 +51,8 @@ class MatchmakingServiceCreateBattleTest {
         inject(service, "centralServerConnector", connector);
         inject(service, "battleIdGenerator", new BattleIdGenerator());
         when(connector.getConnectionManager()).thenReturn(connectionManager);
-        when(connectionManager.hasServerConfig(ServerConnectionManager.ServerType.SCENE_SERVER)).thenReturn(true);
-        when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))
+        when(connectionManager.hasServerConfig(ConnectionServerType.SCENE_SERVER)).thenReturn(true);
+        when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
             .thenReturn(true);
 
         List<PlayerQueueInfo> players = new ArrayList<>();

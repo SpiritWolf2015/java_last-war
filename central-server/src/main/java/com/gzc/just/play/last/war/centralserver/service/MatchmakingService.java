@@ -496,7 +496,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         // 这里曾以 players.size() < 2 拦下建战，导致单人 + AI 的场景永远进不了战斗。
         var cm = centralServerConnector.getConnectionManager();
         if (!cm.hasServerConfig(
-            com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER)) {
+            com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER)) {
             long now = System.currentTimeMillis();
             if (now - lastSceneNotReadyLogMs > 5000) {
                 lastSceneNotReadyLogMs = now;
@@ -707,7 +707,7 @@ public class MatchmakingService implements BattleMatchedHandler {
             }
             if (targetChannel == null) {
                 boolean legacyOk = centralServerConnector.getConnectionManager().trySendMsg(
-                    com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER,
+                    com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER,
                     CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE,
                     builder.build());
                 if (legacyOk) {
@@ -780,7 +780,7 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
         return SceneServerIdentity.readSsid(centralServerConnector.getConnectionManager()
             .getConnection(
-                com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType.SCENE_SERVER));
+                com.gzc.just.play.last.war.common.connection.ConnectionServerType.SCENE_SERVER));
     }
 
     private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players, Integer ssId) {

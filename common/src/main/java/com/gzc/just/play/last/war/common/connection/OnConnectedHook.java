@@ -11,7 +11,7 @@ public class OnConnectedHook implements Consumer<Channel> {
 
     private final NacosAwareConnector host;
     private final String serviceName;
-    private final ServerConnectionManager.ServerType serverType;
+    private final ConnectionServerType serverType;
     private final ServiceInstance instance;
 
     /**
@@ -23,7 +23,7 @@ public class OnConnectedHook implements Consumer<Channel> {
      * @param instance 目标实例
      */
     public OnConnectedHook(NacosAwareConnector host, String serviceName,
-        ServerConnectionManager.ServerType serverType, ServiceInstance instance) {
+        ConnectionServerType serverType, ServiceInstance instance) {
         this.host = host;
         this.serviceName = serviceName;
         this.serverType = serverType;

@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
+import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
@@ -28,12 +29,12 @@ public class CentralServerConnector extends NacosAwareConnector {
     }
 
     @Override
-    protected Map<String, ServerConnectionManager.ServerType> getDependencies() {
-        Map<String, ServerConnectionManager.ServerType> dependencies = new HashMap<>();
+    protected Map<String, ConnectionServerType> getDependencies() {
+        Map<String, ConnectionServerType> dependencies = new HashMap<>();
         // Nacos服务名与ServerType的映射
-        dependencies.put("scene-server", ServerConnectionManager.ServerType.SCENE_SERVER);
-        dependencies.put("login-server", ServerConnectionManager.ServerType.LOGIN_SERVER);
-        dependencies.put("balance-server", ServerConnectionManager.ServerType.BALANCE_SERVER);
+        dependencies.put("scene-server", ConnectionServerType.SCENE_SERVER);
+        dependencies.put("login-server", ConnectionServerType.LOGIN_SERVER);
+        dependencies.put("balance-server", ConnectionServerType.BALANCE_SERVER);
         return dependencies;
     }
 
