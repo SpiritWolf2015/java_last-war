@@ -13,47 +13,10 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public abstract class BehaviorNodeUtils {
 
     /**
-     * 节点类型
-     */
-    public enum NodeType {
-        SELECTOR, SEQUENCE, PARALLEL, ACTION, CONDITION
-    }
-
-    /**
      * 节点执行结果
      */
     public enum Result {
         SUCCESS, FAILURE, RUNNING
-    }
-
-    /**
-     * 遍历结果：是否命中，以及本轮最终选中的动作节点。
-     */
-    public static final class TraversalResult {
-        private final boolean matched;
-
-        private final ActionNode actionNode;
-
-        private TraversalResult(boolean matched, ActionNode actionNode) {
-            this.matched = matched;
-            this.actionNode = actionNode;
-        }
-
-        public static TraversalResult success(ActionNode actionNode) {
-            return new TraversalResult(true, actionNode);
-        }
-
-        public static TraversalResult failure() {
-            return new TraversalResult(false, null);
-        }
-
-        public boolean isMatched() {
-            return matched;
-        }
-
-        public ActionNode getActionNode() {
-            return actionNode;
-        }
     }
 
     protected String name;

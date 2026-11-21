@@ -912,17 +912,6 @@ public class SkillConfigManager {
         return cfg;
     }
 
-    private static final class NextListParsed {
-        private final List<Integer> ids;
-
-        private final List<EffectConfig.NextEffectCfg> cfgs;
-
-        private NextListParsed(List<Integer> ids, List<EffectConfig.NextEffectCfg> cfgs) {
-            this.ids = ids;
-            this.cfgs = cfgs;
-        }
-    }
-
     /** SNextSkillEffectCfg[] → 后续效果链（字段名即契约） */
     private static NextListParsed parseNextList(SNextSkillEffectCfg[] list) {
         List<Integer> ids = new ArrayList<>();

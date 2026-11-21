@@ -73,36 +73,4 @@ public class BattlePathCacheService implements InBattleService {
         return key;
     }
 
-    private static final class LruPathCache {
-        private final int maxEntries;
-
-        private final LinkedHashMap<Long, List<AStarPathResult.Cell>> map;
-
-        private LruPathCache(int maxEntries) {
-            this.maxEntries = Math.max(16, maxEntries);
-            this.map = new LinkedHashMap<>(256, 0.75f, true);
-        }
-
-        public List<AStarPathResult.Cell> get(long key) {
-            return map.get(key);
-        }
-
-        public void put(long key, List<AStarPathResult.Cell> path) {
-            if (path == null || path.isEmpty()) {
-                return;
-            }
-            map.put(key, List.copyOf(path));
-            if (map.size() > maxEntries) {
-                java.util.Iterator<Long> it = map.keySet().iterator();
-                if (it.hasNext()) {
-                    it.next();
-                    it.remove();
-                }
-            }
-        }
-
-        public int size() {
-            return map.size();
-        }
-    }
 }

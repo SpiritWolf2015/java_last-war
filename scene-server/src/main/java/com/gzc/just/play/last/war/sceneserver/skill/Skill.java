@@ -80,16 +80,7 @@ public class Skill implements InBattleService {
 
     private float targetX, targetY, targetZ;
 
-    /**
-     * 目标解析器：用于 AOE/范围技能在 battle 内做单位扫描。
-     *
-     * 说明：由 SkillManager 注入（同 battle 隔离）。
-     */
-    @FunctionalInterface
-    public interface TargetResolver {
-        List<GameUnit> resolve(Skill skill);
-    }
-
+    /** 目标解析器：由 SkillManager 注入，用于 AOE/范围技能的单位扫描。 */
     private transient TargetResolver targetResolver;
 
     public void setTargetResolver(TargetResolver targetResolver) {

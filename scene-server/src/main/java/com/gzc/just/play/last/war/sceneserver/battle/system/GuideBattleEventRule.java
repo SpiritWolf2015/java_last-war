@@ -46,9 +46,6 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
     /** 当前允许受击的建筑类型约束（npcTypeId + objType + atkType）。 */
     private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = new HashSet<>();
 
-    private record BuildingHurtConstraint(int npcTypeId, int objType, int atkType) {
-    }
-
     /** 阶段事件：允许某个建筑受击。 */
     public void allowBuildingBeHurt(long buildingGuid) {
         if (buildingGuid > 0) {
@@ -99,7 +96,12 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (npcTypeId <= 0) {
             return;
         }
-        hurtableBuildingConstraints.removeIf(c -> c.npcTypeId == npcTypeId);
+        java.util.Iterator<BuildingHurtConstraint> iterator = hurtableBuildingConstraints.iterator();
+        while (iterator.hasNext()) {
+            if (iterator.next().npcTypeId() == npcTypeId) {
+                iterator.remove();
+            }
+        }
     }
 
     @Override
@@ -130,13 +132,13 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
 
     private boolean canBuildingBeHurtByConstraint(NPC beHurtNpc, GameUnit atkObj) {
         for (BuildingHurtConstraint c : hurtableBuildingConstraints) {
-            if (c.npcTypeId != beHurtNpc.getNpcTypeId()) {
+            if (c.npcTypeId() != beHurtNpc.getNpcTypeId()) {
                 continue;
             }
-            if (!matchesObjType(beHurtNpc, c.objType)) {
+            if (!matchesObjType(beHurtNpc, c.objType())) {
                 continue;
             }
-            if (!matchesAtkType(atkObj, c.atkType)) {
+            if (!matchesAtkType(atkObj, c.atkType())) {
                 continue;
             }
             return true;

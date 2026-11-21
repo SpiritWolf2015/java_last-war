@@ -534,22 +534,6 @@ public class BattleMapNpcManager implements InBattleService {
         return sessionMapId != null ? sessionMapId : 0;
     }
 
-    /**
-     * 静态 NPC 配置（对齐 C++ `SMapObjCfg`）。
-     *
-     * @param objTypeId  NPC 类型 ID
-     * @param objIdx    NPC 索引
-     * @param bornPos   出生位置
-     * @param bornDir   出生方向
-     * @param campId    阵营 ID
-     */
-    private record StaticNpcCfg(int objTypeId,
-        int objIdx,
-        Position bornPos,
-        Vector3 bornDir,
-        int campId) {
-    }
-
     // ------------------------------------------------------------------------
     // 5.9 节门面方法：命名对齐 C++ CSSBattle，内部委托给 BattleSpawnSystem
     // ------------------------------------------------------------------------

@@ -227,14 +227,4 @@ public final class RobotPathRuntimeUtils {
         }
     }
 
-    private static final class NearestNode {
-        private final int pathIndex;
-
-        private final int nodeIndex;
-
-        private NearestNode(int pathIndex, int nodeIndex) {
-            this.pathIndex = pathIndex;
-            this.nodeIndex = nodeIndex;
-        }
-    }
 }

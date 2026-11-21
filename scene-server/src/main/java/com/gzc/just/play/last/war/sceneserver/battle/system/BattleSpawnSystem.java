@@ -535,23 +535,6 @@ public class BattleSpawnSystem implements InBattleService {
         return true;
     }
 
-    /** 兵线出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。 */
-    private static final class SolderBornState {
-        final int pathId;
-
-        /** 本轮已出第几只（对齐 C++ `curtBornSolderPos`）。 */
-        int curtBornSolderPos;
-
-        /** 已出满几轮（对齐 C++ `curtBornSolderTimes`）。 */
-        int curtBornSolderTimes;
-
-        private SolderBornState(int pathId) {
-            this.pathId = pathId;
-            this.curtBornSolderPos = 0;
-            this.curtBornSolderTimes = 0;
-        }
-    }
-
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
         GuideBornNpcConfigManager.GuideBornNpcCfg cfg = config.getGuideBornNpcConfig().getConfig(mapId, stepId);
         if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
@@ -930,55 +913,6 @@ public class BattleSpawnSystem implements InBattleService {
         return GameObjectCampUtils.fromCode(campId);
     }
 
-    private static final class GuideBornSoldierState {
-        private final GuideBornNpcConfigManager.GuideBornNpcCfg cfg;
-
-        private int cursor;
-
-        private long nextBornTimeMillis;
-
-        private GuideBornSoldierState(GuideBornNpcConfigManager.GuideBornNpcCfg cfg, long nowMillis) {
-            this.cfg = cfg;
-            this.cursor = 0;
-            this.nextBornTimeMillis = nowMillis;
-        }
-    }
-
-    private static final class AltarBornSoldierState {
-        private final int altarId;
-
-        private final AltarBornNpcConfigManager.AltarBornNpcCfg cfg;
-
-        private int monsterTypeId;
-
-        private int campId;
-
-        private long nextBornTimeMillis;
-
-        private int aliveBornNum;
-
-        private AltarBornSoldierState(int altarId,
-            AltarBornNpcConfigManager.AltarBornNpcCfg cfg,
-            int monsterTypeId,
-            int campId,
-            long nextBornTimeMillis) {
-            this.altarId = altarId;
-            this.cfg = cfg;
-            this.monsterTypeId = monsterTypeId;
-            this.campId = campId;
-            this.nextBornTimeMillis = nextBornTimeMillis;
-            this.aliveBornNum = 0;
-        }
-    }
-
-    private static final class WildMonsterBornInfo {
-        private long nextBornTimeCfgMillis;
-
-        private long nextBornTimeMillis;
-
-        private final Set<Integer> aliveMonsterTypeIds = new HashSet<>();
-    }
-
     public static final class CommonWildMonsterSpawnPoint {
         private final int pointId;
 
@@ -1009,39 +943,4 @@ public class BattleSpawnSystem implements InBattleService {
         }
     }
 
-    /**
-     * 超级兵出兵状态（对齐 C++ `SSSolderSev` 超级兵出兵标记）。
-     * 当祭坛被摧毁后，记录对应的兵线路径和已摧毁的祭坛信息。
-     */
-    private static final class SuperSolderState {
-        final int pathId;
-
-        /** 已摧毁的祭坛 objGuid 列表。 */
-        final Set<Integer> brokenAltarObjGuids = new HashSet<>();
-
-        /** 已摧毁的祭坛索引列表（对齐 C++ `tAltarIdx`）。 */
-        final Set<Integer> brokenAltarIdx = new HashSet<>();
-
-        /** 标记时间。 */
-        final long markTimeMillis;
-
-        /** 是否已解锁超级兵（对齐 C++ `SMapCurtBornSolderInfo::bSuperState`）。 */
-        boolean superUnlocked;
-
-        SuperSolderState(int pathId, int firstAltarObjGuid, List<Integer> firstAltarIdx, long markTimeMillis) {
-            this.pathId = pathId;
-            this.brokenAltarObjGuids.add(firstAltarObjGuid);
-            if (firstAltarIdx != null) {
-                this.brokenAltarIdx.addAll(firstAltarIdx);
-            }
-            this.markTimeMillis = markTimeMillis;
-        }
-
-        void addBrokenAltar(int altarObjGuid, List<Integer> altarIdx) {
-            this.brokenAltarObjGuids.add(altarObjGuid);
-            if (altarIdx != null) {
-                this.brokenAltarIdx.addAll(altarIdx);
-            }
-        }
-    }
 }

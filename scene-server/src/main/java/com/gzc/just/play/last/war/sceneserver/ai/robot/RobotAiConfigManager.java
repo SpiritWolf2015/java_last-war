@@ -416,33 +416,4 @@ public final class RobotAiConfigManager implements InBattleService {
 
     }
 
-    static final class RobotAICfg {
-        int aiType;
-
-        int id;
-
-        int modelId;
-
-        int nodeType;
-
-        int parentId;
-
-        int[] params;
-    }
-
-    static final class RobotAIPathCfg {
-        int id;
-
-        int mapId;
-
-        int campId;
-
-        int pathId;
-
-        float x;
-
-        float y;
-
-        float z;
-    }
 }

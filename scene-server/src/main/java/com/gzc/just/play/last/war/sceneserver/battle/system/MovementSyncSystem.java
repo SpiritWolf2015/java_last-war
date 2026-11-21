@@ -123,17 +123,4 @@ public class MovementSyncSystem implements InBattleService {
         }
     }
 
-    private static final class UnitMoveSyncState {
-        private boolean sentInitialized;
-
-        private boolean sentMoving;
-
-        private int sentX;
-
-        private int sentZ;
-
-        private int sentAngle;
-
-        private long lastSentAt;
-    }
 }

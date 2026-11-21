@@ -714,17 +714,6 @@ public class SkillManager {
         return cfg.isTargetAllowed(caster, target);
     }
 
-    private static final class TargetWithDist {
-        private final GameUnit unit;
-
-        private final double dist2;
-
-        private TargetWithDist(GameUnit unit, double dist2) {
-            this.unit = unit;
-            this.dist2 = dist2;
-        }
-    }
-
     /**
      * 获取所有冷却的技能
      */

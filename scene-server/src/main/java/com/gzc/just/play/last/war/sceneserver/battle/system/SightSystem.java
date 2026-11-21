@@ -154,40 +154,6 @@ public class SightSystem implements InBattleService {
     /** 延迟消息优先队列：按到期时间排序，由 tick 驱动发送到期消息。 */
     private final PriorityQueue<DelayedSendMsg> delayedSendMsgQueue = new PriorityQueue<>();
 
-    /** 延迟消息数据结构：实现 Comparable，按到期时间排序（早到期的排在前面）。 */
-    private static final class DelayedSendMsg implements Comparable<DelayedSendMsg> {
-        final byte[] msgBytes;          // 序列化后的消息
-
-        final int msgId;                // 消息 ID
-
-        final long delayTimeMs;         // 延迟时间（毫秒）
-
-        final long submitTimeMs;        // 提交时间（System.currentTimeMillis()）
-
-        final Set<Long> targetPlayerGuids; // 目标玩家 GUID 集合
-
-        DelayedSendMsg(byte[] msgBytes, int msgId, long delayTimeMs, Set<Long> targetPlayerGuids) {
-            this.msgBytes = msgBytes;
-            this.msgId = msgId;
-            this.delayTimeMs = delayTimeMs;
-            this.submitTimeMs = System.currentTimeMillis();
-            this.targetPlayerGuids = targetPlayerGuids;
-        }
-
-        /** 按到期时间排序（早到期的排在前面）。 */
-        @Override
-        public int compareTo(DelayedSendMsg other) {
-            long myReadyTime = this.submitTimeMs + this.delayTimeMs;
-            long otherReadyTime = other.submitTimeMs + other.delayTimeMs;
-            return Long.compare(myReadyTime, otherReadyTime);
-        }
-
-        /** 判断消息是否已到期。 */
-        boolean isReady(long currentTimeMs) {
-            return currentTimeMs >= submitTimeMs + delayTimeMs;
-        }
-    }
-
     /** 第一阶段接口化骨架：统一承载 guid -> sight object / sight light 注册。 */
     private final com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter sightRegistryCenter =
         new com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter();
@@ -1810,17 +1776,6 @@ public class SightSystem implements InBattleService {
     }
 
     /**
-     * Range/场域对象唯一键：同一施法者的 uniqueId 在同一场战斗里视为唯一。
-     * <p>
-     * 说明：这里不直接用 uniqueId 当 objGuid，是为了避免冲突以及与单位 objGuid 混淆。
-     */
-    private record RangeKey(long casterGuid, int uniqueId, int specialGroup) {
-    }
-
-    private record LinkKey(long casterGuid, int uniqueId) {
-    }
-
-    /**
      * 注册/更新一个普通 Range（非 SPECIAL 分组）。
      */
     public void registerOrUpdateRangeModel(long casterGuid, int effectId, int uniqueId, Vector3 dir, Position pos) {
@@ -2589,18 +2544,6 @@ public class SightSystem implements InBattleService {
     }
 
     // ==================== 虚拟 SightObject（trap/私人特效/关卡物件） ====================
-
-    private enum VirtualCategory {
-        /** 典型：陷阱/地雷/机关（只对 owner 可见，且对 owner 恒可见）。 */
-        TRAP,
-        /** 典型：仅自己可见的特效/提示（只对 owner 可见，且对 owner 恒可见）。 */
-        PRIVATE_EFFECT,
-        /** 典型：关卡物件/地图机关（对所有 watcher 恒可见）。 */
-        LEVEL_OBJECT
-    }
-
-    private record VirtualKey(VirtualCategory category, long ownerObjGuid, int uniqueId, int specialGroup) {
-    }
 
     public long registerOrUpdateTrapModel(long ownerObjGuid, int trapId, int uniqueId, Position pos) {
         return registerOrUpdateVirtualModel(VirtualCategory.TRAP, ownerObjGuid, trapId, uniqueId, pos, 0);

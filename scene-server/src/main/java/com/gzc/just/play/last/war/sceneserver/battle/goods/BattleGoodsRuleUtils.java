@@ -175,11 +175,6 @@ public class BattleGoodsRuleUtils {
         }
     }
 
-    private enum GoodsDecreaseReason {
-
-        USE, SELL, COMPOSE
-    }
-
     private boolean consumeBuyGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int cost) {
         if (hero == null || cost < 0) {
             return false;

@@ -16,7 +16,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/Batt
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleMapNpcManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRuntimeFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattleSessionManager.java
@@ -25,7 +24,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/Ba
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/MovementSyncSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java
@@ -49,6 +47,5 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/Passiv
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSightMgr.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/object/VirtualSightObject.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillEffectFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillManager.java

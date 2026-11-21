@@ -497,36 +497,4 @@ public class BattleCombatAppService implements InBattleService {
         }
     }
 
-    private static final class SkillRequestResolution {
-        private final GameUnit target;
-
-        private final long targetObjGuid;
-
-        private final boolean enemyTarget;
-
-        private final boolean valid;
-
-        private SkillRequestResolution(GameUnit target, long targetObjGuid, boolean enemyTarget, boolean valid) {
-            this.target = target;
-            this.targetObjGuid = targetObjGuid;
-            this.enemyTarget = enemyTarget;
-            this.valid = valid;
-        }
-
-        private GameUnit target() {
-            return target;
-        }
-
-        private long targetObjGuid() {
-            return targetObjGuid;
-        }
-
-        private boolean enemyTarget() {
-            return enemyTarget;
-        }
-
-        private boolean valid() {
-            return valid;
-        }
-    }
 }

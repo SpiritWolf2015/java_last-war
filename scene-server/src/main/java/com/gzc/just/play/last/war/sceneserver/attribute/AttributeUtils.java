@@ -282,28 +282,6 @@ public class AttributeUtils {
     }
 
     /**
-     * 暴击结果
-     */
-    public static class CriticalResult {
-        private final boolean critical;
-
-        private final float damage;
-
-        public CriticalResult(boolean critical, float damage) {
-            this.critical = critical;
-            this.damage = damage;
-        }
-
-        public boolean isCritical() {
-            return critical;
-        }
-
-        public float getDamage() {
-            return damage;
-        }
-    }
-
-    /**
      * 属性修改器
      */
     public static class AttributeModifier {

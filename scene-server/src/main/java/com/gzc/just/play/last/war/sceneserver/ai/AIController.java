@@ -1189,37 +1189,6 @@ public class AIController {
         this.patrolRadius = radius;
     }
 
-    private static final class PathReturnTarget {
-        private final float x;
-
-        private final float z;
-
-        private final int nextIndex;
-
-        private PathReturnTarget(float x, float z, int nextIndex) {
-            this.x = x;
-            this.z = z;
-            this.nextIndex = nextIndex;
-        }
-    }
-
-    private static final class SkillCastRequest {
-        private final GameUnit target;
-
-        private final float x;
-
-        private final float y;
-
-        private final float z;
-
-        private SkillCastRequest(GameUnit target, float x, float y, float z) {
-            this.target = target;
-            this.x = x;
-            this.y = y;
-            this.z = z;
-        }
-    }
-
     // ==================== Getter方法 ====================
 
     public GameUnit getOwner() {
