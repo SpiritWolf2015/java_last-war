@@ -62,7 +62,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/util/BattleCommandExecutor.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffEvent.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffInstance.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java

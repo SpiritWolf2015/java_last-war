@@ -76,40 +76,52 @@ public class AttributeUtils {
      * 获取单位的属性值
      */
     private static float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        switch (attributeType) {
-            case MAX_HP:
-                return unit.getMaxHealth();
-            case CURRENT_HP:
-                return unit.getCurrentHealth();
-            case MAX_MP:
-                return unit.getMaxMana();
-            case CURRENT_MP:
-                return unit.getCurrentMana();
-            case PHYSICAL_ATTACK:
-                return unit.getPhysicalAttack();
-            case MAGIC_ATTACK:
-                return unit.getMagicAttack();
-            case PHYSICAL_DEFENSE:
-                return unit.getPhysicalDefense();
-            case MAGIC_DEFENSE:
-                return unit.getMagicDefense();
-            case MOVE_SPEED:
-                return (float) GameUnitUtils.getMoveSpeed(unit);
-            case ATTACK_SPEED:
-                return unit.getAttackSpeed();
-            case CRIT_RATE:
-                return unit.getCritRate();
-            case CRIT_DAMAGE:
-                return unit.getCritDamage();
-            case DODGE_RATE:
-                return unit.getDodgeRate();
-            case LIFE_STEAL:
-                return unit.getLifeSteal();
-            case SPELL_VAMP:
-                return unit.getSpellVamp();
-            default:
-                return 0;
+        if (attributeType == EffectConfig.AttributeType.MAX_HP) {
+            return unit.getMaxHealth();
         }
+        if (attributeType == EffectConfig.AttributeType.CURRENT_HP) {
+            return unit.getCurrentHealth();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAX_MP) {
+            return unit.getMaxMana();
+        }
+        if (attributeType == EffectConfig.AttributeType.CURRENT_MP) {
+            return unit.getCurrentMana();
+        }
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+            return unit.getPhysicalAttack();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+            return unit.getMagicAttack();
+        }
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_DEFENSE) {
+            return unit.getPhysicalDefense();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_DEFENSE) {
+            return unit.getMagicDefense();
+        }
+        if (attributeType == EffectConfig.AttributeType.MOVE_SPEED) {
+            return (float) GameUnitUtils.getMoveSpeed(unit);
+        }
+        if (attributeType == EffectConfig.AttributeType.ATTACK_SPEED) {
+            return unit.getAttackSpeed();
+        }
+        if (attributeType == EffectConfig.AttributeType.CRIT_RATE) {
+            return unit.getCritRate();
+        }
+        if (attributeType == EffectConfig.AttributeType.CRIT_DAMAGE) {
+            return unit.getCritDamage();
+        }
+        if (attributeType == EffectConfig.AttributeType.DODGE_RATE) {
+            return unit.getDodgeRate();
+        }
+        if (attributeType == EffectConfig.AttributeType.LIFE_STEAL) {
+            return unit.getLifeSteal();
+        }
+        if (attributeType == EffectConfig.AttributeType.SPELL_VAMP) {
+            return unit.getSpellVamp();
+        }
+        return 0;
     }
 
     /**

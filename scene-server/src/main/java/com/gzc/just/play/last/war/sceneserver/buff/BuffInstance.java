@@ -217,40 +217,26 @@ public class BuffInstance implements InBattleService {
 
         EffectConfig.BuffType buffType = effectConfig.getBuffType();
 
-        switch (buffType) {
-            case ATTACK_BOOST: {
-                int delta = (int) effectConfig.getBaseValue();
-                modificationRecord.recordPhysicalAttack(delta);
-                target.setPhysicalAttack(target.getPhysicalAttack() + delta);
-                break;
-            }
-            case DEFENSE_BOOST: {
-                int delta = (int) effectConfig.getBaseValue();
-                modificationRecord.recordPhysicalDefense(delta);
-                target.setPhysicalDefense(target.getPhysicalDefense() + delta);
-                break;
-            }
-            case SPEED_BOOST: {
-                double delta = effectConfig.getBaseValue();
-                modificationRecord.recordMoveSpeed(delta);
-                GameUnitUtils.setMoveSpeed(target, GameUnitUtils.getMoveSpeed(target) + delta);
-                break;
-            }
-            case ATTACK_SPEED_BOOST: {
-                int delta = (int) effectConfig.getBaseValue();
-                modificationRecord.recordAttackSpeed(delta);
-                GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, delta);
-                break;
-            }
-            case CRIT_BOOST: {
-                int delta = (int) effectConfig.getBaseValue();
-                modificationRecord.recordCritRate(delta);
-                GameUnitUtils.setCritRate(target, target.getCritRate() + delta);
-                break;
-            }
-            default:
-                // 其他Buff类型的处理
-                break;
+        if (buffType == EffectConfig.BuffType.ATTACK_BOOST) {
+            int delta = (int) effectConfig.getBaseValue();
+            modificationRecord.recordPhysicalAttack(delta);
+            target.setPhysicalAttack(target.getPhysicalAttack() + delta);
+        } else if (buffType == EffectConfig.BuffType.DEFENSE_BOOST) {
+            int delta = (int) effectConfig.getBaseValue();
+            modificationRecord.recordPhysicalDefense(delta);
+            target.setPhysicalDefense(target.getPhysicalDefense() + delta);
+        } else if (buffType == EffectConfig.BuffType.SPEED_BOOST) {
+            double delta = effectConfig.getBaseValue();
+            modificationRecord.recordMoveSpeed(delta);
+            GameUnitUtils.setMoveSpeed(target, GameUnitUtils.getMoveSpeed(target) + delta);
+        } else if (buffType == EffectConfig.BuffType.ATTACK_SPEED_BOOST) {
+            int delta = (int) effectConfig.getBaseValue();
+            modificationRecord.recordAttackSpeed(delta);
+            GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, delta);
+        } else if (buffType == EffectConfig.BuffType.CRIT_BOOST) {
+            int delta = (int) effectConfig.getBaseValue();
+            modificationRecord.recordCritRate(delta);
+            GameUnitUtils.setCritRate(target, target.getCritRate() + delta);
         }
     }
 
@@ -264,40 +250,27 @@ public class BuffInstance implements InBattleService {
 
         EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
 
-        switch (debuffType) {
-            case ATTACK_REDUCTION: {
-                int oldValue = target.getPhysicalAttack();
-                int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
-                modificationRecord.recordPhysicalAttack(newValue - oldValue);
-                target.setPhysicalAttack(newValue);
-                break;
-            }
-            case DEFENSE_REDUCTION: {
-                int oldValue = target.getPhysicalDefense();
-                int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
-                modificationRecord.recordPhysicalDefense(newValue - oldValue);
-                target.setPhysicalDefense(newValue);
-                break;
-            }
-            case SPEED_REDUCTION: {
-                double oldValue = GameUnitUtils.getMoveSpeed(target);
-                double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
-                modificationRecord.recordMoveSpeed(newValue - oldValue);
-                GameUnitUtils.setMoveSpeed(target, newValue);
-                break;
-            }
-            case STUN:
-                GameUnitUtils.setStunned(target, true, startTime + effectConfig.getDuration());
-                break;
-            case SILENCE:
-                GameUnitUtils.setSilenced(target, true, startTime + effectConfig.getDuration());
-                break;
-            case ROOT:
-                GameUnitUtils.setRooted(target, true, startTime + effectConfig.getDuration());
-                break;
-            default:
-                // 其他Debuff类型的处理
-                break;
+        if (debuffType == EffectConfig.DebuffType.ATTACK_REDUCTION) {
+            int oldValue = target.getPhysicalAttack();
+            int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
+            modificationRecord.recordPhysicalAttack(newValue - oldValue);
+            target.setPhysicalAttack(newValue);
+        } else if (debuffType == EffectConfig.DebuffType.DEFENSE_REDUCTION) {
+            int oldValue = target.getPhysicalDefense();
+            int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
+            modificationRecord.recordPhysicalDefense(newValue - oldValue);
+            target.setPhysicalDefense(newValue);
+        } else if (debuffType == EffectConfig.DebuffType.SPEED_REDUCTION) {
+            double oldValue = GameUnitUtils.getMoveSpeed(target);
+            double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
+            modificationRecord.recordMoveSpeed(newValue - oldValue);
+            GameUnitUtils.setMoveSpeed(target, newValue);
+        } else if (debuffType == EffectConfig.DebuffType.STUN) {
+            GameUnitUtils.setStunned(target, true, startTime + effectConfig.getDuration());
+        } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
+            GameUnitUtils.setSilenced(target, true, startTime + effectConfig.getDuration());
+        } else if (debuffType == EffectConfig.DebuffType.ROOT) {
+            GameUnitUtils.setRooted(target, true, startTime + effectConfig.getDuration());
         }
     }
 
@@ -321,18 +294,12 @@ public class BuffInstance implements InBattleService {
         // 特殊效果需要单独处理
         EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
 
-        switch (debuffType) {
-            case STUN:
-                GameUnitUtils.setStunned(target, false, 0);
-                break;
-            case SILENCE:
-                GameUnitUtils.setSilenced(target, false, 0);
-                break;
-            case ROOT:
-                GameUnitUtils.setRooted(target, false, 0);
-                break;
-            default:
-                break;
+        if (debuffType == EffectConfig.DebuffType.STUN) {
+            GameUnitUtils.setStunned(target, false, 0);
+        } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
+            GameUnitUtils.setSilenced(target, false, 0);
+        } else if (debuffType == EffectConfig.DebuffType.ROOT) {
+            GameUnitUtils.setRooted(target, false, 0);
         }
     }
 

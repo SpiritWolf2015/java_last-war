@@ -224,42 +224,33 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             p.turningBack = false;
             p.hitHistoryCount = 0;
 
-            switch (emitType) {
-                case FOLLOW:
-                    // 对齐 C++：Follow 依赖 m_pcTarGU
-                    p.target = primaryTarget;
-                    break;
-                case BOUNCE:
-                case BOUNCE_NO_REPEAT:
-                    p.target = primaryTarget;
-                    break;
-                case AUTO_FIND:
-                    // 对齐 C++：AutoFind 需要发射前从范围候选中随机选一个。
-                    if (autoFindCandidates == null || autoFindCandidates.isEmpty()) {
-                        // C++：候选空则 break（不再生成后续投射物）
-                        return;
-                    }
-                    int pick = identity != null ? identity.nextRandomInt(autoFindCandidates.size()) : 0;
-                    if (pick < 0 || pick >= autoFindCandidates.size()) {
-                        pick = 0;
-                    }
-                    p.target = autoFindCandidates.remove(pick);
-                    Position targetOnHitPos = resolveOnHitPosition(p.target);
-                    if (p.target != null && targetOnHitPos != null) {
-                        Vector3 nd = directionTo(p.x, p.z, targetOnHitPos);
-                        p.dirX = nd.getX();
-                        p.dirZ = nd.getZ();
-                        dir = nd;
-                    }
-
-                    break;
-                case DIRECT:
-                case BOOMERANG:
-                case AREA:
-                default:
-                    // C++：Direct/Boomerang 的 pcTargetGU 仅用于表现协议；逻辑碰撞不依赖。
-                    p.target = primaryTarget;
-                    break;
+            if (emitType == EffectConfig.FlyEmitType.FOLLOW) {
+                // 对齐 C++：Follow 依赖 m_pcTarGU
+                p.target = primaryTarget;
+            } else if (emitType == EffectConfig.FlyEmitType.BOUNCE
+                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT) {
+                p.target = primaryTarget;
+            } else if (emitType == EffectConfig.FlyEmitType.AUTO_FIND) {
+                // 对齐 C++：AutoFind 需要发射前从范围候选中随机选一个。
+                if (autoFindCandidates == null || autoFindCandidates.isEmpty()) {
+                    // C++：候选空则 break（不再生成后续投射物）
+                    return;
+                }
+                int pick = identity != null ? identity.nextRandomInt(autoFindCandidates.size()) : 0;
+                if (pick < 0 || pick >= autoFindCandidates.size()) {
+                    pick = 0;
+                }
+                p.target = autoFindCandidates.remove(pick);
+                Position targetOnHitPos = resolveOnHitPosition(p.target);
+                if (p.target != null && targetOnHitPos != null) {
+                    Vector3 nd = directionTo(p.x, p.z, targetOnHitPos);
+                    p.dirX = nd.getX();
+                    p.dirZ = nd.getZ();
+                    dir = nd;
+                }
+            } else {
+                // C++：Direct/Boomerang 的 pcTargetGU 仅用于表现协议；逻辑碰撞不依赖。
+                p.target = primaryTarget;
             }
 
             // 无目标的跟踪/弹跳/AutoFind：不生成该投射物。
@@ -323,49 +314,34 @@ public class FlyEffect extends SkillEffect implements InBattleService {
                 continue;
             }
 
-            switch (emitType) {
-                case FOLLOW:
-                    updateFollow(p, currentTime, moveDist);
-                    break;
-
-                case AUTO_FIND:
-                    updateFollow(p, currentTime, moveDist);
+            if (emitType == EffectConfig.FlyEmitType.FOLLOW) {
+                updateFollow(p, currentTime, moveDist);
+            } else if (emitType == EffectConfig.FlyEmitType.AUTO_FIND) {
+                updateFollow(p, currentTime, moveDist);
+                notifyDestroyIfNeeded(p, emitType);
+            } else if (emitType == EffectConfig.FlyEmitType.BOUNCE
+                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT) {
+                updateBounce(p, emitType, currentTime, moveDist);
+            } else if (emitType == EffectConfig.FlyEmitType.DIRECT) {
+                // 对齐 C++：Direct 只受 ProjectileLifeTime 控制；不额外用 range 限制。
+                if (lifeMs > 0 && (p.launchTimeMillis + (long) lifeMs) < currentTime) {
+                    p.ended = true;
                     notifyDestroyIfNeeded(p, emitType);
-                    break;
-
-                case BOUNCE:
-                case BOUNCE_NO_REPEAT:
-                    updateBounce(p, emitType, currentTime, moveDist);
-                    break;
-
-                case DIRECT:
-                    // 对齐 C++：Direct 只受 ProjectileLifeTime 控制；不额外用 range 限制。
-                    if (lifeMs > 0 && (p.launchTimeMillis + (long) lifeMs) < currentTime) {
-                        p.ended = true;
-                        notifyDestroyIfNeeded(p, emitType);
-                        break;
-                    }
+                } else {
                     updateDirect(p, currentTime, moveDist, config.isProjectilePenetrate(), false);
                     notifyDestroyIfNeeded(p, emitType);
-                    break;
-
-                case BOOMERANG:
-                    updateBoomerang(p, currentTime, moveDist, lifeMs);
+                }
+            } else if (emitType == EffectConfig.FlyEmitType.BOOMERANG) {
+                updateBoomerang(p, currentTime, moveDist, lifeMs);
+                notifyDestroyIfNeeded(p, emitType);
+            } else if (emitType == EffectConfig.FlyEmitType.AREA) {
+                if (lifeMs > 0 && (p.launchTimeMillis + (long) lifeMs) < currentTime) {
+                    p.ended = true;
                     notifyDestroyIfNeeded(p, emitType);
-                    break;
-
-                case AREA:
-                    if (lifeMs > 0 && (p.launchTimeMillis + (long) lifeMs) < currentTime) {
-                        p.ended = true;
-                        notifyDestroyIfNeeded(p, emitType);
-                        break;
-                    }
+                } else {
                     updateArea(p, currentTime, moveDist);
                     notifyDestroyIfNeeded(p, emitType);
-                    break;
-
-                default:
-                    break;
+                }
             }
         }
 
