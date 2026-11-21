@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-import java.io.Serializable;
-
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,9 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 @Getter
 @Setter
 @EqualsAndHashCode
-public class BattleUserInfoId implements InBattlePojo, Serializable {
-
-    private static final long serialVersionUID = 1L;
+public class BattleUserInfoId implements InBattlePojo {
 
     private Long battleId;
 

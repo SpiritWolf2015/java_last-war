@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-
 /**
  * 位置坐标的距离与方向计算服务。
  *

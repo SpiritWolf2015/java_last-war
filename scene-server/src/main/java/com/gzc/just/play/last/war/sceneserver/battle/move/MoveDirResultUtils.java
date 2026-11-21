@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
-
 /**
  * 方向移动结果的成功判定服务。
  *

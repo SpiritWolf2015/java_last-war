@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
-
 /**
  * 伤害结果的兼容别名与调试展示服务。
  *

@@ -293,7 +293,8 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 }
                 case CIRCLE:
                 default: {
-                    in = BattleMathUtils.isInCircle(up.getX(), up.getZ(), centerX, centerZ, Math.max(0.0, (double) radius));
+                    in = BattleMathUtils.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
+                        Math.max(0.0, (double) radius));
                     break;
                 }
             }

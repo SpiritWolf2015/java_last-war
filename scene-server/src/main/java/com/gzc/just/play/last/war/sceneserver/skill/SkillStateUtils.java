@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
-
 /**
  * 技能状态的判定服务。
  *

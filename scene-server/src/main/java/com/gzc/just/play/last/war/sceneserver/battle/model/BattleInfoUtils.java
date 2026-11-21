@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-
 /**
  * 战斗信息的状态别名、派生计算与带 null 兜底的写入服务。
  *

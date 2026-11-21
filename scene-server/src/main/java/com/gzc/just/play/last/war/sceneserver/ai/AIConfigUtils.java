@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-
 /**
  * AI配置类
  *

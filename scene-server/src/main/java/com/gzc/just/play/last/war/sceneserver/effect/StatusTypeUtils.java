@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.effect;
 
-
 /**
  * 状态异常类型的判定服务。
  *

@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.goods;
 
-
 /**
  * 物品类型的判定服务。
  *

@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-
 /**
  * 进入战斗结果的成功判定服务。
  *

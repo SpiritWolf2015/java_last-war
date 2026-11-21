@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
-
 /**
  * 被动效果配置的不变量约束服务。
  *

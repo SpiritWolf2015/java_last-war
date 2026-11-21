@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-import java.io.Serializable;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -16,8 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  */
 @Getter
 @Setter
-public abstract class GameObject implements Serializable, InBattlePojo {
-    private static final long serialVersionUID = 1L;
+public abstract class GameObject implements InBattlePojo {
 
     // 基础属性
     /** 对象唯一 ID。 */

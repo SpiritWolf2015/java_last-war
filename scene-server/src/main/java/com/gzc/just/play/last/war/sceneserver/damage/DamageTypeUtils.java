@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.damage;
 
-
 /**
  * 伤害类型的查找与判定服务。
  *

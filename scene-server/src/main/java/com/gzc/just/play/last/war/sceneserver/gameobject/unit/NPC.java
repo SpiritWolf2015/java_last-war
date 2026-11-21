@@ -33,8 +33,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NPC.class);
 
-    private static final long serialVersionUID = 1L;
-
     // NPC属性
     private int npcTypeId;              // NPC类型ID
 

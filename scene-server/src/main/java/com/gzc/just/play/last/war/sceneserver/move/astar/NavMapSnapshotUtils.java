@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.move.astar;
 
-
 /**
  * 地图静态阻挡快照的查询服务。
  *

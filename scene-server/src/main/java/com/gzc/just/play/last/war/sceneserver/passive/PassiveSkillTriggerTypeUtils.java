@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.passive;
 
-
 /**
  * 被动技能触发类型的查找服务。
  *

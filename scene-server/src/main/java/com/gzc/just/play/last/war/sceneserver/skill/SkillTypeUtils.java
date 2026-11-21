@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.skill;
 
-
 /**
  * 技能类型的查找服务。
  *

@@ -73,7 +73,7 @@ ALLOWED = {
     # --- static 全局 / 单例 / 进程级服务（§10.3）---
     "ai/robot/RobotSkillMemory.java": "static 全局跨 battle 共享（§10.3）",
     "connection/SceneCfgSyncService.java": "进程级配置同步单例（§10.3）",
-    "damage/DamageCalculator.java": "static AtomicBoolean once-flag（§10.3）",
+    "damage/DamageUtils.java": "static AtomicBoolean once-flag（§10.3）",
     "gs/GateServerManager.java": "进程级注册表：gate 连接跨线程共享（§10.3）",
 }
 

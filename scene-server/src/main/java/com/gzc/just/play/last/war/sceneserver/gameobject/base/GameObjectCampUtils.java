@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.base;
 
-
 /**
  * 阵营编码的查找服务。
  *

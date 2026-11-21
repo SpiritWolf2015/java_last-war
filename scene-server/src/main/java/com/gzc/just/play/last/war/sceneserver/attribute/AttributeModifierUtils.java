@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
-
 /**
  * 属性修改器的状态判定服务。
  *

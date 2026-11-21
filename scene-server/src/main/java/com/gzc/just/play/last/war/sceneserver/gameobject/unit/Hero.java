@@ -27,8 +27,6 @@ public class Hero extends GameUnit implements InBattlePojo {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Hero.class);
 
-    private static final long serialVersionUID = 1L;
-
     public static final int BASE_REBORN_TIMES = 3;
 
     public static final int FIRST_BUY_REBORN_COST = 1;

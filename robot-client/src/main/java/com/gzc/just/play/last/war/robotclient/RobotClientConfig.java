@@ -1,14 +1,12 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import java.io.Serializable;
 import java.util.Objects;
 
 /**
  * 机器人客户端配置
  * 基于C++配置结构实现
  */
-public class RobotClientConfig implements Serializable {
-    private static final long serialVersionUID = 1L;
+public class RobotClientConfig {
 
     // 基本配置
     private long robotId;

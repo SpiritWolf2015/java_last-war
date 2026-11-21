@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-
 /**
  * 战斗类型枚举的协议转换与 AI 类型映射服务。
  *

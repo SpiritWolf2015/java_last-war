@@ -97,8 +97,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GameUnit.class);
 
-    private static final long serialVersionUID = 1L;
-
     // 战斗属性
     private int maxHealth;              // 最大生命值
 

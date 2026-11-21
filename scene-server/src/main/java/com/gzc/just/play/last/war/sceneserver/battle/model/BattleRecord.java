@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,8 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class BattleRecord implements InBattleService, Serializable {
-    private static final long serialVersionUID = 1L;
+public class BattleRecord implements InBattleService {
 
     // ==================== 战斗基本信息 ====================
     /** 战斗ID */

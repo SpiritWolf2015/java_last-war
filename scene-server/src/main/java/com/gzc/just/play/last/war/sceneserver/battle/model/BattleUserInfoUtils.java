@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.model;
 
-
 /**
  * 战斗中用户信息的非标准布尔访问器与带 null 兜底写入服务。
  *
