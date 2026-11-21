@@ -123,7 +123,42 @@ def scan(cleaned: str):
         issues.append((line_of(cleaned, match.start()), "H1c",
                        "匿名内部类生成 Outer$N 且按序号编号（P7），SHALL 改为独立具名顶层类"))
 
+    # 精确化：箭头 switch 的 case/default 标签（含跨行的多常量续行）中的 -> 不是 lambda，
+    # 编译后是 tableswitch/lookupswitch，不生成 lambda$xxx$N 合成方法（规范 §3.3 误报补例外）。
+    # 收集每个 switch 块内「case/default 标签到其后第一个 ->」的箭头位置，H2 检测时跳过；
+    # case 分支体内真正的 lambda 箭头不在集合内，仍按 H2 拦截。
+    switch_label_arrows: set[int] = set()
+    for sw in SWITCH.finditer(cleaned):
+        brace = cleaned.find("{", sw.end())
+        if brace < 0:
+            continue
+        depth = 0
+        end = brace
+        for i in range(brace, len(cleaned)):
+            if cleaned[i] == "{":
+                depth += 1
+            elif cleaned[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        block = cleaned[brace:end]
+        if "->" not in block:
+            continue
+        for lab in re.finditer(r"\b(case|default)\b", block):
+            tail = block[lab.end():]
+            arr = tail.find("->")
+            if arr < 0:
+                continue
+            between = tail[:arr]
+            # 标签与箭头之间不得出现语句边界（; { }），否则说明已离开标签区。
+            if re.search(r"[;{}]", between):
+                continue
+            switch_label_arrows.add(brace + lab.end() + arr)
+
     for match in ARROW.finditer(cleaned):
+        if match.start() in switch_label_arrows:
+            continue
         line_start = cleaned.rfind("\n", 0, match.start()) + 1
         # Java 14+ 的 case X -> / default -> 不是 lambda，属于 switch 语法，不按 H2 处理
         # （规范 §3.3 误报补例外：箭头 switch 编译后不生成 lambda$xxx$N 合成方法，

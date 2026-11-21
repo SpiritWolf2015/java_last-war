@@ -19,7 +19,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/Batt
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleMapNpcManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java
