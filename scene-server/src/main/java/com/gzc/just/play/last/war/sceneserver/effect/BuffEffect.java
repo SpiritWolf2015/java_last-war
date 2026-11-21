@@ -146,107 +146,115 @@ public class BuffEffect extends SkillEffect implements InBattleService {
      */
     private void applyAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
         float value, boolean isMultiplicative) {
-        switch (attributeType) {
-            case PHYSICAL_ATTACK:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f + value);
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addPhysicalAttack(target, (int) value);
-                }
-                break;
-            case MAGIC_ATTACK:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f + value);
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addMagicAttack(target, (int) value);
-                }
-                break;
-            case PHYSICAL_DEFENSE:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f + value);
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addPhysicalDefense(target, (int) value);
-                }
-                break;
-            case MAGIC_DEFENSE:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f + value);
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addMagicDefense(target, (int) value);
-                }
-                break;
-            case MOVE_SPEED:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f + value);
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addMoveSpeed(target, (int) value);
-                }
-                break;
-            case ATTACK_SPEED:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f + value);
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, (int) value);
-                }
-                break;
-            case CRIT_RATE:
-                if (isMultiplicative) {
-                    GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() * (1.0f + value)));
-                } else {
-                    GameUnitUtils.setCritRate(target, target.getCritRate() + Math.round(value));
-                }
-                break;
-            case CRIT_DAMAGE:
-                if (isMultiplicative) {
-                    GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() * (1.0f + value)));
-                } else {
-                    GameUnitUtils.setCritDamage(target, target.getCritDamage() + Math.round(value));
-                }
-                break;
-            case DODGE_RATE:
-                if (isMultiplicative) {
-                    target.setDodgeRate(Math.round(target.getDodgeRate() * (1.0f + value)));
-                } else {
-                    target.setDodgeRate(target.getDodgeRate() + Math.round(value));
-                }
-                break;
-            case LIFE_STEAL:
-                if (isMultiplicative) {
-                    GameUnitUtils.setLifeSteal(target, target.getLifeSteal() * (1.0f + value));
-                } else {
-                    GameUnitUtils.setLifeSteal(target, target.getLifeSteal() + value);
-                }
-                break;
-            case SPELL_VAMP:
-                if (isMultiplicative) {
-                    GameUnitUtils.setSpellVamp(target, target.getSpellVamp() * (1.0f + value));
-                } else {
-                    GameUnitUtils.setSpellVamp(target, target.getSpellVamp() + value);
-                }
-                break;
-            case PENETRATION_PHYSICAL:
-                if (isMultiplicative) {
-                    // 当前只对齐 C++ 的平值穿透；乘法按“缩放现有穿透”近似
-                    GameUnitUtils.setArmorPenetration(target,
-                        Math.round(target.getArmorPenetration() * (1.0f + value)));
-                } else {
-                    GameUnitUtils.setArmorPenetration(target, target.getArmorPenetration() + Math.round(value));
-                }
-                break;
-            case PENETRATION_MAGIC:
-                if (isMultiplicative) {
-                    GameUnitUtils.setMagicPenetration(target,
-                        Math.round(target.getMagicPenetration() * (1.0f + value)));
-                } else {
-                    GameUnitUtils.setMagicPenetration(target, target.getMagicPenetration() + Math.round(value));
-                }
-                break;
-            // 其他属性类型...
-            default:
-                LOGGER.warn("Unsupported attribute type: {}", attributeType);
-                break;
-
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f + value);
+            } else {
+                GameUnitUtils.getCombatAccess(target).addPhysicalAttack(target, (int) value);
+            }
+            return;
         }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f + value);
+            } else {
+                GameUnitUtils.getCombatAccess(target).addMagicAttack(target, (int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_DEFENSE) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f + value);
+            } else {
+                GameUnitUtils.getCombatAccess(target).addPhysicalDefense(target, (int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_DEFENSE) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f + value);
+            } else {
+                GameUnitUtils.getCombatAccess(target).addMagicDefense(target, (int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.MOVE_SPEED) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f + value);
+            } else {
+                GameUnitUtils.getCombatAccess(target).addMoveSpeed(target, (int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.ATTACK_SPEED) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f + value);
+            } else {
+                GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, (int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.CRIT_RATE) {
+            if (isMultiplicative) {
+                GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() * (1.0f + value)));
+            } else {
+                GameUnitUtils.setCritRate(target, target.getCritRate() + Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.CRIT_DAMAGE) {
+            if (isMultiplicative) {
+                GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() * (1.0f + value)));
+            } else {
+                GameUnitUtils.setCritDamage(target, target.getCritDamage() + Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.DODGE_RATE) {
+            if (isMultiplicative) {
+                target.setDodgeRate(Math.round(target.getDodgeRate() * (1.0f + value)));
+            } else {
+                target.setDodgeRate(target.getDodgeRate() + Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.LIFE_STEAL) {
+            if (isMultiplicative) {
+                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() * (1.0f + value));
+            } else {
+                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() + value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.SPELL_VAMP) {
+            if (isMultiplicative) {
+                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() * (1.0f + value));
+            } else {
+                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() + value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.PENETRATION_PHYSICAL) {
+            if (isMultiplicative) {
+                // 当前只对齐 C++ 的平值穿透；乘法按缩放现有穿透近似
+                GameUnitUtils.setArmorPenetration(target,
+                    Math.round(target.getArmorPenetration() * (1.0f + value)));
+            } else {
+                GameUnitUtils.setArmorPenetration(target, target.getArmorPenetration() + Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.PENETRATION_MAGIC) {
+            if (isMultiplicative) {
+                GameUnitUtils.setMagicPenetration(target,
+                    Math.round(target.getMagicPenetration() * (1.0f + value)));
+            } else {
+                GameUnitUtils.setMagicPenetration(target, target.getMagicPenetration() + Math.round(value));
+            }
+            return;
+        }
+        // 其他属性类型...
+        LOGGER.warn("Unsupported attribute type: {}", attributeType);
     }
 
     /**
@@ -254,104 +262,111 @@ public class BuffEffect extends SkillEffect implements InBattleService {
      */
     private void removeAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
         float value, boolean isMultiplicative) {
-        switch (attributeType) {
-            case PHYSICAL_ATTACK:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addPhysicalAttack(target, -(int) value);
-                }
-                break;
-            case MAGIC_ATTACK:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f / (1.0f + value));
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addMagicAttack(target, -(int) value);
-                }
-                break;
-            case PHYSICAL_DEFENSE:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addPhysicalDefense(target, -(int) value);
-                }
-                break;
-            case MAGIC_DEFENSE:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f / (1.0f + value));
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addMagicDefense(target, -(int) value);
-                }
-                break;
-            case MOVE_SPEED:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f / (1.0f + value));
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addMoveSpeed(target, -(int) value);
-                }
-                break;
-            case ATTACK_SPEED:
-                if (isMultiplicative) {
-                    GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f / (1.0f + value));
-                } else {
-                    GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, -(int) value);
-                }
-                break;
-            case CRIT_RATE:
-                if (isMultiplicative) {
-                    GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() / (1.0f + value)));
-                } else {
-                    GameUnitUtils.setCritRate(target, target.getCritRate() - Math.round(value));
-                }
-                break;
-            case CRIT_DAMAGE:
-                if (isMultiplicative) {
-                    GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() / (1.0f + value)));
-                } else {
-                    GameUnitUtils.setCritDamage(target, target.getCritDamage() - Math.round(value));
-                }
-                break;
-            case DODGE_RATE:
-                if (isMultiplicative) {
-                    target.setDodgeRate(Math.round(target.getDodgeRate() / (1.0f + value)));
-                } else {
-                    target.setDodgeRate(target.getDodgeRate() - Math.round(value));
-                }
-                break;
-            case LIFE_STEAL:
-                if (isMultiplicative) {
-                    GameUnitUtils.setLifeSteal(target, target.getLifeSteal() / (1.0f + value));
-                } else {
-                    GameUnitUtils.setLifeSteal(target, target.getLifeSteal() - value);
-                }
-                break;
-            case SPELL_VAMP:
-                if (isMultiplicative) {
-                    GameUnitUtils.setSpellVamp(target, target.getSpellVamp() / (1.0f + value));
-                } else {
-                    GameUnitUtils.setSpellVamp(target, target.getSpellVamp() - value);
-                }
-                break;
-            case PENETRATION_PHYSICAL:
-                if (isMultiplicative) {
-                    GameUnitUtils.setArmorPenetration(target,
-                        Math.round(target.getArmorPenetration() / (1.0f + value)));
-                } else {
-                    GameUnitUtils.setArmorPenetration(target, target.getArmorPenetration() - Math.round(value));
-                }
-                break;
-            case PENETRATION_MAGIC:
-                if (isMultiplicative) {
-                    GameUnitUtils.setMagicPenetration(target,
-                        Math.round(target.getMagicPenetration() / (1.0f + value)));
-                } else {
-                    GameUnitUtils.setMagicPenetration(target, target.getMagicPenetration() - Math.round(value));
-                }
-                break;
-            // 其他属性类型...
-            default:
-                break;
-
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
+            } else {
+                GameUnitUtils.getCombatAccess(target).addPhysicalAttack(target, -(int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f / (1.0f + value));
+            } else {
+                GameUnitUtils.getCombatAccess(target).addMagicAttack(target, -(int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_DEFENSE) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
+            } else {
+                GameUnitUtils.getCombatAccess(target).addPhysicalDefense(target, -(int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_DEFENSE) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f / (1.0f + value));
+            } else {
+                GameUnitUtils.getCombatAccess(target).addMagicDefense(target, -(int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.MOVE_SPEED) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f / (1.0f + value));
+            } else {
+                GameUnitUtils.getCombatAccess(target).addMoveSpeed(target, -(int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.ATTACK_SPEED) {
+            if (isMultiplicative) {
+                GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f / (1.0f + value));
+            } else {
+                GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, -(int) value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.CRIT_RATE) {
+            if (isMultiplicative) {
+                GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() / (1.0f + value)));
+            } else {
+                GameUnitUtils.setCritRate(target, target.getCritRate() - Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.CRIT_DAMAGE) {
+            if (isMultiplicative) {
+                GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() / (1.0f + value)));
+            } else {
+                GameUnitUtils.setCritDamage(target, target.getCritDamage() - Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.DODGE_RATE) {
+            if (isMultiplicative) {
+                target.setDodgeRate(Math.round(target.getDodgeRate() / (1.0f + value)));
+            } else {
+                target.setDodgeRate(target.getDodgeRate() - Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.LIFE_STEAL) {
+            if (isMultiplicative) {
+                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() / (1.0f + value));
+            } else {
+                GameUnitUtils.setLifeSteal(target, target.getLifeSteal() - value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.SPELL_VAMP) {
+            if (isMultiplicative) {
+                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() / (1.0f + value));
+            } else {
+                GameUnitUtils.setSpellVamp(target, target.getSpellVamp() - value);
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.PENETRATION_PHYSICAL) {
+            if (isMultiplicative) {
+                GameUnitUtils.setArmorPenetration(target,
+                    Math.round(target.getArmorPenetration() / (1.0f + value)));
+            } else {
+                GameUnitUtils.setArmorPenetration(target, target.getArmorPenetration() - Math.round(value));
+            }
+            return;
+        }
+        if (attributeType == EffectConfig.AttributeType.PENETRATION_MAGIC) {
+            if (isMultiplicative) {
+                GameUnitUtils.setMagicPenetration(target,
+                    Math.round(target.getMagicPenetration() / (1.0f + value)));
+            } else {
+                GameUnitUtils.setMagicPenetration(target, target.getMagicPenetration() - Math.round(value));
+            }
+            return;
         }
     }
 
@@ -368,23 +383,25 @@ public class BuffEffect extends SkillEffect implements InBattleService {
      * 获取属性值
      */
     private float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        switch (attributeType) {
-            case MAX_HP:
-                return unit.getMaxHealth();
-            case CURRENT_HP:
-                return unit.getCurrentHealth();
-            case MAX_MP:
-                return unit.getMaxMana();
-            case CURRENT_MP:
-                return unit.getCurrentMana();
-            case PHYSICAL_ATTACK:
-                return unit.getPhysicalAttack();
-            case MAGIC_ATTACK:
-                return unit.getMagicAttack();
-            // 其他属性类型...
-            default:
-                return 0;
+        if (attributeType == EffectConfig.AttributeType.MAX_HP) {
+            return unit.getMaxHealth();
         }
+        if (attributeType == EffectConfig.AttributeType.CURRENT_HP) {
+            return unit.getCurrentHealth();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAX_MP) {
+            return unit.getMaxMana();
+        }
+        if (attributeType == EffectConfig.AttributeType.CURRENT_MP) {
+            return unit.getCurrentMana();
+        }
+        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+            return unit.getPhysicalAttack();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+            return unit.getMagicAttack();
+        }
+        return 0;
     }
 
     /**
