@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -39,14 +40,14 @@ class EffectDependentStopOrderTest {
         // 91001(SWITCH) 结束时强停 91002(LEADING)
         EffectConfig owner = new EffectConfig();
         owner.setEffectId(91001);
-        owner.setEffectType(EffectConfig.EffectType.SWITCH);
+        owner.setEffectType(EffectType.SWITCH);
         owner.setEffectName("DepOwnerSwitch");
         owner.setDependentEffectIds(List.of(91002));
         mgr.registerEffectConfig(owner);
 
         EffectConfig dependent = new EffectConfig();
         dependent.setEffectId(91002);
-        dependent.setEffectType(EffectConfig.EffectType.LEADING);
+        dependent.setEffectType(EffectType.LEADING);
         dependent.setEffectName("DependentLeading");
         dependent.setDuration(10_000);
         mgr.registerEffectConfig(dependent);
@@ -86,14 +87,14 @@ class EffectDependentStopOrderTest {
 
         EffectConfig owner = new EffectConfig();
         owner.setEffectId(91011);
-        owner.setEffectType(EffectConfig.EffectType.SWITCH);
+        owner.setEffectType(EffectType.SWITCH);
         owner.setEffectName("DepOwnerSwitch");
         owner.setDependentEffectIds(List.of(91012));
         mgr.registerEffectConfig(owner);
 
         EffectConfig dependent = new EffectConfig();
         dependent.setEffectId(91012);
-        dependent.setEffectType(EffectConfig.EffectType.LEADING);
+        dependent.setEffectType(EffectType.LEADING);
         dependent.setEffectName("DependentLeading");
         dependent.setDuration(10_000);
         mgr.registerEffectConfig(dependent);

@@ -17,7 +17,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -995,10 +997,10 @@ public class AIController {
         if (cfg == null) {
             return false;
         }
-        SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
-        return targetCate == SkillConfig.SkillTargetCate.SELF
+        SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
+        return targetCate == SkillTargetCate.SELF
             || !cfg.isRequiresTarget()
-            || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET
+            || cfg.getReleaseWay() == ReleaseWay.NO_TARGET
             || (!cfg.isCanTargetEnemy() && cfg.isCanTargetSelf());
     }
 
@@ -1013,13 +1015,13 @@ public class AIController {
                 GameUnitUtils.getZ(currentTarget));
         }
 
-        SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
-        if (targetCate == SkillConfig.SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
+        SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
+        if (targetCate == SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
             return new SkillCastRequest(owner, GameUnitUtils.getX(owner),
                 GameUnitUtils.getY(owner), GameUnitUtils.getZ(owner));
         }
 
-        if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET) {
+        if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == ReleaseWay.NO_TARGET) {
             return new SkillCastRequest(null, GameUnitUtils.getX(owner),
                 GameUnitUtils.getY(owner), GameUnitUtils.getZ(owner));
         }

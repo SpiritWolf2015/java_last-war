@@ -10,7 +10,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
+import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -53,18 +57,18 @@ class BuffRuleTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("buff#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.BUFF);
+        cfg.setEffectType(EffectType.BUFF);
         cfg.setDuration(durationMs);
-        cfg.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
+        cfg.setBuffType(BuffType.ATTACK_BOOST);
         cfg.setBaseValue(1);
         return cfg;
     }
 
-    private static EffectConfig newControlCfg(int effectId, int durationMs, EffectConfig.DebuffType debuffType) {
+    private static EffectConfig newControlCfg(int effectId, int durationMs, DebuffType debuffType) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("control#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.CONTROL);
+        cfg.setEffectType(EffectType.CONTROL);
         cfg.setDuration(durationMs);
         cfg.setDebuffType(debuffType);
         return cfg;
@@ -141,7 +145,7 @@ class BuffRuleTest {
     @DisplayName("ReplaceType_FORBID：同 Buff 不可堆叠，新 buff 失效")
     void forbidShouldRejectSameBuff() {
         EffectConfig cfg = newBuffCfg(5003, 1000);
-        cfg.setReplaceType(EffectConfig.ReplaceType.FORBID);
+        cfg.setReplaceType(ReplaceType.FORBID);
 
         assertTrue(target.getBuffManager().addBuff(cfg, target, 1000));
         assertFalse(target.getBuffManager().addBuff(cfg, target, 1200));
@@ -153,7 +157,7 @@ class BuffRuleTest {
     @DisplayName("ReplaceType_RESET：同 Buff 旧实例加层并刷新时间，新 buff 失效")
     void resetShouldIncreaseStacksAndRefreshDuration() {
         EffectConfig cfg = newBuffCfg(5004, 1000);
-        cfg.setReplaceType(EffectConfig.ReplaceType.RESET);
+        cfg.setReplaceType(ReplaceType.RESET);
         cfg.setReplaceTimes(3);
         cfg.setStackable(true);
         cfg.setMaxStacks(3);
@@ -177,7 +181,7 @@ class BuffRuleTest {
     @DisplayName("ReplaceType_SINGLE_CALCULATE：同 Buff 允许并存，但超过次数上限则新 buff 失效")
     void singleCalculateShouldAllowMultipleUntilLimit() {
         EffectConfig cfg = newBuffCfg(5005, 1000);
-        cfg.setReplaceType(EffectConfig.ReplaceType.SINGLE_CALCULATE);
+        cfg.setReplaceType(ReplaceType.SINGLE_CALCULATE);
         cfg.setReplaceTimes(2);
 
         assertTrue(target.getBuffManager().addBuff(cfg, target, 1000));
@@ -196,7 +200,7 @@ class BuffRuleTest {
         caster.setVisible(true);
         caster.setActive(true);
 
-        EffectConfig ctrl = newControlCfg(6001, 1000, EffectConfig.DebuffType.STUN);
+        EffectConfig ctrl = newControlCfg(6001, 1000, DebuffType.STUN);
 
         long now = System.currentTimeMillis();
         assertTrue(target.getBuffManager().addBuff(ctrl, caster, now));

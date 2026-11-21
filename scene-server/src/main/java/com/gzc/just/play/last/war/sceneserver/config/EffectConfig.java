@@ -44,10 +44,10 @@ public class EffectConfig {
     private boolean isPercentage;           // 是否为百分比
 
     // 属性加成配置（加法）
-    private List<AttributeModifier> additiveModifiers;
+    private List<EffectAttributeModifier> additiveModifiers;
 
     // 属性加成配置（乘法）
-    private List<AttributeModifier> multiplicativeModifiers;
+    private List<EffectAttributeModifier> multiplicativeModifiers;
 
     // ==================== 技能结算模块（C++ SEffectInfo: Add/Mult CacuCate 数组） ====================
 
@@ -204,7 +204,7 @@ public class EffectConfig {
     private int triggerDelay;               // 触发延迟
 
     // 伤害配置
-    private DamageType damageType;          // 伤害类型
+    private EffectDamageType damageType;          // 伤害类型
 
     private boolean canCrit;                // 是否可暴击
 
@@ -264,65 +264,6 @@ public class EffectConfig {
 
     /** 是否在 effect Begin/失败时触发技能冷却（对齐 C++ `SSkillEffectlBaseCfg.bIsCoolDown`）。 */
     private boolean cooldownEnabled;
-
-    /**
-     * 下一段效果配置（对齐 C++ `SSNextSkillEffectCfg`：effectId + delay + dependedArr）。
-
-     * <p>
-     * 注意：C++ 的 delay/dependedArr 是“链路配置”（存储在 `asSkillModelList` 的条目上），
-     * 不一定等价于效果模型自身的固定字段；因此 Java 侧需要能在链式展开时携带这份信息。
-     */
-    public static final class NextEffectCfg {
-        private int effectId;
-
-        /** 该效果在本次链路中的延迟（ms）。 */
-        private int delayMs;
-
-        /**
-         * 对齐 C++ `n32DependedArr`：本效果是“被依赖者”，列表里是“依赖者 effectId”。
-         * <p>
-         * 语义：当本效果结束时，需要强制停止列表中匹配到的依赖者效果实例。
-         */
-        private List<Integer> dependedArr;
-
-        public NextEffectCfg() {
-            this.dependedArr = new ArrayList<>();
-        }
-
-        public NextEffectCfg(int effectId, int delayMs, List<Integer> dependedArr) {
-            this.effectId = effectId;
-            this.delayMs = delayMs;
-            this.dependedArr = dependedArr != null ? dependedArr : new ArrayList<>();
-        }
-
-        public int getEffectId() {
-            return effectId;
-        }
-
-        public void setEffectId(int effectId) {
-            this.effectId = effectId;
-        }
-
-        public int getDelayMs() {
-            return delayMs;
-        }
-
-        public void setDelayMs(int delayMs) {
-            this.delayMs = delayMs;
-        }
-
-        public List<Integer> getDependedArr() {
-            return dependedArr;
-        }
-
-        public void setDependedArr(List<Integer> dependedArr) {
-            this.dependedArr = dependedArr != null ? dependedArr : new ArrayList<>();
-        }
-
-        public boolean hasDepended(int effectId) {
-            return effectId > 0 && dependedArr != null && dependedArr.contains(effectId);
-        }
-    }
 
     /**
      * 依赖效果配置：当“被依赖者”结束时，需要强制停止的依赖者 effectId 列表。
@@ -409,7 +350,7 @@ public class EffectConfig {
         this.affectBuilding = true;
         this.affectHero = true;
         this.affectMonster = true;
-        this.damageType = DamageType.PHYSICAL;
+        this.damageType = EffectDamageType.PHYSICAL;
 
         this.buffType = BuffType.NONE;
         this.debuffType = DebuffType.NONE;
@@ -515,14 +456,14 @@ public class EffectConfig {
     /**
      * 添加属性修改器（加法）
      */
-    public void addAdditiveModifier(AttributeType attributeType, float coefficient) {
-        this.additiveModifiers.add(new AttributeModifier(attributeType, coefficient, false));
+    public void addAdditiveModifier(EffectAttributeType attributeType, float coefficient) {
+        this.additiveModifiers.add(new EffectAttributeModifier(attributeType, coefficient, false));
     }
 
     /**
      * 添加属性修改器对象（加法）
      */
-    public void addAdditiveModifier(AttributeModifier modifier) {
+    public void addAdditiveModifier(EffectAttributeModifier modifier) {
         if (modifier != null) {
             this.additiveModifiers.add(modifier);
         }
@@ -531,14 +472,14 @@ public class EffectConfig {
     /**
      * 添加属性修改器（乘法）
      */
-    public void addMultiplicativeModifier(AttributeType attributeType, float coefficient) {
-        this.multiplicativeModifiers.add(new AttributeModifier(attributeType, coefficient, true));
+    public void addMultiplicativeModifier(EffectAttributeType attributeType, float coefficient) {
+        this.multiplicativeModifiers.add(new EffectAttributeModifier(attributeType, coefficient, true));
     }
 
     /**
      * 添加属性修改器对象（乘法）
      */
-    public void addMultiplicativeModifier(AttributeModifier modifier) {
+    public void addMultiplicativeModifier(EffectAttributeModifier modifier) {
         if (modifier != null) {
             this.multiplicativeModifiers.add(modifier);
         }
@@ -639,308 +580,6 @@ public class EffectConfig {
 
     // ==================== 内部枚举类 ====================
 
-    /**
-     * 效果类型
-     */
-    public enum EffectType {
-        DAMAGE,         // 伤害
-        HEAL,           // 治疗
-        BUFF,           // 增益
-        DEBUFF,         // 减益
-        CONTROL,        // 控制
-        RANGE,          // 范围/场域（对齐 C++ SSSkillEffect_Range）
-        FLY,            // 投射物/飞行（对齐 C++ SSSkillEffect_Fly）
-        LEADING,        // 引导（对齐 C++ SSSkillEffect_Leading）
-        LINK,           // 连线/牵引（对齐 C++ SSSkillEffect_Link）
-        SWITCH,         // 开关类效果（对齐 C++ SSSkillEffect_Switch，依赖被动技能系统）
-        SUMMON,         // 召唤
-        PURIFY,         // 净化/驱散
-        MOVE,           // 位移/强制移动（对齐 C++ SSSkillEffect_Move）
-        TELEPORT,       // 传送
-        SHIELD          // 护盾
-    }
-
-    /**
-     * 效果分类
-     */
-    public enum EffectCategory {
-        DIRECT,         // 直接效果
-        OVER_TIME,      // 持续效果
-        TRIGGERED,      // 触发效果
-        PASSIVE         // 被动效果
-    }
-
-    /**
-     * 目标类型
-     */
-    public enum TargetType {
-        SELF,           // 自己
-        ALLY,           // 友方
-        ENEMY,          // 敌方
-        ALL,            // 所有
-        GROUND          // 地面
-    }
-
-    /**
-     * 范围形状类型（对齐 C++ eSkillShapeType_*）。
-     */
-    public enum RangeShapeType {
-        CIRCLE,         // 圆形
-        RECTANGLE,      // 矩形（前方矩形：length + width）
-        SECTOR          // 扇形（半径 + 夹角）
-    }
-
-    /**
-     * AOE 中心类别（对齐 C++ eSAOECate_*）。
-     */
-    public enum SkillAOECate {
-        SELF_CENTER,    // 施法者为中心
-        FIX_DIST_EX,    // 施法者位置 + 朝向 * releaseDist
-        TARGET_CENTER   // 目标为中心（无目标则退化为 SELF_CENTER）
-    }
-
-    /**
-     * 飞行/投射物类型（对齐 C++ eSkillModelEmitType_*）。
-     * <p>
-     * 说明：Java 当前只落地“最小闭环”版本，后续可继续补齐更精确的碰撞/寻敌策略。
-     */
-    public enum FlyEmitType {
-
-        FOLLOW,            // 跟踪目标（对齐 Follow）
-        DIRECT,            // 直线飞行（对齐 Direct）
-        BOOMERANG,         // 回旋镖（对齐 Boomerang）
-        BOUNCE,            // 弹跳（可重复目标）
-        BOUNCE_NO_REPEAT,  // 弹跳（不可重复目标）
-        AREA,              // 范围飞行（按 interval 命中范围内目标）
-        AUTO_FIND          // 自动寻敌（发射时自动选择目标）
-    }
-
-    /**
-     * 伤害类型
-     */
-    public enum DamageType {
-        PHYSICAL,       // 物理伤害
-        MAGIC,          // 魔法伤害
-        TRUE,           // 真实伤害
-        MIXED           // 混合伤害
-    }
-
-    /**
-     * 净化类型（对齐 C++ `EPurificationType`）。
-     */
-    public enum PurificationType {
-        NONE(0), BY_TYPE(1), BY_ID(2), BY_EFFECT(3);
-
-        private final int code;
-
-        PurificationType(int code) {
-            this.code = code;
-        }
-
-        public int getCode() {
-            return code;
-        }
-
-        public static PurificationType fromCode(int code) {
-            for (PurificationType t : values()) {
-                if (t.code == code) {
-                    return t;
-                }
-            }
-            return NONE;
-        }
-    }
-
-    /**
-     * Buff类型
-     */
-    public enum BuffType {
-        NONE,               // 无Buff
-        ATTACK_BOOST,       // 攻击力提升
-        DEFENSE_BOOST,      // 防御力提升
-        SPEED_BOOST,        // 移动速度提升
-        ATTACK_SPEED_BOOST, // 攻击速度提升
-        CRIT_BOOST,         // 暴击率提升
-        HEAL_OVER_TIME,     // 持续治疗
-        MANA_REGEN,         // 法力回复
-        IMMUNITY,           // 免疫
-        INVINCIBLE,         // 无敌
-        STEALTH             // 隐身
-    }
-
-    /**
-     * Debuff类型
-     */
-    public enum DebuffType {
-        NONE,               // 无Debuff
-        ATTACK_REDUCTION,   // 攻击力降低
-        DEFENSE_REDUCTION,  // 防御力降低
-        SPEED_REDUCTION,    // 移动速度降低
-        DAMAGE_OVER_TIME,   // 持续伤害
-        STUN,               // 眩晕
-        SILENCE,            // 沉默
-        ROOT,               // 定身
-        BLIND,              // 致盲
-        POISON,             // 中毒
-        BURN,               // 灼烧
-        FREEZE              // 冰冻
-    }
-
-    /**
-     * Buff 叠加/覆盖策略（对齐 C++ `EReplaceType`）。
-     */
-    public enum ReplaceType {
-        NONE,
-        /** 不可堆叠：新 buff 失效。 */
-        FORBID,
-        /** 刷新时间：旧 buff 加层(若未满)并 ResetTime，新 buff 失效。 */
-        RESET,
-        /** 多实例并存：允许多个同 Buff 并存，但超过次数上限则新 buff 失效。 */
-        SINGLE_CALCULATE
-    }
-
-    /**
-     * 属性类型
-     */
-    public enum AttributeType {
-        // 基础属性
-        MAX_HP, CURRENT_HP, MAX_MP, CURRENT_MP,
-
-        // 攻击属性
-        PHYSICAL_ATTACK, MAGIC_ATTACK, CRIT_RATE, CRIT_DAMAGE,
-
-        // 防御属性
-        PHYSICAL_DEFENSE, MAGIC_DEFENSE, DODGE_RATE, BLOCK_RATE,
-
-        // 移动属性
-        MOVE_SPEED, ATTACK_SPEED,
-
-        // 特殊属性
-        LIFE_STEAL, SPELL_VAMP, PENETRATION_PHYSICAL, PENETRATION_MAGIC
-    }
-
-    /**
-     * 技能结算“加成数组”类型（对齐 C++ `EEffectCaculateCate`）。
-     * <p>
-     * value 的单位为“千分比”（permille），即
-     * - 加法：
-     *
-     *   \[ value += attr \times permille/1000 \]
-     * - 乘法：
-     *
-     *   \[ multAdd += attr \times permille/1000 \]
-     *   \[ value = value \times (1 + multAdd) \]
-     */
-    public enum EffectCaculateCate {
-        NONE(0),
-
-        // 1-12 自身
-        SELF_PHY_ATTACK(1), SELF_MAGIC_ATTACK(2), SELF_PHY_DEFENCE(3), SELF_MAGIC_DEFENCE(4), SELF_NOW_HP(
-            5), SELF_MAX_HP(6), SELF_LOST_HP_PERCENT(
-                7), SELF_NOW_MP(8), SELF_MAX_MP(9), SELF_LOST_MP_PERCENT(10), SELF_LEVEL(11), SELF_MOVE_SPEED(12),
-
-        // 21-32 目标
-        TAR_PHY_ATTACK(21), TAR_MAGIC_ATTACK(22), TAR_PHY_DEFENCE(23), TAR_MAGIC_DEFENCE(24), TAR_NOW_HP(
-            25), TAR_MAX_HP(26), TAR_LOST_HP_PERCENT(
-                27), TAR_NOW_MP(28), TAR_MAX_MP(29), TAR_LOST_MP_PERCENT(30), TAR_LEVEL(31), TAR_MOVE_SPEED(32);
-
-        private final int code;
-
-        EffectCaculateCate(int code) {
-            this.code = code;
-        }
-
-        public int getCode() {
-            return code;
-        }
-
-        public static EffectCaculateCate fromCode(int code) {
-            for (EffectCaculateCate c : values()) {
-                if (c.code == code) {
-                    return c;
-                }
-            }
-            return NONE;
-        }
-    }
-
-    /**
-     * 单条加成项：对齐 C++ `(cate[i], value[i])`。
-     */
-    public static class EffectCaculateModifier {
-        private EffectCaculateCate cate;
-
-        /** 千分比。 */
-        private int permille;
-
-        public EffectCaculateModifier() {
-        }
-
-        public EffectCaculateModifier(EffectCaculateCate cate, int permille) {
-            this.cate = cate;
-            this.permille = permille;
-        }
-
-        public EffectCaculateCate getCate() {
-            return cate;
-        }
-
-        public void setCate(EffectCaculateCate cate) {
-            this.cate = cate;
-        }
-
-        public int getPermille() {
-            return permille;
-        }
-
-        public void setPermille(int permille) {
-            this.permille = permille;
-        }
-    }
-
-    /**
-     * 属性修改器
-     */
-    public static class AttributeModifier {
-        private AttributeType attributeType;
-
-        private float coefficient;
-
-        private boolean isMultiplicative;
-
-        public AttributeModifier(AttributeType attributeType, float coefficient, boolean isMultiplicative) {
-            this.attributeType = attributeType;
-            this.coefficient = coefficient;
-            this.isMultiplicative = isMultiplicative;
-        }
-
-        // Getter 方法
-        public AttributeType getAttributeType() {
-            return attributeType;
-        }
-
-        public float getCoefficient() {
-            return coefficient;
-        }
-
-        public boolean isMultiplicative() {
-            return isMultiplicative;
-        }
-
-        // Setter 方法
-        public void setAttributeType(AttributeType attributeType) {
-            this.attributeType = attributeType;
-        }
-
-        public void setCoefficient(float coefficient) {
-            this.coefficient = coefficient;
-        }
-
-        public void setMultiplicative(boolean multiplicative) {
-            isMultiplicative = multiplicative;
-        }
-    }
-
     // ==================== Getter和Setter方法 ====================
 
     public int getEffectId() {
@@ -1007,19 +646,19 @@ public class EffectConfig {
         isPercentage = percentage;
     }
 
-    public List<AttributeModifier> getAdditiveModifiers() {
+    public List<EffectAttributeModifier> getAdditiveModifiers() {
         return additiveModifiers;
     }
 
-    public void setAdditiveModifiers(List<AttributeModifier> additiveModifiers) {
+    public void setAdditiveModifiers(List<EffectAttributeModifier> additiveModifiers) {
         this.additiveModifiers = additiveModifiers != null ? additiveModifiers : new ArrayList<>();
     }
 
-    public List<AttributeModifier> getMultiplicativeModifiers() {
+    public List<EffectAttributeModifier> getMultiplicativeModifiers() {
         return multiplicativeModifiers;
     }
 
-    public void setMultiplicativeModifiers(List<AttributeModifier> multiplicativeModifiers) {
+    public void setMultiplicativeModifiers(List<EffectAttributeModifier> multiplicativeModifiers) {
         this.multiplicativeModifiers = multiplicativeModifiers != null ? multiplicativeModifiers : new ArrayList<>();
     }
 
@@ -1451,11 +1090,11 @@ public class EffectConfig {
         this.triggerDelay = triggerDelay;
     }
 
-    public DamageType getDamageType() {
+    public EffectDamageType getDamageType() {
         return damageType;
     }
 
-    public void setDamageType(DamageType damageType) {
+    public void setDamageType(EffectDamageType damageType) {
         this.damageType = damageType;
     }
 

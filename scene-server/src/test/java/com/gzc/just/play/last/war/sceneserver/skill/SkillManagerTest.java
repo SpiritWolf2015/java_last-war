@@ -32,7 +32,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -151,7 +156,7 @@ class SkillManagerTest {
         cfg.setHealthCost(0);
         cfg.setCooldownTime(cooldownMs);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(prepareMs <= 0);
         cfg.setPrepareDuration(prepareMs);
         cfg.setReleaseDuration(releaseMs);
@@ -165,8 +170,8 @@ class SkillManagerTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("heal-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.HEAL);
-        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setEffectType(EffectType.HEAL);
+        cfg.setTargetType(TargetType.SELF);
         cfg.setBaseValue(1);
         cfg.setTriggerChance(1.0f);
         cfg.setCooldownEnabled(cooldownEnabled);
@@ -181,8 +186,8 @@ class SkillManagerTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("leading-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
-        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setEffectType(EffectType.LEADING);
+        cfg.setTargetType(TargetType.SELF);
         cfg.setDuration(durationMs);
         cfg.setLeadingCheckTargetState(checkTargetState);
         cfg.setTriggerChance(1.0f);
@@ -527,7 +532,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
 
         Skill s = new Skill(cfg, mockOwner);
         when(mockOwner.getObjectId()).thenReturn(92001L);
@@ -550,7 +555,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
+        cfg.setSkillTargetCate(SkillTargetCate.TEAM_MEMBER);
 
         Skill s = new Skill(cfg, mockOwner);
         when(mockOwner.getObjectId()).thenReturn(92002L);
@@ -571,7 +576,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_FRIEND_UNIT);
 
         Skill s = new Skill(cfg, mockOwner);
         when(mockOwner.getObjectId()).thenReturn(92003L);
@@ -593,7 +598,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setCastRange(300);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -627,8 +632,8 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.NONE);
-        cfg.setReleaseWay(SkillConfig.ReleaseWay.AUTO);
+        cfg.setSkillTargetCate(SkillTargetCate.NONE);
+        cfg.setReleaseWay(ReleaseWay.AUTO);
         cfg.setRequiresTarget(true);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -649,8 +654,8 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.NONE);
-        cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
+        cfg.setSkillTargetCate(SkillTargetCate.NONE);
+        cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
         cfg.setRequiresTarget(false);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -671,8 +676,8 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.NONE);
-        cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
+        cfg.setSkillTargetCate(SkillTargetCate.NONE);
+        cfg.setReleaseWay(ReleaseWay.NO_TARGET);
         cfg.setRequiresTarget(true);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -702,7 +707,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setAffectHero(false);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -729,7 +734,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setAffectMonster(false);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -756,7 +761,7 @@ class SkillManagerTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setAffectBuilding(false);
 
         Skill s = new Skill(cfg, mockOwner);
@@ -775,7 +780,7 @@ class SkillManagerTest {
         UnitConfigManager unitCfg = new UnitConfigManager();
         session.setUnitConfig(unitCfg);
 
-        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
         unitCfg.registerHeroConfig(9301, heroCfg);
 
@@ -812,7 +817,7 @@ class SkillManagerTest {
         UnitConfigManager unitCfg = new UnitConfigManager();
         session.setUnitConfig(unitCfg);
 
-        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{301, 302, 216, 217, 0, 0, 0};
         unitCfg.registerHeroConfig(9302, heroCfg);
 
@@ -907,7 +912,7 @@ class SkillManagerTest {
 
         EffectConfig leadingCfg = new EffectConfig();
         leadingCfg.setEffectId(93003);
-        leadingCfg.setEffectType(EffectConfig.EffectType.LEADING);
+        leadingCfg.setEffectType(EffectType.LEADING);
         leadingCfg.setDuration(5000);
         leadingCfg.setEffectCanMove(false);
         leadingCfg.setEffectCanBreak(false);
@@ -995,7 +1000,7 @@ class SkillManagerTest {
         cfg.setCanTargetEnemy(true);
         cfg.setCanTargetAlly(false);
         cfg.setCanTargetSelf(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(0);
@@ -1066,7 +1071,7 @@ class SkillManagerTest {
         cfg.setCanTargetEnemy(true);
         cfg.setCanTargetAlly(false);
         cfg.setCanTargetSelf(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_OBJECT);
+        cfg.setSkillTargetCate(SkillTargetCate.ALL_OBJECT);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(0);
@@ -1111,7 +1116,7 @@ class SkillManagerTest {
         cfg.setHealthCost(40);
         cfg.setCooldownTime(500);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(200);
@@ -1150,7 +1155,7 @@ class SkillManagerTest {
         cfg.setHealthCost(40);
         cfg.setCooldownTime(0);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(100);
@@ -1183,7 +1188,7 @@ class SkillManagerTest {
         cfg.setHealthCost(0);
         cfg.setCooldownTime(500);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(200);
@@ -1228,7 +1233,7 @@ class SkillManagerTest {
         cfg.setHealthCost(0);
         cfg.setCooldownTime(0);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(100);

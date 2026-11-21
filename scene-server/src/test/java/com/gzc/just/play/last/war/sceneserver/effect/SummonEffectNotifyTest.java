@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -73,7 +74,7 @@ class SummonEffectNotifyTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93001);
-        cfg.setEffectType(EffectConfig.EffectType.SUMMON);
+        cfg.setEffectType(EffectType.SUMMON);
         cfg.setEffectName("SummonTest");
         cfg.setDuration(5_000);
         cfg.setSummonWayType(2); // Tarpos

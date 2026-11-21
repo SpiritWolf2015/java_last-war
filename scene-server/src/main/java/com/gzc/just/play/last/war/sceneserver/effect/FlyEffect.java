@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -75,9 +76,9 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         this.projectiles.clear();
         this.pendingHits.clear();
 
-        EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
+        FlyEmitType emitType = config.getFlyEmitType() != null
             ? config.getFlyEmitType()
-            : EffectConfig.FlyEmitType.FOLLOW;
+            : FlyEmitType.FOLLOW;
 
         int num = Math.max(1, config.getProjectileNum());
         int angleDeg = config.getProjectileAngleDeg();
@@ -86,7 +87,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         Vector3 baseDir = selectBaseDirection();
 
         List<GameUnit> autoFindCandidates = null;
-        if (emitType == EffectConfig.FlyEmitType.AUTO_FIND) {
+        if (emitType == FlyEmitType.AUTO_FIND) {
             autoFindCandidates = collectAutoFindCandidates();
         }
 
@@ -101,15 +102,15 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return;
         }
 
-        if ((emitType == EffectConfig.FlyEmitType.DIRECT || emitType == EffectConfig.FlyEmitType.BOOMERANG)
+        if ((emitType == FlyEmitType.DIRECT || emitType == FlyEmitType.BOOMERANG)
             && startSkillUnit != null
             && resolveEmitPosition(startSkillUnit) != null) {
             startUnit = startSkillUnit;
             startPos = resolveEmitPosition(startSkillUnit);
         }
 
-        boolean bounceStartFromTarget = (emitType == EffectConfig.FlyEmitType.BOUNCE
-            || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT)
+        boolean bounceStartFromTarget = (emitType == FlyEmitType.BOUNCE
+            || emitType == FlyEmitType.BOUNCE_NO_REPEAT)
             && config.getFlyPar3() == 2;
 
         // 对齐 C++：Bounce 系列当 flyPar3==2 时，"从目标身上开始弹跳"（先结算一次，再寻找下一跳）。
@@ -127,7 +128,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             // 先结算一次（对齐 C++ Begin 内直接 AddEffectsFromCfg）。
             triggerHit(primaryTarget, startTime);
 
-            boolean canRepeat = emitType == EffectConfig.FlyEmitType.BOUNCE;
+            boolean canRepeat = emitType == FlyEmitType.BOUNCE;
 
             Projectile p = new Projectile();
             p.projectileId = allocProjectileId();
@@ -178,13 +179,13 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             p.turningBack = false;
             p.hitHistoryCount = 0;
 
-            if (emitType == EffectConfig.FlyEmitType.FOLLOW) {
+            if (emitType == FlyEmitType.FOLLOW) {
                 // 对齐 C++：Follow 依赖 m_pcTarGU
                 p.target = primaryTarget;
-            } else if (emitType == EffectConfig.FlyEmitType.BOUNCE
-                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT) {
+            } else if (emitType == FlyEmitType.BOUNCE
+                || emitType == FlyEmitType.BOUNCE_NO_REPEAT) {
                 p.target = primaryTarget;
-            } else if (emitType == EffectConfig.FlyEmitType.AUTO_FIND) {
+            } else if (emitType == FlyEmitType.AUTO_FIND) {
                 // 对齐 C++：AutoFind 需要发射前从范围候选中随机选一个。
                 if (autoFindCandidates == null || autoFindCandidates.isEmpty()) {
                     // C++：候选空则 break（不再生成后续投射物）
@@ -208,10 +209,10 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             }
 
             // 无目标的跟踪/弹跳/AutoFind：不生成该投射物。
-            if ((emitType == EffectConfig.FlyEmitType.FOLLOW
-                || emitType == EffectConfig.FlyEmitType.BOUNCE
-                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT
-                || emitType == EffectConfig.FlyEmitType.AUTO_FIND)
+            if ((emitType == FlyEmitType.FOLLOW
+                || emitType == FlyEmitType.BOUNCE
+                || emitType == FlyEmitType.BOUNCE_NO_REPEAT
+                || emitType == FlyEmitType.AUTO_FIND)
                 && (p.target == null || p.target.isDead() || p.target.isDestroyed())) {
                 continue;
             }
@@ -243,10 +244,10 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return true;
         }
 
-        EffectConfig.FlyEmitType emitType = config.getFlyEmitType() != null
+        FlyEmitType emitType = config.getFlyEmitType() != null
 
             ? config.getFlyEmitType()
-            : EffectConfig.FlyEmitType.FOLLOW;
+            : FlyEmitType.FOLLOW;
 
         final float speed = Math.max(0f, config.getProjectileSpeed());
         final double moveDist = (speed <= 0f) ? 0.0 : (speed * Math.max(0, tickSpan) / 1000.0);
@@ -268,15 +269,15 @@ public class FlyEffect extends SkillEffect implements InBattleService {
                 continue;
             }
 
-            if (emitType == EffectConfig.FlyEmitType.FOLLOW) {
+            if (emitType == FlyEmitType.FOLLOW) {
                 updateFollow(p, currentTime, moveDist);
-            } else if (emitType == EffectConfig.FlyEmitType.AUTO_FIND) {
+            } else if (emitType == FlyEmitType.AUTO_FIND) {
                 updateFollow(p, currentTime, moveDist);
                 notifyDestroyIfNeeded(p, emitType);
-            } else if (emitType == EffectConfig.FlyEmitType.BOUNCE
-                || emitType == EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT) {
+            } else if (emitType == FlyEmitType.BOUNCE
+                || emitType == FlyEmitType.BOUNCE_NO_REPEAT) {
                 updateBounce(p, emitType, currentTime, moveDist);
-            } else if (emitType == EffectConfig.FlyEmitType.DIRECT) {
+            } else if (emitType == FlyEmitType.DIRECT) {
                 // 对齐 C++：Direct 只受 ProjectileLifeTime 控制；不额外用 range 限制。
                 if (lifeMs > 0 && (p.launchTimeMillis + (long) lifeMs) < currentTime) {
                     p.ended = true;
@@ -285,10 +286,10 @@ public class FlyEffect extends SkillEffect implements InBattleService {
                     updateDirect(p, currentTime, moveDist, config.isProjectilePenetrate(), false);
                     notifyDestroyIfNeeded(p, emitType);
                 }
-            } else if (emitType == EffectConfig.FlyEmitType.BOOMERANG) {
+            } else if (emitType == FlyEmitType.BOOMERANG) {
                 updateBoomerang(p, currentTime, moveDist, lifeMs);
                 notifyDestroyIfNeeded(p, emitType);
-            } else if (emitType == EffectConfig.FlyEmitType.AREA) {
+            } else if (emitType == FlyEmitType.AREA) {
                 if (lifeMs > 0 && (p.launchTimeMillis + (long) lifeMs) < currentTime) {
                     p.ended = true;
                     notifyDestroyIfNeeded(p, emitType);
@@ -367,7 +368,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         p.z += p.dirZ * moveDist;
     }
 
-    private void updateBounce(Projectile p, EffectConfig.FlyEmitType emitType, long nowMillis, double moveDist) {
+    private void updateBounce(Projectile p, FlyEmitType emitType, long nowMillis, double moveDist) {
         GameUnit target = p.target;
         if (target == null || target.isDead() || target.isDestroyed() || !isTargetAllowed(target)) {
             p.ended = true;
@@ -419,7 +420,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
     private void onBounceHit(Projectile p,
         GameUnit hitTarget,
         Position hitPos,
-        EffectConfig.FlyEmitType emitType,
+        FlyEmitType emitType,
         long nowMillis) {
         if (p == null || hitTarget == null || hitPos == null) {
             return;
@@ -430,7 +431,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
 
         // 2) 判断是否需要继续弹跳（对齐 C++：判断发生在"把本次命中写入历史"之前）
         int maxBounce = Math.max(0, config.getBounceMaxCount());
-        boolean canRepeat = emitType == EffectConfig.FlyEmitType.BOUNCE;
+        boolean canRepeat = emitType == FlyEmitType.BOUNCE;
 
         if (p.hitHistoryCount < maxBounce) {
             // 对齐 C++：命中目标追加到历史（repeat 也追加）
@@ -760,16 +761,16 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifySkillModelEmit_VALUE);
     }
 
-    private void notifyDestroyIfNeeded(Projectile p, EffectConfig.FlyEmitType emitType) {
+    private void notifyDestroyIfNeeded(Projectile p, FlyEmitType emitType) {
         if (p == null || !p.ended || p.destroyNotified || identity == null || caster == null) {
             return;
         }
 
         // 对齐 C++：只有 Direct/Boomerang/Area/AutoFind 才会下行 Destroy。
-        boolean should = (emitType == EffectConfig.FlyEmitType.DIRECT
-            || emitType == EffectConfig.FlyEmitType.BOOMERANG
-            || emitType == EffectConfig.FlyEmitType.AREA
-            || emitType == EffectConfig.FlyEmitType.AUTO_FIND);
+        boolean should = (emitType == FlyEmitType.DIRECT
+            || emitType == FlyEmitType.BOOMERANG
+            || emitType == FlyEmitType.AREA
+            || emitType == FlyEmitType.AUTO_FIND);
 
         if (!should) {
             return;

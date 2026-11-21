@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 @DisplayName("LinkEffect最小闭环测试")
@@ -72,7 +73,7 @@ class LinkEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94001);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(5000);
         cfg.setRange(3); // farthestDistance
         cfg.setLinkCanBeBreak(true);
@@ -131,7 +132,7 @@ class LinkEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94002);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(1000);
         cfg.setRange(5);
         cfg.setLinkCanBeBreak(true);
@@ -194,7 +195,7 @@ class LinkEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94003);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(5000);
         cfg.setRange(50);
         cfg.setLinkCanBeBreak(true);
@@ -252,7 +253,7 @@ class LinkEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94004);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(1000);
         cfg.setRange(50);
         cfg.setLinkCanBeBreak(false);
@@ -314,7 +315,7 @@ class LinkEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(94005);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(5000);
         cfg.setRange(50);
         cfg.setLinkCanBeBreak(true);

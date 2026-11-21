@@ -21,8 +21,10 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -149,7 +151,7 @@ class BattleUnitTickSystemTickTest {
             return true;
         });
 
-        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{93001, 93002, 93011, 93012, 93003, 0, 0};
         session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
         registerSkillConfig(session, 93001, 5000);
@@ -462,8 +464,8 @@ class BattleUnitTickSystemTickTest {
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
         cfg.setCooldownTime(cooldownMs);
-        cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setReleaseWay(ReleaseWay.NO_TARGET);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         session.getSkillConfig().addSkillConfig(cfg);
     }
 
@@ -480,8 +482,8 @@ class BattleUnitTickSystemTickTest {
         cfg.setCanTargetAlly(false);
         cfg.setCanTargetSelf(false);
         cfg.setRequiresTarget(true);
-        cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
+        cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         session.getSkillConfig().addSkillConfig(cfg);
     }
 

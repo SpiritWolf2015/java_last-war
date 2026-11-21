@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
@@ -295,7 +296,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             chainDir);
     }
 
-    protected void triggerNextEffectCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    protected void triggerNextEffectCfgs(List<NextEffectCfg> nextCfgs,
         List<GameUnit> nextTargets,
         long nowMillis,
         GameUnit nextStartSkillUnit) {

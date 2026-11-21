@@ -16,7 +16,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.effect.HealEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -863,7 +865,7 @@ public class SkillEffectFactory implements InBattleService {
                                     speed = 0.01;
                                 }
 
-                                if (config.getTargetType() == EffectConfig.TargetType.SELF) {
+                                if (config.getTargetType() == TargetType.SELF) {
                                     Vector3 d = GameObjectUtils.getDirection(caster);
                                     if (d == null) {
                                         d = new Vector3(1, 0, 0);
@@ -913,7 +915,7 @@ public class SkillEffectFactory implements InBattleService {
                             }
 
                             // duration<=0：瞬移
-                            if (config.getTargetType() == EffectConfig.TargetType.SELF) {
+                            if (config.getTargetType() == TargetType.SELF) {
                                 Position dst = computeForwardDestination(caster, distance);
                                 teleportUnit(caster, dst);
                             } else {
@@ -1133,12 +1135,12 @@ public class SkillEffectFactory implements InBattleService {
     }
 
     private List<AttributeModifierSpec> toAttributeModifiers(
-        List<EffectConfig.AttributeModifier> source) {
+        List<EffectAttributeModifier> source) {
         if (source == null || source.isEmpty()) {
             return java.util.Collections.emptyList();
         }
         List<AttributeModifierSpec> list = new ArrayList<>(source.size());
-        for (EffectConfig.AttributeModifier m : source) {
+        for (EffectAttributeModifier m : source) {
             if (m == null) {
                 continue;
             }

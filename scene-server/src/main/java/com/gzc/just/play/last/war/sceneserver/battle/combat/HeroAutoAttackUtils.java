@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -62,7 +63,7 @@ public final class HeroAutoAttackUtils {
             slots = unitConfig.getHeroSkillList(hero.getHeroTypeId());
         } else if (unit instanceof NPC) {
             // NPC 走 UnitConfigManager.getConfig(unit)（对齐 C++ CSSNPC::LoadNPCCfg -> aun32SkillList）
-            UnitConfigManager.UnitConfig npcCfg = unitConfig.getConfig(unit);
+            UnitConfig npcCfg = unitConfig.getConfig(unit);
             slots = (npcCfg != null) ? npcCfg.npcSkillList : null;
         }
         int resolved = pickNormalAttackSkillId(slots, skillConfig);

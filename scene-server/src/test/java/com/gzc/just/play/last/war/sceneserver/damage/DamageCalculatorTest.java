@@ -5,7 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -13,17 +17,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @DisplayName("DamageUtils：对齐 C++ ApplyHurt 关键公式")
 class DamageCalculatorTest {
 
-    private static EffectConfig directDamage(int effectId, float base, EffectConfig.DamageType type) {
+    private static EffectConfig directDamage(int effectId, float base, EffectDamageType type) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(type);
         cfg.setBaseValue(base);
         cfg.setCanCrit(false);
         cfg.setCanDodge(false);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setTargetType(TargetType.ENEMY);
         return cfg;
     }
 
@@ -42,7 +46,7 @@ class DamageCalculatorTest {
         GameUnitUtils.setArmorPenetration(attacker, 0);
         GameUnitUtils.setArmorPenetrationPercentPermille(attacker, 0);
 
-        EffectConfig cfg = directDamage(2001, 100, EffectConfig.DamageType.PHYSICAL);
+        EffectConfig cfg = directDamage(2001, 100, EffectDamageType.PHYSICAL);
         DamageResult r = DamageUtils.calculateEffectDamage(attacker, defender, cfg);
 
         // 100 / (1 + 100/100) = 50
@@ -59,7 +63,7 @@ class DamageCalculatorTest {
         GameUnitUtils.setArmorPenetration(attacker, 0);
         GameUnitUtils.setArmorPenetrationPercentPermille(attacker, 0);
 
-        EffectConfig cfg = directDamage(2002, 100, EffectConfig.DamageType.PHYSICAL);
+        EffectConfig cfg = directDamage(2002, 100, EffectDamageType.PHYSICAL);
         DamageResult r = DamageUtils.calculateEffectDamage(attacker, defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
@@ -78,7 +82,7 @@ class DamageCalculatorTest {
         GameUnitUtils.setArmorPenetration(attacker, 10);
         GameUnitUtils.setArmorPenetrationPercentPermille(attacker, 500); // 50%
 
-        EffectConfig cfg = directDamage(2003, 100, EffectConfig.DamageType.PHYSICAL);
+        EffectConfig cfg = directDamage(2003, 100, EffectDamageType.PHYSICAL);
         DamageResult r = DamageUtils.calculateEffectDamage(attacker, defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）
@@ -97,7 +101,7 @@ class DamageCalculatorTest {
         GameUnitUtils.setArmorPenetration(attacker, 10);
         GameUnitUtils.setArmorPenetrationPercentPermille(attacker, 500); // 50%
 
-        EffectConfig cfg = directDamage(2004, 100, EffectConfig.DamageType.PHYSICAL);
+        EffectConfig cfg = directDamage(2004, 100, EffectDamageType.PHYSICAL);
         DamageResult r = DamageUtils.calculateEffectDamage(attacker, defender, cfg);
 
         // def = -50*(1+0.5)-10 = -85
@@ -121,7 +125,7 @@ class DamageCalculatorTest {
         GameUnitUtils.setPhysicalDamageReduceNum(defender, 10);
         GameUnitUtils.setPhysicalDamageReduceRate(defender, 200); // 20%（千分比）
 
-        EffectConfig cfg = directDamage(2005, 100, EffectConfig.DamageType.PHYSICAL);
+        EffectConfig cfg = directDamage(2005, 100, EffectDamageType.PHYSICAL);
         DamageResult r = DamageUtils.calculateEffectDamage(attacker, defender, cfg);
 
         // 对齐 C++：正数 value++（base=100 => 101）

@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -90,7 +91,7 @@ class LinkSightCouplingTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(95001);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(10_000);
         cfg.setRange(100_000);
         cfg.setLinkCanBeBreak(true);
@@ -171,7 +172,7 @@ class LinkSightCouplingTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(95002);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
         cfg.setDuration(10_000);
         cfg.setRange(100_000);
         cfg.setLinkCanBeBreak(true);

@@ -28,7 +28,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -95,8 +97,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(false);
             cfg.setCanTargetSelf(false);
             cfg.setRequiresTarget(true);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+            cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         });
 
         battleCombatAppService.attack(playerGuid, skillId);
@@ -129,8 +131,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(false);
             cfg.setCanTargetSelf(true);
             cfg.setRequiresTarget(true);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+            cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillTargetCate.SELF);
         });
 
         battleCombatAppService.attack(playerGuid, skillId);
@@ -167,8 +169,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(true);
             cfg.setCanTargetSelf(true);
             cfg.setRequiresTarget(true);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT);
+            cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillTargetCate.ALL_FRIEND_UNIT);
         });
 
         battleCombatAppService.attack(playerGuid, skillId);
@@ -200,8 +202,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(false);
             cfg.setCanTargetSelf(true);
             cfg.setRequiresTarget(false);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+            cfg.setReleaseWay(ReleaseWay.NO_TARGET);
+            cfg.setSkillTargetCate(SkillTargetCate.SELF);
         });
 
         battleCombatAppService.attack(playerGuid, transHomeSkillId);
@@ -284,8 +286,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(false);
             cfg.setCanTargetSelf(false);
             cfg.setRequiresTarget(true);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.AUTO);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+            cfg.setReleaseWay(ReleaseWay.AUTO);
+            cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         });
 
         battleCombatAppService.attack(playerGuid, skillId);
@@ -321,8 +323,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(false);
             cfg.setCanTargetSelf(false);
             cfg.setRequiresTarget(true);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.AUTO);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+            cfg.setReleaseWay(ReleaseWay.AUTO);
+            cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         });
 
         battleCombatAppService.attack(playerGuid, skillId);
@@ -353,8 +355,8 @@ class BattleCombatAppServiceTargetingTest {
             cfg.setCanTargetAlly(false);
             cfg.setCanTargetSelf(false);
             cfg.setRequiresTarget(true);
-            cfg.setReleaseWay(SkillConfig.ReleaseWay.NEED_TARGET);
-            cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+            cfg.setReleaseWay(ReleaseWay.NEED_TARGET);
+            cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         });
 
         battleCombatAppService.attack(playerGuid, skillId);

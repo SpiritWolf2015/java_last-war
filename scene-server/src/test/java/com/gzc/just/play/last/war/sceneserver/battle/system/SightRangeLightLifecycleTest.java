@@ -19,6 +19,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -117,8 +119,8 @@ class SightRangeLightLifecycleTest {
 
         // 注册一个带范围参数的 effectId，供 Range 作为 Light 取 radius。
         int effectId = 99001;
-        EffectConfig cfg = new EffectConfig(effectId, "test-range-light", EffectConfig.EffectType.RANGE);
-        cfg.setRangeShapeType(EffectConfig.RangeShapeType.CIRCLE);
+        EffectConfig cfg = new EffectConfig(effectId, "test-range-light", EffectType.RANGE);
+        cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);
@@ -220,8 +222,8 @@ class SightRangeLightLifecycleTest {
         BattleSession session = BattleSessions.create(17L, "range-seed-sight-limit");
 
         int effectId = 99002;
-        EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectConfig.EffectType.RANGE);
-        cfg.setRangeShapeType(EffectConfig.RangeShapeType.CIRCLE);
+        EffectConfig cfg = new EffectConfig(effectId, "range-sight-limit", EffectType.RANGE);
+        cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);

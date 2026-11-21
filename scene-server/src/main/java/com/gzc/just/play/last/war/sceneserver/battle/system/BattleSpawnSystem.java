@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SolderBornCfg;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -745,7 +745,7 @@ public class BattleSpawnSystem implements InBattleService {
         for (int slot = 0; slot < 2; slot++) {
             if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
-                UnitConfigManager.UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
+                UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
                 BattleSpecialActionAppUtils.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 hero.setAbsorbSlot(slot, 0, 0);

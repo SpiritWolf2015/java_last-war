@@ -9,7 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -39,14 +39,14 @@ class AbsorbFpChangeTest {
     @Test
     @DisplayName("absorb 后固定值属性应增加，remove 后应恢复原值")
     void absorbFixedValueShouldIncreaseAndRevert() {
-        List<UnitConfigManager.AbsorbFpEntry> entries = new ArrayList<>();
-        UnitConfigManager.AbsorbFpEntry e1 = new UnitConfigManager.AbsorbFpEntry();
+        List<AbsorbFpEntry> entries = new ArrayList<>();
+        AbsorbFpEntry e1 = new AbsorbFpEntry();
         e1.effectCate = 5;  // PhyAttack
         e1.changeNum = 15;
         e1.percent = 0;
         entries.add(e1);
 
-        UnitConfigManager.AbsorbFpEntry e2 = new UnitConfigManager.AbsorbFpEntry();
+        AbsorbFpEntry e2 = new AbsorbFpEntry();
         e2.effectCate = 7;  // PhyDefense
         e2.changeNum = 10;
         e2.percent = 0;
@@ -64,8 +64,8 @@ class AbsorbFpChangeTest {
     @Test
     @DisplayName("absorb 后百分比属性（如吸血）应增加，remove 后应恢复")
     void absorbPercentValueShouldIncreaseAndRevert() {
-        List<UnitConfigManager.AbsorbFpEntry> entries = new ArrayList<>();
-        UnitConfigManager.AbsorbFpEntry e = new UnitConfigManager.AbsorbFpEntry();
+        List<AbsorbFpEntry> entries = new ArrayList<>();
+        AbsorbFpEntry e = new AbsorbFpEntry();
         e.effectCate = 20;  // PhySuckBlood -> LifeSteal
         e.changeNum = 0;
         e.percent = 50;  // +50‰
@@ -95,15 +95,15 @@ class AbsorbFpChangeTest {
     @Test
     @DisplayName("覆盖吸附槽时应先回退旧属性再加新属性")
     void overwriteSlotShouldRevertOldAndApplyNew() {
-        List<UnitConfigManager.AbsorbFpEntry> oldEntries = new ArrayList<>();
-        UnitConfigManager.AbsorbFpEntry e1 = new UnitConfigManager.AbsorbFpEntry();
+        List<AbsorbFpEntry> oldEntries = new ArrayList<>();
+        AbsorbFpEntry e1 = new AbsorbFpEntry();
         e1.effectCate = 5;
         e1.changeNum = 20;
         e1.percent = 0;
         oldEntries.add(e1);
 
-        List<UnitConfigManager.AbsorbFpEntry> newEntries = new ArrayList<>();
-        UnitConfigManager.AbsorbFpEntry e2 = new UnitConfigManager.AbsorbFpEntry();
+        List<AbsorbFpEntry> newEntries = new ArrayList<>();
+        AbsorbFpEntry e2 = new AbsorbFpEntry();
         e2.effectCate = 6;  // MagicAttack
         e2.changeNum = 30;
         e2.percent = 0;

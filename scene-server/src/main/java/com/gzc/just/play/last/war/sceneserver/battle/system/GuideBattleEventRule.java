@@ -7,6 +7,7 @@ import java.util.function.BiPredicate;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -159,7 +160,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
      * 取 NPC 类型配置。unitConfig 是进程级单例（Spring bean），经 BattleConfigLookup 持有；
      * 未挂载 session 时返回 null，调用方按“无配置”处理。
      */
-    private UnitConfigManager.UnitConfig npcTypeConfigOf(NPC npc) {
+    private UnitConfig npcTypeConfigOf(NPC npc) {
         if (npc == null) {
             return null;
         }
@@ -175,7 +176,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
             return true;
         }
 
-        UnitConfigManager.UnitConfig cfg = npcTypeConfigOf(beHurtNpc);
+        UnitConfig cfg = npcTypeConfigOf(beHurtNpc);
         if (cfg == null) {
             return true;
         }

@@ -16,7 +16,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -66,13 +70,13 @@ class DamageEffectPassiveTriggerTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
+        cfg.setDamageType(EffectDamageType.PHYSICAL);
         cfg.setBaseValue(baseDamage);
         cfg.setCanCrit(false);
         cfg.setCanDodge(false);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setTargetType(TargetType.ENEMY);
         return cfg;
     }
 

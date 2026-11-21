@@ -5,7 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -31,9 +34,9 @@ class SkillDamageCritFallbackTest {
         GameUnitUtils.setCritDamage(atk, 0);
 
         EffectConfig cfg = new EffectConfig();
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
+        cfg.setDamageType(EffectDamageType.PHYSICAL);
         cfg.setBaseValue(100);
 
         // 对齐文档 03 的 P0 口径：非普攻时“技能暴击”只看 effect 自身 blast 配置，不回退单位暴击属性。

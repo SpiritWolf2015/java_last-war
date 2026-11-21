@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -271,7 +272,7 @@ class RobotSkillSelectionTest {
     private static void ensureEnemySkill(BattleSession session, long heroGuid, int skillId, float castRange) {
         SkillConfig cfg = new SkillConfig(skillId, "test-skill-" + skillId);
         cfg.setSkillType(SkillType.SINGLE_TARGET);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        cfg.setSkillTargetCate(SkillTargetCate.ENEMY);
         cfg.setAffectHero(true);
         cfg.setCastRange(castRange);
         cfg.setCooldownTime(0);

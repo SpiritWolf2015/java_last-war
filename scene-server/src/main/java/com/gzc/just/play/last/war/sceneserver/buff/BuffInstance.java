@@ -5,6 +5,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
+import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -215,25 +217,25 @@ public class BuffInstance implements InBattleService {
             return;
         }
 
-        EffectConfig.BuffType buffType = effectConfig.getBuffType();
+        BuffType buffType = effectConfig.getBuffType();
 
-        if (buffType == EffectConfig.BuffType.ATTACK_BOOST) {
+        if (buffType == BuffType.ATTACK_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalAttack(delta);
             target.setPhysicalAttack(target.getPhysicalAttack() + delta);
-        } else if (buffType == EffectConfig.BuffType.DEFENSE_BOOST) {
+        } else if (buffType == BuffType.DEFENSE_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordPhysicalDefense(delta);
             target.setPhysicalDefense(target.getPhysicalDefense() + delta);
-        } else if (buffType == EffectConfig.BuffType.SPEED_BOOST) {
+        } else if (buffType == BuffType.SPEED_BOOST) {
             double delta = effectConfig.getBaseValue();
             modificationRecord.recordMoveSpeed(delta);
             GameUnitUtils.setMoveSpeed(target, GameUnitUtils.getMoveSpeed(target) + delta);
-        } else if (buffType == EffectConfig.BuffType.ATTACK_SPEED_BOOST) {
+        } else if (buffType == BuffType.ATTACK_SPEED_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordAttackSpeed(delta);
             GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, delta);
-        } else if (buffType == EffectConfig.BuffType.CRIT_BOOST) {
+        } else if (buffType == BuffType.CRIT_BOOST) {
             int delta = (int) effectConfig.getBaseValue();
             modificationRecord.recordCritRate(delta);
             GameUnitUtils.setCritRate(target, target.getCritRate() + delta);
@@ -248,28 +250,28 @@ public class BuffInstance implements InBattleService {
             return;
         }
 
-        EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
+        DebuffType debuffType = effectConfig.getDebuffType();
 
-        if (debuffType == EffectConfig.DebuffType.ATTACK_REDUCTION) {
+        if (debuffType == DebuffType.ATTACK_REDUCTION) {
             int oldValue = target.getPhysicalAttack();
             int newValue = Math.max(1, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalAttack(newValue - oldValue);
             target.setPhysicalAttack(newValue);
-        } else if (debuffType == EffectConfig.DebuffType.DEFENSE_REDUCTION) {
+        } else if (debuffType == DebuffType.DEFENSE_REDUCTION) {
             int oldValue = target.getPhysicalDefense();
             int newValue = Math.max(0, oldValue - (int) effectConfig.getBaseValue());
             modificationRecord.recordPhysicalDefense(newValue - oldValue);
             target.setPhysicalDefense(newValue);
-        } else if (debuffType == EffectConfig.DebuffType.SPEED_REDUCTION) {
+        } else if (debuffType == DebuffType.SPEED_REDUCTION) {
             double oldValue = GameUnitUtils.getMoveSpeed(target);
             double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
             modificationRecord.recordMoveSpeed(newValue - oldValue);
             GameUnitUtils.setMoveSpeed(target, newValue);
-        } else if (debuffType == EffectConfig.DebuffType.STUN) {
+        } else if (debuffType == DebuffType.STUN) {
             GameUnitUtils.setStunned(target, true, startTime + effectConfig.getDuration());
-        } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
+        } else if (debuffType == DebuffType.SILENCE) {
             GameUnitUtils.setSilenced(target, true, startTime + effectConfig.getDuration());
-        } else if (debuffType == EffectConfig.DebuffType.ROOT) {
+        } else if (debuffType == DebuffType.ROOT) {
             GameUnitUtils.setRooted(target, true, startTime + effectConfig.getDuration());
         }
     }
@@ -292,13 +294,13 @@ public class BuffInstance implements InBattleService {
         tryUnmountPassiveSkillFromBuff();
 
         // 特殊效果需要单独处理
-        EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
+        DebuffType debuffType = effectConfig.getDebuffType();
 
-        if (debuffType == EffectConfig.DebuffType.STUN) {
+        if (debuffType == DebuffType.STUN) {
             GameUnitUtils.setStunned(target, false, 0);
-        } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
+        } else if (debuffType == DebuffType.SILENCE) {
             GameUnitUtils.setSilenced(target, false, 0);
-        } else if (debuffType == EffectConfig.DebuffType.ROOT) {
+        } else if (debuffType == DebuffType.ROOT) {
             GameUnitUtils.setRooted(target, false, 0);
         }
     }
@@ -365,18 +367,18 @@ public class BuffInstance implements InBattleService {
         }
 
         if (effectConfig.isBuffEffect()) {
-            EffectConfig.BuffType buffType = effectConfig.getBuffType();
-            if (buffType == EffectConfig.BuffType.HEAL_OVER_TIME) {
+            BuffType buffType = effectConfig.getBuffType();
+            if (buffType == BuffType.HEAL_OVER_TIME) {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
                 GameUnitUtils.getCombatAccess(target).heal(target, healAmount);
                 LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
-            EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
-            if (debuffType == EffectConfig.DebuffType.DAMAGE_OVER_TIME ||
-                debuffType == EffectConfig.DebuffType.POISON ||
-                debuffType == EffectConfig.DebuffType.BURN) {
+            DebuffType debuffType = effectConfig.getDebuffType();
+            if (debuffType == DebuffType.DAMAGE_OVER_TIME ||
+                debuffType == DebuffType.POISON ||
+                debuffType == DebuffType.BURN) {
 
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
@@ -493,12 +495,12 @@ public class BuffInstance implements InBattleService {
 
         // 对“控制类 Debuff”需要延长状态结束时间
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
-            EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
-            if (debuffType == EffectConfig.DebuffType.STUN) {
+            DebuffType debuffType = effectConfig.getDebuffType();
+            if (debuffType == DebuffType.STUN) {
                 GameUnitUtils.setStunned(target, true, endTime);
-            } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
+            } else if (debuffType == DebuffType.SILENCE) {
                 GameUnitUtils.setSilenced(target, true, endTime);
-            } else if (debuffType == EffectConfig.DebuffType.ROOT) {
+            } else if (debuffType == DebuffType.ROOT) {
                 GameUnitUtils.setRooted(target, true, endTime);
             }
         }

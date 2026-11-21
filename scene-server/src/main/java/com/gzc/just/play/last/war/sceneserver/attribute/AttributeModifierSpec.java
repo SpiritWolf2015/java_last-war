@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.attribute;
 
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 
 /**
  * 属性修改器
  */
 public class AttributeModifierSpec {
-    final EffectConfig.AttributeType sourceAttribute;
+    final EffectAttributeType sourceAttribute;
 
     final float coefficient;
 
@@ -14,7 +14,7 @@ public class AttributeModifierSpec {
 
     final boolean percentage;
 
-    public AttributeModifierSpec(EffectConfig.AttributeType sourceAttribute,
+    public AttributeModifierSpec(EffectAttributeType sourceAttribute,
         float coefficient, float flatValue, boolean percentage) {
         this.sourceAttribute = sourceAttribute;
         this.coefficient = coefficient;
@@ -22,7 +22,7 @@ public class AttributeModifierSpec {
         this.percentage = percentage;
     }
 
-    public AttributeModifierSpec(EffectConfig.AttributeType sourceAttribute, float coefficient) {
+    public AttributeModifierSpec(EffectAttributeType sourceAttribute, float coefficient) {
         this(sourceAttribute, coefficient, 0, false);
     }
 
@@ -35,7 +35,7 @@ public class AttributeModifierSpec {
     }
 
     // Getter 方法
-    public EffectConfig.AttributeType getSourceAttribute() {
+    public EffectAttributeType getSourceAttribute() {
         return sourceAttribute;
     }
 
@@ -52,7 +52,7 @@ public class AttributeModifierSpec {
     }
 
     // 兼容方法
-    public EffectConfig.AttributeType getAttributeType() {
+    public EffectAttributeType getAttributeType() {
         return sourceAttribute;
     }
 }

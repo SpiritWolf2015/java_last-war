@@ -14,6 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindUtils;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -67,15 +69,15 @@ class AIControllerNpcStrategyTest {
         BattleSession session = BattleSessions.create(21001L, "npc-strategy");
         UnitConfigManager configManager = session.getUnitConfig();
 
-        UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig soldierCfg = new UnitConfig();
         soldierCfg.npcCate = 2;
         configManager.registerNpcConfig(91011, soldierCfg);
 
-        UnitConfigManager.UnitConfig buildingCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig buildingCfg = new UnitConfig();
         buildingCfg.npcCate = 3;
         configManager.registerNpcConfig(91012, buildingCfg);
 
-        UnitConfigManager.UnitConfig wildCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig wildCfg = new UnitConfig();
         wildCfg.npcCate = 1;
         configManager.registerNpcConfig(91013, wildCfg);
 
@@ -468,7 +470,7 @@ class AIControllerNpcStrategyTest {
         cfg.setReleaseDuration(0);
         cfg.setUsingDuration(0);
         cfg.setLastingDuration(0);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         return cfg;
     }
 

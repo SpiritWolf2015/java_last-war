@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -60,7 +60,7 @@ public class RobotMonsterTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        UnitConfigManager.UnitConfig cfg = RobotBtUtil.unitConfigOf(unit).getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfig cfg = RobotBtUtil.unitConfigOf(unit).getNpcConfigByTypeId(npc.getNpcTypeId());
         if (cfg == null) {
             return Result.FAILURE;
         }

@@ -14,7 +14,12 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -36,12 +41,12 @@ class GuideBattleEventRuleTest {
 
     @BeforeEach
     void setUpNpcConfigs() {
-        UnitConfigManager.UnitConfig arrowCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig arrowCfg = new UnitConfig();
         arrowCfg.npcCate = 3;
         arrowCfg.npcCateChild = 13;
         NPC_CFG.registerNpcConfig(TEST_ARROW_BUILDING_TYPE, arrowCfg);
 
-        UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig soldierCfg = new UnitConfig();
         soldierCfg.npcCate = 2;
         NPC_CFG.registerNpcConfig(TEST_SOLDIER_TYPE, soldierCfg);
     }
@@ -57,13 +62,13 @@ class GuideBattleEventRuleTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("guide-dmg-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
+        cfg.setDamageType(EffectDamageType.PHYSICAL);
         cfg.setBaseValue(baseDamage);
         cfg.setCanCrit(false);
         cfg.setCanDodge(false);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setTargetType(TargetType.ENEMY);
         return cfg;
     }
 

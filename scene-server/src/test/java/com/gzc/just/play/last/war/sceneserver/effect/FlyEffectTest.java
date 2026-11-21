@@ -15,6 +15,9 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.FlyEmitType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -122,9 +125,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92001);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.FOLLOW);
         cfg.setProjectileSpeed(10f); // 10单位/秒，dist=10 -> 1s
         cfg.setHitNextEffectIds(List.of(90001));
 
@@ -169,9 +172,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92002);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.DIRECT);
         cfg.setProjectileSpeed(10f);
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(true);
@@ -219,9 +222,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92003);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.DIRECT);
         cfg.setProjectileSpeed(10f);
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(false);
@@ -265,9 +268,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92004);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.BOUNCE_NO_REPEAT);
         cfg.setBounceMaxCount(1); // 允许弹跳 1 次（A -> B）
         cfg.setBounceSearchRange(100);
         cfg.setProjectileSpeed(10f);
@@ -310,9 +313,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92005);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOOMERANG);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.BOOMERANG);
         cfg.setProjectileSpeed(10f);
         cfg.setDuration(1000); // 前飞阶段 1s，之后进入回旋返回
         cfg.setRange(100);
@@ -360,9 +363,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92006);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.AREA);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.AREA);
         cfg.setProjectileSpeed(10f);
         cfg.setProjectileCollideRadius(100.0f);
 
@@ -405,9 +408,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92031);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.DIRECT);
         cfg.setProjectileSpeed(20f); // 每 50ms 走 1 个单位
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(false);
@@ -449,9 +452,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92093);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.AUTO_FIND);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.AUTO_FIND);
         cfg.setProjectileSpeed(10f);
         cfg.setBounceSearchRange(10f); // 仅 inRange 落在自动寻敌范围内
         cfg.setHitNextEffectIds(List.of(90001));
@@ -490,9 +493,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92091);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.FOLLOW);
         cfg.setProjectileSpeed(10f); // dist=20, 2s 到达
         cfg.setHitNextEffectIds(List.of(90001));
 
@@ -536,9 +539,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92191);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.FOLLOW);
         cfg.setProjectileSpeed(10f);
         cfg.setHitNextEffectIds(List.of(90001));
 
@@ -575,9 +578,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92192);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.DIRECT);
         cfg.setProjectileSpeed(10f);
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(false);
@@ -624,9 +627,9 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92092);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setFlyEmitType(FlyEmitType.DIRECT);
         cfg.setProjectileSpeed(10f);
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(true);
@@ -675,11 +678,11 @@ class FlyEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(92094);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.FLY);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setAffectBuilding(false);
         cfg.setAffectMonster(true);
-        cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+        cfg.setFlyEmitType(FlyEmitType.DIRECT);
         cfg.setProjectileSpeed(10f);
         cfg.setProjectileCollideRadius(0.2f);
         cfg.setProjectilePenetrate(true);

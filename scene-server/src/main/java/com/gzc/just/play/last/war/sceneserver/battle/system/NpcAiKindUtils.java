@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -31,7 +31,7 @@ public class NpcAiKindUtils {
         if (unit.getObjectType() == GameObjectType.MONSTER && npc.getBelongAltar() <= 0) {
             return NpcAiKind.WILD;
         }
-        UnitConfigManager.UnitConfig cfg = ((NPC) unit).getNpcTypeConfig();
+        UnitConfig cfg = ((NPC) unit).getNpcTypeConfig();
         if (cfg != null) {
             if (cfg.npcCate == 3) {
                 return NpcAiKind.BUILDING;

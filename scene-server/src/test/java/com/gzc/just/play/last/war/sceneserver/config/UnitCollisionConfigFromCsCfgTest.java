@@ -107,9 +107,9 @@ class UnitCollisionConfigFromCsCfgTest {
         mgr.loadGoodsCfgList(goodsMsg);
 
         assertEquals(1200, mgr.getGoodsBuyCost(goodsTypeId));
-        assertEquals(UnitConfigManager.GoodsCostType.PERSONAL, mgr.getGoodsBuyCostType(goodsTypeId));
+        assertEquals(GoodsCostType.PERSONAL, mgr.getGoodsBuyCostType(goodsTypeId));
         assertEquals(true, mgr.canBuyGoodsWhenDead(goodsTypeId));
-        UnitConfigManager.GoodsBuyConfig parsedGoodsCfg = mgr.getGoodsBuyConfig(goodsTypeId);
+        GoodsBuyConfig parsedGoodsCfg = mgr.getGoodsBuyConfig(goodsTypeId);
         assertEquals(70001, parsedGoodsCfg.skillId);
         assertEquals(true, parsedGoodsCfg.usedDestroy);
         assertEquals(true, parsedGoodsCfg.usedAfterBuyed);

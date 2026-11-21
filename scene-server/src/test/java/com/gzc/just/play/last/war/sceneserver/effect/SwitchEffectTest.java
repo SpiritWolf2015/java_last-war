@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
@@ -84,7 +85,7 @@ class SwitchEffectTest {
         // 2) 第一次 SWITCH：开启
         EffectConfig sw = new EffectConfig();
         sw.setEffectId(93001);
-        sw.setEffectType(EffectConfig.EffectType.SWITCH);
+        sw.setEffectType(EffectType.SWITCH);
         sw.setSwitchPassiveSkillIds(List.of(1001));
 
         SwitchEffect open = new SwitchEffect(sw, caster, Collections.emptyList(), 1000);

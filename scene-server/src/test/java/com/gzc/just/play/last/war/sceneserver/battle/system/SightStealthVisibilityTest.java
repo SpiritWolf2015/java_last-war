@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -36,9 +38,9 @@ class SightStealthVisibilityTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("stealth#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.BUFF);
+        cfg.setEffectType(EffectType.BUFF);
         cfg.setDuration(durationMs);
-        cfg.setBuffType(EffectConfig.BuffType.STEALTH);
+        cfg.setBuffType(BuffType.STEALTH);
         cfg.setBaseValue(1);
         return cfg;
     }

@@ -11,7 +11,13 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateCate;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateModifier;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
@@ -59,8 +65,8 @@ public class DamageUtils {
         int baseValue = Math.max(0, baseDamage - 1);
 
         EffectConfig cfg = new EffectConfig();
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setBaseValue(baseValue);
         cfg.setEffectName("legacy-calculateDamage");
 
@@ -69,22 +75,22 @@ public class DamageUtils {
         cfg.setCanCrit(false);
 
         if (damageType == null) {
-            cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+            cfg.setDamageType(EffectDamageType.PHYSICAL);
         } else {
             switch (damageType) {
                 case MAGICAL:
-                    cfg.setDamageType(EffectConfig.DamageType.MAGIC);
+                    cfg.setDamageType(EffectDamageType.MAGIC);
                     break;
                 case TRUE_DAMAGE:
                 case PURE:
-                    cfg.setDamageType(EffectConfig.DamageType.TRUE);
+                    cfg.setDamageType(EffectDamageType.TRUE);
                     break;
                 case MIXED:
-                    cfg.setDamageType(EffectConfig.DamageType.MIXED);
+                    cfg.setDamageType(EffectDamageType.MIXED);
                     break;
                 case PHYSICAL:
                 default:
-                    cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+                    cfg.setDamageType(EffectDamageType.PHYSICAL);
                     break;
             }
         }
@@ -125,9 +131,9 @@ public class DamageUtils {
         int baseDamage = Math.round(attacker.getPhysicalAttack() * skillDamageRate);
 
         EffectConfig cfg = new EffectConfig();
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
+        cfg.setDamageType(EffectDamageType.PHYSICAL);
         cfg.setBaseValue(baseDamage);
         cfg.setEffectName("技能#" + skillId);
 
@@ -169,9 +175,9 @@ public class DamageUtils {
         int baseDamage = Math.round(attacker.getPhysicalAttack() * (0.8f + rng.nextFloat() * 0.4f));
 
         EffectConfig cfg = new EffectConfig();
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
+        cfg.setDamageType(EffectDamageType.PHYSICAL);
         cfg.setBaseValue(baseDamage);
         cfg.setEffectName("普通攻击");
 
@@ -340,19 +346,19 @@ public class DamageUtils {
 
         // 6) 防御减伤（含穿透）
         float afterDefense;
-        if (effectConfig.getDamageType() == EffectConfig.DamageType.PHYSICAL) {
+        if (effectConfig.getDamageType() == EffectDamageType.PHYSICAL) {
             afterDefense = AttributeUtils.calculateDamageReductionCxx(
                 hurtValue,
                 defender.getPhysicalDefense(),
                 attacker.getArmorPenetration(),
                 attacker.getArmorPenetrationPercentPermille());
-        } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MAGIC) {
+        } else if (effectConfig.getDamageType() == EffectDamageType.MAGIC) {
             afterDefense = AttributeUtils.calculateDamageReductionCxx(
                 hurtValue,
                 defender.getMagicDefense(),
                 attacker.getMagicPenetration(),
                 attacker.getMagicPenetrationPercentPermille());
-        } else if (effectConfig.getDamageType() == EffectConfig.DamageType.MIXED) {
+        } else if (effectConfig.getDamageType() == EffectDamageType.MIXED) {
             // C++ 没有 MIXED 类型，这里保留 50/50 近似（P0 验收以 PHYSICAL/MAGIC/TRUE 为主）。
             float physicalPart = AttributeUtils.calculateDamageReductionCxx(
                 hurtValue * 0.5f,
@@ -444,10 +450,10 @@ public class DamageUtils {
         float value = effectConfig.getBaseValue();
 
         // 先计算加法加成
-        java.util.List<EffectConfig.EffectCaculateModifier> adds = effectConfig.getAdditiveCaculateModifiers();
+        java.util.List<EffectCaculateModifier> adds = effectConfig.getAdditiveCaculateModifiers();
         if (adds != null) {
-            for (EffectConfig.EffectCaculateModifier m : adds) {
-                if (m == null || m.getCate() == null || m.getCate() == EffectConfig.EffectCaculateCate.NONE) {
+            for (EffectCaculateModifier m : adds) {
+                if (m == null || m.getCate() == null || m.getCate() == EffectCaculateCate.NONE) {
                     continue;
                 }
                 float attr = getCaculateAttr(m.getCate(), master, target);
@@ -457,10 +463,10 @@ public class DamageUtils {
 
         // 再计算乘法加成
         float multAdd = 0.0f;
-        java.util.List<EffectConfig.EffectCaculateModifier> mults = effectConfig.getMultiplicativeCaculateModifiers();
+        java.util.List<EffectCaculateModifier> mults = effectConfig.getMultiplicativeCaculateModifiers();
         if (mults != null) {
-            for (EffectConfig.EffectCaculateModifier m : mults) {
-                if (m == null || m.getCate() == null || m.getCate() == EffectConfig.EffectCaculateCate.NONE) {
+            for (EffectCaculateModifier m : mults) {
+                if (m == null || m.getCate() == null || m.getCate() == EffectCaculateCate.NONE) {
                     continue;
                 }
                 float attr = getCaculateAttr(m.getCate(), master, target);
@@ -472,7 +478,7 @@ public class DamageUtils {
         return value * (1.0f + multAdd);
     }
 
-    private static float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
+    private static float getCaculateAttr(EffectCaculateCate cate, GameUnit master, GameUnit target) {
         if (cate == null) {
             return 0;
         }
@@ -564,12 +570,12 @@ public class DamageUtils {
      * 转换属性修改器格式
      */
     private static java.util.List<AttributeModifierSpec> convertToAttributeModifiers(
-        java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
+        java.util.List<EffectAttributeModifier> sourceModifiers) {
 
         java.util.List<AttributeModifierSpec> result = new java.util.ArrayList<>();
 
         if (sourceModifiers != null) {
-            for (EffectConfig.AttributeModifier source : sourceModifiers) {
+            for (EffectAttributeModifier source : sourceModifiers) {
                 AttributeModifierSpec target = new AttributeModifierSpec(
                     source.getAttributeType(), source.getCoefficient());
                 result.add(target);
@@ -622,14 +628,14 @@ public class DamageUtils {
     /**
      * 转换伤害类型
      */
-    private static DamageType convertDamageType(EffectConfig.DamageType effectDamageType) {
-        if (effectDamageType == EffectConfig.DamageType.MAGIC) {
+    private static DamageType convertDamageType(EffectDamageType effectDamageType) {
+        if (effectDamageType == EffectDamageType.MAGIC) {
             return DamageType.MAGICAL;
         }
-        if (effectDamageType == EffectConfig.DamageType.TRUE) {
+        if (effectDamageType == EffectDamageType.TRUE) {
             return DamageType.TRUE_DAMAGE;
         }
-        if (effectDamageType == EffectConfig.DamageType.MIXED) {
+        if (effectDamageType == EffectDamageType.MIXED) {
             return DamageType.MIXED;
         }
         return DamageType.PHYSICAL;

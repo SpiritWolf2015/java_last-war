@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
@@ -49,7 +50,7 @@ class NpcBaseBuildingTest {
         BattleSession session = BattleSessions.create(BATTLE_ID, "npc-base-test");
         UnitConfigManager cfgMgr = new UnitConfigManager();
         NPC monster = newNpc(20001, GameObjectCamp.CAMP_3, session);
-        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        UnitConfig cfg = new UnitConfig();
         // npcCate=1（C++ eNPCCate_WideAnimal）：即使子类型写成 11 也不是建筑
         cfg.npcCate = 1;
         cfg.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_BASE;
@@ -70,7 +71,7 @@ class NpcBaseBuildingTest {
     private static NPC registerNpc(int npcTypeId, int npcCate, int npcCateChild) {
         BattleSession session = BattleSessions.create(BATTLE_ID, "npc-base-test");
         UnitConfigManager cfgMgr = new UnitConfigManager();
-        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        UnitConfig cfg = new UnitConfig();
         cfg.npcCate = npcCate;
         cfg.npcCateChild = npcCateChild;
         cfgMgr.registerNpcConfig(npcTypeId, cfg);

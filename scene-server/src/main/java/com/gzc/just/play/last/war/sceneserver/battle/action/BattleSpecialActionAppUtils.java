@@ -8,7 +8,8 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.AbsorbFpEntry;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -39,11 +40,11 @@ public class BattleSpecialActionAppUtils {
      * C++ 语义：n32ChangeNum 做固定值加减，n32Persent 做百分比千分比加减。
      * Java 当前无 FP 管理器，采用与 goods effect 相同的直接属性修改模式。
      */
-    public static void applyAbsorbFpChanges(Hero hero, List<UnitConfigManager.AbsorbFpEntry> entries, boolean add) {
+    public static void applyAbsorbFpChanges(Hero hero, List<AbsorbFpEntry> entries, boolean add) {
         if (hero == null || entries == null || entries.isEmpty()) {
             return;
         }
-        for (UnitConfigManager.AbsorbFpEntry entry : entries) {
+        for (AbsorbFpEntry entry : entries) {
             int ec = entry.effectCate;
             int delta = add ? entry.changeNum : -entry.changeNum;
             int percentDelta = add ? entry.percent : -entry.percent;
@@ -145,14 +146,14 @@ public class BattleSpecialActionAppUtils {
         // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
         int oldMonsterTypeId = hero.getAbsorbMonsterTypeId(slot);
         if (oldMonsterTypeId > 0) {
-            UnitConfigManager.UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
+            UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
             applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
         }
 
         hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
 
         // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
-        UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
         applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
 
         session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");

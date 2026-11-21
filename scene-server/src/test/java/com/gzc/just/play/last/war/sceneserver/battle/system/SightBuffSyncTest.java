@@ -17,7 +17,9 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -45,9 +47,9 @@ class SightBuffSyncTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("buff#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.BUFF);
+        cfg.setEffectType(EffectType.BUFF);
         cfg.setDuration(durationMs);
-        cfg.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
+        cfg.setBuffType(BuffType.ATTACK_BOOST);
         cfg.setBaseValue(1);
         return cfg;
     }

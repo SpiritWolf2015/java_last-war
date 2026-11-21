@@ -20,6 +20,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -118,8 +120,8 @@ class BattleWorldLifecycleServiceTest {
         int rangeUniqueId = 7701;
         int privateUniqueId = 8801;
 
-        EffectConfig cfg = new EffectConfig(rangeEffectId, "cleanup-range-light", EffectConfig.EffectType.RANGE);
-        cfg.setRangeShapeType(EffectConfig.RangeShapeType.CIRCLE);
+        EffectConfig cfg = new EffectConfig(rangeEffectId, "cleanup-range-light", EffectType.RANGE);
+        cfg.setRangeShapeType(RangeShapeType.CIRCLE);
         cfg.setRangePar1(200f);
         cfg.setRange(200f);
         cfg.setRangeHasEffect(true);

@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -59,7 +59,7 @@ class SolderBornHpAndMoveTest {
      * 下标 4 = n32MoveSpeed、下标 7 = n32MaxHP（见 {@code CsCfgCodecs#putFightProperty}）。
      */
     private static void registerSolderNpcCfg(BattleSession session, int npcTypeId) {
-        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        UnitConfig cfg = new UnitConfig();
         cfg.npcCate = 2;
         cfg.baseFp = new int[20];
         cfg.baseFp[4] = NPC_MOVE_SPEED;

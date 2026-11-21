@@ -14,6 +14,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
+import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
+import com.gzc.just.play.last.war.sceneserver.config.SkillAOECate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -89,18 +92,18 @@ public class RangeEffect extends SkillEffect implements InBattleService {
             this.shapeDir = new Vector3(1, 0, 0);
         }
 
-        EffectConfig.SkillAOECate cate = (config != null) ? config.getSkillAoeCate() : null;
+        SkillAOECate cate = (config != null) ? config.getSkillAoeCate() : null;
         if (cate == null) {
-            cate = EffectConfig.SkillAOECate.SELF_CENTER;
+            cate = SkillAOECate.SELF_CENTER;
         }
 
-        if (cate == EffectConfig.SkillAOECate.FIX_DIST_EX) {
+        if (cate == SkillAOECate.FIX_DIST_EX) {
             if (casterPos != null) {
                 double dist = (config != null) ? (double) config.getReleaseDist() : 0.0;
                 this.centerX = casterPos.getX() + shapeDir.getX() * dist;
                 this.centerZ = casterPos.getZ() + shapeDir.getZ() * dist;
             }
-        } else if (cate == EffectConfig.SkillAOECate.TARGET_CENTER) {
+        } else if (cate == SkillAOECate.TARGET_CENTER) {
             GameUnit tar = null;
             if (targets != null) {
                 for (GameUnit u : targets) {
@@ -221,14 +224,14 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         // 对齐 C++：次数计数按"interval 触发次数"递增（与是否命中目标无关）。
         triggeredTimes++;
 
-        List<EffectConfig.NextEffectCfg> nextCfgs = config.getIntervalNextEffects();
+        List<NextEffectCfg> nextCfgs = config.getIntervalNextEffects();
         List<Integer> nextIds = config.getIntervalNextEffectIds();
         boolean useStructured = nextCfgs != null && !nextCfgs.isEmpty();
         boolean hasNext = useStructured || (nextIds != null && !nextIds.isEmpty());
 
-        EffectConfig.RangeShapeType shape = config.getRangeShapeType();
+        RangeShapeType shape = config.getRangeShapeType();
         if (shape == null) {
-            shape = EffectConfig.RangeShapeType.CIRCLE;
+            shape = RangeShapeType.CIRCLE;
         }
 
         float radius = Math.max(0f, config.getRange());
@@ -236,7 +239,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         float par2 = config.getRangePar2();
 
         // Circle：优先用 rangePar1（对齐 C++ n32RangePar1），否则回退到 range。
-        if (shape == EffectConfig.RangeShapeType.CIRCLE && par1 > 0f) {
+        if (shape == RangeShapeType.CIRCLE && par1 > 0f) {
             radius = par1;
         }
 
@@ -257,11 +260,11 @@ public class RangeEffect extends SkillEffect implements InBattleService {
             }
 
             boolean in;
-            if (shape == EffectConfig.RangeShapeType.RECTANGLE) {
+            if (shape == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) par1);
                 double width = Math.max(0.0, (double) par2);
                 in = BattleMathUtils.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
-            } else if (shape == EffectConfig.RangeShapeType.SECTOR) {
+            } else if (shape == RangeShapeType.SECTOR) {
                 // 对齐 C++：目标与 AOE 中心重合时直接判定命中（避免零向量导致 isInCircularSector 失败）。
                 double dx = up.getX() - centerX;
                 double dz = up.getZ() - centerZ;

@@ -4,7 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -87,7 +87,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
         if (npc == null) {
             return false;
         }
-        UnitConfigManager.UnitConfig cfg = RobotBtUtil.unitConfigOf(npc).getNpcConfigByTypeId(npc.getNpcTypeId());
+        UnitConfig cfg = RobotBtUtil.unitConfigOf(npc).getNpcConfigByTypeId(npc.getNpcTypeId());
         return cfg != null && cfg.npcCate == 3 && cfg.npcCateChild == 10;
     }
 }

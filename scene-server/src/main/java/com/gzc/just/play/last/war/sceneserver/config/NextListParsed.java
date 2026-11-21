@@ -6,9 +6,9 @@ import java.util.List;
 public class NextListParsed {
     final List<Integer> ids;
 
-    final List<EffectConfig.NextEffectCfg> cfgs;
+    final List<NextEffectCfg> cfgs;
 
-    NextListParsed(List<Integer> ids, List<EffectConfig.NextEffectCfg> cfgs) {
+    NextListParsed(List<Integer> ids, List<NextEffectCfg> cfgs) {
         this.ids = ids;
         this.cfgs = cfgs;
     }

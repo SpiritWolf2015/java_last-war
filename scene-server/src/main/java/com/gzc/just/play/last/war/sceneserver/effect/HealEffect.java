@@ -7,6 +7,11 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateCate;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCaculateModifier;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -46,7 +51,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
     @Override
     protected void onBegin() {
         // 如果是直接治疗效果，立即执行
-        if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
+        if (config.getEffectCategory() == EffectCategory.DIRECT) {
             applyHeal(startTime);
         }
     }
@@ -54,12 +59,12 @@ public class HealEffect extends SkillEffect implements InBattleService {
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
         // 直接治疗：begin 时已经完成，下一帧即可移除，避免 activeEffects 常驻。
-        if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
+        if (config.getEffectCategory() == EffectCategory.DIRECT) {
             return true;
         }
 
         // 持续治疗效果（HOT）
-        if (config.getEffectCategory() == EffectConfig.EffectCategory.OVER_TIME) {
+        if (config.getEffectCategory() == EffectCategory.OVER_TIME) {
             // 检查是否到达持续时间
             if (currentTime - startTime >= config.getDuration()) {
                 return true; // 效果结束
@@ -147,14 +152,14 @@ public class HealEffect extends SkillEffect implements InBattleService {
             healAmount = config.getBaseValue();
 
             // 属性加成计算（加法）
-            for (EffectConfig.AttributeModifier modifier : config.getAdditiveModifiers()) {
+            for (EffectAttributeModifier modifier : config.getAdditiveModifiers()) {
                 float attributeValue = getAttributeValue(caster, modifier.getAttributeType());
                 healAmount += attributeValue * modifier.getCoefficient();
             }
 
             // 百分比加成计算（乘法）
             float multiplier = 1.0f;
-            for (EffectConfig.AttributeModifier modifier : config.getMultiplicativeModifiers()) {
+            for (EffectAttributeModifier modifier : config.getMultiplicativeModifiers()) {
                 float attributeValue = getAttributeValue(caster, modifier.getAttributeType());
                 multiplier *= (1.0f + attributeValue * modifier.getCoefficient());
             }
@@ -175,20 +180,20 @@ public class HealEffect extends SkillEffect implements InBattleService {
     /**
      * 获取属性值
      */
-    private float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        if (attributeType == EffectConfig.AttributeType.MAX_HP) {
+    private float getAttributeValue(GameUnit unit, EffectAttributeType attributeType) {
+        if (attributeType == EffectAttributeType.MAX_HP) {
             return unit.getMaxHealth();
         }
-        if (attributeType == EffectConfig.AttributeType.CURRENT_HP) {
+        if (attributeType == EffectAttributeType.CURRENT_HP) {
             return unit.getCurrentHealth();
         }
-        if (attributeType == EffectConfig.AttributeType.MAX_MP) {
+        if (attributeType == EffectAttributeType.MAX_MP) {
             return unit.getMaxMana();
         }
-        if (attributeType == EffectConfig.AttributeType.CURRENT_MP) {
+        if (attributeType == EffectAttributeType.CURRENT_MP) {
             return unit.getCurrentMana();
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+        if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             return unit.getMagicAttack();
         }
         return 0;
@@ -212,10 +217,10 @@ public class HealEffect extends SkillEffect implements InBattleService {
         float value = effectConfig.getBaseValue();
 
         // 先计算加法加成
-        java.util.List<EffectConfig.EffectCaculateModifier> adds = effectConfig.getAdditiveCaculateModifiers();
+        java.util.List<EffectCaculateModifier> adds = effectConfig.getAdditiveCaculateModifiers();
         if (adds != null) {
-            for (EffectConfig.EffectCaculateModifier m : adds) {
-                if (m == null || m.getCate() == null || m.getCate() == EffectConfig.EffectCaculateCate.NONE) {
+            for (EffectCaculateModifier m : adds) {
+                if (m == null || m.getCate() == null || m.getCate() == EffectCaculateCate.NONE) {
                     continue;
                 }
                 float attr = getCaculateAttr(m.getCate(), master, target);
@@ -225,10 +230,10 @@ public class HealEffect extends SkillEffect implements InBattleService {
 
         // 再计算乘法加成
         float multAdd = 0.0f;
-        java.util.List<EffectConfig.EffectCaculateModifier> mults = effectConfig.getMultiplicativeCaculateModifiers();
+        java.util.List<EffectCaculateModifier> mults = effectConfig.getMultiplicativeCaculateModifiers();
         if (mults != null) {
-            for (EffectConfig.EffectCaculateModifier m : mults) {
-                if (m == null || m.getCate() == null || m.getCate() == EffectConfig.EffectCaculateCate.NONE) {
+            for (EffectCaculateModifier m : mults) {
+                if (m == null || m.getCate() == null || m.getCate() == EffectCaculateCate.NONE) {
                     continue;
                 }
                 float attr = getCaculateAttr(m.getCate(), master, target);
@@ -245,89 +250,89 @@ public class HealEffect extends SkillEffect implements InBattleService {
         return value + 1.0f;
     }
 
-    private float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
+    private float getCaculateAttr(EffectCaculateCate cate, GameUnit master, GameUnit target) {
         if (cate == null) {
             return 0;
         }
 
-        if (cate == EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK) {
+        if (cate == EffectCaculateCate.SELF_PHY_ATTACK) {
             return master != null ? master.getPhysicalAttack() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_MAGIC_ATTACK) {
+        if (cate == EffectCaculateCate.SELF_MAGIC_ATTACK) {
             return master != null ? master.getMagicAttack() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_PHY_DEFENCE) {
+        if (cate == EffectCaculateCate.SELF_PHY_DEFENCE) {
             return master != null ? master.getPhysicalDefense() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_MAGIC_DEFENCE) {
+        if (cate == EffectCaculateCate.SELF_MAGIC_DEFENCE) {
             return master != null ? master.getMagicDefense() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_NOW_HP) {
+        if (cate == EffectCaculateCate.SELF_NOW_HP) {
             return master != null ? master.getCurrentHealth() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_MAX_HP) {
+        if (cate == EffectCaculateCate.SELF_MAX_HP) {
             return master != null ? master.getMaxHealth() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_LOST_HP_PERCENT) {
+        if (cate == EffectCaculateCate.SELF_LOST_HP_PERCENT) {
             return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
                 master != null ? master.getMaxHealth() : 0);
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_NOW_MP) {
+        if (cate == EffectCaculateCate.SELF_NOW_MP) {
             return master != null ? master.getCurrentMana() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_MAX_MP) {
+        if (cate == EffectCaculateCate.SELF_MAX_MP) {
             return master != null ? master.getMaxMana() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_LOST_MP_PERCENT) {
+        if (cate == EffectCaculateCate.SELF_LOST_MP_PERCENT) {
             return calculateLostPercent(master != null ? master.getCurrentMana() : 0,
                 master != null ? master.getMaxMana() : 0);
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_LEVEL) {
+        if (cate == EffectCaculateCate.SELF_LEVEL) {
             return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
                 ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
                 : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.SELF_MOVE_SPEED) {
+        if (cate == EffectCaculateCate.SELF_MOVE_SPEED) {
             return master != null ? (float) GameUnitUtils.getMoveSpeed(master) : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_PHY_ATTACK) {
+        if (cate == EffectCaculateCate.TAR_PHY_ATTACK) {
             return target != null ? target.getPhysicalAttack() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_MAGIC_ATTACK) {
+        if (cate == EffectCaculateCate.TAR_MAGIC_ATTACK) {
             return target != null ? target.getMagicAttack() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_PHY_DEFENCE) {
+        if (cate == EffectCaculateCate.TAR_PHY_DEFENCE) {
             return target != null ? target.getPhysicalDefense() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_MAGIC_DEFENCE) {
+        if (cate == EffectCaculateCate.TAR_MAGIC_DEFENCE) {
             return target != null ? target.getMagicDefense() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_NOW_HP) {
+        if (cate == EffectCaculateCate.TAR_NOW_HP) {
             return target != null ? target.getCurrentHealth() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_MAX_HP) {
+        if (cate == EffectCaculateCate.TAR_MAX_HP) {
             return target != null ? target.getMaxHealth() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_LOST_HP_PERCENT) {
+        if (cate == EffectCaculateCate.TAR_LOST_HP_PERCENT) {
             return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
                 target != null ? target.getMaxHealth() : 0);
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_NOW_MP) {
+        if (cate == EffectCaculateCate.TAR_NOW_MP) {
             return target != null ? target.getCurrentMana() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_MAX_MP) {
+        if (cate == EffectCaculateCate.TAR_MAX_MP) {
             return target != null ? target.getMaxMana() : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_LOST_MP_PERCENT) {
+        if (cate == EffectCaculateCate.TAR_LOST_MP_PERCENT) {
             return calculateLostPercent(target != null ? target.getCurrentMana() : 0,
                 target != null ? target.getMaxMana() : 0);
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_LEVEL) {
+        if (cate == EffectCaculateCate.TAR_LEVEL) {
             return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
                 ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
                 : 0;
         }
-        if (cate == EffectConfig.EffectCaculateCate.TAR_MOVE_SPEED) {
+        if (cate == EffectCaculateCate.TAR_MOVE_SPEED) {
             return target != null ? (float) GameUnitUtils.getMoveSpeed(target) : 0;
         }
         return 0;

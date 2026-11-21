@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -61,17 +60,17 @@ public class UnitConfigManager {
      * 顺序见 `CsCfgCodecs#putFightProperty`：phyAtt/magicAtt/phyDef/magicDef/moveSpeed/attackSpeed/
      * attackDist/maxHP/maxMP/hpRecover/...
      */
-    private static final int FP_INDEX_MOVE_SPEED = 4;
+    static final int FP_INDEX_MOVE_SPEED = 4;
 
-    private static final int FP_INDEX_MAX_HP = 7;
+    static final int FP_INDEX_MAX_HP = 7;
 
-    private static final int FP_INDEX_MAX_MP = 8;
+    static final int FP_INDEX_MAX_MP = 8;
 
     /** 对齐 C++ SFightProperty::n32AttackDist 在 struct 里的下标（toFightPropertyArray 下标 6）。 */
-    private static final int FP_INDEX_ATTACK_DIST = 6;
+    static final int FP_INDEX_ATTACK_DIST = 6;
 
     /** 对齐 C++ SFightProperty::n32ReliveSecond 在 struct 里的下标（UnitConfigManager.toFightPropertyArray 下标 11）。 */
-    private static final int FP_INDEX_RELIVE_SECOND = 11;
+    static final int FP_INDEX_RELIVE_SECOND = 11;
 
     /**
      * 对齐 C++ `ENPCCateChild`：`eNPCChild_BUILD_Base = 11`（`FBAll_Const.h:1101-1113`）。
@@ -80,240 +79,6 @@ public class UnitConfigManager {
      * 硬编码会漏掉另一批地图的基地（如 21020/21021）。
      */
     public static final int NPC_CATE_CHILD_BASE = 11;
-
-    /**
-     * 对齐 C++ `ChangeFPInAbsorb`：吸附时的属性加成条目。
-     * <p>
-     * 每条对应 C++ `SNPCCfg.n32AbsorbAttriChange[i]`（固定值）+ `n32ConsumePer[i]`（百分比千分比）。
-     */
-    public static final class AbsorbFpEntry {
-        public int effectCate;   // EEffectCate 索引
-
-        public int changeNum;    // 固定值加减（n32AbsorbAttriChange）
-
-        public int percent;      // 百分比千分比（n32ConsumePer）
-    }
-
-    public static final class UnitConfig {
-        public double collisionRadius;
-
-        public GameUnit.ImpactType impactType;
-
-        public GameUnit.ImpactGroup impactGroup;
-
-        public long visibilityRange;
-
-        // NPC 分类（对齐 C++ SNPCCfg）
-        public int npcCate;
-
-        public int npcCateChild;
-
-        public int absorbConsumeCp;
-
-        public int absorbSkillId;
-
-        /** 对齐 C++ ChangeFPInAbsorb：吸附时的属性加成列表（n32AbsorbAttriChange + n32ConsumePer）。 */
-        public List<AbsorbFpEntry> absorbFpEntries = new ArrayList<>();
-
-        /** 对齐 C++ `GetEmitPos`：单位表现层发射偏移（`cEmitPos`）。 */
-        public Vector3 emitPosOffset = new Vector3(0, 0, 0);
-
-        /** 对齐 C++ `GetOnHitPos`：单位表现层命中偏移（`cOnHitPos`）。 */
-        public Vector3 onHitPosOffset = new Vector3(0, 0, 0);
-
-        // ==================== HeroCfg 扩展（机器人 AI：PrepareSkill/BuyItem） ====================
-
-        // 对齐 C++ `SHeroCfg`：仅解析“机器人需要的子集”。
-        // - heroSkillList：aun32SkillList[c_n32MaxHeroSkillNum]（C++ 为 7）
-        // - buyItemList：aun32BuyItemList[32]
-        public int[] heroSkillList;
-
-        public int[] buyItemList;
-
-        // 3.3：SHeroCfg / SNPCCfg 完整字段
-        public int magicCate;
-
-        public int attackWay;
-
-        public int baseExp;
-
-        public int expGrowth;
-
-        public int[] baseFp = new int[20];
-
-        public int[] growthFp = new int[20];
-
-        public int cpRecover;
-
-        public int[] heroPassiveSkillList;
-
-        public int race;
-
-        public int aiCate;
-
-        public int aiTarId;
-
-        public int pursueDist;
-
-        public int guardDist;
-
-        public int attMode;
-
-        public int gotExp;
-
-        public int killGotCp;
-
-        public boolean canControl;
-
-        public int campId;
-
-        public int shopId;
-
-        public int wmGroupCate;
-
-        public boolean locked;
-
-        public int[] npcSkillList;
-
-        public int[] npcPassiveSkillIds;
-
-        /**
-         * 对齐 C++ `SFightProperty::n32MoveSpeed`（`baseFp` 下标 4）。
-         * <p>
-         * C++ 侧由 `CSSGUParameterMgr::AddBaseGroup` 把它写进 `eEffectCate_MoveSpeed`
-         * （`SSGUParameterMgr.cpp:46`），单位实际移动速度取自配置，而不是构造时的硬编码值。
-         */
-        public int getBaseMoveSpeed() {
-            return fightPropertyAt(FP_INDEX_MOVE_SPEED);
-        }
-
-        /** 对齐 C++ `SFightProperty::n32MaxHP`（`baseFp` 下标 7，`SSGUParameterMgr.cpp:51`）。 */
-        public int getBaseMaxHp() {
-            return fightPropertyAt(FP_INDEX_MAX_HP);
-        }
-
-        /** 对齐 C++ `SFightProperty::n32MaxMP`（`baseFp` 下标 8，`SSGUParameterMgr.cpp:52`）。 */
-        public int getBaseMaxMp() {
-            return fightPropertyAt(FP_INDEX_MAX_MP);
-        }
-
-        /**
-         * 对齐 C++ SFightProperty::n32AttackDist（baseFp 下标 6，SSGUParameterMgr.cpp:64
-         * 把它写进 eEffectCAte_AttackDist）。普攻与索敌的距离判定以它为准。
-         */
-        public int getBaseAttackDist() {
-            return fightPropertyAt(FP_INDEX_ATTACK_DIST);
-        }
-
-        /**
-         * 对齐 C++ SFightProperty::n32ReliveSecond（baseFp 下标 11，SSGUParameterMgr.cpp:55
-         * 把它写进 eEffectCate_ReliveTime）。该值在 C++ 里按毫秒参与比较，见 CSSHero::CheckDeadState。
-         */
-        public int getBaseReliveSecond() {
-            return fightPropertyAt(FP_INDEX_RELIVE_SECOND);
-        }
-
-        private int fightPropertyAt(int index) {
-            return (baseFp != null && index >= 0 && index < baseFp.length) ? baseFp[index] : 0;
-        }
-
-        public UnitConfig() {
-        }
-
-        public UnitConfig(double collisionRadius, GameUnit.ImpactType impactType, GameUnit.ImpactGroup impactGroup,
-            long visibilityRange) {
-            this.collisionRadius = collisionRadius;
-            this.impactType = impactType;
-            this.impactGroup = impactGroup;
-            this.visibilityRange = visibilityRange;
-        }
-    }
-
-    public enum GoodsCostType {
-        INVALID(0), PERSONAL(1), TEAM(2);
-
-        private final int code;
-
-        GoodsCostType(int code) {
-            this.code = code;
-        }
-
-        public int getCode() {
-            return code;
-        }
-
-        public static GoodsCostType fromCode(int code) {
-            return switch (code) {
-                case 1 -> PERSONAL;
-                case 2 -> TEAM;
-                default -> INVALID;
-            };
-        }
-    }
-
-    public static final class GoodsComposeUpConfig {
-        public int parentTypeId;
-
-        public int brotherTypeId;
-    }
-
-    public static final class GoodsEffectConfig {
-        public int attrType;
-
-        public int value;
-
-        public int percent;
-    }
-
-    public static final class GoodsBuyConfig {
-        public int goodsTypeId;
-
-        public int skillId;
-
-        public int useTimes;
-
-        public int cpCostType;
-
-        public int cpCost;
-
-        public boolean canBuyWhenDead;
-
-        public boolean usedDestroy;
-
-        public boolean usedAfterBuyed;
-
-        public boolean uniqueId;
-
-        public int overlapTimes;
-
-        public int uniqueTypeId;
-
-        public int combineCpCost;
-
-        public int downChild1Type;
-
-        public int downChild2Type;
-
-        public List<GoodsEffectConfig> effects = new ArrayList<>();
-
-        public List<Integer> passiveSkillIds = new ArrayList<>();
-
-        public List<GoodsComposeUpConfig> upComposeList = new ArrayList<>();
-    }
-
-    public static final class GoodsBuyPlan {
-        public GoodsBuyConfig originalGoods;
-
-        public GoodsBuyConfig finalGoods;
-
-        public int consumeCp;
-
-        public int cpCostType;
-
-        public boolean composed;
-
-        public List<Integer> consumeSlots = new ArrayList<>();
-    }
 
     private final Map<Integer, UnitConfig> heroCfgByTypeId = new ConcurrentHashMap<>();
 
@@ -716,17 +481,6 @@ public class UnitConfigManager {
         return cfg;
     }
 
-    private static final class ParsedGoodsCfg {
-        final int goodsTypeId;
-
-        final GoodsBuyConfig goodsCfg;
-
-        private ParsedGoodsCfg(int goodsTypeId, GoodsBuyConfig goodsCfg) {
-            this.goodsTypeId = goodsTypeId;
-            this.goodsCfg = goodsCfg;
-        }
-    }
-
     /** SGoodsCfg → GoodsBuyConfig（字段名即契约，不再依赖 struct 字节 offset） */
     private static ParsedGoodsCfg toGoodsConfig(SGoodsCfg src) {
         if (src == null || src.eOT <= 0) {
@@ -778,17 +532,6 @@ public class UnitConfigManager {
         }
 
         return new ParsedGoodsCfg(src.eOT, cfg);
-    }
-
-    private static final class ParsedNpcCfg {
-        final int npcTypeId;
-
-        final UnitConfig unitCfg;
-
-        private ParsedNpcCfg(int npcTypeId, UnitConfig unitCfg) {
-            this.npcTypeId = npcTypeId;
-            this.unitCfg = unitCfg;
-        }
     }
 
     /** SNPCCfg → UnitConfig（字段名即契约，不再依赖 struct 字节 offset） */

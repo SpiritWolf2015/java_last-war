@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -146,7 +146,7 @@ class AbsorbTargetEnemyCheckTest {
         GameUnitUtils.setPersonalCp(hero, 100);
 
         int typeId = 30020;
-        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        UnitConfig cfg = new UnitConfig();
         cfg.absorbConsumeCp = 1;
         session.getUnitConfig().registerNpcConfig(typeId, cfg);
 
@@ -171,7 +171,7 @@ class AbsorbTargetEnemyCheckTest {
         Hero hero = newHero(session);
 
         int typeId = 30030;
-        UnitConfigManager.UnitConfig cfg = new UnitConfigManager.UnitConfig();
+        UnitConfig cfg = new UnitConfig();
         cfg.npcCate = 1;
         cfg.npcCateChild = 3;
         session.getUnitConfig().registerNpcConfig(typeId, cfg);

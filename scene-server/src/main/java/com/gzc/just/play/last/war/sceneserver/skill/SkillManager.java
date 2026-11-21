@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -563,7 +564,7 @@ public class SkillManager {
         int extraMaxTargets = 1;
 
         // 对齐 C++：范围形状由配置决定；这里选择“第一个声明了 shape 的 EffectConfig”作为本次 AOE 判定形状。
-        EffectConfig.RangeShapeType shapeType = null;
+        RangeShapeType shapeType = null;
         float shapePar1 = 0f;
         float shapePar2 = 0f;
 
@@ -595,7 +596,7 @@ public class SkillManager {
         }
 
         if (shapeType == null) {
-            shapeType = EffectConfig.RangeShapeType.CIRCLE;
+            shapeType = RangeShapeType.CIRCLE;
         }
 
         int max = Math.max(1, Math.max(cfg.getMaxTargets(), extraMaxTargets));
@@ -626,7 +627,7 @@ public class SkillManager {
         }
 
         double radius = Math.max(cfg.getEffectRange(), extraRange);
-        if (shapeType == EffectConfig.RangeShapeType.CIRCLE && shapePar1 > 0f) {
+        if (shapeType == RangeShapeType.CIRCLE && shapePar1 > 0f) {
             radius = shapePar1;
         }
         if (radius <= 0) {
@@ -656,11 +657,11 @@ public class SkillManager {
             double d2 = dx * dx + dz * dz;
 
             boolean in;
-            if (shapeType == EffectConfig.RangeShapeType.RECTANGLE) {
+            if (shapeType == RangeShapeType.RECTANGLE) {
                 double length = Math.max(0.0, (double) shapePar1);
                 double width = Math.max(0.0, (double) shapePar2);
                 in = BattleMathUtils.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
-            } else if (shapeType == EffectConfig.RangeShapeType.SECTOR) {
+            } else if (shapeType == RangeShapeType.SECTOR) {
                 double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
                 double fullAngle = Math.max(0.0, (double) shapePar2);
                 if (fullAngle > (Math.PI * 2.0 + 1e-6)) {

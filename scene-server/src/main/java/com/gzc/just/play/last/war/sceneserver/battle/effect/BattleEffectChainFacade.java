@@ -5,7 +5,7 @@ import java.util.Objects;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -43,7 +43,7 @@ public class BattleEffectChainFacade implements InBattleService {
             chainDir, EFFECT_CHAIN_MAX_DEPTH);
     }
 
-    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -81,7 +81,7 @@ public class BattleEffectChainFacade implements InBattleService {
             chainPos, chainDir);
     }
 
-    void addEffectsFromNextCfgsInternal(List<EffectConfig.NextEffectCfg> nextCfgs,
+    void addEffectsFromNextCfgsInternal(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,

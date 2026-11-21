@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -38,16 +38,16 @@ public interface BattleEffectChainAccess {
     void addEffectsFromCfg(List<Integer> effectIds, GameUnit caster, List<GameUnit> targets, long nowMillis,
         GameUnit startSkillUnit, Skill sourceSkill, Position chainPos, Vector3 chainDir);
 
-    void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
+    void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
         long nowMillis, GameUnit startSkillUnit);
 
-    void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
+    void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
         long nowMillis, GameUnit startSkillUnit, Skill sourceSkill);
 
-    void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
+    void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
         long nowMillis, GameUnit startSkillUnit, Skill sourceSkill, Position chainPos, Vector3 chainDir);
 
-    void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
+    void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
         long nowMillis);
 
     BattleUnitFactory getUnitFactory();

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -41,14 +42,14 @@ class EffectChainExpansionTest {
 
         EffectConfig e1 = new EffectConfig();
         e1.setEffectId(90001);
-        e1.setEffectType(EffectConfig.EffectType.BUFF);
+        e1.setEffectType(EffectType.BUFF);
         e1.setEffectName("ChainStart");
         e1.addStartNextEffectId(90002);
         mgr.registerEffectConfig(e1);
 
         EffectConfig e2 = new EffectConfig();
         e2.setEffectId(90002);
-        e2.setEffectType(EffectConfig.EffectType.BUFF);
+        e2.setEffectType(EffectType.BUFF);
         e2.setEffectName("ChainNext");
         mgr.registerEffectConfig(e2);
 

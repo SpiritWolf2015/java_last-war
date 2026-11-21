@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageUtils;
@@ -52,7 +53,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
     @Override
     protected void onBegin() {
         // 如果是直接伤害效果，立即执行
-        if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
+        if (config.getEffectCategory() == EffectCategory.DIRECT) {
             applyDamage(startTime);
         }
     }
@@ -60,12 +61,12 @@ public class DamageEffect extends SkillEffect implements InBattleService {
     @Override
     protected boolean onUpdate(long currentTime, int tickSpan) {
         // 直接伤害：begin 时已经完成，下一帧即可移除，避免 activeEffects 常驻。
-        if (config.getEffectCategory() == EffectConfig.EffectCategory.DIRECT) {
+        if (config.getEffectCategory() == EffectCategory.DIRECT) {
             return true;
         }
 
         // 持续伤害效果（DOT）
-        if (config.getEffectCategory() == EffectConfig.EffectCategory.OVER_TIME) {
+        if (config.getEffectCategory() == EffectCategory.OVER_TIME) {
             // 检查是否到达持续时间
             if (currentTime - startTime >= config.getDuration()) {
                 return true; // 效果结束

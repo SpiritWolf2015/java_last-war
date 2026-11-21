@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -69,7 +71,7 @@ class BattleEffectChainServiceTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(98021);
-        cfg.setEffectType(EffectConfig.EffectType.HEAL);
+        cfg.setEffectType(EffectType.HEAL);
         cfg.setEffectName("effect-chain-heal");
         cfg.setTriggerChance(1.0f);
         cfg.setBaseValue(1);
@@ -124,7 +126,7 @@ class BattleEffectChainServiceTest {
 
         EffectConfig ownerCfg = new EffectConfig();
         ownerCfg.setEffectId(98041);
-        ownerCfg.setEffectType(EffectConfig.EffectType.HEAL);
+        ownerCfg.setEffectType(EffectType.HEAL);
         ownerCfg.setEffectName("next-owner");
         ownerCfg.setTriggerChance(1.0f);
         ownerCfg.setBaseValue(1);
@@ -132,15 +134,15 @@ class BattleEffectChainServiceTest {
 
         EffectConfig dependentCfg = new EffectConfig();
         dependentCfg.setEffectId(98042);
-        dependentCfg.setEffectType(EffectConfig.EffectType.HEAL);
+        dependentCfg.setEffectType(EffectType.HEAL);
         dependentCfg.setEffectName("next-dependent");
         dependentCfg.setTriggerChance(1.0f);
         dependentCfg.setBaseValue(1);
         session.getSkillConfig().registerEffectConfig(dependentCfg);
 
-        List<EffectConfig.NextEffectCfg> nextCfgs = List.of(
-            new EffectConfig.NextEffectCfg(98041, 120, List.of(98042)),
-            new EffectConfig.NextEffectCfg(98042, 230, List.of()));
+        List<NextEffectCfg> nextCfgs = List.of(
+            new NextEffectCfg(98041, 120, List.of(98042)),
+            new NextEffectCfg(98042, 230, List.of()));
 
         try {
             session.addEffectsFromNextCfgs(nextCfgs, caster, Collections.singletonList(caster), 2000L, caster, null);

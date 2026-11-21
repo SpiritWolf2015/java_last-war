@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 @DisplayName("LeadingEffect最小闭环测试")
@@ -65,7 +66,7 @@ class LeadingEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93001);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
@@ -117,7 +118,7 @@ class LeadingEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93002);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
@@ -165,7 +166,7 @@ class LeadingEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93003);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
@@ -212,7 +213,7 @@ class LeadingEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93004);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(1000);
         cfg.setEndNextEffectIds(List.of(90001));
 
@@ -271,7 +272,7 @@ class LeadingEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93005);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000); // 5s，足够长
         cfg.setEndNextEffectIds(List.of(90001));
 
@@ -327,7 +328,7 @@ class LeadingEffectTest {
         // Leading 效果（5s 引导）
         EffectConfig leadCfg = new EffectConfig();
         leadCfg.setEffectId(93010);
-        leadCfg.setEffectType(EffectConfig.EffectType.LEADING);
+        leadCfg.setEffectType(EffectType.LEADING);
         leadCfg.setDuration(5000);
         leadCfg.setEndNextEffectIds(List.of(90001));
 
@@ -337,7 +338,7 @@ class LeadingEffectTest {
         // 手动创建一个依赖效果（长引导作为依赖者）
         EffectConfig depCfg = new EffectConfig();
         depCfg.setEffectId(93011);
-        depCfg.setEffectType(EffectConfig.EffectType.LEADING);
+        depCfg.setEffectType(EffectType.LEADING);
         depCfg.setDuration(10000);
 
         LeadingEffect depEffect = new LeadingEffect(depCfg, caster, Collections.singletonList(target), 1000);
@@ -395,7 +396,7 @@ class LeadingEffectTest {
         // 配置：启用 checkTargetState，无目标传入（targets 为空列表）
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93020);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000);
         cfg.setLeadingCheckTargetState(true);
         cfg.setEndNextEffectIds(List.of(90001));
@@ -447,7 +448,7 @@ class LeadingEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(93021);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(5000);
 
         LeadingEffect leading = new LeadingEffect(cfg, caster, Collections.singletonList(target), 1000);

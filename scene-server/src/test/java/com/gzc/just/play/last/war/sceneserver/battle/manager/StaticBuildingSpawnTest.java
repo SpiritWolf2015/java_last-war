@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 /**
@@ -78,13 +79,13 @@ class StaticBuildingSpawnTest {
 
     private static UnitConfigManager npcConfigWithBuildingCates() {
         UnitConfigManager cfg = new UnitConfigManager();
-        UnitConfigManager.UnitConfig base = new UnitConfigManager.UnitConfig();
+        UnitConfig base = new UnitConfig();
         base.npcCate = UnitConfigManager.NPC_CATE_BUILDING;
         base.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_BASE;
         cfg.registerNpcConfig(BASE_NPC_TYPE, base);
         cfg.registerNpcConfig(21007, base);
 
-        UnitConfigManager.UnitConfig altar = new UnitConfigManager.UnitConfig();
+        UnitConfig altar = new UnitConfig();
         altar.npcCate = UnitConfigManager.NPC_CATE_BUILDING;
         altar.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_ALTAR;
         cfg.registerNpcConfig(ALTAR_NPC_TYPE, altar);

@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -163,7 +164,7 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
     }
 
     /** 读取 NPC 类型配置（只读查询，供 isXxx 与 behavior service 使用）。 */
-    public UnitConfigManager.UnitConfig getNpcTypeConfig() {
+    public UnitConfig getNpcTypeConfig() {
         BattleConfigLookup session = getSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
@@ -178,7 +179,7 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
         if (getObjectType() != GameObjectType.BUILDING) {
             return false;
         }
-        UnitConfigManager.UnitConfig cfg = getNpcTypeConfig();
+        UnitConfig cfg = getNpcTypeConfig();
         return cfg != null
             && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
             && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
@@ -201,7 +202,7 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
      * C++ `IfNPC_Building()`（只看 npcCate）保持一致。
      */
     public boolean isBaseBuilding() {
-        UnitConfigManager.UnitConfig cfg = getNpcTypeConfig();
+        UnitConfig cfg = getNpcTypeConfig();
         return cfg != null
             && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
             && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;

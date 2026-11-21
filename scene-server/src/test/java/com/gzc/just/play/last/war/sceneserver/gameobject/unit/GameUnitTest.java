@@ -21,7 +21,11 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -800,13 +804,13 @@ class GameUnitTest {
         EffectConfig damageEffect = new EffectConfig();
         damageEffect.setEffectId(10011);
         damageEffect.setEffectName("test-normal-attack-damage");
-        damageEffect.setEffectType(EffectConfig.EffectType.DAMAGE);
-        damageEffect.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        damageEffect.setEffectType(EffectType.DAMAGE);
+        damageEffect.setDamageType(EffectDamageType.PHYSICAL);
         damageEffect.setBaseValue(100);
         damageEffect.setCanCrit(false);
         damageEffect.setCanDodge(false);
-        damageEffect.addAdditiveModifier(new EffectConfig.AttributeModifier(
-            EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false));
+        damageEffect.addAdditiveModifier(new EffectAttributeModifier(
+            EffectAttributeType.PHYSICAL_ATTACK, 1.0f, false));
         cfg.addEffect(damageEffect);
         return new Skill(cfg, caster);
     }

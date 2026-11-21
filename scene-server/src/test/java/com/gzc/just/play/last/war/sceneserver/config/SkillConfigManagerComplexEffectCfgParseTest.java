@@ -55,8 +55,8 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         EffectConfig cfg = invokeParse("toEmitEffectConfig", SSkillModelEmitCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92001, cfg.getEffectId());
-        assertEquals(EffectConfig.EffectType.FLY, cfg.getEffectType());
-        assertEquals(EffectConfig.FlyEmitType.AUTO_FIND, cfg.getFlyEmitType());
+        assertEquals(EffectType.FLY, cfg.getEffectType());
+        assertEquals(FlyEmitType.AUTO_FIND, cfg.getFlyEmitType());
         assertEquals(345.0f, cfg.getProjectileSpeed());
         assertEquals(3, cfg.getBounceMaxCount());
         assertEquals(456.0f, cfg.getBounceSearchRange());
@@ -71,7 +71,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         assertFalse(cfg.isAffectBuilding());
         assertTrue(cfg.isAffectHero());
         assertFalse(cfg.isAffectMonster());
-        assertEquals(EffectConfig.TargetType.ALLY, cfg.getTargetType());
+        assertEquals(TargetType.ALLY, cfg.getTargetType());
         assertEquals(99001, cfg.getHitNextEffectIds().get(0));
 
         assertEquals(250, cfg.getHitNextEffects().get(0).getDelayMs());
@@ -103,9 +103,9 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         EffectConfig cfg = invokeParse("toRangeEffectConfig", SSkillModelRangeCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92002, cfg.getEffectId());
-        assertEquals(EffectConfig.EffectType.RANGE, cfg.getEffectType());
-        assertEquals(EffectConfig.SkillAOECate.FIX_DIST_EX, cfg.getSkillAoeCate());
-        assertEquals(EffectConfig.RangeShapeType.SECTOR, cfg.getRangeShapeType());
+        assertEquals(EffectType.RANGE, cfg.getEffectType());
+        assertEquals(SkillAOECate.FIX_DIST_EX, cfg.getSkillAoeCate());
+        assertEquals(RangeShapeType.SECTOR, cfg.getRangeShapeType());
         assertEquals(800, cfg.getIntervalTime());
         assertEquals(2, cfg.getRangeTimes());
         assertEquals(120.0f, cfg.getRangePar1());
@@ -137,7 +137,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         EffectConfig cfg = invokeParse("toLeadingEffectConfig", SSkillModelLeadingCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92003, cfg.getEffectId());
-        assertEquals(EffectConfig.EffectType.LEADING, cfg.getEffectType());
+        assertEquals(EffectType.LEADING, cfg.getEffectType());
         assertEquals(2000, cfg.getDuration());
         assertTrue(cfg.isLeadingCheckTargetState());
         assertTrue(cfg.isEffectCanMove());
@@ -170,7 +170,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         EffectConfig cfg = invokeParse("toLinkEffectConfig", SSkillModelLinkCfg.class, src);
         assertNotNull(cfg);
         assertEquals(92004, cfg.getEffectId());
-        assertEquals(EffectConfig.EffectType.LINK, cfg.getEffectType());
+        assertEquals(EffectType.LINK, cfg.getEffectType());
         assertTrue(cfg.isLinkCanBeBreak());
         assertFalse(cfg.isLinkUseCasterPosAsStartPoint());
         assertEquals(666.0f, cfg.getRange());
@@ -190,7 +190,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         src.skillType = SkillType.BUFF.getCode();
         src.ifNomalAttack = false;
         src.isConsumeSkill = true;
-        src.releaseWay = SkillConfig.ReleaseWay.NEED_TARGET.getCode();
+        src.releaseWay = ReleaseWay.NEED_TARGET.getCode();
         src.upgradeLevel = 3;
         src.useMP = 12;
         src.useHP = 34;
@@ -204,7 +204,7 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         src.ifAffectHero = true;
         src.ifAffectMonster = true;
         src.ifImpact = true;                        // bIfImpact（瞬发判据）
-        src.skillTargetCate = SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT.getCode();
+        src.skillTargetCate = SkillTargetCate.ALL_FRIEND_UNIT.getCode();
         src.skillModelList[0].skillEffectID = 99031;
         src.skillModelList[0].delay = 200;
         src.skillModelList[0].dependedArr[0] = 88031;
@@ -221,21 +221,21 @@ class SkillConfigManagerComplexEffectCfgParseTest {
         assertEquals(230, cfg.getReleaseDuration());
         assertEquals(340, cfg.getLastingDuration());
         assertEquals(450, cfg.getCooldownTime());
-        assertEquals(SkillConfig.ReleaseWay.NEED_TARGET, cfg.getReleaseWay());
+        assertEquals(ReleaseWay.NEED_TARGET, cfg.getReleaseWay());
         assertEquals(678.0f, cfg.getCastRange());
         assertFalse(cfg.isAffectBuilding());
         assertTrue(cfg.isAffectHero());
         assertTrue(cfg.isAffectMonster());
-        assertEquals(SkillConfig.ReleaseWay.NEED_TARGET, cfg.getReleaseWay());
-        assertEquals(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT, cfg.getSkillTargetCate());
-        assertEquals(SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT, cfg.getEffectiveSkillTargetCate());
+        assertEquals(ReleaseWay.NEED_TARGET, cfg.getReleaseWay());
+        assertEquals(SkillTargetCate.ALL_FRIEND_UNIT, cfg.getSkillTargetCate());
+        assertEquals(SkillTargetCate.ALL_FRIEND_UNIT, cfg.getEffectiveSkillTargetCate());
         assertTrue(cfg.isRequiresTarget(), "解析后的 requiresTarget 不应把 target cate 擦成 NONE");
         assertEquals(List.of(99031), cfg.getEffectModelIds());
 
         EffectConfig effect = new EffectConfig();
         effect.setEffectId(99031);
         effect.setEffectName("root-effect");
-        effect.setEffectType(EffectConfig.EffectType.BUFF);
+        effect.setEffectType(EffectType.BUFF);
         SKILL_CONFIG_MANAGER.registerEffectConfig(effect);
         invokeHydrate(cfg);
         assertEquals(1, cfg.getEffects().size());

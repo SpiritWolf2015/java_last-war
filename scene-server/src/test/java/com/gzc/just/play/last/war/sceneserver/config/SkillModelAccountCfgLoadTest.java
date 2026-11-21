@@ -61,17 +61,17 @@ class SkillModelAccountCfgLoadTest {
 
         assertEquals(effectId, ec.getEffectId());
         assertEquals(100, ec.getBaseValue());
-        assertEquals(EffectConfig.EffectType.DAMAGE, ec.getEffectType());
-        assertEquals(EffectConfig.DamageType.PHYSICAL, ec.getDamageType());
+        assertEquals(EffectType.DAMAGE, ec.getEffectType());
+        assertEquals(EffectDamageType.PHYSICAL, ec.getDamageType());
 
         assertTrue(ec.hasCaculateModifiers());
         assertEquals(1, ec.getAdditiveCaculateModifiers().size());
-        assertEquals(EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK,
+        assertEquals(EffectCaculateCate.SELF_PHY_ATTACK,
             ec.getAdditiveCaculateModifiers().get(0).getCate());
         assertEquals(1000, ec.getAdditiveCaculateModifiers().get(0).getPermille());
 
         assertEquals(1, ec.getMultiplicativeCaculateModifiers().size());
-        assertEquals(EffectConfig.EffectCaculateCate.TAR_LEVEL,
+        assertEquals(EffectCaculateCate.TAR_LEVEL,
             ec.getMultiplicativeCaculateModifiers().get(0).getCate());
         assertEquals(10, ec.getMultiplicativeCaculateModifiers().get(0).getPermille());
 

@@ -21,8 +21,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -511,7 +514,7 @@ class RobotHighFreqNodesSemanticTest {
         long heroGuid = 1905L;
         long monsterGuid = 2905L;
 
-        UnitConfigManager.UnitConfig monsterCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig monsterCfg = new UnitConfig();
         monsterCfg.absorbConsumeCp = 2;
         session.getUnitConfig().registerNpcConfig(30002, monsterCfg);
 
@@ -561,7 +564,7 @@ class RobotHighFreqNodesSemanticTest {
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         int altarNpcTypeId = 39001;
-        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig altarCfg = new UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
         session.getUnitConfig().registerNpcConfig(altarNpcTypeId, altarCfg);
@@ -804,13 +807,13 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
 
         int smallNpcTypeId = 39002;
-        UnitConfigManager.UnitConfig smallCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig smallCfg = new UnitConfig();
         smallCfg.npcCate = 1;
         smallCfg.npcCateChild = 3;
         session.getUnitConfig().registerNpcConfig(smallNpcTypeId, smallCfg);
 
         int bigNpcTypeId = 39003;
-        UnitConfigManager.UnitConfig bigCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig bigCfg = new UnitConfig();
         bigCfg.npcCate = 1;
         bigCfg.npcCateChild = 4;
         session.getUnitConfig().registerNpcConfig(bigNpcTypeId, bigCfg);
@@ -934,12 +937,12 @@ class RobotHighFreqNodesSemanticTest {
 
         int enemySkillId = 72001;
         SkillConfig enemySkill = new SkillConfig(enemySkillId, "enemy");
-        enemySkill.setSkillTargetCate(SkillConfig.SkillTargetCate.ENEMY);
+        enemySkill.setSkillTargetCate(SkillTargetCate.ENEMY);
         session.getSkillConfig().addSkillConfig(enemySkill);
 
         int teamSkillId = 72002;
         SkillConfig teamSkill = new SkillConfig(teamSkillId, "team");
-        teamSkill.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
+        teamSkill.setSkillTargetCate(SkillTargetCate.TEAM_MEMBER);
         session.getSkillConfig().addSkillConfig(teamSkill);
 
         Memory mem = session.robotSkillMemoryStore().of(heroGuid);
@@ -962,18 +965,18 @@ class RobotHighFreqNodesSemanticTest {
         int heroTypeId = 91001;
         int goodsTypeId = 60001;
         int childGoodsTypeId = 60002;
-        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig heroCfg = new UnitConfig();
         heroCfg.buyItemList = new int[]{goodsTypeId, 0};
         session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
-        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
+        goodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 4;
         goodsCfg.downChild1Type = childGoodsTypeId;
         session.getUnitConfig().registerGoodsBuyConfig(goodsTypeId, goodsCfg);
 
-        UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
-        childCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        GoodsBuyConfig childCfg = new GoodsBuyConfig();
+        childCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         childCfg.cpCost = 1;
         session.getUnitConfig().registerGoodsBuyConfig(childGoodsTypeId, childCfg);
 

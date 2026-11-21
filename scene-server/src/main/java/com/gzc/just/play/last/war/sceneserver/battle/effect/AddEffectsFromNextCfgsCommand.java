@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -17,7 +17,7 @@ public class AddEffectsFromNextCfgsCommand implements BattleCommand {
 
     private final BattleEffectChainFacade facade;
 
-    private final List<EffectConfig.NextEffectCfg> nextCfgs;
+    private final List<NextEffectCfg> nextCfgs;
 
     private final GameUnit caster;
 
@@ -37,7 +37,7 @@ public class AddEffectsFromNextCfgsCommand implements BattleCommand {
 
     /** 构造效果链追加命令。 */
     public AddEffectsFromNextCfgsCommand(BattleEffectChainFacade facade,
-        List<EffectConfig.NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
+        List<NextEffectCfg> nextCfgs, GameUnit caster, List<GameUnit> targets,
         long nowMillis, GameUnit startSkillUnit, Skill sourceSkill, Position chainPos,
         Vector3 chainDir, int depth) {
         this.facade = facade;

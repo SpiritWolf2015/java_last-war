@@ -13,9 +13,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recover
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/EffectConfig.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfig.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java

@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -25,8 +28,8 @@ public class BuffConsistencyTest {
     private static EffectConfig baseBuff(int effectId) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
-        cfg.setEffectType(EffectConfig.EffectType.BUFF);
-        cfg.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
+        cfg.setEffectType(EffectType.BUFF);
+        cfg.setBuffType(BuffType.ATTACK_BOOST);
         cfg.setEffectName("test-buff-" + effectId);
         cfg.setBaseValue(1);
         cfg.setDuration(10_000);
@@ -42,7 +45,7 @@ public class BuffConsistencyTest {
 
         EffectConfig cfg = baseBuff(80001);
         cfg.setReplaceId(10);
-        cfg.setReplaceType(EffectConfig.ReplaceType.RESET);
+        cfg.setReplaceType(ReplaceType.RESET);
         cfg.setReplaceTimes(3);
 
         long t1 = 1_000L;
@@ -77,7 +80,7 @@ public class BuffConsistencyTest {
 
         EffectConfig cfg = baseBuff(80002);
         cfg.setReplaceId(0);
-        cfg.setReplaceType(EffectConfig.ReplaceType.RESET);
+        cfg.setReplaceType(ReplaceType.RESET);
         cfg.setReplaceTimes(3);
 
         long t1 = 1_000L;

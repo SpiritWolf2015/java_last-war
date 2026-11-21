@@ -32,6 +32,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsComposeUpConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsEffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -111,9 +116,9 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         GameUnitUtils.setPersonalCp(hero, 3);
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9566;
-        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 2;
         unitCfg.registerGoodsBuyConfig(5566, goodsCfg);
 
@@ -156,15 +161,15 @@ class GoodsAbsorbTest {
         PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getPassiveSkillConfig().register(passiveCfg);
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9588;
-        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 1;
-        UnitConfigManager.GoodsEffectConfig attackEffect = new UnitConfigManager.GoodsEffectConfig();
+        GoodsEffectConfig attackEffect = new GoodsEffectConfig();
         attackEffect.attrType = 5;
         attackEffect.value = 15;
         goodsCfg.effects.add(attackEffect);
-        UnitConfigManager.GoodsEffectConfig hpEffect = new UnitConfigManager.GoodsEffectConfig();
+        GoodsEffectConfig hpEffect = new GoodsEffectConfig();
         hpEffect.attrType = 11;
         hpEffect.value = 120;
         goodsCfg.effects.add(hpEffect);
@@ -208,11 +213,11 @@ class GoodsAbsorbTest {
         GameUnitUtils.setPersonalCp(hero, 5);
         GameUnitUtils.setCritRate(hero, 0);
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9590;
-        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 1;
-        UnitConfigManager.GoodsEffectConfig critEffect = new UnitConfigManager.GoodsEffectConfig();
+        GoodsEffectConfig critEffect = new GoodsEffectConfig();
         critEffect.attrType = 23;
         critEffect.value = 120;
         critEffect.percent = 80;
@@ -253,16 +258,16 @@ class GoodsAbsorbTest {
         PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getPassiveSkillConfig().register(passiveCfg);
 
-        UnitConfigManager.GoodsBuyConfig firstGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig firstGoodsCfg = new GoodsBuyConfig();
         firstGoodsCfg.skillId = 98211;
-        firstGoodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        firstGoodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         firstGoodsCfg.cpCost = 1;
         firstGoodsCfg.passiveSkillIds.add(passiveSkillId);
         unitCfg.registerGoodsBuyConfig(88211, firstGoodsCfg);
 
-        UnitConfigManager.GoodsBuyConfig secondGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig secondGoodsCfg = new GoodsBuyConfig();
         secondGoodsCfg.skillId = 98212;
-        secondGoodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        secondGoodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         secondGoodsCfg.cpCost = 1;
         secondGoodsCfg.passiveSkillIds.add(passiveSkillId);
         unitCfg.registerGoodsBuyConfig(88212, secondGoodsCfg);
@@ -305,33 +310,33 @@ class GoodsAbsorbTest {
         HeroGoodsSlotUtils.setGoodsSlot(hero, 1, 5101, 1);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 5102, 1);
 
-        UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig childCfg = new GoodsBuyConfig();
         childCfg.skillId = 95101;
-        childCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        childCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         childCfg.cpCost = 1;
         unitCfg.registerGoodsBuyConfig(5101, childCfg);
 
-        UnitConfigManager.GoodsBuyConfig brotherCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig brotherCfg = new GoodsBuyConfig();
         brotherCfg.skillId = 95102;
-        brotherCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        brotherCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         brotherCfg.cpCost = 1;
         unitCfg.registerGoodsBuyConfig(5102, brotherCfg);
 
-        UnitConfigManager.GoodsBuyConfig originCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig originCfg = new GoodsBuyConfig();
         originCfg.skillId = 96101;
-        originCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        originCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         originCfg.cpCost = 4;
         originCfg.downChild1Type = 5101;
 
-        UnitConfigManager.GoodsComposeUpConfig upCfg = new UnitConfigManager.GoodsComposeUpConfig();
+        GoodsComposeUpConfig upCfg = new GoodsComposeUpConfig();
         upCfg.parentTypeId = 7101;
         upCfg.brotherTypeId = 5102;
         originCfg.upComposeList.add(upCfg);
         unitCfg.registerGoodsBuyConfig(6101, originCfg);
 
-        UnitConfigManager.GoodsBuyConfig parentCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig parentCfg = new GoodsBuyConfig();
         parentCfg.skillId = 97101;
-        parentCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        parentCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         parentCfg.cpCost = 5;
         parentCfg.combineCpCost = 0;
         unitCfg.registerGoodsBuyConfig(7101, parentCfg);
@@ -367,16 +372,16 @@ class GoodsAbsorbTest {
         GameUnitUtils.setPersonalCp(hero, 5);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 8201, 98201, 1);
 
-        UnitConfigManager.GoodsBuyConfig ownedCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig ownedCfg = new GoodsBuyConfig();
         ownedCfg.skillId = 98201;
-        ownedCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        ownedCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         ownedCfg.cpCost = 1;
         ownedCfg.uniqueTypeId = 9;
         unitCfg.registerGoodsBuyConfig(8201, ownedCfg);
 
-        UnitConfigManager.GoodsBuyConfig buyCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig buyCfg = new GoodsBuyConfig();
         buyCfg.skillId = 98202;
-        buyCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        buyCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         buyCfg.cpCost = 2;
         buyCfg.uniqueTypeId = 9;
         unitCfg.registerGoodsBuyConfig(8202, buyCfg);
@@ -502,9 +507,9 @@ class GoodsAbsorbTest {
         HeroGoodsSlotUtils.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
         hero.setGoodsStateAt(3, SkillState.USING.getValue(), System.currentTimeMillis());
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
+        GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9301;
-        goodsCfg.cpCostType = UnitConfigManager.GoodsCostType.PERSONAL.getCode();
+        goodsCfg.cpCostType = GoodsCostType.PERSONAL.getCode();
         goodsCfg.cpCost = 5;
         unitCfg.registerGoodsBuyConfig(9931, goodsCfg);
 
@@ -579,7 +584,7 @@ class GoodsAbsorbTest {
             // 匿名内部类
         };
 
-        UnitConfigManager.UnitConfig npcCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig npcCfg = new UnitConfig();
         npcCfg.absorbConsumeCp = 3;
         npcCfg.absorbSkillId = 93001;
         unitCfg.registerNpcConfig(33001, npcCfg);

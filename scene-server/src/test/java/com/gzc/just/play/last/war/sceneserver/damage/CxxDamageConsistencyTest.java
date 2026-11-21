@@ -7,7 +7,11 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -34,9 +38,9 @@ public class CxxDamageConsistencyTest {
 
     private static EffectConfig basePhysicalEffect(int baseValue) {
         EffectConfig cfg = new EffectConfig();
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-        cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
+        cfg.setDamageType(EffectDamageType.PHYSICAL);
         cfg.setBaseValue(baseValue);
         cfg.setCanDodge(false);
         cfg.setCanCrit(false);
@@ -301,21 +305,21 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig a = new EffectConfig();
         a.setEffectId(71001);
-        a.setEffectType(EffectConfig.EffectType.HEAL);
+        a.setEffectType(EffectType.HEAL);
         a.setEffectName("dep-owner-A");
         a.setBaseValue(0);
         a.setTriggerChance(1.0f);
 
         EffectConfig b = new EffectConfig();
         b.setEffectId(71002);
-        b.setEffectType(EffectConfig.EffectType.HEAL);
+        b.setEffectType(EffectType.HEAL);
         b.setEffectName("dep-owner-B");
         b.setBaseValue(0);
         b.setTriggerChance(1.0f);
 
         EffectConfig x = new EffectConfig();
         x.setEffectId(71003);
-        x.setEffectType(EffectConfig.EffectType.HEAL);
+        x.setEffectType(EffectType.HEAL);
         x.setEffectName("dep-X");
         x.setBaseValue(0);
         x.setTriggerChance(1.0f);
@@ -330,10 +334,10 @@ public class CxxDamageConsistencyTest {
         session.registerUnit(target);
 
         try {
-            java.util.List<EffectConfig.NextEffectCfg> list = java.util.Arrays.asList(
-                new EffectConfig.NextEffectCfg(71001, 0, java.util.Arrays.asList(71003)),
-                new EffectConfig.NextEffectCfg(71002, 0, java.util.Arrays.asList(71003)),
-                new EffectConfig.NextEffectCfg(71003, 0, java.util.Collections.emptyList()));
+            java.util.List<NextEffectCfg> list = java.util.Arrays.asList(
+                new NextEffectCfg(71001, 0, java.util.Arrays.asList(71003)),
+                new NextEffectCfg(71002, 0, java.util.Arrays.asList(71003)),
+                new NextEffectCfg(71003, 0, java.util.Collections.emptyList()));
 
             session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target),
                 System.currentTimeMillis(), null, null);
@@ -390,14 +394,14 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig owner = new EffectConfig();
         owner.setEffectId(71011);
-        owner.setEffectType(EffectConfig.EffectType.HEAL);
+        owner.setEffectType(EffectType.HEAL);
         owner.setEffectName("dep-owner");
         owner.setBaseValue(0);
         owner.setTriggerChance(1.0f);
 
         EffectConfig dep = new EffectConfig();
         dep.setEffectId(71012);
-        dep.setEffectType(EffectConfig.EffectType.HEAL);
+        dep.setEffectType(EffectType.HEAL);
         dep.setEffectName("dep");
         dep.setBaseValue(0);
         dep.setTriggerChance(1.0f);
@@ -411,9 +415,9 @@ public class CxxDamageConsistencyTest {
         session.registerUnit(target);
 
         try {
-            java.util.List<EffectConfig.NextEffectCfg> list = java.util.Arrays.asList(
-                new EffectConfig.NextEffectCfg(71012, 0, java.util.Collections.emptyList()),
-                new EffectConfig.NextEffectCfg(71011, 0, java.util.Arrays.asList(71012)));
+            java.util.List<NextEffectCfg> list = java.util.Arrays.asList(
+                new NextEffectCfg(71012, 0, java.util.Collections.emptyList()),
+                new NextEffectCfg(71011, 0, java.util.Arrays.asList(71012)));
 
             session.addEffectsFromNextCfgs(list, caster, java.util.Collections.singletonList(target),
                 System.currentTimeMillis(), null, null);

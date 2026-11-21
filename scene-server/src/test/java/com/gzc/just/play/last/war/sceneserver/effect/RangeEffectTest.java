@@ -14,6 +14,10 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
+import com.gzc.just.play.last.war.sceneserver.config.RangeShapeType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -74,7 +78,7 @@ class RangeEffectTest {
         }
 
         @Override
-        public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+        public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
             GameUnit caster,
             List<GameUnit> targets,
             long nowMillis,
@@ -158,8 +162,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91001);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(1000);
@@ -214,8 +218,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91002);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(5000);
         cfg.setIntervalTime(1000);
@@ -270,8 +274,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91003);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(1000);
@@ -328,8 +332,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91004);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(500);
@@ -380,13 +384,13 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91005);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(500);
         cfg.setRangeTimes(1);
-        cfg.setIntervalNextEffects(List.of(new EffectConfig.NextEffectCfg(90001, 0, List.of())));
+        cfg.setIntervalNextEffects(List.of(new NextEffectCfg(90001, 0, List.of())));
         cfg.setIntervalNextEffectIds(List.of(90002));
 
         RangeEffect range = new RangeEffect(cfg, caster, Collections.emptyList(), 1000);
@@ -441,8 +445,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91006);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(2000);
         cfg.setIntervalTime(500);
@@ -493,9 +497,9 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91010);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
-        cfg.setRangeShapeType(EffectConfig.RangeShapeType.SECTOR);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
+        cfg.setRangeShapeType(RangeShapeType.SECTOR);
         cfg.setRangePar1(10.0f);  // 半径
         cfg.setRangePar2(1.0f);   // 弧度（约57度）
         cfg.setDuration(2000);
@@ -546,8 +550,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91011);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(5000);
         cfg.setIntervalTime(500);
@@ -615,8 +619,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91012);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setRange(6);
         cfg.setDuration(5000);    // lifeTime=5秒
         cfg.setIntervalTime(500);
@@ -702,8 +706,8 @@ class RangeEffectTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91013);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setEffectType(EffectType.RANGE);
+        cfg.setTargetType(TargetType.ENEMY);
         cfg.setAffectBuilding(false);
         cfg.setAffectMonster(true);
         cfg.setRange(6);

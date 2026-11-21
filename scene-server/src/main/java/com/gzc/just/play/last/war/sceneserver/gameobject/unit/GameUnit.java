@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -888,7 +888,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * - 额外的运行时隐身来源统一落到 `sightInvisibleCounter`，避免可见性规则散落在 SightSystem。
      */
     public boolean isInvisibleForSight() {
-        return sightInvisibleCounter > 0 || hasBuffType(EffectConfig.BuffType.STEALTH);
+        return sightInvisibleCounter > 0 || hasBuffType(BuffType.STEALTH);
     }
 
     /** 最小反隐落点：显式开启后，watcher 可对隐身目标继续走正常距离/Light 判定。 */
@@ -896,7 +896,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
         return sightRevealCounter > 0;
     }
 
-    public boolean hasBuffType(EffectConfig.BuffType buffType) {
+    public boolean hasBuffType(BuffType buffType) {
         return buffManager != null && buffManager.hasBuffType(buffType);
     }
 

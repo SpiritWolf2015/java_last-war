@@ -10,7 +10,11 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -18,17 +22,17 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 @DisplayName("吸血/法术吸血：按实际扣血×千分比向0截断")
 class LifeStealEffectTest {
 
-    private static EffectConfig directDamage(int effectId, EffectConfig.DamageType damageType, float baseDamage) {
+    private static EffectConfig directDamage(int effectId, EffectDamageType damageType, float baseDamage) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("dmg-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-        cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        cfg.setEffectType(EffectType.DAMAGE);
+        cfg.setEffectCategory(EffectCategory.DIRECT);
         cfg.setDamageType(damageType);
         cfg.setBaseValue(baseDamage);
         cfg.setCanCrit(false);
         cfg.setCanDodge(false);
-        cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+        cfg.setTargetType(TargetType.ENEMY);
         return cfg;
     }
 
@@ -56,7 +60,7 @@ class LifeStealEffectTest {
         try {
             int attackerBefore = attacker.getCurrentHealth();
 
-            DamageEffect dmg = new DamageEffect(directDamage(94001, EffectConfig.DamageType.PHYSICAL, 8),
+            DamageEffect dmg = new DamageEffect(directDamage(94001, EffectDamageType.PHYSICAL, 8),
                 attacker,
                 Collections.singletonList(defender),
                 1000);
@@ -99,7 +103,7 @@ class LifeStealEffectTest {
         try {
             int attackerBefore = attacker.getCurrentHealth();
 
-            DamageEffect dmg = new DamageEffect(directDamage(94002, EffectConfig.DamageType.PHYSICAL, 8),
+            DamageEffect dmg = new DamageEffect(directDamage(94002, EffectDamageType.PHYSICAL, 8),
                 attacker,
                 Collections.singletonList(defender),
                 1000);
@@ -133,7 +137,7 @@ class LifeStealEffectTest {
         try {
             int attackerBefore = attacker.getCurrentHealth();
 
-            DamageEffect dmg = new DamageEffect(directDamage(94003, EffectConfig.DamageType.MAGIC, 8),
+            DamageEffect dmg = new DamageEffect(directDamage(94003, EffectDamageType.MAGIC, 8),
                 attacker,
                 Collections.singletonList(defender),
                 1000);

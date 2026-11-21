@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -97,7 +98,7 @@ public class BattleEffectChainService implements InBattleService {
         }
     }
 
-    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -118,9 +119,9 @@ public class BattleEffectChainService implements InBattleService {
 
         // 对齐 C++ AddEffectsFromCfg(nextCfg)：依赖挂接按顺序生效（只认“最近一个被依赖者”）。
         SkillEffect dependedOwner = null;
-        EffectConfig.NextEffectCfg dependedOwnerCfg = null;
+        NextEffectCfg dependedOwnerCfg = null;
 
-        for (EffectConfig.NextEffectCfg nextCfg : nextCfgs) {
+        for (NextEffectCfg nextCfg : nextCfgs) {
             if (nextCfg == null) {
                 continue;
             }

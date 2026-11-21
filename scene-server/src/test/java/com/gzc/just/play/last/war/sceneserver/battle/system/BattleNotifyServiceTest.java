@@ -17,8 +17,10 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -179,7 +181,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{92001, 92002, 92011, 92012, 92003, 0, 0};
         session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
         registerSkillConfig(session, 92001, 5000);
@@ -350,7 +352,7 @@ class BattleNotifyServiceTest {
             return true;
         });
 
-        UnitConfigManager.UnitConfig heroCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig heroCfg = new UnitConfig();
         heroCfg.heroSkillList = new int[]{91001, 91002, 91011, 91012, 91003, 0, 0};
         session.getUnitConfig().registerHeroConfig(heroTypeId, heroCfg);
         registerSkillConfig(session, 91001, 5000);
@@ -437,7 +439,7 @@ class BattleNotifyServiceTest {
 
         BattleSession session = BattleSessions.create(21L, "notify-altar-icon");
 
-        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig altarCfg = new UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
         session.getUnitConfig().registerNpcConfig(21023, altarCfg);
@@ -701,8 +703,8 @@ class BattleNotifyServiceTest {
         cfg.setSkillId(skillId);
         cfg.setSkillName("test-skill-" + skillId);
         cfg.setCooldownTime(cooldownMs);
-        cfg.setReleaseWay(SkillConfig.ReleaseWay.NO_TARGET);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setReleaseWay(ReleaseWay.NO_TARGET);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
 
         session.getSkillConfig().addSkillConfig(cfg);
     }

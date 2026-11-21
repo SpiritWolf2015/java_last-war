@@ -7,6 +7,10 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyConfig;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsBuyPlan;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsCostType;
+import com.gzc.just.play.last.war.sceneserver.config.GoodsEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -35,7 +39,7 @@ public class BattleGoodsRuleUtils {
         }
 
         UnitConfigManager cfgMgr = configLookup.getUnitConfig();
-        UnitConfigManager.GoodsBuyPlan buyPlan = cfgMgr.buildGoodsBuyPlan(hero, itemTypeId);
+        GoodsBuyPlan buyPlan = cfgMgr.buildGoodsBuyPlan(hero, itemTypeId);
         if (buyPlan == null || buyPlan.originalGoods == null || buyPlan.finalGoods == null) {
             return GoodsMutationResult.noop();
         }
@@ -56,7 +60,7 @@ public class BattleGoodsRuleUtils {
         }
 
         int cost = Math.max(0, buyPlan.consumeCp);
-        UnitConfigManager.GoodsCostType costType = UnitConfigManager.GoodsCostType.fromCode(buyPlan.cpCostType);
+        GoodsCostType costType = GoodsCostType.fromCode(buyPlan.cpCostType);
         if (!consumeBuyGoodsCp(hero, costType, cost)) {
             return GoodsMutationResult.noop();
         }
@@ -92,7 +96,7 @@ public class BattleGoodsRuleUtils {
             return GoodsMutationResult.noop();
         }
 
-        UnitConfigManager.GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(goodsTypeId);
+        GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(goodsTypeId);
         if (goodsCfg == null) {
             return GoodsMutationResult.noop();
         }
@@ -101,7 +105,7 @@ public class BattleGoodsRuleUtils {
         }
 
         int refundCp = Math.max(0, goodsCfg.cpCost) / 2;
-        UnitConfigManager.GoodsCostType costType = UnitConfigManager.GoodsCostType.fromCode(goodsCfg.cpCostType);
+        GoodsCostType costType = GoodsCostType.fromCode(goodsCfg.cpCostType);
         if (refundCp > 0 && !grantGoodsCp(hero, costType, refundCp)) {
             return GoodsMutationResult.noop();
         }
@@ -175,12 +179,12 @@ public class BattleGoodsRuleUtils {
         }
     }
 
-    private boolean consumeBuyGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int cost) {
+    private boolean consumeBuyGoodsCp(Hero hero, GoodsCostType costType, int cost) {
         if (hero == null || cost < 0) {
             return false;
         }
         if (cost == 0) {
-            return costType != UnitConfigManager.GoodsCostType.INVALID;
+            return costType != GoodsCostType.INVALID;
         }
 
         return switch (costType) {
@@ -191,7 +195,7 @@ public class BattleGoodsRuleUtils {
         };
     }
 
-    private boolean grantGoodsCp(Hero hero, UnitConfigManager.GoodsCostType costType, int amount) {
+    private boolean grantGoodsCp(Hero hero, GoodsCostType costType, int amount) {
         if (hero == null || amount < 0) {
             return false;
         }
@@ -207,7 +211,7 @@ public class BattleGoodsRuleUtils {
     }
 
     private boolean hasGoodsUniqueConflict(Hero hero,
-        UnitConfigManager.GoodsBuyConfig finalGoods,
+        GoodsBuyConfig finalGoods,
         Set<Integer> consumeSlots) {
         if (hero == null || finalGoods == null) {
             return true;
@@ -227,7 +231,7 @@ public class BattleGoodsRuleUtils {
                 continue;
             }
 
-            UnitConfigManager.GoodsBuyConfig ownedCfg = configLookup.getUnitConfig().getGoodsBuyConfig(projectedTypeId);
+            GoodsBuyConfig ownedCfg = configLookup.getUnitConfig().getGoodsBuyConfig(projectedTypeId);
             if (ownedCfg != null && ownedCfg.uniqueTypeId == finalGoods.uniqueTypeId) {
                 return true;
             }
@@ -236,7 +240,7 @@ public class BattleGoodsRuleUtils {
     }
 
     private int resolveBuyGoodsInsertSlot(Hero hero,
-        UnitConfigManager.GoodsBuyConfig finalGoods,
+        GoodsBuyConfig finalGoods,
         Set<Integer> consumeSlots) {
         if (hero == null || finalGoods == null) {
             return -1;
@@ -276,7 +280,7 @@ public class BattleGoodsRuleUtils {
         return currentCount;
     }
 
-    private int resolveGoodsSpecialFlag(UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private int resolveGoodsSpecialFlag(GoodsBuyConfig goodsCfg) {
         if (goodsCfg == null) {
             return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
         }
@@ -289,7 +293,7 @@ public class BattleGoodsRuleUtils {
         return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
     }
 
-    private int resolveBoughtGoodsCount(UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private int resolveBoughtGoodsCount(GoodsBuyConfig goodsCfg) {
         if (goodsCfg == null) {
             return 0;
         }
@@ -299,14 +303,14 @@ public class BattleGoodsRuleUtils {
         return 1;
     }
 
-    private int resolveGoodsSkillId(UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private int resolveGoodsSkillId(GoodsBuyConfig goodsCfg) {
         if (goodsCfg == null) {
             return 0;
         }
         return Math.max(0, goodsCfg.skillId);
     }
 
-    private void insertBoughtGoods(Hero hero, int slot, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean composed) {
+    private void insertBoughtGoods(Hero hero, int slot, GoodsBuyConfig goodsCfg, boolean composed) {
         if (hero == null || goodsCfg == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
             return;
         }
@@ -342,12 +346,12 @@ public class BattleGoodsRuleUtils {
         applyGoodsRuntimeOnInsert(hero, goodsCfg);
     }
 
-    private void applyGoodsRuntimeOnInsert(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private void applyGoodsRuntimeOnInsert(Hero hero, GoodsBuyConfig goodsCfg) {
         applyGoodsEffects(hero, goodsCfg, true);
         mountGoodsPassiveSkills(hero, goodsCfg);
     }
 
-    private void mountGoodsPassiveSkills(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private void mountGoodsPassiveSkills(Hero hero, GoodsBuyConfig goodsCfg) {
         if (hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null
             || goodsCfg.passiveSkillIds.isEmpty()) {
             return;
@@ -364,7 +368,7 @@ public class BattleGoodsRuleUtils {
         }
     }
 
-    private void unmountGoodsPassiveSkills(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private void unmountGoodsPassiveSkills(Hero hero, GoodsBuyConfig goodsCfg) {
         if (hero == null || goodsCfg == null || goodsCfg.passiveSkillIds == null
             || goodsCfg.passiveSkillIds.isEmpty()) {
             return;
@@ -388,7 +392,7 @@ public class BattleGoodsRuleUtils {
             if (!hero.hasGoodsAt(i)) {
                 continue;
             }
-            UnitConfigManager.GoodsBuyConfig slotCfg =
+            GoodsBuyConfig slotCfg =
                 configLookup.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
             if (slotCfg != null && slotCfg.passiveSkillIds != null
                 && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
@@ -398,11 +402,11 @@ public class BattleGoodsRuleUtils {
         return false;
     }
 
-    private void applyGoodsEffects(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg, boolean add) {
+    private void applyGoodsEffects(Hero hero, GoodsBuyConfig goodsCfg, boolean add) {
         if (hero == null || goodsCfg == null || goodsCfg.effects == null || goodsCfg.effects.isEmpty()) {
             return;
         }
-        for (UnitConfigManager.GoodsEffectConfig effectCfg : goodsCfg.effects) {
+        for (GoodsEffectConfig effectCfg : goodsCfg.effects) {
             if (effectCfg == null || effectCfg.attrType <= 0) {
                 continue;
             }
@@ -469,7 +473,7 @@ public class BattleGoodsRuleUtils {
         }
     }
 
-    private int resolveGoodsRateDelta(UnitConfigManager.GoodsEffectConfig effectCfg) {
+    private int resolveGoodsRateDelta(GoodsEffectConfig effectCfg) {
         if (effectCfg == null) {
             return 0;
         }
@@ -491,7 +495,7 @@ public class BattleGoodsRuleUtils {
         int currentTypeId = hero.getGoodsTypeIdAt(slot);
         int currentSkillId = hero.getGoodsSkillIdAt(slot);
         int specialFlag = hero.getGoodsSpecialFlagAt(slot);
-        UnitConfigManager.GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(currentTypeId);
+        GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
@@ -524,7 +528,7 @@ public class BattleGoodsRuleUtils {
         GameUnitUtils.getBehaviorAccess(hero).resetGoodsStateAt(hero, slot);
     }
 
-    private boolean tryAutoUseBoughtGoods(Hero hero, UnitConfigManager.GoodsBuyConfig goodsCfg) {
+    private boolean tryAutoUseBoughtGoods(Hero hero, GoodsBuyConfig goodsCfg) {
         if (hero == null || goodsCfg == null || goodsCfg.skillId <= 0) {
             return false;
         }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 @DisplayName("SkillEffect.ForceStop 语义对齐测试")
@@ -26,7 +27,7 @@ class SkillEffectForceStopTest {
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(91011);
-        cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
+        cfg.setEffectType(EffectType.DAMAGE);
         cfg.setEffectName("forceStop-test");
 
         AtomicInteger beginCalled = new AtomicInteger(0);

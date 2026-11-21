@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -524,7 +524,7 @@ public final class GameUnitUtils {
     }
 
     /** 读取hasBuffType，按迁出前语义委托 POJO 方法。 */
-    public static boolean hasBuffType(GameUnit unit, EffectConfig.BuffType buffType) {
+    public static boolean hasBuffType(GameUnit unit, BuffType buffType) {
         return unit.hasBuffType(buffType);
     }
 

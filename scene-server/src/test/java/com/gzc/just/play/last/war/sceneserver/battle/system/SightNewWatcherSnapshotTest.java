@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -351,7 +351,7 @@ class SightNewWatcherSnapshotTest {
     void newWatcherShouldReceiveAltarIconSnapshotForExistingBuilding() throws Exception {
         BattleSession session = BattleSessions.create(14L, "new-watcher-altar-icon");
 
-        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig altarCfg = new UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
         session.getUnitConfig().registerNpcConfig(21023, altarCfg);

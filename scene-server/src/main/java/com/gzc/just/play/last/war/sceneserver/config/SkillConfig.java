@@ -23,59 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeUtils;
  */
 public class SkillConfig {
 
-    /**
-     * 对齐 C++ `ESkillTargetCate`。
-     */
-    public enum SkillTargetCate {
-        NONE(0), SELF(1), TEAM_MEMBER(2), TEAM_MEMBER_WITHOUT_SELF(3), ENEMY(4), ALL_OBJECT(5), ALL_FRIEND_UNIT(6);
-
-        private final int code;
-
-        SkillTargetCate(int code) {
-            this.code = code;
-        }
-
-        public int getCode() {
-            return code;
-        }
-
-        public static SkillTargetCate fromCode(int code) {
-            for (SkillTargetCate c : values()) {
-                if (c.code == code) {
-                    return c;
-                }
-            }
-            return NONE;
-        }
-    }
-
-    /**
-     * 对齐 C++ `ESkillReleaseWay`。
-     * LEGACY 表示沿用历史 Java 的 requiresTarget 规则，不额外施加 release-way 约束。
-     */
-    public enum ReleaseWay {
-        LEGACY(-1), NO_TARGET(0), NEED_TARGET_NO_TURN(1), NEED_TARGET(2), AUTO(3);
-
-        private final int code;
-
-        ReleaseWay(int code) {
-            this.code = code;
-        }
-
-        public int getCode() {
-            return code;
-        }
-
-        public static ReleaseWay fromCode(int code) {
-            for (ReleaseWay c : values()) {
-                if (c.code == code) {
-                    return c;
-                }
-            }
-            return LEGACY;
-        }
-    }
-
     // 基础信息
 
     private int skillId;                    // 技能ID

@@ -6,7 +6,7 @@ import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
@@ -75,50 +75,50 @@ public class AttributeUtils {
     /**
      * 获取单位的属性值
      */
-    private static float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        if (attributeType == EffectConfig.AttributeType.MAX_HP) {
+    private static float getAttributeValue(GameUnit unit, EffectAttributeType attributeType) {
+        if (attributeType == EffectAttributeType.MAX_HP) {
             return unit.getMaxHealth();
         }
-        if (attributeType == EffectConfig.AttributeType.CURRENT_HP) {
+        if (attributeType == EffectAttributeType.CURRENT_HP) {
             return unit.getCurrentHealth();
         }
-        if (attributeType == EffectConfig.AttributeType.MAX_MP) {
+        if (attributeType == EffectAttributeType.MAX_MP) {
             return unit.getMaxMana();
         }
-        if (attributeType == EffectConfig.AttributeType.CURRENT_MP) {
+        if (attributeType == EffectAttributeType.CURRENT_MP) {
             return unit.getCurrentMana();
         }
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+        if (attributeType == EffectAttributeType.PHYSICAL_ATTACK) {
             return unit.getPhysicalAttack();
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+        if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             return unit.getMagicAttack();
         }
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_DEFENSE) {
+        if (attributeType == EffectAttributeType.PHYSICAL_DEFENSE) {
             return unit.getPhysicalDefense();
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_DEFENSE) {
+        if (attributeType == EffectAttributeType.MAGIC_DEFENSE) {
             return unit.getMagicDefense();
         }
-        if (attributeType == EffectConfig.AttributeType.MOVE_SPEED) {
+        if (attributeType == EffectAttributeType.MOVE_SPEED) {
             return (float) GameUnitUtils.getMoveSpeed(unit);
         }
-        if (attributeType == EffectConfig.AttributeType.ATTACK_SPEED) {
+        if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             return unit.getAttackSpeed();
         }
-        if (attributeType == EffectConfig.AttributeType.CRIT_RATE) {
+        if (attributeType == EffectAttributeType.CRIT_RATE) {
             return unit.getCritRate();
         }
-        if (attributeType == EffectConfig.AttributeType.CRIT_DAMAGE) {
+        if (attributeType == EffectAttributeType.CRIT_DAMAGE) {
             return unit.getCritDamage();
         }
-        if (attributeType == EffectConfig.AttributeType.DODGE_RATE) {
+        if (attributeType == EffectAttributeType.DODGE_RATE) {
             return unit.getDodgeRate();
         }
-        if (attributeType == EffectConfig.AttributeType.LIFE_STEAL) {
+        if (attributeType == EffectAttributeType.LIFE_STEAL) {
             return unit.getLifeSteal();
         }
-        if (attributeType == EffectConfig.AttributeType.SPELL_VAMP) {
+        if (attributeType == EffectAttributeType.SPELL_VAMP) {
             return unit.getSpellVamp();
         }
         return 0;

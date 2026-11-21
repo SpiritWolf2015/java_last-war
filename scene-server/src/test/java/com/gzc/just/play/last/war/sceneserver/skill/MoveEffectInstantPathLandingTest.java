@@ -12,7 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -50,9 +53,9 @@ class MoveEffectInstantPathLandingTest {
             EffectConfig cfg = new EffectConfig();
             cfg.setEffectId(94011);
             cfg.setEffectName("instant-move-path");
-            cfg.setEffectType(EffectConfig.EffectType.MOVE);
-            cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-            cfg.setTargetType(EffectConfig.TargetType.ENEMY);
+            cfg.setEffectType(EffectType.MOVE);
+            cfg.setEffectCategory(EffectCategory.DIRECT);
+            cfg.setTargetType(TargetType.ENEMY);
             cfg.setMoveType(2); // MOVE_TYPE_ABSOLUTE
             cfg.setMoveToTargetType(2); // MOVE_TO_TARGET
             cfg.setMoveSpeed(0);

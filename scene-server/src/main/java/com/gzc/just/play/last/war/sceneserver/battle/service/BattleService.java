@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBornPos;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -1109,7 +1110,7 @@ public class BattleService implements InBattleService {
         if (unitConfig == null) {
             return 0;
         }
-        UnitConfigManager.UnitConfig cfg = unitConfig.getHeroConfigByTypeId(heroTypeId);
+        UnitConfig cfg = unitConfig.getHeroConfigByTypeId(heroTypeId);
         return cfg != null ? cfg.getBaseAttackDist() : 0;
     }
 
@@ -1123,7 +1124,7 @@ public class BattleService implements InBattleService {
         if (unitConfig == null) {
             return 0L;
         }
-        UnitConfigManager.UnitConfig cfg = unitConfig.getHeroConfigByTypeId(heroTypeId);
+        UnitConfig cfg = unitConfig.getHeroConfigByTypeId(heroTypeId);
         return cfg != null ? cfg.getBaseReliveSecond() : 0L;
     }
 

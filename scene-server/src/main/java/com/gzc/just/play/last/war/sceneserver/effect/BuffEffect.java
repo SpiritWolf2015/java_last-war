@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeModifier;
+import com.gzc.just.play.last.war.sceneserver.config.EffectAttributeType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -94,14 +96,14 @@ public class BuffEffect extends SkillEffect implements InBattleService {
         AttributeModifierSet modifiers = new AttributeModifierSet();
 
         // 应用加法属性修改
-        for (EffectConfig.AttributeModifier modifier : config.getAdditiveModifiers()) {
+        for (EffectAttributeModifier modifier : config.getAdditiveModifiers()) {
             float value = calculateModifierValue(modifier, false);
             applyAttributeModifier(target, modifier.getAttributeType(), value, false);
             modifiers.addModifier(modifier.getAttributeType(), value, false);
         }
 
         // 应用乘法属性修改
-        for (EffectConfig.AttributeModifier modifier : config.getMultiplicativeModifiers()) {
+        for (EffectAttributeModifier modifier : config.getMultiplicativeModifiers()) {
             float value = calculateModifierValue(modifier, true);
             applyAttributeModifier(target, modifier.getAttributeType(), value, true);
             modifiers.addModifier(modifier.getAttributeType(), value, true);
@@ -128,7 +130,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
     /**
      * 计算修改器数值
      */
-    private float calculateModifierValue(EffectConfig.AttributeModifier modifier, boolean isMultiplicative) {
+    private float calculateModifierValue(EffectAttributeModifier modifier, boolean isMultiplicative) {
         float baseValue = modifier.getCoefficient();
 
         // 如果修改器基于施法者的属性
@@ -144,9 +146,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
     /**
      * 应用属性修改
      */
-    private void applyAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
+    private void applyAttributeModifier(GameUnit target, EffectAttributeType attributeType,
         float value, boolean isMultiplicative) {
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+        if (attributeType == EffectAttributeType.PHYSICAL_ATTACK) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f + value);
             } else {
@@ -154,7 +156,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+        if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f + value);
             } else {
@@ -162,7 +164,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_DEFENSE) {
+        if (attributeType == EffectAttributeType.PHYSICAL_DEFENSE) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f + value);
             } else {
@@ -170,7 +172,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_DEFENSE) {
+        if (attributeType == EffectAttributeType.MAGIC_DEFENSE) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f + value);
             } else {
@@ -178,7 +180,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.MOVE_SPEED) {
+        if (attributeType == EffectAttributeType.MOVE_SPEED) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f + value);
             } else {
@@ -186,7 +188,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.ATTACK_SPEED) {
+        if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f + value);
             } else {
@@ -194,7 +196,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.CRIT_RATE) {
+        if (attributeType == EffectAttributeType.CRIT_RATE) {
             if (isMultiplicative) {
                 GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() * (1.0f + value)));
             } else {
@@ -202,7 +204,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.CRIT_DAMAGE) {
+        if (attributeType == EffectAttributeType.CRIT_DAMAGE) {
             if (isMultiplicative) {
                 GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() * (1.0f + value)));
             } else {
@@ -210,7 +212,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.DODGE_RATE) {
+        if (attributeType == EffectAttributeType.DODGE_RATE) {
             if (isMultiplicative) {
                 target.setDodgeRate(Math.round(target.getDodgeRate() * (1.0f + value)));
             } else {
@@ -218,7 +220,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.LIFE_STEAL) {
+        if (attributeType == EffectAttributeType.LIFE_STEAL) {
             if (isMultiplicative) {
                 GameUnitUtils.setLifeSteal(target, target.getLifeSteal() * (1.0f + value));
             } else {
@@ -226,7 +228,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.SPELL_VAMP) {
+        if (attributeType == EffectAttributeType.SPELL_VAMP) {
             if (isMultiplicative) {
                 GameUnitUtils.setSpellVamp(target, target.getSpellVamp() * (1.0f + value));
             } else {
@@ -234,7 +236,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.PENETRATION_PHYSICAL) {
+        if (attributeType == EffectAttributeType.PENETRATION_PHYSICAL) {
             if (isMultiplicative) {
                 // 当前只对齐 C++ 的平值穿透；乘法按缩放现有穿透近似
                 GameUnitUtils.setArmorPenetration(target,
@@ -244,7 +246,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.PENETRATION_MAGIC) {
+        if (attributeType == EffectAttributeType.PENETRATION_MAGIC) {
             if (isMultiplicative) {
                 GameUnitUtils.setMagicPenetration(target,
                     Math.round(target.getMagicPenetration() * (1.0f + value)));
@@ -260,9 +262,9 @@ public class BuffEffect extends SkillEffect implements InBattleService {
     /**
      * 移除属性修改
      */
-    private void removeAttributeModifier(GameUnit target, EffectConfig.AttributeType attributeType,
+    private void removeAttributeModifier(GameUnit target, EffectAttributeType attributeType,
         float value, boolean isMultiplicative) {
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+        if (attributeType == EffectAttributeType.PHYSICAL_ATTACK) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyPhysicalAttack(target, 1.0f / (1.0f + value));
             } else {
@@ -270,7 +272,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+        if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyMagicAttack(target, 1.0f / (1.0f + value));
             } else {
@@ -278,7 +280,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_DEFENSE) {
+        if (attributeType == EffectAttributeType.PHYSICAL_DEFENSE) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyPhysicalDefense(target, 1.0f / (1.0f + value));
             } else {
@@ -286,7 +288,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_DEFENSE) {
+        if (attributeType == EffectAttributeType.MAGIC_DEFENSE) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyMagicDefense(target, 1.0f / (1.0f + value));
             } else {
@@ -294,7 +296,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.MOVE_SPEED) {
+        if (attributeType == EffectAttributeType.MOVE_SPEED) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyMoveSpeed(target, 1.0f / (1.0f + value));
             } else {
@@ -302,7 +304,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.ATTACK_SPEED) {
+        if (attributeType == EffectAttributeType.ATTACK_SPEED) {
             if (isMultiplicative) {
                 GameUnitUtils.getCombatAccess(target).multiplyAttackSpeed(target, 1.0f / (1.0f + value));
             } else {
@@ -310,7 +312,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.CRIT_RATE) {
+        if (attributeType == EffectAttributeType.CRIT_RATE) {
             if (isMultiplicative) {
                 GameUnitUtils.setCritRate(target, Math.round(target.getCritRate() / (1.0f + value)));
             } else {
@@ -318,7 +320,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.CRIT_DAMAGE) {
+        if (attributeType == EffectAttributeType.CRIT_DAMAGE) {
             if (isMultiplicative) {
                 GameUnitUtils.setCritDamage(target, Math.round(target.getCritDamage() / (1.0f + value)));
             } else {
@@ -326,7 +328,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.DODGE_RATE) {
+        if (attributeType == EffectAttributeType.DODGE_RATE) {
             if (isMultiplicative) {
                 target.setDodgeRate(Math.round(target.getDodgeRate() / (1.0f + value)));
             } else {
@@ -334,7 +336,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.LIFE_STEAL) {
+        if (attributeType == EffectAttributeType.LIFE_STEAL) {
             if (isMultiplicative) {
                 GameUnitUtils.setLifeSteal(target, target.getLifeSteal() / (1.0f + value));
             } else {
@@ -342,7 +344,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.SPELL_VAMP) {
+        if (attributeType == EffectAttributeType.SPELL_VAMP) {
             if (isMultiplicative) {
                 GameUnitUtils.setSpellVamp(target, target.getSpellVamp() / (1.0f + value));
             } else {
@@ -350,7 +352,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.PENETRATION_PHYSICAL) {
+        if (attributeType == EffectAttributeType.PENETRATION_PHYSICAL) {
             if (isMultiplicative) {
                 GameUnitUtils.setArmorPenetration(target,
                     Math.round(target.getArmorPenetration() / (1.0f + value)));
@@ -359,7 +361,7 @@ public class BuffEffect extends SkillEffect implements InBattleService {
             }
             return;
         }
-        if (attributeType == EffectConfig.AttributeType.PENETRATION_MAGIC) {
+        if (attributeType == EffectAttributeType.PENETRATION_MAGIC) {
             if (isMultiplicative) {
                 GameUnitUtils.setMagicPenetration(target,
                     Math.round(target.getMagicPenetration() / (1.0f + value)));
@@ -382,23 +384,23 @@ public class BuffEffect extends SkillEffect implements InBattleService {
     /**
      * 获取属性值
      */
-    private float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        if (attributeType == EffectConfig.AttributeType.MAX_HP) {
+    private float getAttributeValue(GameUnit unit, EffectAttributeType attributeType) {
+        if (attributeType == EffectAttributeType.MAX_HP) {
             return unit.getMaxHealth();
         }
-        if (attributeType == EffectConfig.AttributeType.CURRENT_HP) {
+        if (attributeType == EffectAttributeType.CURRENT_HP) {
             return unit.getCurrentHealth();
         }
-        if (attributeType == EffectConfig.AttributeType.MAX_MP) {
+        if (attributeType == EffectAttributeType.MAX_MP) {
             return unit.getMaxMana();
         }
-        if (attributeType == EffectConfig.AttributeType.CURRENT_MP) {
+        if (attributeType == EffectAttributeType.CURRENT_MP) {
             return unit.getCurrentMana();
         }
-        if (attributeType == EffectConfig.AttributeType.PHYSICAL_ATTACK) {
+        if (attributeType == EffectAttributeType.PHYSICAL_ATTACK) {
             return unit.getPhysicalAttack();
         }
-        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+        if (attributeType == EffectAttributeType.MAGIC_ATTACK) {
             return unit.getMagicAttack();
         }
         return 0;

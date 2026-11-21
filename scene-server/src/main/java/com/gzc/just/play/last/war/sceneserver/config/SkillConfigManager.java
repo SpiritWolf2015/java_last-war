@@ -88,9 +88,9 @@ public class SkillConfigManager {
         // 添加伤害效果
         EffectConfig damageEffect = new EffectConfig();
         damageEffect.setEffectId(10011);
-        damageEffect.setEffectType(EffectConfig.EffectType.DAMAGE);
+        damageEffect.setEffectType(EffectType.DAMAGE);
         damageEffect.setEffectName("普通攻击伤害");
-        damageEffect.setDamageType(EffectConfig.DamageType.PHYSICAL);
+        damageEffect.setDamageType(EffectDamageType.PHYSICAL);
         damageEffect.setBaseValue(100);
         damageEffect.setCanCrit(true);
         damageEffect.setBlastRatePermille(0);
@@ -98,8 +98,8 @@ public class SkillConfigManager {
         damageEffect.setCanDodge(true);
 
         // 添加物理攻击力加成
-        EffectConfig.AttributeModifier attackModifier = new EffectConfig.AttributeModifier(
-            EffectConfig.AttributeType.PHYSICAL_ATTACK, 1.0f, false);
+        EffectAttributeModifier attackModifier = new EffectAttributeModifier(
+            EffectAttributeType.PHYSICAL_ATTACK, 1.0f, false);
         damageEffect.addAdditiveModifier(attackModifier);
 
         normalAttack.addEffect(damageEffect);
@@ -119,9 +119,9 @@ public class SkillConfigManager {
         // 添加魔法伤害效果
         EffectConfig magicDamage = new EffectConfig();
         magicDamage.setEffectId(20011);
-        magicDamage.setEffectType(EffectConfig.EffectType.DAMAGE);
+        magicDamage.setEffectType(EffectType.DAMAGE);
         magicDamage.setEffectName("火球伤害");
-        magicDamage.setDamageType(EffectConfig.DamageType.MAGIC);
+        magicDamage.setDamageType(EffectDamageType.MAGIC);
         magicDamage.setBaseValue(200);
         // 对齐 C++：技能暴击依赖 effect 自身配置（blastRate/blastDamage）。
         magicDamage.setCanCrit(true);
@@ -129,17 +129,17 @@ public class SkillConfigManager {
         magicDamage.setBlastDamageRatePermille(0);      // 基准 2.0 倍
 
         // 添加魔法攻击力加成
-        EffectConfig.AttributeModifier magicModifier = new EffectConfig.AttributeModifier(
-            EffectConfig.AttributeType.MAGIC_ATTACK, 1.5f, false);
+        EffectAttributeModifier magicModifier = new EffectAttributeModifier(
+            EffectAttributeType.MAGIC_ATTACK, 1.5f, false);
         magicDamage.addAdditiveModifier(magicModifier);
 
         // 命中后追加 DOT（演示 AddEffectsFromCfg 链式展开的最小闭环）
         EffectConfig burnDot = new EffectConfig();
         burnDot.setEffectId(20012);
-        burnDot.setEffectType(EffectConfig.EffectType.DAMAGE);
-        burnDot.setEffectCategory(EffectConfig.EffectCategory.OVER_TIME);
+        burnDot.setEffectType(EffectType.DAMAGE);
+        burnDot.setEffectCategory(EffectCategory.OVER_TIME);
         burnDot.setEffectName("火球灼烧(DOT)");
-        burnDot.setDamageType(EffectConfig.DamageType.MAGIC);
+        burnDot.setDamageType(EffectDamageType.MAGIC);
         burnDot.setDuration(3000);
         burnDot.setIntervalTime(1000);
         burnDot.setBaseValue(50);
@@ -167,13 +167,13 @@ public class SkillConfigManager {
         // 添加治疗效果
         EffectConfig healEffect = new EffectConfig();
         healEffect.setEffectId(30011);
-        healEffect.setEffectType(EffectConfig.EffectType.HEAL);
+        healEffect.setEffectType(EffectType.HEAL);
         healEffect.setEffectName("治疗");
         healEffect.setBaseValue(150);
 
         // 添加魔法攻击力加成
-        EffectConfig.AttributeModifier healModifier = new EffectConfig.AttributeModifier(
-            EffectConfig.AttributeType.MAGIC_ATTACK, 0.8f, false);
+        EffectAttributeModifier healModifier = new EffectAttributeModifier(
+            EffectAttributeType.MAGIC_ATTACK, 0.8f, false);
         healEffect.addAdditiveModifier(healModifier);
 
         heal.addEffect(healEffect);
@@ -197,15 +197,15 @@ public class SkillConfigManager {
         // 初始爆炸伤害
         EffectConfig initialDamage = new EffectConfig();
         initialDamage.setEffectId(40011);
-        initialDamage.setEffectType(EffectConfig.EffectType.DAMAGE);
-        initialDamage.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
+        initialDamage.setEffectType(EffectType.DAMAGE);
+        initialDamage.setEffectCategory(EffectCategory.DIRECT);
         initialDamage.setEffectName("火焰风暴初始伤害");
-        initialDamage.setDamageType(EffectConfig.DamageType.MAGIC);
+        initialDamage.setDamageType(EffectDamageType.MAGIC);
         initialDamage.setBaseValue(300);
         initialDamage.setCanCrit(false);
 
-        EffectConfig.AttributeModifier initialModifier = new EffectConfig.AttributeModifier(
-            EffectConfig.AttributeType.MAGIC_ATTACK, 2.0f, false);
+        EffectAttributeModifier initialModifier = new EffectAttributeModifier(
+            EffectAttributeType.MAGIC_ATTACK, 2.0f, false);
         initialDamage.addAdditiveModifier(initialModifier);
 
         flameStorm.addEffect(initialDamage);
@@ -213,15 +213,15 @@ public class SkillConfigManager {
         // 持续伤害（间隔效果）
         EffectConfig dotDamage = new EffectConfig();
         dotDamage.setEffectId(40012);
-        dotDamage.setEffectType(EffectConfig.EffectType.DAMAGE);
-        dotDamage.setEffectCategory(EffectConfig.EffectCategory.OVER_TIME);
+        dotDamage.setEffectType(EffectType.DAMAGE);
+        dotDamage.setEffectCategory(EffectCategory.OVER_TIME);
         dotDamage.setEffectName("火焰风暴持续伤害");
-        dotDamage.setDamageType(EffectConfig.DamageType.MAGIC);
+        dotDamage.setDamageType(EffectDamageType.MAGIC);
         dotDamage.setBaseValue(100);
         dotDamage.setCanCrit(false);
 
-        EffectConfig.AttributeModifier dotModifier = new EffectConfig.AttributeModifier(
-            EffectConfig.AttributeType.MAGIC_ATTACK, 0.5f, false);
+        EffectAttributeModifier dotModifier = new EffectAttributeModifier(
+            EffectAttributeType.MAGIC_ATTACK, 0.5f, false);
         dotDamage.addAdditiveModifier(dotModifier);
 
         flameStorm.addIntervalEffect(dotDamage);
@@ -242,10 +242,10 @@ public class SkillConfigManager {
         // 添加Buff效果
         EffectConfig buffEffect = new EffectConfig();
         buffEffect.setEffectId(50011);
-        buffEffect.setEffectType(EffectConfig.EffectType.BUFF);
+        buffEffect.setEffectType(EffectType.BUFF);
         buffEffect.setEffectName("力量祝福");
         buffEffect.setDuration(30000); // 30秒
-        buffEffect.setBuffType(EffectConfig.BuffType.ATTACK_BOOST);
+        buffEffect.setBuffType(BuffType.ATTACK_BOOST);
         buffEffect.setBaseValue(50); // 增加50点攻击力
 
         strengthBless.addEffect(buffEffect);
@@ -431,8 +431,8 @@ public class SkillConfigManager {
         cfg.setAffectMonster(affectMonster);
         cfg.setInstant(instant);
         cfg.setRequiresTargetPreservingTargetCate(
-            cfg.getReleaseWay() != SkillConfig.ReleaseWay.NO_TARGET
-                && cfg.getEffectiveSkillTargetCate() != SkillConfig.SkillTargetCate.SELF);
+            cfg.getReleaseWay() != ReleaseWay.NO_TARGET
+                && cfg.getEffectiveSkillTargetCate() != SkillTargetCate.SELF);
         if (rootEffects != null && rootEffects.ids != null && !rootEffects.ids.isEmpty()) {
             cfg.setEffectModelIds(rootEffects.ids);
         }
@@ -853,8 +853,8 @@ public class SkillConfigManager {
 
         // 加算（Add Cacu）：eEffectAddCacuCate[i] 与 eEffectAddCacuValue[i] 一一对应
         for (int i = 0; i < effectInfo.addCacuCate.length; i++) {
-            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(effectInfo.addCacuCate[i]);
-            if (cate == EffectConfig.EffectCaculateCate.NONE) {
+            EffectCaculateCate cate = EffectCaculateCate.fromCode(effectInfo.addCacuCate[i]);
+            if (cate == EffectCaculateCate.NONE) {
                 continue;
             }
             if (effectInfo.addCacuValue[i] == 0) {
@@ -865,8 +865,8 @@ public class SkillConfigManager {
 
         // 乘算（Mult Cacu）：eEffectMultCacuCate[i] 与 eEffectMultCacuValue[i] 一一对应
         for (int i = 0; i < effectInfo.multCacuCate.length; i++) {
-            EffectConfig.EffectCaculateCate cate = EffectConfig.EffectCaculateCate.fromCode(effectInfo.multCacuCate[i]);
-            if (cate == EffectConfig.EffectCaculateCate.NONE) {
+            EffectCaculateCate cate = EffectCaculateCate.fromCode(effectInfo.multCacuCate[i]);
+            if (cate == EffectCaculateCate.NONE) {
                 continue;
             }
             if (effectInfo.multCacuValue[i] == 0) {
@@ -899,7 +899,7 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelMove#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.MOVE);
+        cfg.setEffectType(EffectType.MOVE);
 
         applyBaseEffectCfg(src, cfg);
 
@@ -926,7 +926,7 @@ public class SkillConfigManager {
     /** SNextSkillEffectCfg[] → 后续效果链（字段名即契约） */
     private static NextListParsed parseNextList(SNextSkillEffectCfg[] list) {
         List<Integer> ids = new ArrayList<>();
-        List<EffectConfig.NextEffectCfg> cfgs = new ArrayList<>();
+        List<NextEffectCfg> cfgs = new ArrayList<>();
         if (list == null) {
             return new NextListParsed(ids, cfgs);
         }
@@ -943,23 +943,23 @@ public class SkillConfigManager {
             }
             if (next.skillEffectID > 0) {
                 ids.add(next.skillEffectID);
-                cfgs.add(new EffectConfig.NextEffectCfg(next.skillEffectID, next.delay, dependedArr));
+                cfgs.add(new NextEffectCfg(next.skillEffectID, next.delay, dependedArr));
             }
         }
 
         return new NextListParsed(ids, cfgs);
     }
 
-    private static EffectConfig.TargetType parseEffectTargetType(int targetTypeCode) {
+    private static TargetType parseEffectTargetType(int targetTypeCode) {
         switch (targetTypeCode) {
             case 1:
                 // 对齐 C++ `eSMTC_Self`：effect 级 camp 过滤实际表示“非敌方/同阵营”，不是严格 `caster==target`。
-                return EffectConfig.TargetType.ALLY;
+                return TargetType.ALLY;
             case 3:
-                return EffectConfig.TargetType.ALL;
+                return TargetType.ALL;
             case 2:
             default:
-                return EffectConfig.TargetType.ENEMY;
+                return TargetType.ENEMY;
         }
     }
 
@@ -1005,7 +1005,7 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLeading#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.LEADING);
+        cfg.setEffectType(EffectType.LEADING);
         cfg.setDuration(Math.max(0, src.leadingTime));
         cfg.setLeadingCheckTargetState(src.isCheckTargetSta);
         // 已核对：C++ 在 SSSkillEffect_Leading.h:19-20 使用这两个字段
@@ -1042,7 +1042,7 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelEmit#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.FLY);
+        cfg.setEffectType(EffectType.FLY);
 
         applyBaseEffectCfg(src, cfg);
 
@@ -1062,26 +1062,26 @@ public class SkillConfigManager {
         // EmitType
         switch (src.emitType) {
             case 2:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.DIRECT);
+                cfg.setFlyEmitType(FlyEmitType.DIRECT);
                 break;
             case 3:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOOMERANG);
+                cfg.setFlyEmitType(FlyEmitType.BOOMERANG);
                 break;
             case 4:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOUNCE);
+                cfg.setFlyEmitType(FlyEmitType.BOUNCE);
                 break;
             case 5:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.BOUNCE_NO_REPEAT);
+                cfg.setFlyEmitType(FlyEmitType.BOUNCE_NO_REPEAT);
                 break;
             case 6:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.AREA);
+                cfg.setFlyEmitType(FlyEmitType.AREA);
                 break;
             case 7:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.AUTO_FIND);
+                cfg.setFlyEmitType(FlyEmitType.AUTO_FIND);
                 break;
             case 1:
             default:
-                cfg.setFlyEmitType(EffectConfig.FlyEmitType.FOLLOW);
+                cfg.setFlyEmitType(FlyEmitType.FOLLOW);
                 break;
         }
 
@@ -1109,34 +1109,34 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelRange#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.RANGE);
+        cfg.setEffectType(EffectType.RANGE);
 
         applyBaseEffectCfg(src, cfg);
 
         // AOE 中心
         switch (src.skillAOECate) {
             case 2:
-                cfg.setSkillAoeCate(EffectConfig.SkillAOECate.TARGET_CENTER);
+                cfg.setSkillAoeCate(SkillAOECate.TARGET_CENTER);
                 break;
             case 3:
-                cfg.setSkillAoeCate(EffectConfig.SkillAOECate.FIX_DIST_EX);
+                cfg.setSkillAoeCate(SkillAOECate.FIX_DIST_EX);
                 break;
             case 1:
             default:
-                cfg.setSkillAoeCate(EffectConfig.SkillAOECate.SELF_CENTER);
+                cfg.setSkillAoeCate(SkillAOECate.SELF_CENTER);
                 break;
         }
 
         // 形状
         switch (src.skillShapeType) {
             case 2:
-                cfg.setRangeShapeType(EffectConfig.RangeShapeType.RECTANGLE);
+                cfg.setRangeShapeType(RangeShapeType.RECTANGLE);
                 break;
             case 3:
-                cfg.setRangeShapeType(EffectConfig.RangeShapeType.SECTOR);
+                cfg.setRangeShapeType(RangeShapeType.SECTOR);
                 break;
             case 1:
-                cfg.setRangeShapeType(EffectConfig.RangeShapeType.CIRCLE);
+                cfg.setRangeShapeType(RangeShapeType.CIRCLE);
                 break;
             default:
                 cfg.setRangeShapeType(null);
@@ -1192,7 +1192,7 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelSummon#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.SUMMON);
+        cfg.setEffectType(EffectType.SUMMON);
 
         applyBaseEffectCfg(src, cfg);
 
@@ -1228,7 +1228,7 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelSwitch#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.SWITCH);
+        cfg.setEffectType(EffectType.SWITCH);
 
         applyBaseEffectCfg(src, cfg);
 
@@ -1256,12 +1256,12 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelPurify#" + effectId + "#type" + purType);
-        cfg.setEffectType(EffectConfig.EffectType.PURIFY);
+        cfg.setEffectType(EffectType.PURIFY);
 
         applyBaseEffectCfg(src, cfg);
 
         // 对齐 C++ SSkillModelPurificationCfg：ePurType + lPurParameters[] + n32MaxNum
-        cfg.setPurificationType(EffectConfig.PurificationType.fromCode(purType));
+        cfg.setPurificationType(PurificationType.fromCode(purType));
         cfg.setPurificationParameters(purParams);
         cfg.setPurificationMaxNum(Math.max(0, src.maxNum));
 
@@ -1282,7 +1282,7 @@ public class SkillConfigManager {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("SkillModelLink#" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.LINK);
+        cfg.setEffectType(EffectType.LINK);
 
         applyBaseEffectCfg(src, cfg);
 
@@ -1326,9 +1326,9 @@ public class SkillConfigManager {
 
         // eBuffType：0=other，1=positive，2=negative
         if (src.buffType == 2) {
-            cfg.setEffectType(EffectConfig.EffectType.DEBUFF);
+            cfg.setEffectType(EffectType.DEBUFF);
         } else {
-            cfg.setEffectType(EffectConfig.EffectType.BUFF);
+            cfg.setEffectType(EffectType.BUFF);
         }
 
         applyBaseEffectCfg(src, cfg);
@@ -1339,16 +1339,16 @@ public class SkillConfigManager {
         // ReplaceType 映射（对齐 C++ EReplaceType）
         switch (src.replaceType) {
             case 1:
-                cfg.setReplaceType(EffectConfig.ReplaceType.FORBID);
+                cfg.setReplaceType(ReplaceType.FORBID);
                 break;
             case 2:
-                cfg.setReplaceType(EffectConfig.ReplaceType.RESET);
+                cfg.setReplaceType(ReplaceType.RESET);
                 break;
             case 3:
-                cfg.setReplaceType(EffectConfig.ReplaceType.SINGLE_CALCULATE);
+                cfg.setReplaceType(ReplaceType.SINGLE_CALCULATE);
                 break;
             default:
-                cfg.setReplaceType(EffectConfig.ReplaceType.NONE);
+                cfg.setReplaceType(ReplaceType.NONE);
                 break;
         }
 
@@ -1392,23 +1392,23 @@ public class SkillConfigManager {
         // 对齐 C++ enum EEffectCate（见 FBAll_Const.h）
         switch (effectCate) {
             case 1: // eEffectCate_PhyHurt
-                cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-                cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+                cfg.setEffectType(EffectType.DAMAGE);
+                cfg.setDamageType(EffectDamageType.PHYSICAL);
                 break;
             case 2: // eEffectCate_MagicHurt
-                cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-                cfg.setDamageType(EffectConfig.DamageType.MAGIC);
+                cfg.setEffectType(EffectType.DAMAGE);
+                cfg.setDamageType(EffectDamageType.MAGIC);
                 break;
             case 29: // eEffectCate_TrueHurt
-                cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-                cfg.setDamageType(EffectConfig.DamageType.TRUE);
+                cfg.setEffectType(EffectType.DAMAGE);
+                cfg.setDamageType(EffectDamageType.TRUE);
                 break;
             case 3: // eEffectCate_CurHP
-                cfg.setEffectType(EffectConfig.EffectType.HEAL);
+                cfg.setEffectType(EffectType.HEAL);
                 break;
             default:
                 // 其他类型（属性改变/控制等）在 Java 侧后续再细化；先落到 BUFF，保证链式展开不 NPE。
-                cfg.setEffectType(EffectConfig.EffectType.BUFF);
+                cfg.setEffectType(EffectType.BUFF);
                 break;
         }
     }

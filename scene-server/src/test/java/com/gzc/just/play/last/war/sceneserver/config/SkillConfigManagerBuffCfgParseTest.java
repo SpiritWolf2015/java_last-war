@@ -40,10 +40,10 @@ class SkillConfigManagerBuffCfgParseTest {
         EffectConfig cfg = invokeToBufEffectConfig(src);
         assertNotNull(cfg);
         assertEquals(91001, cfg.getEffectId());
-        assertEquals(EffectConfig.EffectType.DEBUFF, cfg.getEffectType());
+        assertEquals(EffectType.DEBUFF, cfg.getEffectType());
         assertEquals(5000, cfg.getDuration());
         assertEquals(1200, cfg.getIntervalTime());
-        assertEquals(EffectConfig.ReplaceType.RESET, cfg.getReplaceType());
+        assertEquals(ReplaceType.RESET, cfg.getReplaceType());
         assertEquals(3, cfg.getReplaceTimes());
         assertEquals(11, cfg.getRejectId());
         assertEquals(22, cfg.getReplaceId());

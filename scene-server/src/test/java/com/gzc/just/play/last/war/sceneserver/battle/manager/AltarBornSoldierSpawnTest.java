@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -39,12 +40,12 @@ class AltarBornSoldierSpawnTest {
 
     @BeforeEach
     void setUp() {
-        UnitConfigManager.UnitConfig altarCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig altarCfg = new UnitConfig();
         altarCfg.npcCate = 3;
         altarCfg.npcCateChild = 10;
         NPC_CFG.registerNpcConfig(ALTAR_NPC_TYPE, altarCfg);
 
-        UnitConfigManager.UnitConfig soldierCfg = new UnitConfigManager.UnitConfig();
+        UnitConfig soldierCfg = new UnitConfig();
         soldierCfg.npcCate = 2;
         NPC_CFG.registerNpcConfig(ALTAR_SOLDIER_TYPE, soldierCfg);
     }

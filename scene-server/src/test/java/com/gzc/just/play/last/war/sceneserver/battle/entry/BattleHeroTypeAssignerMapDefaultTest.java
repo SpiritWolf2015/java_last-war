@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager;
 
@@ -32,7 +33,7 @@ class BattleHeroTypeAssignerMapDefaultTest {
     @DisplayName("真人未选英雄且该英雄有单位配置时，使用地图默认英雄")
     void realPlayerWithoutChoiceUsesMapDefaultHero() {
         UnitConfigManager unitConfig = new UnitConfigManager();
-        unitConfig.registerHeroConfig(19999, new UnitConfigManager.UnitConfig());
+        unitConfig.registerHeroConfig(19999, new UnitConfig());
         UserHeroConfigManager userHero = new UserHeroConfigManager();
         BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero);
 
@@ -67,7 +68,7 @@ class BattleHeroTypeAssignerMapDefaultTest {
     @DisplayName("机器人座位不占用地图默认英雄（C++ 机器人走 RandomPickHero）")
     void aiSeatDoesNotUseMapDefaultHero() {
         UnitConfigManager unitConfig = new UnitConfigManager();
-        unitConfig.registerHeroConfig(19999, new UnitConfigManager.UnitConfig());
+        unitConfig.registerHeroConfig(19999, new UnitConfig());
         UserHeroConfigManager userHero = new UserHeroConfigManager();
         BattleHeroTypeAssigner assigner = new BattleHeroTypeAssigner(unitConfig, userHero);
 

@@ -81,11 +81,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.PlayerRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
@@ -2655,7 +2655,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /**
      * 对齐 C++ `CSSEffectMgr::AddEffectsFromCfg`：结构化 nextCfg（支持 delay/dependedArr）。
      */
-    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -2666,7 +2666,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /**
      * 扩展入口：结构化 nextCfg + 源技能上下文透传。
      */
-    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -2678,7 +2678,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /**
      * 扩展入口：结构化 nextCfg + 源技能上下文 + pos/dir 快照透传。
      */
-    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -2690,7 +2690,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             chainPos, chainDir);
     }
 
-    public void addEffectsFromNextCfgs(List<EffectConfig.NextEffectCfg> nextCfgs,
+    public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis) {

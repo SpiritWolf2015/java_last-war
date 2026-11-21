@@ -6,7 +6,10 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.EffectCategory;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectDamageType;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -43,9 +46,9 @@ class LegacyCalculateDamageDelegationTest {
             DamageResult legacy = DamageUtils.calculateDamage(atk, def, 101, DamageType.PHYSICAL);
 
             EffectConfig cfg = new EffectConfig();
-            cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
-            cfg.setEffectCategory(EffectConfig.EffectCategory.DIRECT);
-            cfg.setDamageType(EffectConfig.DamageType.PHYSICAL);
+            cfg.setEffectType(EffectType.DAMAGE);
+            cfg.setEffectCategory(EffectCategory.DIRECT);
+            cfg.setDamageType(EffectDamageType.PHYSICAL);
             cfg.setBaseValue(100);
             cfg.setCanDodge(true);
             cfg.setCanCrit(false);

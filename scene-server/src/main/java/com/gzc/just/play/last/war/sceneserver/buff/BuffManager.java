@@ -12,7 +12,11 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.config.BuffType;
+import com.gzc.just.play.last.war.sceneserver.config.DebuffType;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.PurificationType;
+import com.gzc.just.play.last.war.sceneserver.config.ReplaceType;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -36,10 +40,10 @@ public class BuffManager {
     private final BattleEffectFactory effectFactory;
 
     // Buff列表（按类型分组）
-    private final Map<EffectConfig.BuffType, List<BuffInstance>> buffs = new HashMap<>();
+    private final Map<BuffType, List<BuffInstance>> buffs = new HashMap<>();
 
     // Debuff列表（按类型分组）
-    private final Map<EffectConfig.DebuffType, List<BuffInstance>> debuffs = new HashMap<>();
+    private final Map<DebuffType, List<BuffInstance>> debuffs = new HashMap<>();
 
     // 所有Buff实例（用于快速遍历）
     private final Map<Integer, BuffInstance> allBuffs = new HashMap<>();
@@ -169,22 +173,22 @@ public class BuffManager {
         }
 
         if (!hasReplaced && modelId > 0 && !sameModel.isEmpty()) {
-            EffectConfig.ReplaceType rt = effectConfig.getReplaceType();
+            ReplaceType rt = effectConfig.getReplaceType();
 
             // 兼容旧字段：若 replaceType 未配置，则用 unique/stackable 推导最接近的语义。
-            if (rt == null || rt == EffectConfig.ReplaceType.NONE) {
+            if (rt == null || rt == ReplaceType.NONE) {
                 if (effectConfig.isUnique() || effectConfig.isStackable()) {
-                    rt = EffectConfig.ReplaceType.RESET;
+                    rt = ReplaceType.RESET;
                 } else {
-                    rt = EffectConfig.ReplaceType.NONE;
+                    rt = ReplaceType.NONE;
                 }
             }
 
-            if (rt == EffectConfig.ReplaceType.FORBID) {
+            if (rt == ReplaceType.FORBID) {
                 return false;
             }
 
-            if (rt == EffectConfig.ReplaceType.RESET) {
+            if (rt == ReplaceType.RESET) {
                 int maxTimes = effectConfig.getReplaceTimes();
                 if (maxTimes <= 0) {
                     // 兼容：优先用 maxStacks（否则至少 1）
@@ -226,7 +230,7 @@ public class BuffManager {
                 return true;
             }
 
-            if (rt == EffectConfig.ReplaceType.SINGLE_CALCULATE) {
+            if (rt == ReplaceType.SINGLE_CALCULATE) {
                 // 对齐 C++：允许多个同 Buff 并存，但超过次数上限则新 buff 失效；replaceTimes==0 表示不限制。
                 int maxTimes = effectConfig.getReplaceTimes();
                 if (maxTimes > 0 && sameModel.size() >= maxTimes) {
@@ -336,7 +340,7 @@ public class BuffManager {
     /**
      * 移除指定类型的所有Buff
      */
-    public void removeBuffsByType(EffectConfig.BuffType buffType) {
+    public void removeBuffsByType(BuffType buffType) {
         List<BuffInstance> list = buffs.get(buffType);
         if (list != null) {
             List<BuffInstance> toRemove = new ArrayList<>(list);
@@ -349,7 +353,7 @@ public class BuffManager {
     /**
      * 移除指定类型的所有Debuff
      */
-    public void removeDebuffsByType(EffectConfig.DebuffType debuffType) {
+    public void removeDebuffsByType(DebuffType debuffType) {
         List<BuffInstance> list = debuffs.get(debuffType);
         if (list != null) {
             List<BuffInstance> toRemove = new ArrayList<>(list);
@@ -452,7 +456,7 @@ public class BuffManager {
      */
     private boolean canAddBuff(EffectConfig effectConfig) {
         // 检查免疫状态
-        if (hasBuffType(EffectConfig.BuffType.IMMUNITY)) {
+        if (hasBuffType(BuffType.IMMUNITY)) {
             return false;
         }
 
@@ -506,8 +510,8 @@ public class BuffManager {
             return 0;
         }
 
-        EffectConfig.PurificationType type = purifyCfg.getPurificationType();
-        if (type == null || type == EffectConfig.PurificationType.NONE) {
+        PurificationType type = purifyCfg.getPurificationType();
+        if (type == null || type == PurificationType.NONE) {
             return 0;
         }
 
@@ -605,7 +609,7 @@ public class BuffManager {
     /**
      * 检查是否有指定类型的Buff
      */
-    public boolean hasBuffType(EffectConfig.BuffType buffType) {
+    public boolean hasBuffType(BuffType buffType) {
         List<BuffInstance> list = buffs.get(buffType);
         return list != null && !list.isEmpty();
     }
@@ -613,7 +617,7 @@ public class BuffManager {
     /**
      * 检查是否有指定类型的Debuff
      */
-    public boolean hasDebuffType(EffectConfig.DebuffType debuffType) {
+    public boolean hasDebuffType(DebuffType debuffType) {
         List<BuffInstance> list = debuffs.get(debuffType);
         return list != null && !list.isEmpty();
     }
@@ -621,7 +625,7 @@ public class BuffManager {
     /**
      * 获取指定类型的Buff数量
      */
-    public int getBuffCount(EffectConfig.BuffType buffType) {
+    public int getBuffCount(BuffType buffType) {
         List<BuffInstance> list = buffs.get(buffType);
         return list != null ? list.size() : 0;
     }
@@ -629,7 +633,7 @@ public class BuffManager {
     /**
      * 获取指定类型的Debuff数量
      */
-    public int getDebuffCount(EffectConfig.DebuffType debuffType) {
+    public int getDebuffCount(DebuffType debuffType) {
         List<BuffInstance> list = debuffs.get(debuffType);
         return list != null ? list.size() : 0;
     }

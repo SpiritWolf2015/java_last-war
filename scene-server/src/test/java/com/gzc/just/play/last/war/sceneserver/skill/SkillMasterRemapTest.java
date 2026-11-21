@@ -17,7 +17,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
@@ -134,7 +137,7 @@ class SkillMasterRemapTest {
         cfg.setHealthCost(0);
         cfg.setCooldownTime(0);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(0);
@@ -199,7 +202,7 @@ class SkillMasterRemapTest {
         cfg.setHealthCost(0);
         cfg.setCooldownTime(0);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(0);
@@ -212,11 +215,11 @@ class SkillMasterRemapTest {
     private static EffectConfig healEffect(int effectId, String effectName) {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
-        cfg.setEffectType(EffectConfig.EffectType.HEAL);
+        cfg.setEffectType(EffectType.HEAL);
         cfg.setEffectName(effectName);
         cfg.setTriggerChance(1.0f);
         cfg.setBaseValue(1);
-        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setTargetType(TargetType.SELF);
         return cfg;
     }
 

@@ -7,6 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -66,7 +67,7 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
         return ok.isEmpty() ? Result.FAILURE : Result.SUCCESS;
     }
 
-    private boolean matchesAnyType(SkillConfig.SkillTargetCate cate) {
+    private boolean matchesAnyType(SkillTargetCate cate) {
         if (cate == null) {
             return false;
         }
@@ -82,18 +83,18 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
         return false;
     }
 
-    private static boolean matchesOneType(int type, SkillConfig.SkillTargetCate cate) {
+    private static boolean matchesOneType(int type, SkillTargetCate cate) {
         return switch (type) {
-            case 1 -> cate == SkillConfig.SkillTargetCate.SELF
-                || cate == SkillConfig.SkillTargetCate.TEAM_MEMBER
-                || cate == SkillConfig.SkillTargetCate.ALL_OBJECT;
+            case 1 -> cate == SkillTargetCate.SELF
+                || cate == SkillTargetCate.TEAM_MEMBER
+                || cate == SkillTargetCate.ALL_OBJECT;
             case 2 -> true;
-            case 3 -> cate == SkillConfig.SkillTargetCate.ENEMY
-                || cate == SkillConfig.SkillTargetCate.ALL_OBJECT;
-            case 4 -> cate == SkillConfig.SkillTargetCate.TEAM_MEMBER
-                || cate == SkillConfig.SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF
-                || cate == SkillConfig.SkillTargetCate.ALL_OBJECT
-                || cate == SkillConfig.SkillTargetCate.ALL_FRIEND_UNIT;
+            case 3 -> cate == SkillTargetCate.ENEMY
+                || cate == SkillTargetCate.ALL_OBJECT;
+            case 4 -> cate == SkillTargetCate.TEAM_MEMBER
+                || cate == SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF
+                || cate == SkillTargetCate.ALL_OBJECT
+                || cate == SkillTargetCate.ALL_FRIEND_UNIT;
             default -> false;
         };
     }

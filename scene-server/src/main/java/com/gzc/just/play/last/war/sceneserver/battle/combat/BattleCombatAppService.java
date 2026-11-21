@@ -15,7 +15,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -275,10 +277,10 @@ public class BattleCombatAppService implements InBattleService {
             return invalid();
         }
 
-        SkillConfig.ReleaseWay releaseWay = cfg.getReleaseWay();
-        SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
+        ReleaseWay releaseWay = cfg.getReleaseWay();
+        SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
 
-        if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
+        if (releaseWay == ReleaseWay.NO_TARGET) {
             return direct(null, 0L);
         }
 
@@ -295,7 +297,7 @@ public class BattleCombatAppService implements InBattleService {
             return of(attacker, attacker.getObjectId(), false);
         }
 
-        if (releaseWay == SkillConfig.ReleaseWay.LEGACY && !cfg.isRequiresTarget()) {
+        if (releaseWay == ReleaseWay.LEGACY && !cfg.isRequiresTarget()) {
             return direct(null, 0L);
         }
 
@@ -326,39 +328,39 @@ public class BattleCombatAppService implements InBattleService {
             && cfg.isTargetAllowed(attacker, target);
     }
 
-    private boolean isSelfPreferredTarget(SkillConfig cfg, SkillConfig.SkillTargetCate targetCate) {
+    private boolean isSelfPreferredTarget(SkillConfig cfg, SkillTargetCate targetCate) {
         if (cfg == null) {
             return false;
         }
-        if (targetCate == SkillConfig.SkillTargetCate.SELF) {
+        if (targetCate == SkillTargetCate.SELF) {
             return true;
         }
         return cfg.isCanTargetSelf() && !cfg.isCanTargetEnemy() && !cfg.isCanTargetAlly();
     }
 
-    private boolean shouldAutoResolveEnemyTarget(SkillConfig cfg, SkillConfig.ReleaseWay releaseWay) {
+    private boolean shouldAutoResolveEnemyTarget(SkillConfig cfg, ReleaseWay releaseWay) {
         if (cfg == null || !cfg.isCanTargetEnemy()) {
             return false;
         }
         return cfg.isRequiresTarget()
-            || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET
-            || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET_NO_TURN
-            || releaseWay == SkillConfig.ReleaseWay.AUTO;
+            || releaseWay == ReleaseWay.NEED_TARGET
+            || releaseWay == ReleaseWay.NEED_TARGET_NO_TURN
+            || releaseWay == ReleaseWay.AUTO;
     }
 
-    private boolean canStartWithoutTarget(SkillConfig cfg, SkillConfig.ReleaseWay releaseWay) {
+    private boolean canStartWithoutTarget(SkillConfig cfg, ReleaseWay releaseWay) {
         if (cfg == null) {
             return false;
         }
-        if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
+        if (releaseWay == ReleaseWay.NO_TARGET) {
             return true;
         }
-        if (releaseWay == SkillConfig.ReleaseWay.LEGACY) {
+        if (releaseWay == ReleaseWay.LEGACY) {
             return !cfg.isRequiresTarget();
         }
         // 对齐 C++ SSSkill.cpp:80-84：AUTO 档即使没有锁定目标也不判失败，
         // 带 NULL 目标继续释放（SetSkillDir:178-193 会退回施法者当前朝向）。
-        return releaseWay == SkillConfig.ReleaseWay.AUTO;
+        return releaseWay == ReleaseWay.AUTO;
     }
 
     private void rememberWantUseSkill(BattleSession session,

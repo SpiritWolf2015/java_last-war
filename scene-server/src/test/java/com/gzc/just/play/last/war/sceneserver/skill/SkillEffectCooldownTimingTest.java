@@ -11,7 +11,10 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
+import com.gzc.just.play.last.war.sceneserver.config.TargetType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -75,7 +78,7 @@ class SkillEffectCooldownTimingTest {
         EffectConfig switchEffect = new EffectConfig();
         switchEffect.setEffectId(97221);
         switchEffect.setEffectName("switch-no-cd");
-        switchEffect.setEffectType(EffectConfig.EffectType.SWITCH);
+        switchEffect.setEffectType(EffectType.SWITCH);
         switchEffect.setCooldownEnabled(true);
         switchEffect.setSwitchPassiveSkillIds(List.of(97231));
 
@@ -98,7 +101,7 @@ class SkillEffectCooldownTimingTest {
         cfg.setHealthCost(0);
         cfg.setCooldownTime(cooldownMs);
         cfg.setRequiresTarget(false);
-        cfg.setSkillTargetCate(SkillConfig.SkillTargetCate.SELF);
+        cfg.setSkillTargetCate(SkillTargetCate.SELF);
         cfg.setInstant(true);
         cfg.setPrepareDuration(0);
         cfg.setReleaseDuration(0);
@@ -112,8 +115,8 @@ class SkillEffectCooldownTimingTest {
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectId(effectId);
         cfg.setEffectName("delay-heal-" + effectId);
-        cfg.setEffectType(EffectConfig.EffectType.HEAL);
-        cfg.setTargetType(EffectConfig.TargetType.SELF);
+        cfg.setEffectType(EffectType.HEAL);
+        cfg.setTargetType(TargetType.SELF);
         cfg.setBaseValue(1);
         cfg.setTriggerChance(1.0f);
         cfg.setTriggerDelay(triggerDelayMs);

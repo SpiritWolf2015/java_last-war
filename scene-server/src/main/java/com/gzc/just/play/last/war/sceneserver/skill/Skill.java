@@ -13,7 +13,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
+import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -213,18 +216,18 @@ public class Skill implements InBattleService {
         }
 
         // 对齐 C++ `CheckAndSetTarget/CheckTargetTypeCamp/IfInReleaseSkillRange`：目标与距离校验
-        SkillConfig.SkillTargetCate targetCate = config.getEffectiveSkillTargetCate();
-        SkillConfig.ReleaseWay releaseWay = config.getReleaseWay();
+        SkillTargetCate targetCate = config.getEffectiveSkillTargetCate();
+        ReleaseWay releaseWay = config.getReleaseWay();
 
         // 对齐 C++ `ESReleaseWay_NO_TARGET`：显式无目标技能强制清空 target。
-        if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
+        if (releaseWay == ReleaseWay.NO_TARGET) {
             target = null;
         }
 
         // 对齐 C++：自目标技能允许在无显式 target 时自动落到 self（NO_TARGET 除外）。
         if (target == null
-            && releaseWay != SkillConfig.ReleaseWay.NO_TARGET
-            && targetCate == SkillConfig.SkillTargetCate.SELF) {
+            && releaseWay != ReleaseWay.NO_TARGET
+            && targetCate == SkillTargetCate.SELF) {
             target = caster;
         }
 
@@ -233,11 +236,11 @@ public class Skill implements InBattleService {
         // - AUTO/NO_TARGET：允许空目标
         // - LEGACY：沿用 Java 旧 requiresTarget 规则
         if (target == null) {
-            if (releaseWay == SkillConfig.ReleaseWay.NEED_TARGET
-                || releaseWay == SkillConfig.ReleaseWay.NEED_TARGET_NO_TURN) {
+            if (releaseWay == ReleaseWay.NEED_TARGET
+                || releaseWay == ReleaseWay.NEED_TARGET_NO_TURN) {
                 return false;
             }
-            if (releaseWay == SkillConfig.ReleaseWay.LEGACY && config.isRequiresTarget()) {
+            if (releaseWay == ReleaseWay.LEGACY && config.isRequiresTarget()) {
                 return false;
             }
         }
@@ -613,7 +616,7 @@ public class Skill implements InBattleService {
             if (effectConfig == null) {
                 continue;
             }
-            if (effectConfig.getEffectType() == EffectConfig.EffectType.LEADING) {
+            if (effectConfig.getEffectType() == EffectType.LEADING) {
                 return true;
             }
         }
@@ -964,7 +967,7 @@ public class Skill implements InBattleService {
 
         if (targets.isEmpty()
             && caster != null
-            && config.getEffectiveSkillTargetCate() == SkillConfig.SkillTargetCate.SELF) {
+            && config.getEffectiveSkillTargetCate() == SkillTargetCate.SELF) {
             targets.add(caster);
         }
 

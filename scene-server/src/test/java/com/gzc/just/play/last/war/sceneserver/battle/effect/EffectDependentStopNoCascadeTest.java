@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
+import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -50,7 +51,7 @@ class EffectDependentStopNoCascadeTest {
         // A(SWITCH) 结束强停 B
         EffectConfig a = new EffectConfig();
         a.setEffectId(92001);
-        a.setEffectType(EffectConfig.EffectType.SWITCH);
+        a.setEffectType(EffectType.SWITCH);
         a.setEffectName("A-owner");
         a.setDependentEffectIds(List.of(92002));
         mgr.registerEffectConfig(a);
@@ -58,7 +59,7 @@ class EffectDependentStopNoCascadeTest {
         // B(LEADING) 自己还声明依赖 C
         EffectConfig b = new EffectConfig();
         b.setEffectId(92002);
-        b.setEffectType(EffectConfig.EffectType.LEADING);
+        b.setEffectType(EffectType.LEADING);
         b.setEffectName("B-dependent-and-owner");
         b.setDuration(10_000);
         b.setDependentEffectIds(List.of(92003));
@@ -67,7 +68,7 @@ class EffectDependentStopNoCascadeTest {
         // C(LEADING) 应在 A->B 强停后继续存在
         EffectConfig c = new EffectConfig();
         c.setEffectId(92003);
-        c.setEffectType(EffectConfig.EffectType.LEADING);
+        c.setEffectType(EffectType.LEADING);
         c.setEffectName("C-dependent");
         c.setDuration(10_000);
         mgr.registerEffectConfig(c);
