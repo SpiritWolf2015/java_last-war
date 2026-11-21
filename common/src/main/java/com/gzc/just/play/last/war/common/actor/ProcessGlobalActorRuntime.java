@@ -96,7 +96,7 @@ public class ProcessGlobalActorRuntime implements ProcessController {
         }
         executor = VirtualExecutors.newVirtualPerTaskExecutor(threadName);
         running.set(true);
-        executor.submit(this::runLoop);
+        executor.submit(new GlobalActorLoopTask(this));
         LOGGER.info("Started global actor loop, thread name prefix: vt-{}-", threadName);
         return true;
     }
@@ -122,7 +122,7 @@ public class ProcessGlobalActorRuntime implements ProcessController {
         return accepted;
     }
 
-    private void runLoop() {
+    void runLoop() {
         LOGGER.info("Global actor loop entered thread: {}, tickIntervalMillis={}",
             Thread.currentThread().getName(), tickIntervalMillis);
         long nextTickAt = tickAction == null ? Long.MAX_VALUE

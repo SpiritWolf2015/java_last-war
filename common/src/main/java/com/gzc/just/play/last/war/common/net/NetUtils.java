@@ -132,14 +132,7 @@ public class NetUtils {
         if (future == null) {
             return;
         }
-        future.addListener(listener -> {
-            if (!listener.isSuccess()) {
-                LOGGER.warn("Failed to send msgId={} to {}, channelActive={}, cause={}",
-                    msgId, channel != null ? channel.remoteAddress() : "unknown",
-                    channel != null && channel.isActive(), listener.cause() != null
-                        ? listener.cause().toString() : "unknown");
-            }
-        });
+        future.addListener(new WriteFailureListener(msgId, channel));
     }
 
     /**

@@ -39,12 +39,7 @@ public class VirtualThreadMessageProcessor {
      */
     public VirtualThreadMessageProcessor(String processorName, int threadPoolSize) {
         this.threadPoolSize = threadPoolSize;
-        this.threadFactory = r -> {
-            Thread thread = Thread.ofVirtual().unstarted(r);
-            thread.setName(processorName + "-VirtualThread-" + threadCounter.incrementAndGet());
-            thread.setDaemon(true);
-            return thread;
-        };
+        this.threadFactory = new ProcessorThreadFactory(processorName, threadCounter);
         this.threads = new Thread[threadPoolSize];
     }
 
@@ -61,7 +56,7 @@ public class VirtualThreadMessageProcessor {
 
         // 创建并启动所有虚拟线程
         for (int i = 0; i < threadPoolSize; i++) {
-            threads[i] = threadFactory.newThread(this::processMessages);
+            threads[i] = threadFactory.newThread(new MessageProcessTask(this));
             threads[i].start();
         }
 
@@ -135,7 +130,7 @@ public class VirtualThreadMessageProcessor {
      * 处理消息的主循环
      * 在虚拟线程中执行
      */
-    private void processMessages() {
+    void processMessages() {
         LOGGER.info("Started virtual message processing thread: {}", Thread.currentThread().getName());
 
         try {

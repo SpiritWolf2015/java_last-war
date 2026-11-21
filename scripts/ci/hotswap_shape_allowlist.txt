@@ -3,7 +3,6 @@
 # 增量形态门禁跳过；一旦其违规被修掉，STALE 检测会要求从本清单销项。
 # 新文件一律不在清单内，仍受硬门禁检查。
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
-common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java
 common/src/main/java/com/gzc/just/play/last/war/common/annotation/MessageHandler.java
 common/src/main/java/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java
 common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SGoodsCfg.java
@@ -19,7 +18,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/handler/ServerSession.jav
 common/src/main/java/com/gzc/just/play/last/war/common/handler/ThreadedMessageHandlerAdapter.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java
-common/src/main/java/com/gzc/just/play/last/war/common/net/NetUtils.java
 common/src/main/java/com/gzc/just/play/last/war/common/registry/MessageHandlerRegistry.java
 common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java
 common/src/main/java/com/gzc/just/play/last/war/common/scanner/MessageDeserializerScanner.java
@@ -34,9 +32,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/share/config/DevAllInOneA
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/SQLiteDataSourceConfig.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/data/DataAccessService.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/data/RepositoryFactory.java
-common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualExecutors.java
-common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java
-common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java
