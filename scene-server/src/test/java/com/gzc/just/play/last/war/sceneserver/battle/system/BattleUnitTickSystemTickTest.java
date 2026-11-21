@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -158,13 +158,13 @@ class BattleUnitTickSystemTickTest {
         registerSkillConfig(session, 93003, 5000);
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "HeroTimeout", "P3", GameObjectCamp.CAMP_1, 1000, 100);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
         hero.setCurrentFuryValue(100);
-        GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
+        GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -240,13 +240,13 @@ class BattleUnitTickSystemTickTest {
         long heroGuid = 982L;
         long enemyGuid = 983L;
         Hero hero = new Hero(heroGuid, playerGuid, 13021, "AutoHero", "P981", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
         Hero enemy = new Hero(enemyGuid, 984L, 13022, "EnemyHero", "P984", GameObjectCamp.CAMP_2, 1000, 0);
-        GameUnitService.getCombatAccess(enemy).initialize(enemy);
+        GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(220);
@@ -263,7 +263,7 @@ class BattleUnitTickSystemTickTest {
         HeroAiController heroAi = session.getHeroAi(playerGuid);
         assertNotNull(heroAi);
         assertEquals(HeroAiController.AttackState.PURSUE, heroAi.getAttackState());
-        assertTrue(GameUnitService.isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
+        assertTrue(GameUnitUtils.isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
 
         enemy.setPosX(40);
         system.tick(1600L, 50L);
@@ -272,7 +272,7 @@ class BattleUnitTickSystemTickTest {
         assertNotNull(normalAttack, "自动普攻 heartbeat 应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "进入普攻距离后应自动起手普通攻击技能");
         assertEquals(HeroAiController.AttackState.USE_SKILL, heroAi.getAttackState());
-        assertFalse(GameUnitService.isMoving(hero), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
+        assertFalse(GameUnitUtils.isMoving(hero), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
     }
 
     @Test
@@ -286,14 +286,14 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13031, "StandHero", "P991", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         Hero enemy = new Hero(enemyGuid, 994L, 13032, "StandEnemy", "P994", GameObjectCamp.CAMP_2, 1000, 0);
-        GameUnitService.getCombatAccess(enemy).initialize(enemy);
+        GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(40);
@@ -312,7 +312,7 @@ class BattleUnitTickSystemTickTest {
         assertTrue(normalAttack.getLastCastTime() > 0L, "非 AI Hero 静止且目标在射程内时应直接起手普通攻击");
         assertTrue(session.isStandAttacking(playerGuid), "起手后应建立 stand-attack 运行态");
         assertFalse(session.isAutoAttacking(playerGuid), "站立普攻兜底不应误建 auto-attack runtime");
-        assertFalse(GameUnitService.isMoving(hero), "站立普攻兜底不应驱动 Hero 进入追击移动");
+        assertFalse(GameUnitUtils.isMoving(hero), "站立普攻兜底不应驱动 Hero 进入追击移动");
     }
 
     @Test
@@ -327,14 +327,14 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13033, "AiStandHero", "P995", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         Hero enemy = new Hero(enemyGuid, 998L, 13034, "AiStandEnemy", "P998", GameObjectCamp.CAMP_2, 1000, 0);
-        GameUnitService.getCombatAccess(enemy).initialize(enemy);
+        GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(40);
@@ -365,7 +365,7 @@ class BattleUnitTickSystemTickTest {
         registerNormalAttackConfig(session, 120f, 1000);
 
         Hero hero = new Hero(heroGuid, playerGuid, 13035, "TailHero", "P999", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -420,7 +420,7 @@ class BattleUnitTickSystemTickTest {
         session.registerUnit(summon);
         assertNotNull(session.getUnit(summon.getObjectId()));
 
-        GameUnitService.getCombatAccess(summon).die(summon);
+        GameUnitUtils.getCombatAccess(summon).die(summon);
         long nowMillis = 3000L;
         summon.setDeathTime(nowMillis - 801);
 

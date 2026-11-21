@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 
 /**
@@ -92,7 +92,7 @@ class PassiveSkillChildSightTest {
         // 注册 owner hero 并绑定到 playerGuid
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitUtils.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(10);
@@ -106,7 +106,7 @@ class PassiveSkillChildSightTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(5001);
         cfg.setHasStartEffect(true);
-        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getPassiveSkillConfig().register(cfg);
 
         // 挂载被动
@@ -187,7 +187,7 @@ class PassiveSkillChildSightTest {
 
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitUtils.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(10);
@@ -200,7 +200,7 @@ class PassiveSkillChildSightTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(5002);
         cfg.setHasStartEffect(false);
-        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getPassiveSkillConfig().register(cfg);
 
         PassiveSkillManager pm = session.getPassiveSkillManager();

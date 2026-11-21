@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_UsingSkill(80038)`：是否处于施法/技能态。
@@ -20,6 +20,6 @@ public class RobotUsingSkillCondition extends ConditionNode {
         if (unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
-        return GameUnitService.isInSkillSyncState(unit) ? Result.SUCCESS : Result.FAILURE;
+        return GameUnitUtils.isInSkillSyncState(unit) ? Result.SUCCESS : Result.FAILURE;
     }
 }

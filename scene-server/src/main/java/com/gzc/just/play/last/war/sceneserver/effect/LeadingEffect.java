@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLoo
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -88,10 +88,10 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         this.endAtMillis = startTime + durationMs;
 
         if (caster != null) {
-            this.notifyGateway = GameUnitService.getSession(caster);
-            this.playerLookup = GameUnitService.getSession(caster);
-            this.intent = GameUnitService.getSession(caster);
-            this.outbound = GameUnitService.getSession(caster);
+            this.notifyGateway = GameUnitUtils.getSession(caster);
+            this.playerLookup = GameUnitUtils.getSession(caster);
+            this.intent = GameUnitUtils.getSession(caster);
+            this.outbound = GameUnitUtils.getSession(caster);
         }
         this.leadingTarget = selectTarget();
         this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
@@ -111,10 +111,10 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         }
 
         if (notifyGateway == null) {
-            notifyGateway = GameUnitService.getSession(caster);
-            playerLookup = GameUnitService.getSession(caster);
-            intent = GameUnitService.getSession(caster);
-            outbound = GameUnitService.getSession(caster);
+            notifyGateway = GameUnitUtils.getSession(caster);
+            playerLookup = GameUnitUtils.getSession(caster);
+            intent = GameUnitUtils.getSession(caster);
+            outbound = GameUnitUtils.getSession(caster);
         }
 
         // ── 对齐 C++ Leading::Update 中断门 ──
@@ -127,7 +127,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         // Java 这里继续保留 Reliving/UnderControl，作为来自 Skill/AI/ActionState 的安全前移；
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
-        if (caster.isDead() || caster.isReliving() || GameUnitService.isUnderControl(caster)
+        if (caster.isDead() || caster.isReliving() || GameUnitUtils.isUnderControl(caster)
             || caster.isStunned() || caster.isSilenced()) {
 
             success = false;
@@ -147,7 +147,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
             }
 
             // 英雄引导：锁定目标发生变化则断（对齐 C++ GetLockedTargetGUID 校验）
-            if (GameUnitService.isHero(caster) && notifyGateway != null) {
+            if (GameUnitUtils.isHero(caster) && notifyGateway != null) {
                 Long playerGuid = playerLookup.resolvePlayerGuidByHeroObjGuid(caster.getObjectId());
                 if (playerGuid != null && playerGuid > 0) {
                     Long locked = intent.getLockedTarget(playerGuid);

@@ -5,11 +5,11 @@ import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 动作状态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}。
@@ -99,7 +99,7 @@ public class ActionStateSyncSystem implements InBattleService {
         // 构造通用 pos/dir
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         // 仅补齐当前"缺口最大"的几个状态：Reliving/Dead/Free/Run
         if (unit.isReliving()) {
@@ -129,8 +129,8 @@ public class ActionStateSyncSystem implements InBattleService {
             return;
         }
 
-        if (GameUnitService.isMoving(unit)) {
-            int moveSpeed = (int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit)));
+        if (GameUnitUtils.isMoving(unit)) {
+            int moveSpeed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
             GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
                 .setObjguid(clientGuid)
@@ -171,7 +171,7 @@ public class ActionStateSyncSystem implements InBattleService {
         long clientGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         GSToGC.DeadState msg = GSToGC.DeadState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectDeadState)
@@ -190,7 +190,7 @@ public class ActionStateSyncSystem implements InBattleService {
         long clientGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         GSToGC.NotifyGameObjectReliveState msg = GSToGC.NotifyGameObjectReliveState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectReliveState)
@@ -208,7 +208,7 @@ public class ActionStateSyncSystem implements InBattleService {
         long clientGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)

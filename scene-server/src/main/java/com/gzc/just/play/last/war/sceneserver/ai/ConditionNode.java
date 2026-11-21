@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 对齐 C++：条件节点在遍历阶段直接充当 guard，
  * 成功则继续扫描，失败则由父复合节点决定是否立即收敛失败。
  */
-public abstract class ConditionNode extends BehaviorNode {
+public abstract class ConditionNode extends BehaviorNodeUtils {
 
     public ConditionNode(String name) {
         super(name, NodeType.CONDITION);

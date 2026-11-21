@@ -13,10 +13,10 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -68,7 +68,7 @@ class RobotSelfNoTargetSkillChainTest {
         long heroGuid = 9101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -76,7 +76,7 @@ class RobotSelfNoTargetSkillChainTest {
 
         // 放到物品槽：确保 UseSkill 能走 AskUseGoods 分支
         int goodsPos = 2;
-        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, goodsPos, noTargetSkillId, 1);
 
         session.robotSkillMemoryStore().clear(heroGuid);
 

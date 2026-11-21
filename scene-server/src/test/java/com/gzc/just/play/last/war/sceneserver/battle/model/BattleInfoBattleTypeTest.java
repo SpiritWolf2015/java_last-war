@@ -53,22 +53,22 @@ class BattleInfoBattleTypeTest {
     }
 
     @Test
-    @DisplayName("BattleTypeService.fromProto() 应正确映射协议枚举值")
+    @DisplayName("BattleTypeUtils.fromProto() 应正确映射协议枚举值")
     void fromProtoShouldMapProtoValuesCorrectly() {
-        assertEquals(BattleInfo.BattleType.FREE, BattleTypeService.fromProto(0));
-        assertEquals(BattleInfo.BattleType.ROOM, BattleTypeService.fromProto(1));
-        assertEquals(BattleInfo.BattleType.MATCH, BattleTypeService.fromProto(2));
-        assertEquals(BattleInfo.BattleType.GUIDE1, BattleTypeService.fromProto(3));
-        assertEquals(BattleInfo.BattleType.GUIDE2, BattleTypeService.fromProto(4));
+        assertEquals(BattleInfo.BattleType.FREE, BattleTypeUtils.fromProto(0));
+        assertEquals(BattleInfo.BattleType.ROOM, BattleTypeUtils.fromProto(1));
+        assertEquals(BattleInfo.BattleType.MATCH, BattleTypeUtils.fromProto(2));
+        assertEquals(BattleInfo.BattleType.GUIDE1, BattleTypeUtils.fromProto(3));
+        assertEquals(BattleInfo.BattleType.GUIDE2, BattleTypeUtils.fromProto(4));
     }
 
     @Test
-    @DisplayName("BattleTypeService.toProto() 应正确返回协议枚举值")
+    @DisplayName("BattleTypeUtils.toProto() 应正确返回协议枚举值")
     void toProtoShouldReturnCorrectProtoValues() {
-        assertEquals(0, BattleTypeService.toProto(BattleInfo.BattleType.FREE));
-        assertEquals(1, BattleTypeService.toProto(BattleInfo.BattleType.ROOM));
-        assertEquals(2, BattleTypeService.toProto(BattleInfo.BattleType.MATCH));
-        assertEquals(3, BattleTypeService.toProto(BattleInfo.BattleType.GUIDE1));
-        assertEquals(4, BattleTypeService.toProto(BattleInfo.BattleType.GUIDE2));
+        assertEquals(0, BattleTypeUtils.toProto(BattleInfo.BattleType.FREE));
+        assertEquals(1, BattleTypeUtils.toProto(BattleInfo.BattleType.ROOM));
+        assertEquals(2, BattleTypeUtils.toProto(BattleInfo.BattleType.MATCH));
+        assertEquals(3, BattleTypeUtils.toProto(BattleInfo.BattleType.GUIDE1));
+        assertEquals(4, BattleTypeUtils.toProto(BattleInfo.BattleType.GUIDE2));
     }
 }

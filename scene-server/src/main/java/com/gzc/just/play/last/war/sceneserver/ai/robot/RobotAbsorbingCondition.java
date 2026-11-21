@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -27,7 +27,7 @@ public class RobotAbsorbingCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        if (!GameUnitService.isInSkillSyncState(hero)) {
+        if (!GameUnitUtils.isInSkillSyncState(hero)) {
             return Result.FAILURE;
         }
 
@@ -51,6 +51,6 @@ public class RobotAbsorbingCondition extends ConditionNode {
             return Result.FAILURE;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        return CampRelationService.isEnemy(target, hero) ? Result.SUCCESS : Result.FAILURE;
+        return CampRelationUtils.isEnemy(target, hero) ? Result.SUCCESS : Result.FAILURE;
     }
 }

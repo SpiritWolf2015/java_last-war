@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("CheckObjCanBeHurt hook 对齐测试")
@@ -98,10 +98,10 @@ class ObjCanBeHurtHookTest {
         BattleSession session = BattleSessions.create(1L, "unit-session");
         Hero u = new Hero(330001L, 1L, 1, "U", "U", GameObjectCamp.CAMP_1, 1000, 100, session);
 
-        GameUnitService.setLifeSteal(u, 0.15f);
-        GameUnitService.setSpellVamp(u, 0.20f);
+        GameUnitUtils.setLifeSteal(u, 0.15f);
+        GameUnitUtils.setSpellVamp(u, 0.20f);
 
-        assertEquals(150, GameUnitService.getLifeStealPermilleInt(u));
-        assertEquals(200, GameUnitService.getSpellVampPermilleInt(u));
+        assertEquals(150, GameUnitUtils.getLifeStealPermilleInt(u));
+        assertEquals(200, GameUnitUtils.getSpellVampPermilleInt(u));
     }
 }

@@ -5,12 +5,12 @@ import java.util.Map;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 移动同步系统：决定何时下发 RunState/FreeState，并把消息仅发送给“可见 watcher”。
@@ -48,7 +48,7 @@ public class MovementSyncSystem implements InBattleService {
 
         // 对齐 C++：死亡/回生阶段由 SyncState/ReliveState/DeadState 驱动，这里不要误发 Free/Run。
         // 同时清空本地缓存，确保从 Dead/Reliving 恢复后会立即补发一次 Free/Run。
-        if (unit.isDead() || unit.isReliving() || GameUnitService.isInSkillSyncState(unit)) {
+        if (unit.isDead() || unit.isReliving() || GameUnitUtils.isInSkillSyncState(unit)) {
             unitMoveSyncStates.remove(objGuid);
             return;
         }
@@ -62,8 +62,8 @@ public class MovementSyncSystem implements InBattleService {
         // GS->GC 协议使用 int32 坐标
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
-        boolean moving = GameUnitService.isMoving(unit);
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
+        boolean moving = GameUnitUtils.isMoving(unit);
 
         UnitMoveSyncState st = unitMoveSyncStates.computeIfAbsent(objGuid, k -> new UnitMoveSyncState());
 
@@ -74,7 +74,7 @@ public class MovementSyncSystem implements InBattleService {
             shouldSend = (!st.sentInitialized) || (!st.sentMoving)
                 || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
             if (shouldSend) {
-                int moveSpeed = (int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit)));
+                int moveSpeed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
                 GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()
                     .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectRunState)
                     .setObjguid(objGuid)

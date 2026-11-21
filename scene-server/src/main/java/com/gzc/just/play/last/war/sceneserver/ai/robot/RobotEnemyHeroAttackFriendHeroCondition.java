@@ -4,10 +4,10 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_EnemyHeroAttackFriendHero(80021)`：
@@ -27,7 +27,7 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
         BattleUnitSpaceLookup session = RobotBtUtil.sessionOf(unit);
-        if (session == null || unit == null || unit.isDead() || !GameUnitService.isHero(unit)) {
+        if (session == null || unit == null || unit.isDead() || !GameUnitUtils.isHero(unit)) {
             return Result.FAILURE;
         }
 
@@ -43,16 +43,16 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
             if (around == null || around == unit || around.isDead()) {
                 continue;
             }
-            if (!GameUnitService.isHero(around)) {
+            if (!GameUnitUtils.isHero(around)) {
                 continue;
             }
-            if (CampRelationService.isEnemy(unit.getCamp(), around.getCamp())) {
+            if (CampRelationUtils.isEnemy(unit.getCamp(), around.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, around) > scanR2) {
                 continue;
             }
-            enemyHeroAttackers.addAll(GameUnitService.getBehaviorAccess(around)
+            enemyHeroAttackers.addAll(GameUnitUtils.getBehaviorAccess(around)
                 .getRecentHeroAttackerObjGuidsForRobotAi(around, HURT_WINDOW_MS, now));
         }
 
@@ -61,10 +61,10 @@ public class RobotEnemyHeroAttackFriendHeroCondition extends ConditionNode {
                 continue;
             }
             GameUnit enemy = session.getUnit(attackerGuid);
-            if (enemy == null || enemy.isDead() || !GameUnitService.isHero(enemy)) {
+            if (enemy == null || enemy.isDead() || !GameUnitUtils.isHero(enemy)) {
                 continue;
             }
-            if (!CampRelationService.isEnemy(unit.getCamp(), enemy.getCamp())) {
+            if (!CampRelationUtils.isEnemy(unit.getCamp(), enemy.getCamp())) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, enemy) <= watchR2) {

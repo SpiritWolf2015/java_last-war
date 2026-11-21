@@ -21,12 +21,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -247,8 +247,8 @@ public class BattleMapNpcManager implements InBattleService {
             // 设置位置和方向
             Position spawnPos = cfg.bornPos() != null ? cfg.bornPos() : new Position(0, 0, 0);
             Position fixed = space.resetPos(spawnPos, objGuid, true, true, 8);
-            GameObjectService.setPosition(npc, fixed != null ? fixed : spawnPos);
-            GameObjectService.setDirection(npc, cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
+            GameObjectUtils.setPosition(npc, fixed != null ? fixed : spawnPos);
+            GameObjectUtils.setDirection(npc, cfg.bornDir() != null ? cfg.bornDir() : new Vector3(1, 0, 0));
 
             // 注册到战斗世界（对齐 C++ `AddNPC`）
             if (!space.registerUnit(npc)) {
@@ -316,7 +316,7 @@ public class BattleMapNpcManager implements InBattleService {
             objGuid,
             cfg.objTypeId(),
             "static-npc-" + cfg.objIdx(),
-            com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService.fromCode(cfg.campId()),
+            com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils.fromCode(cfg.campId()),
             5000,   // 默认血量（会由 UnitConfigManager.applyTo 覆盖）
             0,
             30,
@@ -469,9 +469,9 @@ public class BattleMapNpcManager implements InBattleService {
 
             // 5.5 设置敌人仇恨目标
             // 对齐 C++ `pNpc->SetCurEnemyGUID(pcReasonGO->GetObjGUID())`
-            // Java 侧通过 `GameUnitService.setCurrentEnemyObjGuid(GameUnit)` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
+            // Java 侧通过 `GameUnitUtils.setCurrentEnemyObjGuid(GameUnit)` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
             // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AIController.selectWildTarget()）
-            GameUnitService.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
+            GameUnitUtils.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
 
             // 对齐 C++: 将 reasonGo 所在 group 的所有单位加入野怪的敌人列表
             // Java 侧 AI Controller 在 tick 中通过 `selectTarget()` 从 threatTable 选择目标，
@@ -480,7 +480,7 @@ public class BattleMapNpcManager implements InBattleService {
             // 5.6 清除敌人（对齐 C++ 野怪归位 `SetWildNPCGroupCurEnemy(m_pcWildGU, NULL)`）
             // 对齐 C++ 行为：清除当前敌人 → AI 进入巡逻/归位状态
             // Java 侧通过清空 CurEnemyObjGuid 让 AI 失去目标，配合 AIController 的 WILD 策略自动归位
-            GameUnitService.setCurrentEnemyObjGuid(npc, 0);
+            GameUnitUtils.setCurrentEnemyObjGuid(npc, 0);
         }
 
         LOGGER.debug("setWildNpcGroupCurEnemy: npc={} type={} enemyGuid={}",

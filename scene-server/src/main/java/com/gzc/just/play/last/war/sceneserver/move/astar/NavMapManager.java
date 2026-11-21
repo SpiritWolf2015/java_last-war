@@ -43,7 +43,7 @@ public class NavMapManager implements InBattleService {
         }
         this.snapshot = new NavMapSnapshot(loaded);
         this.defaultMap = GridNavMap.createDefaultBattleMap();
-        LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotService.size(snapshot));
+        LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotUtils.size(snapshot));
     }
 
     /**
@@ -54,7 +54,7 @@ public class NavMapManager implements InBattleService {
      */
     public GridNavMap getNavMap(Integer mapId) {
         int id = (mapId == null) ? 0 : mapId;
-        GridNavMap map = NavMapSnapshotService.get(snapshot, id);
+        GridNavMap map = NavMapSnapshotUtils.get(snapshot, id);
         return map != null ? map : defaultMap;
     }
 }

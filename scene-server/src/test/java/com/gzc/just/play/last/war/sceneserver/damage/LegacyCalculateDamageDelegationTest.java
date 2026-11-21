@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 class LegacyCalculateDamageDelegationTest {
 
@@ -29,8 +29,8 @@ class LegacyCalculateDamageDelegationTest {
         TestUnit def = new TestUnit(9100012, GameObjectType.HERO, GameObjectCamp.CAMP_2);
 
         // 避免闪避/暴击干扰
-        GameUnitService.setCritRate(atk, 0);
-        GameUnitService.setCritDamage(atk, 0);
+        GameUnitUtils.setCritRate(atk, 0);
+        GameUnitUtils.setCritDamage(atk, 0);
         def.setDodgeRate(0);
         def.setPhysicalDefense(0);
 
@@ -40,7 +40,7 @@ class LegacyCalculateDamageDelegationTest {
 
         try {
             // legacy 入口的 baseDamage 语义：这里使用 101，对齐主链的 raw+1 后 baseDamage=101
-            DamageResult legacy = DamageCalculator.calculateDamage(atk, def, 101, DamageType.PHYSICAL);
+            DamageResult legacy = DamageUtils.calculateDamage(atk, def, 101, DamageType.PHYSICAL);
 
             EffectConfig cfg = new EffectConfig();
             cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
@@ -50,7 +50,7 @@ class LegacyCalculateDamageDelegationTest {
             cfg.setCanDodge(true);
             cfg.setCanCrit(false);
 
-            DamageResult expected = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult expected = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
 
             assertThat(legacy.getBaseDamage()).isEqualTo(expected.getBaseDamage());
             assertThat(legacy.getFinalDamage()).isEqualTo(expected.getFinalDamage());

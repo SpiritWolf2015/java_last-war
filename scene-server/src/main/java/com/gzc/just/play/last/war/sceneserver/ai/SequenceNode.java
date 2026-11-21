@@ -13,15 +13,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - 必须至少包含一个非 Action 节点充当前置条件/复合判断
  * - 最终必须产出一个动作节点，且本层 direct action 优先级高于子树动作
  */
-public class SequenceNode extends BehaviorNode {
+public class SequenceNode extends BehaviorNodeUtils {
 
-    private final List<BehaviorNode> children = new ArrayList<>();
+    private final List<BehaviorNodeUtils> children = new ArrayList<>();
 
     public SequenceNode(String name) {
         super(name, NodeType.SEQUENCE);
     }
 
-    public void addChild(BehaviorNode child) {
+    public void addChild(BehaviorNodeUtils child) {
         if (child == null) {
             return;
         }
@@ -33,7 +33,7 @@ public class SequenceNode extends BehaviorNode {
         }
 
         for (int i = 0; i < children.size(); i++) {
-            BehaviorNode existing = children.get(i);
+            BehaviorNodeUtils existing = children.get(i);
             if (existing == null) {
                 continue;
             }
@@ -55,11 +55,11 @@ public class SequenceNode extends BehaviorNode {
         children.add(child);
     }
 
-    public void removeChild(BehaviorNode child) {
+    public void removeChild(BehaviorNodeUtils child) {
         children.remove(child);
     }
 
-    public List<BehaviorNode> getChildren() {
+    public List<BehaviorNodeUtils> getChildren() {
         return new ArrayList<>(children);
     }
 
@@ -78,7 +78,7 @@ public class SequenceNode extends BehaviorNode {
         ActionNode nestedAction = null;
         int nonActionCount = 0;
 
-        for (BehaviorNode child : children) {
+        for (BehaviorNodeUtils child : children) {
             if (child == null) {
                 continue;
             }
@@ -110,7 +110,7 @@ public class SequenceNode extends BehaviorNode {
     @Override
     public void initialize(GameUnit unit) {
         super.initialize(unit);
-        for (BehaviorNode child : children) {
+        for (BehaviorNodeUtils child : children) {
             child.initialize(unit);
         }
     }
@@ -118,7 +118,7 @@ public class SequenceNode extends BehaviorNode {
     @Override
     public void terminate(GameUnit unit) {
         super.terminate(unit);
-        for (BehaviorNode child : children) {
+        for (BehaviorNodeUtils child : children) {
             child.terminate(unit);
         }
     }

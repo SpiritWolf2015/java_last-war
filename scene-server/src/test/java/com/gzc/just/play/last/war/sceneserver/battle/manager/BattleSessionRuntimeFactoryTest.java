@@ -12,7 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponent;
@@ -20,10 +20,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -50,7 +50,7 @@ class BattleSessionRuntimeFactoryTest {
             new PassiveSkillConfigManager(), new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
-            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
+            mock(BattleRecoveryAppUtils.class), mock(BattleSpecialActionAppUtils.class),
             mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
             mock(BattlePhaseAppService.class), mock(GateServerManager.class));
         BattleComponent.Factory componentFactory = DaggerBattleRootComponent.builder()
@@ -80,7 +80,7 @@ class BattleSessionRuntimeFactoryTest {
         try {
             assertNotNull(runtime.getBattleInfo());
             assertEquals(9401L, runtime.getBattleInfo().getBattleId());
-            assertEquals(BattleState.SELECTING_HERO, BattleInfoService.getStatus(runtime.getBattleInfo()));
+            assertEquals(BattleState.SELECTING_HERO, BattleInfoUtils.getStatus(runtime.getBattleInfo()));
             assertTrue(session.isRunning());
             assertNotNull(session.getProcessingThread());
         } finally {

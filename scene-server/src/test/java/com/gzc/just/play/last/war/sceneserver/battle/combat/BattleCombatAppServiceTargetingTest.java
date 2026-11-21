@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
@@ -29,9 +29,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionServi
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -104,7 +104,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(heroAi.isChasingSkill(), "距离不足时应进入追击施法运行态");
         assertEquals(skillId, heroAi.getChaseSkillId());
         assertEquals(enemyGuid, heroAi.getChaseTargetObjGuid());
-        assertTrue(GameUnitService.isMoving(hero), "进入追击施法后应开始朝目标移动");
+        assertTrue(GameUnitUtils.isMoving(hero), "进入追击施法后应开始朝目标移动");
     }
 
     @Test
@@ -232,7 +232,7 @@ class BattleCombatAppServiceTargetingTest {
         assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
         assertEquals(HeroAiController.AttackState.PURSUE, autoAi.getAttackState());
-        assertTrue(GameUnitService.isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
+        assertTrue(GameUnitUtils.isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
     @Test
@@ -371,7 +371,7 @@ class BattleCombatAppServiceTargetingTest {
         BattleInfo battleInfo = new BattleInfo();
 
         battleInfo.setBattleId(battleId);
-        BattleInfoService.setStatus(battleInfo, BattleState.IN_PROGRESS);
+        BattleInfoUtils.setStatus(battleInfo, BattleState.IN_PROGRESS);
         when(battleService.getUserBattle(playerGuid)).thenReturn(battleInfo);
         when(enhancedBattleSessionManager.getBattleSession(battleId)).thenReturn(session);
         return session;
@@ -384,7 +384,7 @@ class BattleCombatAppServiceTargetingTest {
         double x,
         double z) {
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H" + heroGuid, "P" + playerGuid, camp, 1000, 1000);
-        GameObjectService.setPosition(hero, new Position(x, 0, z));
+        GameObjectUtils.setPosition(hero, new Position(x, 0, z));
         return hero;
     }
 

@@ -19,11 +19,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -55,9 +55,9 @@ class DamageEffectPassiveTriggerTest {
     private static PassiveSkillConfig passive(int id, PassiveSkillTriggerType trigger, int effectId) {
         PassiveSkillConfig ps = new PassiveSkillConfig();
         ps.setPassiveSkillId(id);
-        PassiveSkillConfigService.addTriggerType(ps, trigger);
-        PassiveSkillConfigService.setTargetType(ps, PassiveSkillConfig.PassiveSkillTargetType.SELF);
-        PassiveSkillConfigService.setTriggerNextEffectIds(ps, List.of(effectId));
+        PassiveSkillConfigUtils.addTriggerType(ps, trigger);
+        PassiveSkillConfigUtils.setTargetType(ps, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        PassiveSkillConfigUtils.setTriggerNextEffectIds(ps, List.of(effectId));
         return ps;
     }
 
@@ -103,7 +103,7 @@ class DamageEffectPassiveTriggerTest {
 
         // 1) 护盾全吸收
         // 注意：护盾内部用 System.currentTimeMillis() 判定过期，因此这里也传真实时间；duration<=0 表示“直到被打破”。
-        GameUnitService.getCombatAccess(defender).applyShield(defender, 999999, System.currentTimeMillis(), 0, true);
+        GameUnitUtils.getCombatAccess(defender).applyShield(defender, 999999, System.currentTimeMillis(), 0, true);
 
         EffectConfig dmgCfg = directPhysicalDamage(92001, 100);
         DamageEffect dmg = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 1000);
@@ -118,7 +118,7 @@ class DamageEffectPassiveTriggerTest {
 
         // 2) 取消护盾，实际扣血：Hurted 应触发
         session.triggeredEffectIds.clear();
-        GameUnitService.getCombatAccess(defender).clearShield(defender);
+        GameUnitUtils.getCombatAccess(defender).clearShield(defender);
 
         DamageEffect dmg2 = new DamageEffect(dmgCfg, attacker, Collections.singletonList(defender), 2000);
         dmg2.setSourceSkill(normalAttack);

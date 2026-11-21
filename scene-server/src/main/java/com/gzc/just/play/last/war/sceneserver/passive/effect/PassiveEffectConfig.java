@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 被动效果对象配置。
  * <p>
  * 对齐 C++ `lPassitiveEffectList[]` 中每个 effect 的参数块（简化版）。
- * 千分比 / 非负约束见 {@link PassiveEffectConfigService}。
+ * 千分比 / 非负约束见 {@link PassiveEffectConfigUtils}。
  */
 @Getter
 @Setter

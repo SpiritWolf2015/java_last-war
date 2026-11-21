@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 
 @DisplayName("视野 AOI：Range 作为 SightLight 的生命周期")
@@ -129,7 +129,7 @@ class SightRangeLightLifecycleTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(hero1Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(hero1).initialize(hero1);
+        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -137,7 +137,7 @@ class SightRangeLightLifecycleTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(hero2Guid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(hero2).initialize(hero2);
+        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -146,7 +146,7 @@ class SightRangeLightLifecycleTest {
         // 敌人放到非常远：正常情况下两个英雄都看不到。
         TestGameUnit enemy =
             new TestGameUnit(enemyGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(enemy).initialize(enemy);
+        GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10_000);
@@ -247,7 +247,7 @@ class SightRangeLightLifecycleTest {
 
         TestGameUnit heroRed =
             new TestGameUnit(hRed, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(heroRed).initialize(heroRed);
+        GameUnitUtils.getCombatAccess(heroRed).initialize(heroRed);
         heroRed.setVisible(true);
         heroRed.setActive(true);
         heroRed.setPosX(0);
@@ -255,7 +255,7 @@ class SightRangeLightLifecycleTest {
 
         TestGameUnit heroBlue =
             new TestGameUnit(hBlue, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(heroBlue).initialize(heroBlue);
+        GameUnitUtils.getCombatAccess(heroBlue).initialize(heroBlue);
         heroBlue.setVisible(true);
         heroBlue.setActive(true);
         heroBlue.setPosX(0);
@@ -263,7 +263,7 @@ class SightRangeLightLifecycleTest {
 
         TestGameUnit heroDefault =
             new TestGameUnit(hDefault, GameObjectType.HERO, GameObjectCamp.ALL_PEACE, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(heroDefault).initialize(heroDefault);
+        GameUnitUtils.getCombatAccess(heroDefault).initialize(heroDefault);
         heroDefault.setVisible(true);
         heroDefault.setActive(true);
         heroDefault.setPosX(0);
@@ -271,7 +271,7 @@ class SightRangeLightLifecycleTest {
 
         TestGameUnit heroSpecial =
             new TestGameUnit(hSpecial, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(heroSpecial).initialize(heroSpecial);
+        GameUnitUtils.getCombatAccess(heroSpecial).initialize(heroSpecial);
         heroSpecial.setVisible(true);
         heroSpecial.setActive(true);
         heroSpecial.setPosX(0);

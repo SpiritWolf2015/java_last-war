@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSSkillEffect_Caculate::CaculateSkillEffectOnce` + `CSSGameUnit::ApplyHurt` 的关键口径回归。
@@ -55,7 +55,7 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig cfg = basePhysicalEffect(100);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.isDodged()).isFalse();
         assertThat(r.isCritical()).isFalse();
         assertThat(r.getBaseDamage()).isEqualTo(101);
@@ -75,7 +75,7 @@ public class CxxDamageConsistencyTest {
 
         EffectConfig cfg = basePhysicalEffect(100);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(134);
     }
@@ -90,12 +90,12 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
-        GameUnitService.setPhysicalDamageReduceNum(def, 10);
-        GameUnitService.setPhysicalDamageReduceRate(def, 200); // 千分比：20%
+        GameUnitUtils.setPhysicalDamageReduceNum(def, 10);
+        GameUnitUtils.setPhysicalDamageReduceRate(def, 200); // 千分比：20%
 
         EffectConfig cfg = basePhysicalEffect(100);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(72);
     }
@@ -111,13 +111,13 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        GameUnitService.setCritRate(atk, 10000);
-        GameUnitService.setCritDamage(atk, 0);
+        GameUnitUtils.setCritRate(atk, 10000);
+        GameUnitUtils.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, true);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, true);
         assertThat(r.isCritical()).isTrue();
         assertThat(r.getBaseDamage()).isEqualTo(202);
         assertThat(r.getFinalDamage()).isEqualTo(202);
@@ -132,15 +132,15 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        GameUnitService.setCritRate(atk, 0);
-        GameUnitService.setCritDamage(atk, 0);
+        GameUnitUtils.setCritRate(atk, 0);
+        GameUnitUtils.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
         cfg.setBlastRatePermille(1000);
         cfg.setBlastDamageRatePermille(0);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.isCritical()).isTrue();
         assertThat(r.getBaseDamage()).isEqualTo(202);
         assertThat(r.getFinalDamage()).isEqualTo(202);
@@ -155,15 +155,15 @@ public class CxxDamageConsistencyTest {
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
         def.setPhysicalDefense(0);
 
-        GameUnitService.setCritRate(atk, 10000);
-        GameUnitService.setCritDamage(atk, 0);
+        GameUnitUtils.setCritRate(atk, 10000);
+        GameUnitUtils.setCritDamage(atk, 0);
 
         EffectConfig cfg = basePhysicalEffect(100);
         cfg.setCanCrit(true);
         cfg.setBlastRatePermille(0);
         cfg.setBlastDamageRatePermille(0);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
         assertThat(r.isCritical()).isFalse();
         assertThat(r.getBaseDamage()).isEqualTo(101);
         assertThat(r.getFinalDamage()).isEqualTo(101);
@@ -174,13 +174,13 @@ public class CxxDamageConsistencyTest {
         BattleSession session = BattleSessions.create(1L, "unit-session");
         // 对齐 C++：heal = (int)(hurtValue * suckBloodPermille / 1000)
         // 例如：hurtValue=11, suckBlood=150(15%) => 11*0.15=1.65 => (int)1
-        int healed = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator.calculateLifeSteal(11, 150);
+        int healed = com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils.calculateLifeSteal(11, 150);
         assertThat(healed).isEqualTo(1);
 
         TestUnit u = new TestUnit(101, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         u.setMaxHealth(1000);
         u.setCurrentHealth(900);
-        GameUnitService.getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
+        GameUnitUtils.getCombatAccess(u).restoreHealth(u, healed, GSToGC.HPMPChangeReason.SkillConsume);
         assertThat(u.getCurrentHealth()).isEqualTo(901);
         assertThat(u.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.SkillConsume);
     }
@@ -198,7 +198,7 @@ public class CxxDamageConsistencyTest {
 
         try {
             EffectConfig cfg = basePhysicalEffect(100);
-            DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
 
             // 对齐 C++：InvalidTarget 视为“未命中/不生效”，这里用 dodged 表示不结算后续命中链。
             assertThat(r.isDodged()).isTrue();
@@ -233,10 +233,10 @@ public class CxxDamageConsistencyTest {
             cfg.setBlastDamageRatePermille(0);   // 基准 2.0 倍
 
             session.setRandomSeed(42L);
-            DamageResult r1 = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult r1 = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
 
             session.setRandomSeed(42L);
-            DamageResult r2 = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+            DamageResult r2 = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
 
             assertThat(r2.isDodged()).isEqualTo(r1.isDodged());
             assertThat(r2.isCritical()).isEqualTo(r1.isCritical());
@@ -253,7 +253,7 @@ public class CxxDamageConsistencyTest {
         TestUnit atk = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1, session);
         TestUnit def = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_2, session);
 
-        int actual = GameUnitService.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+        int actual = GameUnitUtils.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
             System.currentTimeMillis());
         assertThat(actual).isEqualTo(10);
         assertThat(def.getLastHpChangeReason()).isEqualTo(GSToGC.HPMPChangeReason.BloastHurt);
@@ -277,7 +277,7 @@ public class CxxDamageConsistencyTest {
         session.registerUnit(def);
 
         try {
-            int actual = GameUnitService.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
+            int actual = GameUnitUtils.getCombatAccess(def).takeFinalDamageWithPassive(def, 10, atk, true, true, 10,
                 System.currentTimeMillis());
             assertThat(actual).isEqualTo(10);
 

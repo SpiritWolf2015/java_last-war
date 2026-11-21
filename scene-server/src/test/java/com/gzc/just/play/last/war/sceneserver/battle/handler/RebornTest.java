@@ -25,13 +25,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @ExtendWith(MockitoExtension.class)
@@ -61,7 +61,7 @@ class RebornTest {
         ReflectionTestUtils.setField(battleCommandExecutor, "enhancedBattleSessionManager",
             enhancedBattleSessionManager);
 
-        BattleRecoveryAppService battleRecoveryAppService = new BattleRecoveryAppService();
+        BattleRecoveryAppUtils battleRecoveryAppService = new BattleRecoveryAppUtils();
         ReflectionTestUtils.setField(battleRecoveryAppService, "battleCommandExecutor", battleCommandExecutor);
         recoveryHandler = new BattleRecoveryMessageService(battleRecoveryAppService);
 
@@ -88,7 +88,7 @@ class RebornTest {
         hero.setPosZ(99.0);
         hero.setVipLevel(1);
         hero.setGems(20);
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -126,7 +126,7 @@ class RebornTest {
     void buyRebornHeroShouldRejectWhenDiamondNotEnough() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         hero.setGems(0);
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);

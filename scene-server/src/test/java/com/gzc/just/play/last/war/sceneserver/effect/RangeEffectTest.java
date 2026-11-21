@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
@@ -430,10 +430,10 @@ class RangeEffectTest {
 
         PassiveSkillConfig passive = new PassiveSkillConfig();
         passive.setPassiveSkillId(97001);
-        PassiveSkillConfigService.addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
-        PassiveSkillConfigService.setTriggerRatePermille(passive, 1000);
-        PassiveSkillConfigService.setTargetType(passive, PassiveSkillConfig.PassiveSkillTargetType.SELF);
-        PassiveSkillConfigService.setTriggerNextEffectIds(passive, List.of(99001));
+        PassiveSkillConfigUtils.addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
+        PassiveSkillConfigUtils.setTriggerRatePermille(passive, 1000);
+        PassiveSkillConfigUtils.setTargetType(passive, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        PassiveSkillConfigUtils.setTriggerNextEffectIds(passive, List.of(99001));
 
         session.getPassiveSkillConfig().register(passive);
         session.getPassiveSkillManager().addPassiveSkill(caster, 97001, 1000);

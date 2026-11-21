@@ -5,12 +5,12 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -108,7 +108,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
             return true;
         }
 
-        if (GameUnitService.isHero(beHurtObj) && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
+        if (GameUnitUtils.isHero(beHurtObj) && invincibleHeroGuids.contains(beHurtObj.getObjectId())) {
             return false;
         }
 
@@ -147,7 +147,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
     private static boolean matchesAtkType(GameUnit atkObj, int atkType) {
         return switch (atkType) {
             case GUIDE_ATK_TYPE_SOLDIER -> atkObj instanceof NPC && !isBuildingLike(atkObj);
-            case GUIDE_ATK_TYPE_USER -> atkObj != null && GameUnitService.isHero(atkObj);
+            case GUIDE_ATK_TYPE_USER -> atkObj != null && GameUnitUtils.isHero(atkObj);
             case GUIDE_ATK_TYPE_ALL, 0 -> true;
             default -> false;
         };
@@ -161,7 +161,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (npc == null) {
             return null;
         }
-        BattleConfigLookup session = GameUnitService.getSession(npc);
+        BattleConfigLookup session = GameUnitUtils.getSession(npc);
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }
@@ -194,6 +194,6 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return true;
         }
-        return BattleUnitImpactService.getImpactGroupId(unit) == GameUnit.ImpactGroup.ALL;
+        return BattleUnitImpactUtils.getImpactGroupId(unit) == GameUnit.ImpactGroup.ALL;
     }
 }

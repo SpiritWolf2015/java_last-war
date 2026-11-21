@@ -9,15 +9,15 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
@@ -350,10 +350,10 @@ public class SkillManager {
     }
 
     private GameUnit resolveQueuedTarget() {
-        if (nextTargetObjGuid <= 0 || owner == null || GameUnitService.getSession(owner) == null) {
+        if (nextTargetObjGuid <= 0 || owner == null || GameUnitUtils.getSession(owner) == null) {
             return null;
         }
-        return GameUnitService.getSession(owner).getUnit(nextTargetObjGuid);
+        return GameUnitUtils.getSession(owner).getUnit(nextTargetObjGuid);
     }
 
     private double getOwnerPosX() {
@@ -479,7 +479,7 @@ public class SkillManager {
     }
 
     private long resolveNowMillis() {
-        BattleIdentityAccess identity = owner != null ? GameUnitService.getSession(owner) : null;
+        BattleIdentityAccess identity = owner != null ? GameUnitUtils.getSession(owner) : null;
         long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }
@@ -636,7 +636,7 @@ public class SkillManager {
             return java.util.Collections.emptyList();
         }
 
-        Vector3 shapeDir = BattleMath.normalizeXZ(GameObjectService.getDirection(caster));
+        Vector3 shapeDir = BattleMathUtils.normalizeXZ(GameObjectUtils.getDirection(caster));
         if (shapeDir == null) {
             shapeDir = new Vector3(1, 0, 0);
         }
@@ -660,7 +660,7 @@ public class SkillManager {
                 case RECTANGLE: {
                     double length = Math.max(0.0, (double) shapePar1);
                     double width = Math.max(0.0, (double) shapePar2);
-                    in = BattleMath.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
+                    in = BattleMathUtils.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
                     break;
                 }
                 case SECTOR: {
@@ -670,13 +670,13 @@ public class SkillManager {
                         fullAngle = Math.toRadians(fullAngle);
                     }
                     double halfTheta = fullAngle * 0.5;
-                    in = BattleMath.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
+                    in = BattleMathUtils.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
                         shapeDir);
                     break;
                 }
                 case CIRCLE:
                 default:
-                    in = BattleMath.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
+                    in = BattleMathUtils.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
                     break;
             }
 

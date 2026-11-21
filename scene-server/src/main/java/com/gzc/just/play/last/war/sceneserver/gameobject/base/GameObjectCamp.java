@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 游戏对象阵营枚举 - 完全对齐 C++ 的 EGameObjectCamp 枚举。编码查找见 {@link GameObjectCampService}。
+ * 游戏对象阵营枚举 - 完全对齐 C++ 的 EGameObjectCamp 枚举。编码查找见 {@link GameObjectCampUtils}。
  *
  * C++ 定义：
  * enum EGameObjectCamp {

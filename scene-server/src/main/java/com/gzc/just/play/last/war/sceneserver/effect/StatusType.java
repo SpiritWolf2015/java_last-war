@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  *
  * 定义所有游戏中可能出现的异常状态，如眩晕、中毒、减速等
  *
- * 对应C++的 SSPassitiveEffect 相关状态。状态判定见 {@link StatusTypeService}。
+ * 对应C++的 SSPassitiveEffect 相关状态。状态判定见 {@link StatusTypeUtils}。
  *
  * @author AI编程助手
  * @version 1.0

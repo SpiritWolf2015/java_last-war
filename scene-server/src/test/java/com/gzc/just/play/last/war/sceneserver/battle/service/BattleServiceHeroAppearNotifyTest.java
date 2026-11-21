@@ -33,13 +33,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerInfo;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -91,7 +91,7 @@ class BattleServiceHeroAppearNotifyTest {
     private static BattleInfo buildBattle() {
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(BATTLE_ID);
-        BattleInfoService.setMapId(battle, MAP_ID);
+        BattleInfoUtils.setMapId(battle, MAP_ID);
 
         addUser(battle, REAL_USER_ID, 1, 1);
         for (int seat = 2; seat <= 6; seat++) {
@@ -104,9 +104,9 @@ class BattleServiceHeroAppearNotifyTest {
         BattleUserInfo u = new BattleUserInfo();
         u.setBattleId(BATTLE_ID);
         u.setUserId(userId);
-        BattleUserInfoService.setPosition(u, seat);
+        BattleUserInfoUtils.setPosition(u, seat);
         u.setTeamId(teamId);
-        BattleUserInfoService.setIsObserver(u, false);
+        BattleUserInfoUtils.setIsObserver(u, false);
         u.setNickname(seat == 1 ? "Player_1" : ("AI-" + seat));
         battle.getPlayerInfos().put(userId, u);
     }
@@ -224,7 +224,7 @@ class BattleServiceHeroAppearNotifyTest {
 
         assertEquals(6, unit.getAllValues().size(), "6 个英雄 SHALL 注册进战斗世界");
         for (GameUnit u : unit.getAllValues()) {
-            assertTrue(GameUnitService.isHero(u), "注册的 SHALL 是英雄");
+            assertTrue(GameUnitUtils.isHero(u), "注册的 SHALL 是英雄");
             assertTrue(u.getMasterGuid() > 0, "Hero.masterGuid SHALL NOT 为 0");
         }
     }

@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("AIController：目标选择/追击边界")
@@ -26,13 +26,13 @@ class AIControllerChaseBoundaryTest {
         long enemyGuid = 3002L;
 
         Hero owner = new Hero(ownerGuid, 901L, 1, "O", "o", GameObjectCamp.CAMP_1, 1000, 500);
-        GameObjectService.setPosition(owner, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 902L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 500);
         // 距离=8（attackRange=5 之外，但在 detectionRange 内）
-        GameObjectService.setPosition(enemy, new Position(8, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(8, 0, 0));
 
-        AIConfig cfg = AIConfig.createDefault();
+        AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setDetectionRange(100f);
@@ -49,7 +49,7 @@ class AIControllerChaseBoundaryTest {
         ai.heartBeat(now, 50);
 
         assertNull(ai.getCurrentTarget(), "canChase=false 时不应锁定 attackRange 外目标");
-        assertFalse(GameUnitService.isMoving(owner), "canChase=false 时不应追击移动");
+        assertFalse(GameUnitUtils.isMoving(owner), "canChase=false 时不应追击移动");
 
         session.unregisterUnit(ownerGuid, "end");
         session.unregisterUnit(enemyGuid, "end");

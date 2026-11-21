@@ -8,10 +8,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
@@ -85,10 +85,10 @@ public class BattleEntryAppService implements InBattleService {
             userInfo.setNickname(nickname);
         }
         if (characterId != null) {
-            BattleUserInfoService.setCharacterId(userInfo, characterId);
+            BattleUserInfoUtils.setCharacterId(userInfo, characterId);
         }
 
-        boolean isReconnect = Boolean.TRUE.equals(BattleUserInfoService.getOffline(userInfo));
+        boolean isReconnect = Boolean.TRUE.equals(BattleUserInfoUtils.getOffline(userInfo));
         userInfo.setOffline(false);
         userInfo.setReconnected(isReconnect);
         userInfo.setOfflineTime(null);
@@ -131,13 +131,13 @@ public class BattleEntryAppService implements InBattleService {
     }
 
     private void autoAdvanceWaitingBattleIfNeeded(BattleInfo battle) {
-        if (battle == null || BattleInfoService.getStatus(battle) != BattleState.SELECTING_HERO) {
+        if (battle == null || BattleInfoUtils.getStatus(battle) != BattleState.SELECTING_HERO) {
             return;
         }
 
         long now = System.currentTimeMillis();
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
-        BattleInfoService.setStateStartTime(battle, now);
+        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoUtils.setStateStartTime(battle, now);
         battle.setSelectHeroDeadline(now + battlePhaseDurations.getSelectHeroMillis());
         battle.setSelectRuneDeadline(0L);
         LOGGER.info("Auto-switch battle {} status from SELECTING_HERO on player enter", battle.getBattleId());

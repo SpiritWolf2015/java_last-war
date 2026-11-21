@@ -4,15 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -151,7 +151,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         if (caster == null) {
             return null;
         }
-        return GameUnitService.getSession(caster);
+        return GameUnitUtils.getSession(caster);
     }
 
     /**
@@ -211,13 +211,13 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
         }
 
         // 对齐 C++ AddEffectsFromCfg：命中链展开时，pos/dir 应使用“命中瞬间”的上下文（通常以命中目标为中心）。
-        Position hp = GameObjectService.getPosition(hitTarget);
+        Position hp = GameObjectUtils.getPosition(hitTarget);
         Position hitPosSnap = (hp != null) ? new Position(hp.getX(), hp.getY(), hp.getZ()) : null;
 
         Vector3 hitDirSnap = null;
-        Position cp = GameObjectService.getPosition(caster);
+        Position cp = GameObjectUtils.getPosition(caster);
         if (cp != null && hp != null) {
-            Vector3 d = PositionService.directionTo(cp, hp);
+            Vector3 d = PositionUtils.directionTo(cp, hp);
             // 只保留 XZ 方向，避免 y 轴扰动。
             hitDirSnap = new Vector3(d.getX(), 0.0, d.getZ());
         }
@@ -254,7 +254,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
 
-        if (!CampRelationService.isEnemy(caster, hitTarget)) {
+        if (!CampRelationUtils.isEnemy(caster, hitTarget)) {
             return;
         }
 
@@ -287,7 +287,7 @@ public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolde
             return;
         }
         BattleContextView session =
-            GameUnitService.getSession(caster);
+            GameUnitUtils.getSession(caster);
         if (session == null) {
             return;
         }

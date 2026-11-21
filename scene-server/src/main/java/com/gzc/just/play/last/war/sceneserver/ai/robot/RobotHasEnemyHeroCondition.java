@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasEnemyHero(80023)`：在一定半径内寻找敌方 Hero 并锁定。
@@ -36,8 +36,8 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         // 已有锁定目标且有效，则认为满足
         long locked = unit.getLockedTargetObjGuid();
         GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
-        if (lockedUnit != null && !lockedUnit.isDead() && GameUnitService.isHero(lockedUnit)
-            && CampRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
+        if (lockedUnit != null && !lockedUnit.isDead() && GameUnitUtils.isHero(lockedUnit)
+            && CampRelationUtils.isEnemy(unit.getCamp(), lockedUnit.getCamp())) {
             return Result.SUCCESS;
         }
 
@@ -51,10 +51,10 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
             if (other == null || other == unit) {
                 continue;
             }
-            if (!GameUnitService.isHero(other) || other.isDead()) {
+            if (!GameUnitUtils.isHero(other) || other.isDead()) {
                 continue;
             }
-            if (!CampRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (!CampRelationUtils.isEnemy(unit.getCamp(), other.getCamp())) {
                 continue;
             }
             double d2 = RobotBtUtil.dist2(unit, other);

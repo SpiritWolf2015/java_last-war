@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -47,8 +47,8 @@ class HeroWantUseSkillChaseTest {
             .orElseThrow(() -> new IllegalStateException("No enemy-target skill config for chase-cast test"));
 
         float castRange = cfg.getCastRange();
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
-        GameObjectService.setPosition(enemy, new Position(castRange + 20.0f, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(castRange + 20.0f, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -63,11 +63,11 @@ class HeroWantUseSkillChaseTest {
         session.startBattle();
 
         session.getLifecycleCoordinator().processActorTick(1050L);
-        assertTrue(GameUnitService.isMoving(hero), "距离不足时应进入持续追击移动");
+        assertTrue(GameUnitUtils.isMoving(hero), "距离不足时应进入持续追击移动");
         assertTrue(session.isChasingSkill(playerGuid), "追击施法运行态应保留");
 
-        GameObjectService.setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
-        GameUnitService.getMovementAccess(hero).stopMove(hero, false);
+        GameObjectUtils.setPosition(hero, new Position(enemy.getPosX() - Math.max(1.0, castRange / 2.0), 0, 0));
+        GameUnitUtils.getMovementAccess(hero).stopMove(hero, false);
 
         session.getLifecycleCoordinator().processActorTick(1100L);
 

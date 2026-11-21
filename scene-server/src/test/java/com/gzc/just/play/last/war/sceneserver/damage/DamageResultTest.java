@@ -45,11 +45,11 @@ class DamageResultTest {
     @DisplayName("测试1: 基础伤害结果创建")
     void testDamageResultCreation() {
         assertNotNull(damageResult);
-        assertEquals(attackerId, DamageResultService.getAttackerId(damageResult));
-        assertEquals(defenderId, DamageResultService.getDefenderId(damageResult));
+        assertEquals(attackerId, DamageResultUtils.getAttackerId(damageResult));
+        assertEquals(defenderId, DamageResultUtils.getDefenderId(damageResult));
         assertEquals(finalDamage, damageResult.getFinalDamage());
         assertEquals(damageType, damageResult.getDamageType());
-        assertTrue(DamageResultService.getTimestamp(damageResult) > 0);
+        assertTrue(DamageResultUtils.getTimestamp(damageResult) > 0);
     }
 
     @Test
@@ -70,8 +70,8 @@ class DamageResultTest {
             criticalMultiplier, isLethal, isDodged, isResisted,
             System.currentTimeMillis(), damageReason);
 
-        assertEquals(attackerId, DamageResultService.getAttackerId(fullResult));
-        assertEquals(defenderId, DamageResultService.getDefenderId(fullResult));
+        assertEquals(attackerId, DamageResultUtils.getAttackerId(fullResult));
+        assertEquals(defenderId, DamageResultUtils.getDefenderId(fullResult));
         assertEquals(baseDamage, fullResult.getBaseDamage());
         assertEquals(damageAfterBonus, fullResult.getDamageAfterBonus());
         assertEquals(damageAfterDefense, fullResult.getDamageAfterDefense());
@@ -214,13 +214,13 @@ class DamageResultTest {
 
         long afterTimestamp = System.currentTimeMillis();
 
-        assertTrue(DamageResultService.getTimestamp(resultWithTimestamp) >= beforeTimestamp);
-        assertTrue(DamageResultService.getTimestamp(resultWithTimestamp) <= afterTimestamp);
+        assertTrue(DamageResultUtils.getTimestamp(resultWithTimestamp) >= beforeTimestamp);
+        assertTrue(DamageResultUtils.getTimestamp(resultWithTimestamp) <= afterTimestamp);
 
         // 手动设置时间戳
         long customTimestamp = 1234567890L;
-        DamageResultService.setTimestamp(damageResult, customTimestamp);
-        assertEquals(customTimestamp, DamageResultService.getTimestamp(damageResult));
+        DamageResultUtils.setTimestamp(damageResult, customTimestamp);
+        assertEquals(customTimestamp, DamageResultUtils.getTimestamp(damageResult));
     }
 
     // ========== 伤害原因测试 ==========
@@ -288,7 +288,7 @@ class DamageResultTest {
             System.currentTimeMillis(), "测试攻击");
 
         // 转换为字符串（模拟序列化）
-        String resultString = DamageResultService.toDebugString(fullResult);
+        String resultString = DamageResultUtils.toDebugString(fullResult);
         assertNotNull(resultString);
         assertFalse(resultString.isEmpty());
 

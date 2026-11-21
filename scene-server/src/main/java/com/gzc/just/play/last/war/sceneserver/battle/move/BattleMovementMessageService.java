@@ -57,7 +57,7 @@ public class BattleMovementMessageService implements InBattleService {
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
         BattleSession session = resolveBattleSession(userId);
         if (session == null || session.getMovementAppService() == null) {
-            return BattleMovementAppService.normalizeMoveDir(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+            return BattleMovementAppUtils.normalizeMoveDir(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
         }
         return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
     }

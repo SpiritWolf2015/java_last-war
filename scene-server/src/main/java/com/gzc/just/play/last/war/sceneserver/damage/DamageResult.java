@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 伤害结果类。兼容别名与调试展示见 {@link DamageResultService}。
+ * 伤害结果类。兼容别名与调试展示见 {@link DamageResultUtils}。
  */
 @Getter
 @Setter
@@ -95,7 +95,7 @@ public class DamageResult implements InBattlePojo {
     }
 
     /**
-     * 兼容 DamageCalculator 中的“guid + 分段伤害值 + 标志位”的构造。
+     * 兼容 DamageUtils 中的“guid + 分段伤害值 + 标志位”的构造。
      */
     public DamageResult(long attackerId,
         long defenderId,

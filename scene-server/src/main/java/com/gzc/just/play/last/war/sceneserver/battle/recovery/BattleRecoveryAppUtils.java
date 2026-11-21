@@ -1,0 +1,132 @@
+package com.gzc.just.play.last.war.sceneserver.battle.recovery;
+
+import org.springframework.beans.factory.annotation.Autowired;
+
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
+import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+
+/**
+ * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
+ */
+public class BattleRecoveryAppUtils {
+
+    @Autowired
+    private BattleCommandExecutor battleCommandExecutor;
+
+    public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
+        battleCommandExecutor.executeInBattle(userId, session -> {
+            Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+            if (heroObjGuid == null || heroObjGuid <= 0) {
+                return;
+            }
+
+            Hero hero = resolveHero(session, heroObjGuid);
+            if (hero == null || !hero.isDead()) {
+                return;
+            }
+
+            int rebornCost = hero.getBuyRebornCost();
+            if (!hero.canBuyRebornWithCost(rebornCost)) {
+                return;
+            }
+
+            HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
+            int targetAngle = normalizeAngleDeg(
+                (int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
+            if (heroRuntime != null) {
+                GameObjectUtils.setPosition(hero,
+                    new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+                double radians = Math.toRadians(heroRuntime.getBornAngle());
+                GameObjectUtils.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+                targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
+            }
+
+            // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
+            session.notifyHeroReborn(heroObjGuid);
+            GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
+            GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
+
+            int posX = (int) Math.round(hero.getPosX());
+            int posZ = (int) Math.round(hero.getPosZ());
+            session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+            session.notifyHeroInfoChanged(heroObjGuid);
+            session.notifyHeroRebornTimes(userId, hero, 0, true);
+            if (freeStateSyncBridge != null) {
+                freeStateSyncBridge.syncFreeState(session, heroObjGuid, hero);
+            }
+            // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
+            session.notifyBuyRebornSuccess(heroObjGuid);
+        });
+    }
+
+    /**
+     * 自动复活（对齐 C++ CSSHero::CheckDeadState 到 CSSBattle::AskRebornHero 的链路）。
+     *
+     * <p>与买活的区别：不校验金币与可购买次数、不扣费、不改购买档位、不发 BuyRebornSuccess。
+     * 复活动作本身与买活一致（复位出生点与朝向、通知复活、满血、同步位置与状态）。</p>
+     *
+     * @param session      战斗会话
+     * @param heroObjGuid  英雄 objGuid
+     * @return true=已执行复活
+     */
+    public static boolean autoRebornHero(BattleSession session, long heroObjGuid) {
+        Hero hero = resolveHero(session, heroObjGuid);
+        if (hero == null || !hero.isDead()) {
+            return false;
+        }
+
+        int targetAngle = normalizeAngleDeg((int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
+        // 对齐 C++ AskRebornHero 的 ResetPos(pcHero, GetHeroBornPos(), TRUE)：复位到出生点。
+        // 出生点以英雄入场时写入的为准（HeroRuntime 的 born 从未被赋值，不能作为唯一依据）。
+        if (hero.isBornPosInitialized()) {
+            GameObjectUtils.setPosition(hero, new Position(hero.getBornX(), hero.getBornY(), hero.getBornZ()));
+            double radians = Math.toRadians(hero.getBornAngle());
+            GameObjectUtils.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            targetAngle = normalizeAngleDeg((int) Math.round(hero.getBornAngle()));
+        }
+
+        // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
+        session.notifyHeroReborn(heroObjGuid);
+        hero.setCurrentHealth(hero.getMaxHealth());
+        hero.setCurrentMana(hero.getMaxMana());
+        GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
+        // 对齐 C++ AskRebornHero 的 FullHP/FullMP：revive 只回血，蓝量与血量上限需显式补满。
+        hero.setCurrentHealth(hero.getMaxHealth());
+        hero.setCurrentMana(hero.getMaxMana());
+
+        int posX = (int) Math.round(hero.getPosX());
+        int posZ = (int) Math.round(hero.getPosZ());
+        session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        session.notifyHeroInfoChanged(heroObjGuid);
+        return true;
+    }
+
+    private static Hero resolveHero(BattleSession session, long heroObjGuid) {
+        if (session == null || heroObjGuid <= 0) {
+            return null;
+        }
+
+        GameUnit unit = session.getUnit(heroObjGuid);
+        return unit instanceof Hero hero ? hero : null;
+    }
+
+    private static int normalizeAngleDeg(int angle) {
+        int normalized = angle % 360;
+        if (normalized < 0) {
+            normalized += 360;
+        }
+        return normalized;
+    }
+
+    @FunctionalInterface
+    public interface FreeStateSyncBridge {
+        void syncFreeState(BattleSession session, long objGuid, GameUnit unit);
+    }
+}

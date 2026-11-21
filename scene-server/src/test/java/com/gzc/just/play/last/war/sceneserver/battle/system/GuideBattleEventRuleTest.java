@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.DamageEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -101,7 +101,7 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.registerUnit(building);
 
-        GameUnitService.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
+        GameUnitUtils.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
 
@@ -125,12 +125,12 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.registerUnit(building);
 
-        GameUnitService.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
+        GameUnitUtils.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
         session.registerUnit(soldier);
 
-        GameUnitService.setImpactGroupId(soldier, GameUnit.ImpactGroup.SOLDIER);
+        GameUnitUtils.setImpactGroupId(soldier, GameUnit.ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100, session);
 
@@ -152,8 +152,8 @@ class GuideBattleEventRuleTest {
         session.registerUnit(defender);
 
         rule.setHeroInvincible(defender.getObjectId(), true);
-        GameUnitService.getCombatAccess(defender).die(defender);
-        GameUnitService.getBehaviorAccess(defender).reviveHero(defender, 100);
+        GameUnitUtils.getCombatAccess(defender).die(defender);
+        GameUnitUtils.getBehaviorAccess(defender).reviveHero(defender, 100);
 
         int before = defender.getCurrentHealth();
 

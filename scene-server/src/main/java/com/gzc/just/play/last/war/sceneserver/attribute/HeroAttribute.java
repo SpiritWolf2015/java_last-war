@@ -107,9 +107,9 @@ public class HeroAttribute implements InBattleService {
         AttributeValue attrValue;
         if (attributes.containsKey(type)) {
             attrValue = attributes.get(type);
-            double oldValue = AttributeValueService.getFinalValue(attrValue);
+            double oldValue = AttributeValueUtils.getFinalValue(attrValue);
             attrValue.setBaseValue(value);
-            notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(attrValue));
+            notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(attrValue));
         } else {
             attrValue = new AttributeValue(type, value);
             attributes.put(type, attrValue);
@@ -128,7 +128,7 @@ public class HeroAttribute implements InBattleService {
             LOGGER.warn("Attribute not found: name={}", type.getDisplayName());
             return 0;
         }
-        return AttributeValueService.getFinalValue(value);
+        return AttributeValueUtils.getFinalValue(value);
     }
 
     /**
@@ -162,9 +162,9 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = AttributeValueService.getFinalValue(value);
+        double oldValue = AttributeValueUtils.getFinalValue(value);
         value.setBaseValue(value.getBaseValue() + delta);
-        notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(value));
     }
 
     /**
@@ -185,7 +185,7 @@ public class HeroAttribute implements InBattleService {
             return;
         }
 
-        double oldValue = AttributeValueService.getFinalValue(value);
+        double oldValue = AttributeValueUtils.getFinalValue(value);
 
         // 应用修改器
         modifiers.add(modifier);
@@ -193,14 +193,14 @@ public class HeroAttribute implements InBattleService {
         // 根据修改器类型应用修改
         switch (modifier.getModifierType()) {
             case FIXED_VALUE:
-                AttributeValueService.addModificationValue(value, modifier.getValue());
+                AttributeValueUtils.addModificationValue(value, modifier.getValue());
                 break;
             case PERCENT:
-                AttributeValueService.addPercentModification(value, modifier.getPercentValue());
+                AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
                 break;
             case MIXED:
-                AttributeValueService.addModificationValue(value, modifier.getValue());
-                AttributeValueService.addPercentModification(value, modifier.getPercentValue());
+                AttributeValueUtils.addModificationValue(value, modifier.getValue());
+                AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
                 break;
             default:
                 break;
@@ -209,7 +209,7 @@ public class HeroAttribute implements InBattleService {
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
         notifyModifierApplied(modifier, true);
-        notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
+        notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(value));
     }
 
     /**
@@ -234,19 +234,19 @@ public class HeroAttribute implements InBattleService {
             AttributeType type = modifier.getAttributeType();
             AttributeValue value = attributes.get(type);
             if (value != null) {
-                double oldValue = AttributeValueService.getFinalValue(value);
+                double oldValue = AttributeValueUtils.getFinalValue(value);
 
                 // 反向应用修改
                 switch (modifier.getModifierType()) {
                     case FIXED_VALUE:
-                        AttributeValueService.addModificationValue(value, -modifier.getValue());
+                        AttributeValueUtils.addModificationValue(value, -modifier.getValue());
                         break;
                     case PERCENT:
-                        AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
+                        AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
                         break;
                     case MIXED:
-                        AttributeValueService.addModificationValue(value, -modifier.getValue());
-                        AttributeValueService.addPercentModification(value, -modifier.getPercentValue());
+                        AttributeValueUtils.addModificationValue(value, -modifier.getValue());
+                        AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
                         break;
                     default:
                         break;
@@ -255,7 +255,7 @@ public class HeroAttribute implements InBattleService {
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());
                 notifyModifierApplied(modifier, false);
-                notifyAttributeChanged(type, oldValue, AttributeValueService.getFinalValue(value));
+                notifyAttributeChanged(type, oldValue, AttributeValueUtils.getFinalValue(value));
             }
         }
     }
@@ -269,7 +269,7 @@ public class HeroAttribute implements InBattleService {
         List<AttributeModifier> toRemove = new ArrayList<>();
 
         for (AttributeModifier modifier : modifiers) {
-            if (!AttributeModifierService.update(modifier, currentTime)) {
+            if (!AttributeModifierUtils.update(modifier, currentTime)) {
                 toRemove.add(modifier);
             }
         }

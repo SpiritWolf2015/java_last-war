@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.sight.object;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
@@ -63,7 +63,7 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isInvisibleTo(long watcherGuid, SightContext ctx) {
         GameUnit target = resolveUnit(ctx);
-        if (target == null || !GameUnitService.isInvisibleForSight(target)) {
+        if (target == null || !GameUnitUtils.isInvisibleForSight(target)) {
             return false;
         }
         if (ctx.isPlayerObserver(watcherGuid)) {
@@ -83,10 +83,10 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
 
         GameObjectCamp oc = observer.getCamp();
         GameObjectCamp tc = target.getCamp();
-        if (oc == null || tc == null || !CampRelationService.isEnemy(oc, tc)) {
+        if (oc == null || tc == null || !CampRelationUtils.isEnemy(oc, tc)) {
             return false;
         }
-        return !GameUnitService.canRevealInvisibleForSight(observer);
+        return !GameUnitUtils.canRevealInvisibleForSight(observer);
     }
 
     /**
@@ -123,8 +123,8 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
     @Override
     public boolean isSensitive(SightContext ctx) {
         GameUnit unit = resolveUnit(ctx);
-        return unit != null && (GameUnitService.isHero(unit) || GameUnitService.isMoving(unit)
-            || GameUnitService.isInvisibleForSight(unit));
+        return unit != null && (GameUnitUtils.isHero(unit) || GameUnitUtils.isMoving(unit)
+            || GameUnitUtils.isInvisibleForSight(unit));
     }
 
     @Override

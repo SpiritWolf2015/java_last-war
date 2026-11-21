@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -59,7 +59,7 @@ public class TargetSelectionService implements InBattleService {
             logNoAttackTarget(identity, attacker, playerGuid, "locked-target-dead", locked);
             return 0L;
         }
-        if (!CampRelationService.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
+        if (!CampRelationUtils.isEnemy(attacker.getCamp(), lockedTarget.getCamp())) {
             logNoAttackTarget(identity, attacker, playerGuid, "locked-target-not-enemy", locked);
             return 0L;
         }
@@ -92,7 +92,7 @@ public class TargetSelectionService implements InBattleService {
             if (unit == null || unit.isDead() || unit.getObjectId() == attacker.getObjectId()) {
                 continue;
             }
-            if (!CampRelationService.isEnemy(attacker.getCamp(), unit.getCamp())) {
+            if (!CampRelationUtils.isEnemy(attacker.getCamp(), unit.getCamp())) {
                 continue;
             }
 

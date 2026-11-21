@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
@@ -128,13 +128,13 @@ public class UnitRegistry implements BattleUnitLookup, InBattleDao {
         unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
 
         if (listener != null) {
-            GameUnitService.addListener(unit, listener);
+            GameUnitUtils.addListener(unit, listener);
         }
 
         try {
             // 未持有战斗上下文的占位单位（getCombatAccess() 为 null）跳过初始化，
             // 保持与迁移前 initialize() 对其 no-op 的等价行为
-            BattleCombatAccess combatAccess = GameUnitService.getCombatAccess(unit);
+            BattleCombatAccess combatAccess = GameUnitUtils.getCombatAccess(unit);
             if (combatAccess != null) {
                 combatAccess.initialize(unit);
             }

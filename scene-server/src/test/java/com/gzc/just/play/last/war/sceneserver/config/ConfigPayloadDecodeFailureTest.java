@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /** 配置 payload 解码失败时的容错：单条损坏不应中断整表加载。 */
@@ -47,11 +47,11 @@ class ConfigPayloadDecodeFailureTest {
 
         TestNpc npc1 = new TestNpc(91001L, 20001);
         mgr.applyTo(npc1);
-        assertEquals(1.50, GameUnitService.getCollisionRadius(npc1), 1e-9, "损坏条目之前的配置应正常入库");
+        assertEquals(1.50, GameUnitUtils.getCollisionRadius(npc1), 1e-9, "损坏条目之前的配置应正常入库");
 
         TestNpc npc2 = new TestNpc(91002L, 20002);
         mgr.applyTo(npc2);
-        assertEquals(0.70, GameUnitService.getCollisionRadius(npc2), 1e-9, "损坏条目之后的配置应正常入库");
+        assertEquals(0.70, GameUnitUtils.getCollisionRadius(npc2), 1e-9, "损坏条目之后的配置应正常入库");
     }
 
     static class TestNpc extends NPC {

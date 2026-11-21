@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 /**
  * 战斗中用户信息（纯数据载体）：只保留字段与访问器，战绩统计由 battle/system 的 service 承接。
  *
- * <p>非标准命名的布尔访问器与带 null 兜底的 setter 见 {@link BattleUserInfoService}。
+ * <p>非标准命名的布尔访问器与带 null 兜底的 setter 见 {@link BattleUserInfoUtils}。
  */
 @Getter
 @Setter

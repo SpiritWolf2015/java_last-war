@@ -12,14 +12,14 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindUtils;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -84,9 +84,9 @@ class AIControllerNpcStrategyTest {
         NPC altarWild = newNpc(51003L, 91013, GameObjectCamp.CAMP_1, session);
         altarWild.setBelongAltar(7);
 
-        GameObjectService.setPosition(soldier, new Position(0, 0, 0));
-        GameObjectService.setPosition(building, new Position(5, 0, 0));
-        GameObjectService.setPosition(altarWild, new Position(10, 0, 0));
+        GameObjectUtils.setPosition(soldier, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(building, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(altarWild, new Position(10, 0, 0));
 
         session.registerUnit(soldier);
         session.registerUnit(building);
@@ -99,7 +99,7 @@ class AIControllerNpcStrategyTest {
         assertEquals(AIController.NpcStrategyType.BUILDING, building.getAiController().getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
-        assertTrue(NpcAiKindService.isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
+        assertTrue(NpcAiKindUtils.isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
         assertEquals(AIController.NpcStrategyType.SOLDIER, altarWild.getAiController().getNpcStrategyType());
     }
 
@@ -110,12 +110,12 @@ class AIControllerNpcStrategyTest {
 
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
-        GameObjectService.setPosition(soldier, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(soldier, new Position(0, 0, 0));
         soldier.setOccupyPath(List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
-        AIConfig cfg = AIConfig.createSoldierDefault();
+        AIConfigUtils cfg = AIConfigUtils.createSoldierDefault();
         cfg.setMoveInterval(0);
         cfg.setPatrolRadius(0f);
         cfg.setCanUseSkills(false);
@@ -125,13 +125,13 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(soldier);
 
         // 第一次心跳：AI 决策沿 occupyPath 巡逻，设置 moving=true 和 moveTarget
-        GameUnitService.getCombatAccess(soldier).onHeartBeat(soldier, 1000L, 1000L);
+        GameUnitUtils.getCombatAccess(soldier).onHeartBeat(soldier, 1000L, 1000L);
         // 第二次心跳：应用第一次心跳中 AI 决定的移动，位置才会实际更新
-        GameUnitService.getCombatAccess(soldier).onHeartBeat(soldier, 2000L, 1000L);
+        GameUnitUtils.getCombatAccess(soldier).onHeartBeat(soldier, 2000L, 1000L);
 
         assertEquals(AIController.NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
-        assertTrue(GameUnitService.getX(soldier) > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
-        assertEquals(0.0, GameUnitService.getZ(soldier), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
+        assertTrue(GameUnitUtils.getX(soldier) > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
+        assertEquals(0.0, GameUnitUtils.getZ(soldier), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
     }
 
     @Test
@@ -141,14 +141,14 @@ class AIControllerNpcStrategyTest {
 
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
-        GameObjectService.setPosition(wild, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
         wild.setWmBornPos(new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
 
-        GameObjectService.setPosition(enemy, new Position(20, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(20, 0, 0));
 
-        AIConfig cfg = AIConfig.createWildDefault();
+        AIConfigUtils cfg = AIConfigUtils.createWildDefault();
         cfg.setDetectionRange(100f);
         cfg.setAttackRange(5f);
         cfg.setChaseRange(30f);
@@ -161,19 +161,19 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(wild);
         session.registerUnit(enemy);
 
-        GameUnitService.getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
+        GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
         assertNull(controller.getCurrentTarget(), "未受击前 Wild 不应主动开怪");
 
-        GameUnitService.getCombatAccess(wild).takeFinalDamage(wild, 10, enemy);
+        GameUnitUtils.getCombatAccess(wild).takeFinalDamage(wild, 10, enemy);
         assertEquals(enemy.getObjectId(), wild.getCurrentEnemyObjGuid());
 
-        GameUnitService.getCombatAccess(wild).onHeartBeat(wild, 2000L, 1000L);
+        GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 2000L, 1000L);
         assertEquals(enemy, controller.getCurrentTarget(), "受击后 Wild 应锁定攻击者");
 
-        GameObjectService.setPosition(wild, new Position(40, 0, 0));
-        GameObjectService.setPosition(enemy, new Position(80, 0, 0));
+        GameObjectUtils.setPosition(wild, new Position(40, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(80, 0, 0));
         for (int i = 0; i < 15; i++) {
-            GameUnitService.getCombatAccess(wild).onHeartBeat(wild, 3000L + i * 1000L, 1000L);
+            GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 3000L + i * 1000L, 1000L);
         }
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "回到出生点后应清空 CurEnemyGUID");
@@ -187,13 +187,13 @@ class AIControllerNpcStrategyTest {
 
         NPC wild = newNpc(54001L, 94011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
-        GameObjectService.setPosition(wild, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
 
         NPC attackerNpc = newNpc(54002L, 94012, GameObjectCamp.CAMP_2, session);
         attackerNpc.setObjectType(GameObjectType.MONSTER);
-        GameObjectService.setPosition(attackerNpc, new Position(10, 0, 0));
+        GameObjectUtils.setPosition(attackerNpc, new Position(10, 0, 0));
 
-        AIConfig cfg = AIConfig.createWildDefault();
+        AIConfigUtils cfg = AIConfigUtils.createWildDefault();
         cfg.setDetectionRange(100f);
         cfg.setChaseRange(30f);
         cfg.setMoveInterval(0);
@@ -205,10 +205,10 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(wild);
         session.registerUnit(attackerNpc);
 
-        GameUnitService.getCombatAccess(wild).takeFinalDamage(wild, 10, attackerNpc);
+        GameUnitUtils.getCombatAccess(wild).takeFinalDamage(wild, 10, attackerNpc);
         assertEquals(attackerNpc.getObjectId(), wild.getCurrentEnemyObjGuid(), "受击瞬间会记录来源 GUID");
 
-        GameUnitService.getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
+        GameUnitUtils.getCombatAccess(wild).onHeartBeat(wild, 1000L, 1000L);
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "Wild 仅接受 Hero 作为唤醒目标，非 Hero 来源应被清理");
         assertNull(controller.getCurrentTarget(), "非 Hero 攻击者不应成为 Wild 当前目标");
@@ -221,12 +221,12 @@ class AIControllerNpcStrategyTest {
 
         NPC building = newNpc(55001L, 95011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
-        GameObjectService.setPosition(building, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(building, new Position(0, 0, 0));
 
         Hero enemy = new Hero(55002L, 3L, 902, "enemy2", "enemy2", GameObjectCamp.CAMP_2, 1000, 500, session);
-        GameObjectService.setPosition(enemy, new Position(80, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(80, 0, 0));
 
-        AIConfig cfg = AIConfig.createDefault();
+        AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setCanPatrol(true);
         cfg.setCanChase(true);
         cfg.setPatrolRadius(60f);
@@ -243,12 +243,12 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(enemy);
 
         for (int i = 0; i < 8; i++) {
-            GameUnitService.getCombatAccess(building).onHeartBeat(building, 1000L + i * 1000L, 1000L);
+            GameUnitUtils.getCombatAccess(building).onHeartBeat(building, 1000L + i * 1000L, 1000L);
         }
 
         assertEquals(AIController.NpcStrategyType.BUILDING, controller.getNpcStrategyType());
-        assertEquals(0.0, GameUnitService.getX(building), 0.01, "Building 不应发生 X 位移");
-        assertEquals(0.0, GameUnitService.getZ(building), 0.01, "Building 不应发生 Z 位移");
+        assertEquals(0.0, GameUnitUtils.getX(building), 0.01, "Building 不应发生 X 位移");
+        assertEquals(0.0, GameUnitUtils.getZ(building), 0.01, "Building 不应发生 Z 位移");
     }
 
     @Test
@@ -258,13 +258,13 @@ class AIControllerNpcStrategyTest {
 
         NPC building = newNpc(56001L, 96011, GameObjectCamp.CAMP_1, session);
         building.setObjectType(GameObjectType.BUILDING);
-        GameObjectService.setPosition(building, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(building, new Position(0, 0, 0));
 
         NPC wildEnemy = newNpc(56002L, 96012, GameObjectCamp.CAMP_2, session);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
-        GameObjectService.setPosition(wildEnemy, new Position(8, 0, 0));
+        GameObjectUtils.setPosition(wildEnemy, new Position(8, 0, 0));
 
-        AIConfig cfg = AIConfig.createBuildingDefault();
+        AIConfigUtils cfg = AIConfigUtils.createBuildingDefault();
         cfg.setDetectionRange(100f);
         cfg.setAttackRange(20f);
         cfg.setCanUseSkills(false);
@@ -276,7 +276,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(wildEnemy);
 
         controller.addThreat(wildEnemy, 999f);
-        GameUnitService.getCombatAccess(building).onHeartBeat(building, 1000L, 1000L);
+        GameUnitUtils.getCombatAccess(building).onHeartBeat(building, 1000L, 1000L);
 
         assertNull(controller.getCurrentTarget(), "非召唤 Building 不应把 Wild 作为锁定目标");
     }
@@ -287,18 +287,18 @@ class AIControllerNpcStrategyTest {
         BattleSession session = BattleSessions.create(21007L, "summoned-building-can-target-wild");
 
         Hero ownerHero = new Hero(57000L, 10L, 903, "owner", "owner", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(ownerHero, new Position(0, 0, -5));
+        GameObjectUtils.setPosition(ownerHero, new Position(0, 0, -5));
 
         NPC summonedBuilding = newNpc(57001L, 97011, GameObjectCamp.CAMP_1, session);
         summonedBuilding.setObjectType(GameObjectType.BUILDING);
         summonedBuilding.setMasterGuid(ownerHero.getObjectId());
-        GameObjectService.setPosition(summonedBuilding, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(summonedBuilding, new Position(0, 0, 0));
 
         NPC wildEnemy = newNpc(57002L, 97012, GameObjectCamp.CAMP_2, session);
         wildEnemy.setObjectType(GameObjectType.MONSTER);
-        GameObjectService.setPosition(wildEnemy, new Position(8, 0, 0));
+        GameObjectUtils.setPosition(wildEnemy, new Position(8, 0, 0));
 
-        AIConfig cfg = AIConfig.createBuildingDefault();
+        AIConfigUtils cfg = AIConfigUtils.createBuildingDefault();
         cfg.setDetectionRange(100f);
         cfg.setAttackRange(20f);
         cfg.setCanUseSkills(false);
@@ -310,7 +310,7 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(summonedBuilding);
         session.registerUnit(wildEnemy);
 
-        GameUnitService.getCombatAccess(summonedBuilding).onHeartBeat(summonedBuilding, 1000L, 1000L);
+        GameUnitUtils.getCombatAccess(summonedBuilding).onHeartBeat(summonedBuilding, 1000L, 1000L);
 
         assertEquals(wildEnemy, controller.getCurrentTarget(), "召唤 Building 应允许锁定 Wild 目标");
     }
@@ -321,12 +321,12 @@ class AIControllerNpcStrategyTest {
         BattleSession session = BattleSessions.create(21008L, "npc-threat-decay");
 
         NPC owner = newNpc(58001L, 98011, GameObjectCamp.CAMP_1, session);
-        GameObjectService.setPosition(owner, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(58002L, 20L, 904, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
-        GameObjectService.setPosition(enemy, new Position(6, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(6, 0, 0));
 
-        AIConfig cfg = AIConfig.createDefault();
+        AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setCanUseSkills(false);
@@ -340,15 +340,15 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(owner);
         session.registerUnit(enemy);
 
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
         Float visibleThreat = controller.getThreatTable().get(enemy);
         assertNotNull(visibleThreat, "可见目标应写入 threatTable");
         assertTrue(visibleThreat > 0f, "可见目标应保留正向 threat 基线");
         assertEquals(enemy, controller.getCurrentTarget(), "可见目标不应被衰减到不可选");
 
-        GameObjectService.setPosition(enemy, new Position(200, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(200, 0, 0));
         for (int i = 0; i < 4; i++) {
-            GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 2000L + i * 100L, 100L);
+            GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 2000L + i * 100L, 100L);
         }
 
         assertTrue(controller.getThreatTable().isEmpty(), "离场旧目标的 threat 应衰减到阈值以下并清表");
@@ -361,12 +361,12 @@ class AIControllerNpcStrategyTest {
         BattleSession session = BattleSessions.create(21009L, "npc-special-skill-priority");
 
         NPC owner = newNpc(59001L, 99011, GameObjectCamp.CAMP_1, session);
-        GameObjectService.setPosition(owner, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(59002L, 21L, 905, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
-        GameObjectService.setPosition(enemy, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(5, 0, 0));
 
-        AIConfig cfg = AIConfig.createDefault();
+        AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setCanUseSkills(true);
@@ -387,7 +387,7 @@ class AIControllerNpcStrategyTest {
         skillManager.learnSkill(new Skill(enemySkill(99101), owner));
         skillManager.learnSkill(new Skill(selfSpecialSkill(99102), owner));
 
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 1000L, 100L);
 
         Skill lastCasted = skillManager.getLastCastedSkill();
         assertNotNull(lastCasted, "应至少释放一个技能");
@@ -400,12 +400,12 @@ class AIControllerNpcStrategyTest {
         BattleSession session = BattleSessions.create(21010L, "npc-state-boundary");
 
         StateAwareNpc owner = new StateAwareNpc(60001L, 100011, "state-aware", GameObjectCamp.CAMP_1, session);
-        GameObjectService.setPosition(owner, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
 
         Hero enemy = new Hero(60002L, 22L, 906, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
-        GameObjectService.setPosition(enemy, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(5, 0, 0));
 
-        AIConfig cfg = AIConfig.createDefault();
+        AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setCanPatrol(false);
         cfg.setCanChase(false);
         cfg.setCanUseSkills(false);
@@ -419,23 +419,23 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(owner);
         session.registerUnit(enemy);
 
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 100L, 50L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 100L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "进入攻击距离后应先进入 COMBAT");
 
         owner.setCastingFlag(true);
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 200L, 50L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 200L, 50L);
         assertEquals(AIState.CASTING, controller.getCurrentState(), "运行中施法应覆盖为 CASTING");
 
         owner.setCastingFlag(false);
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 300L, 50L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 300L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "施法结束后应恢复到 COMBAT");
 
         owner.setStunnedFlag(true);
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 400L, 50L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 400L, 50L);
         assertEquals(AIState.STUNNED, controller.getCurrentState(), "眩晕期间应切到 STUNNED");
 
         owner.setStunnedFlag(false);
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, 500L, 50L);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, 500L, 50L);
         assertEquals(AIState.COMBAT, controller.getCurrentState(), "眩晕恢复后应重新回到 COMBAT");
     }
 

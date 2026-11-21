@@ -13,12 +13,12 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -99,7 +99,7 @@ public final class SightNotifyService implements InBattleService {
             LOGGER.debug("[SIGHT_APPEAR] watcher={}, objguid={}, objType={}, objTypeId={}, camp={}, masterguid={}, count={}",
                 watcherGuid,
                 unit.getObjectId(),
-                GameUnitService.isHero(unit) ? "Hero" : "NPC",
+                GameUnitUtils.isHero(unit) ? "Hero" : "NPC",
                 resolveObjTypeId(unit),
                 unit.getCamp() != null ? unit.getCamp().getCode() : 0,
                 unit.getMasterGuid(),
@@ -610,9 +610,9 @@ public final class SightNotifyService implements InBattleService {
     private GSToGC.GOAppear.AppearInfo buildAppearInfo(GameUnit unit) {
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
-        GSToGC.ObjType objType = GameUnitService.isHero(unit)
+        GSToGC.ObjType objType = GameUnitUtils.isHero(unit)
             ? GSToGC.ObjType.ObjType_Hero : GSToGC.ObjType.ObjType_NPC;
         int objTypeId = 0;
         if (unit instanceof Hero) {
@@ -642,7 +642,7 @@ public final class SightNotifyService implements InBattleService {
             .setUniqueid(sightObject.getUniqueId());
 
         if (sightObject.getDir() != null) {
-            int angle = BattleMath.calcAngleRadTimes10000(sightObject.getDir());
+            int angle = BattleMathUtils.calcAngleRadTimes10000(sightObject.getDir());
             builder.setDir(GSToGC.Dir.newBuilder().setAngle(angle).build());
         }
         if (sightObject.getPos() != null) {

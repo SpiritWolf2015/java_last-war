@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleCoordinator;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleLifecycleState;
@@ -93,7 +93,7 @@ public class BattleAssembler {
     public MovementSyncSystem movementSyncSystem;
     public BattleSpawnSystem spawnSystem;
     public BattleSpaceService spaceService;
-    public BattleGoodsRuleService goodsRuleService;
+    public BattleGoodsRuleUtils goodsRuleService;
     public BattleWorldLifecycleService worldLifecycleService;
     public BattleUnitTickSystem unitTickSystem;
     public BattleEffectTickSystem effectTickSystem;
@@ -165,7 +165,7 @@ public class BattleAssembler {
         spawnSystem = new BattleSpawnSystem(session, session, session, session, session, session,
             playerRuntimeService.getPlayerRegistry(), unitRegistry);
         spaceService = new BattleSpaceService(session, unitRegistry);
-        goodsRuleService = new BattleGoodsRuleService(session, session, session);
+        goodsRuleService = new BattleGoodsRuleUtils(session, session, session);
         worldLifecycleService = new BattleWorldLifecycleService(session, session, session, session, unitRegistry,
             playerRuntimeService.getPlayerRegistry(), passiveSkillManager, robotAiSystem, sightSystem,
             movementSyncSystem, actionStateSyncSystem, skillStateSyncSystem);

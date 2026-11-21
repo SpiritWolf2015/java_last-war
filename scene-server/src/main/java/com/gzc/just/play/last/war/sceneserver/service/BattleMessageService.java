@@ -17,11 +17,11 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -79,13 +79,13 @@ public class BattleMessageService {
             BattleInfo battle =
                 enhancedBattleSessionManager.createBattleWithId(battleId, battleType, mapId, maxPlayers);
             long now = System.currentTimeMillis();
-            BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
-            BattleInfoService.setStateStartTime(battle, now);
+            BattleInfoUtils.setStatus(battle, BattleState.SELECTING_HERO);
+            BattleInfoUtils.setStateStartTime(battle, now);
             long selectHeroMillis = battlePhaseDurations.getSelectHeroMillis();
             battle.setSelectHeroDeadline(now + selectHeroMillis);
             // 符文 deadline 是「选英雄 + 选符文」的叠加，两档时长都来自同一份配置
             battle.setSelectRuneDeadline(now + selectHeroMillis + battlePhaseDurations.getSelectRuneMillis());
-            BattleInfoService.setLoadingDeadline(battle, null);
+            BattleInfoUtils.setLoadingDeadline(battle, null);
             battle.setStartTime(now);
 
             // 填充玩家/AI；BattleBaseInfo 延后到 owner 线程启动后再下发，避免回包在启动前被 inbox 拒收
@@ -117,15 +117,15 @@ public class BattleMessageService {
                 bu.setNickname(u.hasNickName() ? u.getNickName() : "");
 
                 bu.setTeamId(u.hasGrpID() ? u.getGrpID() : null);
-                BattleUserInfoService.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
-                BattleUserInfoService.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
-                BattleUserInfoService.setIsGM(bu, u.hasIfGM() && u.getIfGM());
-                BattleUserInfoService.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
+                BattleUserInfoUtils.setPosition(bu, u.hasSeat() ? u.getSeat() : null);
+                BattleUserInfoUtils.setIsObserver(bu, u.hasIfOB() && u.getIfOB());
+                BattleUserInfoUtils.setIsGM(bu, u.hasIfGM() && u.getIfGM());
+                BattleUserInfoUtils.setIsAI(bu, u.hasIfAiRobot() && u.getIfAiRobot());
 
                 // AI/OB：直接视为已选英雄且已加载，避免阻塞状态推进。
                 // 对齐 C++：旁观者不参与选人/加载流程，但需要能进入战斗并接收同步。
-                if (Boolean.TRUE.equals(BattleUserInfoService.getIsAI(bu))
-                    || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(bu))) {
+                if (Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(bu))
+                    || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(bu))) {
                     bu.setHeroChoosed(true);
                     bu.setLoadComplete(true);
                 }
@@ -192,7 +192,7 @@ public class BattleMessageService {
             return BattleInfo.BattleType.FREE; // 默认自由战斗
         }
         // 协议枚举值与 Java 枚举值完全一致，直接映射
-        return BattleTypeService.fromProto(type.getNumber());
+        return BattleTypeUtils.fromProto(type.getNumber());
     }
 
     private void sendBattleBaseInfo(CSToSS.CreateBattle.CreateBattleUserInfo userInfo, long battleId, Integer mapId) {

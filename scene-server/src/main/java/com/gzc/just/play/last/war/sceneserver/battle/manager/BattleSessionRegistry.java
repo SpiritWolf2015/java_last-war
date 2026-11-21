@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 
 /**
@@ -83,7 +83,7 @@ public class BattleSessionRegistry {
 
     public int getActiveBattleCount() {
         return (int) battleInfos.values().stream()
-            .filter(b -> BattleInfoService.getStatus(b) == BattleState.IN_PROGRESS)
+            .filter(b -> BattleInfoUtils.getStatus(b) == BattleState.IN_PROGRESS)
             .count();
     }
 

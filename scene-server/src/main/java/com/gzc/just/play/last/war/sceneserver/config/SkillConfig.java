@@ -3,14 +3,14 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeService;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeUtils;
 
 /**
  * 技能配置类
@@ -525,8 +525,8 @@ public class SkillConfig {
         boolean same = caster.getObjectId() == target.getObjectId();
         GameObjectCamp casterCamp = caster.getCamp();
         GameObjectCamp targetCamp = target.getCamp();
-        boolean enemy = CampRelationService.isEnemy(casterCamp, targetCamp);
-        boolean ally = CampRelationService.isAlly(casterCamp, targetCamp);
+        boolean enemy = CampRelationUtils.isEnemy(casterCamp, targetCamp);
+        boolean ally = CampRelationUtils.isAlly(casterCamp, targetCamp);
 
         switch (cate) {
             case SELF:
@@ -561,18 +561,18 @@ public class SkillConfig {
             return false;
         }
 
-        if (GameUnitService.isHero(target)) {
+        if (GameUnitUtils.isHero(target)) {
             return affectHero;
         }
 
         GameObjectType type = target.getObjectType();
         boolean buildingLike = type == GameObjectType.BUILDING
-            || BattleUnitImpactService.getImpactGroupId(target) == GameUnit.ImpactGroup.ALL;
+            || BattleUnitImpactUtils.getImpactGroupId(target) == GameUnit.ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }
 
-        boolean monsterLike = GameUnitService.isNPC(target)
+        boolean monsterLike = GameUnitUtils.isNPC(target)
             || type == GameObjectType.MONSTER
             || type == GameObjectType.SOLDIER;
         if (monsterLike) {
@@ -769,7 +769,7 @@ public class SkillConfig {
      * 获取技能类型枚举
      */
     public SkillType getSkillType() {
-        return SkillTypeService.fromCode(skillType);
+        return SkillTypeUtils.fromCode(skillType);
     }
 
     /**

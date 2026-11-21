@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HeroNumLower(80011)`：
@@ -33,13 +33,13 @@ public class RobotHeroNumLowerCondition extends ConditionNode {
         int friendHero = 0;
         int enemyHero = 0;
         for (GameUnit other : session.getAllUnits()) {
-            if (other == null || other.isDead() || !GameUnitService.isHero(other)) {
+            if (other == null || other.isDead() || !GameUnitUtils.isHero(other)) {
                 continue;
             }
             if (RobotBtUtil.dist2(unit, other) > r2) {
                 continue;
             }
-            if (CampRelationService.isEnemy(unit.getCamp(), other.getCamp())) {
+            if (CampRelationUtils.isEnemy(unit.getCamp(), other.getCamp())) {
                 enemyHero++;
             } else {
                 friendHero++;

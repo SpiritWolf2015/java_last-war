@@ -24,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
@@ -82,7 +82,7 @@ class MoveGateTest {
 
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        BattleMovementAppService battleMovementAppService = new BattleMovementAppService(
+        BattleMovementAppUtils battleMovementAppService = new BattleMovementAppUtils(
             threadContext, battleSession, playerRuntimeService, moveRejectStateSyncService,
             navigationService, guid -> battleUserInfo);
         lenient().when(battleSession.getMovementAppService()).thenReturn(battleMovementAppService);

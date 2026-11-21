@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -502,13 +502,13 @@ public class UnitConfigManager {
         }
 
         if (cfg.collisionRadius > 0) {
-            GameUnitService.setCollisionRadius(unit, cfg.collisionRadius);
+            GameUnitUtils.setCollisionRadius(unit, cfg.collisionRadius);
         }
         if (cfg.impactType != null) {
-            GameUnitService.setImpactType(unit, cfg.impactType);
+            GameUnitUtils.setImpactType(unit, cfg.impactType);
         }
         if (cfg.impactGroup != null) {
-            GameUnitService.setImpactGroupId(unit, cfg.impactGroup);
+            GameUnitUtils.setImpactGroupId(unit, cfg.impactGroup);
         }
         if (cfg.visibilityRange > 0) {
             unit.setVisibilityRange(cfg.visibilityRange);
@@ -533,14 +533,14 @@ public class UnitConfigManager {
             }
             int cfgAttackDist = cfg.getBaseAttackDist();
             if (cfgAttackDist > 0) {
-                GameUnitService.setAttackDist(npc, cfgAttackDist);
+                GameUnitUtils.setAttackDist(npc, cfgAttackDist);
             }
             int cfgMoveSpeed = cfg.getBaseMoveSpeed();
             if (cfgMoveSpeed > 0) {
                 // moveSpeed 是「当前生效速度」，speed 是「基础速度」；两者都要覆盖，
                 // 否则 moveToPositionWithPath 里的 Math.min(speed, this.speed) 仍会被旧值压住。
-                GameUnitService.setSpeed(npc, cfgMoveSpeed);
-                GameUnitService.setMoveSpeed(npc, cfgMoveSpeed);
+                GameUnitUtils.setSpeed(npc, cfgMoveSpeed);
+                GameUnitUtils.setMoveSpeed(npc, cfgMoveSpeed);
             }
         }
     }

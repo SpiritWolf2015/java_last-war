@@ -10,7 +10,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 
@@ -46,10 +46,10 @@ class NpcBelongAltarImpactGroupOverrideTest {
         mgr.applyTo(npc);
 
         // cfg 映射：WideAnimal -> WILD
-        assertEquals(GameUnit.ImpactGroup.WILD, BattleUnitImpactService.getImpactGroupId(npc));
+        assertEquals(GameUnit.ImpactGroup.WILD, BattleUnitImpactUtils.getImpactGroupId(npc));
 
         // 祭坛归属覆盖：WILD -> SOLDIER
         npc.setBelongAltar(1);
-        assertEquals(GameUnit.ImpactGroup.SOLDIER, BattleUnitImpactService.getImpactGroupId(npc));
+        assertEquals(GameUnit.ImpactGroup.SOLDIER, BattleUnitImpactUtils.getImpactGroupId(npc));
     }
 }

@@ -14,13 +14,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -58,7 +58,7 @@ class BattleNotifyServiceTest {
         BattleNotifyService notifyService = new BattleNotifyService(session, null,
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
         Hero hero = new Hero(8801L, 501L, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameUnitUtils.getCombatAccess(hero).die(hero);
         hero.setGems(20);
 
         notifyService.notifyHeroRebornTimes(501L, hero, 0, true);
@@ -102,17 +102,17 @@ class BattleNotifyServiceTest {
 
         Hero ownerHero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 100, session);
-        GameUnitService.getCombatAccess(ownerHero).initialize(ownerHero);
+        GameUnitUtils.getCombatAccess(ownerHero).initialize(ownerHero);
         ownerHero.setVisible(true);
         ownerHero.setActive(true);
         ownerHero.setPosX(0);
         ownerHero.setPosZ(0);
         ownerHero.setCurrentFuryValue(100);
-        GameUnitService.getBehaviorAccess(ownerHero).tryEnterFuryRunState(ownerHero, 1000L);
+        GameUnitUtils.getBehaviorAccess(ownerHero).tryEnterFuryRunState(ownerHero, 1000L);
 
         Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
             1000, 100, session);
-        GameUnitService.getCombatAccess(visibleHero).initialize(visibleHero);
+        GameUnitUtils.getCombatAccess(visibleHero).initialize(visibleHero);
         visibleHero.setVisible(true);
         visibleHero.setActive(true);
         visibleHero.setPosX(20);
@@ -190,12 +190,12 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, heroTypeId, "HeroSkill", "P5", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
-        assertTrue(GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
+        assertTrue(GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6202L);
@@ -254,7 +254,7 @@ class BattleNotifyServiceTest {
 
         Hero hero =
             new Hero(ownerHeroGuid, ownerPlayerGuid, 13003, "HeroD", "P4", GameObjectCamp.CAMP_2, 1000, 100, session);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93011, 93111, 2, false);
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6102L);
         session.bindPlayerHeroObjGuid(observerPlayerGuid, 0L);
@@ -304,7 +304,7 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setCurrentFuryValue(77);
         hero.setFuryState(Hero.FURY_STATE_FULL);
 
@@ -363,15 +363,15 @@ class BattleNotifyServiceTest {
 
         Hero hero =
             new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         hero.setGoodsComposedAt(0, true);
         hero.setGoodsStateAt(0, 2, 1234L);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         hero.setAbsorbSlot(0, 30001, 94001);
         hero.setAbsorbSlot(1, 30002, 94002);
         hero.setCurrentFuryValue(hero.getMaxFuryValue());
-        assertTrue(GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
+        assertTrue(GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
         session.registerUnit(hero);
 
         Skill skillSlot1 = session.getSkillManager(heroGuid).ensureSkill(91001);
@@ -461,14 +461,14 @@ class BattleNotifyServiceTest {
         });
 
         Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestNpc altar = new TestNpc(altarGuid, 21023, GameObjectCamp.CAMP_2, session);
-        GameUnitService.getCombatAccess(altar).initialize(altar);
+        GameUnitUtils.getCombatAccess(altar).initialize(altar);
         altar.setVisible(true);
         altar.setActive(true);
         altar.setPosX(15);
@@ -580,9 +580,9 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroKillNPC", "P7", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        GameUnitService.getBehaviorAccess(hero).addKillNPC(hero);
-        GameUnitService.getBehaviorAccess(hero).addKillNPC(hero);
-        GameUnitService.getBehaviorAccess(hero).addKillNPC(hero);
+        GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
+        GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
+        GameUnitUtils.getBehaviorAccess(hero).addKillNPC(hero);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6402L);
@@ -628,7 +628,7 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(ownerHeroGuid, ownerPlayerGuid, 13001, "HeroReborn", "P8", GameObjectCamp.CAMP_1, 1000,
             100, session);
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameUnitUtils.getCombatAccess(hero).die(hero);
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
         session.bindPlayerHeroObjGuid(visiblePlayerGuid, 6502L);

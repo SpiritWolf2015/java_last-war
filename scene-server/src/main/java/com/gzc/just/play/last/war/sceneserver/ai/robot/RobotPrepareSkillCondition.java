@@ -5,7 +5,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -72,7 +72,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         final boolean targetIsSelf = hasTarget && lockedObjGuid == unit.getObjectId();
         final boolean targetIsEnemy = hasTarget
-            && CampRelationService.isEnemy(unit.getCamp(),
+            && CampRelationUtils.isEnemy(unit.getCamp(),
                 lockedCamp);
 
         // 0) 运行时技能：优先纳入 SkillManager 已加载技能（对齐 Java battle 运行态口径）

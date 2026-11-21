@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager;
 
@@ -67,7 +67,7 @@ class BattleHeroTypeAssignerTest {
         List<BattleUserInfo> users = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             BattleUserInfo user = new BattleUserInfo(1000 + i, 0, "user" + i);
-            BattleUserInfoService.setIsObserver(user, false);
+            BattleUserInfoUtils.setIsObserver(user, false);
             user.setCharacterTypeId(null);
             users.add(user);
         }
@@ -219,7 +219,7 @@ class BattleHeroTypeAssignerTest {
             new StubUnitConfigManager(poolOf(22)), new UserHeroConfigManager());
 
         List<BattleUserInfo> users = seats(3);
-        BattleUserInfoService.setIsObserver(users.get(1), true);
+        BattleUserInfoUtils.setIsObserver(users.get(1), true);
 
         int[] result = assigner.assign(FIXED_SEED, users);
 

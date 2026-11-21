@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * 成长 / 经济 / 战绩 / 道具槽 / 狂暴 / 机器人 AI / NPC 行为与受击记录逻辑。
  *
  * <p>由本场 BattleSession 委托给无状态 BattleUnitBehaviorService；调用方经
- * GameUnitService.getBehaviorAccess(unit) 取得本场实例（standalone 单位回退到无状态 service）。
+ * GameUnitUtils.getBehaviorAccess(unit) 取得本场实例（standalone 单位回退到无状态 service）。
  * 方法首参统一为 GameUnit，service 内按 Hero / NPC 强转，调用方无需持有具体子类型。
  */
 public interface BattleUnitBehaviorAccess {

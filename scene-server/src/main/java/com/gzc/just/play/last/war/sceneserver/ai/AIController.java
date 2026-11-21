@@ -13,14 +13,14 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -57,7 +57,7 @@ public class AIController {
     // 基本属性
     private final GameUnit owner;
 
-    private AIConfig config;
+    private AIConfigUtils config;
 
     private final NpcStrategyType npcStrategyType;
 
@@ -96,9 +96,9 @@ public class AIController {
 
     private float combatAnchorX, combatAnchorZ;
 
-    public AIController(GameUnit owner, AIConfig config) {
+    public AIController(GameUnit owner, AIConfigUtils config) {
         this.owner = owner;
-        this.config = config != null ? config : AIConfig.createDefault();
+        this.config = config != null ? config : AIConfigUtils.createDefault();
         this.npcStrategyType = resolveNpcStrategyType(owner);
         this.currentState = AIState.IDLE;
         this.stateStartTime = System.currentTimeMillis();
@@ -107,8 +107,8 @@ public class AIController {
         this.lastMoveTime = 0;
 
         // 设置巡逻中心点为当前位置（战斗平面：X/Z）
-        this.patrolCenterX = owner != null ? GameUnitService.getX(owner) : 0f;
-        this.patrolCenterZ = owner != null ? GameUnitService.getZ(owner) : 0f;
+        this.patrolCenterX = owner != null ? GameUnitUtils.getX(owner) : 0f;
+        this.patrolCenterZ = owner != null ? GameUnitUtils.getZ(owner) : 0f;
         this.patrolRadius = this.config.getPatrolRadius();
         this.isPatrolling = false;
         this.soldierPathIndex = 0;
@@ -123,7 +123,7 @@ public class AIController {
         if (!(owner instanceof NPC npc)) {
             return NpcStrategyType.DEFAULT;
         }
-        return switch (GameUnitService.getBehaviorAccess(npc).resolveAiKind(npc)) {
+        return switch (GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc)) {
             case SOLDIER -> NpcStrategyType.SOLDIER;
             case WILD -> NpcStrategyType.WILD;
             case BUILDING -> NpcStrategyType.BUILDING;
@@ -166,7 +166,7 @@ public class AIController {
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
         if (session == null) {
             return;
         }
@@ -187,7 +187,7 @@ public class AIController {
                 continue;
             }
 
-            if (!CampRelationService.isEnemy(owner.getCamp(), unit.getCamp())) {
+            if (!CampRelationUtils.isEnemy(owner.getCamp(), unit.getCamp())) {
                 continue;
             }
 
@@ -318,7 +318,7 @@ public class AIController {
             clearCombatIntent(true);
             return;
         }
-        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
         long enemyGuid = owner.getCurrentEnemyObjGuid();
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
@@ -328,9 +328,9 @@ public class AIController {
         GameUnit candidate = session.getUnit(enemyGuid);
         if (candidate == null
             || candidate.isDead()
-            || !CampRelationService.isEnemy(owner.getCamp(), candidate.getCamp())
-            || !GameUnitService.isHero(candidate)) {
-            GameUnitService.setCurrentEnemyObjGuid(owner, 0);
+            || !CampRelationUtils.isEnemy(owner.getCamp(), candidate.getCamp())
+            || !GameUnitUtils.isHero(candidate)) {
+            GameUnitUtils.setCurrentEnemyObjGuid(owner, 0);
             currentTarget = null;
             return;
         }
@@ -356,7 +356,7 @@ public class AIController {
             return;
         }
 
-        if (GameUnitService.isCasting(owner)) {
+        if (GameUnitUtils.isCasting(owner)) {
             if (currentState != AIState.CASTING) {
                 changeState(AIState.CASTING, currentTime);
             }
@@ -445,13 +445,13 @@ public class AIController {
         }
         // 对齐 C++ Wild：Sleep/Attack 目标只接受 Hero。
         if (npcStrategyType == NpcStrategyType.WILD) {
-            return !GameUnitService.isHero(enemy);
+            return !GameUnitUtils.isHero(enemy);
         }
         // 对齐 C++ Building：
         // - 普通建筑 LookForEnemy(..., ifChooseWildMonster=false) 不把“纯野怪”作为选敌。
         // - 召唤建筑（FatherHeroGUID>0，对应 Java masterGuid>0）允许攻击野怪。
         if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
-            boolean isWildEnemy = GameUnitService.getBehaviorAccess(npcEnemy).resolveAiKind(npcEnemy)
+            boolean isWildEnemy = GameUnitUtils.getBehaviorAccess(npcEnemy).resolveAiKind(npcEnemy)
                 == NPC.NpcAiKind.WILD;
             boolean summonedBuilding = owner != null && owner.getMasterGuid() > 0;
             return isWildEnemy && !summonedBuilding;
@@ -486,7 +486,7 @@ public class AIController {
 
     private boolean isAtReturnAnchor() {
         if (npcStrategyType == NpcStrategyType.SOLDIER && soldierHasReturnTarget) {
-            return isNear(GameUnitService.getX(owner), GameUnitService.getZ(owner),
+            return isNear(GameUnitUtils.getX(owner), GameUnitUtils.getZ(owner),
                 soldierReturnTargetX, soldierReturnTargetZ, 10.0f);
         }
         return isAtPatrolCenter();
@@ -502,7 +502,7 @@ public class AIController {
             Position currentPoint = path.get(soldierPathIndex);
             // 对齐 C++ CSSAI_Soldier::HeartBeat：用 c_n32PathPointWatchDist=250 判定「已看到当前路径点」
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
-            if (!isNear(GameUnitService.getX(owner), GameUnitService.getZ(owner),
+            if (!isNear(GameUnitUtils.getX(owner), GameUnitUtils.getZ(owner),
                 currentPoint.getX(), currentPoint.getZ(),
                 SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
@@ -525,8 +525,8 @@ public class AIController {
             soldierHasReturnTarget = false;
             return;
         }
-        PathReturnTarget target = findNearestPathReturnTarget(path, GameUnitService.getX(owner),
-            GameUnitService.getZ(owner));
+        PathReturnTarget target = findNearestPathReturnTarget(path, GameUnitUtils.getX(owner),
+            GameUnitUtils.getZ(owner));
         if (target == null) {
             soldierHasReturnTarget = false;
             return;
@@ -583,13 +583,13 @@ public class AIController {
         currentTarget = null;
         threatTable.clear();
         if (clearEnemyGuid) {
-            GameUnitService.setCurrentEnemyObjGuid(owner, 0);
+            GameUnitUtils.setCurrentEnemyObjGuid(owner, 0);
         }
     }
 
     private float distanceTo(float x, float z) {
-        double dx = GameUnitService.getX(owner) - x;
-        double dz = GameUnitService.getZ(owner) - z;
+        double dx = GameUnitUtils.getX(owner) - x;
+        double dz = GameUnitUtils.getZ(owner) - z;
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
@@ -601,7 +601,7 @@ public class AIController {
 
     private java.util.Random getBattleRandom() {
         BattleIdentityAccess session =
-            owner != null ? GameUnitService.getSession(owner) : null;
+            owner != null ? GameUnitUtils.getSession(owner) : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
@@ -632,8 +632,8 @@ public class AIController {
                 break;
             case COMBAT:
                 if (npcStrategyType == NpcStrategyType.SOLDIER) {
-                    combatAnchorX = GameUnitService.getX(owner);
-                    combatAnchorZ = GameUnitService.getZ(owner);
+                    combatAnchorX = GameUnitUtils.getX(owner);
+                    combatAnchorZ = GameUnitUtils.getZ(owner);
                 }
                 break;
             case RETURN:
@@ -761,7 +761,7 @@ public class AIController {
         }
 
         // 对齐 C++：被控/眩晕时不执行主动行为。
-        if (GameUnitService.isUnderControl(owner) || owner.isStunned()) {
+        if (GameUnitUtils.isUnderControl(owner) || owner.isStunned()) {
             return;
         }
 
@@ -842,14 +842,14 @@ public class AIController {
 
         if (currentTime - lastMoveTime >= config.getMoveInterval()) {
             // 计算逃跑方向（远离目标，战斗平面：X/Z）
-            float dx = GameUnitService.getX(owner) - GameUnitService.getX(currentTarget);
-            float dz = GameUnitService.getZ(owner) - GameUnitService.getZ(currentTarget);
+            float dx = GameUnitUtils.getX(owner) - GameUnitUtils.getX(currentTarget);
+            float dz = GameUnitUtils.getZ(owner) - GameUnitUtils.getZ(currentTarget);
             float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
             if (distance > 0) {
                 float fleeDistance = 100.0f; // 逃跑距离
-                float targetX = GameUnitService.getX(owner) + (dx / distance) * fleeDistance;
-                float targetZ = GameUnitService.getZ(owner) + (dz / distance) * fleeDistance;
+                float targetX = GameUnitUtils.getX(owner) + (dx / distance) * fleeDistance;
+                float targetZ = GameUnitUtils.getZ(owner) + (dz / distance) * fleeDistance;
 
                 moveToPosition(targetX, targetZ);
                 lastMoveTime = currentTime;
@@ -878,7 +878,7 @@ public class AIController {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return false;
@@ -999,19 +999,19 @@ public class AIController {
 
         if (currentTarget != null && !currentTarget.isDead() && cfg.isTargetAllowed(owner, currentTarget)) {
             return new SkillCastRequest(currentTarget,
-                GameUnitService.getX(currentTarget), GameUnitService.getY(currentTarget),
-                GameUnitService.getZ(currentTarget));
+                GameUnitUtils.getX(currentTarget), GameUnitUtils.getY(currentTarget),
+                GameUnitUtils.getZ(currentTarget));
         }
 
         SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
         if (targetCate == SkillConfig.SkillTargetCate.SELF || cfg.isCanTargetSelf()) {
-            return new SkillCastRequest(owner, GameUnitService.getX(owner),
-                GameUnitService.getY(owner), GameUnitService.getZ(owner));
+            return new SkillCastRequest(owner, GameUnitUtils.getX(owner),
+                GameUnitUtils.getY(owner), GameUnitUtils.getZ(owner));
         }
 
         if (!cfg.isRequiresTarget() || cfg.getReleaseWay() == SkillConfig.ReleaseWay.NO_TARGET) {
-            return new SkillCastRequest(null, GameUnitService.getX(owner),
-                GameUnitService.getY(owner), GameUnitService.getZ(owner));
+            return new SkillCastRequest(null, GameUnitUtils.getX(owner),
+                GameUnitUtils.getY(owner), GameUnitUtils.getZ(owner));
         }
 
         return null;
@@ -1030,10 +1030,10 @@ public class AIController {
             return;
         }
 
-        if (!CampRelationService.isEnemy(owner.getCamp(), target.getCamp())) {
+        if (!CampRelationUtils.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
-        BattleUnitSpaceLookup session = GameUnitService.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return;
@@ -1042,8 +1042,8 @@ public class AIController {
         // 对齐 AskAttack：走“普攻技能”入口，避免旁路写伤害。
         // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
         // 不是全局常量 1001。
-        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(
-            GameUnitService.getSession(owner), owner);
+        int normalAttackSkillId = HeroAutoAttackUtils.resolveNormalAttackSkillId(
+            GameUnitUtils.getSession(owner), owner);
         if (normalAttackSkillId <= 0) {
             return;
         }
@@ -1053,9 +1053,9 @@ public class AIController {
             ok = sm.startCastSkill(
                 normalAttackSkillId,
                 target,
-                GameUnitService.getX(target),
-                GameUnitService.getY(target),
-                GameUnitService.getZ(target),
+                GameUnitUtils.getX(target),
+                GameUnitUtils.getY(target),
+                GameUnitUtils.getZ(target),
                 currentTime > 0 ? currentTime : System.currentTimeMillis());
         } catch (Exception e) {
             ok = false;
@@ -1089,13 +1089,13 @@ public class AIController {
         }
 
         // 对齐 C++：被控/眩晕/定身时不允许自主移动。
-        if (GameUnitService.isUnderControl(owner) || owner.isStunned() || owner.isRooted()) {
+        if (GameUnitUtils.isUnderControl(owner) || owner.isStunned() || owner.isRooted()) {
             return;
         }
 
         // 对齐 battle MoveTar：由 GameUnit 执行服务端推进。
-        double speed = Math.max(0.1, GameUnitService.getMoveSpeed(owner));
-        GameUnitService.getMovementAccess(owner).moveToPosition(owner, x, z, speed);
+        double speed = Math.max(0.1, GameUnitUtils.getMoveSpeed(owner));
+        GameUnitUtils.getMovementAccess(owner).moveToPosition(owner, x, z, speed);
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("AI {} MoveTar -> ({}, {}) speed={}", owner.getObjectId(), x, z, speed);
@@ -1111,16 +1111,16 @@ public class AIController {
         }
 
         // 计算接近目标的位置（保持一定距离，战斗平面：X/Z）
-        float dx = GameUnitService.getX(target) - GameUnitService.getX(owner);
-        float dz = GameUnitService.getZ(target) - GameUnitService.getZ(owner);
+        float dx = GameUnitUtils.getX(target) - GameUnitUtils.getX(owner);
+        float dz = GameUnitUtils.getZ(target) - GameUnitUtils.getZ(owner);
         float distance = (float) Math.sqrt(dx * dx + dz * dz);
 
         if (distance > 0) {
             float targetDistance = config.getAttackRange() * 0.8f; // 保持80%攻击距离
             float ratio = targetDistance / distance;
 
-            float targetX = GameUnitService.getX(owner) + dx * ratio;
-            float targetZ = GameUnitService.getZ(owner) + dz * ratio;
+            float targetX = GameUnitUtils.getX(owner) + dx * ratio;
+            float targetZ = GameUnitUtils.getZ(owner) + dz * ratio;
 
             moveToPosition(targetX, targetZ);
         }
@@ -1146,8 +1146,8 @@ public class AIController {
      */
     private boolean isAtPatrolCenter() {
         float distance = (float) Math.sqrt(
-            Math.pow(GameUnitService.getX(owner) - patrolCenterX, 2) +
-                Math.pow(GameUnitService.getZ(owner) - patrolCenterZ, 2));
+            Math.pow(GameUnitUtils.getX(owner) - patrolCenterX, 2) +
+                Math.pow(GameUnitUtils.getZ(owner) - patrolCenterZ, 2));
         return distance <= 10.0f; // 10像素内认为到达
     }
 
@@ -1221,11 +1221,11 @@ public class AIController {
         return npcStrategyType;
     }
 
-    public AIConfig getConfig() {
+    public AIConfigUtils getConfig() {
         return config;
     }
 
-    public void setConfig(AIConfig config) {
+    public void setConfig(AIConfigUtils config) {
         this.config = config;
     }
 

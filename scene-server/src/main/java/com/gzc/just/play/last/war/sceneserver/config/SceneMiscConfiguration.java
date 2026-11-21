@@ -4,12 +4,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
@@ -58,8 +58,8 @@ public class SceneMiscConfiguration {
 
     /** 构造特殊动作应用服务。 */
     @Bean
-    public BattleSpecialActionAppService battleSpecialActionAppService() {
-        return new BattleSpecialActionAppService();
+    public BattleSpecialActionAppUtils battleSpecialActionAppService() {
+        return new BattleSpecialActionAppUtils();
     }
 
     /** 构造战斗道具服务。 */
@@ -70,8 +70,8 @@ public class SceneMiscConfiguration {
 
     /** 构造战复应用服务。 */
     @Bean
-    public BattleRecoveryAppService battleRecoveryAppService() {
-        return new BattleRecoveryAppService();
+    public BattleRecoveryAppUtils battleRecoveryAppService() {
+        return new BattleRecoveryAppUtils();
     }
 
     /** 构造被动技能配置管理器。 */

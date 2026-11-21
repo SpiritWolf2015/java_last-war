@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
 
@@ -78,7 +78,7 @@ class PassiveSkillSightSnapshotTest {
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveSkillId);
         cfg.setHasStartEffect(hasStartEffect);
-        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
+        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.ATTACKED);
         session.getPassiveSkillConfig().register(cfg);
     }
 
@@ -141,7 +141,7 @@ class PassiveSkillSightSnapshotTest {
         // 创建 unit owner（先进场，带被动技能）
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(unitOwner).initialize(unitOwner);
+        GameUnitUtils.getCombatAccess(unitOwner).initialize(unitOwner);
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
         unitOwner.setPosX(10);
@@ -162,7 +162,7 @@ class PassiveSkillSightSnapshotTest {
         // 创建 watcher hero（迟到进场）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(watcherHero).initialize(watcherHero);
+        GameUnitUtils.getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(10); // 与 unitOwner 位置接近，能看到
@@ -223,7 +223,7 @@ class PassiveSkillSightSnapshotTest {
         // 双方初始位置接近（互相可见）
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(watcherHero).initialize(watcherHero);
+        GameUnitUtils.getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(0);
@@ -231,7 +231,7 @@ class PassiveSkillSightSnapshotTest {
 
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(unitOwner).initialize(unitOwner);
+        GameUnitUtils.getCombatAccess(unitOwner).initialize(unitOwner);
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
         unitOwner.setPosX(10);
@@ -307,7 +307,7 @@ class PassiveSkillSightSnapshotTest {
         // unitOwner 带 hasStartEffect=false 的被动
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(unitOwner).initialize(unitOwner);
+        GameUnitUtils.getCombatAccess(unitOwner).initialize(unitOwner);
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
         unitOwner.setPosX(10);
@@ -324,7 +324,7 @@ class PassiveSkillSightSnapshotTest {
         // watcher 迟到进场
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(watcherHero).initialize(watcherHero);
+        GameUnitUtils.getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(10);
@@ -375,7 +375,7 @@ class PassiveSkillSightSnapshotTest {
 
         TestGameUnit unitOwner = new TestGameUnit(unitOwnerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(unitOwner).initialize(unitOwner);
+        GameUnitUtils.getCombatAccess(unitOwner).initialize(unitOwner);
         unitOwner.setVisible(true);
         unitOwner.setActive(true);
         unitOwner.setPosX(10);
@@ -395,7 +395,7 @@ class PassiveSkillSightSnapshotTest {
         // watcher 迟到进场
         TestGameUnit watcherHero = new TestGameUnit(watcherHeroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(watcherHero).initialize(watcherHero);
+        GameUnitUtils.getCombatAccess(watcherHero).initialize(watcherHero);
         watcherHero.setVisible(true);
         watcherHero.setActive(true);
         watcherHero.setPosX(10);
@@ -442,7 +442,7 @@ class PassiveSkillSightSnapshotTest {
 
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitUtils.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
 
@@ -483,7 +483,7 @@ class PassiveSkillSightSnapshotTest {
 
         TestGameUnit owner = new TestGameUnit(ownerGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1,
             1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitUtils.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
 

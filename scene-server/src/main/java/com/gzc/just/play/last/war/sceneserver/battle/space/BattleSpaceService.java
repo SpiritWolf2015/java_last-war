@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
@@ -42,10 +42,10 @@ public class BattleSpaceService implements InBattleService {
         GameUnit mover = (ignoreObjGuid > 0) ? unitRegistry.getUnit(ignoreObjGuid) : null;
 
         GameUnit.ImpactType moverImpactType = mover != null
-            ? BattleUnitImpactService.getImpactType(mover) : GameUnit.ImpactType.ALL;
+            ? BattleUnitImpactUtils.getImpactType(mover) : GameUnit.ImpactType.ALL;
         GameUnit.ImpactGroup moverGroup = mover != null
-            ? BattleUnitImpactService.getImpactGroupId(mover) : GameUnit.ImpactGroup.ALL;
-        double moverRadius = mover != null ? GameUnitService.getCollisionRadius(mover) : DEFAULT_UNIT_RADIUS;
+            ? BattleUnitImpactUtils.getImpactGroupId(mover) : GameUnit.ImpactGroup.ALL;
+        double moverRadius = mover != null ? GameUnitUtils.getCollisionRadius(mover) : DEFAULT_UNIT_RADIUS;
 
         if (moverImpactType == GameUnit.ImpactType.NO_IMPACT) {
             return false;
@@ -59,15 +59,15 @@ public class BattleSpaceService implements InBattleService {
             if (id <= 0 || id == ignoreObjGuid) {
                 continue;
             }
-            if (u.isDead() || !BattleUnitImpactService.ifCanImpact(u)) {
+            if (u.isDead() || !BattleUnitImpactUtils.ifCanImpact(u)) {
                 continue;
             }
-            if (GameUnitService.isMoving(u)) {
+            if (GameUnitUtils.isMoving(u)) {
                 continue;
             }
 
             if (moverImpactType == GameUnit.ImpactType.GROUP) {
-                GameUnit.ImpactGroup ug = BattleUnitImpactService.getImpactGroupId(u);
+                GameUnit.ImpactGroup ug = BattleUnitImpactUtils.getImpactGroupId(u);
                 if (ug != moverGroup && ug != GameUnit.ImpactGroup.ALL) {
                     continue;
                 }
@@ -79,7 +79,7 @@ public class BattleSpaceService implements InBattleService {
                 continue;
             }
 
-            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, GameUnitService.getCollisionRadius(u));
+            double rr = Math.max(0.0, moverRadius) + Math.max(0.0, GameUnitUtils.getCollisionRadius(u));
             double rr2 = rr * rr;
             if ((dx * dx + dz * dz) <= rr2) {
                 return true;

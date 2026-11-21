@@ -22,13 +22,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAcc
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
 
 /**
  * 游戏单位基类 - 具有战斗属性的游戏对象
@@ -231,28 +231,28 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 配置覆盖投射物发射偏移（对齐 C++ `GetEmitPos`）。
      */
     public void setEmitPosOffset(Vector3 emitPosOffset) {
-        this.emitPosOffsetOverride = GameUnitService.sanitizeOffset(emitPosOffset);
+        this.emitPosOffsetOverride = GameUnitUtils.sanitizeOffset(emitPosOffset);
     }
 
     /**
      * 配置覆盖投射物命中偏移（对齐 C++ `GetOnHitPos`）。
      */
     public void setOnHitPosOffset(Vector3 onHitPosOffset) {
-        this.onHitPosOffsetOverride = GameUnitService.sanitizeOffset(onHitPosOffset);
+        this.onHitPosOffsetOverride = GameUnitUtils.sanitizeOffset(onHitPosOffset);
     }
 
     /**
      * 对齐 C++：默认发射位置 = 当前坐标 + `cEmitPos`。
      */
     public Position getEmitPosition() {
-        return GameUnitService.applyPositionOffset(GameObjectService.getPosition(this), emitPosOffsetOverride);
+        return GameUnitUtils.applyPositionOffset(GameObjectUtils.getPosition(this), emitPosOffsetOverride);
     }
 
     /**
      * 对齐 C++：默认命中位置 = 当前坐标 + `cOnHitPos`。
      */
     public Position getOnHitPosition() {
-        return GameUnitService.applyPositionOffset(GameObjectService.getPosition(this), onHitPosOffsetOverride);
+        return GameUnitUtils.applyPositionOffset(GameObjectUtils.getPosition(this), onHitPosOffsetOverride);
     }
 
     /**
@@ -631,7 +631,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     }
 
     public boolean isInSkillSyncState() {
-        return skillSyncState != null && SkillStateService.isRunning(skillSyncState);
+        return skillSyncState != null && SkillStateUtils.isRunning(skillSyncState);
     }
 
     /**
@@ -639,7 +639,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      */
     public void setSkillSyncState(com.gzc.just.play.last.war.sceneserver.skill.SkillState state, int skillId,
         long targetGuid) {
-        if (state == null || !SkillStateService.isRunning(state)) {
+        if (state == null || !SkillStateUtils.isRunning(state)) {
             this.skillSyncState = com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
             this.skillSyncSkillId = 0;
             this.skillSyncTargetGuid = 0;
@@ -826,11 +826,11 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     private long disarmEndTime = 0;
 
     public int getLifeStealPermilleInt() {
-        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(lifeSteal);
+        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils.truncToInt(lifeSteal);
     }
 
     public int getSpellVampPermilleInt() {
-        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(spellVamp);
+        return com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils.truncToInt(spellVamp);
     }
 
     // 设置控制状态的方法
@@ -867,7 +867,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 兼容：若传入值在 [0,1]，则按“比例”自动转换为千分比（0.15 -> 150）。
      */
     public void setLifeSteal(float lifeSteal) {
-        this.lifeSteal = GameUnitService.normalizePermille(lifeSteal);
+        this.lifeSteal = GameUnitUtils.normalizePermille(lifeSteal);
     }
 
     /**
@@ -876,7 +876,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 兼容：若传入值在 [0,1]，则按“比例”自动转换为千分比。
      */
     public void setSpellVamp(float spellVamp) {
-        this.spellVamp = GameUnitService.normalizePermille(spellVamp);
+        this.spellVamp = GameUnitUtils.normalizePermille(spellVamp);
     }
 
     public void setCritRate(int critRate) {
@@ -929,7 +929,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * 获取朝向角度（弧度值）
      */
     public float getDirectionAngle() {
-        Vector3 dir = GameObjectService.getDirection(this);
+        Vector3 dir = GameObjectUtils.getDirection(this);
         if (dir == null) {
             return 0.0f;
         }

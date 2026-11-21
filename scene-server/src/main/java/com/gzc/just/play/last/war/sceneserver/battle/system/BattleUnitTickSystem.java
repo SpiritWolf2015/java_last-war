@@ -15,11 +15,11 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
-import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackSupport;
-import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseSupport;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroSkillChaseUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -31,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.effect.StatusEffectManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -137,14 +137,14 @@ public class BattleUnitTickSystem implements InBattleService {
     }
 
     protected void processUnitHeartbeat(GameUnit unit, long nowMillis, long deltaMillis) {
-        GameUnitService.setNavMap(unit, space.getNavMap());
-        GameUnitService.getCombatAccess(unit).onHeartBeat(unit, nowMillis, deltaMillis);
+        GameUnitUtils.setNavMap(unit, space.getNavMap());
+        GameUnitUtils.getCombatAccess(unit).onHeartBeat(unit, nowMillis, deltaMillis);
 
         if (effectChain.getPassiveSkillManager() != null) {
             effectChain.getPassiveSkillManager().triggerHeartBeat(unit, nowMillis);
         }
 
-        GameUnitService.getCombatAccess(unit).heartBeat(unit, nowMillis, (int) deltaMillis);
+        GameUnitUtils.getCombatAccess(unit).heartBeat(unit, nowMillis, (int) deltaMillis);
 
         StatusEffectManager effects = unitRegistry.getStatusEffectManager(unit.getObjectId());
         if (effects != null) {
@@ -164,7 +164,7 @@ public class BattleUnitTickSystem implements InBattleService {
 
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
-        if (!HeroSkillChaseSupport.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
+        if (!HeroSkillChaseUtils.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
             heroAi.stopSkillChase();
             return;
         }
@@ -179,9 +179,9 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (HeroSkillChaseSupport.canStartSkillNow(skill, hero, target)) {
-            if (GameUnitService.isMoving(hero)) {
-                GameUnitService.getMovementAccess(hero).stopMove(hero, false);
+        if (HeroSkillChaseUtils.canStartSkillNow(skill, hero, target)) {
+            if (GameUnitUtils.isMoving(hero)) {
+                GameUnitUtils.getMovementAccess(hero).stopMove(hero, false);
             }
             boolean started = skillManager.startCastSkill(
                 heroAi.getChaseSkillId(),
@@ -196,14 +196,14 @@ public class BattleUnitTickSystem implements InBattleService {
             }
         }
 
-        if (!HeroSkillChaseSupport.shouldEnterWantUseSkill(skill, hero, target)) {
+        if (!HeroSkillChaseUtils.shouldEnterWantUseSkill(skill, hero, target)) {
             heroAi.stopSkillChase();
             return;
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
-            GameUnitService.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
-                GameUnitService.getSpeed(hero));
+            GameUnitUtils.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
+                GameUnitUtils.getSpeed(hero));
             heroAi.refreshSkillChaseMoveTarget(target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
@@ -212,7 +212,7 @@ public class BattleUnitTickSystem implements InBattleService {
         HeroAiController heroAi,
         GameUnit target,
         long nowMillis) {
-        if (!GameUnitService.isMoving(hero)) {
+        if (!GameUnitUtils.isMoving(hero)) {
             return true;
         }
         if (nowMillis - heroAi.getChaseMoveIssueMillis() <= WANT_USE_SKILL_MOVE_REFRESH_MS) {
@@ -231,7 +231,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAutoAttackSupport.processAutoAttack(space, config, hero, null, null, nowMillis);
+        HeroAutoAttackUtils.processAutoAttack(space, config, hero, null, null, nowMillis);
     }
 
     protected void processHeroStandNormalAttack(GameUnit unit, long nowMillis) {
@@ -248,12 +248,12 @@ public class BattleUnitTickSystem implements InBattleService {
             heroAi.stopStandAttack();
             return;
         }
-        if (GameUnitService.isMoving(hero)) {
+        if (GameUnitUtils.isMoving(hero)) {
             return;
         }
 
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
-        int normalAttackSkillId = HeroAutoAttackSupport.resolveNormalAttackSkillId(config, hero);
+        int normalAttackSkillId = HeroAutoAttackUtils.resolveNormalAttackSkillId(config, hero);
         Skill normalAttackSkill = (skillManager != null && normalAttackSkillId > 0)
             ? skillManager.ensureSkill(normalAttackSkillId)
             : null;
@@ -274,15 +274,15 @@ public class BattleUnitTickSystem implements InBattleService {
         long lockedTargetObjGuid = hero.getLockedTargetObjGuid();
         GameUnit target = lockedTargetObjGuid > 0L ? unitRegistry.getUnit(lockedTargetObjGuid) : null;
         if (target == null || target.isDead() || target.isReliving()
-            || !CampRelationService.isEnemy(hero.getCamp(), target.getCamp())) {
+            || !CampRelationUtils.isEnemy(hero.getCamp(), target.getCamp())) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }
-        if (!HeroSkillChaseSupport.isSkillRequestAllowed(hero, normalAttackSkill, skillManager, nowMillis)) {
+        if (!HeroSkillChaseUtils.isSkillRequestAllowed(hero, normalAttackSkill, skillManager, nowMillis)) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }
-        if (!HeroSkillChaseSupport.canStartSkillNow(normalAttackSkill, hero, target)) {
+        if (!HeroSkillChaseUtils.canStartSkillNow(normalAttackSkill, hero, target)) {
             clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
             return;
         }
@@ -331,22 +331,22 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (GameUnitService.isInSkillSyncState(hero)
+        if (GameUnitUtils.isInSkillSyncState(hero)
             && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
             robotAi.stopMoveByPath();
             return;
         }
 
-        Position nodePos = RobotPathRuntimeSupport.resolveNodePosition(identity, config, hero,
+        Position nodePos = RobotPathRuntimeUtils.resolveNodePosition(identity, config, hero,
             robotAi.getPathIndex(), robotAi.getNodeIndex());
         if (nodePos == null) {
             robotAi.stopMoveByPath();
             return;
         }
 
-        if (!GameUnitService.isMoving(hero)) {
-            if (RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
-                Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
+        if (!GameUnitUtils.isMoving(hero)) {
+            if (RobotPathRuntimeUtils.hasReachedNode(hero, nodePos)) {
+                Integer nextNodeIndex = RobotPathRuntimeUtils.resolveNextNodeIndex(
                     identity,
                     config,
                     hero,
@@ -364,11 +364,11 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        if (!RobotPathRuntimeSupport.hasReachedNode(hero, nodePos)) {
+        if (!RobotPathRuntimeUtils.hasReachedNode(hero, nodePos)) {
             return;
         }
 
-        Integer nextNodeIndex = RobotPathRuntimeSupport.resolveNextNodeIndex(
+        Integer nextNodeIndex = RobotPathRuntimeUtils.resolveNextNodeIndex(
             identity,
             config,
             hero,
@@ -393,7 +393,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         Position nextNode =
-            RobotPathRuntimeSupport.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
+            RobotPathRuntimeUtils.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
         if (nextNode == null) {
             robotAi.stopMoveByPath();
             return;
@@ -411,7 +411,7 @@ public class BattleUnitTickSystem implements InBattleService {
             skillManager.heartBeat(nowMillis, (int) deltaMillis);
         }
 
-        if (unit instanceof Hero hero && GameUnitService.getBehaviorAccess(hero).checkFuryRunTimeout(hero, nowMillis)) {
+        if (unit instanceof Hero hero && GameUnitUtils.getBehaviorAccess(hero).checkFuryRunTimeout(hero, nowMillis)) {
             notifyGateway.notifyFuryStateChanged(hero.getObjectId());
             notifyGateway.notifySkillInfoChanged(hero.getObjectId());
         }

@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -45,7 +45,7 @@ public class SwitchEffect extends SkillEffect implements InBattleService {
         if (passiveIds == null || passiveIds.isEmpty()) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitService.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
         if (session == null) {
             return;
         }

@@ -3,11 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 效果配置类
@@ -1090,18 +1090,18 @@ public class EffectConfig {
         if (target == null) {
             return false;
         }
-        if (GameUnitService.isHero(target)) {
+        if (GameUnitUtils.isHero(target)) {
             return affectHero;
         }
 
         GameObjectType type = target.getObjectType();
-        GameUnit.ImpactGroup impactGroup = BattleUnitImpactService.getImpactGroupId(target);
+        GameUnit.ImpactGroup impactGroup = BattleUnitImpactUtils.getImpactGroupId(target);
         boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == GameUnit.ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }
 
-        boolean monsterLike = GameUnitService.isNPC(target)
+        boolean monsterLike = GameUnitUtils.isNPC(target)
             || type == GameObjectType.MONSTER
             || type == GameObjectType.SOLDIER
             || type == GameObjectType.NPC;
@@ -1119,9 +1119,9 @@ public class EffectConfig {
         }
         switch (getTargetType()) {
             case ENEMY:
-                return CampRelationService.isEnemy(caster, target);
+                return CampRelationUtils.isEnemy(caster, target);
             case ALLY:
-                return caster == target || CampRelationService.isAlly(caster, target);
+                return caster == target || CampRelationUtils.isAlly(caster, target);
             case SELF:
                 return caster == target;
             case ALL:

@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 
 /**
@@ -99,7 +99,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 result[i] = 0;
                 continue;
             }
-            if (BattleUserInfoService.getIsObserver(user)) {
+            if (BattleUserInfoUtils.getIsObserver(user)) {
                 result[i] = 0;
                 continue;
             }
@@ -110,7 +110,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 continue;
             }
             // 对齐 C++ SSBattle.cpp:339：真实玩家未选英雄时按 mapId 取地图默认英雄（机器人不走这条）
-            if (!Boolean.TRUE.equals(BattleUserInfoService.getIsAI(user))) {
+            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getIsAI(user))) {
                 int mapDefault = resolveMapDefaultHero(mapId);
                 if (mapDefault > 0) {
                     result[i] = mapDefault;
@@ -139,7 +139,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
         boolean duplicated = false;
         for (int i = 0; i < users.size(); i++) {
             if (result[i] != 0 || users.get(i) == null
-                || BattleUserInfoService.getIsObserver(users.get(i))) {
+                || BattleUserInfoUtils.getIsObserver(users.get(i))) {
                 continue;
             }
             int picked;

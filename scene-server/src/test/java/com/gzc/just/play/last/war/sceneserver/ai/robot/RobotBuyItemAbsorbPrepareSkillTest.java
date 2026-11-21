@@ -23,11 +23,11 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -149,13 +149,13 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 1101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskBuyGoods_VALUE), "应发送 AskBuyGoods");
@@ -186,14 +186,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long monsterGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
         hero.setAbsorbSlot(1, 30001, 40001);
 
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
         };
-        GameObjectService.setPosition(monster, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(monster, new Position(5, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -201,7 +201,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.registerUnit(monster);
         session.setLockedTarget(playerGuid, monsterGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAbsorbMonster_VALUE),
@@ -285,10 +285,10 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long enemyGuid = 4201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 402L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(10, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -335,10 +335,10 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long enemyGuid = 5201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 502L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(10, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -357,7 +357,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
 
         int goodsPos = 3;
         int goodsTypeId = 835001;
-        HeroGoodsSlotService.setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, goodsPos, goodsTypeId, goodsSkillId, 1);
 
         session.robotSkillMemoryStore().clear(heroGuid);
         session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(goodsSkillId);
@@ -463,7 +463,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long playerGuid = 701L;
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
         hero.setAbsorbSlot(0, 30001, absorbSkillId);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -678,7 +678,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 8101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);

@@ -7,7 +7,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
@@ -200,7 +200,7 @@ public class BuffInstance implements InBattleService {
     }
 
     private boolean shouldExpireBecauseDeadCaster() {
-        return caster != null && caster.isDead() && !GameUnitService.isHero(caster);
+        return caster != null && caster.isDead() && !GameUnitUtils.isHero(caster);
     }
 
     private boolean shouldExpireBecauseDeadTarget() {
@@ -233,19 +233,19 @@ public class BuffInstance implements InBattleService {
             case SPEED_BOOST: {
                 double delta = effectConfig.getBaseValue();
                 modificationRecord.recordMoveSpeed(delta);
-                GameUnitService.setMoveSpeed(target, GameUnitService.getMoveSpeed(target) + delta);
+                GameUnitUtils.setMoveSpeed(target, GameUnitUtils.getMoveSpeed(target) + delta);
                 break;
             }
             case ATTACK_SPEED_BOOST: {
                 int delta = (int) effectConfig.getBaseValue();
                 modificationRecord.recordAttackSpeed(delta);
-                GameUnitService.getCombatAccess(target).addAttackSpeed(target, delta);
+                GameUnitUtils.getCombatAccess(target).addAttackSpeed(target, delta);
                 break;
             }
             case CRIT_BOOST: {
                 int delta = (int) effectConfig.getBaseValue();
                 modificationRecord.recordCritRate(delta);
-                GameUnitService.setCritRate(target, target.getCritRate() + delta);
+                GameUnitUtils.setCritRate(target, target.getCritRate() + delta);
                 break;
             }
             default:
@@ -280,20 +280,20 @@ public class BuffInstance implements InBattleService {
                 break;
             }
             case SPEED_REDUCTION: {
-                double oldValue = GameUnitService.getMoveSpeed(target);
+                double oldValue = GameUnitUtils.getMoveSpeed(target);
                 double newValue = Math.max(0, oldValue - effectConfig.getBaseValue());
                 modificationRecord.recordMoveSpeed(newValue - oldValue);
-                GameUnitService.setMoveSpeed(target, newValue);
+                GameUnitUtils.setMoveSpeed(target, newValue);
                 break;
             }
             case STUN:
-                GameUnitService.setStunned(target, true, startTime + effectConfig.getDuration());
+                GameUnitUtils.setStunned(target, true, startTime + effectConfig.getDuration());
                 break;
             case SILENCE:
-                GameUnitService.setSilenced(target, true, startTime + effectConfig.getDuration());
+                GameUnitUtils.setSilenced(target, true, startTime + effectConfig.getDuration());
                 break;
             case ROOT:
-                GameUnitService.setRooted(target, true, startTime + effectConfig.getDuration());
+                GameUnitUtils.setRooted(target, true, startTime + effectConfig.getDuration());
                 break;
             default:
                 // 其他Debuff类型的处理
@@ -323,13 +323,13 @@ public class BuffInstance implements InBattleService {
 
         switch (debuffType) {
             case STUN:
-                GameUnitService.setStunned(target, false, 0);
+                GameUnitUtils.setStunned(target, false, 0);
                 break;
             case SILENCE:
-                GameUnitService.setSilenced(target, false, 0);
+                GameUnitUtils.setSilenced(target, false, 0);
                 break;
             case ROOT:
-                GameUnitService.setRooted(target, false, 0);
+                GameUnitUtils.setRooted(target, false, 0);
                 break;
             default:
                 break;
@@ -351,7 +351,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillId <= 0 || target == null) {
             return true;
         }
-        BattleEffectChainAccess battleSession = GameUnitService.getSession(target);
+        BattleEffectChainAccess battleSession = GameUnitUtils.getSession(target);
         if (battleSession == null) {
             return true;
         }
@@ -368,7 +368,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillUniqueId <= 0 || target == null) {
             return;
         }
-        BattleEffectChainAccess battleSession = GameUnitService.getSession(target);
+        BattleEffectChainAccess battleSession = GameUnitUtils.getSession(target);
         if (battleSession == null) {
             return;
         }
@@ -402,7 +402,7 @@ public class BuffInstance implements InBattleService {
             if (buffType == EffectConfig.BuffType.HEAL_OVER_TIME) {
                 // 持续治疗（兜底：仅当没有 intervalNext 链时使用）
                 int healAmount = (int) effectConfig.getBaseValue();
-                GameUnitService.getCombatAccess(target).heal(target, healAmount);
+                GameUnitUtils.getCombatAccess(target).heal(target, healAmount);
                 LOGGER.debug("Periodic heal: unit {} healed for {} HP", target.getObjectId(), healAmount);
             }
         } else if (effectConfig.isDebuffEffect()) {
@@ -413,7 +413,7 @@ public class BuffInstance implements InBattleService {
 
                 // 持续伤害（兜底：仅当没有 intervalNext 链时使用）
                 int damageAmount = (int) effectConfig.getBaseValue();
-                GameUnitService.getCombatAccess(target).takeDamage(target, damageAmount, caster);
+                GameUnitUtils.getCombatAccess(target).takeDamage(target, damageAmount, caster);
                 LOGGER.debug("Periodic damage: unit {} took {} damage", target.getObjectId(), damageAmount);
             }
         }
@@ -426,9 +426,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitService.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
         if (session == null) {
-            session = GameUnitService.getSession(target);
+            session = GameUnitUtils.getSession(target);
         }
         if (session == null) {
             return;
@@ -453,9 +453,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitService.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
         if (session == null) {
-            session = GameUnitService.getSession(target);
+            session = GameUnitUtils.getSession(target);
         }
         if (session == null) {
             return;
@@ -528,11 +528,11 @@ public class BuffInstance implements InBattleService {
         if (applied && effectConfig != null && effectConfig.isDebuffEffect()) {
             EffectConfig.DebuffType debuffType = effectConfig.getDebuffType();
             if (debuffType == EffectConfig.DebuffType.STUN) {
-                GameUnitService.setStunned(target, true, endTime);
+                GameUnitUtils.setStunned(target, true, endTime);
             } else if (debuffType == EffectConfig.DebuffType.SILENCE) {
-                GameUnitService.setSilenced(target, true, endTime);
+                GameUnitUtils.setSilenced(target, true, endTime);
             } else if (debuffType == EffectConfig.DebuffType.ROOT) {
-                GameUnitService.setRooted(target, true, endTime);
+                GameUnitUtils.setRooted(target, true, endTime);
             }
         }
 

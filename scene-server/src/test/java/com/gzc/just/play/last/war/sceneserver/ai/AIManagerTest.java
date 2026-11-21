@@ -9,9 +9,9 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("AI管理器测试")
@@ -30,10 +30,10 @@ class AIManagerTest {
             // 匿名内部类
         };
 
-        GameObjectService.setPosition(owner, new Position(0, 0, 0));
-        GameObjectService.setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
+        GameObjectUtils.setPosition(owner, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(200, 0, 0)); // 在 detectionRange 内，但不在 attackRange 内
 
-        AIConfig cfg = AIConfig.createDefault();
+        AIConfigUtils cfg = AIConfigUtils.createDefault();
         cfg.setDetectionRange(300.0f);
         cfg.setAttackRange(50.0f);
         cfg.setChaseRange(400.0f);
@@ -48,10 +48,10 @@ class AIManagerTest {
         session.registerUnit(enemy);
 
         long now = System.currentTimeMillis();
-        GameUnitService.getCombatAccess(owner).onHeartBeat(owner, now, 50);
+        GameUnitUtils.getCombatAccess(owner).onHeartBeat(owner, now, 50);
 
         assertTrue(controller.getEnemiesInRange().contains(enemy), "enemy 应出现在 enemiesInRange 中");
         assertEquals(enemy, controller.getCurrentTarget(), "应锁定 enemy 作为当前目标（用于追击/战斗）");
-        assertTrue(GameUnitService.isMoving(owner), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
+        assertTrue(GameUnitUtils.isMoving(owner), "目标在攻击距离外时应发起 MoveTar 追击（moving=true）");
     }
 }

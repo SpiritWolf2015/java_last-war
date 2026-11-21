@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 属性值容器（pojo 层）。
  *
  * <p>只保留字段与构造器，访问器与值语义由 Lombok 生成；
- * 加成累加、百分比约束与最终值派生见 {@link AttributeValueService}。
+ * 加成累加、百分比约束与最终值派生见 {@link AttributeValueUtils}。
  */
 @Data
 public class AttributeValue implements InBattlePojo {

@@ -7,14 +7,14 @@ import org.springframework.context.annotation.Configuration;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRuntimeFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.ProcessGraphEntry;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneProcessConfig;
@@ -46,8 +46,8 @@ public class SceneGraphEntryConfiguration {
         UnitConfigManager unitConfig, EnhancedBattleSessionManager enhancedBattleSessionManager,
         BattleFinishProtectConfig protectConfig, MapBaseConfigManager mapBaseConfig,
         BattleService battleService, BattleGoodsService battleGoodsService,
-        BattleRecoveryAppService battleRecoveryAppService,
-        BattleSpecialActionAppService battleSpecialActionAppService,
+        BattleRecoveryAppUtils battleRecoveryAppService,
+        BattleSpecialActionAppUtils battleSpecialActionAppService,
         BattleCombatAppService battleCombatAppService,
         BattleEntryAppService battleEntryAppService,
         BattlePhaseAppService battlePhaseAppService, GateServerManager gateServerManager) {

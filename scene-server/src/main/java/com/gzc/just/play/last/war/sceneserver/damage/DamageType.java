@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 伤害类型枚举。查找与谓词逻辑见 {@link DamageTypeService}。
+ * 伤害类型枚举。查找与谓词逻辑见 {@link DamageTypeUtils}。
  *
  * @author AI Assistant
  * @version 1.0.0

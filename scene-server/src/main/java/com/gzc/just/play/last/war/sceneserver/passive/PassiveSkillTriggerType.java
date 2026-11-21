@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 被动技能触发类型（对齐 C++ `EPassiveSkillTriggerType`）。编码查找见 {@link PassiveSkillTriggerTypeService}。
+ * 被动技能触发类型（对齐 C++ `EPassiveSkillTriggerType`）。编码查找见 {@link PassiveSkillTriggerTypeUtils}。
  * <p>
  * 说明：为了让配置/序列化稳定，这里显式固化 code 值域（避免依赖 Java enum ordinal）。
  */

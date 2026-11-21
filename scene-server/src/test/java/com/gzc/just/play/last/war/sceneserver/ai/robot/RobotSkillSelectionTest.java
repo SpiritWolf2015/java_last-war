@@ -18,12 +18,12 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNodeUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -84,10 +84,10 @@ class RobotSkillSelectionTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(10, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -115,7 +115,7 @@ class RobotSkillSelectionTest {
 
         session.setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         boolean sent = session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE);
@@ -137,14 +137,14 @@ class RobotSkillSelectionTest {
         long heroGuid = 2101L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990001, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
         hero.setCurrentHealth(200);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
-        assertEquals(BehaviorNode.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        assertEquals(BehaviorNodeUtils.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId, "低血且无敌时应优先回城");
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
             GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid(),
@@ -169,10 +169,10 @@ class RobotSkillSelectionTest {
         int skillId = 75101;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990002, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(20, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(20, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 302L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(25, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(25, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -183,8 +183,8 @@ class RobotSkillSelectionTest {
         session.setPlayerIsAi(playerGuid, true);
         session.setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
-        assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        assertEquals(BehaviorNodeUtils.Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "低血且附近有敌时应优先路径撤退");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(10f, move.getPos().getX(), 1e-3, "mode=2 应沿回撤路径退向上一节点");
@@ -208,10 +208,10 @@ class RobotSkillSelectionTest {
         int skillId = 75102;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990003, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 303L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(30, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -220,8 +220,8 @@ class RobotSkillSelectionTest {
         session.setLockedTarget(playerGuid, enemyGuid);
         session.robotSkillMemoryStore().clear(heroGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
-        assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        assertEquals(BehaviorNodeUtils.Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId, "技能超距时应进入追击分支而不是直接放技能");
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(30f, move.getPos().getX(), 1e-3);
@@ -247,10 +247,10 @@ class RobotSkillSelectionTest {
         long enemyGuid = 2204L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 990004, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 304L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(30, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -258,8 +258,8 @@ class RobotSkillSelectionTest {
         session.setLockedTarget(playerGuid, enemyGuid);
         session.setAutoAttack(playerGuid, enemyGuid, System.currentTimeMillis());
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
-        assertEquals(BehaviorNode.Result.RUNNING, tree.tick(System.currentTimeMillis()));
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
+        assertEquals(BehaviorNodeUtils.Result.RUNNING, tree.tick(System.currentTimeMillis()));
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId, "自动普攻运行态应优先续打，不应改走追击移动");
         assertFalse(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE),
             "续打分支命中后不应再落到 MoveToLockedTarget");

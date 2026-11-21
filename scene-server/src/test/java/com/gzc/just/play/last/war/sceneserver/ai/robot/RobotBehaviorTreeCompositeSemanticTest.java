@@ -12,7 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNodeUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
@@ -84,7 +84,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(sequence);
 
         List<String> names = root.getChildren().stream()
-            .map(BehaviorNode::getName)
+            .map(BehaviorNodeUtils::getName)
             .collect(Collectors.toList());
         assertIterableEquals(List.of("Condition", "Sequence", "Action"), names);
     }
@@ -100,7 +100,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(fallback);
 
         BehaviorTree tree = newTree(root);
-        assertEquals(BehaviorNode.Result.FAILURE, tree.tick(System.currentTimeMillis()));
+        assertEquals(BehaviorNodeUtils.Result.FAILURE, tree.tick(System.currentTimeMillis()));
         assertTrue(log.isEmpty(), "guard 失败时不应执行 fallback action");
         assertEquals(1, guard.getTickCount(), "guard 应被执行一次");
         assertEquals(0, fallback.getTickCount(), "fallback action 不应被执行");
@@ -121,7 +121,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(fallback);
 
         BehaviorTree tree = newTree(root);
-        assertEquals(BehaviorNode.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
+        assertEquals(BehaviorNodeUtils.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(List.of("Fallback"), log, "前置分支 miss 后应只执行 fallback action");
     }
 
@@ -141,7 +141,7 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(directAction);
 
         BehaviorTree tree = newTree(root);
-        assertEquals(BehaviorNode.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
+        assertEquals(BehaviorNodeUtils.Result.SUCCESS, tree.tick(System.currentTimeMillis()));
         assertEquals(List.of("DirectAction"), log, "Sequence 应执行本层 direct action，而不是子树动作");
         assertEquals(0, nestedAction.getTickCount(), "子树动作不应被提前执行");
         assertEquals(1, directAction.getTickCount(), "direct action 应被执行一次");
@@ -156,12 +156,12 @@ class RobotBehaviorTreeCompositeSemanticTest {
         root.addChild(onlyAction);
 
         BehaviorTree tree = newTree(root);
-        assertEquals(BehaviorNode.Result.FAILURE, tree.tick(System.currentTimeMillis()));
+        assertEquals(BehaviorNodeUtils.Result.FAILURE, tree.tick(System.currentTimeMillis()));
         assertTrue(log.isEmpty(), "纯动作序列不应执行动作");
         assertEquals(0, onlyAction.getTickCount(), "纯动作序列下动作不应被执行");
     }
 
-    private static BehaviorTree newTree(BehaviorNode root) {
+    private static BehaviorTree newTree(BehaviorNodeUtils root) {
         Hero hero = new Hero(90001L, 80001L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
         BehaviorTree tree = new BehaviorTree("robot-composite-test", hero, root);
         tree.initialize();

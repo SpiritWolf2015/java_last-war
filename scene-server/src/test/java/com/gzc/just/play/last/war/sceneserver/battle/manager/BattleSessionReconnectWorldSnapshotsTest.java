@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("BattleSession：重连世界恢复")
@@ -49,7 +49,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         BattleUserInfo playerStats = new BattleUserInfo();
         playerStats.setUserId(playerGuid);
         playerStats.setNickname("alice");
-        BattleUserInfoService.setPosition(playerStats, 1);
+        BattleUserInfoUtils.setPosition(playerStats, 1);
         playerStats.setCharacterTypeId(10001);
         playerStats.setAssists(2);
 
@@ -61,8 +61,8 @@ class BattleSessionReconnectWorldSnapshotsTest {
         session.startBattle();
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10001, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
+        GameUnitUtils.getCombatAccess(hero).die(hero);
         session.beginReliving(hero, System.currentTimeMillis() + 5_000L);
 
         session.registerUnit(hero);
@@ -110,7 +110,7 @@ class BattleSessionReconnectWorldSnapshotsTest {
         session.startBattle();
 
         Hero hero = new Hero(heroObjGuid, playerGuid, 10002, "hero", "alice", GameObjectCamp.CAMP_1, 1000, 100);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         session.registerUnit(hero);
         session.bindPlayerHeroObjGuid(playerGuid, heroObjGuid);
 

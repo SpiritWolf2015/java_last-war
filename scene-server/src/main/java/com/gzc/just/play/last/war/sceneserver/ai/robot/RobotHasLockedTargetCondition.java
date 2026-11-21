@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -32,7 +32,7 @@ final class RobotHasLockedTargetCondition extends ConditionNode {
         GameUnit lockedUnit = (locked > 0) ? session.getUnit(locked) : null;
         lastResult = (lockedUnit != null
             && !lockedUnit.isDead()
-            && CampRelationService.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
+            && CampRelationUtils.isEnemy(unit.getCamp(), lockedUnit.getCamp()))
                 ? Result.SUCCESS
                 : Result.FAILURE;
         return lastResult;

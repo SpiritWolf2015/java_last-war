@@ -7,10 +7,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -67,9 +67,9 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         this.casterGuid = caster.getObjectId();
         this.effectId = config.getEffectId();
         this.modelUniqueId = calcModelUniqueId();
-        this.notifyGateway = GameUnitService.getSession(caster);
-        this.effectChain = GameUnitService.getSession(caster);
-        this.beginPos = getChainPos() != null ? getChainPos() : GameObjectService.getPosition(caster);
+        this.notifyGateway = GameUnitUtils.getSession(caster);
+        this.effectChain = GameUnitUtils.getSession(caster);
+        this.beginPos = getChainPos() != null ? getChainPos() : GameObjectUtils.getPosition(caster);
         this.state = LinkState.BEGIN;
 
         this.linkTarget = selectTarget();
@@ -108,7 +108,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // 沉默当前只认 `isSilenced()` 这条活跃主链，历史 silent 兼容位已物理删除。
 
         if (config.isLinkCanBeBreak()
-            && (caster.isReliving() || GameUnitService.isUnderControl(caster)
+            && (caster.isReliving() || GameUnitUtils.isUnderControl(caster)
                 || caster.isStunned() || caster.isSilenced())) {
 
             state = LinkState.BREAK;
@@ -118,11 +118,11 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // 距离检查：cfg.range 作为 farthestDistance
         float farthest = Math.max(0f, config.getRange());
         if (farthest > 0f) {
-            Position from = config.isLinkUseCasterPosAsStartPoint() ? GameObjectService.getPosition(caster) : beginPos;
+            Position from = config.isLinkUseCasterPosAsStartPoint() ? GameObjectUtils.getPosition(caster) : beginPos;
             if (from == null) {
                 from = beginPos;
             }
-            Position to = GameObjectService.getPosition(linkTarget);
+            Position to = GameObjectUtils.getPosition(linkTarget);
             if (from != null && to != null) {
                 double dx = to.getX() - from.getX();
                 double dz = to.getZ() - from.getZ();
@@ -150,7 +150,7 @@ public class LinkEffect extends SkillEffect implements InBattleService {
         // stopLink：即使后续链无法触发，也要先把表现闭环
         if (startNotified && casterGuid > 0 && modelUniqueId > 0) {
             BattleNotifyGateway notifier = notifyGateway != null ? notifyGateway
-                : (caster != null ? GameUnitService.getSession(caster) : null);
+                : (caster != null ? GameUnitUtils.getSession(caster) : null);
             if (notifier != null) {
                 notifier.notifySkillModelStopLink(casterGuid, modelUniqueId);
             }

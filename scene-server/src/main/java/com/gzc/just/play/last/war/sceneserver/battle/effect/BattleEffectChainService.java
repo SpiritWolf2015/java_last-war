@@ -4,17 +4,17 @@ import java.util.Collections;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
@@ -160,7 +160,7 @@ public class BattleEffectChainService implements InBattleService {
         if (master == null) {
             return null;
         }
-        if (GameUnitService.isHero(master)) {
+        if (GameUnitUtils.isHero(master)) {
             return master;
         }
 
@@ -174,7 +174,7 @@ public class BattleEffectChainService implements InBattleService {
             if (next == null) {
                 break;
             }
-            if (GameUnitService.isHero(next)) {
+            if (GameUnitUtils.isHero(next)) {
                 return next;
             }
             current = next;
@@ -193,10 +193,10 @@ public class BattleEffectChainService implements InBattleService {
 
         Position pos = chainPos;
         if (pos == null && startSkillUnit != null) {
-            pos = GameObjectService.getPosition(startSkillUnit);
+            pos = GameObjectUtils.getPosition(startSkillUnit);
         }
         if (pos == null && master != null) {
-            pos = GameObjectService.getPosition(master);
+            pos = GameObjectUtils.getPosition(master);
         }
         if (pos != null) {
             effect.setChainPos(pos);
@@ -204,10 +204,10 @@ public class BattleEffectChainService implements InBattleService {
 
         Vector3 dir = chainDir;
         if (dir == null && master != null) {
-            dir = GameObjectService.getDirection(master);
+            dir = GameObjectUtils.getDirection(master);
         }
         if (dir != null) {
-            Vector3 normalizedDir = BattleMath.normalizeXZ(dir);
+            Vector3 normalizedDir = BattleMathUtils.normalizeXZ(dir);
             effect.setChainDir(normalizedDir != null ? normalizedDir : dir);
         }
     }

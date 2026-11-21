@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
@@ -88,10 +88,10 @@ class RobotConfigDrivenBehaviorTreeTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(10, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(10, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -119,7 +119,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         // 测试环境不消费 LockTar 输入消息，因此直接设置锁定目标
         session.setLockedTarget(playerGuid, enemyGuid);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         assertTrue(session.msgIds.contains(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE), "应发送 AskUseSkill");
@@ -155,7 +155,7 @@ class RobotConfigDrivenBehaviorTreeTest {
         long heroGuid = 1111L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -164,7 +164,7 @@ class RobotConfigDrivenBehaviorTreeTest {
 
         session.initHeroRuntime(heroGuid, GameObjectCamp.CAMP_1.getCode(), 1, 0, 0, 0);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
 
         tree.tick(System.currentTimeMillis());
 
@@ -207,17 +207,17 @@ class RobotConfigDrivenBehaviorTreeTest {
         long enemyGuid = 2201L;
 
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
-        GameObjectService.setPosition(hero, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
 
         Hero enemy = new Hero(enemyGuid, 202L, 2, "E", "e", GameObjectCamp.CAMP_2, 1000, 0, session);
-        GameObjectService.setPosition(enemy, new Position(enemyDistance, 0, 0));
+        GameObjectUtils.setPosition(enemy, new Position(enemyDistance, 0, 0));
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
         session.registerUnit(enemy);
 
-        BehaviorTree tree = RobotHeroBehaviorTreeFactory.createForHero(hero);
+        BehaviorTree tree = RobotHeroBehaviorTreeUtils.createForHero(hero);
         tree.tick(System.currentTimeMillis());
 
         Long locked = session.getLockedTarget(playerGuid);

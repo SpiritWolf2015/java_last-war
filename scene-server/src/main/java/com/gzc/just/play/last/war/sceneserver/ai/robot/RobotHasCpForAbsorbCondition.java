@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -46,7 +46,7 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
             return Result.FAILURE;
         }
         // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-        if (!CampRelationService.isEnemy(target, hero)) {
+        if (!CampRelationUtils.isEnemy(target, hero)) {
             return Result.FAILURE;
         }
 

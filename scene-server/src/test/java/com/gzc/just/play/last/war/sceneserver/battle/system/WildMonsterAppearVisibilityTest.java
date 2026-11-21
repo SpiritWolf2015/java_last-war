@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -67,14 +67,14 @@ class WildMonsterAppearVisibilityTest {
         });
 
         TestHero hero = new TestHero(heroGuid, GameObjectCamp.CAMP_1, session);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
 
         TestNpc monster = new TestNpc(monsterGuid, monsterTypeId, GameObjectCamp.CAMP_2, session);
-        GameUnitService.getCombatAccess(monster).initialize(monster);
+        GameUnitUtils.getCombatAccess(monster).initialize(monster);
         monster.setVisible(true);
         monster.setActive(true);
         monster.setPosX(10);

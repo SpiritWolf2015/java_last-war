@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 class SkillDamageCritFallbackTest {
 
@@ -27,8 +27,8 @@ class SkillDamageCritFallbackTest {
         def.setPhysicalDefense(0);
 
         // 单位基础暴击：100%
-        GameUnitService.setCritRate(atk, 10000);
-        GameUnitService.setCritDamage(atk, 0);
+        GameUnitUtils.setCritRate(atk, 10000);
+        GameUnitUtils.setCritDamage(atk, 0);
 
         EffectConfig cfg = new EffectConfig();
         cfg.setEffectType(EffectConfig.EffectType.DAMAGE);
@@ -41,7 +41,7 @@ class SkillDamageCritFallbackTest {
         cfg.setBlastRatePermille(0);
         cfg.setBlastDamageRatePermille(0);
 
-        DamageResult r = DamageCalculator.calculateEffectDamage(atk, def, cfg, false);
+        DamageResult r = DamageUtils.calculateEffectDamage(atk, def, cfg, false);
         assertFalse(r.isCritical());
         // 对齐 C++：正数 value++（base=100 => 101）
         assertEquals(101, r.getFinalDamage());

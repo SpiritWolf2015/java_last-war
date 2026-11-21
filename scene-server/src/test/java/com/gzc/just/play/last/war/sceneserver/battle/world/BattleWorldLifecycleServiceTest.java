@@ -23,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -71,7 +71,7 @@ class BattleWorldLifecycleServiceTest {
 
         session.registerUnit(npc);
 
-        assertEquals(session, GameUnitService.getSession(npc));
+        assertEquals(session, GameUnitUtils.getSession(npc));
         assertNotNull(session.getUnit(npc.getObjectId()));
         assertNotNull(npc.getAiController());
 
@@ -93,7 +93,7 @@ class BattleWorldLifecycleServiceTest {
         session.setLockedTarget(playerGuid, target.getObjectId());
 
         assertEquals(target.getObjectId(), session.getLockedTarget(playerGuid));
-        assertEquals(session, GameUnitService.getSession(target));
+        assertEquals(session, GameUnitUtils.getSession(target));
 
         session.unregisterUnit(target.getObjectId(), "test-remove");
 
@@ -150,14 +150,14 @@ class BattleWorldLifecycleServiceTest {
         });
 
         Hero hero1 = new Hero(h1, p1, 13011, "HeroOwner", "P1", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.getCombatAccess(hero1).initialize(hero1);
+        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
         hero1.setPosZ(0);
 
         Hero hero2 = new Hero(h2, p2, 13012, "HeroMate", "P2", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.getCombatAccess(hero2).initialize(hero2);
+        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(0);
@@ -166,7 +166,7 @@ class BattleWorldLifecycleServiceTest {
         NPC enemy = new NPC(enemyGuid, 22001, "enemy", GameObjectCamp.CAMP_2, 1000, 0, 30, 10, 4) {
             // 匿名内部类
         };
-        GameUnitService.getCombatAccess(enemy).initialize(enemy);
+        GameUnitUtils.getCombatAccess(enemy).initialize(enemy);
         enemy.setVisible(true);
         enemy.setActive(true);
         enemy.setPosX(10_000);

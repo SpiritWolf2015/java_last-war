@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.effect.LinkEffect;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("Link 与 Sight 耦合：target 可见性变化触发 Start/Stop")
 class LinkSightCouplingTest {
@@ -65,7 +65,7 @@ class LinkSightCouplingTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        GameUnitService.getCombatAccess(hero1).initialize(hero1);
+        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -74,7 +74,7 @@ class LinkSightCouplingTest {
         TestGameUnit hero2 =
             new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
 
-        GameUnitService.getCombatAccess(hero2).initialize(hero2);
+        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(5000);
@@ -149,7 +149,7 @@ class LinkSightCouplingTest {
 
         TestGameUnit hero1 =
             new TestGameUnit(h1, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        GameUnitService.getCombatAccess(hero1).initialize(hero1);
+        GameUnitUtils.getCombatAccess(hero1).initialize(hero1);
         hero1.setVisible(true);
         hero1.setActive(true);
         hero1.setPosX(0);
@@ -157,7 +157,7 @@ class LinkSightCouplingTest {
 
         TestGameUnit hero2 =
             new TestGameUnit(h2, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        GameUnitService.getCombatAccess(hero2).initialize(hero2);
+        GameUnitUtils.getCombatAccess(hero2).initialize(hero2);
         hero2.setVisible(true);
         hero2.setActive(true);
         hero2.setPosX(10);

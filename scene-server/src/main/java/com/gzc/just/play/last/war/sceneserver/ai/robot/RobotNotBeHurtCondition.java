@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_NotBeHurt(80040)`：
@@ -32,7 +32,7 @@ public class RobotNotBeHurtCondition extends ConditionNode {
 
         long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
-        int sum = GameUnitService.getBehaviorAccess(unit)
+        int sum = GameUnitUtils.getBehaviorAccess(unit)
             .sumDamageTakenForRobotAi(unit, windowMs, sourceFilter, now);
         return sum <= 0 ? Result.SUCCESS : Result.FAILURE;
     }

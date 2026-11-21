@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNode;
+import com.gzc.just.play.last.war.sceneserver.ai.BehaviorNodeUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.BehaviorTree;
 import com.gzc.just.play.last.war.sceneserver.ai.SelectorNode;
 import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
@@ -213,12 +213,12 @@ public final class RobotAiConfigManager implements InBattleService {
         }
 
         // 2) 先创建所有节点（要求全部可创建，否则回退硬编码）
-        Map<Integer, BehaviorNode> idToNode = new HashMap<>();
+        Map<Integer, BehaviorNodeUtils> idToNode = new HashMap<>();
         for (RobotAICfg c : cfgs) {
             if (c == null) {
                 continue;
             }
-            BehaviorNode node = createNodeFromCfg(c);
+            BehaviorNodeUtils node = createNodeFromCfg(c);
             if (node == null) {
                 LOGGER.warn("Robot BT cfg unsupported: aiType={} id={} parent={} nodeType={} modelId={}",
                     c.aiType, c.id, c.parentId, c.nodeType, c.modelId);
@@ -227,7 +227,7 @@ public final class RobotAiConfigManager implements InBattleService {
             idToNode.put(c.id, node);
         }
 
-        BehaviorNode root = idToNode.get(rootCfg.id);
+        BehaviorNodeUtils root = idToNode.get(rootCfg.id);
         if (root == null) {
             return null;
         }
@@ -240,8 +240,8 @@ public final class RobotAiConfigManager implements InBattleService {
                 if (c.parentId == 0) {
                     return;
                 }
-                BehaviorNode parent = idToNode.get(c.parentId);
-                BehaviorNode child = idToNode.get(c.id);
+                BehaviorNodeUtils parent = idToNode.get(c.parentId);
+                BehaviorNodeUtils child = idToNode.get(c.id);
                 if (parent == null || child == null) {
                     return;
                 }
@@ -290,7 +290,7 @@ public final class RobotAiConfigManager implements InBattleService {
         return cfg;
     }
 
-    private static BehaviorNode createNodeFromCfg(RobotAICfg cfg) {
+    private static BehaviorNodeUtils createNodeFromCfg(RobotAICfg cfg) {
         if (cfg == null) {
             return null;
         }
@@ -306,7 +306,7 @@ public final class RobotAiConfigManager implements InBattleService {
         };
     }
 
-    private static BehaviorNode createCondition(RobotAICfg cfg) {
+    private static BehaviorNodeUtils createCondition(RobotAICfg cfg) {
         if (cfg == null) {
             return null;
         }
@@ -385,7 +385,7 @@ public final class RobotAiConfigManager implements InBattleService {
 
     }
 
-    private static BehaviorNode createAction(RobotAICfg cfg) {
+    private static BehaviorNodeUtils createAction(RobotAICfg cfg) {
         if (cfg == null) {
             return null;
         }

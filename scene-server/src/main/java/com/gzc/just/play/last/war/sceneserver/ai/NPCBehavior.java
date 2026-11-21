@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -45,7 +45,7 @@ public class NPCBehavior implements InBattleService {
      */
     public NPCBehavior(NPC npc) {
         this.npc = npc;
-        Position pos = GameObjectService.getPosition(npc);
+        Position pos = GameObjectUtils.getPosition(npc);
         if (pos != null) {
             this.homePosition = new Position(pos.getX(), pos.getY(), pos.getZ());
         }
@@ -76,7 +76,7 @@ public class NPCBehavior implements InBattleService {
 
         // 执行行为树
         if (behaviorTree != null) {
-            BehaviorNode.Result result = behaviorTree.tick(currentTime);
+            BehaviorNodeUtils.Result result = behaviorTree.tick(currentTime);
             handleBehaviorResult(result, currentTime);
         }
     }
@@ -87,7 +87,7 @@ public class NPCBehavior implements InBattleService {
      * @param result 行为结果
      * @param currentTime 当前时间
      */
-    private void handleBehaviorResult(BehaviorNode.Result result, long currentTime) {
+    private void handleBehaviorResult(BehaviorNodeUtils.Result result, long currentTime) {
         switch (result) {
             case SUCCESS:
                 // 行为成功，可以更新状态

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 
 /**
  * 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
@@ -31,7 +31,7 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         when(session.getProcessingThread()).thenReturn(Thread.currentThread());
         BattleInfo firstBattle = new BattleInfo();
         firstBattle.setBattleId(9601L);
-        BattleInfoService.setMapId(firstBattle, 1001);
+        BattleInfoUtils.setMapId(firstBattle, 1001);
         BattleSessionRuntimeFactory.BattleRuntime runtime =
             new BattleSessionRuntimeFactory.BattleRuntime(firstBattle, session);
         when(runtimeFactory.createRuntime(anyLong(), any(), any(), anyInt(), any(), any()))

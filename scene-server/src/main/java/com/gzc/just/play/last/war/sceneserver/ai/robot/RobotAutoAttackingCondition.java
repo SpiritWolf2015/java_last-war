@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_AutoAttacking(80037)`：是否处于自动普攻流程。
@@ -39,12 +39,12 @@ public class RobotAutoAttackingCondition extends ConditionNode {
         long lockedTarget = unit.getLockedTargetObjGuid();
         GameUnit target = (lockedTarget > 0) ? spaceSession.getUnit(lockedTarget) : null;
         if (target == null || target.isDead() || target.isReliving()
-            || !CampRelationService.isEnemy(unit.getCamp(), target.getCamp())) {
+            || !CampRelationUtils.isEnemy(unit.getCamp(), target.getCamp())) {
             intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }
 
-        if (GameUnitService.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
+        if (GameUnitUtils.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
             intentSession.clearAutoAttack(playerGuid);
             return Result.FAILURE;
         }

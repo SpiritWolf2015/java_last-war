@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.system.NpcAiKindUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasTarget(80025)`：
@@ -89,9 +89,9 @@ public class RobotHasTargetCondition extends ConditionNode {
 
         return switch (targetType) {
             case 1 -> other.getObjectType() == GameObjectType.BUILDING
-                && CampRelationService.isEnemy(self.getCamp(), other.getCamp());
-            case 2 -> GameUnitService.isHero(other) && CampRelationService.isEnemy(self.getCamp(), other.getCamp());
-            case 3 -> NpcAiKindService.isSoldier(other) && CampRelationService.isEnemy(self.getCamp(), other.getCamp());
+                && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+            case 2 -> GameUnitUtils.isHero(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+            case 3 -> NpcAiKindUtils.isSoldier(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
             case 4 -> other.getObjectType() == GameObjectType.MONSTER;
             default -> false;
         };

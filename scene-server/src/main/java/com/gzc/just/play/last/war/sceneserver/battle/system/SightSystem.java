@@ -16,7 +16,7 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -24,11 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffInstance;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillInstance;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
@@ -421,8 +421,8 @@ public class SightSystem implements InBattleService {
             public boolean isSensitive(long objGuid) {
                 GameUnit u = currentUnits.get(objGuid);
                 if (u != null) {
-                    return GameUnitService.isHero(u) || GameUnitService.isMoving(u)
-                        || GameUnitService.isInvisibleForSight(u);
+                    return GameUnitUtils.isHero(u) || GameUnitUtils.isMoving(u)
+                        || GameUnitUtils.isInvisibleForSight(u);
                 }
                 ISSightObject sightObject = sightRegistryCenter.getObject(objGuid);
                 if (sightObject != null) {
@@ -1071,11 +1071,11 @@ public class SightSystem implements InBattleService {
                 // - 对敌方：默认不可见
                 // - 对同阵营 sight：可见（由 CAMP 容器语义兜底）
                 // - 若 watcher 显式具备反隐能力，则继续走正常距离判定
-                if (GameUnitService.isInvisibleForSight(unit)) {
+                if (GameUnitUtils.isInvisibleForSight(unit)) {
                     GameObjectCamp oc = observer.getCamp();
                     GameObjectCamp tc = unit.getCamp();
-                    if (oc != null && tc != null && CampRelationService.isEnemy(oc, tc)
-                        && !GameUnitService.canRevealInvisibleForSight(observer)) {
+                    if (oc != null && tc != null && CampRelationUtils.isEnemy(oc, tc)
+                        && !GameUnitUtils.canRevealInvisibleForSight(observer)) {
                         continue;
                     }
                 }
@@ -1888,7 +1888,7 @@ public class SightSystem implements InBattleService {
 
             if (resolvedCampGroup > 0) {
                 // 添加到阵营 sight 中
-                GameObjectCamp campForSight = GameObjectCampService.fromCode(resolvedCampGroup);
+                GameObjectCamp campForSight = GameObjectCampUtils.fromCode(resolvedCampGroup);
                 CssSight sight = getSightByCamp(campForSight, true, false);
                 if (sight != null) {
                     ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);
@@ -1913,7 +1913,7 @@ public class SightSystem implements InBattleService {
                 }
                 if (resolvedCampGroup > 0) {
                     // 添加到新阵营 sight 中
-                    GameObjectCamp campForSight = GameObjectCampService.fromCode(resolvedCampGroup);
+                    GameObjectCamp campForSight = GameObjectCampUtils.fromCode(resolvedCampGroup);
                     CssSight sight = getSightByCamp(campForSight, true, false);
                     if (sight != null) {
                         ISSightLight light = sightRegistryCenter.getLight(rangeObjGuid);

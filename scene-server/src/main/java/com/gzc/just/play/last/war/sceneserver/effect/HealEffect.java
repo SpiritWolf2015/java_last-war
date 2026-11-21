@@ -9,7 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -90,7 +90,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
             return;
         }
         BattleUnitSpaceLookup session =
-            caster != null ? GameUnitService.getSession(caster) : null;
+            caster != null ? GameUnitUtils.getSession(caster) : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;
@@ -112,7 +112,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
             if (healAmount > 0) {
                 // 应用治疗
                 int beforeHp = target.getCurrentHealth();
-                GameUnitService.getCombatAccess(target).heal(target, healAmount);
+                GameUnitUtils.getCombatAccess(target).heal(target, healAmount);
                 int afterHp = target.getCurrentHealth();
 
                 triggerCount++;
@@ -169,7 +169,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
         }
 
         // 对齐 C++ float->int：向 0 截断（避免 Math.round 带来的 0.5 上跳）。
-        return Math.max(0, com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath.truncToInt(healAmount));
+        return Math.max(0, com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils.truncToInt(healAmount));
     }
 
     /**
@@ -278,7 +278,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
                     ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
                     : 0;
             case SELF_MOVE_SPEED:
-                return master != null ? (float) GameUnitService.getMoveSpeed(master) : 0;
+                return master != null ? (float) GameUnitUtils.getMoveSpeed(master) : 0;
 
             // 目标
             case TAR_PHY_ATTACK:
@@ -308,7 +308,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
                     ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
                     : 0;
             case TAR_MOVE_SPEED:
-                return target != null ? (float) GameUnitService.getMoveSpeed(target) : 0;
+                return target != null ? (float) GameUnitUtils.getMoveSpeed(target) : 0;
 
             case NONE:
             default:

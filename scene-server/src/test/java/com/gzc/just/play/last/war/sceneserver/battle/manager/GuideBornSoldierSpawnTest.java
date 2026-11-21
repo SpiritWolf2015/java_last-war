@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("Guide ebornsolder 出兵链路")
@@ -35,7 +35,7 @@ class GuideBornSoldierSpawnTest {
         GameUnit first = session.getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
         assertFalse(npc.getOccupyPath().isEmpty());
-        assertTrue(GameUnitService.isMoving(npc));
+        assertTrue(GameUnitUtils.isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
         assertEquals(1, session.getAllUnits().size());
@@ -66,7 +66,7 @@ class GuideBornSoldierSpawnTest {
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);
         assertEquals(1, session.getAllUnits().size());
 
-        GameUnitService.getCombatAccess(npc).die(npc);
+        GameUnitUtils.getCombatAccess(npc).die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(21027));
         long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(21027);
         assertTrue(nextBornTime > 0);
@@ -107,7 +107,7 @@ class GuideBornSoldierSpawnTest {
         assertEquals(1, session.getAllUnits().size());
 
         NPC npc = assertInstanceOf(NPC.class, session.getAllUnits().iterator().next());
-        GameUnitService.getCombatAccess(npc).die(npc);
+        GameUnitUtils.getCombatAccess(npc).die(npc);
         assertEquals(0, session.getGuideWildMonsterAliveCount(31001));
 
         long nextBornTime = session.getGuideWildMonsterNextBornTimeMillis(31001);

@@ -7,14 +7,14 @@ import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
-import com.gzc.just.play.last.war.sceneserver.skill.SkillStateService;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
 
 /**
  * 技能态同步系统：对齐 C++ {@code CSSBattle::SyncState + CSSGameUnit::ConstructObjStateMsg}
@@ -97,17 +97,17 @@ public class SkillStateSyncSystem implements InBattleService {
         }
 
         // 进入/切换技能态：发送对应协议
-        if (cur.state != null && SkillStateService.isRunning(cur.state)) {
+        if (cur.state != null && SkillStateUtils.isRunning(cur.state)) {
             sendSkillStateToVisibleWatchers(unit, cur);
         }
 
         // 退出技能态：对齐 C++ BeginAction_Free -> SyncState
-        if (prev != null && prev.state != null && SkillStateService.isRunning(prev.state)
-            && (cur.state == null || !SkillStateService.isRunning(cur.state))) {
+        if (prev != null && prev.state != null && SkillStateUtils.isRunning(prev.state)
+            && (cur.state == null || !SkillStateUtils.isRunning(cur.state))) {
             sendFreeStateToVisibleWatchers(unit);
         }
 
-        if (cur.state == null || (!SkillStateService.isRunning(cur.state) && cur.skillId <= 0 && cur.tarGuid <= 0)) {
+        if (cur.state == null || (!SkillStateUtils.isRunning(cur.state) && cur.skillId <= 0 && cur.tarGuid <= 0)) {
             lastSent.remove(objGuid);
         } else {
             lastSent.put(objGuid, cur);
@@ -129,7 +129,7 @@ public class SkillStateSyncSystem implements InBattleService {
         }
 
         Snapshot cur = normalize(unit.getSkillSyncState(), unit.getSkillSyncSkillId(), unit.getSkillSyncTargetGuid());
-        if (cur.state == null || !SkillStateService.isRunning(cur.state)) {
+        if (cur.state == null || !SkillStateUtils.isRunning(cur.state)) {
             return;
         }
 
@@ -143,7 +143,7 @@ public class SkillStateSyncSystem implements InBattleService {
 
     private Snapshot normalize(SkillState state, int skillId, long tar) {
         SkillState s = state;
-        if (s == null || !SkillStateService.isRunning(s)) {
+        if (s == null || !SkillStateUtils.isRunning(s)) {
             s = SkillState.FREE;
         }
         int sid = Math.max(0, skillId);
@@ -174,10 +174,10 @@ public class SkillStateSyncSystem implements InBattleService {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         if (snap.state == SkillState.PREPARING) {
-            int speed = (int) Math.max(0, Math.round(GameUnitService.getMoveSpeed(unit)));
+            int speed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
             return GSToGC.PrepareSkillState.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState)
                 .setObjguid(objGuid)
@@ -245,7 +245,7 @@ public class SkillStateSyncSystem implements InBattleService {
         long objGuid = unit.getObjectId();
         int x = (int) Math.round(unit.getPosX());
         int z = (int) Math.round(unit.getPosZ());
-        int angle = BattleMath.calcAngleRadTimes10000(GameObjectService.getDirection(unit));
+        int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
 
         GSToGC.FreeState msg = GSToGC.FreeState.newBuilder()
             .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectFreeState)

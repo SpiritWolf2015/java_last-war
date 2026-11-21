@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * - 临时修改
  * - 持续时间限制
  *
- * 对应C++的属性加成系统。状态判定见 {@link AttributeModifierService}。
+ * 对应C++的属性加成系统。状态判定见 {@link AttributeModifierUtils}。
  *
  * @author AI编程助手
  * @version 1.0

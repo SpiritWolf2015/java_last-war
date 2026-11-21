@@ -23,7 +23,7 @@ public class BattleGoodsService implements InBattleService {
                 return;
             }
 
-            BattleGoodsRuleService.GoodsMutationResult result = session.getGoodsRuleService().buyGoods(hero, typeId);
+            BattleGoodsRuleUtils.GoodsMutationResult result = session.getGoodsRuleService().buyGoods(hero, typeId);
             syncMutation(session, hero, result);
         });
     }
@@ -35,7 +35,7 @@ public class BattleGoodsService implements InBattleService {
                 return;
             }
 
-            BattleGoodsRuleService.GoodsMutationResult result = session.getGoodsRuleService().sellGoods(hero, goodsPos);
+            BattleGoodsRuleUtils.GoodsMutationResult result = session.getGoodsRuleService().sellGoods(hero, goodsPos);
             syncMutation(session, hero, result);
         });
     }
@@ -47,7 +47,7 @@ public class BattleGoodsService implements InBattleService {
                 return;
             }
 
-            BattleGoodsRuleService.GoodsMutationResult result =
+            BattleGoodsRuleUtils.GoodsMutationResult result =
                 session.getGoodsRuleService().moveGoods(hero, fromPos, toPos);
             syncMutation(session, hero, result);
         });
@@ -63,7 +63,7 @@ public class BattleGoodsService implements InBattleService {
                 return;
             }
 
-            BattleGoodsRuleService.GoodsUseResult result = session.getGoodsRuleService().useGoods(hero, goodsPos);
+            BattleGoodsRuleUtils.GoodsUseResult result = session.getGoodsRuleService().useGoods(hero, goodsPos);
             syncUseResult(session, hero, result);
             if (result.success() && goodsUseBridge != null && result.skillId() > 0) {
                 goodsUseBridge.useSkill(userId, result.skillId());
@@ -87,7 +87,7 @@ public class BattleGoodsService implements InBattleService {
 
     private void syncMutation(BattleSession session,
         Hero hero,
-        BattleGoodsRuleService.GoodsMutationResult result) {
+        BattleGoodsRuleUtils.GoodsMutationResult result) {
         if (session == null || hero == null || result == null || !result.success()) {
             return;
         }
@@ -110,7 +110,7 @@ public class BattleGoodsService implements InBattleService {
 
     private void syncUseResult(BattleSession session,
         Hero hero,
-        BattleGoodsRuleService.GoodsUseResult result) {
+        BattleGoodsRuleUtils.GoodsUseResult result) {
         if (session == null || hero == null || result == null || !result.success()) {
             return;
         }

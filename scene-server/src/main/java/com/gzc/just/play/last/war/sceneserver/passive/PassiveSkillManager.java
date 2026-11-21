@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 被动技能管理器（对齐 C++ CSSPassiveSkillMgr 的最小闭环）。
@@ -101,7 +101,7 @@ public class PassiveSkillManager implements InBattleService {
         inst.setOwner(owner);
 
         // 注册触发索引（对齐 C++ AddPassiveSkill -> owner.AddPassiveSkill(eType, uniqueId)）
-        for (PassiveSkillTriggerType t : PassiveSkillConfigService.getTriggerTypes(cfg)) {
+        for (PassiveSkillTriggerType t : PassiveSkillConfigUtils.getTriggerTypes(cfg)) {
             if (t == null || t == PassiveSkillTriggerType.NONE) {
                 continue;
             }
@@ -283,7 +283,7 @@ public class PassiveSkillManager implements InBattleService {
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
         BattleIdentityAccess battleSession = identity;
         if (battleSession == null && owner != null) {
-            battleSession = GameUnitService.getSession(owner);
+            battleSession = GameUnitUtils.getSession(owner);
         }
         long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : fallbackMillis;

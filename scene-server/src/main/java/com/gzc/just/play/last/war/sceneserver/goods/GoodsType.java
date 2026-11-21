@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 物品类型枚举 - 定义游戏中所有的物品类型。类型判定见 {@link GoodsTypeService}。
+ * 物品类型枚举 - 定义游戏中所有的物品类型。类型判定见 {@link GoodsTypeUtils}。
  *
  * @author AI编程助手
  * @version 1.0

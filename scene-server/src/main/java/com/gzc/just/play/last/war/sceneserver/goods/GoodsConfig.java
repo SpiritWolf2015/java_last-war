@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 物品配置 - 表示单个物品的配置。类型判定见 {@link GoodsTypeService}。
+ * 物品配置 - 表示单个物品的配置。类型判定见 {@link GoodsTypeUtils}。
  *
  * 对应C++的 SGoodsCfg
  *

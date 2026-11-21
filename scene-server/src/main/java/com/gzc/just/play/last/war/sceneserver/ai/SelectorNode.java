@@ -13,15 +13,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * - Action 先缓存为 fallback，不在扫描阶段立即执行
  * - 复合子树成功后，若本层已有 fallback action，则优先返回该动作
  */
-public class SelectorNode extends BehaviorNode {
+public class SelectorNode extends BehaviorNodeUtils {
 
-    private final List<BehaviorNode> children = new ArrayList<>();
+    private final List<BehaviorNodeUtils> children = new ArrayList<>();
 
     public SelectorNode(String name) {
         super(name, NodeType.SELECTOR);
     }
 
-    public void addChild(BehaviorNode child) {
+    public void addChild(BehaviorNodeUtils child) {
         if (child == null) {
             return;
         }
@@ -33,7 +33,7 @@ public class SelectorNode extends BehaviorNode {
         }
 
         for (int i = 0; i < children.size(); i++) {
-            BehaviorNode existing = children.get(i);
+            BehaviorNodeUtils existing = children.get(i);
             if (existing == null) {
                 continue;
             }
@@ -55,11 +55,11 @@ public class SelectorNode extends BehaviorNode {
         children.add(child);
     }
 
-    public void removeChild(BehaviorNode child) {
+    public void removeChild(BehaviorNodeUtils child) {
         children.remove(child);
     }
 
-    public List<BehaviorNode> getChildren() {
+    public List<BehaviorNodeUtils> getChildren() {
         return new ArrayList<>(children);
     }
 
@@ -75,7 +75,7 @@ public class SelectorNode extends BehaviorNode {
         }
 
         ActionNode fallbackAction = null;
-        for (BehaviorNode child : children) {
+        for (BehaviorNodeUtils child : children) {
             if (child == null) {
                 continue;
             }
@@ -104,7 +104,7 @@ public class SelectorNode extends BehaviorNode {
     @Override
     public void initialize(GameUnit unit) {
         super.initialize(unit);
-        for (BehaviorNode child : children) {
+        for (BehaviorNodeUtils child : children) {
             child.initialize(unit);
         }
     }
@@ -112,7 +112,7 @@ public class SelectorNode extends BehaviorNode {
     @Override
     public void terminate(GameUnit unit) {
         super.terminate(unit);
-        for (BehaviorNode child : children) {
+        for (BehaviorNodeUtils child : children) {
             child.terminate(unit);
         }
     }

@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import static org.mockito.Mockito.mock;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -44,7 +44,7 @@ public final class BattleSessions {
             new SkillConfigManager(), new UnitConfigManager(),
             mock(EnhancedBattleSessionManager.class), mock(BattleFinishProtectConfig.class),
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
-            mock(BattleRecoveryAppService.class), mock(BattleSpecialActionAppService.class),
+            mock(BattleRecoveryAppUtils.class), mock(BattleSpecialActionAppUtils.class),
             mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
             mock(BattlePhaseAppService.class), mock(GateServerManager.class)))
         .build()

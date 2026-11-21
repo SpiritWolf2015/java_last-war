@@ -7,13 +7,13 @@ import dagger.Provides;
 import org.springframework.lang.Nullable;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
@@ -136,13 +136,13 @@ public final class ProcessSingletonModule {
 
     @Provides
     @Singleton
-    static BattleRecoveryAppService provideBattleRecoveryAppService(ProcessSingletonSeed seed) {
+    static BattleRecoveryAppUtils provideBattleRecoveryAppService(ProcessSingletonSeed seed) {
         return seed.getBattleRecoveryAppService();
     }
 
     @Provides
     @Singleton
-    static BattleSpecialActionAppService provideBattleSpecialActionAppService(ProcessSingletonSeed seed) {
+    static BattleSpecialActionAppUtils provideBattleSpecialActionAppService(ProcessSingletonSeed seed) {
         return seed.getBattleSpecialActionAppService();
     }
 

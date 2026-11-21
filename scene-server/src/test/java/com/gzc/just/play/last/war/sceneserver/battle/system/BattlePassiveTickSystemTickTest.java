@@ -17,12 +17,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
-import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigService;
+import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectType;
 
 @DisplayName("BattlePassiveTickSystem tick 编排拆分回归")
@@ -69,7 +69,7 @@ class BattlePassiveTickSystemTickTest {
 
         // 对齐 C++：被动回生只对 NPC 生效，这里用 NPC 类型的 owner 验证回生结束后的 FreeState 同步
         TestNpc owner = new TestNpc(1001L, session);
-        GameUnitService.getCombatAccess(owner).initialize(owner);
+        GameUnitUtils.getCombatAccess(owner).initialize(owner);
         owner.setVisible(true);
         owner.setActive(true);
         owner.setPosX(0);
@@ -78,14 +78,14 @@ class BattlePassiveTickSystemTickTest {
 
         TestGameUnit attacker =
             new TestGameUnit(2001L, GameObjectType.NPC, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10);
-        GameUnitService.getCombatAccess(attacker).initialize(attacker);
+        GameUnitUtils.getCombatAccess(attacker).initialize(attacker);
 
         int passiveId = 9003;
         registerRelivePassive(session, passiveId);
 
         long nowMillis = 1000L;
         session.getPassiveSkillManager().addPassiveSkill(owner, passiveId, nowMillis);
-        GameUnitService.getCombatAccess(owner).takeFinalDamage(owner, 2000, attacker);
+        GameUnitUtils.getCombatAccess(owner).takeFinalDamage(owner, 2000, attacker);
         assertTrue(owner.isDead());
 
         session.getPassiveSkillManager().trigger(owner, PassiveSkillTriggerType.DIE, attacker, 0, 0, 0, nowMillis);
@@ -106,18 +106,18 @@ class BattlePassiveTickSystemTickTest {
         PassiveEffectConfig effect = new PassiveEffectConfig();
         effect.setEffectId(1);
         effect.setType(PassiveEffectType.RELIVE);
-        PassiveEffectConfigService.setWaitMillis(effect, 200);
-        PassiveEffectConfigService.setHpBase(effect, 100);
-        PassiveEffectConfigService.setHpPercentPermille(effect, 500);
-        PassiveEffectConfigService.setMpBase(effect, 0);
-        PassiveEffectConfigService.setMpPercentPermille(effect, 500);
+        PassiveEffectConfigUtils.setWaitMillis(effect, 200);
+        PassiveEffectConfigUtils.setHpBase(effect, 100);
+        PassiveEffectConfigUtils.setHpPercentPermille(effect, 500);
+        PassiveEffectConfigUtils.setMpBase(effect, 0);
+        PassiveEffectConfigUtils.setMpPercentPermille(effect, 500);
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(passiveId);
-        PassiveSkillConfigService.addTriggerType(cfg, PassiveSkillTriggerType.DIE);
-        PassiveSkillConfigService.setTriggerRatePermille(cfg, 1000);
+        PassiveSkillConfigUtils.addTriggerType(cfg, PassiveSkillTriggerType.DIE);
+        PassiveSkillConfigUtils.setTriggerRatePermille(cfg, 1000);
         cfg.setEffectWhenDead(true);
-        PassiveSkillConfigService.addPassiveEffect(cfg, effect);
+        PassiveSkillConfigUtils.addPassiveEffect(cfg, effect);
         session.getPassiveSkillConfig().register(cfg);
     }
 

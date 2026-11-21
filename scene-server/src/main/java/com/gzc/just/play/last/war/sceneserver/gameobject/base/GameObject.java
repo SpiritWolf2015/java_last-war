@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * 游戏对象基类（pojo 层）。
  *
  * <p>对应 C++ SSGameObject。只保留字段、构造器与 Lombok 访问器；
- * 位置/方向派生、距离计算与调试展示见 {@link GameObjectService}。
+ * 位置/方向派生、距离计算与调试展示见 {@link GameObjectUtils}。
  */
 @Getter
 @Setter

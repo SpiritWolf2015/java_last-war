@@ -37,7 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("BattleMovementAppService 编排")
+@DisplayName("BattleMovementAppUtils 编排")
 class BattleMovementAppServiceTest {
 
     @Mock
@@ -80,14 +80,14 @@ class BattleMovementAppServiceTest {
     @Mock
     private NavigationService navigationService;
 
-    private BattleMovementAppService battleMovementAppService;
+    private BattleMovementAppUtils battleMovementAppService;
 
     @BeforeEach
     void setUp() {
         lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
-        battleMovementAppService = new BattleMovementAppService(threadContext, unitLookup, playerRuntimeService,
+        battleMovementAppService = new BattleMovementAppUtils(threadContext, unitLookup, playerRuntimeService,
             moveRejectStateSyncService, navigationService, guid -> battleUserInfo);
 
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);

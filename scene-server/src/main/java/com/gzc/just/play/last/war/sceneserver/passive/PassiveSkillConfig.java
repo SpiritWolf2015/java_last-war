@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
  * <p>
  * 对齐 C++ {@code SSPassiveSkilllCfg} 的核心字段：触发类型、冷却、触发概率、触发频率、
  * 以及触发时追加的主动技能效果链（AddEffectsFromCfg 语义）。
- * 不变量约束与只读视图见 {@link PassiveSkillConfigService}。
+ * 不变量约束与只读视图见 {@link PassiveSkillConfigUtils}。
  */
 @Getter
 @Setter

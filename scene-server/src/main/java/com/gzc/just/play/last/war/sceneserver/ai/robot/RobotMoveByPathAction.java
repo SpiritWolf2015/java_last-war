@@ -36,8 +36,8 @@ public class RobotMoveByPathAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        RobotPathRuntimeSupport.PathSelection selection =
-            RobotPathRuntimeSupport.selectInitialPathTarget(identity, config, intent, unit, mode);
+        RobotPathRuntimeUtils.PathSelection selection =
+            RobotPathRuntimeUtils.selectInitialPathTarget(identity, config, intent, unit, mode);
         if (selection == null || selection.getTarget() == null) {
             intent.clearMoveByPath(playerGuid);
             return Result.FAILURE;

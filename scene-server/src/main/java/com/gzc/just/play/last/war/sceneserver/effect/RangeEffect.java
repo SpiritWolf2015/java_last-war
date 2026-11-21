@@ -8,17 +8,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMath;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -73,18 +73,18 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         if (caster == null) {
             return;
         }
-        this.notifyGateway = GameUnitService.getSession(caster);
-        this.unitLookup = GameUnitService.getSession(caster);
-        this.identity = GameUnitService.getSession(caster);
-        this.effectChain = GameUnitService.getSession(caster);
+        this.notifyGateway = GameUnitUtils.getSession(caster);
+        this.unitLookup = GameUnitUtils.getSession(caster);
+        this.identity = GameUnitUtils.getSession(caster);
+        this.effectChain = GameUnitUtils.getSession(caster);
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。
-        Position casterPos = (getChainPos() != null) ? getChainPos() : GameObjectService.getPosition(caster);
+        Position casterPos = (getChainPos() != null) ? getChainPos() : GameObjectUtils.getPosition(caster);
 
         // 扇形/矩形需要方向；圆形也可复用。
-        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : GameObjectService.getDirection(caster);
-        this.shapeDir = BattleMath.normalizeXZ(baseDir);
+        Vector3 baseDir = (getChainDir() != null) ? getChainDir() : GameObjectUtils.getDirection(caster);
+        this.shapeDir = BattleMathUtils.normalizeXZ(baseDir);
         if (this.shapeDir == null) {
             this.shapeDir = new Vector3(1, 0, 0);
         }
@@ -113,7 +113,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                         }
                     }
                 }
-                Position tp = (tar != null) ? GameObjectService.getPosition(tar) : null;
+                Position tp = (tar != null) ? GameObjectUtils.getPosition(tar) : null;
                 if (tp != null) {
                     this.centerX = tp.getX();
                     this.centerZ = tp.getZ();
@@ -259,7 +259,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 continue;
             }
 
-            Position up = GameObjectService.getPosition(u);
+            Position up = GameObjectUtils.getPosition(u);
             if (up == null) {
                 continue;
             }
@@ -269,7 +269,7 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 case RECTANGLE: {
                     double length = Math.max(0.0, (double) par1);
                     double width = Math.max(0.0, (double) par2);
-                    in = BattleMath.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
+                    in = BattleMathUtils.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
                     break;
                 }
                 case SECTOR: {
@@ -286,14 +286,14 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                             fullAngle = Math.toRadians(fullAngle);
                         }
                         double halfTheta = fullAngle * 0.5;
-                        in = BattleMath.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
+                        in = BattleMathUtils.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
                             shapeDir);
                     }
                     break;
                 }
                 case CIRCLE:
                 default: {
-                    in = BattleMath.isInCircle(up.getX(), up.getZ(), centerX, centerZ, Math.max(0.0, (double) radius));
+                    in = BattleMathUtils.isInCircle(up.getX(), up.getZ(), centerX, centerZ, Math.max(0.0, (double) radius));
                     break;
                 }
             }
@@ -329,11 +329,11 @@ public class RangeEffect extends SkillEffect implements InBattleService {
                 triggerHitPassive(t, nowMillis);
 
                 // 对齐 C++ Range->AddEffectsFromCfg：pos=命中目标位置，dir=从中心指向目标（用于扇形/矩形/飞行起点等）。
-                Position tp = t != null ? GameObjectService.getPosition(t) : null;
+                Position tp = t != null ? GameObjectUtils.getPosition(t) : null;
                 Vector3 tarDir = null;
                 if (tp != null) {
                     tarDir = new Vector3(tp.getX() - centerX, 0.0, tp.getZ() - centerZ);
-                    tarDir = BattleMath.normalizeXZ(tarDir);
+                    tarDir = BattleMathUtils.normalizeXZ(tarDir);
                 }
                 if (hasNext) {
                     Position chainPos = tp != null ? new Position(tp.getX(), tp.getY(), tp.getZ()) : null;

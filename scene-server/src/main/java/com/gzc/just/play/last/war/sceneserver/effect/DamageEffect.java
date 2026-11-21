@@ -9,10 +9,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
-import com.gzc.just.play.last.war.sceneserver.damage.DamageCalculator;
 import com.gzc.just.play.last.war.sceneserver.damage.DamageResult;
+import com.gzc.just.play.last.war.sceneserver.damage.DamageUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
@@ -95,8 +95,8 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitService.getSession(caster) : null;
-        BattleUnitSpaceLookup space = caster != null ? GameUnitService.getSession(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getSession(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getSession(caster) : null;
         PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
 
@@ -124,7 +124,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             }
 
             // 计算伤害（包含闪避/暴击/防御/减伤）
-            DamageResult damageResult = DamageCalculator.calculateEffectDamage(caster, target, config, normalAttack);
+            DamageResult damageResult = DamageUtils.calculateEffectDamage(caster, target, config, normalAttack);
 
             // 闪避：视为“未命中”，不扣血也不触发命中后效果链
             if (damageResult.isDodged()) {
@@ -149,7 +149,7 @@ public class DamageEffect extends SkillEffect implements InBattleService {
             int rawHurtValue = Math.max(0, damageResult.getBaseDamage());
             int actualDamage = 0;
             if (damageResult.getFinalDamage() > 0) {
-                actualDamage = GameUnitService.getCombatAccess(target).takeFinalDamageWithPassive(target,
+                actualDamage = GameUnitUtils.getCombatAccess(target).takeFinalDamageWithPassive(target,
                     damageResult.getFinalDamage(),
                     caster,
                     normalAttack,
@@ -209,10 +209,10 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         // 生命偷取（对齐 C++：以实际造成的 hurtValue 为基准；按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.PHYSICAL) {
             float lifeStealPermille = caster.getLifeSteal();
-            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
+            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils
                 .calculateLifeSteal(actualDamage, lifeStealPermille);
             if (healAmount > 0) {
-                GameUnitService.getCombatAccess(caster).restoreHealth(caster, healAmount,
+                GameUnitUtils.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }
@@ -220,10 +220,10 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         // 法术吸血（按千分比计算并向 0 截断）
         if (damageResult.getDamageType() == com.gzc.just.play.last.war.sceneserver.damage.DamageType.MAGICAL) {
             float spellVampPermille = caster.getSpellVamp();
-            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeCalculator
+            int healAmount = com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils
                 .calculateSpellVamp(actualDamage, spellVampPermille);
             if (healAmount > 0) {
-                GameUnitService.getCombatAccess(caster).restoreHealth(caster, healAmount,
+                GameUnitUtils.getCombatAccess(caster).restoreHealth(caster, healAmount,
                     com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.SkillConsume);
             }
         }

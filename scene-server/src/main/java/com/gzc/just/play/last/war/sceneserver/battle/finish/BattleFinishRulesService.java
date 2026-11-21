@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BattleFinishProtectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
@@ -102,10 +102,10 @@ public class BattleFinishRulesService implements InBattleService {
             return true;
         }
         for (BattleUserInfo user : battle.getPlayerInfos().values()) {
-            if (user == null || Boolean.TRUE.equals(BattleUserInfoService.getIsObserver(user))) {
+            if (user == null || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(user))) {
                 continue;
             }
-            if (!Boolean.TRUE.equals(BattleUserInfoService.getOffline(user))) {
+            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getOffline(user))) {
                 return false;
             }
         }

@@ -9,15 +9,15 @@ import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -97,7 +97,7 @@ public class BattleCombatAppService implements InBattleService {
         if (curBattle == null || curBattle.getBattleId() != session.getBattleId()) {
             return;
         }
-        if (BattleInfoService.getStatus(curBattle) != BattleState.IN_PROGRESS) {
+        if (BattleInfoUtils.getStatus(curBattle) != BattleState.IN_PROGRESS) {
             return;
         }
 
@@ -113,7 +113,7 @@ public class BattleCombatAppService implements InBattleService {
             stopAutoAttack(attacker);
             return;
         }
-        if (GameUnitService.isUnderControl(attacker) || attacker.isStunned()) {
+        if (GameUnitUtils.isUnderControl(attacker) || attacker.isStunned()) {
             stopSkillChase(attacker);
             stopAutoAttack(attacker);
             return;
@@ -143,7 +143,7 @@ public class BattleCombatAppService implements InBattleService {
             handleNormalAttackInBattle(session, userId, attacker, nowMillis, skillManager, skill);
             return;
         }
-        if (!HeroSkillChaseSupport.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
+        if (!HeroSkillChaseUtils.isSkillRequestAllowed(attacker, skill, skillManager, nowMillis)) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug(
                     "[BATTLE_SKILL] request not allowed: battleId={} userId={} skillId={} remainCdMs={} mp={} needMp={} "
@@ -154,7 +154,7 @@ public class BattleCombatAppService implements InBattleService {
                     (skill != null && skill.getConfig() != null) ? skill.getConfig().getManaCost() : -1,
                     attacker.getLockedTargetObjGuid(),
                     attacker.isSilenced(), attacker.isBlinded(), attacker.isDisarmed(),
-                    attacker.isStunned(), GameUnitService.isUnderControl(attacker),
+                    attacker.isStunned(), GameUnitUtils.isUnderControl(attacker),
                     skillManager.hasOtherRunningSkill(skillId));
             }
             stopSkillChase(attacker);
@@ -186,7 +186,7 @@ public class BattleCombatAppService implements InBattleService {
         }
 
         if (resolution.enemyTarget()) {
-            if (HeroSkillChaseSupport.canStartSkillNow(skill, attacker, resolution.target())) {
+            if (HeroSkillChaseUtils.canStartSkillNow(skill, attacker, resolution.target())) {
                 boolean started = tryStartCastSkill(session, attacker, resolution.targetObjGuid(), skillId,
                     resolution.target(), nowMillis);
                 stopSkillChase(attacker);
@@ -198,7 +198,7 @@ public class BattleCombatAppService implements InBattleService {
                 return;
             }
 
-            if (HeroSkillChaseSupport.shouldEnterWantUseSkill(skill, attacker, resolution.target())) {
+            if (HeroSkillChaseUtils.shouldEnterWantUseSkill(skill, attacker, resolution.target())) {
                 rememberWantUseSkill(session, userId, attacker, skillId, resolution.targetObjGuid(),
                     resolution.target(), nowMillis);
                 return;
@@ -249,7 +249,7 @@ public class BattleCombatAppService implements InBattleService {
             stopAutoAttack(attacker);
             return;
         }
-        if (!CampRelationService.isEnemy(attacker.getCamp(), target.getCamp())) {
+        if (!CampRelationUtils.isEnemy(attacker.getCamp(), target.getCamp())) {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("[BATTLE_NORMAL_ATK] target is not enemy: battleId={} userId={} attacker={} target={} "
                     + "attackerCamp={} targetCamp={}",
@@ -266,7 +266,7 @@ public class BattleCombatAppService implements InBattleService {
         startAutoAttack(attacker, targetObjGuid, nowMillis);
         stopSkillChase(attacker);
 
-        HeroAutoAttackSupport.processAutoAttack(session, session, attacker, skillManager, normalAttackSkill, nowMillis);
+        HeroAutoAttackUtils.processAutoAttack(session, session, attacker, skillManager, normalAttackSkill, nowMillis);
     }
 
     private SkillRequestResolution resolveSkillRequestResolution(BattleSession session,
@@ -294,7 +294,7 @@ public class BattleCombatAppService implements InBattleService {
             GameUnit lockedTarget = session.getUnit(lockedTargetObjGuid);
             if (isAliveAndTargetAllowed(cfg, attacker, lockedTarget)) {
                 return SkillRequestResolution.of(lockedTarget, lockedTargetObjGuid,
-                    CampRelationService.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
+                    CampRelationUtils.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
             }
         }
 
@@ -312,7 +312,7 @@ public class BattleCombatAppService implements InBattleService {
             GameUnit enemyTarget = enemyTargetObjGuid > 0L ? session.getUnit(enemyTargetObjGuid) : null;
             if (enemyTarget != null
                 && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)
-                && CampRelationService.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
+                && CampRelationUtils.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
                 return SkillRequestResolution.of(enemyTarget, enemyTargetObjGuid, true);
             }
         }
@@ -376,8 +376,8 @@ public class BattleCombatAppService implements InBattleService {
         GameUnit target,
         long nowMillis) {
         startSkillChase(attacker, skillId, targetObjGuid, target.getPosX(), target.getPosZ(), nowMillis);
-        GameUnitService.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
-            GameUnitService.getSpeed(attacker));
+        GameUnitUtils.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
+            GameUnitUtils.getSpeed(attacker));
     }
 
     /**

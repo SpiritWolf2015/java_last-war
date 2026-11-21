@@ -8,7 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 /**
  * 位置坐标类（pojo 层）。
  *
- * <p>只保留坐标字段与构造器，访问器与值语义由 Lombok 生成；距离与方向计算见 {@link PositionService}。
+ * <p>只保留坐标字段与构造器，访问器与值语义由 Lombok 生成；距离与方向计算见 {@link PositionUtils}。
  */
 @Data
 @NoArgsConstructor

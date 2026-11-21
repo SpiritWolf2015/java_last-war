@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("Buff ResetTime 不重置 interval 计时（对齐 C++）")
 class BuffResetTimeIntervalConsistencyTest {
@@ -29,7 +29,7 @@ class BuffResetTimeIntervalConsistencyTest {
     @BeforeEach
     void setUp() {
         target = new TestGameUnit(3001L, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 0, 10);
-        GameUnitService.getCombatAccess(target).initialize(target);
+        GameUnitUtils.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
     }

@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
@@ -69,12 +69,12 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30001L, "target-lock-priority");
         long playerGuid = 701L;
         Hero attacker = new Hero(1701L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
         Hero lockedHero = new Hero(2701L, 9001L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        GameObjectService.setPosition(lockedHero, new Position(30, 0, 0));
+        GameObjectUtils.setPosition(lockedHero, new Position(30, 0, 0));
         TestUnit nearSoldier =
             new TestUnit(2801L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
-        GameObjectService.setPosition(nearSoldier, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(nearSoldier, new Position(5, 0, 0));
 
         session.registerUnit(attacker);
         session.registerUnit(lockedHero);
@@ -94,15 +94,15 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30002L, "target-no-lock");
         long playerGuid = 702L;
         Hero attacker = new Hero(1702L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
         Hero engagedEnemyHero = new Hero(2702L, 9002L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        GameObjectService.setPosition(engagedEnemyHero, new Position(25, 0, 0));
+        GameObjectUtils.setPosition(engagedEnemyHero, new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
         TestUnit nearBuilding =
             new TestUnit(2802L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
-        GameObjectService.setPosition(nearBuilding, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(nearBuilding, new Position(5, 0, 0));
 
         session.registerUnit(attacker);
         session.registerUnit(engagedEnemyHero);
@@ -119,10 +119,10 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30003L, "target-locked-dead");
         long playerGuid = 703L;
         Hero attacker = new Hero(1703L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
         Hero lockedHero = new Hero(2703L, 9003L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        GameObjectService.setPosition(lockedHero, new Position(30, 0, 0));
+        GameObjectUtils.setPosition(lockedHero, new Position(30, 0, 0));
 
         session.registerUnit(attacker);
         session.registerUnit(lockedHero);
@@ -140,10 +140,10 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30004L, "target-locked-ally");
         long playerGuid = 704L;
         Hero attacker = new Hero(1704L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
         Hero allyHero = new Hero(2704L, 9004L, 5, "AH", "a", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(allyHero, new Position(20, 0, 0));
+        GameObjectUtils.setPosition(allyHero, new Position(20, 0, 0));
 
         session.registerUnit(attacker);
         session.registerUnit(allyHero);
@@ -159,7 +159,7 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30005L, "target-locked-missing");
         long playerGuid = 705L;
         Hero attacker = new Hero(1705L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
         session.registerUnit(attacker);
         session.setLockedTarget(playerGuid, 990705L);
@@ -174,15 +174,15 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30006L, "robot-acquire-hate-priority");
         long playerGuid = 706L;
         Hero attacker = new Hero(1706L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
         Hero engagedEnemyHero = new Hero(2706L, 9006L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        GameObjectService.setPosition(engagedEnemyHero, new Position(25, 0, 0));
+        GameObjectUtils.setPosition(engagedEnemyHero, new Position(25, 0, 0));
         engagedEnemyHero.setCurrentAttackerObjGuid(attacker.getObjectId());
 
         TestUnit nearBuilding =
             new TestUnit(2806L, GameObjectType.BUILDING, GameObjectCamp.CAMP_2, 2000, false, false, true);
-        GameObjectService.setPosition(nearBuilding, new Position(5, 0, 0));
+        GameObjectUtils.setPosition(nearBuilding, new Position(5, 0, 0));
 
         session.registerUnit(attacker);
         session.registerUnit(engagedEnemyHero);
@@ -198,10 +198,10 @@ class TargetSelectionServiceTest {
         TestSession session = new TestSession(30007L, "robot-acquire-out-of-range");
         long playerGuid = 707L;
         Hero attacker = new Hero(1707L, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0);
-        GameObjectService.setPosition(attacker, new Position(0, 0, 0));
+        GameObjectUtils.setPosition(attacker, new Position(0, 0, 0));
 
         Hero farEnemyHero = new Hero(2707L, 9007L, 2, "EH", "e", GameObjectCamp.CAMP_2, 1000, 0);
-        GameObjectService.setPosition(farEnemyHero, new Position(500, 0, 0));
+        GameObjectUtils.setPosition(farEnemyHero, new Position(500, 0, 0));
 
         session.registerUnit(attacker);
         session.registerUnit(farEnemyHero);

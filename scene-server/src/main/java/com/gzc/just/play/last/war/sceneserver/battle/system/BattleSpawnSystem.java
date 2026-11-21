@@ -12,10 +12,10 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
@@ -29,13 +29,13 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -206,7 +206,7 @@ public class BattleSpawnSystem implements InBattleService {
         if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
             return false;
         }
-        if (CampRelationService.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
+        if (CampRelationUtils.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
             return false;
         }
 
@@ -471,7 +471,7 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             npcTypeId,
             "solder-born-" + npcTypeId,
-            GameObjectCampService.fromCode(campCode),
+            GameObjectCampUtils.fromCode(campCode),
             1000,
             0,
             30,
@@ -482,15 +482,15 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        GameObjectService.setPosition(npc, spawnPos);
-        GameObjectService.setDirection(npc, bornDir);
+        GameObjectUtils.setPosition(npc, spawnPos);
+        GameObjectUtils.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        GameUnitService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
+        GameUnitUtils.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -761,7 +761,7 @@ public class BattleSpawnSystem implements InBattleService {
             if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
                 UnitConfigManager.UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
-                BattleSpecialActionAppService.applyAbsorbFpChanges(hero,
+                BattleSpecialActionAppUtils.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
                 hero.setAbsorbSlot(slot, 0, 0);
                 removed = true;
@@ -785,7 +785,7 @@ public class BattleSpawnSystem implements InBattleService {
             objGuid,
             state.monsterTypeId,
             "altar-born-" + state.monsterTypeId,
-            GameObjectCampService.fromCode(state.campId),
+            GameObjectCampUtils.fromCode(state.campId),
             1000,
             0,
             30,
@@ -797,15 +797,15 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        GameObjectService.setPosition(npc, spawnPos);
-        GameObjectService.setDirection(npc, bornDir);
+        GameObjectUtils.setPosition(npc, spawnPos);
+        GameObjectUtils.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL，调用方按判空跳过（兵线 SSBattle_Func.cpp:132-139）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return null;
         }
-        GameUnitService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
+        GameUnitUtils.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
         return npc;
     }
 
@@ -840,15 +840,15 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : bornPos;
-        GameObjectService.setPosition(npc, spawnPos);
-        GameObjectService.setDirection(npc, bornDir);
+        GameObjectUtils.setPosition(npc, spawnPos);
+        GameObjectUtils.setDirection(npc, bornDir);
 
         if (!space.registerUnit(npc)) {
             // 对齐 C++：AddNPC 返回 NULL 时不发消息、不更新祭坛、不巡线（SSBattle_Scene.cpp:385-392）
             LOGGER.warn("[SPAWN] register npc failed (duplicate objGuid): objGuid={}", objGuid);
             return;
         }
-        GameUnitService.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
+        GameUnitUtils.getBehaviorAccess(npc).applyOccupyPathMoveIfNeeded(npc);
     }
 
     public void spawnWildMonsterNpc(String npcName, Position bornPos, Vector3 bornDir,
@@ -875,8 +875,8 @@ public class BattleSpawnSystem implements InBattleService {
         Position fixed = space.resetPos(new Position(spawnBornPos.getX(), spawnBornPos.getY(), spawnBornPos.getZ()),
             objGuid, true, true, 8);
         Position spawnPos = fixed != null ? fixed : spawnBornPos;
-        GameObjectService.setPosition(npc, spawnPos);
-        GameObjectService.setDirection(npc, spawnBornDir);
+        GameObjectUtils.setPosition(npc, spawnPos);
+        GameObjectUtils.setDirection(npc, spawnBornDir);
 
         npc.setWmBornPos(spawnPos);
         npc.setBelongPoint(belongPoint);
@@ -927,7 +927,7 @@ public class BattleSpawnSystem implements InBattleService {
         if (campId == -1) {
             return GameObjectCamp.ALL_ENEMY; // 对齐 C++ 的 eGOCamp_AllEnemy = -1
         }
-        return GameObjectCampService.fromCode(campId);
+        return GameObjectCampUtils.fromCode(campId);
     }
 
     private static final class GuideBornSoldierState {

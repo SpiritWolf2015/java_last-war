@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -199,7 +199,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         power += hero.getMaxMana() * 0.05;
         power += hero.getAttack() * 2.0;
         power += hero.getDefense() * 1.5;
-        power += GameUnitService.getSpeed(hero) * 1.0;
+        power += GameUnitUtils.getSpeed(hero) * 1.0;
         power += hero.getLevel() * 10;
         power += hero.getGoldSpent() * 0.5;
         hero.setBattlePower(power);
@@ -209,7 +209,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public void reviveHero(GameUnit unit, int healthPercent) {
         Hero hero = (Hero) unit;
-        GameUnitService.getCombatAccess(unit).revive(unit, healthPercent);
+        GameUnitUtils.getCombatAccess(unit).revive(unit, healthPercent);
         hero.setKillStreak(0);
     }
 
@@ -340,7 +340,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     /** 重置自身技能冷却，对齐迁移前 Hero.resetSelfSkillCooldowns。 */
     private void resetSelfSkillCooldowns(GameUnit unit) {
-        BattleUnitSpaceLookup session = GameUnitService.getSession(unit);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);
         if (session == null) {
             return;
         }
@@ -389,8 +389,8 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
             return;
         }
         WorldPoint target = waypoints.get(waypoints.size() - 1);
-        GameUnitService.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
-            Math.max(0.1, GameUnitService.getMoveSpeed(unit)));
+        GameUnitUtils.getMovementAccess(unit).moveToPositionWithPath(unit, waypoints, target.x(), target.z(),
+            Math.max(0.1, GameUnitUtils.getMoveSpeed(unit)));
     }
 
     @Override
@@ -402,7 +402,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public NPC.NpcAiKind resolveAiKind(GameUnit unit) {
-        return NpcAiKindService.resolveAiKind(unit);
+        return NpcAiKindUtils.resolveAiKind(unit);
     }
 
     @Override
@@ -422,10 +422,10 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         if (attacker == null) {
             return 1;
         }
-        if (NpcAiKindService.isSoldier(attacker)) {
+        if (NpcAiKindUtils.isSoldier(attacker)) {
             return 2;
         }
-        if (GameUnitService.isHero(attacker)) {
+        if (GameUnitUtils.isHero(attacker)) {
             return 3;
         }
         if (attacker.getObjectType() == GameObjectType.BUILDING) {

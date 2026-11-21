@@ -24,10 +24,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -77,7 +77,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(123L);
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
+        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_RUNE);
         battle.setSelectRuneDeadline(System.currentTimeMillis() + 60_000L);
 
         long u1 = 101L;
@@ -86,12 +86,12 @@ class BattleServiceSelectRunePhaseTest {
         BattleUserInfo bu1 = new BattleUserInfo();
         bu1.setBattleId(123L);
         bu1.setUserId(u1);
-        BattleUserInfoService.setIsObserver(bu1, false);
+        BattleUserInfoUtils.setIsObserver(bu1, false);
 
         BattleUserInfo bu2 = new BattleUserInfo();
         bu2.setBattleId(123L);
         bu2.setUserId(u2);
-        BattleUserInfoService.setIsObserver(bu2, false);
+        BattleUserInfoUtils.setIsObserver(bu2, false);
 
         battle.getPlayerInfos().put(u1, bu1);
         battle.getPlayerInfos().put(u2, bu2);
@@ -103,11 +103,11 @@ class BattleServiceSelectRunePhaseTest {
 
         boolean ok1 = svc.selectRunePage(u1, 1);
         assertTrue(ok1);
-        assertEquals(BattleState.SELECTING_RUNE, BattleInfoService.getStatus(battle), "未全员选择前不应推进状态");
+        assertEquals(BattleState.SELECTING_RUNE, BattleInfoUtils.getStatus(battle), "未全员选择前不应推进状态");
 
         boolean ok2 = svc.selectRunePage(u2, 2);
         assertTrue(ok2);
-        assertEquals(BattleState.LOADING, BattleInfoService.getStatus(battle), "全员选择后应推进到 LOADING");
+        assertEquals(BattleState.LOADING, BattleInfoUtils.getStatus(battle), "全员选择后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
     }
 
@@ -126,14 +126,14 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(456L);
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_RUNE);
+        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_RUNE);
         battle.setSelectRuneDeadline(System.currentTimeMillis() - 1L);
 
         long u1 = 101L;
         BattleUserInfo bu1 = new BattleUserInfo();
         bu1.setBattleId(456L);
         bu1.setUserId(u1);
-        BattleUserInfoService.setIsObserver(bu1, false);
+        BattleUserInfoUtils.setIsObserver(bu1, false);
         battle.getPlayerInfos().put(u1, bu1);
 
         when(mgr.getUserNetInfo(u1)).thenReturn(null);
@@ -142,7 +142,7 @@ class BattleServiceSelectRunePhaseTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
-        assertEquals(BattleState.LOADING, BattleInfoService.getStatus(battle), "超时后应推进到 LOADING");
+        assertEquals(BattleState.LOADING, BattleInfoUtils.getStatus(battle), "超时后应推进到 LOADING");
         assertTrue(battle.getLoadingDeadline() > 0);
     }
 
@@ -159,7 +159,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(321L);
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_HERO);
 
         when(mgr.getBattleInfo(321L)).thenReturn(battle);
 
@@ -176,8 +176,8 @@ class BattleServiceSelectRunePhaseTest {
         assertEquals("alice", added.getNickname());
         assertEquals(20001, added.getCharacterId());
         assertTrue(added.getJoinTime() > 0L);
-        assertFalse(BattleUserInfoService.getOffline(added));
-        assertFalse(BattleUserInfoService.getReconnected(added));
+        assertFalse(BattleUserInfoUtils.getOffline(added));
+        assertFalse(BattleUserInfoUtils.getReconnected(added));
         assertNull(added.getOfflineTime());
     }
 
@@ -196,7 +196,7 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(654L);
-        BattleInfoService.setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
 
         long userId = 3001L;
         BattleUserInfo userInfo = new BattleUserInfo();
@@ -211,8 +211,8 @@ class BattleServiceSelectRunePhaseTest {
         svc.handlePlayerDisconnection(userId);
 
         assertSame(userInfo, battle.getPlayerInfos().get(userId), "断线后不应移除 battle 成员关系");
-        assertTrue(BattleUserInfoService.getOffline(userInfo));
-        assertFalse(BattleUserInfoService.getReconnected(userInfo));
+        assertTrue(BattleUserInfoUtils.getOffline(userInfo));
+        assertFalse(BattleUserInfoUtils.getReconnected(userInfo));
         assertNotNull(userInfo.getOfflineTime());
         verify(mgr).clearUserNetInfo(userId);
         verify(mgr, never()).removePlayerFromBattle(userId);
@@ -232,8 +232,8 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(789L);
-        BattleInfoService.setStatus(battle, BattleState.LOADING);
-        BattleInfoService.setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
+        BattleInfoUtils.setStatus(battle, BattleState.LOADING);
+        BattleInfoUtils.setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
 
         long player = 101L;
         long observer = 202L;
@@ -241,12 +241,12 @@ class BattleServiceSelectRunePhaseTest {
         BattleUserInfo playerInfo = new BattleUserInfo();
         playerInfo.setBattleId(789L);
         playerInfo.setUserId(player);
-        BattleUserInfoService.setIsObserver(playerInfo, false);
+        BattleUserInfoUtils.setIsObserver(playerInfo, false);
 
         BattleUserInfo observerInfo = new BattleUserInfo();
         observerInfo.setBattleId(789L);
         observerInfo.setUserId(observer);
-        BattleUserInfoService.setIsObserver(observerInfo, true);
+        BattleUserInfoUtils.setIsObserver(observerInfo, true);
         observerInfo.setLoadComplete(false);
 
         battle.getPlayerInfos().put(player, playerInfo);
@@ -258,8 +258,8 @@ class BattleServiceSelectRunePhaseTest {
 
         svc.markPlayerLoadComplete(player);
 
-        assertTrue(BattleUserInfoService.getLoadComplete(playerInfo));
-        assertEquals(BattleState.IN_PROGRESS, BattleInfoService.getStatus(battle), "observer 不应阻塞加载阶段推进");
+        assertTrue(BattleUserInfoUtils.getLoadComplete(playerInfo));
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoUtils.getStatus(battle), "observer 不应阻塞加载阶段推进");
     }
 
     @Test
@@ -275,19 +275,19 @@ class BattleServiceSelectRunePhaseTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(790L);
-        BattleInfoService.setStatus(battle, BattleState.LOADING);
-        BattleInfoService.setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
+        BattleInfoUtils.setStatus(battle, BattleState.LOADING);
+        BattleInfoUtils.setLoadingDeadline(battle, System.currentTimeMillis() + 60_000L);
 
         BattleUserInfo playerInfo = new BattleUserInfo();
         playerInfo.setBattleId(790L);
         playerInfo.setUserId(101L);
-        BattleUserInfoService.setIsObserver(playerInfo, false);
+        BattleUserInfoUtils.setIsObserver(playerInfo, false);
         playerInfo.setLoadComplete(true);
 
         BattleUserInfo observerInfo = new BattleUserInfo();
         observerInfo.setBattleId(790L);
         observerInfo.setUserId(202L);
-        BattleUserInfoService.setIsObserver(observerInfo, true);
+        BattleUserInfoUtils.setIsObserver(observerInfo, true);
         observerInfo.setLoadComplete(false);
 
         battle.getPlayerInfos().put(101L, playerInfo);
@@ -300,7 +300,7 @@ class BattleServiceSelectRunePhaseTest {
 
         svc.advanceBattlePhase(battle, System.currentTimeMillis());
 
-        assertEquals(BattleState.IN_PROGRESS, BattleInfoService.getStatus(battle),
+        assertEquals(BattleState.IN_PROGRESS, BattleInfoUtils.getStatus(battle),
             "observer 不应参与 LOADING 的 allLoaded 判定");
     }
 }

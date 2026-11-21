@@ -1,0 +1,106 @@
+package com.gzc.just.play.last.war.sceneserver.gameobject.base;
+
+
+/**
+ * 游戏对象的位置/方向派生、距离计算与调试展示服务。
+ *
+ * <p>{@link GameObject} 是纯数据载体，其基于坐标字段的派生逻辑按贫血化判据落在服务层。
+ * 这些方法原为 GameObject 的实例方法、被 GameUnit / Hero / NPC 继承，迁出后调用方
+ * SHALL 改调本服务且行为不变。
+ */
+public final class GameObjectUtils {
+
+    private GameObjectUtils() {
+    }
+
+    /**
+     * 由 posX/Y/Z 组装位置对象。
+     *
+     * @param obj 游戏对象
+     * @return 当前位置
+     */
+    public static Position getPosition(GameObject obj) {
+        return new Position(obj.getPosX(), obj.getPosY(), obj.getPosZ());
+    }
+
+    /**
+     * 把位置拆解写入 posX/Y/Z。
+     *
+     * @param obj 游戏对象
+     * @param position 目标位置
+     */
+    public static void setPosition(GameObject obj, Position position) {
+        obj.setPosX(position.getX());
+        obj.setPosY(position.getY());
+        obj.setPosZ(position.getZ());
+    }
+
+    /**
+     * 由 directionX/Y/Z 组装方向向量。
+     *
+     * @param obj 游戏对象
+     * @return 当前方向
+     */
+    public static Vector3 getDirection(GameObject obj) {
+        return new Vector3(obj.getDirectionX(), obj.getDirectionY(), obj.getDirectionZ());
+    }
+
+    /**
+     * 把方向向量拆解写入 directionX/Y/Z。
+     *
+     * @param obj 游戏对象
+     * @param direction 目标方向
+     */
+    public static void setDirection(GameObject obj, Vector3 direction) {
+        obj.setDirectionX((float) direction.getX());
+        obj.setDirectionY((float) direction.getY());
+        obj.setDirectionZ((float) direction.getZ());
+    }
+
+    /**
+     * 计算两个游戏对象之间的欧氏距离。
+     *
+     * @param self 源对象
+     * @param other 目标对象
+     * @return 两点距离
+     */
+    public static double getDistance(GameObject self, GameObject other) {
+        double dx = self.getPosX() - other.getPosX();
+        double dy = self.getPosY() - other.getPosY();
+        double dz = self.getPosZ() - other.getPosZ();
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /**
+     * 调试展示串，格式与原 {@code GameObject.getDebugString()} 一致。
+     *
+     * @param obj 游戏对象
+     * @return 含关键字段的展示串
+     */
+    public static String getDebugString(GameObject obj) {
+        return String.format("GameObject{id=%d, type=%s, camp=%s, pos=(%f,%f,%f), active=%b, destroyed=%b}",
+            obj.getObjectId(), obj.getObjectType(), obj.getCamp(),
+            obj.getPosX(), obj.getPosY(), obj.getPosZ(),
+            obj.isActive(), obj.isDestroyed());
+    }
+
+    /**
+     * toString 等价展示串，等价于 {@link #getDebugString(GameObject)}。
+     *
+     * @param obj 游戏对象
+     * @return 含关键字段的展示串
+     */
+    public static String toDebugString(GameObject obj) {
+        return getDebugString(obj);
+    }
+
+    /**
+     * 是否活跃：激活且未销毁（等价于原 {@code isAlive()}）。
+     *
+     * @param obj 游戏对象
+     * @return 活跃返回 true
+     */
+    public static boolean isAlive(GameObject obj) {
+        return obj.isActive() && !obj.isDestroyed();
+    }
+}

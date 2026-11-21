@@ -16,12 +16,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
@@ -34,8 +34,8 @@ class SceneMiscAnnotationMigrationTest {
     private static final Class<?>[] BUSINESS = {
         AIManager.class, BattleSessionRegistry.class, UserNetRegistry.class,
         DefaultHatePolicy.class, BattleReconnectAssembler.class,
-        BattleSpecialActionAppService.class, BattleGoodsService.class,
-        BattleRecoveryAppService.class, PassiveSkillConfigManager.class
+        BattleSpecialActionAppUtils.class, BattleGoodsService.class,
+        BattleRecoveryAppUtils.class, PassiveSkillConfigManager.class
     };
 
     @Test

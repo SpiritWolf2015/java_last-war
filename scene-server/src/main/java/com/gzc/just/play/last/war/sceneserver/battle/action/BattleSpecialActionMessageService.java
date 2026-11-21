@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 public class BattleSpecialActionMessageService implements InBattleService {
 
     /** 特殊行为子域服务：吸收野怪与爆气。 */
-    private final BattleSpecialActionAppService battleSpecialActionAppService;
+    private final BattleSpecialActionAppUtils battleSpecialActionAppService;
 
     /**
      * 由 Dagger 战斗对象图构造。
@@ -24,7 +24,7 @@ public class BattleSpecialActionMessageService implements InBattleService {
      * @param battleSpecialActionAppService 特殊行为子域服务
      */
     @Inject
-    public BattleSpecialActionMessageService(BattleSpecialActionAppService battleSpecialActionAppService) {
+    public BattleSpecialActionMessageService(BattleSpecialActionAppUtils battleSpecialActionAppService) {
         this.battleSpecialActionAppService = battleSpecialActionAppService;
     }
 

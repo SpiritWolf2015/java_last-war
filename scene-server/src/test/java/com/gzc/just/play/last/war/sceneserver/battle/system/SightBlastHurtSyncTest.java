@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 @DisplayName("视野 AOI：NotifyBlastHurt 仅发给可见 watcher")
 class SightBlastHurtSyncTest {
@@ -62,7 +62,7 @@ class SightBlastHurtSyncTest {
         // 观察者英雄
         TestGameUnit hero =
             new TestGameUnit(heroGuid, GameObjectType.HERO, GameObjectCamp.CAMP_1, 1000, 200, 10, 10, 10, session);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         hero.setPosX(0);
@@ -71,7 +71,7 @@ class SightBlastHurtSyncTest {
         // 目标英雄
         TestGameUnit target =
             new TestGameUnit(targetGuid, GameObjectType.HERO, GameObjectCamp.CAMP_2, 1000, 200, 10, 10, 10, session);
-        GameUnitService.getCombatAccess(target).initialize(target);
+        GameUnitUtils.getCombatAccess(target).initialize(target);
         target.setVisible(true);
         target.setActive(true);
         target.setPosX(10);
@@ -90,7 +90,7 @@ class SightBlastHurtSyncTest {
         received.clear();
 
         // 触发一次“暴击扣血”
-        GameUnitService.getCombatAccess(target).takeFinalDamageWithPassive(target, 100, hero, true, true, 100, t0);
+        GameUnitUtils.getCombatAccess(target).takeFinalDamageWithPassive(target, 100, hero, true, true, 100, t0);
 
         List<GSToGC.NotifyBlastHurt> msgs = received.get(playerGuid);
         assertNotNull(msgs);
@@ -107,7 +107,7 @@ class SightBlastHurtSyncTest {
             session.getUnitRegistry().getUnitsMap());
 
         // 再触发一次暴击扣血：不应发送给该 player
-        GameUnitService.getCombatAccess(target).takeFinalDamageWithPassive(target, 10, hero, true, true, 10, t1);
+        GameUnitUtils.getCombatAccess(target).takeFinalDamageWithPassive(target, 10, hero, true, true, 10, t1);
 
         List<GSToGC.NotifyBlastHurt> msgs2 = received.get(playerGuid);
         assertTrue(msgs2 == null || msgs2.isEmpty(), "Expect no NotifyBlastHurt when target is not visible");

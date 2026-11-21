@@ -15,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * Buff/Debuff管理器
@@ -103,8 +103,8 @@ public class BuffManager {
         if (!canAddBuff(effectConfig)) {
             return false;
         }
-        BattleEffectChainAccess effectChain = GameUnitService.getSession(owner);
-        BattleIdentityAccess identity = GameUnitService.getSession(owner);
+        BattleEffectChainAccess effectChain = GameUnitUtils.getSession(owner);
+        BattleIdentityAccess identity = GameUnitUtils.getSession(owner);
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
@@ -307,7 +307,7 @@ public class BuffManager {
         }
 
         // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
-        BattleEffectChainAccess effectChain = owner != null ? GameUnitService.getSession(owner) : null;
+        BattleEffectChainAccess effectChain = owner != null ? GameUnitUtils.getSession(owner) : null;
         int modelId = (config != null) ? config.getEffectId() : 0;
         if (effectChain != null && modelId > 0) {
             effectChain.getSightSystem().unregisterBuffSightObject(buff);

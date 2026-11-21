@@ -18,13 +18,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
@@ -34,12 +34,12 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
-import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigService;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -83,7 +83,7 @@ class GoodsAbsorbTest {
         BattleGoodsService battleGoodsService = new BattleGoodsService();
         ReflectionTestUtils.setField(battleGoodsService, "battleCommandExecutor", battleCommandExecutor);
 
-        BattleSpecialActionAppService battleSpecialActionAppService = new BattleSpecialActionAppService();
+        BattleSpecialActionAppUtils battleSpecialActionAppService = new BattleSpecialActionAppUtils();
         ReflectionTestUtils.setField(battleSpecialActionAppService, "battleCommandExecutor", battleCommandExecutor);
         specialActionHandler = new BattleSpecialActionMessageService(battleSpecialActionAppService);
 
@@ -101,7 +101,7 @@ class GoodsAbsorbTest {
         lenient().when(battleService.getUserBattle(1L)).thenReturn(battleInfo);
         lenient().when(enhancedBattleSessionManager.getBattleSession(101L)).thenReturn(battleSession);
         lenient().when(battleSession.getGoodsRuleService())
-            .thenReturn(new BattleGoodsRuleService(battleSession, battleSession, battleSession));
+            .thenReturn(new BattleGoodsRuleUtils(battleSession, battleSession, battleSession));
     }
 
     @Test
@@ -109,7 +109,7 @@ class GoodsAbsorbTest {
     void buyGoodsShouldConsumeRealCpAndUpdateGoodsSlotInBattleCommand() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 3);
+        GameUnitUtils.setPersonalCp(hero, 3);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.skillId = 9566;
@@ -144,7 +144,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskBuyGoods：应同步物品属性效果并挂上 goods passive")
     void buyGoodsShouldApplyGoodsEffectsAndMountGoodsPassive() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 5);
+        GameUnitUtils.setPersonalCp(hero, 5);
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
         BattleSession realSession = BattleSessions.create(5001L, "goods-passive");
@@ -153,7 +153,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98501;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        PassiveSkillConfigService.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
+        PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getPassiveSkillConfig().register(passiveCfg);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -205,8 +205,8 @@ class GoodsAbsorbTest {
     @DisplayName("AskBuyGoods：rate 类物品效果应让 value 与 percent 同时生效")
     void buyGoodsShouldApplyRateValueAndPercentTogether() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 5);
-        GameUnitService.setCritRate(hero, 0);
+        GameUnitUtils.setPersonalCp(hero, 5);
+        GameUnitUtils.setCritRate(hero, 0);
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
         goodsCfg.skillId = 9590;
@@ -241,7 +241,7 @@ class GoodsAbsorbTest {
     void goodsPassiveShouldDeduplicateAndOnlyRemoveOnLastGoods() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 10);
+        GameUnitUtils.setPersonalCp(hero, 10);
 
         // 真实 session 持有进程级单例（容器场景由 factory 注入），保证注册与读取是同一份
         BattleSession realSession = BattleSessions.create(5002L, "goods-passive-dedupe");
@@ -250,7 +250,7 @@ class GoodsAbsorbTest {
         int passiveSkillId = 98502;
         PassiveSkillConfig passiveCfg = new PassiveSkillConfig();
         passiveCfg.setPassiveSkillId(passiveSkillId);
-        PassiveSkillConfigService.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
+        PassiveSkillConfigUtils.addTriggerType(passiveCfg, PassiveSkillTriggerType.MOVE);
         battleSession.getPassiveSkillConfig().register(passiveCfg);
 
         UnitConfigManager.GoodsBuyConfig firstGoodsCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -301,9 +301,9 @@ class GoodsAbsorbTest {
     void buyGoodsShouldConsumeComposeMaterialsAndUpgradeToParentGoods() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 3);
-        HeroGoodsSlotService.setGoodsSlot(hero, 1, 5101, 1);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 5102, 1);
+        GameUnitUtils.setPersonalCp(hero, 3);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 1, 5101, 1);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 5102, 1);
 
         UnitConfigManager.GoodsBuyConfig childCfg = new UnitConfigManager.GoodsBuyConfig();
         childCfg.skillId = 95101;
@@ -364,8 +364,8 @@ class GoodsAbsorbTest {
     @DisplayName("AskBuyGoods：唯一类型冲突时不应购买成功")
     void buyGoodsShouldRejectWhenUniqueTypeAlreadyOwned() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 5);
-        HeroGoodsSlotService.setGoodsSlot(hero, 0, 8201, 98201, 1);
+        GameUnitUtils.setPersonalCp(hero, 5);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 8201, 98201, 1);
 
         UnitConfigManager.GoodsBuyConfig ownedCfg = new UnitConfigManager.GoodsBuyConfig();
         ownedCfg.skillId = 98201;
@@ -408,7 +408,7 @@ class GoodsAbsorbTest {
     void useGoodsShouldTriggerAttackWhenCommandExecutes() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9901, 9001, 2);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 9901, 9001, 2);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -438,7 +438,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：无限使用物品成功释放后不应扣减槽位")
     void useGoodsShouldKeepInfiniteUseItemAfterCommandExecutes() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9902, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 9902, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         hero.setGoodsStateAt(2, SkillState.USING.getValue(), 1234L);
 
@@ -469,7 +469,7 @@ class GoodsAbsorbTest {
     @DisplayName("AskUseGoods：InvalidButNotDestory 物品不应走普通使用链")
     void useGoodsShouldRejectInvalidButNotDestroyItem() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 2, 9903, 9003, 1, false,
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 9903, 9003, 1, false,
             Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -498,8 +498,8 @@ class GoodsAbsorbTest {
     void sellGoodsShouldRefundHalfCpAndNotify() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 1);
-        HeroGoodsSlotService.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
+        GameUnitUtils.setPersonalCp(hero, 1);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
         hero.setGoodsStateAt(3, SkillState.USING.getValue(), System.currentTimeMillis());
 
         UnitConfigManager.GoodsBuyConfig goodsCfg = new UnitConfigManager.GoodsBuyConfig();
@@ -533,9 +533,9 @@ class GoodsAbsorbTest {
     @DisplayName("AskMoveGoods：应交换整段物品运行态而不是重置展示字段")
     void moveGoodsShouldSwapFullGoodsRuntime() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        HeroGoodsSlotService.setGoodsSlot(hero, 1, 9941, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 1, 9941, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
         hero.setGoodsStateAt(1, SkillState.USING.getValue(), 1111L);
-        HeroGoodsSlotService.setGoodsSlot(hero, 4, 9942, 9402, 2);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 4, 9942, 9402, 2);
         hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), 2222L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
@@ -574,7 +574,7 @@ class GoodsAbsorbTest {
     void absorbMonsterShouldConsumeLockedMonster() throws Exception {
 
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
-        GameUnitService.setPersonalCp(hero, 5);
+        GameUnitUtils.setPersonalCp(hero, 5);
         NPC monster = new NPC(2001L, 33001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 5, 3) {
             // 匿名内部类
         };
@@ -640,12 +640,12 @@ class GoodsAbsorbTest {
         hero.setCurrentFuryValue(100);
 
         long start = 10_000L;
-        assertEquals(true, GameUnitService.getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
-        assertEquals(false, GameUnitService.getBehaviorAccess(hero)
+        assertEquals(true, GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
+        assertEquals(false, GameUnitUtils.getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS - 1));
         assertEquals(true, hero.isFuryRunState());
 
-        assertEquals(true, GameUnitService.getBehaviorAccess(hero)
+        assertEquals(true, GameUnitUtils.getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS));
         assertEquals(0, hero.getCurrentFuryValue());
         assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
@@ -660,7 +660,7 @@ class GoodsAbsorbTest {
         hero.setFuryRunState(true);
         hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
 
-        GameUnitService.getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
+        GameUnitUtils.getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
         assertEquals(0, hero.getCurrentFuryValue());
         assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());

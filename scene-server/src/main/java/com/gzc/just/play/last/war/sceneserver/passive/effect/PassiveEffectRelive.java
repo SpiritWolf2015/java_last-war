@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.passive.effect;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 复活/回生（对齐 C++ `SSPassitiveEffect_Relive`）。
@@ -55,7 +55,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
         // 只有 NPC 才进入回生动作（TryCastToNPC 非空）。对英雄进入回生态会抢走
         // CSSHero::CheckDeadState 的死亡计时，导致英雄原地低血复活而不是泉水满血复活。
         if (o instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
-            GameUnitService.getSession(o).beginReliving(o, reliveAtMillis);
+            GameUnitUtils.getSession(o).beginReliving(o, reliveAtMillis);
         }
     }
 
@@ -86,10 +86,10 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
             // 对齐 C++：base + ((float)percent*max/1000) 并在赋值到 INT32 时截断。
             int targetHp = cfg.getHpBase() + (int) (cfg.getHpPercentPermille() * (o.getMaxHealth() / 1000.0f));
             int targetMp = cfg.getMpBase() + (int) (cfg.getMpPercentPermille() * (o.getMaxMana() / 1000.0f));
-            GameUnitService.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
+            GameUnitUtils.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
-        GameUnitService.getSession(o).endReliving(o);
+        GameUnitUtils.getSession(o).endReliving(o);
         finished = true;
     }
 

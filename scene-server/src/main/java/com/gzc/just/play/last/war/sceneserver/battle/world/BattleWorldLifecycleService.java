@@ -13,7 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 
 /**
@@ -98,7 +98,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         sightSystem.onUnitRegistered(unit);
         robotAiSystem.ensureRobotBehaviorTreeForHeroIfNeeded(unit);
 
-        if (GameUnitService.isNPC(unit) && unit.getAiController() == null) {
+        if (GameUnitUtils.isNPC(unit) && unit.getAiController() == null) {
             unit.setAiController(effectChain.getAiFactory().createForUnit(unit));
         }
 
@@ -133,7 +133,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         GameUnit removed = unitRegistry.unregisterUnit(objGuid);
         if (removed != null) {
             try {
-                GameUnitService.getCombatAccess(removed).destroy(removed);
+                GameUnitUtils.getCombatAccess(removed).destroy(removed);
             } catch (Exception ex) {
                 LOGGER.debug("unregisterUnit destroy failed: battleId={} objGuid={} reason={}", identity.getBattleId(),
                     objGuid, reason, ex);
@@ -210,7 +210,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         if (unit == null) {
             return false;
         }
-        if (GameUnitService.isHero(unit)) {
+        if (GameUnitUtils.isHero(unit)) {
             return false;
         }
         return unit.getMasterGuid() > 0;

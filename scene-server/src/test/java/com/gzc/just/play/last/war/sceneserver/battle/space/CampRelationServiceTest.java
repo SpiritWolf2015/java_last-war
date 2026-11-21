@@ -10,11 +10,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
- * 验证 CampRelationService 的四个静态判定与 C++ CFunction::IfEnemy 的奇偶分组语义一致。
+ * 验证 CampRelationUtils 的四个静态判定与 C++ CFunction::IfEnemy 的奇偶分组语义一致。
  *
  * <p>对齐 change verify-align-cpp-camp-semantics：覆盖 -1/0/1..6 全组合、ALL_ENEMY 自反、
  * ALL_PEACE 边界、null 兜底与单位级委托；原「ALL_ENEMY 自反为 true」断言按 C++ 语义
@@ -41,9 +41,9 @@ class CampRelationServiceTest {
     void isEnemyShouldMatchCppForAllCombinations() {
         for (int left : CAMP_CODES) {
             for (int right : CAMP_CODES) {
-                GameObjectCamp c1 = GameObjectCampService.fromCode(left);
-                GameObjectCamp c2 = GameObjectCampService.fromCode(right);
-                assertEquals(cppIfEnemy(left, right), CampRelationService.isEnemy(c1, c2),
+                GameObjectCamp c1 = GameObjectCampUtils.fromCode(left);
+                GameObjectCamp c2 = GameObjectCampUtils.fromCode(right);
+                assertEquals(cppIfEnemy(left, right), CampRelationUtils.isEnemy(c1, c2),
                     "isEnemy(" + left + "," + right + ")");
             }
         }
@@ -54,39 +54,39 @@ class CampRelationServiceTest {
     void isAllyShouldBeComplementOfIsEnemy() {
         for (int left : CAMP_CODES) {
             for (int right : CAMP_CODES) {
-                GameObjectCamp c1 = GameObjectCampService.fromCode(left);
-                GameObjectCamp c2 = GameObjectCampService.fromCode(right);
-                assertEquals(!CampRelationService.isEnemy(c1, c2), CampRelationService.isAlly(c1, c2),
+                GameObjectCamp c1 = GameObjectCampUtils.fromCode(left);
+                GameObjectCamp c2 = GameObjectCampUtils.fromCode(right);
+                assertEquals(!CampRelationUtils.isEnemy(c1, c2), CampRelationUtils.isAlly(c1, c2),
                     "isAlly(" + left + "," + right + ")");
             }
         }
-        assertFalse(CampRelationService.isAlly(null, GameObjectCamp.CAMP_1));
-        assertFalse(CampRelationService.isAlly(GameObjectCamp.CAMP_1, null));
+        assertFalse(CampRelationUtils.isAlly(null, GameObjectCamp.CAMP_1));
+        assertFalse(CampRelationUtils.isAlly(GameObjectCamp.CAMP_1, null));
     }
 
     @Test
     @DisplayName("边界：同奇偶不敌对、不同奇偶敌对、ALL_ENEMY 自反不敌对、ALL_PEACE 不敌对")
     void isEnemyShouldCoverKeyBoundaries() {
         // 有意行为变更：同奇偶不同阵营此前为敌对，对齐 C++ 后为不敌对
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.CAMP_1, GameObjectCamp.CAMP_3));
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.CAMP_2, GameObjectCamp.CAMP_4));
-        assertTrue(CampRelationService.isEnemy(GameObjectCamp.CAMP_1, GameObjectCamp.CAMP_2));
-        assertTrue(CampRelationService.isEnemy(GameObjectCamp.CAMP_3, GameObjectCamp.CAMP_6));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_1, GameObjectCamp.CAMP_3));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_2, GameObjectCamp.CAMP_4));
+        assertTrue(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_1, GameObjectCamp.CAMP_2));
+        assertTrue(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_3, GameObjectCamp.CAMP_6));
         // 有意行为变更：两侧同为 ALL_ENEMY 此前为敌对，对齐 C++（相同阵营）后为不敌对
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_ENEMY));
-        assertTrue(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.CAMP_1));
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_PEACE, GameObjectCamp.CAMP_1));
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_PEACE));
-        assertFalse(CampRelationService.isEnemy(null, GameObjectCamp.CAMP_1));
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.CAMP_1, null));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_ENEMY));
+        assertTrue(CampRelationUtils.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.CAMP_1));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.ALL_PEACE, GameObjectCamp.CAMP_1));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_PEACE));
+        assertFalse(CampRelationUtils.isEnemy(null, GameObjectCamp.CAMP_1));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_1, null));
     }
 
     @Test
     @DisplayName("野怪（ALL_ENEMY）与 CAMP_1 / CAMP_2 英雄均敌对（两队对称）")
     void wildMonsterShouldBeEnemyToBothHeroCamps() {
-        assertTrue(CampRelationService.isEnemy(GameObjectCamp.CAMP_1, GameObjectCamp.ALL_ENEMY));
-        assertTrue(CampRelationService.isEnemy(GameObjectCamp.CAMP_2, GameObjectCamp.ALL_ENEMY));
-        assertFalse(CampRelationService.isAlly(GameObjectCamp.CAMP_1, GameObjectCamp.ALL_ENEMY));
+        assertTrue(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_1, GameObjectCamp.ALL_ENEMY));
+        assertTrue(CampRelationUtils.isEnemy(GameObjectCamp.CAMP_2, GameObjectCamp.ALL_ENEMY));
+        assertFalse(CampRelationUtils.isAlly(GameObjectCamp.CAMP_1, GameObjectCamp.ALL_ENEMY));
     }
 
     @Test
@@ -97,29 +97,29 @@ class CampRelationServiceTest {
         when(self.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
         when(other.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 
-        assertTrue(CampRelationService.isEnemy(self, other));
-        assertFalse(CampRelationService.isAlly(self, other));
-        assertFalse(CampRelationService.isEnemy(self, null));
-        assertFalse(CampRelationService.isAlly(self, null));
+        assertTrue(CampRelationUtils.isEnemy(self, other));
+        assertFalse(CampRelationUtils.isAlly(self, other));
+        assertFalse(CampRelationUtils.isEnemy(self, null));
+        assertFalse(CampRelationUtils.isAlly(self, null));
 
         when(other.getCamp()).thenReturn(GameObjectCamp.CAMP_3);
-        assertFalse(CampRelationService.isEnemy(self, other));
-        assertTrue(CampRelationService.isAlly(self, other));
+        assertFalse(CampRelationUtils.isEnemy(self, other));
+        assertTrue(CampRelationUtils.isAlly(self, other));
     }
 
     @Test
     @DisplayName("ALL_ENEMY 野怪对 CAMP_1..CAMP_6 英雄恒敌对（吸附追加校验恒真）")
     void allEnemyWildMonsterShouldBeEnemyToEveryHeroCamp() {
         for (int heroCode : new int[] {1, 2, 3, 4, 5, 6}) {
-            GameObjectCamp heroCamp = GameObjectCampService.fromCode(heroCode);
-            assertTrue(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, heroCamp),
+            GameObjectCamp heroCamp = GameObjectCampUtils.fromCode(heroCode);
+            assertTrue(CampRelationUtils.isEnemy(GameObjectCamp.ALL_ENEMY, heroCamp),
                 "ALL_ENEMY 与英雄 camp " + heroCode + " 应敌对");
-            assertTrue(CampRelationService.isEnemy(heroCamp, GameObjectCamp.ALL_ENEMY),
+            assertTrue(CampRelationUtils.isEnemy(heroCamp, GameObjectCamp.ALL_ENEMY),
                 "对称性：英雄 camp " + heroCode + " 与 ALL_ENEMY 应敌对");
         }
         // 对齐 C++ IfEnemy：相同阵营 / ALL_PEACE 均不敌对
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_ENEMY));
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_PEACE));
-        assertFalse(CampRelationService.isEnemy(GameObjectCamp.ALL_PEACE, GameObjectCamp.ALL_ENEMY));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_ENEMY));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.ALL_ENEMY, GameObjectCamp.ALL_PEACE));
+        assertFalse(CampRelationUtils.isEnemy(GameObjectCamp.ALL_PEACE, GameObjectCamp.ALL_ENEMY));
     }
 }

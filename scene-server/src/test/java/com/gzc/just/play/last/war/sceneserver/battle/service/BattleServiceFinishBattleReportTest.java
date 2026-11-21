@@ -20,12 +20,12 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
@@ -73,7 +73,7 @@ class BattleServiceFinishBattleReportTest {
 
         BattleInfo battle = new BattleInfo();
         battle.setBattleId(battleId);
-        BattleInfoService.setStatus(battle, BattleState.IN_PROGRESS);
+        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
         battle.setWinnerTeamId(2);
         battle.setStartTime(now - 12_000L);
 
@@ -87,15 +87,15 @@ class BattleServiceFinishBattleReportTest {
         userInfo.setAssists(1);
         userInfo.setDestroyBuildingCount(2);
         userInfo.setLastHitCount(5);
-        BattleUserInfoService.setIsObserver(userInfo, false);
+        BattleUserInfoUtils.setIsObserver(userInfo, false);
         battle.getPlayerInfos().put(userId, userInfo);
 
         Hero hero = new Hero(heroObjGuid, userId, 11001, "Hero_11001", "tester", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setLevel(7);
         hero.setGold(500);
-        assertTrue(GameUnitService.getBehaviorAccess(hero).spendGold(hero, 120));
+        assertTrue(GameUnitUtils.getBehaviorAccess(hero).spendGold(hero, 120));
         hero.setGems(10);
-        GameUnitService.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, Hero.FIRST_BUY_REBORN_COST);
+        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, Hero.FIRST_BUY_REBORN_COST);
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
         when(mgr.getBattleSession(battleId)).thenReturn(session);

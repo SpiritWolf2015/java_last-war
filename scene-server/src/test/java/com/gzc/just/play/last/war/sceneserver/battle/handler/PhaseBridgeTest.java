@@ -19,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 
@@ -99,6 +99,6 @@ class PhaseBridgeTest {
 
         verify(battleService).markPlayerLoadComplete(1L);
         verify(battleSession).sendReconnectWorldSnapshots(1L);
-        assertFalse(BattleUserInfoService.getReconnected(userInfo));
+        assertFalse(BattleUserInfoUtils.getReconnected(userInfo));
     }
 }

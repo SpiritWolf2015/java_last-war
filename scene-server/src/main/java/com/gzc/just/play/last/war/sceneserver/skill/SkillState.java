@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 
 /**
- * 技能状态枚举。谓词判定见 {@link SkillStateService}。
+ * 技能状态枚举。谓词判定见 {@link SkillStateUtils}。
  *
  * 对应C++中的ESkillState
  *

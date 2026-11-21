@@ -229,7 +229,7 @@ public class StatusEffectManager {
      */
     public boolean isControlled() {
         for (StatusEffect effect : effects) {
-            if (StatusTypeService.isCrowdControl(effect.getStatusType()) && effect.isActive()) {
+            if (StatusTypeUtils.isCrowdControl(effect.getStatusType()) && effect.isActive()) {
                 return true;
             }
         }

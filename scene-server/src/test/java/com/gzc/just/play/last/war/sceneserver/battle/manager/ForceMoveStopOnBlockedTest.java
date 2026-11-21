@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 @DisplayName("ForceMove 协议边界：起步遇阻不发 Stop（对齐 C++）")
@@ -49,22 +49,22 @@ class ForceMoveStopOnBlockedTest {
         });
 
         TestGameUnit u = new TestGameUnit(8001001L);
-        GameUnitService.getCombatAccess(u).initialize(u);
+        GameUnitUtils.getCombatAccess(u).initialize(u);
         u.setVisible(true);
         u.setActive(true);
         u.setPosX(0.5);
         u.setPosZ(0.5);
-        GameUnitService.setNavMap(u, map);
+        GameUnitUtils.setNavMap(u, map);
 
         session.registerUnit(u);
         try {
             int effectId = 91002;
-            GameUnitService.getMovementAccess(u)
+            GameUnitUtils.getMovementAccess(u)
                 .startForceMove(u, effectId, new Vector3(1, 0, 0), 10.0, 1000, true, null);
 
             // 起步 100ms 预测就会进入阻挡格：对齐 C++，视为未启动成功，不下发 StopForceMove。
             assertEquals(0, stopMsgs.size());
-            assertFalse(GameUnitService.isMoving(u));
+            assertFalse(GameUnitUtils.isMoving(u));
 
         } finally {
             session.unregisterUnit(u.getObjectId(), "test-cleanup");

@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationService;
+import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -84,13 +84,13 @@ public class RobotUseSkillAction extends ActionNode {
             case 2 -> {
                 long locked = unit.getLockedTargetObjGuid();
                 GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-                okToUse = (t != null && !t.isDead() && CampRelationService.isEnemy(unit.getCamp(), t.getCamp()))
+                okToUse = (t != null && !t.isDead() && CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
                     && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
             }
             case 3 -> {
                 long locked = unit.getLockedTargetObjGuid();
                 GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-                okToUse = (t != null && !t.isDead() && !CampRelationService.isEnemy(unit.getCamp(), t.getCamp()))
+                okToUse = (t != null && !t.isDead() && !CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
                     && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
             }
             default -> okToUse = false;

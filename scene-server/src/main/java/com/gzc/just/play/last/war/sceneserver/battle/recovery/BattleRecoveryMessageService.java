@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 public class BattleRecoveryMessageService implements InBattleService {
 
     /** 复活子域服务：扣钻石与回生计数。 */
-    private final BattleRecoveryAppService battleRecoveryAppService;
+    private final BattleRecoveryAppUtils battleRecoveryAppService;
 
     /**
      * 由 Dagger 战斗对象图构造。
@@ -26,7 +26,7 @@ public class BattleRecoveryMessageService implements InBattleService {
      * @param battleRecoveryAppService 复活子域服务
      */
     @Inject
-    public BattleRecoveryMessageService(BattleRecoveryAppService battleRecoveryAppService) {
+    public BattleRecoveryMessageService(BattleRecoveryAppUtils battleRecoveryAppService) {
         this.battleRecoveryAppService = battleRecoveryAppService;
     }
 

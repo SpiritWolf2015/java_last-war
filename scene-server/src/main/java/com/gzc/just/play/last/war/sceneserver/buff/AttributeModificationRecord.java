@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 属性修改记录
@@ -65,19 +65,19 @@ public class AttributeModificationRecord implements InBattleService {
 
         // 恢复移动速度
         if (moveSpeedModification != 0.0) {
-            GameUnitService.setMoveSpeed(unit, GameUnitService.getMoveSpeed(unit) - moveSpeedModification);
+            GameUnitUtils.setMoveSpeed(unit, GameUnitUtils.getMoveSpeed(unit) - moveSpeedModification);
             LOGGER.debug("Restored move speed of unit {}: -{}", unit.getObjectId(), moveSpeedModification);
         }
 
         // 恢复攻击速度
         if (attackSpeedModification != 0) {
-            GameUnitService.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
+            GameUnitUtils.getCombatAccess(unit).addAttackSpeed(unit, -attackSpeedModification);
             LOGGER.debug("Restored attack speed of unit {}: -{}", unit.getObjectId(), attackSpeedModification);
         }
 
         // 恢复暴击率
         if (critRateModification != 0) {
-            GameUnitService.setCritRate(unit, unit.getCritRate() - critRateModification);
+            GameUnitUtils.setCritRate(unit, unit.getCritRate() - critRateModification);
             LOGGER.debug("Restored crit rate of unit {}: -{}", unit.getObjectId(), critRateModification);
         }
     }

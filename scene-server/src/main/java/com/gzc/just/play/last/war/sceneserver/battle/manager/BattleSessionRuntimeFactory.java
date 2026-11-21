@@ -12,9 +12,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesSer
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
@@ -111,13 +111,13 @@ public class BattleSessionRuntimeFactory {
         MoveRejectStateSyncService rejectSync =
             new MoveRejectStateSyncService(currentSeed.getEnhancedBattleSessionManager());
         battleSession.setMoveRejectStateSyncService(rejectSync);
-        battleSession.setMovementAppService(new BattleMovementAppService(
+        battleSession.setMovementAppService(new BattleMovementAppUtils(
             battleSession.getThreadContext(),
             battleSession,
             battleSession.getPlayerRuntimeService(),
             rejectSync,
             new NavigationService(new BattlePathCacheService()),
-            uid -> BattleInfoService.getUserBattleInfo(battleInfo, uid)));
+            uid -> BattleInfoUtils.getUserBattleInfo(battleInfo, uid)));
         configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
         return new BattleRuntime(battleInfo, battleSession);
     }
@@ -137,10 +137,10 @@ public class BattleSessionRuntimeFactory {
         Integer mapId,
         Integer maxPlayers) {
         long now = System.currentTimeMillis();
-        BattleInfoService.setStatus(battle, BattleState.SELECTING_HERO);
+        BattleInfoUtils.setStatus(battle, BattleState.SELECTING_HERO);
         battle.setBattleType(battleType);
-        BattleInfoService.setMapId(battle, mapId);
-        BattleInfoService.setMaxPlayers(battle, maxPlayers);
+        BattleInfoUtils.setMapId(battle, mapId);
+        BattleInfoUtils.setMaxPlayers(battle, maxPlayers);
         battle.setStartTime(now);
         battle.setHeartBeatTime(now);
     }
@@ -186,7 +186,7 @@ public class BattleSessionRuntimeFactory {
         if (battleUnicastOutbound != null) {
             battleSession.setBattleUnicastOutbound(battleUnicastOutbound);
         }
-        battleSession.setPlayerBattleStatsProvider(uid -> BattleInfoService.getUserBattleInfo(battleInfo, uid));
+        battleSession.setPlayerBattleStatsProvider(uid -> BattleInfoUtils.getUserBattleInfo(battleInfo, uid));
         // 心跳阶段推进系统：进程级 BattleService + 本场 BattleInfo，由 owner 线程 100ms 节拍驱动。
         var battleService = seed.getBattleService();
         if (battleService != null) {

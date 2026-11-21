@@ -29,16 +29,16 @@ import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainSer
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
-import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleService;
+import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
-import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppService;
+import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
@@ -95,7 +95,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitService;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -203,7 +203,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private MoveRejectStateSyncService moveRejectStateSyncService;
 
     /** 移动入口编排（per-battle 实例，由 factory 每场 new 后注入）。 */
-    private BattleMovementAppService movementAppService;
+    private BattleMovementAppUtils movementAppService;
 
     /** 战斗结束出口（由 BattleService 注册）。 */
     private BattleFinishSink battleFinishSink;
@@ -282,7 +282,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private BattleSpaceService spaceService;
 
     /** battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行与 runtime 变化。 */
-    private BattleGoodsRuleService goodsRuleService;
+    private BattleGoodsRuleUtils goodsRuleService;
 
     /** 战斗世界生命周期服务。 */
     private BattleWorldLifecycleService worldLifecycleService;
@@ -496,11 +496,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      *
      * @return 本场的移动服务；未装配时为 null
      */
-    public BattleMovementAppService getMovementAppService() {
+    public BattleMovementAppUtils getMovementAppService() {
         return movementAppService;
     }
 
-    public void setMovementAppService(BattleMovementAppService movementAppService) {
+    public void setMovementAppService(BattleMovementAppUtils movementAppService) {
         if (movementAppService != null) {
             this.movementAppService = movementAppService;
         }
@@ -1807,7 +1807,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
                 hero.setAssistCount(assistCount);
             }
         } else if (hero != null) {
-            GameUnitService.getBehaviorAccess(hero).addAssist(hero);
+            GameUnitUtils.getBehaviorAccess(hero).addAssist(hero);
             assistCount = Math.max(0, hero.getAssistCount());
         } else {
             return;
@@ -1953,13 +1953,13 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /**
      * 对齐 C++ CSSBattle::AskRebornHero（SSBattle_AskHandler.cpp:131-150）：死亡满复活时间后的自动复活。
      *
-     * <p>BattleSession 只做单行委托，复活的编排细节在 BattleRecoveryAppService。</p>
+     * <p>BattleSession 只做单行委托，复活的编排细节在 BattleRecoveryAppUtils。</p>
      *
      * @param heroObjGuid 英雄 objGuid
      * @return true=已执行复活
      */
     public boolean rebornHero(long heroObjGuid) {
-        return BattleRecoveryAppService.autoRebornHero(this, heroObjGuid);
+        return BattleRecoveryAppUtils.autoRebornHero(this, heroObjGuid);
     }
 
     /**
@@ -2538,7 +2538,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         return passiveSkillManager;
     }
 
-    public BattleGoodsRuleService getGoodsRuleService() {
+    public BattleGoodsRuleUtils getGoodsRuleService() {
         return goodsRuleService;
     }
 

@@ -28,10 +28,10 @@ class HeroAutoReliveTest {
         Hero hero = createHero(session, 1301L, 501L);
         hero.setReliveTimeMillis(60_000L);
 
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
-        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
+        GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertTrue(hero.isDead(), "未到期 SHALL NOT 复活");
         assertTrue(hero.isReliving(), "死亡后 SHALL 进入回生态");
@@ -45,14 +45,14 @@ class HeroAutoReliveTest {
         hero.setReliveTimeMillis(10L);
         hero.setBornPos(5000.0, 6000.0, 7000.0, 90.0);
 
-        GameUnitService.getCombatAccess(hero).die(hero);
+        GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
 
-        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
+        GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
         assertTrue(hero.isReliving(), "第一个心跳 SHALL 启动回生计时");
 
         session.beginReliving(hero, System.currentTimeMillis() - 1L);
-        GameUnitService.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
+        GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, System.currentTimeMillis(), 50L);
 
         assertFalse(hero.isDead(), "到期后 SHALL 自动复活");
         assertEquals(hero.getMaxHealth(), hero.getCurrentHealth(), "复活 SHALL 满血（对齐 C++ FullHP）");
@@ -66,13 +66,13 @@ class HeroAutoReliveTest {
     void npcDoesNotAutoRelive() {
         BattleSession session = BattleSessions.create(98303L, "auto-relive-npc");
         TestNpc npc = new TestNpc(2301L, 21001, GameObjectCamp.CAMP_1, session);
-        GameUnitService.getCombatAccess(npc).initialize(npc);
+        GameUnitUtils.getCombatAccess(npc).initialize(npc);
         session.registerUnit(npc);
 
-        GameUnitService.getCombatAccess(npc).die(npc);
+        GameUnitUtils.getCombatAccess(npc).die(npc);
         assertTrue(npc.isDead());
 
-        GameUnitService.getCombatAccess(npc).onHeartBeat(npc, System.currentTimeMillis(), 50L);
+        GameUnitUtils.getCombatAccess(npc).onHeartBeat(npc, System.currentTimeMillis(), 50L);
 
         assertTrue(npc.isDead(), "NPC SHALL NOT 自动复活");
         assertFalse(npc.isReliving(), "NPC SHALL NOT 进入回生态");
@@ -89,7 +89,7 @@ class HeroAutoReliveTest {
     private static Hero createHero(BattleSession session, long objGuid, long playerGuid) {
         Hero hero = new Hero(objGuid, playerGuid, 13001, "ReliveHero", "P1", GameObjectCamp.CAMP_1,
             1000, 100, session);
-        GameUnitService.getCombatAccess(hero).initialize(hero);
+        GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setVisible(true);
         hero.setActive(true);
         session.registerUnit(hero);
