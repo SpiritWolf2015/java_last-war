@@ -21,6 +21,9 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
@@ -65,7 +68,7 @@ class GateHandlerRegistrationTest {
             MessageHandler annotation = handlerClass.getAnnotation(MessageHandler.class);
             assertNotNull(annotation, handlerClass.getSimpleName() + " SHALL 声明 @MessageHandler");
             assertTrue(Arrays.asList(annotation.serverTypes())
-                .contains(MessageHandler.ServerType.GATE_SERVER));
+                .contains(ServerType.GATE_SERVER));
             assertTrue(declared.contains(handlerClass),
                 handlerClass.getSimpleName() + " SHALL 由 GateServerConfiguration 显式清单注册");
         }
@@ -87,16 +90,16 @@ class GateHandlerRegistrationTest {
         MessageHandlerRegistry registry = new MessageHandlerRegistry(List.of(new StubGateHandler()));
         MessageHandlerScanner scanner = new MessageHandlerScanner(registry);
         VirtualThreadServerFramework framework = new VirtualThreadServerFramework(
-            VirtualThreadServerFramework.ServerType.GATE_SERVER,
+            FrameworkServerType.GATE_SERVER,
             new MessageDeserializerScanner(List.of()));
 
-        scanner.registerHandlersForServerType(VirtualThreadServerFramework.ServerType.GATE_SERVER, framework);
+        scanner.registerHandlersForServerType(FrameworkServerType.GATE_SERVER, framework);
 
         assertEquals(1, framework.getHandlerManager().getHandlerCount());
     }
 
-    @MessageHandler(name = "StubGateHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
-        peer = MessageHandler.MessagePeer.GC)
+    @MessageHandler(name = "StubGateHandler", serverTypes = ServerType.GATE_SERVER,
+        peer = MessagePeer.GC)
     static class StubGateHandler implements SimpleMessageHandler {
 
         private static final Logger LOGGER = LoggerFactory.getLogger(StubGateHandler.class);
@@ -121,8 +124,8 @@ class GateHandlerRegistrationTest {
         }
 
         @Override
-        public MessageHandler.MessagePeer getMessagePeer() {
-            return MessageHandler.MessagePeer.GC;
+        public MessagePeer getMessagePeer() {
+            return MessagePeer.GC;
         }
     }
 }

@@ -5,8 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 
 /**
  * Central Server的Netty服务器实现
@@ -33,8 +33,8 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected VirtualThreadServerFramework.ServerType getServerType() {
-        return VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
+    protected FrameworkServerType getServerType() {
+        return FrameworkServerType.CENTRAL_SERVER;
     }
 
     /**
@@ -42,8 +42,8 @@ public class CentralNettyServer extends VirtualThreadNettyServer {
      * GateServer 走 {@link CentralGsNettyServer}（GSPort，固定 GS）。
      */
     @Override
-    protected com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
-        return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.SS;
+    protected com.gzc.just.play.last.war.common.annotation.MessagePeer getFixedInboundPeer() {
+        return com.gzc.just.play.last.war.common.annotation.MessagePeer.SS;
     }
 
     @Override

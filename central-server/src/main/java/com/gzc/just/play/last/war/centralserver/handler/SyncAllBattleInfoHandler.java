@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
@@ -21,8 +23,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  *
  * <p>本类只做反序列化与单行委托，业务由 {@link BattleReconciliationService} 承接。</p>
  */
-@MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-    peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = ServerType.CENTRAL_SERVER,
+    peer = MessagePeer.SS)
 public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SyncAllBattleInfoHandler.class);

@@ -8,8 +8,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
@@ -51,8 +51,8 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected VirtualThreadServerFramework.ServerType getServerType() {
-        return VirtualThreadServerFramework.ServerType.SCENE_SERVER;
+    protected FrameworkServerType getServerType() {
+        return FrameworkServerType.SCENE_SERVER;
     }
 
     @Override

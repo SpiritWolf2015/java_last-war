@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.heartbeat.HeartbeatTime;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -24,8 +26,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  */
 @MessageHandler(
     name = "GsToSsHeartbeatHandler",
-    serverTypes = {MessageHandler.ServerType.SCENE_SERVER},
-    peer = MessageHandler.MessagePeer.GS)
+    serverTypes = {ServerType.SCENE_SERVER},
+    peer = MessagePeer.GS)
 public class GsToSsHeartbeatHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GsToSsHeartbeatHandler.class);

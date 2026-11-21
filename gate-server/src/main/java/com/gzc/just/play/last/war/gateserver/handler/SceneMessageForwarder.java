@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -18,7 +20,7 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 /**
  * 将客户端的战斗/场景相关消息转发到 Scene Server。
  */
-@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(serverTypes = {ServerType.GATE_SERVER}, peer = MessagePeer.GC)
 // 说明：本列表里的 msgId 是**客户端消息的原始 id**（GC->SS 命名空间，如 16386 = AskEnterBattle），
 // 用 GCToSS 语义命名是正确的——它们会被放进 ReportGCMsg.othermsgid 转发出去。
 // 真正发往 SceneServer 的**外层** msgId 是 GSToSS.MsgID.eMsgToSSFromGS_ReportGCMsg(16387)，见下方 sendMsg。

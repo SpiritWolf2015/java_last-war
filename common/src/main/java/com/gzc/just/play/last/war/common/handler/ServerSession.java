@@ -10,7 +10,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
@@ -28,24 +28,24 @@ public class ServerSession implements TcpSessionDao {
      * 只能靠对端在连接上登记的身份（对齐 C++ 的 ICSGSInfo / ICSSSInfo 两种会话）。
      * 由各 {@code AskRegiste} handler 写入，{@code ServerSession} 入站路由优先取它。
      */
-    public static final io.netty.util.AttributeKey<MessageHandler.MessagePeer> REGISTERED_PEER =
+    public static final io.netty.util.AttributeKey<MessagePeer> REGISTERED_PEER =
         io.netty.util.AttributeKey.valueOf("serverSession.registeredPeer");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerSession.class);
 
-    private static final Map<VirtualThreadServerFramework.ServerType, String> SERVER_MODULE_MAP = Map.of(
-        VirtualThreadServerFramework.ServerType.GATE_SERVER, "gate-server",
-        VirtualThreadServerFramework.ServerType.LOGIN_SERVER, "login-server",
-        VirtualThreadServerFramework.ServerType.BALANCE_SERVER, "balance-server",
-        VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, "central-server",
-        VirtualThreadServerFramework.ServerType.SCENE_SERVER, "scene-server",
-        VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, "robot-client");
+    private static final Map<FrameworkServerType, String> SERVER_MODULE_MAP = Map.of(
+        FrameworkServerType.GATE_SERVER, "gate-server",
+        FrameworkServerType.LOGIN_SERVER, "login-server",
+        FrameworkServerType.BALANCE_SERVER, "balance-server",
+        FrameworkServerType.CENTRAL_SERVER, "central-server",
+        FrameworkServerType.SCENE_SERVER, "scene-server",
+        FrameworkServerType.ROBOT_CLIENT, "robot-client");
 
     private final long sessionId;
 
     private final ChannelHandlerContext ctx;
 
-    private final VirtualThreadServerFramework.ServerType serverType;
+    private final FrameworkServerType serverType;
 
     private final MessageHandlerManager handlerManager;
 
@@ -53,7 +53,7 @@ public class ServerSession implements TcpSessionDao {
     private final MessageDeserializerScanner deserializerScanner;
 
     /** 所在监听端口固定的入站发送方（C++ SSPort / GSPort 语义）；null 表示不固定 */
-    private final MessageHandler.MessagePeer fixedInboundPeer;
+    private final MessagePeer fixedInboundPeer;
 
     private final Thread processingThread;
 
@@ -83,17 +83,17 @@ public class ServerSession implements TcpSessionDao {
      * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 的回调直接调用
      * processMessage(...)，那里使用 SERVER 命名空间。
      */
-    private static final Map<VirtualThreadServerFramework.ServerType,
-        List<MessageHandler.MessagePeer>> INBOUND_PEER_CANDIDATES =
+    private static final Map<FrameworkServerType,
+        List<MessagePeer>> INBOUND_PEER_CANDIDATES =
             Map.of(
-            VirtualThreadServerFramework.ServerType.GATE_SERVER, List.of(MessageHandler.MessagePeer.GC),
-            VirtualThreadServerFramework.ServerType.LOGIN_SERVER, List.of(MessageHandler.MessagePeer.GC),
-            VirtualThreadServerFramework.ServerType.BALANCE_SERVER, List.of(MessageHandler.MessagePeer.GC),
-            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, List.of(MessageHandler.MessagePeer.GC),
-            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER,
-            List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.SS),
-            VirtualThreadServerFramework.ServerType.SCENE_SERVER,
-            List.of(MessageHandler.MessagePeer.GS, MessageHandler.MessagePeer.CS));
+            FrameworkServerType.GATE_SERVER, List.of(MessagePeer.GC),
+            FrameworkServerType.LOGIN_SERVER, List.of(MessagePeer.GC),
+            FrameworkServerType.BALANCE_SERVER, List.of(MessagePeer.GC),
+            FrameworkServerType.ROBOT_CLIENT, List.of(MessagePeer.GC),
+            FrameworkServerType.CENTRAL_SERVER,
+            List.of(MessagePeer.GS, MessagePeer.SS),
+            FrameworkServerType.SCENE_SERVER,
+            List.of(MessagePeer.GS, MessagePeer.CS));
 
     /**
      * 入站连接的发送方候选（有序，首选在前）。
@@ -108,37 +108,37 @@ public class ServerSession implements TcpSessionDao {
      * 同值不同义的消息（8193 同时是 GSToCS.AskPing 与 SSToCS.AskPing）只有靠登记才能区分；
      * 未登记的连接才回退到 {@link #INBOUND_PEER_CANDIDATES}（按本服务器类型的候选）。
      */
-    private List<MessageHandler.MessagePeer> inboundPeerCandidates() {
+    private List<MessagePeer> inboundPeerCandidates() {
         return resolveInboundPeers(serverType, fixedInboundPeer, registeredPeer());
     }
 
     /** 本连接登记到的发送方；未登记返回 null */
-    private MessageHandler.MessagePeer registeredPeer() {
+    private MessagePeer registeredPeer() {
         return ctx != null ? ctx.channel().attr(REGISTERED_PEER).get() : null;
     }
 
     /**
      * 入站发送方判定（抽成纯函数便于单测）：已登记 → 只用登记的；未登记 → 用候选列表。
      */
-    List<MessageHandler.MessagePeer> resolveInboundPeers(
-        VirtualThreadServerFramework.ServerType serverType,
-        MessageHandler.MessagePeer fixedByPort,
-        MessageHandler.MessagePeer registered) {
+    List<MessagePeer> resolveInboundPeers(
+        FrameworkServerType serverType,
+        MessagePeer fixedByPort,
+        MessagePeer registered) {
         if (fixedByPort != null) {
             return List.of(fixedByPort);
         }
         if (registered != null) {
             return List.of(registered);
         }
-        return INBOUND_PEER_CANDIDATES.getOrDefault(serverType, List.of(MessageHandler.MessagePeer.GS));
+        return INBOUND_PEER_CANDIDATES.getOrDefault(serverType, List.of(MessagePeer.GS));
     }
 
-    private MessageHandler.MessagePeer inboundPeer() {
+    private MessagePeer inboundPeer() {
         return inboundPeerCandidates().get(0);
     }
 
     public ServerSession(long sessionId, ChannelHandlerContext ctx,
-        VirtualThreadServerFramework.ServerType serverType,
+        FrameworkServerType serverType,
         MessageHandlerManager handlerManager,
         MessageDeserializerScanner deserializerScanner) {
         this(sessionId, ctx, serverType, handlerManager, null, deserializerScanner);
@@ -150,9 +150,9 @@ public class ServerSession implements TcpSessionDao {
      * @param deserializerScanner 反序列化器只读注册表
      */
     public ServerSession(long sessionId, ChannelHandlerContext ctx,
-        VirtualThreadServerFramework.ServerType serverType,
+        FrameworkServerType serverType,
         MessageHandlerManager handlerManager,
-        MessageHandler.MessagePeer fixedInboundPeer,
+        MessagePeer fixedInboundPeer,
         MessageDeserializerScanner deserializerScanner) {
         this.sessionId = sessionId;
         this.ctx = ctx;
@@ -350,7 +350,7 @@ public class ServerSession implements TcpSessionDao {
     /**
      * 获取服务器类型
      */
-    public VirtualThreadServerFramework.ServerType getServerType() {
+    public FrameworkServerType getServerType() {
         return serverType;
     }
 

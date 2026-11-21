@@ -9,8 +9,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
@@ -23,33 +24,33 @@ public class MessageHandlerRegistry implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerRegistry.class);
 
-    private static final Map<VirtualThreadServerFramework.ServerType, MessageHandler.ServerType> SERVER_TYPE_MAP =
+    private static final Map<FrameworkServerType, ServerType> SERVER_TYPE_MAP =
         Map.of(
-            VirtualThreadServerFramework.ServerType.GATE_SERVER, MessageHandler.ServerType.GATE_SERVER,
-            VirtualThreadServerFramework.ServerType.LOGIN_SERVER, MessageHandler.ServerType.LOGIN_SERVER,
-            VirtualThreadServerFramework.ServerType.BALANCE_SERVER, MessageHandler.ServerType.BALANCE_SERVER,
-            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER, MessageHandler.ServerType.CENTRAL_SERVER,
-            VirtualThreadServerFramework.ServerType.SCENE_SERVER, MessageHandler.ServerType.SCENE_SERVER,
-            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, MessageHandler.ServerType.ROBOT_CLIENT);
+            FrameworkServerType.GATE_SERVER, ServerType.GATE_SERVER,
+            FrameworkServerType.LOGIN_SERVER, ServerType.LOGIN_SERVER,
+            FrameworkServerType.BALANCE_SERVER, ServerType.BALANCE_SERVER,
+            FrameworkServerType.CENTRAL_SERVER, ServerType.CENTRAL_SERVER,
+            FrameworkServerType.SCENE_SERVER, ServerType.SCENE_SERVER,
+            FrameworkServerType.ROBOT_CLIENT, ServerType.ROBOT_CLIENT);
 
-    private final Map<MessageHandler.ServerType, Map<String, Object>> handlersByServerType;
+    private final Map<ServerType, Map<String, Object>> handlersByServerType;
 
     /**
      * @param explicitHandlers 由图 / 启动壳显式提供的处理器集合
      */
     public MessageHandlerRegistry(Collection<SimpleMessageHandler> explicitHandlers) {
         Objects.requireNonNull(explicitHandlers, "explicitHandlers");
-        Map<MessageHandler.ServerType, Map<String, Object>> grouped = new HashMap<>();
+        Map<ServerType, Map<String, Object>> grouped = new HashMap<>();
         for (SimpleMessageHandler handler : explicitHandlers) {
             MessageHandler annotation = handler.getClass().getAnnotation(MessageHandler.class);
             if (annotation == null) {
                 continue;
             }
-            MessageHandler.ServerType[] serverTypes = annotation.serverTypes();
+            ServerType[] serverTypes = annotation.serverTypes();
             if (serverTypes.length == 0) {
-                serverTypes = MessageHandler.ServerType.values();
+                serverTypes = ServerType.values();
             }
-            for (MessageHandler.ServerType serverType : serverTypes) {
+            for (ServerType serverType : serverTypes) {
                 Map<String, Object> bucket = grouped.get(serverType);
                 if (bucket == null) {
                     bucket = new HashMap<>();
@@ -58,8 +59,8 @@ public class MessageHandlerRegistry implements ProcessDao {
                 bucket.put(handler.getName(), handler);
             }
         }
-        Map<MessageHandler.ServerType, Map<String, Object>> immutable = new HashMap<>();
-        for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry : grouped.entrySet()) {
+        Map<ServerType, Map<String, Object>> immutable = new HashMap<>();
+        for (Map.Entry<ServerType, Map<String, Object>> entry : grouped.entrySet()) {
             immutable.put(entry.getKey(), Map.copyOf(entry.getValue()));
         }
         this.handlersByServerType = Map.copyOf(immutable);
@@ -73,8 +74,8 @@ public class MessageHandlerRegistry implements ProcessDao {
      * @param serverType 框架服务器类型
      * @return 按处理器名索引的处理器，未知类型返回空映射
      */
-    public Map<String, Object> getHandlersForServerType(VirtualThreadServerFramework.ServerType serverType) {
-        MessageHandler.ServerType mappedType = SERVER_TYPE_MAP.get(serverType);
+    public Map<String, Object> getHandlersForServerType(FrameworkServerType serverType) {
+        ServerType mappedType = SERVER_TYPE_MAP.get(serverType);
         if (mappedType == null) {
             LOGGER.warn("Unknown server type: {}", serverType);
             return Map.of();
@@ -87,9 +88,9 @@ public class MessageHandlerRegistry implements ProcessDao {
      *
      * @return 按服务器类型索引的处理器数量
      */
-    public Map<MessageHandler.ServerType, Integer> registeredCounts() {
-        Map<MessageHandler.ServerType, Integer> counts = new HashMap<>();
-        for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry
+    public Map<ServerType, Integer> registeredCounts() {
+        Map<ServerType, Integer> counts = new HashMap<>();
+        for (Map.Entry<ServerType, Map<String, Object>> entry
             : handlersByServerType.entrySet()) {
             counts.put(entry.getKey(), entry.getValue().size());
         }

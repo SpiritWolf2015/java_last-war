@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -19,7 +21,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
  * 匹配相关消息转发器
  * 将客户端发送的匹配/房间相关消息转发到 Central Server
  */
-@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(serverTypes = {ServerType.GATE_SERVER}, peer = MessagePeer.GC)
 @GcForward(target = ServerConnectionManager.ServerType.CENTRAL_SERVER, msgIds = {
     // 8195 在 GC->CS 命名空间是 eMsgToGSToCSFromGC_AskComleteUserInfo，
     // 但本转发器实际发出的是 GSToCS.MsgID.eMsgToCSFromGS_ReportGCMsg（GS->CS 命名空间，同为 8195）。

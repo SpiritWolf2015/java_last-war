@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
@@ -23,8 +25,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  */
 // bean 名必须显式指定：scene-server 已存在同名类 AskPingSSHandler（SCENE_SERVER 侧），
 // 默认 bean 名均为 askPingSSHandler，会在 all-in-one 的 ComponentScan 下冲突。
-@MessageHandler(name = "GateAskPingSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
-    peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(name = "GateAskPingSSHandler", serverTypes = ServerType.GATE_SERVER,
+    peer = MessagePeer.GC)
 public class AskPingSSHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskPingSSHandler.class);
 

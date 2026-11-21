@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
@@ -13,8 +15,8 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  *
  * 与 C++ 一致：这是结构化消息（逐字段 set），不走 struct memcpy。
  */
-@MessageHandler(name = "NotifySSGameSwitchHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
-    peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "NotifySSGameSwitchHandler", serverTypes = ServerType.SCENE_SERVER,
+    peer = MessagePeer.CS)
 public class NotifySSGameSwitchHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifySSGameSwitchHandler.class);

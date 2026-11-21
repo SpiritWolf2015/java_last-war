@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.config.ShopConfigManager;
@@ -14,8 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.config.ShopConfigManager;
  *
  * 移植 C++ SSCfgMgr::OnMsgFromCS_NotifyShopCfgList → AddShopCfg。
  */
-@MessageHandler(name = "NotifyShopCfgListHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
-    peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(name = "NotifyShopCfgListHandler", serverTypes = ServerType.SCENE_SERVER,
+    peer = MessagePeer.CS)
 public class NotifyShopCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyShopCfgListHandler.class);

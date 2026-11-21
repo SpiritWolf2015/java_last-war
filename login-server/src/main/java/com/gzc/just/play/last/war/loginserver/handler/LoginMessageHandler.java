@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
@@ -26,8 +28,8 @@ import com.gzc.just.play.last.war.protobuf.ls.lstogc.LSToGC;
  * 登录消息处理器
  * 处理用户登录请求
  */
-@MessageHandler(name = "LoginMessageHandler", serverTypes = MessageHandler.ServerType.LOGIN_SERVER,
-    peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(name = "LoginMessageHandler", serverTypes = ServerType.LOGIN_SERVER,
+    peer = MessagePeer.GC)
 public class LoginMessageHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginMessageHandler.class);
 

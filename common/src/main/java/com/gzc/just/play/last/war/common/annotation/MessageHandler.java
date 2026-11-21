@@ -32,28 +32,4 @@ public @interface MessageHandler {
      */
     MessagePeer peer() default MessagePeer.GS;
 
-    /**
-     * 服务器类型枚举
-     */
-    enum ServerType {
-        GATE_SERVER, LOGIN_SERVER, BALANCE_SERVER, CENTRAL_SERVER, SCENE_SERVER, ROBOT_CLIENT
-    }
-
-    /**
-     * 消息发送方枚举。取值与 proto 文件的发送方前缀一一对应（GCTo* / GSTo* / CSTo* / SSTo* / BSTo* / LSTo*）。
-     */
-    enum MessagePeer {
-        /** Unity / 机器人客户端 */
-        GC,
-        /** GateServer */
-        GS,
-        /** CentralServer */
-        CS,
-        /** SceneServer */
-        SS,
-        /** BalanceServer */
-        BS,
-        /** LoginServer */
-        LS
-    }
 }

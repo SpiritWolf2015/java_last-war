@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -15,8 +17,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 /**
  * 处理 Scene(SS) -> Central(CS) 的 FinishBattle (SSToCS, msgId=8310)。
  */
-@MessageHandler(name = "FinishBattleHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-    peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "FinishBattleHandler", serverTypes = ServerType.CENTRAL_SERVER,
+    peer = MessagePeer.SS)
 public class FinishBattleHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FinishBattleHandler.class);

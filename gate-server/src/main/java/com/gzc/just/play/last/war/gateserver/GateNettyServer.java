@@ -13,11 +13,11 @@ import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
@@ -65,8 +65,8 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected VirtualThreadServerFramework.ServerType getServerType() {
-        return VirtualThreadServerFramework.ServerType.GATE_SERVER;
+    protected FrameworkServerType getServerType() {
+        return FrameworkServerType.GATE_SERVER;
     }
 
     @Override
@@ -77,7 +77,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         // AskPingSS(16385) 由 GateServer 本地回复（对齐 C++ GSKernel_MainThread_GCMsgHandler.cpp:93），
         // 与其它 handler 一并由显式集合注册，SHALL NOT 再按类型反查容器。
         messageHandlerScanner.registerHandlersForServerType(
-            VirtualThreadServerFramework.ServerType.GATE_SERVER, framework);
+            FrameworkServerType.GATE_SERVER, framework);
         // @GcForward 的额外 msgId 映射同样取自该显式集合
         registerGcForwarders();
         LOGGER.info("Initialized {} handlers for Gate Server from explicit registry",
@@ -92,24 +92,24 @@ public class GateNettyServer extends VirtualThreadNettyServer {
      * 服务器间消息不走 ServerSession，而是由 ServerConnectionManager 回调到这里，
      * 因此必须显式按 sourceType 选择发送方，否则 CSToGS / SSToGS 会共用同一个 msgId 坑位。
      */
-    private static com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer toPeer(
+    private static com.gzc.just.play.last.war.common.annotation.MessagePeer toPeer(
         com.gzc.just.play.last.war.common.connection.ServerConnectionManager.ServerType sourceType) {
         if (sourceType == null) {
-            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
+            return com.gzc.just.play.last.war.common.annotation.MessagePeer.GS;
         }
         if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER) {
-            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.CS;
+            return com.gzc.just.play.last.war.common.annotation.MessagePeer.CS;
         }
         if (sourceType == ServerConnectionManager.ServerType.SCENE_SERVER) {
-            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.SS;
+            return com.gzc.just.play.last.war.common.annotation.MessagePeer.SS;
         }
         if (sourceType == ServerConnectionManager.ServerType.LOGIN_SERVER) {
-            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.LS;
+            return com.gzc.just.play.last.war.common.annotation.MessagePeer.LS;
         }
         if (sourceType == ServerConnectionManager.ServerType.BALANCE_SERVER) {
-            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.BS;
+            return com.gzc.just.play.last.war.common.annotation.MessagePeer.BS;
         }
-        return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
+        return com.gzc.just.play.last.war.common.annotation.MessagePeer.GS;
     }
 
     /**
@@ -165,7 +165,7 @@ public class GateNettyServer extends VirtualThreadNettyServer {
             return;
         }
         Map<String, Object> handlers = messageHandlerScanner.getHandlersForServerType(
-            VirtualThreadServerFramework.ServerType.GATE_SERVER);
+            FrameworkServerType.GATE_SERVER);
         for (Map.Entry<String, Object> entry : handlers.entrySet()) {
             String name = entry.getKey();
             Object bean = entry.getValue();

@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -21,7 +23,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 简化的登录消息处理器
  * 处理来自Unity客户端的登录请求
  */
-@MessageHandler(serverTypes = {MessageHandler.ServerType.GATE_SERVER}, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(serverTypes = {ServerType.GATE_SERVER}, peer = MessagePeer.GC)
 public class SimpleLoginHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(SimpleLoginHandler.class);
 

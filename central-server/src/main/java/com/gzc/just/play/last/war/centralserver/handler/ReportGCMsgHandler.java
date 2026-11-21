@@ -9,12 +9,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 
-@MessageHandler(name = "CentralReportGCMsgHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-    peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(name = "CentralReportGCMsgHandler", serverTypes = ServerType.CENTRAL_SERVER,
+    peer = MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 

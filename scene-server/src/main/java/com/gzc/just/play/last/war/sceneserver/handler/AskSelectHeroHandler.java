@@ -6,12 +6,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 
-@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(serverTypes = {ServerType.SCENE_SERVER}, peer = MessagePeer.GC)
 public class AskSelectHeroHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AskSelectHeroHandler.class);
 

@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -13,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 /**
  * CS -> SS: OneUserOnline（对齐 C++：通知 SS 更新 guid -> (gsid,gcnid)）。
  */
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(serverTypes = ServerType.SCENE_SERVER, peer = MessagePeer.CS)
 public class NotifyUserOnlineHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserOnlineHandler.class);
 

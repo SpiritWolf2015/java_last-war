@@ -91,7 +91,7 @@ public abstract class VirtualThreadNettyServer {
     /**
      * 获取服务器类型，由子类实现
      */
-    protected abstract VirtualThreadServerFramework.ServerType getServerType();
+    protected abstract FrameworkServerType getServerType();
 
     /**
      * 获取 Netty 服务器端口，由子类实现
@@ -132,7 +132,7 @@ public abstract class VirtualThreadNettyServer {
      * 对齐 C++：CentralServer 的 SSPort 只承载 ICSSSInfo 会话、GSPort 只承载 ICSGSInfo 会话。
      * 固定后同值不同义的消息（8193 / 8194）按端口天然区分，不再靠候选列表去猜。
      */
-    protected com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
+    protected com.gzc.just.play.last.war.common.annotation.MessagePeer getFixedInboundPeer() {
         return null;
     }
 

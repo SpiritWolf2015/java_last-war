@@ -24,6 +24,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
@@ -184,7 +185,7 @@ public class NettyRobotClient {
 
         // 创建虚拟线程框架
         this.virtualThreadFramework = new VirtualThreadServerFramework(
-            VirtualThreadServerFramework.ServerType.ROBOT_CLIENT, messageDeserializerScanner);
+            FrameworkServerType.ROBOT_CLIENT, messageDeserializerScanner);
 
         this.stateMachine = new RobotStateMachine();
         this.stateActions = initStateActions();
@@ -207,7 +208,7 @@ public class NettyRobotClient {
     private void initMessageHandlers() {
         if (messageHandlerScanner != null) {
             messageHandlerScanner.registerHandlersForServerType(
-                VirtualThreadServerFramework.ServerType.ROBOT_CLIENT,
+                FrameworkServerType.ROBOT_CLIENT,
                 this.virtualThreadFramework);
         } else {
             LOGGER.warn("MessageHandlerScanner is null, no handlers registered for robot {}", robotId);

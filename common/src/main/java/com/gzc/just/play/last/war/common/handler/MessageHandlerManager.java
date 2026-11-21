@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.annotation.AnnotationUtils;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 
 /**
@@ -26,10 +27,10 @@ public class MessageHandlerManager implements TcpSessionDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageHandlerManager.class);
 
     // 服务器类型
-    private final VirtualThreadServerFramework.ServerType serverType;
+    private final FrameworkServerType serverType;
 
     // 消息处理器映射表：namespace -> (msgId -> handler)
-    private final ConcurrentHashMap<MessageHandler.MessagePeer,
+    private final ConcurrentHashMap<MessagePeer,
         ConcurrentHashMap<Integer, SimpleMessageHandler>> handlersByPeer =
             new ConcurrentHashMap<>();
 
@@ -37,7 +38,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * 构造函数
      * @param serverType 服务器类型
      */
-    public MessageHandlerManager(VirtualThreadServerFramework.ServerType serverType) {
+    public MessageHandlerManager(FrameworkServerType serverType) {
         this.serverType = serverType;
         LOGGER.info("Initialized MessageHandlerManager for server: {}", serverType.getName());
     }
@@ -74,7 +75,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @param namespace 命名空间
      * @param handler 消息处理器
      */
-    public void registerHandler(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
+    public void registerHandler(int messageId, MessagePeer namespace, SimpleMessageHandler handler) {
         if (handler == null) {
             LOGGER.warn("Attempted to register null handler for message: {} in server: {}", messageId,
                 serverType.getName());
@@ -95,7 +96,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * `getMessagePeer()` 的默认值，按发送方分表就形同虚设（表现为消息找不到 handler）。
      * 用 `AnnotationUtils` 而非 `getClass().getAnnotation()`，以兼容 Spring 代理类。
      */
-    private MessageHandler.MessagePeer resolvePeer(SimpleMessageHandler handler) {
+    private MessagePeer resolvePeer(SimpleMessageHandler handler) {
         MessageHandler annotation = AnnotationUtils.findAnnotation(handler.getClass(), MessageHandler.class);
         if (annotation != null) {
             return annotation.peer();
@@ -112,7 +113,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      *
      * 同一 handler 对同一 (namespace, msgId) 的重复注册视为幂等，不报错（@GcForward 转发器可能被多次初始化）。
      */
-    private void checkNoConflict(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
+    private void checkNoConflict(int messageId, MessagePeer namespace, SimpleMessageHandler handler) {
         ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         SimpleMessageHandler existing = table == null ? null : table.get(messageId);
         if (existing != null && existing != handler) {
@@ -126,7 +127,7 @@ public class MessageHandlerManager implements TcpSessionDao {
         }
     }
 
-    private ConcurrentHashMap<Integer, SimpleMessageHandler> table(MessageHandler.MessagePeer namespace) {
+    private ConcurrentHashMap<Integer, SimpleMessageHandler> table(MessagePeer namespace) {
         ConcurrentHashMap<Integer, SimpleMessageHandler> result = handlersByPeer.get(namespace);
         if (result == null) {
             result = new ConcurrentHashMap<>();
@@ -145,7 +146,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @return 消息处理器，如果没有找到则返回null
      */
     public SimpleMessageHandler getHandler(int messageId) {
-        return getHandler(messageId, MessageHandler.MessagePeer.GS);
+        return getHandler(messageId, MessagePeer.GS);
     }
 
     /**
@@ -154,7 +155,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @param namespace 命名空间
      * @return 消息处理器，如果没有找到则返回null
      */
-    public SimpleMessageHandler getHandler(int messageId, MessageHandler.MessagePeer namespace) {
+    public SimpleMessageHandler getHandler(int messageId, MessagePeer namespace) {
         ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         return table == null ? null : table.get(messageId);
     }
@@ -171,11 +172,11 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @param candidates 有序的发送方候选（首选在前）
      * @return 首个命中的 handler；全部未命中返回 null
      */
-    public SimpleMessageHandler findHandler(int messageId, List<MessageHandler.MessagePeer> candidates) {
+    public SimpleMessageHandler findHandler(int messageId, List<MessagePeer> candidates) {
         if (candidates == null) {
             return null;
         }
-        for (MessageHandler.MessagePeer peer : candidates) {
+        for (MessagePeer peer : candidates) {
             SimpleMessageHandler handler = getHandler(messageId, peer);
             if (handler != null) {
                 return handler;
@@ -190,13 +191,13 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @return 消息名称，如果没有找到则返回"Unknown"
      */
     public String getMessageName(int messageId) {
-        return getMessageName(messageId, MessageHandler.MessagePeer.GS);
+        return getMessageName(messageId, MessagePeer.GS);
     }
 
     /**
      * 获取消息名称（指定命名空间）
      */
-    public String getMessageName(int messageId, MessageHandler.MessagePeer namespace) {
+    public String getMessageName(int messageId, MessagePeer namespace) {
         var h = getHandler(messageId, namespace);
         return h == null ? "Unknown" : h.getName();
     }
@@ -219,7 +220,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @param ctx Netty通道上下文
      */
     public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx) {
-        processMessage(messageId, messageData, ctx, MessageHandler.MessagePeer.GS);
+        processMessage(messageId, messageData, ctx, MessagePeer.GS);
     }
 
     /**
@@ -230,7 +231,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * @param namespace 命名空间
      */
     public void processMessage(int messageId, byte[] messageData, ChannelHandlerContext ctx,
-        MessageHandler.MessagePeer namespace) {
+        MessagePeer namespace) {
         SimpleMessageHandler handler = getHandler(messageId, namespace);
         if (handler != null) {
             try {
@@ -248,7 +249,7 @@ public class MessageHandlerManager implements TcpSessionDao {
     /**
      * 获取服务器类型
      */
-    public VirtualThreadServerFramework.ServerType getServerType() {
+    public FrameworkServerType getServerType() {
         return serverType;
     }
 
@@ -261,9 +262,9 @@ public class MessageHandlerManager implements TcpSessionDao {
      */
     public void auditPeerOverlaps() {
         Map<Integer, List<String>> byMsgId = new HashMap<>();
-        for (Map.Entry<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> peerEntry
+        for (Map.Entry<MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> peerEntry
             : handlersByPeer.entrySet()) {
-            MessageHandler.MessagePeer peer = peerEntry.getKey();
+            MessagePeer peer = peerEntry.getKey();
             for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : peerEntry.getValue().entrySet()) {
                 Integer msgId = handlerEntry.getKey();
                 List<String> owners = byMsgId.get(msgId);
@@ -286,7 +287,7 @@ public class MessageHandlerManager implements TcpSessionDao {
     /**
      * 列出指定命名空间下的全部注册项，供启动自检使用
      */
-    public List<Registration> listRegistrations(MessageHandler.MessagePeer namespace) {
+    public List<Registration> listRegistrations(MessagePeer namespace) {
         List<Registration> result = new ArrayList<>();
         ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         if (table != null) {
@@ -312,9 +313,9 @@ public class MessageHandlerManager implements TcpSessionDao {
         }
 
         List<String> missing = new ArrayList<>();
-        for (Map.Entry<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> nsEntry
+        for (Map.Entry<MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> nsEntry
             : handlersByPeer.entrySet()) {
-            MessageHandler.MessagePeer ns = nsEntry.getKey();
+            MessagePeer ns = nsEntry.getKey();
             for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : nsEntry.getValue().entrySet()) {
                 Integer msgId = handlerEntry.getKey();
                 SimpleMessageHandler handler = handlerEntry.getValue();

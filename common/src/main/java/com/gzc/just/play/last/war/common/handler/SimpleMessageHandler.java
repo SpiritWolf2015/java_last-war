@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.common.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 
 /**
  * 简化的消息处理器接口
@@ -36,8 +36,8 @@ public interface SimpleMessageHandler {
      *
      * @return 发送方
      */
-    default MessageHandler.MessagePeer getMessagePeer() {
-        return MessageHandler.MessagePeer.GS;
+    default MessagePeer getMessagePeer() {
+        return MessagePeer.GS;
     }
 
     /**

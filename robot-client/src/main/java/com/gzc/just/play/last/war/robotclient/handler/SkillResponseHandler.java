@@ -5,13 +5,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
  * 机器人技能响应处理器
  */
-@MessageHandler(name = "SkillResponseHandler", serverTypes = MessageHandler.ServerType.ROBOT_CLIENT,
-    peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(name = "SkillResponseHandler", serverTypes = ServerType.ROBOT_CLIENT,
+    peer = MessagePeer.GS)
 public class SkillResponseHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillResponseHandler.class);

@@ -22,8 +22,10 @@ import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -47,9 +49,9 @@ class CentralHeartbeatHandlersTest {
     @DisplayName("GS→CS 心跳 SHALL 注册在 CENTRAL_SERVER / peer=GS / 8193")
     void gsToCsHandlerRegistration() {
         MessageHandler ann = annotationOf(GsToCsHeartbeatHandler.class);
-        assertEquals(MessageHandler.MessagePeer.GS, ann.peer());
+        assertEquals(MessagePeer.GS, ann.peer());
         assertEquals(1, ann.serverTypes().length);
-        assertEquals(MessageHandler.ServerType.CENTRAL_SERVER, ann.serverTypes()[0]);
+        assertEquals(ServerType.CENTRAL_SERVER, ann.serverTypes()[0]);
         assertEquals(GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE, new GsToCsHeartbeatHandler().getMessageId());
     }
 
@@ -57,9 +59,9 @@ class CentralHeartbeatHandlersTest {
     @DisplayName("SS→CS 心跳 SHALL 注册在 CENTRAL_SERVER / peer=SS / 8193（与 GS→CS 同值不同义）")
     void ssToCsHandlerRegistration() {
         MessageHandler ann = annotationOf(SsToCsHeartbeatHandler.class);
-        assertEquals(MessageHandler.MessagePeer.SS, ann.peer());
+        assertEquals(MessagePeer.SS, ann.peer());
         assertEquals(1, ann.serverTypes().length);
-        assertEquals(MessageHandler.ServerType.CENTRAL_SERVER, ann.serverTypes()[0]);
+        assertEquals(ServerType.CENTRAL_SERVER, ann.serverTypes()[0]);
         assertEquals(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE, new SsToCsHeartbeatHandler().getMessageId());
     }
 
@@ -67,17 +69,17 @@ class CentralHeartbeatHandlersTest {
     @DisplayName("CentralServer 下 (GS,8193) 与 (SS,8193) SHALL 共存且互不覆盖")
     void sameMsgIdDifferentPeerCoexist() {
         MessageHandlerManager manager = new MessageHandlerManager(
-            VirtualThreadServerFramework.ServerType.CENTRAL_SERVER);
+            FrameworkServerType.CENTRAL_SERVER);
         manager.registerHandler(new GsToCsHeartbeatHandler());
         manager.registerHandler(new SsToCsHeartbeatHandler());
 
         assertEquals("GsToCsHeartbeatHandler",
-            manager.getHandler(GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE, MessageHandler.MessagePeer.GS).getName());
+            manager.getHandler(GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE, MessagePeer.GS).getName());
         assertEquals("SsToCsHeartbeatHandler",
-            manager.getHandler(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE, MessageHandler.MessagePeer.SS).getName());
+            manager.getHandler(SSToCS.MsgID.eMsgToCSFromSS_AskPing_VALUE, MessagePeer.SS).getName());
         assertNotSame(
-            manager.getHandler(8193, MessageHandler.MessagePeer.GS),
-            manager.getHandler(8193, MessageHandler.MessagePeer.SS));
+            manager.getHandler(8193, MessagePeer.GS),
+            manager.getHandler(8193, MessagePeer.SS));
     }
 
     @Test

@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
@@ -14,8 +16,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * <p>注意：8300 是 SS->CS 协议，不应到达 Gate。Gate 侧出现 "Unknown server msg to gate,msgId=8300" 往往说明
  * Scene 把该消息误投递到了 Gate。</p>
  */
-@MessageHandler(name = "CreateBattleResponseHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-    peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "CreateBattleResponseHandler", serverTypes = ServerType.CENTRAL_SERVER,
+    peer = MessagePeer.SS)
 public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleResponseHandler.class);

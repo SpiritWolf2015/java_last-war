@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
@@ -184,14 +184,14 @@ public class SceneCfgSyncService {
     }
 
     /** 服务器间消息的发送方：CS→SS 为 CS，GS→SS 为 GS */
-    private static MessageHandler.MessagePeer toPeer(ServerConnectionManager.ServerType sourceType) {
+    private static MessagePeer toPeer(ServerConnectionManager.ServerType sourceType) {
         if (sourceType == null) {
-            return MessageHandler.MessagePeer.GS;
+            return MessagePeer.GS;
         }
         return switch (sourceType) {
-            case CENTRAL_SERVER -> MessageHandler.MessagePeer.CS;
-            case SCENE_SERVER -> MessageHandler.MessagePeer.SS;
-            default -> MessageHandler.MessagePeer.GS;
+            case CENTRAL_SERVER -> MessagePeer.CS;
+            case SCENE_SERVER -> MessagePeer.SS;
+            default -> MessagePeer.GS;
         };
     }
 }

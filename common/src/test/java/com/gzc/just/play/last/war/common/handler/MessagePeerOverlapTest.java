@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 
 /**
  * 登记并锁定各服务器已知的「不同发送方 proto 之间」的 msgId 数值重叠。
@@ -33,24 +33,24 @@ class MessagePeerOverlapTest {
     /** BalanceServer 接收：GCToBS(32768~33000) / GSToBS(32768~32800) / LSToBS(32768~32800) */
     private static final int[] BALANCE_OVERLAP = {32768, 32769, 32770};
 
-    private static final MessageHandler.MessagePeer[] PEERS = {
-        MessageHandler.MessagePeer.GC,
-        MessageHandler.MessagePeer.GS,
-        MessageHandler.MessagePeer.CS,
-        MessageHandler.MessagePeer.SS,
-        MessageHandler.MessagePeer.BS,
-        MessageHandler.MessagePeer.LS
+    private static final MessagePeer[] PEERS = {
+        MessagePeer.GC,
+        MessagePeer.GS,
+        MessagePeer.CS,
+        MessagePeer.SS,
+        MessagePeer.BS,
+        MessagePeer.LS
     };
 
     @Test
     @DisplayName("重叠值 SHALL 在不同发送方下共存，互不覆盖")
     void overlapValuesCoexistAcrossPeers() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
 
         for (int[] group : new int[][]{SCENE_OVERLAP, CENTRAL_OVERLAP, LOGIN_OVERLAP, BALANCE_OVERLAP}) {
             for (int msgId : group) {
-                for (MessageHandler.MessagePeer peer : PEERS) {
+                for (MessagePeer peer : PEERS) {
                     FakeHandler h = new FakeHandler(msgId, peer.name().toLowerCase() + "-" + msgId, peer);
                     assertDoesNotThrow(() -> manager.registerHandler(h),
                         "msgId " + msgId + " 在 " + peer + " 下注册不应失败或覆盖其他发送方");
@@ -65,35 +65,35 @@ class MessagePeerOverlapTest {
     @DisplayName("同一发送方内 SHALL 仍保持唯一（重叠不构成冲突豁免）")
     void samePeerStillUnique() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
-        manager.registerHandler(new FakeHandler(16387, "SceneReportGCMsgHandler", MessageHandler.MessagePeer.GS));
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
+        manager.registerHandler(new FakeHandler(16387, "SceneReportGCMsgHandler", MessagePeer.GS));
 
         assertThrows(IllegalStateException.class, () -> manager.registerHandler(
-            new FakeHandler(16387, "AnotherHandlerClaimingGsToSs16387", MessageHandler.MessagePeer.GS)));
+            new FakeHandler(16387, "AnotherHandlerClaimingGsToSs16387", MessagePeer.GS)));
     }
 
     @Test
     @DisplayName("CSToSS.NotifyUserInfo 与 GSToSS.ReportGCMsg 同为 16387 SHALL 互不干扰")
     void csToSsAndGsToSsShare16387WithoutConflict() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
-        FakeHandler reportGc = new FakeHandler(16387, "SceneReportGCMsgHandler", MessageHandler.MessagePeer.GS);
-        FakeHandler notifyUserInfo = new FakeHandler(16387, "NotifyUserInfoHandler", MessageHandler.MessagePeer.CS);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
+        FakeHandler reportGc = new FakeHandler(16387, "SceneReportGCMsgHandler", MessagePeer.GS);
+        FakeHandler notifyUserInfo = new FakeHandler(16387, "NotifyUserInfoHandler", MessagePeer.CS);
 
         assertDoesNotThrow(() -> manager.registerHandler(reportGc));
         assertDoesNotThrow(() -> manager.registerHandler(notifyUserInfo));
 
-        assertSame(reportGc, manager.getHandler(16387, MessageHandler.MessagePeer.GS));
-        assertSame(notifyUserInfo, manager.getHandler(16387, MessageHandler.MessagePeer.CS));
+        assertSame(reportGc, manager.getHandler(16387, MessagePeer.GS));
+        assertSame(notifyUserInfo, manager.getHandler(16387, MessagePeer.CS));
     }
 
     @Test
     @DisplayName("重叠审计 SHALL 正常执行且不抛异常")
     void auditRunsWithoutError() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
-        manager.registerHandler(new FakeHandler(16387, "gs-16387", MessageHandler.MessagePeer.GS));
-        manager.registerHandler(new FakeHandler(16387, "cs-16387", MessageHandler.MessagePeer.CS));
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
+        manager.registerHandler(new FakeHandler(16387, "gs-16387", MessagePeer.GS));
+        manager.registerHandler(new FakeHandler(16387, "cs-16387", MessagePeer.CS));
 
         assertDoesNotThrow(manager::auditPeerOverlaps);
     }
@@ -105,9 +105,9 @@ class MessagePeerOverlapTest {
 
         private final String name;
 
-        private final MessageHandler.MessagePeer peer;
+        private final MessagePeer peer;
 
-        private FakeHandler(int msgId, String name, MessageHandler.MessagePeer peer) {
+        private FakeHandler(int msgId, String name, MessagePeer peer) {
             this.msgId = msgId;
             this.name = name;
             this.peer = peer;
@@ -124,7 +124,7 @@ class MessagePeerOverlapTest {
         }
 
         @Override
-        public MessageHandler.MessagePeer getMessagePeer() {
+        public MessagePeer getMessagePeer() {
             return peer;
         }
 

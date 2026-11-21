@@ -7,6 +7,7 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
@@ -42,7 +43,7 @@ public class MessageHandlerScanner {
      * @param serverType 框架服务器类型
      * @return 按处理器名索引的处理器
      */
-    public Map<String, Object> getHandlersForServerType(VirtualThreadServerFramework.ServerType serverType) {
+    public Map<String, Object> getHandlersForServerType(FrameworkServerType serverType) {
         return registry.getHandlersForServerType(serverType);
     }
 
@@ -52,7 +53,7 @@ public class MessageHandlerScanner {
      * @param serverType 框架服务器类型
      * @param framework  框架实例
      */
-    public void registerHandlersForServerType(VirtualThreadServerFramework.ServerType serverType,
+    public void registerHandlersForServerType(FrameworkServerType serverType,
         VirtualThreadServerFramework framework) {
         Map<String, Object> handlers = getHandlersForServerType(serverType);
 

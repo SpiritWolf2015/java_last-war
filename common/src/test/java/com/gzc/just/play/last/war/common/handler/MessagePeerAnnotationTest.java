@@ -10,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 
 /**
  * 锁定 `@MessageHandler(peer = ...)` 注解到注册表发送方的桥接。
@@ -25,14 +27,14 @@ class MessagePeerAnnotationTest {
     @DisplayName("注解声明的发送方 SHALL 决定 handler 注册到哪个发送方")
     void annotationPeerIsHonouredOnRegister() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.LOGIN_SERVER);
+            new MessageHandlerManager(FrameworkServerType.LOGIN_SERVER);
         AnnotatedHandler handler = new AnnotatedHandler();
 
         manager.registerHandler(handler);
 
-        assertSame(handler, manager.getHandler(40961, MessageHandler.MessagePeer.GC),
+        assertSame(handler, manager.getHandler(40961, MessagePeer.GC),
             "注解声明 peer=GC，应注册到 GC 下（LoginServer 入站即按 GC 查表）");
-        assertNull(manager.getHandler(40961, MessageHandler.MessagePeer.GS),
+        assertNull(manager.getHandler(40961, MessagePeer.GS),
             "不应落到默认发送方 GS");
     }
 
@@ -40,16 +42,16 @@ class MessagePeerAnnotationTest {
     @DisplayName("无注解时 SHALL 回退到 getMessagePeer()")
     void fallsBackToInterfaceMethodWhenNoAnnotation() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
         UnannotatedHandler handler = new UnannotatedHandler();
 
         manager.registerHandler(handler);
 
-        assertSame(handler, manager.getHandler(16387, MessageHandler.MessagePeer.CS));
+        assertSame(handler, manager.getHandler(16387, MessagePeer.CS));
     }
 
-    @MessageHandler(serverTypes = MessageHandler.ServerType.LOGIN_SERVER,
-        peer = MessageHandler.MessagePeer.GC)
+    @MessageHandler(serverTypes = ServerType.LOGIN_SERVER,
+        peer = MessagePeer.GC)
     private static final class AnnotatedHandler implements SimpleMessageHandler {
         private static final Logger LOGGER = LoggerFactory.getLogger(AnnotatedHandler.class);
 
@@ -88,8 +90,8 @@ class MessagePeerAnnotationTest {
         }
 
         @Override
-        public MessageHandler.MessagePeer getMessagePeer() {
-            return MessageHandler.MessagePeer.CS;
+        public MessagePeer getMessagePeer() {
+            return MessagePeer.CS;
         }
 
         @Override

@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingService;
 
@@ -14,7 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.service.BattleMessageRoutingServic
  * 重构版本：使用BattleMessageRoutingService处理消息
  * 处理创建战斗的消息
  */
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(serverTypes = ServerType.SCENE_SERVER, peer = MessagePeer.CS)
 public class CreateBattleHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleHandler.class);

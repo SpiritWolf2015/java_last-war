@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -16,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * GS -> SS: UserOffLine（Gate 观测到客户端断开时上报）。
  * 通过 (gsid, usernetid=nsid) 反查 guid，清理 netinfo 并标记 battle 内离线。
  */
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(serverTypes = ServerType.SCENE_SERVER, peer = MessagePeer.GS)
 public class GSUserOfflineHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GSUserOfflineHandler.class);
 

@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
 /**
@@ -30,7 +30,7 @@ class SceneServerHandlerRegistryTest {
     @DisplayName("16387 必须解析为 SceneReportGCMsgHandler")
     void reportGcMsgHandlerMustOwnMessageId16387() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
         ReportGCMsgHandler reportHandler = new ReportGCMsgHandler();
         manager.registerHandler(reportHandler);
 

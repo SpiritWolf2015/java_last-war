@@ -12,6 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.handler.GsToSsHeartbeatHandler;
@@ -29,9 +31,9 @@ class SceneHeartbeatHandlersTest {
     void gsToSsHandlerRegistration() {
         MessageHandler ann = GsToSsHeartbeatHandler.class.getAnnotation(MessageHandler.class);
         assertNotNull(ann, "GsToSsHeartbeatHandler SHALL 标注 @MessageHandler");
-        assertEquals(MessageHandler.MessagePeer.GS, ann.peer());
+        assertEquals(MessagePeer.GS, ann.peer());
         assertEquals(1, ann.serverTypes().length);
-        assertEquals(MessageHandler.ServerType.SCENE_SERVER, ann.serverTypes()[0]);
+        assertEquals(ServerType.SCENE_SERVER, ann.serverTypes()[0]);
         assertEquals(GSToSS.MsgID.eMsgToSSFromGS_AskPing_VALUE, new GsToSsHeartbeatHandler().getMessageId());
     }
 

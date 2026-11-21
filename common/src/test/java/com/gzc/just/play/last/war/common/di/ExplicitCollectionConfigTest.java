@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.heartbeat.ServerHeartbeatDeserializerConfig;
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
@@ -37,7 +38,7 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
 class ExplicitCollectionConfigTest {
 
     /** 测试用处理器：只提供注册表分组所需的最小实现。 */
-    @MessageHandler(name = "StubHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER)
+    @MessageHandler(name = "StubHandler", serverTypes = ServerType.BALANCE_SERVER)
     static class StubHandler implements SimpleMessageHandler {
 
         private static final Logger LOGGER = LoggerFactory.getLogger(StubHandler.class);
@@ -123,7 +124,7 @@ class ExplicitCollectionConfigTest {
 
             MessageHandlerRegistry registry = ctx.getBean(MessageHandlerRegistry.class);
             assertNotNull(registry);
-            assertEquals(1, registry.registeredCounts().get(MessageHandler.ServerType.BALANCE_SERVER));
+            assertEquals(1, registry.registeredCounts().get(ServerType.BALANCE_SERVER));
             assertNotNull(ctx.getBean(MessageHandlerScanner.class));
             assertNotNull(ctx.getBean(MessageDeserializerScanner.class));
             assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());

@@ -16,10 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
 
@@ -87,7 +87,7 @@ class MessageDeserializerScannerTest {
     @DisplayName("注册了 handler 却没有反序列化器时 SHALL 在启动阶段抛异常")
     void checkMissingDeserializersFailsFast() {
         MessageHandlerManager manager = newManager();
-        manager.registerHandler(900123, MessageHandler.MessagePeer.GS, mockHandler("MissingOne"));
+        manager.registerHandler(900123, MessagePeer.GS, mockHandler("MissingOne"));
         MessageDeserializerScanner scanner = new MessageDeserializerScanner(List.of(new TestConfig()));
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
@@ -99,7 +99,7 @@ class MessageDeserializerScannerTest {
     @DisplayName("全部 handler 都有反序列化器时 SHALL NOT 抛异常")
     void checkMissingDeserializersPassesWhenCovered() {
         MessageHandlerManager manager = newManager();
-        manager.registerHandler(MODULE_MSG_ID, MessageHandler.MessagePeer.GS, mockHandler("CoveredOne"));
+        manager.registerHandler(MODULE_MSG_ID, MessagePeer.GS, mockHandler("CoveredOne"));
         MessageDeserializerScanner scanner = new MessageDeserializerScanner(List.of(new TestConfig()));
 
         assertDoesNotThrow(() -> manager.checkMissingDeserializers(scanner));
@@ -114,7 +114,7 @@ class MessageDeserializerScannerTest {
     }
 
     private static MessageHandlerManager newManager() {
-        return new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+        return new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
     }
 
     private static SimpleMessageHandler mockHandler(String name) {

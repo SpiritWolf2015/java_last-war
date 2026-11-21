@@ -4,8 +4,8 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 
 /**
  * Balance Server的Netty服务器实现
@@ -41,8 +41,8 @@ public class BalanceNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected VirtualThreadServerFramework.ServerType getServerType() {
-        return VirtualThreadServerFramework.ServerType.BALANCE_SERVER;
+    protected FrameworkServerType getServerType() {
+        return FrameworkServerType.BALANCE_SERVER;
     }
 
     @Override

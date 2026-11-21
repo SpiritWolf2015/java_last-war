@@ -11,6 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -24,8 +26,8 @@ import com.gzc.just.play.last.war.protobuf.gc.gctobs.GCToBS;
  * Balance Server 登录处理器
  * 处理客户端登录请求，并返回 Gate Server 地址
  */
-@MessageHandler(name = "BalanceLoginHandler", serverTypes = MessageHandler.ServerType.BALANCE_SERVER,
-    peer = MessageHandler.MessagePeer.GC)
+@MessageHandler(name = "BalanceLoginHandler", serverTypes = ServerType.BALANCE_SERVER,
+    peer = MessagePeer.GC)
 public class BalanceLoginHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceLoginHandler.class);
 

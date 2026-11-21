@@ -94,14 +94,14 @@ class SceneCfgSyncServiceTest {
         service.onServerMessage(ServerConnectionManager.ServerType.CENTRAL_SERVER,
             CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE, new byte[]{1, 2}, null);
 
-        ArgumentCaptor<com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer> peer =
-            ArgumentCaptor.forClass(com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.class);
+        ArgumentCaptor<com.gzc.just.play.last.war.common.annotation.MessagePeer> peer =
+            ArgumentCaptor.forClass(com.gzc.just.play.last.war.common.annotation.MessagePeer.class);
         verify(handlerManager).processMessage(
             eq(CSToSS.MsgId.eMsgToSSFromCS_NotifyHeroCfgList_VALUE),
             org.mockito.ArgumentMatchers.any(),
             org.mockito.ArgumentMatchers.isNull(),
             peer.capture());
-        assertEquals(com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.CS, peer.getValue());
+        assertEquals(com.gzc.just.play.last.war.common.annotation.MessagePeer.CS, peer.getValue());
     }
 
     @Test

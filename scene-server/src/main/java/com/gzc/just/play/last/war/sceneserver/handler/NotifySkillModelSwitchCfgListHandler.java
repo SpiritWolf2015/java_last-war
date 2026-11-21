@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -15,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
  * <p>
  * 对齐 C++：cfg[i] 为二进制 struct `SSkillModelSwitchCfg`，用于开关模块加载。
  */
-@MessageHandler(serverTypes = MessageHandler.ServerType.SCENE_SERVER, peer = MessageHandler.MessagePeer.CS)
+@MessageHandler(serverTypes = ServerType.SCENE_SERVER, peer = MessagePeer.CS)
 public class NotifySkillModelSwitchCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifySkillModelSwitchCfgListHandler.class);

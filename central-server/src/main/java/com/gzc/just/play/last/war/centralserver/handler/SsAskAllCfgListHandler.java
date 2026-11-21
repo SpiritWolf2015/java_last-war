@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
@@ -15,8 +17,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 移植 C++ CCSBattleMgr::OnMsgFromSS_AskAllCfgList（CSBattleMgr_SSMsg.cpp:93-118）：
  * 按原件的顺序向该 SS 下发全部配置表。
  */
-@MessageHandler(name = "SsAskAllCfgListHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-    peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "SsAskAllCfgListHandler", serverTypes = ServerType.CENTRAL_SERVER,
+    peer = MessagePeer.SS)
 public class SsAskAllCfgListHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsAskAllCfgListHandler.class);

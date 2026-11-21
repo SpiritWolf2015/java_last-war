@@ -21,30 +21,6 @@ import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 public class VirtualThreadServerFramework implements TcpSessionController {
     private static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadServerFramework.class);
 
-    // 服务器类型枚举
-    public enum ServerType {
-        GATE_SERVER("gate", "GateServer"), LOGIN_SERVER("login", "LoginServer"), BALANCE_SERVER("balance",
-            "BalanceServer"), CENTRAL_SERVER("central",
-                "CentralServer"), SCENE_SERVER("scene", "SceneServer"), ROBOT_CLIENT("robot-client", "RobotClient");
-
-        private final String code;
-
-        private final String name;
-
-        ServerType(String code, String name) {
-            this.code = code;
-            this.name = name;
-        }
-
-        public String getCode() {
-            return code;
-        }
-
-        public String getName() {
-            return name;
-        }
-    }
-
     // 会话管理器
     private final ConcurrentHashMap<Long, ServerSession> serverSessions = new ConcurrentHashMap<>();
 
@@ -54,10 +30,10 @@ public class VirtualThreadServerFramework implements TcpSessionController {
     private final MessageHandlerManager handlerManager;
 
     // 服务器类型
-    private final ServerType serverType;
+    private final FrameworkServerType serverType;
 
     /** 该监听端口固定的入站发送方（对齐 C++ 的 SSPort / GSPort），null 表示不固定 */
-    private final com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer;
+    private final com.gzc.just.play.last.war.common.annotation.MessagePeer fixedInboundPeer;
 
     /** 反序列化器只读注册表，由启动壳在构造期传入。 */
     private final MessageDeserializerScanner deserializerScanner;
@@ -67,7 +43,7 @@ public class VirtualThreadServerFramework implements TcpSessionController {
      * @param serverType 服务器类型
      * @param deserializerScanner 反序列化器只读注册表
      */
-    public VirtualThreadServerFramework(ServerType serverType,
+    public VirtualThreadServerFramework(FrameworkServerType serverType,
         MessageDeserializerScanner deserializerScanner) {
         this(serverType, null, deserializerScanner);
     }
@@ -78,8 +54,8 @@ public class VirtualThreadServerFramework implements TcpSessionController {
      *        仍按“连接登记 > 候选列表”判定
      * @param deserializerScanner 反序列化器只读注册表
      */
-    public VirtualThreadServerFramework(ServerType serverType,
-        com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer fixedInboundPeer,
+    public VirtualThreadServerFramework(FrameworkServerType serverType,
+        com.gzc.just.play.last.war.common.annotation.MessagePeer fixedInboundPeer,
         MessageDeserializerScanner deserializerScanner) {
         this.serverType = serverType;
         this.fixedInboundPeer = fixedInboundPeer;
@@ -90,7 +66,7 @@ public class VirtualThreadServerFramework implements TcpSessionController {
             serverType.getName(), fixedInboundPeer);
     }
 
-    public com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer getFixedInboundPeer() {
+    public com.gzc.just.play.last.war.common.annotation.MessagePeer getFixedInboundPeer() {
         return fixedInboundPeer;
     }
 
@@ -191,7 +167,7 @@ public class VirtualThreadServerFramework implements TcpSessionController {
     /**
      * 获取服务器类型
      */
-    public ServerType getServerType() {
+    public FrameworkServerType getServerType() {
         return serverType;
     }
 

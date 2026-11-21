@@ -5,8 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 
 /**
  * Login Server的Netty服务器实现
@@ -33,8 +33,8 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected VirtualThreadServerFramework.ServerType getServerType() {
-        return VirtualThreadServerFramework.ServerType.LOGIN_SERVER;
+    protected FrameworkServerType getServerType() {
+        return FrameworkServerType.LOGIN_SERVER;
     }
 
     @Override

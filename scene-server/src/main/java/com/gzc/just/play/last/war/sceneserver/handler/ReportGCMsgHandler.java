@@ -8,6 +8,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
@@ -19,8 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 /**
  * 处理 Gate 转发来的客户端战斗消息
  */
-@MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = MessageHandler.ServerType.SCENE_SERVER,
-    peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(name = "SceneReportGCMsgHandler", serverTypes = ServerType.SCENE_SERVER,
+    peer = MessagePeer.GS)
 public class ReportGCMsgHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ReportGCMsgHandler.class);
 

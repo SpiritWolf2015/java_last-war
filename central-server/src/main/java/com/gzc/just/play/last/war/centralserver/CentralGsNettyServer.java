@@ -5,9 +5,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 
-import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadServerFramework;
 
 /**
  * CentralServer 面向 GateServer 的监听端口（对齐 C++ CSKernelCfg.xml 的 GSPort）。
@@ -42,8 +42,8 @@ public class CentralGsNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected VirtualThreadServerFramework.ServerType getServerType() {
-        return VirtualThreadServerFramework.ServerType.CENTRAL_SERVER;
+    protected FrameworkServerType getServerType() {
+        return FrameworkServerType.CENTRAL_SERVER;
     }
 
     @Override
@@ -52,8 +52,8 @@ public class CentralGsNettyServer extends VirtualThreadNettyServer {
     }
 
     @Override
-    protected MessageHandler.MessagePeer getFixedInboundPeer() {
-        return MessageHandler.MessagePeer.GS;
+    protected MessagePeer getFixedInboundPeer() {
+        return MessagePeer.GS;
     }
 
     @Override

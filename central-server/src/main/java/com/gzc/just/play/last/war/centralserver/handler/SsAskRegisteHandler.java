@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -19,8 +21,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * 移植 C++ Net/SceneSession.cpp:79 的 Msg_Handle_Init：登记 SS 的监听地址并回
  * CSToSS.AskRegisteRet(16386)。
  */
-@MessageHandler(name = "SsAskRegisteHandler", serverTypes = MessageHandler.ServerType.CENTRAL_SERVER,
-    peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "SsAskRegisteHandler", serverTypes = ServerType.CENTRAL_SERVER,
+    peer = MessagePeer.SS)
 public class SsAskRegisteHandler implements SimpleMessageHandler {
 
     @Autowired(required = false)

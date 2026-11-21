@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.gateserver.GateNettyServer;
@@ -19,8 +21,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 /**
  * 场景服 -> Gate -> 客户端 的 OrderPostToGC 透传
  */
-@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = MessageHandler.ServerType.GATE_SERVER,
-    peer = MessageHandler.MessagePeer.SS)
+@MessageHandler(name = "OrderPostToGCFromSSHandler", serverTypes = ServerType.GATE_SERVER,
+    peer = MessagePeer.SS)
 public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
 

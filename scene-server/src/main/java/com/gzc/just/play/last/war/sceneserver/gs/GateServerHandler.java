@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
+import com.gzc.just.play.last.war.common.annotation.MessagePeer;
+import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
@@ -14,7 +16,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
  *
  * 说明：这条链路用于在 Scene 侧建立 gsid -> Channel 的路由表，从而支持“按GS定向回推”。
  */
-@MessageHandler(serverTypes = {MessageHandler.ServerType.SCENE_SERVER}, peer = MessageHandler.MessagePeer.GS)
+@MessageHandler(serverTypes = {ServerType.SCENE_SERVER}, peer = MessagePeer.GS)
 public class GateServerHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerHandler.class);
 

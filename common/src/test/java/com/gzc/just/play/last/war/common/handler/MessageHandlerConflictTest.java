@@ -27,7 +27,7 @@ class MessageHandlerConflictTest {
     @DisplayName("同一 msgId 被不同 handler 注册 SHALL 抛异常，且不得静默覆盖")
     void throwsWhenDifferentHandlerClaimsSameMsgId() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
         FakeHandler first = new FakeHandler(16387, "FirstHandler");
         manager.registerHandler(first);
 
@@ -43,7 +43,7 @@ class MessageHandlerConflictTest {
     @DisplayName("异常消息 SHALL 含冲突双方的类名")
     void messageContainsBothClassNames() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
         manager.registerHandler(new FakeHandler(16387, "FirstHandler"));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
@@ -57,7 +57,7 @@ class MessageHandlerConflictTest {
     @DisplayName("同一 handler 对同一 msgId 重复注册视为幂等，不报错")
     void allowsSameHandlerReRegistration() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.SCENE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.SCENE_SERVER);
         FakeHandler handler = new FakeHandler(16387, "GcForwarder");
 
         manager.registerHandler(handler);
@@ -71,7 +71,7 @@ class MessageHandlerConflictTest {
     @DisplayName("同一 handler 注册到不同 msgId SHALL 正常（@GcForward 场景）")
     void allowsSameHandlerAcrossDistinctMsgIds() {
         MessageHandlerManager manager =
-            new MessageHandlerManager(VirtualThreadServerFramework.ServerType.GATE_SERVER);
+            new MessageHandlerManager(FrameworkServerType.GATE_SERVER);
         FakeHandler forwarder = new FakeHandler(16386, "SceneMessageForwarder");
 
         assertDoesNotThrow(() -> {
