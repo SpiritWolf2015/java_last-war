@@ -65,7 +65,7 @@ def changed_java_files(root: Path, include_test: bool = False):
 
 
 def all_java_files(root: Path, include_test: bool = False):
-    """全量扫描（存量整理完成后启用）：返回 [(posix, path)]。"""
+    """全量扫描：返回 [(posix, path)]。"""
     result = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS]

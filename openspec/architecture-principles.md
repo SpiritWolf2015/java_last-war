@@ -190,7 +190,7 @@ Java 源码 SHALL 一个 `.java` 文件只声明一个顶层类型，SHALL NOT �
 patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热更友好编码规范.md`；
 执行点：`scripts/ci/check_hotswap_shape.py`、`check_hotswap_structural_diff.py`、
 `.codebuddy/agents/hotswap-reviewer.md` 与 `change-review.js` 的 hotswap 维度。
-存量按增量 ratchet 渐进整理，见规则文档第 5 节。
+存量形态违规已全量清零，门禁现为 --all 全量硬门禁，见规则文档第 5 节。
 
 ---
 

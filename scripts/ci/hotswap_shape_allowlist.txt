@@ -1,9 +1,5 @@
-# JVM 热更形态存量豁免清单（待存量全整理时逐批销项）
-# 每行一个相对仓库根的 .java 路径。登记 = 该文件当前含 H1/H2/H3 存量违规，
-# 增量形态门禁跳过；一旦其违规被修掉，STALE 检测会要求从本清单销项。
-# 新文件一律不在清单内，仍受硬门禁检查。
-# 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleComponent.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java
+# JVM 热更形态存量豁免清单（已于 2026-11-21 清空，0 条）
+# 每行一个相对仓库根的 .java 路径。存量整理期间登记含 H1/H2/H3 违规的文件，
+# 增量门禁跳过；违规修好后由 STALE 检测要求销项，清单逐批收缩。
+# 存量 1007 条 / 209 个文件已全量清零，check_all.py 第 4 步已切 --all 全量硬门禁。
+# 本文件保留为空清单以备追溯；新增条目会触发全量门禁的 STALE 检测。

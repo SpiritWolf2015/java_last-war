@@ -48,12 +48,14 @@ Java 编译器会为语法糖生成隐藏结构，源码层面看似微小的改
   内部枚举、内部接口、内部注解、**匿名内部类**一律禁止。
 - 需要多个类型时 SHALL 拆成多个独立的 `.java` 源文件，每个文件一个主体。
 - 匿名内部类无法原样搬进独立文件，SHALL 改写为具名的顶层类（单独文件）后引用。
-- **框架契约例外（按 §3.3 误报补例外，精确且唯一）**：Dagger `@Component.Builder` 标注的
-  嵌套 `Builder` 接口是编译期契约，Dagger 要求 builder 必须是所属 `@Component` 的嵌套类型，
-  无法外移为顶层接口；它由注解处理器生成实现、不是运行时 retransform 的业务类，不产生
-  `$SwitchMap$` / `lambda$N` 等热更敏感结构。启动壳依赖 `DaggerXxxRootComponent.builder()`，
-  其上的 `@BindsInstance` 绑定也只能声明在该嵌套接口里。CI 仅精确跳过「`@Component.Builder`
-  紧邻的嵌套接口」，其余嵌套类型一律仍按 H1 拦截；该例外已同步 `check_hotswap_shape.py`。
+- **框架契约例外（按 §3.3 误报补例外，精确且唯一）**：Dagger `@Component.Builder` /
+  `@Subcomponent.Factory` 标注的嵌套 `Builder` / `Factory` 接口是编译期契约，Dagger 要求它们
+  必须是所属 `@Component` / `@Subcomponent` 的嵌套类型，无法外移为顶层接口；它们由注解处理器
+  生成实现、不是运行时 retransform 的业务类，不产生 `$SwitchMap$` / `lambda$N` 等热更敏感结构。
+  启动壳依赖 `DaggerXxxRootComponent.builder()`，其上的 `@BindsInstance` 绑定（含
+  `@Subcomponent.Factory` 的 `create(@BindsInstance BattleSeed seed)`）也只能声明在该嵌套接口里。
+  CI 仅精确跳过「`@Component.Builder` / `@Subcomponent.Factory` 紧邻的嵌套接口」，其余嵌套类型
+  一律仍按 H1 拦截；该例外已同步 `check_hotswap_shape.py`。
 
 **H2 · 禁止 lambda 与方法引用**（外部 P2 / P3）
 - SHALL NOT 出现 `->` lambda 表达式与方法引用 `Xxx::method` / `Xxx::new`
@@ -128,21 +130,20 @@ SHALL 全部阻断并改为停服更新或拆分发布**：
   `ratchetFrom=origin/main` 一致），存量文件不动不触发。新增代码即被拦住。
 - **patch 发布**：设置 `HOTSWAP_PATCH_MODE=1` 跑 `check_all.py`（或单独跑
   `check_hotswap_structural_diff.py --patch-mode`），并派 `hotswap-reviewer` 复核。
-- **存量豁免清单**：`scripts/ci/hotswap_shape_allowlist.txt` 登记当前含存量形态违规的文件。
-  增量门禁对这些文件跳过，保证"新写代码即合规"不被存量阻断；**新文件与清单外文件仍受硬门禁**。
-  清单条目一旦其违规被修掉或文件改名/删除，`STALE` 检测会要求销项，清单只会逐批收缩，
-  机制与 `check_battle_no_lock.py` 的 ALLOWED + stale 销项一致。
-- **存量整理**：全量扫描 `src/main/java` 实测 773 个文件、1007 条形态违规，集中在 209 个文件
-  （已登记进上述清单）。**待现有活跃 change 全部完成后单独开一轮整理**，逐文件拆分与改写、
-  逐批销项跑回归；清单清空后把 `check_all.py` 第 4 步加上 `--all` 切换为全量硬门禁，
-  并清理本段的存量数字。
+- **存量豁免清单（已清空）**：`scripts/ci/hotswap_shape_allowlist.txt` 曾登记含存量形态违规
+  的文件，增量门禁对其跳过并保证"新写代码即合规"；`STALE` 检测使清单只逐批收缩。
+  2026-11-21 存量整理完成后清单条目 209 → 0，文件保留为空清单以备追溯。
+- **存量整理（已完成）**：全量扫描 `src/main/java` 曾实测 1007 条形态违规、集中在 209 个文件。
+  已分多批逐文件拆分与改写清零（`src/test/java` 保持规范默认豁免），每批编译 + 8 步门禁验证 +
+  本地提交；随后把 `check_all.py` 第 4 步切为 `--all` 全量硬门禁。当前所有 `src/main/java`
+  均受形态硬门禁，不再有存量豁免。
 
 ## 6. 执行点（四处，全部随仓库分发）
 
 | 执行点 | 位置 | 作用 |
 |---|---|---|
-| CI 静态形态门禁 | `scripts/ci/check_hotswap_shape.py`（`check_all.py` 第 4 步） | H1/H2/H3 硬阻断；增量 ratchet，`--all` 可切全量 |
-| 存量豁免清单 | `scripts/ci/hotswap_shape_allowlist.txt` | 登记存量违规文件，增量跳过 + STALE 销项，逐批收缩至空 |
+| CI 静态形态门禁 | `scripts/ci/check_hotswap_shape.py`（`check_all.py` 第 4 步） | H1/H2/H3 硬阻断；存量清零后已切 `--all` 全量扫描 |
+| 存量豁免清单 | `scripts/ci/hotswap_shape_allowlist.txt` | 历史空清单（0 条）；曾用于增量跳过 + STALE 销项，整理完成后已清空 |
 | CI 结构 diff 审查 | `scripts/ci/check_hotswap_structural_diff.py`（第 5 步） | 对比 `origin/main` 检出 P1/P5/P6；默认报告，`HOTSWAP_PATCH_MODE=1` 阻断 |
 | CI 总入口 / 工作流 | `scripts/ci/check_all.py`（8 步）、`.github/workflows/ci.yml` | 本地与 GitHub Actions 跑同一套 |
 | subagent 评审 | `.codebuddy/agents/hotswap-reviewer.md`、`.codebuddy/workflows/change-review.js` 的 `hotswap` 维度 | 只读复核：形态 + diff 基线对比 + patch 发布建议 |
@@ -155,4 +156,4 @@ SHALL 全部阻断并改为停服更新或拆分发布**：
   两者同时适用于同一文件（例如拆分出的新文件仍须符合 import 分组与 120 行宽）。
 - `.codebuddy/rules/BattleSession拆分开发规则.md`：管四层契约与职责边界；
   本规则要求"新类型拆到独立文件"时，落点仍按四层契约的目录规则判定。
-- 本规则的存量整理由后续独立 change 承载，不在当前活跃 change 内混入。
+- 本规则的存量整理已由 2026-11-21 专项 change 承载完成，形态门禁现为全量硬门禁。

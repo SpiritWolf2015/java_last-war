@@ -125,11 +125,10 @@ def main() -> int:
     run_step("[3/8] battle no-lock check: no extra synchronization",
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
 
-    # JVM 热更友好静态形态：只检查相对 origin/main 变更的 .java（增量 ratchet），
-    # 新写代码即合规；存量违规文件由 hotswap_shape_allowlist.txt 豁免并逐批销项，
-    # 存量全整理完成、清单清空后给本步加 --all 切全量。
-    run_step("[4/8] hotswap shape: one type per file, no lambda/anon/enum-switch",
-             [sys.executable, str(shape_script), "--root", str(root)], root, env)
+    # JVM 热更友好静态形态：存量 1007 条已全量清零、豁免清单已清空，
+    # 改为全量硬门禁（--all 扫描全部 src/main/java），新写代码即合规，不再有存量豁免。
+    run_step("[4/8] hotswap shape: one type per file, no lambda/anon/enum-switch (full)",
+             [sys.executable, str(shape_script), "--root", str(root), "--all"], root, env)
 
     # 结构变更 diff 审查：默认 report（日常停服更新不受 P1~P7 限制）；
     # patch/hotfix 发布时由环境变量 HOTSWAP_PATCH_MODE=1 切为阻断。

@@ -59,8 +59,7 @@ public class BattleUnitFactory implements InBattleService {
      */
     public NPC createNpc(long objectId, int npcTypeId, String npcName, GameObjectCamp camp,
         int maxHealth, int maxMana, double attack, double defense, double speed) {
-        return new NPC(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed,
-            battleContext) {
-        };
+        return new BattleNpc(objectId, npcTypeId, npcName, camp, maxHealth, maxMana, attack, defense, speed,
+            battleContext);
     }
 }

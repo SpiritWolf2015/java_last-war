@@ -36,7 +36,7 @@ jobs:
       # 两种开发机上开发，优先用 Python / Node.js，只有确实无法替代时才用 PowerShell / bash。
       # 当前覆盖（check_all.py 共 8 步）：UTF-8 无 BOM 编码、中文注释/英文 log
       # 双向扫描、战斗内零并发保护 API（§10.3 白名单）、JVM 热更友好静态形态
-      # （一文件一主体 / 禁 lambda·匿名类·enum switch，增量 ratchet）、结构变更
+      # （一文件一主体 / 禁 lambda·匿名类·enum switch，--all 全量硬门禁）、结构变更
       # diff 审查（patch/hotfix 发布时由 HOTSWAP_PATCH_MODE=1 阻断）、spotless
       # 增量格式、checkstyle 硬门禁、四层契约门禁测试。
       - name: Run project rule gates

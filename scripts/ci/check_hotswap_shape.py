@@ -11,14 +11,13 @@
   H2 禁止 lambda 表达式与方法引用（含 Class::new），改用具名顶层类或显式循环。
   H3 禁止 switch-on-enum，改用 if-else / 等值比较 / 策略类。
 
-默认增量：只检查相对 origin/main 变更的 .java（与 spotless ratchetFrom 一致），
-存量文件不动不触发；存量全整理完成后加 --all 切全量。src/test 默认豁免
+模式：check_all.py 第 4 步以 --all 全量扫描全部 src/main/java（存量已清零）；
+不带 --all 时为增量 ratchet，只检查相对 origin/main 变更的 .java。src/test 默认豁免
 （测试代码不进线上 JVM），可用 --include-test 纳入。
 
-存量豁免清单：hotswap_shape_allowlist.txt 登记当前含存量形态违规的文件，
-增量门禁对它们跳过（"新写代码即合规"仍由新文件与清单外文件保证）。
-清单条目若已修好或文件已改名/删除，会以 STALE 报出要求销项，逐批收缩到空，
-机制与 check_battle_no_lock.py 的 ALLOWED + stale 销项一致。
+存量豁免清单：hotswap_shape_allowlist.txt 曾登记含存量形态违规的文件，存量整理
+完成后已清空为 0 条（文件保留备追溯）。清单条目若已修好或文件已改名/删除，
+会以 STALE 报出要求销项，机制与 check_battle_no_lock.py 的 ALLOWED + stale 一致。
 
 用法：
     python scripts/ci/check_hotswap_shape.py
@@ -103,11 +102,12 @@ def scan(cleaned: str):
         if depths[match.start()] == 0:
             tops.append(name)
         else:
-            # @Component.Builder 是 Dagger 编译期契约：builder 必须是所属 @Component 的
-            # 嵌套类型，无法外移为顶层接口；按规范 §3.3 误报补例外精确跳过该形态，
-            # 其余一切嵌套类型仍按 H1 拦截。注解在 clean_java 后保留，不进注释清理。
+            # @Component.Builder / @Subcomponent.Factory 是 Dagger 编译期契约：builder/factory
+            # 必须是所属 @Component / @Subcomponent 的嵌套类型，无法外移为顶层接口；
+            # 按规范 §3.3 误报补例外精确跳过该形态，其余一切嵌套类型仍按 H1 拦截。
+            # 注解在 clean_java 后保留，不进注释清理。
             prefix = cleaned[max(0, match.start() - 160):match.start()]
-            if "@Component.Builder" in prefix:
+            if "@Component.Builder" in prefix or "@Subcomponent.Factory" in prefix:
                 continue
             nested.append((line_of(cleaned, match.start()), name))
 
@@ -203,7 +203,7 @@ def scan(cleaned: str):
 def main() -> int:
     parser = argparse.ArgumentParser(description="JVM 热更友好静态形态门禁")
     parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
-    parser.add_argument("--all", action="store_true", help="全量扫描（存量整理完成后启用）")
+    parser.add_argument("--all", action="store_true", help="全量扫描（check_all.py 第 4 步默认启用）")
     parser.add_argument("--include-test", action="store_true", help="把 src/test/java 一并纳入")
     args = parser.parse_args()
 
