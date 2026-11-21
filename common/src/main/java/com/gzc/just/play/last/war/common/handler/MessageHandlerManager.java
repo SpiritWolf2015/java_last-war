@@ -127,7 +127,16 @@ public class MessageHandlerManager implements TcpSessionDao {
     }
 
     private ConcurrentHashMap<Integer, SimpleMessageHandler> table(MessageHandler.MessagePeer namespace) {
-        return handlersByPeer.computeIfAbsent(namespace, k -> new ConcurrentHashMap<>());
+        ConcurrentHashMap<Integer, SimpleMessageHandler> result = handlersByPeer.get(namespace);
+        if (result == null) {
+            result = new ConcurrentHashMap<>();
+            ConcurrentHashMap<Integer, SimpleMessageHandler> existing =
+                handlersByPeer.putIfAbsent(namespace, result);
+            if (existing != null) {
+                result = existing;
+            }
+        }
+        return result;
     }
 
     /**
@@ -252,15 +261,26 @@ public class MessageHandlerManager implements TcpSessionDao {
      */
     public void auditPeerOverlaps() {
         Map<Integer, List<String>> byMsgId = new HashMap<>();
-        handlersByPeer
-            .forEach((peer, table) -> table.forEach((msgId, h) -> byMsgId.computeIfAbsent(msgId, k -> new ArrayList<>())
-                .add(peer + ":'" + h.getName() + "'")));
-        byMsgId.forEach((msgId, owners) -> {
+        for (Map.Entry<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> peerEntry
+            : handlersByPeer.entrySet()) {
+            MessageHandler.MessagePeer peer = peerEntry.getKey();
+            for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : peerEntry.getValue().entrySet()) {
+                Integer msgId = handlerEntry.getKey();
+                List<String> owners = byMsgId.get(msgId);
+                if (owners == null) {
+                    owners = new ArrayList<>();
+                    byMsgId.put(msgId, owners);
+                }
+                owners.add(peer + ":'" + handlerEntry.getValue().getName() + "'");
+            }
+        }
+        for (Map.Entry<Integer, List<String>> entry : byMsgId.entrySet()) {
+            List<String> owners = entry.getValue();
             if (owners.size() > 1) {
                 LOGGER.info("[PEER OVERLAP] server={} msgId={} -> {}",
-                    serverType.getName(), msgId, String.join(" / ", owners));
+                    serverType.getName(), entry.getKey(), String.join(" / ", owners));
             }
-        });
+        }
     }
 
     /**
@@ -270,38 +290,11 @@ public class MessageHandlerManager implements TcpSessionDao {
         List<Registration> result = new ArrayList<>();
         ConcurrentHashMap<Integer, SimpleMessageHandler> table = handlersByPeer.get(namespace);
         if (table != null) {
-            table.forEach((msgId, handler) -> result.add(new Registration(msgId, namespace, handler)));
+            for (Map.Entry<Integer, SimpleMessageHandler> entry : table.entrySet()) {
+                result.add(new Registration(entry.getKey(), namespace, entry.getValue()));
+            }
         }
         return result;
-    }
-
-    /**
-     * 注册项快照
-     */
-    public static class Registration {
-        private final int messageId;
-
-        private final MessageHandler.MessagePeer namespace;
-
-        private final SimpleMessageHandler handler;
-
-        Registration(int messageId, MessageHandler.MessagePeer namespace, SimpleMessageHandler handler) {
-            this.messageId = messageId;
-            this.namespace = namespace;
-            this.handler = handler;
-        }
-
-        public int getMessageId() {
-            return messageId;
-        }
-
-        public MessageHandler.MessagePeer getNamespace() {
-            return namespace;
-        }
-
-        public SimpleMessageHandler getHandler() {
-            return handler;
-        }
     }
 
     /**
@@ -319,21 +312,25 @@ public class MessageHandlerManager implements TcpSessionDao {
         }
 
         List<String> missing = new ArrayList<>();
-        handlersByPeer.forEach((ns, table) -> table.forEach((msgId, handler) -> {
-            // msgId < 0 代表连接事件/内部事件等"非业务消息"，不需要反序列化器
-            if (msgId != null && msgId < 0) {
-                return;
-            }
-
-            if (scanner.getDeserializer(msgId) == null) {
-                String moduleName = serverType.getCode().equals("gate") ? "gate-server"
-                    : serverType.getCode().equals("scene") ? "scene-server" : serverType.getCode();
-
-                if (scanner.getDeserializer(msgId, moduleName) == null) {
-                    missing.add(String.format("handler=%s msgId=%s ns=%s", handler.getName(), msgId, ns));
+        for (Map.Entry<MessageHandler.MessagePeer, ConcurrentHashMap<Integer, SimpleMessageHandler>> nsEntry
+            : handlersByPeer.entrySet()) {
+            MessageHandler.MessagePeer ns = nsEntry.getKey();
+            for (Map.Entry<Integer, SimpleMessageHandler> handlerEntry : nsEntry.getValue().entrySet()) {
+                Integer msgId = handlerEntry.getKey();
+                SimpleMessageHandler handler = handlerEntry.getValue();
+                // msgId < 0 代表连接事件/内部事件等"非业务消息"，不需要反序列化器
+                if (msgId != null && msgId < 0) {
+                    continue;
+                }
+                if (scanner.getDeserializer(msgId) == null) {
+                    String moduleName = serverType.getCode().equals("gate") ? "gate-server"
+                        : serverType.getCode().equals("scene") ? "scene-server" : serverType.getCode();
+                    if (scanner.getDeserializer(msgId, moduleName) == null) {
+                        missing.add(String.format("handler=%s msgId=%s ns=%s", handler.getName(), msgId, ns));
+                    }
                 }
             }
-        }));
+        }
 
         if (!missing.isEmpty()) {
             for (String item : missing) {

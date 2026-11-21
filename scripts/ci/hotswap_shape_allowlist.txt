@@ -6,10 +6,6 @@
 common/src/main/java/com/gzc/just/play/last/war/common/annotation/MessageHandler.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerToServerMessageDecoder.java
-common/src/main/java/com/gzc/just/play/last/war/common/handler/ClientSession.java
-common/src/main/java/com/gzc/just/play/last/war/common/handler/MessageHandlerManager.java
-common/src/main/java/com/gzc/just/play/last/war/common/handler/ServerSession.java
-common/src/main/java/com/gzc/just/play/last/war/common/handler/ThreadedMessageHandlerAdapter.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java

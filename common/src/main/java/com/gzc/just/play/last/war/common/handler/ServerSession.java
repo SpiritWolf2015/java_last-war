@@ -65,35 +65,6 @@ public class ServerSession implements TcpSessionDao {
     private final ConcurrentLinkedQueue<MessageContext> messageQueue = new ConcurrentLinkedQueue<>();
 
     /**
-     * 消息上下文，封装消息和相关信息
-     */
-    public static class MessageContext {
-        private final int messageId;
-
-        private final byte[] messageBytes;
-
-        private final long timestamp;
-
-        public MessageContext(int messageId, byte[] messageBytes) {
-            this.messageId = messageId;
-            this.messageBytes = messageBytes;
-            this.timestamp = System.currentTimeMillis();
-        }
-
-        public int getMessageId() {
-            return messageId;
-        }
-
-        public byte[] getMessageBytes() {
-            return messageBytes;
-        }
-
-        public long getTimestamp() {
-            return timestamp;
-        }
-    }
-
-    /**
      * 构造函数
      * @param sessionId 会话ID
      * @param ctx Netty通道上下文
@@ -195,7 +166,7 @@ public class ServerSession implements TcpSessionDao {
         // 创建并启动专用的虚拟线程（虚拟线程默认就是守护线程）
         this.processingThread = Thread.ofVirtual()
             .name(serverType.getCode() + "-Session-" + sessionId)
-            .start(this::processMessagesLoop);
+            .start(new ServerSessionProcessTask(this));
 
     }
 
@@ -265,7 +236,7 @@ public class ServerSession implements TcpSessionDao {
      * 处理消息的主循环
      * 在专用的虚拟线程中运行
      */
-    private void processMessagesLoop() {
+    void processMessagesLoop() {
         LOGGER.info("Started message processing loop for session: {} for server: {} in thread: {}",
             sessionId, serverType.getName(), Thread.currentThread().getName());
 

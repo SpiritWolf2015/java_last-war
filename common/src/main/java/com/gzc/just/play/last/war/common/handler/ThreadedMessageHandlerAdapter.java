@@ -40,14 +40,7 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
      * @return 适配的反序列化器
      */
     private static MessageDeserializer createAdapterDeserializer(SimpleMessageHandler simpleHandler) {
-        return new MessageDeserializer() {
-            @Override
-            public Object deserialize(byte[] bytes) {
-                // 由于SimpleMessageHandler不直接处理反序列化，
-                // 我们在这里返回字节数组，由适配器处理
-                return bytes;
-            }
-        };
+        return new PassthroughMessageDeserializer();
     }
 
     /**
