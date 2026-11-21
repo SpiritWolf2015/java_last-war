@@ -75,11 +75,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/share/data/RepositoryFact
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualExecutors.java
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/GateNettyServer.java
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/di/GateRootComponent.java
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/global/GateGlobalActorRuntime.java
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/handler/OrderPostToGCFromSSHandler.java
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/handler/OrderPostToGCHandler.java
 login-server/src/main/java/com/gzc/just/play/last/war/loginserver/config/SDKConfig.java
 login-server/src/main/java/com/gzc/just/play/last/war/loginserver/di/LoginRootComponent.java
 login-server/src/main/java/com/gzc/just/play/last/war/loginserver/handler/LoginMessageHandler.java

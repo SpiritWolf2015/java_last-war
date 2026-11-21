@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.handler;
 
+import java.util.Map;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,10 +60,12 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
 
                 if (gateNettyServer.getActiveConnections().size() > 0) {
                     LOGGER.info("Active connections:");
-                    gateNettyServer.getActiveConnections().forEach((id, connection) -> {
+                    for (Map.Entry<Long, ChannelHandlerContext> entry
+                        : gateNettyServer.getActiveConnections().entrySet()) {
                         LOGGER.info("  Session ID: {}, Channel: {}, Remote: {}",
-                            id, connection.channel().id().asShortText(), connection.channel().remoteAddress());
-                    });
+                            entry.getKey(), entry.getValue().channel().id().asShortText(),
+                            entry.getValue().channel().remoteAddress());
+                    }
 
                 } else {
                     LOGGER.warn("No active connections in Gate server");

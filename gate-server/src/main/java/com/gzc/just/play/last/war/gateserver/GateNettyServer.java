@@ -96,18 +96,19 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         if (sourceType == null) {
             return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
         }
-        switch (sourceType) {
-            case CENTRAL_SERVER:
-                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.CS;
-            case SCENE_SERVER:
-                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.SS;
-            case LOGIN_SERVER:
-                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.LS;
-            case BALANCE_SERVER:
-                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.BS;
-            default:
-                return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
+        if (sourceType == ServerConnectionManager.ServerType.CENTRAL_SERVER) {
+            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.CS;
         }
+        if (sourceType == ServerConnectionManager.ServerType.SCENE_SERVER) {
+            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.SS;
+        }
+        if (sourceType == ServerConnectionManager.ServerType.LOGIN_SERVER) {
+            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.LS;
+        }
+        if (sourceType == ServerConnectionManager.ServerType.BALANCE_SERVER) {
+            return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.BS;
+        }
+        return com.gzc.just.play.last.war.common.annotation.MessageHandler.MessagePeer.GS;
     }
 
     /**
@@ -119,30 +120,41 @@ public class GateNettyServer extends VirtualThreadNettyServer {
 
             // 以本地身份 GATE_SERVER 注册：归属由 GateServer 自己的 (发送方 namespace, msgId)
             // 注册表判定，不依赖注册顺序，也不写死 msgId 白名单。
-            ServerConnectionManager.ServerMessageHandler gateHandler =
-                new ServerConnectionManager.ServerMessageHandler() {
-                    @Override
-                    public boolean owns(ServerConnectionManager.ServerType sourceType, int messageId) {
-                        MessageHandlerManager manager = framework != null ? framework.getHandlerManager() : null;
-                        return manager != null && manager.getHandler(messageId, toPeer(sourceType)) != null;
-                    }
-
-                    @Override
-                    public void handle(ServerConnectionManager.ServerType sourceType, int messageId,
-                        byte[] messageData, ChannelHandlerContext ctx) {
-                        LOGGER.debug("Handling server message {} from {} server", messageId, sourceType.getName());
-                        if (framework != null && framework.getHandlerManager() != null) {
-                            framework.getHandlerManager().processMessage(messageId, messageData, null,
-                                toPeer(sourceType));
-                        } else {
-                            LOGGER.error("Framework or HandlerManager is null, cannot process message");
-                        }
-                    }
-                };
+            ServerConnectionManager.ServerMessageHandler gateHandler = new GateServerMessageHandler(this);
             serverConnectionManager.registerServerMessageHandler(
                 ServerConnectionManager.ServerType.GATE_SERVER, gateHandler);
         } else {
             LOGGER.error("ServerConnectionManager is null, cannot set up server message handling");
+        }
+    }
+
+    /**
+     * 判断本 Gate 是否拥有该服务器间消息（对齐原匿名内部类逻辑）。
+     *
+     * @param sourceType 消息来源服务器类型
+     * @param messageId 消息号
+     * @return 本地是否存在对应处理器
+     */
+    boolean ownsServerMessage(ServerConnectionManager.ServerType sourceType, int messageId) {
+        MessageHandlerManager manager = framework != null ? framework.getHandlerManager() : null;
+        return manager != null && manager.getHandler(messageId, toPeer(sourceType)) != null;
+    }
+
+    /**
+     * 处理服务器间消息（对齐原匿名内部类逻辑）。
+     *
+     * @param sourceType 消息来源服务器类型
+     * @param messageId 消息号
+     * @param messageData 原始负载
+     * @param ctx 连接上下文
+     */
+    void handleServerMessage(ServerConnectionManager.ServerType sourceType, int messageId,
+        byte[] messageData, ChannelHandlerContext ctx) {
+        LOGGER.debug("Handling server message {} from {} server", messageId, sourceType.getName());
+        if (framework != null && framework.getHandlerManager() != null) {
+            framework.getHandlerManager().processMessage(messageId, messageData, null, toPeer(sourceType));
+        } else {
+            LOGGER.error("Framework or HandlerManager is null, cannot process message");
         }
     }
 
@@ -153,24 +165,26 @@ public class GateNettyServer extends VirtualThreadNettyServer {
         }
         Map<String, Object> handlers = messageHandlerScanner.getHandlersForServerType(
             VirtualThreadServerFramework.ServerType.GATE_SERVER);
-        handlers.forEach((name, bean) -> {
+        for (Map.Entry<String, Object> entry : handlers.entrySet()) {
+            String name = entry.getKey();
+            Object bean = entry.getValue();
             if (!(bean instanceof SimpleMessageHandler handler)) {
-                return;
+                continue;
             }
             GcForward ann = bean.getClass().getAnnotation(GcForward.class);
             if (ann == null) {
-                return;
+                continue;
             }
             if (ann.msgIds().length == 0) {
                 LOGGER.warn("Bean {} missing msgIds on @GcForward", name);
-                return;
+                continue;
             }
             // 默认 msgId 已由显式集合注册，这里只补 @GcForward 声明的额外 msgId 映射
             for (int msgId : ann.msgIds()) {
                 framework.getHandlerManager().registerHandler(msgId, handler);
                 LOGGER.info("Registered GC forwarder {} for msgId {} -> {}", name, msgId, ann.target().getName());
             }
-        });
+        }
     }
 
     @Override
@@ -217,11 +231,13 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     public void logConnectionActivity() {
         LOGGER.info("=== Connection Activity Report ===");
         LOGGER.info("Total active connections: {}", activeConnections.size());
-        activeConnections.forEach((id, ctx) -> {
+        for (Map.Entry<Long, ChannelHandlerContext> entry : activeConnections.entrySet()) {
+            Long id = entry.getKey();
+            ChannelHandlerContext ctx = entry.getValue();
             String username = ctx.channel().attr(ClientAttributes.USERNAME).get();
             LOGGER.info("Session {}: User: {}, Channel: {}, Active: {}",
                 id, username != null ? username : "N/A", ctx.channel().id().asShortText(), ctx.channel().isActive());
-        });
+        }
 
         LOGGER.info("=== End Connection Activity Report ===");
     }

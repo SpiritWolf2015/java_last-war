@@ -29,9 +29,8 @@ public class GateGlobalActorRuntime extends ProcessGlobalActorRuntime {
     }
 
     private GateGlobalActorRuntime(AtomicLong tickCount) {
-        super("gate-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS, now -> {
-            tickCount.incrementAndGet();
-        });
+        super("gate-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS,
+            new GateGlobalTickProbe(tickCount));
         this.tickCount = tickCount;
     }
 
