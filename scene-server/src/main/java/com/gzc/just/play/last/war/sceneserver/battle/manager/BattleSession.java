@@ -228,8 +228,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private BattleMessageRouter battleMessageRouter;
 
     /** 由装配期绑定：owner 线程 100ms 心跳节拍的委托。 */
-    private LongConsumer heartbeatTickDelegate = nowMillis -> {
-    };
+    private LongConsumer heartbeatTickDelegate = new NoopLongConsumer();
 
     // 出站广播（GS->GC），用于 tick 内同步
     private BattleOutbound battleOutbound;
@@ -238,7 +237,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private BattleUnicastOutbound battleUnicastOutbound;
 
     /** playerGuid -> BattleUserInfo 查询入口（用于重连补包和战斗内统计）。 */
-    private LongFunction<BattleUserInfo> playerBattleStatsProvider = guid -> null;
+    private LongFunction<BattleUserInfo> playerBattleStatsProvider = new NullPlayerBattleStatsProvider();
 
     /** 对齐 C++ `eDelay_Solder/BatmanDelay`：正式开打后的冲线解锁延时。 */
     private long battleRushDelayMillis;
@@ -433,9 +432,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.actorRuntime = assembler.actorRuntime;
         this.effectChainFacade = assembler.effectChainFacade;
         this.lifecycleCoordinator = assembler.lifecycleCoordinator;
-        threadContext.bindCommandExecutor(cmd -> cmd.execute(this));
+        threadContext.bindCommandExecutor(new DirectCommandExecutor(this));
         gateHelper = new BattleThreadGateHelper(threadContext,
-            this::enqueueWriteIfNeeded, this::enqueueWriteIfNeededWithResult);
+            new EnqueueWritePredicate(this), new EnqueueWriteWithResultFunction(this));
     }
 
     public GuideHurtBuildConfigManager getGuideHurtBuildConfig() {
@@ -638,7 +637,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         // 使 Thread.start() 成为唯一发布边；原写法在线程启动之后由装配线程回写这批字段。
         lifecycleCoordinator.onSessionStarted();
 
-        if (!actorRuntime.start(this::processBattleMessage)) {
+        if (!actorRuntime.start(new BattleMessageConsumer(this))) {
             return;
         }
 
@@ -652,7 +651,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 强 A 形态：停止请求也应通过 battle 线程收口；外部线程负责发起请求并等待线程退出。
      */
     public void stop() {
-        actorRuntime.stop(s -> lifecycleCoordinator.stopInBattleThread());
+        actorRuntime.stop(new StopInBattleThreadCommand(lifecycleCoordinator));
         LOGGER.info("Stopped battle session: {} ({})", battleId, battleName);
     }
 
@@ -664,9 +663,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public boolean addPlayer(long playerId, String playerName) {
         Boolean async = gateHelper.guardBoolean(playerId <= 0,
-            s -> s.addPlayer(playerId, playerName),
-            () -> playerMembershipService.addPlayer(battleId, lifecycleCoordinator.getBattleState(), playerId,
-                playerName));
+            new AddPlayerCommand(playerId, playerName),
+            new AddPlayerSyncSupplier(this, playerId, playerName));
         if (async != null) {
             return async;
         }
@@ -680,8 +678,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public boolean removePlayer(long playerId) {
         Boolean async = gateHelper.guardBoolean(playerId <= 0,
-            s -> s.removePlayer(playerId),
-            () -> playerMembershipService.removePlayer(battleId, playerId));
+            new RemovePlayerCommand(playerId),
+            new RemovePlayerSyncSupplier(this, playerId));
         if (async != null) {
             return async;
         }
@@ -739,7 +737,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      *
      * @return true 表示已走“异步投递路径”（无论队列是否接受）；false 表示可继续当前线程内执行。
      */
-    private boolean enqueueWriteIfNeeded(BattleCommand command) {
+    boolean enqueueWriteIfNeeded(BattleCommand command) {
         if (!shouldEnqueueToBattleThread()) {
             return false;
         }
@@ -754,7 +752,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * - 返回 null：当前线程可继续同步执行；
      * - 返回 true/false：表示已走异步投递路径，且值即 submitCommand 结果。
      */
-    private Boolean enqueueWriteIfNeededWithResult(BattleCommand command) {
+    Boolean enqueueWriteIfNeededWithResult(BattleCommand command) {
         if (!shouldEnqueueToBattleThread()) {
             return null;
         }
@@ -766,7 +764,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ CSSBattle::SetBattleState(eSSBS_Playing)
      */
     public void startBattle() {
-        if (gateHelper.runVoid(s -> s.startBattle())) {
+        if (gateHelper.runVoid(new StartBattleCommand())) {
             return;
         }
 
@@ -864,7 +862,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 处理单个战斗消息
      * @param message 消息上下文
      */
-    private void processBattleMessage(BattleInbox.NetMessage message) {
+    void processBattleMessage(BattleInbox.NetMessage message) {
         long playerId = message.getPlayerId();
         int messageId = message.getMessageId();
         byte[] messageBytes = message.getMessageBytes();
@@ -886,7 +884,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     // ==================== AI 机器人（Hero 行为树） ====================
 
     public void setPlayerIsAi(long playerGuid, boolean isAi) {
-        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setPlayerIsAi(playerGuid, isAi))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, new SetPlayerIsAiCommand(playerGuid, isAi))) {
             return;
         }
 
@@ -937,7 +935,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ CSSBattle::SetBattleState()：设置战斗业务状态。
      */
     public void setBattleState(BattleState battleState) {
-        if (gateHelper.runVoid(s -> s.setBattleState(battleState))) {
+        if (gateHelper.runVoid(new SetBattleStateCommand(battleState))) {
             return;
         }
         this.battleState = battleState;
@@ -1259,7 +1257,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public void updateAltarHeldNpcIcon(long altarGuid, int objType, long ownerGuid, boolean enabled) {
         if (gateHelper.guardVoid(altarGuid <= 0,
-            s -> s.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled))) {
+            new UpdateAltarHeldNpcIconCommand(altarGuid, objType, ownerGuid, enabled))) {
             return;
         }
         notifyService.updateAltarHeldNpcIcon(altarGuid, objType, ownerGuid, enabled);
@@ -1324,7 +1322,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void setPlayerBattleStatsProvider(LongFunction<BattleUserInfo> playerBattleStatsProvider) {
-        this.playerBattleStatsProvider = playerBattleStatsProvider != null ? playerBattleStatsProvider : guid -> null;
+        this.playerBattleStatsProvider = playerBattleStatsProvider != null ? playerBattleStatsProvider
+            : new NullPlayerBattleStatsProvider();
         unitEventBridgeService.setPlayerBattleStatsProvider(this.playerBattleStatsProvider);
     }
 
@@ -1380,7 +1379,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ `CSSBattle::UserReconnectToBattleSS`：重连后先重建世界可见快照，再补自己英雄的私有快照。
      */
     public void sendReconnectWorldSnapshots(long playerGuid) {
-        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectWorldSnapshots(playerGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, new SendReconnectWorldSnapshotsCommand(playerGuid))) {
             return;
         }
 
@@ -1895,7 +1894,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ `CSSHero::UserAskReconnect`：给重连玩家单播自己英雄当前私有快照（GoodsInfo/SkillInfo/Fury/AbsorbInfo）。
      */
     public void sendReconnectHeroPrivateSnapshots(long playerGuid) {
-        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectHeroPrivateSnapshots(playerGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, new SendReconnectHeroPrivateSnapshotsCommand(playerGuid))) {
             return;
         }
 
@@ -1916,7 +1915,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ `CSSHero::UserAskReconnect`：仅给重连玩家单播自己英雄当前 FuryValue/FuryState。
      */
     public void sendReconnectHeroFurySnapshots(long playerGuid) {
-        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.sendReconnectHeroFurySnapshots(playerGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, new SendReconnectHeroFurySnapshotsCommand(playerGuid))) {
             return;
         }
 
@@ -2003,7 +2002,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {
-        if (gateHelper.guardVoid(playerId == 0, s -> s.bindPlayerHeroObjGuid(playerId, heroObjGuid))) {
+        if (gateHelper.guardVoid(playerId == 0, new BindPlayerHeroObjGuidCommand(playerId, heroObjGuid))) {
             return;
         }
 
@@ -2017,7 +2016,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
         if (gateHelper.guardVoid(heroObjGuid == 0,
-            s -> s.initHeroRuntime(heroObjGuid, camp, heroTypeId, x, z, angle))) {
+            new InitHeroRuntimeCommand(heroObjGuid, camp, heroTypeId, x, z, angle))) {
             return;
         }
 
@@ -2025,7 +2024,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void updateHeroPos(long heroObjGuid, int x, int z, int angle) {
-        if (gateHelper.guardVoid(heroObjGuid <= 0, s -> s.updateHeroPos(heroObjGuid, x, z, angle))) {
+        if (gateHelper.guardVoid(heroObjGuid <= 0, new UpdateHeroPosCommand(heroObjGuid, x, z, angle))) {
             return;
         }
 
@@ -2047,7 +2046,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         double targetZ,
         long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0 || skillId <= 0 || targetObjGuid <= 0,
-            s -> s.setWantUseSkill(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
+            new SetWantUseSkillCommand(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2063,7 +2062,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void refreshWantUseSkillMoveTarget(long playerId, double targetX, double targetZ, long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0,
-            s -> s.refreshWantUseSkillMoveTarget(playerId, targetX, targetZ, nowMillis))) {
+            new RefreshWantUseSkillMoveTargetCommand(playerId, targetX, targetZ, nowMillis))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2073,7 +2072,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void clearWantUseSkill(long playerId) {
-        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearWantUseSkill(playerId))) {
+        if (gateHelper.guardVoid(playerId <= 0, new ClearWantUseSkillCommand(playerId))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2088,7 +2087,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         boolean forward,
         long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0 || pathIndex < 0 || nodeIndex < 0,
-            s -> s.setMoveByPath(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
+            new SetMoveByPathCommand(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
             return;
         }
         HeroRobotAiController robotAi = resolveRobotAi(playerId);
@@ -2103,7 +2102,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void clearMoveByPath(long playerId) {
-        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearMoveByPath(playerId))) {
+        if (gateHelper.guardVoid(playerId <= 0, new ClearMoveByPathCommand(playerId))) {
             return;
         }
         HeroRobotAiController robotAi = resolveRobotAi(playerId);
@@ -2114,7 +2113,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void setAutoAttack(long playerId, long targetObjGuid, long nowMillis) {
         if (gateHelper.guardVoid(playerId <= 0 || targetObjGuid <= 0,
-            s -> s.setAutoAttack(playerId, targetObjGuid, nowMillis))) {
+            new SetAutoAttackCommand(playerId, targetObjGuid, nowMillis))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2129,7 +2128,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void clearAutoAttack(long playerId) {
-        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearAutoAttack(playerId))) {
+        if (gateHelper.guardVoid(playerId <= 0, new ClearAutoAttackCommand(playerId))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2139,7 +2138,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void setStandAttack(long playerId, long nowMillis) {
-        if (gateHelper.guardVoid(playerId <= 0, s -> s.setStandAttack(playerId, nowMillis))) {
+        if (gateHelper.guardVoid(playerId <= 0, new SetStandAttackCommand(playerId, nowMillis))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2154,7 +2153,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void clearStandAttack(long playerId) {
-        if (gateHelper.guardVoid(playerId <= 0, s -> s.clearStandAttack(playerId))) {
+        if (gateHelper.guardVoid(playerId <= 0, new ClearStandAttackCommand(playerId))) {
             return;
         }
         HeroAiController heroAi = resolveHeroAi(playerId);
@@ -2184,7 +2183,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             return false;
         }
         long objGuid = unit.getObjectId();
-        if (gateHelper.guardVoid(objGuid <= 0, s -> s.registerUnit(unit))) {
+        if (gateHelper.guardVoid(objGuid <= 0, new RegisterUnitCommand(unit))) {
             return false;
         }
         return worldLifecycleService.registerUnit(unit);
@@ -2196,7 +2195,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 注意：该方法应在 battle 线程内调用（tick/技能效果）。
      */
     public void unregisterUnit(long objGuid, String reason) {
-        if (gateHelper.guardVoid(objGuid <= 0, s -> s.unregisterUnit(objGuid, reason))) {
+        if (gateHelper.guardVoid(objGuid <= 0, new UnregisterUnitCommand(objGuid, reason))) {
             return;
         }
         Long playerGuid = resolvePlayerGuidByHeroObjGuid(objGuid);
@@ -2220,7 +2219,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public void bindChildSightObject(long parentObjGuid, long childObjGuid) {
         if (gateHelper.guardVoid(parentObjGuid <= 0 || childObjGuid <= 0,
-            s -> s.bindChildSightObject(parentObjGuid, childObjGuid))) {
+            new BindChildSightObjectCommand(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.bindChildSightObject(parentObjGuid, childObjGuid);
@@ -2228,7 +2227,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void unbindChildSightObject(long parentObjGuid, long childObjGuid) {
         if (gateHelper.guardVoid(parentObjGuid <= 0 || childObjGuid <= 0,
-            s -> s.unbindChildSightObject(parentObjGuid, childObjGuid))) {
+            new UnbindChildSightObjectCommand(parentObjGuid, childObjGuid))) {
             return;
         }
         worldLifecycleService.unbindChildSightObject(parentObjGuid, childObjGuid);
@@ -2334,7 +2333,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         int num, boolean random, Position bornPos, Vector3 bornDir,
         long refreshTimeMillis) {
         if (gateHelper.guardVoid(pointId <= 0 || npcTypeIds == null || npcTypeIds.isEmpty(),
-            s -> s.registerCommonWildMonsterSpawnPoint(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
+            new RegisterCommonWildMonsterSpawnPointCommand(pointId, level, npcTypeIds, num, random, bornPos, bornDir,
                 refreshTimeMillis))) {
             return;
         }
@@ -2346,7 +2345,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 设置通用野怪等级刷新延迟（对齐 C++ `SetWildMonsterDelayBorn`）。
      */
     public void setCommonWildMonsterLevelDelay(int level, long delayMillis) {
-        if (gateHelper.guardVoid(level <= 0, s -> s.setCommonWildMonsterLevelDelay(level, delayMillis))) {
+        if (gateHelper.guardVoid(level <= 0, new SetCommonWildMonsterLevelDelayCommand(level, delayMillis))) {
             return;
         }
         spawnSystem.setCommonWildMonsterLevelDelay(level, delayMillis);
@@ -2419,7 +2418,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public boolean reportAltarStrawSolder(long playerGuid, int altarId, int monsterTypeId) {
-        if (gateHelper.runVoid(s -> s.reportAltarStrawSolder(playerGuid, altarId, monsterTypeId))) {
+        if (gateHelper.runVoid(new ReportAltarStrawSolderCommand(playerGuid, altarId, monsterTypeId))) {
             return true;
         }
         if (playerGuid <= 0 || altarId <= 0 || monsterTypeId <= 0) {
@@ -2446,7 +2445,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
         if (gateHelper.guardVoid(mapId <= 0 || stepId <= 0,
-            s -> s.enableGuideBornSoldierByStep(mapId, stepId))) {
+            new EnableGuideBornSoldierByStepCommand(mapId, stepId))) {
             return;
         }
         spawnSystem.enableGuideBornSoldierByStep(mapId, stepId);
@@ -2457,7 +2456,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
         if (gateHelper.guardVoid(closeStepId <= 0,
-            s -> s.disableGuideBornSoldierByCloseStep(closeStepId))) {
+            new DisableGuideBornSoldierByCloseStepCommand(closeStepId))) {
             return;
         }
         spawnSystem.disableGuideBornSoldierByCloseStep(closeStepId);
@@ -2590,7 +2589,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 仅供 battle 内逻辑调用：把效果实例交给 battle 级 EffectMgr 统一调度，并允许链路层覆盖 delay。
      */
     public void addEffect(SkillEffect effect, long nowMillis, int triggerDelayOverrideMs) {
-        if (gateHelper.guardVoid(effect == null, s -> s.addEffect(effect, nowMillis, triggerDelayOverrideMs))) {
+        if (gateHelper.guardVoid(effect == null, new AddEffectCommand(effect, nowMillis, triggerDelayOverrideMs))) {
             return;
         }
         // 显式绑定战斗根对象：效果链式展开需经它取全能力视图，优先于 caster.getSession() 回退。
@@ -2753,7 +2752,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void setLockedTarget(long playerGuid, long targetObjGuid) {
-        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setLockedTarget(playerGuid, targetObjGuid))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, new SetLockedTargetCommand(playerGuid, targetObjGuid))) {
             return;
         }
 
@@ -2766,7 +2765,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void setPlayerObserver(long playerGuid, boolean isObserver) {
-        if (gateHelper.guardVoid(playerGuid <= 0, s -> s.setPlayerObserver(playerGuid, isObserver))) {
+        if (gateHelper.guardVoid(playerGuid <= 0, new SetPlayerObserverCommand(playerGuid, isObserver))) {
             return;
         }
         playerRuntimeService.setPlayerObserver(playerGuid, isObserver);
@@ -3049,5 +3048,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     @Override
     public void disableAI(GameUnit unit) {
         behaviorService.disableAI(unit);
+    }
+
+    Boolean runAddPlayerSync(long playerId, String playerName) {
+        return playerMembershipService.addPlayer(battleId,
+            lifecycleCoordinator.getBattleState(), playerId, playerName);
+    }
+
+    Boolean runRemovePlayerSync(long playerId) {
+        return playerMembershipService.removePlayer(battleId, playerId);
     }
 }
