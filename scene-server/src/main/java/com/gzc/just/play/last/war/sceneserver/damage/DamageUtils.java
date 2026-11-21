@@ -622,18 +622,16 @@ public class DamageUtils {
      * 转换伤害类型
      */
     private static DamageType convertDamageType(EffectConfig.DamageType effectDamageType) {
-        switch (effectDamageType) {
-            case PHYSICAL:
-                return DamageType.PHYSICAL;
-            case MAGIC:
-                return DamageType.MAGICAL;
-            case TRUE:
-                return DamageType.TRUE_DAMAGE;
-            case MIXED:
-                return DamageType.MIXED;
-            default:
-                return DamageType.PHYSICAL;
+        if (effectDamageType == EffectConfig.DamageType.MAGIC) {
+            return DamageType.MAGICAL;
         }
+        if (effectDamageType == EffectConfig.DamageType.TRUE) {
+            return DamageType.TRUE_DAMAGE;
+        }
+        if (effectDamageType == EffectConfig.DamageType.MIXED) {
+            return DamageType.MIXED;
+        }
+        return DamageType.PHYSICAL;
     }
 
     /**

@@ -191,20 +191,14 @@ public class HeroAttribute implements InBattleService {
         modifiers.add(modifier);
 
         // 根据修改器类型应用修改
-        switch (modifier.getModifierType()) {
-            case FIXED_VALUE:
-                AttributeValueUtils.addModificationValue(value, modifier.getValue());
-                break;
-            case PERCENT:
-                AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
-                break;
-            case MIXED:
-                AttributeValueUtils.addModificationValue(value, modifier.getValue());
-                AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
-                break;
-            default:
-                break;
-
+        AttributeModifier.ModifierType modifierType = modifier.getModifierType();
+        if (modifierType == AttributeModifier.ModifierType.MIXED) {
+            AttributeValueUtils.addModificationValue(value, modifier.getValue());
+            AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
+        } else if (modifierType == AttributeModifier.ModifierType.FIXED_VALUE) {
+            AttributeValueUtils.addModificationValue(value, modifier.getValue());
+        } else if (modifierType == AttributeModifier.ModifierType.PERCENT) {
+            AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
         }
 
         LOGGER.debug("Applied modifier '{}' to attribute '{}'", modifier.getName(), type.getDisplayName());
@@ -237,20 +231,14 @@ public class HeroAttribute implements InBattleService {
                 double oldValue = AttributeValueUtils.getFinalValue(value);
 
                 // 反向应用修改
-                switch (modifier.getModifierType()) {
-                    case FIXED_VALUE:
-                        AttributeValueUtils.addModificationValue(value, -modifier.getValue());
-                        break;
-                    case PERCENT:
-                        AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
-                        break;
-                    case MIXED:
-                        AttributeValueUtils.addModificationValue(value, -modifier.getValue());
-                        AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
-                        break;
-                    default:
-                        break;
-
+                AttributeModifier.ModifierType modifierType = modifier.getModifierType();
+                if (modifierType == AttributeModifier.ModifierType.MIXED) {
+                    AttributeValueUtils.addModificationValue(value, -modifier.getValue());
+                    AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
+                } else if (modifierType == AttributeModifier.ModifierType.FIXED_VALUE) {
+                    AttributeValueUtils.addModificationValue(value, -modifier.getValue());
+                } else if (modifierType == AttributeModifier.ModifierType.PERCENT) {
+                    AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
                 }
 
                 LOGGER.debug("Removed modifier '{}' from attribute '{}'", modifier.getName(), type.getDisplayName());

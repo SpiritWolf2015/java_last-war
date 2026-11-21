@@ -94,42 +94,34 @@ public class RangeEffect extends SkillEffect implements InBattleService {
             cate = EffectConfig.SkillAOECate.SELF_CENTER;
         }
 
-        switch (cate) {
-            case FIX_DIST_EX: {
-                if (casterPos != null) {
-                    double dist = (config != null) ? (double) config.getReleaseDist() : 0.0;
-                    this.centerX = casterPos.getX() + shapeDir.getX() * dist;
-                    this.centerZ = casterPos.getZ() + shapeDir.getZ() * dist;
-                }
-                break;
+        if (cate == EffectConfig.SkillAOECate.FIX_DIST_EX) {
+            if (casterPos != null) {
+                double dist = (config != null) ? (double) config.getReleaseDist() : 0.0;
+                this.centerX = casterPos.getX() + shapeDir.getX() * dist;
+                this.centerZ = casterPos.getZ() + shapeDir.getZ() * dist;
             }
-            case TARGET_CENTER: {
-                GameUnit tar = null;
-                if (targets != null) {
-                    for (GameUnit u : targets) {
-                        if (u != null && !u.isDead()) {
-                            tar = u;
-                            break;
-                        }
+        } else if (cate == EffectConfig.SkillAOECate.TARGET_CENTER) {
+            GameUnit tar = null;
+            if (targets != null) {
+                for (GameUnit u : targets) {
+                    if (u != null && !u.isDead()) {
+                        tar = u;
+                        break;
                     }
                 }
-                Position tp = (tar != null) ? GameObjectUtils.getPosition(tar) : null;
-                if (tp != null) {
-                    this.centerX = tp.getX();
-                    this.centerZ = tp.getZ();
-                } else if (casterPos != null) {
-                    this.centerX = casterPos.getX();
-                    this.centerZ = casterPos.getZ();
-                }
-                break;
             }
-            case SELF_CENTER:
-            default: {
-                if (casterPos != null) {
-                    this.centerX = casterPos.getX();
-                    this.centerZ = casterPos.getZ();
-                }
-                break;
+            Position tp = (tar != null) ? GameObjectUtils.getPosition(tar) : null;
+            if (tp != null) {
+                this.centerX = tp.getX();
+                this.centerZ = tp.getZ();
+            } else if (casterPos != null) {
+                this.centerX = casterPos.getX();
+                this.centerZ = casterPos.getZ();
+            }
+        } else {
+            if (casterPos != null) {
+                this.centerX = casterPos.getX();
+                this.centerZ = casterPos.getZ();
             }
         }
 
@@ -265,38 +257,30 @@ public class RangeEffect extends SkillEffect implements InBattleService {
             }
 
             boolean in;
-            switch (shape) {
-                case RECTANGLE: {
-                    double length = Math.max(0.0, (double) par1);
-                    double width = Math.max(0.0, (double) par2);
-                    in = BattleMathUtils.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
-                    break;
-                }
-                case SECTOR: {
-                    // 对齐 C++：目标与 AOE 中心重合时直接判定命中（避免零向量导致 isInCircularSector 失败）。
-                    double dx = up.getX() - centerX;
-                    double dz = up.getZ() - centerZ;
-                    if (dx * dx + dz * dz < 1e-12) {
-                        in = true;
-                    } else {
-                        double r = Math.max(0.0, (par1 > 0f) ? (double) par1 : (double) radius);
-                        double fullAngle = Math.max(0.0, (double) par2);
-                        if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
-                            // 兼容：若配置给的是"度"，自动转弧度
-                            fullAngle = Math.toRadians(fullAngle);
-                        }
-                        double halfTheta = fullAngle * 0.5;
-                        in = BattleMathUtils.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
-                            shapeDir);
+            if (shape == EffectConfig.RangeShapeType.RECTANGLE) {
+                double length = Math.max(0.0, (double) par1);
+                double width = Math.max(0.0, (double) par2);
+                in = BattleMathUtils.isInRect(up.getX(), up.getZ(), centerX, centerZ, length, width, shapeDir);
+            } else if (shape == EffectConfig.RangeShapeType.SECTOR) {
+                // 对齐 C++：目标与 AOE 中心重合时直接判定命中（避免零向量导致 isInCircularSector 失败）。
+                double dx = up.getX() - centerX;
+                double dz = up.getZ() - centerZ;
+                if (dx * dx + dz * dz < 1e-12) {
+                    in = true;
+                } else {
+                    double r = Math.max(0.0, (par1 > 0f) ? (double) par1 : (double) radius);
+                    double fullAngle = Math.max(0.0, (double) par2);
+                    if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
+                        // 兼容：若配置给的是角度（度），自动转弧度
+                        fullAngle = Math.toRadians(fullAngle);
                     }
-                    break;
+                    double halfTheta = fullAngle * 0.5;
+                    in = BattleMathUtils.isInCircularSector(up.getX(), up.getZ(), centerX, centerZ, halfTheta, r,
+                        shapeDir);
                 }
-                case CIRCLE:
-                default: {
-                    in = BattleMathUtils.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
-                        Math.max(0.0, (double) radius));
-                    break;
-                }
+            } else {
+                in = BattleMathUtils.isInCircle(up.getX(), up.getZ(), centerX, centerZ,
+                    Math.max(0.0, (double) radius));
             }
 
             if (!in) {

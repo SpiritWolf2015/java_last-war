@@ -35,11 +35,16 @@ public class BattleAiFactory implements InBattleService {
         if (npc == null) {
             return AIConfigUtils.createDefault();
         }
-        return switch (GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc)) {
-            case SOLDIER -> AIConfigUtils.createSoldierDefault();
-            case WILD -> AIConfigUtils.createWildDefault();
-            case BUILDING -> AIConfigUtils.createBuildingDefault();
-            case DEFAULT -> AIConfigUtils.createDefault();
-        };
+        NPC.NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
+        if (kind == NPC.NpcAiKind.SOLDIER) {
+            return AIConfigUtils.createSoldierDefault();
+        }
+        if (kind == NPC.NpcAiKind.WILD) {
+            return AIConfigUtils.createWildDefault();
+        }
+        if (kind == NPC.NpcAiKind.BUILDING) {
+            return AIConfigUtils.createBuildingDefault();
+        }
+        return AIConfigUtils.createDefault();
     }
 }

@@ -248,22 +248,18 @@ public class PassiveSkillInstance implements InBattleService {
         // 选择目标
 
         List<GameUnit> selected = new ArrayList<>(2);
-        switch (cfg.getTargetType()) {
-            case TRIGGER:
-                if (triggerTarget != null) {
-                    selected.add(triggerTarget);
-                }
-                break;
-            case BOTH:
-                selected.add(owner);
-                if (triggerTarget != null && triggerTarget != owner) {
-                    selected.add(triggerTarget);
-                }
-                break;
-            case SELF:
-            default:
-                selected.add(owner);
-                break;
+        PassiveSkillConfig.PassiveSkillTargetType targetType = cfg.getTargetType();
+        if (targetType == PassiveSkillConfig.PassiveSkillTargetType.TRIGGER) {
+            if (triggerTarget != null) {
+                selected.add(triggerTarget);
+            }
+        } else if (targetType == PassiveSkillConfig.PassiveSkillTargetType.BOTH) {
+            selected.add(owner);
+            if (triggerTarget != null && triggerTarget != owner) {
+                selected.add(triggerTarget);
+            }
+        } else {
+            selected.add(owner);
         }
 
         // 3) 触发“模块链效果”（主动效果复用）

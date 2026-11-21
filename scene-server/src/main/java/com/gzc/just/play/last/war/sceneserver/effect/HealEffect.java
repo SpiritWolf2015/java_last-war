@@ -176,21 +176,22 @@ public class HealEffect extends SkillEffect implements InBattleService {
      * 获取属性值
      */
     private float getAttributeValue(GameUnit unit, EffectConfig.AttributeType attributeType) {
-        switch (attributeType) {
-            case MAX_HP:
-                return unit.getMaxHealth();
-            case CURRENT_HP:
-                return unit.getCurrentHealth();
-            case MAX_MP:
-                return unit.getMaxMana();
-            case CURRENT_MP:
-                return unit.getCurrentMana();
-            case MAGIC_ATTACK:
-                return unit.getMagicAttack();
-            // 其他属性类型...
-            default:
-                return 0;
+        if (attributeType == EffectConfig.AttributeType.MAX_HP) {
+            return unit.getMaxHealth();
         }
+        if (attributeType == EffectConfig.AttributeType.CURRENT_HP) {
+            return unit.getCurrentHealth();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAX_MP) {
+            return unit.getMaxMana();
+        }
+        if (attributeType == EffectConfig.AttributeType.CURRENT_MP) {
+            return unit.getCurrentMana();
+        }
+        if (attributeType == EffectConfig.AttributeType.MAGIC_ATTACK) {
+            return unit.getMagicAttack();
+        }
+        return 0;
     }
 
     /**
@@ -249,71 +250,87 @@ public class HealEffect extends SkillEffect implements InBattleService {
             return 0;
         }
 
-        switch (cate) {
-            // 自身
-            case SELF_PHY_ATTACK:
-                return master != null ? master.getPhysicalAttack() : 0;
-            case SELF_MAGIC_ATTACK:
-                return master != null ? master.getMagicAttack() : 0;
-            case SELF_PHY_DEFENCE:
-                return master != null ? master.getPhysicalDefense() : 0;
-            case SELF_MAGIC_DEFENCE:
-                return master != null ? master.getMagicDefense() : 0;
-            case SELF_NOW_HP:
-                return master != null ? master.getCurrentHealth() : 0;
-            case SELF_MAX_HP:
-                return master != null ? master.getMaxHealth() : 0;
-            case SELF_LOST_HP_PERCENT:
-                return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
-                    master != null ? master.getMaxHealth() : 0);
-            case SELF_NOW_MP:
-                return master != null ? master.getCurrentMana() : 0;
-            case SELF_MAX_MP:
-                return master != null ? master.getMaxMana() : 0;
-            case SELF_LOST_MP_PERCENT:
-                return calculateLostPercent(master != null ? master.getCurrentMana() : 0,
-                    master != null ? master.getMaxMana() : 0);
-            case SELF_LEVEL:
-                return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
-                    ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
-                    : 0;
-            case SELF_MOVE_SPEED:
-                return master != null ? (float) GameUnitUtils.getMoveSpeed(master) : 0;
-
-            // 目标
-            case TAR_PHY_ATTACK:
-                return target != null ? target.getPhysicalAttack() : 0;
-            case TAR_MAGIC_ATTACK:
-                return target != null ? target.getMagicAttack() : 0;
-            case TAR_PHY_DEFENCE:
-                return target != null ? target.getPhysicalDefense() : 0;
-            case TAR_MAGIC_DEFENCE:
-                return target != null ? target.getMagicDefense() : 0;
-            case TAR_NOW_HP:
-                return target != null ? target.getCurrentHealth() : 0;
-            case TAR_MAX_HP:
-                return target != null ? target.getMaxHealth() : 0;
-            case TAR_LOST_HP_PERCENT:
-                return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
-                    target != null ? target.getMaxHealth() : 0);
-            case TAR_NOW_MP:
-                return target != null ? target.getCurrentMana() : 0;
-            case TAR_MAX_MP:
-                return target != null ? target.getMaxMana() : 0;
-            case TAR_LOST_MP_PERCENT:
-                return calculateLostPercent(target != null ? target.getCurrentMana() : 0,
-                    target != null ? target.getMaxMana() : 0);
-            case TAR_LEVEL:
-                return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
-                    ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
-                    : 0;
-            case TAR_MOVE_SPEED:
-                return target != null ? (float) GameUnitUtils.getMoveSpeed(target) : 0;
-
-            case NONE:
-            default:
-                return 0;
+        if (cate == EffectConfig.EffectCaculateCate.SELF_PHY_ATTACK) {
+            return master != null ? master.getPhysicalAttack() : 0;
         }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_MAGIC_ATTACK) {
+            return master != null ? master.getMagicAttack() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_PHY_DEFENCE) {
+            return master != null ? master.getPhysicalDefense() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_MAGIC_DEFENCE) {
+            return master != null ? master.getMagicDefense() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_NOW_HP) {
+            return master != null ? master.getCurrentHealth() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_MAX_HP) {
+            return master != null ? master.getMaxHealth() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_LOST_HP_PERCENT) {
+            return calculateLostPercent(master != null ? master.getCurrentHealth() : 0,
+                master != null ? master.getMaxHealth() : 0);
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_NOW_MP) {
+            return master != null ? master.getCurrentMana() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_MAX_MP) {
+            return master != null ? master.getMaxMana() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_LOST_MP_PERCENT) {
+            return calculateLostPercent(master != null ? master.getCurrentMana() : 0,
+                master != null ? master.getMaxMana() : 0);
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_LEVEL) {
+            return master instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
+                ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) master).getLevel()
+                : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.SELF_MOVE_SPEED) {
+            return master != null ? (float) GameUnitUtils.getMoveSpeed(master) : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_PHY_ATTACK) {
+            return target != null ? target.getPhysicalAttack() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_MAGIC_ATTACK) {
+            return target != null ? target.getMagicAttack() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_PHY_DEFENCE) {
+            return target != null ? target.getPhysicalDefense() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_MAGIC_DEFENCE) {
+            return target != null ? target.getMagicDefense() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_NOW_HP) {
+            return target != null ? target.getCurrentHealth() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_MAX_HP) {
+            return target != null ? target.getMaxHealth() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_LOST_HP_PERCENT) {
+            return calculateLostPercent(target != null ? target.getCurrentHealth() : 0,
+                target != null ? target.getMaxHealth() : 0);
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_NOW_MP) {
+            return target != null ? target.getCurrentMana() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_MAX_MP) {
+            return target != null ? target.getMaxMana() : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_LOST_MP_PERCENT) {
+            return calculateLostPercent(target != null ? target.getCurrentMana() : 0,
+                target != null ? target.getMaxMana() : 0);
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_LEVEL) {
+            return target instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero
+                ? ((com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero) target).getLevel()
+                : 0;
+        }
+        if (cate == EffectConfig.EffectCaculateCate.TAR_MOVE_SPEED) {
+            return target != null ? (float) GameUnitUtils.getMoveSpeed(target) : 0;
+        }
+        return 0;
     }
 
     private float calculateLostPercent(int now, int max) {

@@ -8,7 +8,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIControlle
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/HeroAiController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/NPCBehavior.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/factory/BattleAiFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHasTargetCondition.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHaveSkillByTypeCondition.java
@@ -19,7 +18,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/Robot
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotUseSkillAction.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifier.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/HeroAttribute.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleCombatAppService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java
@@ -81,12 +79,9 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SsLocal
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/damage/DamageUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/BuffEffect.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/FlyEffect.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/HealEffect.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LinkEffect.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/RangeEffect.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitUtils.java
@@ -101,7 +96,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/ASt
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMap.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfig.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillInstance.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSight.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSightMgr.java
