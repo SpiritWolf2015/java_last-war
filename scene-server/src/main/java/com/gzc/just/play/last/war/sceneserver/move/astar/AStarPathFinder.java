@@ -39,7 +39,7 @@ public final class AStarPathFinder implements InBattleService {
             options = new Options();
         }
         if (dynamic == null) {
-            dynamic = (x, y) -> false;
+            dynamic = new NoDynamicBlockProvider();
         }
 
         if (!map.isInside(startX, startY) || !map.isInside(targetX, targetY)) {

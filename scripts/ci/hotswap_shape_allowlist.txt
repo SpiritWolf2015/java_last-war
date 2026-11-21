@@ -3,14 +3,7 @@
 # 增量形态门禁跳过；一旦其违规被修掉，STALE 检测会要求从本清单销项。
 # 新文件一律不在清单内，仍受硬门禁检查。
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleComponent.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRuntimeFactory.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java

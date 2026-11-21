@@ -123,10 +123,10 @@ public class BattleSpawnSystem implements InBattleService {
     }
 
     public void tick(long nowMillis) {
-        runTickStage("WILD_BORN", nowMillis, () -> processCommonWildMonsterBorn(nowMillis));
-        runTickStage("GUIDE_BORN", nowMillis, () -> processGuideBornSoldier(nowMillis));
-        runTickStage("ALTAR_BORN", nowMillis, () -> processAltarBornSoldier(nowMillis));
-        runTickStage("SOLDIER_BORN", nowMillis, () -> processSolderBorn(nowMillis));
+        runTickStage("WILD_BORN", nowMillis, new WildBornTickAction(this, nowMillis));
+        runTickStage("GUIDE_BORN", nowMillis, new GuideBornTickAction(this, nowMillis));
+        runTickStage("ALTAR_BORN", nowMillis, new AltarBornTickAction(this, nowMillis));
+        runTickStage("SOLDIER_BORN", nowMillis, new SolderBornTickAction(this, nowMillis));
     }
 
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
@@ -166,8 +166,10 @@ public class BattleSpawnSystem implements InBattleService {
         if (level <= 0) {
             return;
         }
-        commonWildMonsterLevelDelayUntilMillis.computeIfAbsent(level,
-            k -> System.currentTimeMillis() + Math.max(0, delayMillis));
+        if (!commonWildMonsterLevelDelayUntilMillis.containsKey(level)) {
+            commonWildMonsterLevelDelayUntilMillis.put(level,
+                System.currentTimeMillis() + Math.max(0, delayMillis));
+        }
     }
 
     public void processCommonWildMonsterBorn(long nowMillis) {
@@ -228,15 +230,14 @@ public class BattleSpawnSystem implements InBattleService {
         long nowMillis = System.currentTimeMillis();
         long firstBornTime =
             nowMillis + Math.max(0L, config.getAltarBornNpcConfig().getFirstBornDelayMillis(battleMapId));
-        altarBornSoldierStates.compute(altarId, (id, old) -> {
-            if (old == null || old.cfg == null) {
-                return new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime);
-            }
-            old.monsterTypeId = monsterTypeId;
-            old.campId = hero.getCamp().getCode();
-            return old;
-
-        });
+        AltarBornSoldierState existingState = altarBornSoldierStates.get(altarId);
+        if (existingState == null || existingState.cfg == null) {
+            altarBornSoldierStates.put(altarId,
+                new AltarBornSoldierState(altarId, cfg, monsterTypeId, hero.getCamp().getCode(), firstBornTime));
+        } else {
+            existingState.monsterTypeId = monsterTypeId;
+            existingState.campId = hero.getCamp().getCode();
+        }
 
         altarNpc.setHoldNpcState(true, monsterTypeId, heroObjGuid);
         outbound.notifyHeroInfoChanged(heroObjGuid);
@@ -358,7 +359,11 @@ public class BattleSpawnSystem implements InBattleService {
                 skipSolderBorn(nowMillis, cfg, mapId, pathId, 0, "no path points");
                 continue;
             }
-            SolderBornState state = solderBornStates.computeIfAbsent(pathId, k -> new SolderBornState(pathId));
+            SolderBornState state = solderBornStates.get(pathId);
+            if (state == null) {
+                state = new SolderBornState(pathId);
+                solderBornStates.put(pathId, state);
+            }
 
             boolean chariot = state.curtBornSolderTimes > 0
                 && cfg.chariotSolderBornTimes() > 0
@@ -542,13 +547,18 @@ public class BattleSpawnSystem implements InBattleService {
         if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        guideBornSoldierStates.computeIfAbsent(stepId,
-            sid -> new GuideBornSoldierState(cfg, System.currentTimeMillis()));
+        if (!guideBornSoldierStates.containsKey(stepId)) {
+            guideBornSoldierStates.put(stepId, new GuideBornSoldierState(cfg, System.currentTimeMillis()));
+        }
     }
 
     public void disableGuideBornSoldierByCloseStep(int closeStepId) {
-        guideBornSoldierStates.entrySet().removeIf(
-            e -> e.getValue() != null && e.getValue().cfg != null && e.getValue().cfg.closeTaskId() == closeStepId);
+        for (Integer stepKey : new ArrayList<>(guideBornSoldierStates.keySet())) {
+            GuideBornSoldierState stepState = guideBornSoldierStates.get(stepKey);
+            if (stepState != null && stepState.cfg != null && stepState.cfg.closeTaskId() == closeStepId) {
+                guideBornSoldierStates.remove(stepKey);
+            }
+        }
     }
 
     public void processGuideBornSoldier(long nowMillis) {
@@ -651,14 +661,14 @@ public class BattleSpawnSystem implements InBattleService {
             return;
         }
 
-        superSolderStates.compute(pathId, (k, old) -> {
-            if (old == null) {
-                List<Integer> idxCopy = altarIdx == null ? new ArrayList<>() : new ArrayList<>(altarIdx);
-                return new SuperSolderState(pathId, altarObjGuid, idxCopy, System.currentTimeMillis());
-            }
-            old.addBrokenAltar(altarObjGuid, altarIdx);
-            return old;
-        });
+        SuperSolderState brokenState = superSolderStates.get(pathId);
+        if (brokenState == null) {
+            List<Integer> idxCopy = altarIdx == null ? new ArrayList<>() : new ArrayList<>(altarIdx);
+            superSolderStates.put(pathId,
+                new SuperSolderState(pathId, altarObjGuid, idxCopy, System.currentTimeMillis()));
+        } else {
+            brokenState.addBrokenAltar(altarObjGuid, altarIdx);
+        }
 
         LOGGER.info("superSolderState registered: pathId={} altarObjGuid={} altarIdx={}", pathId, altarObjGuid,
             altarIdx);
@@ -899,13 +909,14 @@ public class BattleSpawnSystem implements InBattleService {
         if (pointId <= 0 || monsterTypeId <= 0) {
             return;
         }
-        wildMonsterBornInfos.compute(pointId, (pid, old) -> {
-            WildMonsterBornInfo info = old != null ? old : new WildMonsterBornInfo();
-            info.nextBornTimeCfgMillis = Math.max(0, nextBornTimeCfgMillis);
-            info.nextBornTimeMillis = 0;
-            info.aliveMonsterTypeIds.add(monsterTypeId);
-            return info;
-        });
+        WildMonsterBornInfo info = wildMonsterBornInfos.get(pointId);
+        if (info == null) {
+            info = new WildMonsterBornInfo();
+            wildMonsterBornInfos.put(pointId, info);
+        }
+        info.nextBornTimeCfgMillis = Math.max(0, nextBornTimeCfgMillis);
+        info.nextBornTimeMillis = 0;
+        info.aliveMonsterTypeIds.add(monsterTypeId);
     }
 
     private GameObjectCamp toGuideCamp(int campId) {

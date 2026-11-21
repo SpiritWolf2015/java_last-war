@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.common.connection.ServerMessageHandler;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -87,19 +86,8 @@ public class SceneCfgSyncService {
         // 否则会顶掉 GateServer 的注册（登录回包 24581 被丢弃）。
         connectionManager.registerServerMessageHandler(
             ConnectionServerType.SCENE_SERVER,
-            new ServerMessageHandler() {
-                @Override
-                public boolean owns(ConnectionServerType sourceType, int messageId) {
-                    return SceneCfgSyncService.this.owns(sourceType, messageId);
-                }
-
-                @Override
-                public void handle(ConnectionServerType sourceType, int messageId,
-                    byte[] messageData, ChannelHandlerContext ctx) {
-                    SceneCfgSyncService.this.onServerMessage(sourceType, messageId, messageData, ctx);
-                }
-            });
-        scheduler.scheduleAtFixedRate(this::tryRegister, 0, 3, TimeUnit.SECONDS);
+            new SceneCfgSyncMessageHandler(this));
+        scheduler.scheduleAtFixedRate(new TryRegisterTask(this), 0, 3, TimeUnit.SECONDS);
         LOGGER.info("[SceneCfgSync] started, ssid={}, host={}, port={}", ssid, host, port);
     }
 
@@ -109,7 +97,7 @@ public class SceneCfgSyncService {
     }
 
     /** 连接就绪后发送一次 AskRegiste（对应 C++ CentralSession::SendInitData） */
-    private void tryRegister() {
+    void tryRegister() {
         if (registered.get()) {
             return;
         }

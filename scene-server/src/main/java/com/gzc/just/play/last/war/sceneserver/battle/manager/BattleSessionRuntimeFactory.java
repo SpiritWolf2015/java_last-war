@@ -116,7 +116,7 @@ public class BattleSessionRuntimeFactory {
             battleSession.getPlayerRuntimeService(),
             rejectSync,
             new NavigationService(new BattlePathCacheService()),
-            uid -> BattleInfoUtils.getUserBattleInfo(battleInfo, uid)));
+            new BattleInfoStatsProvider(battleInfo)));
         configureSession(battleInfo, battleSession, mapId, battleOutbound, battleUnicastOutbound);
         return new BattleRuntime(battleInfo, battleSession);
     }
@@ -185,12 +185,12 @@ public class BattleSessionRuntimeFactory {
         if (battleUnicastOutbound != null) {
             battleSession.setBattleUnicastOutbound(battleUnicastOutbound);
         }
-        battleSession.setPlayerBattleStatsProvider(uid -> BattleInfoUtils.getUserBattleInfo(battleInfo, uid));
+        battleSession.setPlayerBattleStatsProvider(new BattleInfoStatsProvider(battleInfo));
         // 心跳阶段推进系统：进程级 BattleService + 本场 BattleInfo，由 owner 线程 100ms 节拍驱动。
         var battleService = seed.getBattleService();
         if (battleService != null) {
             battleSession.setHeartbeatTickDelegate(
-                new BattleHeartbeatTickSystem(battleService, battleInfo)::tick);
+                new HeartbeatTickDelegate(new BattleHeartbeatTickSystem(battleService, battleInfo)));
         }
     }
 

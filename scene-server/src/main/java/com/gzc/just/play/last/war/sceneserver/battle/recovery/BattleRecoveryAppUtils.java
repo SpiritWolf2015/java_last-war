@@ -21,49 +21,8 @@ public class BattleRecoveryAppUtils {
     private BattleCommandExecutor battleCommandExecutor;
 
     public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
-        battleCommandExecutor.executeInBattle(userId, session -> {
-            Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            Hero hero = resolveHero(session, heroObjGuid);
-            if (hero == null || !hero.isDead()) {
-                return;
-            }
-
-            int rebornCost = hero.getBuyRebornCost();
-            if (!hero.canBuyRebornWithCost(rebornCost)) {
-                return;
-            }
-
-            HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
-            int targetAngle = normalizeAngleDeg(
-                (int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
-            if (heroRuntime != null) {
-                GameObjectUtils.setPosition(hero,
-                    new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
-                double radians = Math.toRadians(heroRuntime.getBornAngle());
-                GameObjectUtils.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
-                targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
-            }
-
-            // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
-            session.notifyHeroReborn(heroObjGuid);
-            GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
-            GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
-
-            int posX = (int) Math.round(hero.getPosX());
-            int posZ = (int) Math.round(hero.getPosZ());
-            session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
-            session.notifyHeroInfoChanged(heroObjGuid);
-            session.notifyHeroRebornTimes(userId, hero, 0, true);
-            if (freeStateSyncBridge != null) {
-                freeStateSyncBridge.syncFreeState(session, heroObjGuid, hero);
-            }
-            // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
-            session.notifyBuyRebornSuccess(heroObjGuid);
-        });
+        battleCommandExecutor.executeInBattle(userId,
+            new BuyRebornHeroAction(this, userId, freeStateSyncBridge));
     }
 
     /**
@@ -106,6 +65,50 @@ public class BattleRecoveryAppUtils {
         session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
         session.notifyHeroInfoChanged(heroObjGuid);
         return true;
+    }
+
+    void runBuyRebornHero(BattleSession session, long userId, FreeStateSyncBridge freeStateSyncBridge) {
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        Hero hero = resolveHero(session, heroObjGuid);
+        if (hero == null || !hero.isDead()) {
+            return;
+        }
+
+        int rebornCost = hero.getBuyRebornCost();
+        if (!hero.canBuyRebornWithCost(rebornCost)) {
+            return;
+        }
+
+        HeroRuntime heroRuntime = session.getHeroRuntime(heroObjGuid);
+        int targetAngle = normalizeAngleDeg(
+            (int) Math.round(Math.toDegrees(GameUnitUtils.getDirectionAngle(hero))));
+        if (heroRuntime != null) {
+            GameObjectUtils.setPosition(hero,
+                new Position(heroRuntime.getBornX(), hero.getPosY(), heroRuntime.getBornZ()));
+            double radians = Math.toRadians(heroRuntime.getBornAngle());
+            GameObjectUtils.setDirection(hero, new Vector3(Math.cos(radians), 0.0, Math.sin(radians)));
+            targetAngle = normalizeAngleDeg(heroRuntime.getBornAngle());
+        }
+
+        // 对齐 C++ SendMsgToSelfAndOB：复活消息只发给英雄主人和OB观众
+        session.notifyHeroReborn(heroObjGuid);
+        GameUnitUtils.getCombatAccess(hero).revive(hero, 100);
+        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, rebornCost);
+
+        int posX = (int) Math.round(hero.getPosX());
+        int posZ = (int) Math.round(hero.getPosZ());
+        session.updateHeroPos(heroObjGuid, posX, posZ, targetAngle);
+        session.notifyHeroInfoChanged(heroObjGuid);
+        session.notifyHeroRebornTimes(userId, hero, 0, true);
+        if (freeStateSyncBridge != null) {
+            freeStateSyncBridge.syncFreeState(session, heroObjGuid, hero);
+        }
+        // 对齐 C++ SendMsgToSelfAndOB：复活成功消息只发给英雄主人和OB观众
+        session.notifyBuyRebornSuccess(heroObjGuid);
     }
 
     private static Hero resolveHero(BattleSession session, long heroObjGuid) {

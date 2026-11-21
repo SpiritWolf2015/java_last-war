@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -215,10 +214,11 @@ public class AIController {
      */
     private void updateThreatTable() {
         // 清理失效/不再允许被当前策略锁定的目标。
-        threatTable.entrySet().removeIf(entry -> {
-            GameUnit enemy = entry.getKey();
-            return enemy == null || enemy.isDead() || shouldIgnoreEnemyForStrategy(enemy);
-        });
+        for (GameUnit enemy : new ArrayList<>(threatTable.keySet())) {
+            if (enemy == null || enemy.isDead() || shouldIgnoreEnemyForStrategy(enemy)) {
+                threatTable.remove(enemy);
+            }
+        }
 
         // C++ NPC 选敌更接近“轻量优先级 + 距离”，而不是永久累积的完整 threat table。
         // 因此这里的衰减语义收口为：
@@ -900,15 +900,7 @@ public class AIController {
                 candidates.add(skill);
             }
         }
-        candidates.sort(Comparator
-            .comparingInt((Skill skill) -> resolveNpcSkillPriority(skill.getConfig()))
-            .thenComparingInt(
-                skill -> skill.getConfig() != null ? skill.getConfig().getCooldownTime() : Integer.MAX_VALUE)
-            .thenComparing(Comparator.comparingDouble((Skill skill) -> {
-                SkillConfig cfg = skill.getConfig();
-                return cfg != null ? cfg.getCastRange() : 0d;
-            }).reversed())
-            .thenComparingInt(Skill::getSkillId));
+        candidates.sort(new NpcSkillComparator(this));
 
         // 对齐 C++：技能释放走 SkillManager/startCastSkill，避免旁路写战斗状态；同时不再依赖 HashMap 枚举顺序。
         for (Skill skill : candidates) {
@@ -954,7 +946,7 @@ public class AIController {
             && buildSkillCastRequest(cfg) != null;
     }
 
-    private int resolveNpcSkillPriority(SkillConfig cfg) {
+    int resolveNpcSkillPriority(SkillConfig cfg) {
         if (cfg == null) {
             return Integer.MAX_VALUE;
         }
