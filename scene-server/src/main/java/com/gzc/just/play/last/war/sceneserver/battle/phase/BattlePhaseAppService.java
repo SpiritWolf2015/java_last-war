@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -34,18 +35,7 @@ public class BattlePhaseAppService implements InBattleService {
         final long uid = userId;
         final Long cid = characterId;
         final Integer hid = heroTypeId;
-        battleCommandExecutor.executeInBattle(uid, session -> {
-            try {
-                BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
-                if (userInfo != null) {
-                    BattleUserInfoUtils.setCharacterId(userInfo, cid);
-                    userInfo.setCharacterTypeId(hid);
-                    userInfo.setHeroChoosed(true);
-                }
-            } catch (Exception e) {
-                LOGGER.error("Exception in select-role", e);
-            }
-        });
+        battleCommandExecutor.executeInBattle(uid, new SelectCharacterAction(this, uid, cid, hid));
     }
 
     public void trySelectHero(Long userId, Integer heroId) {
@@ -55,18 +45,7 @@ public class BattlePhaseAppService implements InBattleService {
 
         final long uid = userId;
         final int hid = heroId != null ? heroId : 0;
-        battleCommandExecutor.executeInBattle(uid, session -> {
-            try {
-                boolean success = battleService.trySelectHero(uid, hid);
-                if (!success) {
-                    LOGGER.warn(
-                        "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,
-                        hid);
-                }
-            } catch (Exception e) {
-                LOGGER.error("Exception in try-select-hero", e);
-            }
-        });
+        battleCommandExecutor.executeInBattle(uid, new TrySelectHeroAction(this, uid, hid));
     }
 
     public void selectHero(Long userId, Integer heroId) {
@@ -76,16 +55,7 @@ public class BattlePhaseAppService implements InBattleService {
 
         final long uid = userId;
         final int hid = heroId != null ? heroId : 0;
-        battleCommandExecutor.executeInBattle(uid, session -> {
-            try {
-                boolean success = battleService.selectHero(uid, hid);
-                if (!success && LOGGER.isDebugEnabled()) {
-                    LOGGER.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
-                }
-            } catch (Exception e) {
-                LOGGER.error("Exception in lock-hero", e);
-            }
-        });
+        battleCommandExecutor.executeInBattle(uid, new SelectHeroAction(this, uid, hid));
     }
 
     public void selectRunePage(Long userId, Integer runePageIndex) {
@@ -95,13 +65,7 @@ public class BattlePhaseAppService implements InBattleService {
 
         final long uid = userId;
         final int page = runePageIndex != null ? runePageIndex : 0;
-        battleCommandExecutor.executeInBattle(uid, session -> {
-            try {
-                battleService.selectRunePage(uid, page);
-            } catch (Exception e) {
-                LOGGER.error("Exception in select-rune-page", e);
-            }
-        });
+        battleCommandExecutor.executeInBattle(uid, new SelectRunePageAction(this, uid, page));
     }
 
     public void loadBattleComplete(Long userId) {
@@ -110,25 +74,72 @@ public class BattlePhaseAppService implements InBattleService {
         }
 
         final long uid = userId;
-        battleCommandExecutor.executeInBattle(uid, session -> {
-            try {
-                BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
-                boolean shouldReplayReconnectWorld = userInfo != null && BattleUserInfoUtils.getReconnected(userInfo);
+        battleCommandExecutor.executeInBattle(uid, new LoadBattleCompleteAction(this, uid));
+    }
 
-                battleService.markPlayerLoadComplete(uid);
+    void runLoadBattleComplete(BattleSession session, long uid) {
+        try {
+            BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
+            boolean shouldReplayReconnectWorld = userInfo != null && BattleUserInfoUtils.getReconnected(userInfo);
 
-                BattleInfo currentBattle = battleService.getUserBattle(uid);
-                boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
-                    || (currentBattle != null && BattleInfoUtils.getStatus(currentBattle) == BattleState.IN_PROGRESS);
-                if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                    session.sendReconnectWorldSnapshots(uid);
-                    if (userInfo != null) {
-                        userInfo.setReconnected(false);
-                    }
+            battleService.markPlayerLoadComplete(uid);
+
+            BattleInfo currentBattle = battleService.getUserBattle(uid);
+            boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
+                || (currentBattle != null && BattleInfoUtils.getStatus(currentBattle) == BattleState.IN_PROGRESS);
+            if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
+                session.sendReconnectWorldSnapshots(uid);
+                if (userInfo != null) {
+                    userInfo.setReconnected(false);
                 }
-            } catch (Exception e) {
-                LOGGER.error("Exception in load-complete", e);
             }
-        });
+        } catch (Exception e) {
+            LOGGER.error("Exception in load-complete", e);
+        }
+    }
+
+    void runSelectRunePage(BattleSession session, long uid, int page) {
+        try {
+            battleService.selectRunePage(uid, page);
+        } catch (Exception e) {
+            LOGGER.error("Exception in select-rune-page", e);
+        }
+    }
+
+    void runSelectHero(BattleSession session, long uid, int hid) {
+        try {
+            boolean success = battleService.selectHero(uid, hid);
+            if (!success && LOGGER.isDebugEnabled()) {
+                LOGGER.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Exception in lock-hero", e);
+        }
+    }
+
+    void runTrySelectHero(BattleSession session, long uid, int hid) {
+        try {
+            boolean success = battleService.trySelectHero(uid, hid);
+            if (!success) {
+                LOGGER.warn(
+                    "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,
+                    hid);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Exception in try-select-hero", e);
+        }
+    }
+
+    void runSelectCharacter(BattleSession session, long uid, Long cid, Integer hid) {
+        try {
+            BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
+            if (userInfo != null) {
+                BattleUserInfoUtils.setCharacterId(userInfo, cid);
+                userInfo.setCharacterTypeId(hid);
+                userInfo.setHeroChoosed(true);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Exception in select-role", e);
+        }
     }
 }

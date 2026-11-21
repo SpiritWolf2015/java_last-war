@@ -595,10 +595,14 @@ public class Skill implements InBattleService {
     }
 
     private void pruneUsingEffects() {
-        usingEffects.removeIf(effect -> effect == null
-            || !effect.isActive()
-            || effect.isForceStop()
-            || !effect.isUsingSkillEffect());
+        var iterator = usingEffects.iterator();
+        while (iterator.hasNext()) {
+            var effect = iterator.next();
+            if (effect == null || !effect.isActive() || effect.isForceStop()
+                || !effect.isUsingSkillEffect()) {
+                iterator.remove();
+            }
+        }
     }
 
     private boolean shouldUseConfiguredUsingDurationFallback() {
@@ -831,11 +835,7 @@ public class Skill implements InBattleService {
             caster != null ? caster.getObjectId() : 0L,
             targets != null ? targets.size() : -1,
             config != null && config.getEffects() != null ? config.getEffects().size() : -1,
-            config != null && config.getEffects() != null
-                ? config.getEffects().stream()
-                    .map(e -> String.valueOf(e.getEffectId()))
-                    .collect(java.util.stream.Collectors.joining(","))
-                : "null",
+            config != null && config.getEffects() != null ? joinEffectIds() : "null",
             caster != null && GameUnitUtils.getSession(caster) != null
                 ? GameUnitUtils.getSession(caster).getBattleId() : -1L,
             getSkillType() == SkillType.NORMAL_ATTACK,
@@ -1441,9 +1441,14 @@ public class Skill implements InBattleService {
         if (config == null || config.getEffects() == null || config.getEffects().isEmpty()) {
             return "none";
         }
-        return config.getEffects().stream()
-            .map(e -> e == null ? "null" : String.valueOf(e.getEffectType()))
-            .collect(java.util.stream.Collectors.joining(","));
+        StringBuilder sb = new StringBuilder();
+        for (var e : config.getEffects()) {
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(e == null ? "null" : String.valueOf(e.getEffectType()));
+        }
+        return sb.toString();
     }
 
     public SkillState getState() {
@@ -1517,5 +1522,17 @@ public class Skill implements InBattleService {
 
     public void cast(long currentTime) {
         startCast(currentTime, null, 0, 0, 0);
+    }
+
+    /** 拼接配置效果 ID 列表，用于技能创建日志。 */
+    private String joinEffectIds() {
+        StringBuilder sb = new StringBuilder();
+        for (var e : config.getEffects()) {
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(String.valueOf(e.getEffectId()));
+        }
+        return sb.toString();
     }
 }

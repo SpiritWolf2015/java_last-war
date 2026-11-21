@@ -26,37 +26,51 @@ public final class GameUnitUtils {
 
     /** 派发受击事件，由 battle/combat 的 service 调用。 */
     public static void notifyDamageTaken(GameUnit unit, int damage) {
-        unit.getListeners().forEach(listener -> listener.onDamageTaken(unit, damage));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onDamageTaken(unit, damage);
+        }
     }
 
     /** 派发治疗事件，由 battle/combat 的 service 调用。 */
     public static void notifyHealthRestored(GameUnit unit, int amount) {
-        unit.getListeners().forEach(listener -> listener.onHealthRestored(unit, amount));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onHealthRestored(unit, amount);
+        }
     }
 
     /** 派发魔力变化事件，由 battle/combat 的 service 调用。 */
     public static void notifyManaRestored(GameUnit unit, int amount) {
-        unit.getListeners().forEach(listener -> listener.onManaRestored(unit, amount));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onManaRestored(unit, amount);
+        }
     }
 
     /** 派发死亡事件，由 battle/combat 的 service 调用。 */
     public static void notifyDead(GameUnit unit, GameUnit killer) {
-        unit.getListeners().forEach(listener -> listener.onDead(unit, killer));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onDead(unit, killer);
+        }
     }
 
     /** 派发复活事件，由 battle/combat 的 service 调用。 */
     public static void notifyRevived(GameUnit unit) {
-        unit.getListeners().forEach(listener -> listener.onRevived(unit));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onRevived(unit);
+        }
     }
 
     /** 派发移动事件，由 battle/move 的 service 调用。 */
     public static void notifyMoved(GameUnit unit) {
-        unit.getListeners().forEach(listener -> listener.onMoved(unit));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onMoved(unit);
+        }
     }
 
     /** 派发击杀成就事件，由 battle/combat 的 service 调用。 */
     public static void notifyKillAchieved(GameUnit unit, GameUnit victim) {
-        unit.getListeners().forEach(listener -> listener.onKillAchieved(unit, victim));
+        for (GameUnitListener listener : unit.getListeners()) {
+            listener.onKillAchieved(unit, victim);
+        }
     }
 
     /** 设置PersonalCp，按迁出前语义做边界约束。 */

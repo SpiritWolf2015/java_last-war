@@ -67,18 +67,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final Integer hid = heroTypeId;
 
         // 强 A 形态：只投递 command。
-        session.submitCommand(s -> {
-            try {
-                BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
-                if (userInfo != null) {
-                    BattleUserInfoUtils.setCharacterId(userInfo, cid);
-                    userInfo.setCharacterTypeId(hid);
-                    userInfo.setHeroChoosed(true);
-                }
-            } catch (Exception e) {
-                LOGGER.error("Exception in select-role", e);
-            }
-        });
+        session.submitCommand(new SelectCharacterCommand(this, uid, cid, hid));
     }
 
     /** 试选英雄：入口层校验后投递 command 委托 trySelectHero。 */
@@ -99,18 +88,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final int hid = (heroId != null) ? heroId : 0;
 
         // 强 A 形态：只投递 command。
-        session.submitCommand(s -> {
-            try {
-                boolean success = battleService.trySelectHero(uid, hid);
-                if (!success) {
-                    LOGGER.warn(
-                        "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,
-                        hid);
-                }
-            } catch (Exception e) {
-                LOGGER.error("Exception in try-select-hero", e);
-            }
-        });
+        session.submitCommand(new TrySelectHeroCommand(this, uid, hid));
     }
 
     /** 锁定英雄：入口层校验后投递 command 委托 selectHero。 */
@@ -131,19 +109,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final int hid = (heroId != null) ? heroId : 0;
 
         // 强 A 形态：只投递 command。
-        session.submitCommand(s -> {
-            try {
-                boolean success = battleService.selectHero(uid, hid);
-                if (!success) {
-                    // 常见原因：迟到包（状态已 LOADING）/重复选择/非法 heroId，避免刷 WARN
-                    if (LOGGER.isDebugEnabled()) {
-                        LOGGER.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
-                    }
-                }
-            } catch (Exception e) {
-                LOGGER.error("Exception in lock-hero", e);
-            }
-        });
+        session.submitCommand(new SelectHeroCommand(this, uid, hid));
     }
 
     /** 选择符文页：入口层校验后投递 command 委托 selectRunePage。 */
@@ -164,13 +130,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final int page = (runePageIndex != null) ? runePageIndex : 0;
 
         // 强 A 形态：只投递 command。
-        session.submitCommand(s -> {
-            try {
-                battleService.selectRunePage(uid, page);
-            } catch (Exception e) {
-                LOGGER.error("Exception in select-rune-page", e);
-            }
-        });
+        session.submitCommand(new SelectRunePageCommand(this, uid, page));
     }
 
     /** 加载完成：投递 command 标记完成并按重连状态回放下行快照。 */
@@ -190,27 +150,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long uid = userId;
 
         // 强 A 形态：只投递 command。
-        session.submitCommand(s -> {
-            try {
-                BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
-                boolean shouldReplayReconnectWorld = userInfo != null && BattleUserInfoUtils.getReconnected(userInfo);
-
-                battleService.markPlayerLoadComplete(uid);
-
-                BattleInfo currentBattle = battleService.getUserBattle(uid);
-                boolean battleAlreadyPlaying = s.getBattleState() == BattleState.IN_PROGRESS
-                    || (currentBattle != null && BattleInfoUtils.getStatus(currentBattle) == BattleState.IN_PROGRESS);
-                if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
-                    s.sendReconnectWorldSnapshots(uid);
-                    if (userInfo != null) {
-                        userInfo.setReconnected(false);
-                    }
-                }
-
-            } catch (Exception e) {
-                LOGGER.error("Exception in load-complete", e);
-            }
-        });
+        session.submitCommand(new LoadBattleCompleteCommand(this, uid));
     }
 
     /**
@@ -234,7 +174,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long uid = userId;
         final int altarId = msg.getIndex();
         final int objType = msg.getType();
-        session.submitCommand(s -> s.reportAltarStrawSolder(uid, altarId, objType));
+        session.submitCommand(new ReportAltarStrawSolderCommand(uid, altarId, objType));
     }
 
     /**
@@ -264,7 +204,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         }
 
         final long uid = userId;
-        session.submitCommand(s -> s.handleGuideStepComp(uid, msg));
+        session.submitCommand(new GuideStepCompCommand(uid, msg));
 
     }
 
@@ -281,7 +221,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
                 final long uid = userId;
 
                 // 强 A 形态：断线清理也尽量收口到 battle command。
-                session.submitCommand(s -> battleService.handlePlayerDisconnection(uid));
+                session.submitCommand(new PlayerDisconnectCommand(battleService, uid));
                 return;
             }
         }
@@ -325,7 +265,7 @@ public class BattlePlayerStateMessageService implements InBattleService {
         final long battleId = battle.getBattleId();
         final int camp = winnerCamp;
         final long uid = userId;
-        session.submitCommand(s -> battleService.finishBattleById(battleId, camp, "quickBattleEnd:userId=" + uid));
+        session.submitCommand(new QuickBattleEndCommand(battleService, battleId, camp, uid));
     }
 
     private int resolveHeroCamp(long battleId, long userId) {
@@ -342,5 +282,75 @@ public class BattlePlayerStateMessageService implements InBattleService {
             return 0;
         }
         return unit.getCamp().getCode();
+    }
+
+    void runLoadBattleComplete(BattleSession session, long uid) {
+        try {
+            BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
+            boolean shouldReplayReconnectWorld = userInfo != null && BattleUserInfoUtils.getReconnected(userInfo);
+
+            battleService.markPlayerLoadComplete(uid);
+
+            BattleInfo currentBattle = battleService.getUserBattle(uid);
+            boolean battleAlreadyPlaying = session.getBattleState() == BattleState.IN_PROGRESS
+                || (currentBattle != null && BattleInfoUtils.getStatus(currentBattle) == BattleState.IN_PROGRESS);
+            if (shouldReplayReconnectWorld && battleAlreadyPlaying) {
+                session.sendReconnectWorldSnapshots(uid);
+                if (userInfo != null) {
+                    userInfo.setReconnected(false);
+                }
+            }
+
+        } catch (Exception e) {
+            LOGGER.error("Exception in load-complete", e);
+        }
+    }
+
+    void runSelectRunePage(BattleSession session, long uid, int page) {
+        try {
+            battleService.selectRunePage(uid, page);
+        } catch (Exception e) {
+            LOGGER.error("Exception in select-rune-page", e);
+        }
+    }
+
+    void runSelectHero(BattleSession session, long uid, int hid) {
+        try {
+            boolean success = battleService.selectHero(uid, hid);
+            if (!success) {
+                // 常见原因：迟到包（状态已 LOADING）/重复选择/非法 heroId，避免刷 WARN
+                if (LOGGER.isDebugEnabled()) {
+                    LOGGER.debug("handleSelectHero rejected: userId={} heroId={}", uid, hid);
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.error("Exception in lock-hero", e);
+        }
+    }
+
+    void runTrySelectHero(BattleSession session, long uid, int hid) {
+        try {
+            boolean success = battleService.trySelectHero(uid, hid);
+            if (!success) {
+                LOGGER.warn(
+                    "handleTrySelectHero: battleService.trySelectHero returned false for userId={} heroId={}", uid,
+                    hid);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Exception in try-select-hero", e);
+        }
+    }
+
+    void runSelectCharacter(BattleSession session, long uid, Long cid, Integer hid) {
+        try {
+            BattleUserInfo userInfo = battleService.getPlayerBattleStats(uid);
+            if (userInfo != null) {
+                BattleUserInfoUtils.setCharacterId(userInfo, cid);
+                userInfo.setCharacterTypeId(hid);
+                userInfo.setHeroChoosed(true);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Exception in select-role", e);
+        }
     }
 }
