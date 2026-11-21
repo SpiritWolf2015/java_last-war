@@ -57,7 +57,7 @@ public class BattleMessageParser {
     };
 
     /** 载荷不含 userId 时的统一解析器：返回 null 表示由 ctx / 路由层提供，属预期结果而非错误。 */
-    private static final Function<byte[], Long> NO_PAYLOAD_USER_ID = data -> null;
+    private static final Function<byte[], Long> NO_PAYLOAD_USER_ID = new NullUserIdResolver();
 
     private final Map<Integer, Function<byte[], Long>> userIdResolvers = new HashMap<>();
 
@@ -68,11 +68,11 @@ public class BattleMessageParser {
     @Autowired
     public BattleMessageParser(EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
-        userIdResolvers.put(CREATE_BATTLE, this::extractUserIdFromCreateBattle);
-        battleIdResolvers.put(CREATE_BATTLE, (data, userId) -> extractBattleIdFromCreateBattle(data));
+        userIdResolvers.put(CREATE_BATTLE, new CreateBattleUserIdResolver(this));
+        battleIdResolvers.put(CREATE_BATTLE, new CreateBattleBattleIdResolver(this));
         for (int msgId : GC_BATTLE_MSG_IDS) {
             userIdResolvers.put(msgId, NO_PAYLOAD_USER_ID);
-            battleIdResolvers.put(msgId, (data, userId) -> resolveBattleIdByUser(userId));
+            battleIdResolvers.put(msgId, new UserBattleIdResolver(this));
         }
     }
 
@@ -117,7 +117,7 @@ public class BattleMessageParser {
         return resolver.apply(messageData, userId);
     }
 
-    private Long extractUserIdFromCreateBattle(byte[] messageData) {
+    Long extractUserIdFromCreateBattle(byte[] messageData) {
         try {
             CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
             for (CSToSS.CreateBattle.CreateBattleUserInfo userInfo : msg.getUserinfoList()) {
@@ -137,7 +137,7 @@ public class BattleMessageParser {
         return null;
     }
 
-    private Long extractBattleIdFromCreateBattle(byte[] messageData) {
+    Long extractBattleIdFromCreateBattle(byte[] messageData) {
         try {
             CSToSS.CreateBattle msg = CSToSS.CreateBattle.parseFrom(messageData);
             if (msg.hasBattleid()) {
@@ -149,7 +149,7 @@ public class BattleMessageParser {
         return null;
     }
 
-    private Long resolveBattleIdByUser(Long userId) {
+    Long resolveBattleIdByUser(Long userId) {
         if (userId == null || enhancedBattleSessionManager == null) {
             return null;
         }

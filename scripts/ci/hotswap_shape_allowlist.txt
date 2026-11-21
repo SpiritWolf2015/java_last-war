@@ -8,7 +8,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNod
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/HeroAiController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPathRuntimeUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPrepareSkillCondition.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotSkillMemory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifier.java
@@ -57,4 +56,3 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/object/V
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillEffectFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/util/BattleMessageParser.java

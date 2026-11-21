@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
@@ -128,41 +127,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
         // 2) 更短 CD 优先
         // 3) 同 CD：更远施法距离优先
         // 4) 最后按 skillId 稳定
-        tmp.sort(Comparator
-            .comparingInt((SkillConfig c) -> {
-                if (!hasTarget) {
-                    if (!c.isRequiresTarget()) {
-                        return 0;
-                    }
-                    if (c.isCanTargetSelf()) {
-                        return 1;
-                    }
-                    return 2;
-                }
-                if (targetIsSelf) {
-                    return c.isCanTargetSelf() ? 0 : 1;
-                }
-                if (targetIsEnemy) {
-                    if (c.isCanTargetEnemy()) {
-                        return 0;
-                    }
-                    if (!c.isRequiresTarget()) {
-                        return 1;
-                    }
-                    return 2;
-                }
-                // 非敌方（友方/中立）：优先 ally/self
-                if (c.isCanTargetAlly() || c.isCanTargetSelf()) {
-                    return 0;
-                }
-                if (!c.isRequiresTarget()) {
-                    return 1;
-                }
-                return 2;
-            })
-            .thenComparingInt(SkillConfig::getCooldownTime)
-            .thenComparing(Comparator.comparingDouble((SkillConfig c) -> c.getCastRange()).reversed())
-            .thenComparingInt(SkillConfig::getSkillId));
+        tmp.sort(new SkillCandidateComparator(hasTarget, targetIsSelf, targetIsEnemy));
 
         ArrayList<Integer> ids = new ArrayList<>();
         for (SkillConfig cfg : tmp) {
