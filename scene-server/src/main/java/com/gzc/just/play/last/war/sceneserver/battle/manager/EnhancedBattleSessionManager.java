@@ -100,8 +100,8 @@ public class EnhancedBattleSessionManager {
             battleType,
             mapId,
             maxPlayers,
-            this::broadcastToBattle,
-            this::sendToUser);
+            new BattleSessionBroadcastOutbound(this),
+            new BattleSessionUnicastOutbound(this));
 
         BattleInfo battle = runtime.getBattleInfo();
         BattleSession battleSession = runtime.getBattleSession();
@@ -339,7 +339,12 @@ public class EnhancedBattleSessionManager {
             int gsid = netInfo.getGateServerId();
             int gcnid = netInfo.getGameClientNetId();
 
-            byGsid.computeIfAbsent(gsid, k -> new ArrayList<>()).add(
+            var infos = byGsid.get(gsid);
+            if (infos == null) {
+                infos = new ArrayList<>();
+                byGsid.put(gsid, infos);
+            }
+            infos.add(
                 SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                     .setGsid(gsid)
                     .setGcnid(gcnid)
@@ -395,7 +400,7 @@ public class EnhancedBattleSessionManager {
             return;
         }
         if (session != null) {
-            session.submitCommand(s -> finishBattleInOwnerThread(battleId));
+            session.submitCommand(new FinishBattleCommand(this, battleId));
         } else {
             LOGGER.warn("End battle without session, only unregister: battleId={}", battleId);
             submitBattleUnregister(battleId);
@@ -403,7 +408,7 @@ public class EnhancedBattleSessionManager {
     }
 
     /** 终态写入与会话停止 SHALL 只在 owner 线程内执行。 */
-    private void finishBattleInOwnerThread(Long battleId) {
+    void finishBattleInOwnerThread(Long battleId) {
         BattleInfo battle = getBattleInfo(battleId);
         BattleSession session = getBattleSession(battleId);
 
@@ -418,7 +423,9 @@ public class EnhancedBattleSessionManager {
             for (BattleUserInfo user : battle.getPlayerInfos().values()) {
                 playerIds.add(user.getUserId());
             }
-            playerIds.forEach(this::removePlayerFromBattle);
+            for (Long playerId : playerIds) {
+                removePlayerFromBattle(playerId);
+            }
         }
 
         // 更新BattleSession状态（对齐 C++ CSSBattle::SetBattleState）
@@ -440,7 +447,7 @@ public class EnhancedBattleSessionManager {
     /** 注册表清理 SHALL 由进程全局线程执行，SHALL NOT 由非 owner 线程就地写。 */
     private void submitBattleUnregister(Long battleId) {
         if (globalActor != null) {
-            globalActor.submit(() -> sessionRegistry.unregisterBattle(battleId));
+            globalActor.submit(new BattleUnregisterTask(sessionRegistry, battleId));
         } else {
             LOGGER.warn("Global actor not wired, unregister battle inline: battleId={}", battleId);
             sessionRegistry.unregisterBattle(battleId);

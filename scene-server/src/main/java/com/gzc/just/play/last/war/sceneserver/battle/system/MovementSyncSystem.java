@@ -65,7 +65,11 @@ public class MovementSyncSystem implements InBattleService {
         int angle = BattleMathUtils.calcAngleRadTimes10000(GameObjectUtils.getDirection(unit));
         boolean moving = GameUnitUtils.isMoving(unit);
 
-        UnitMoveSyncState st = unitMoveSyncStates.computeIfAbsent(objGuid, k -> new UnitMoveSyncState());
+        UnitMoveSyncState st = unitMoveSyncStates.get(objGuid);
+        if (st == null) {
+            st = new UnitMoveSyncState();
+            unitMoveSyncStates.put(objGuid, st);
+        }
 
         boolean posChanged = (x != st.sentX) || (z != st.sentZ) || (angle != st.sentAngle);
         boolean shouldSend;

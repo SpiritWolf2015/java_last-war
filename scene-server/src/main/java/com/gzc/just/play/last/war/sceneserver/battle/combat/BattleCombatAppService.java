@@ -42,31 +42,12 @@ public class BattleCombatAppService implements InBattleService {
 
     public void attack(long userId, int skillId) {
         final int sid = skillId;
-        battleCommandExecutor.executeInProgressBattle(userId, s -> handleAttackInBattle(s, userId, sid));
+        battleCommandExecutor.executeInProgressBattle(userId, new AttackInBattleAction(this, userId, sid));
     }
 
     public void lockTarget(long userId, long targetObjGuid) {
         final long tid = Math.max(0L, targetObjGuid);
-        battleCommandExecutor.executeInBattle(userId, s -> {
-            // 对齐 C++ AskLockTar：先取英雄（取不到按 eEC_NullHero 直接拒绝），
-            // 锁定目标与自动普攻运行态都随该英雄的 AI 组件读写
-            Hero hero = resolveHero(s, userId);
-            if (hero == null) {
-                return;
-            }
-            HeroAiController heroAi = hero.getHeroAi();
-            boolean chasingSkill = heroAi.isChasingSkill();
-            boolean autoAttacking = heroAi.isAutoAttacking();
-            hero.setLockedTargetObjGuid(tid);
-            if (chasingSkill && (tid <= 0 || heroAi.getChaseTargetObjGuid() != tid)) {
-                heroAi.stopSkillChase();
-            }
-            if (tid <= 0) {
-                heroAi.stopAutoAttack();
-            } else if (autoAttacking && heroAi.getAutoAttackTargetObjGuid() != tid) {
-                heroAi.startAutoAttack(tid, resolveBattleNow(s));
-            }
-        });
+        battleCommandExecutor.executeInBattle(userId, new LockTargetAction(this, userId, tid));
 
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("[BATTLE_TARGET] userId={} lockTarget={}", userId, tid);
@@ -92,7 +73,7 @@ public class BattleCombatAppService implements InBattleService {
         return unit instanceof Hero hero ? hero : null;
     }
 
-    private void handleAttackInBattle(BattleSession session, long userId, int skillId) {
+    void handleAttackInBattle(BattleSession session, long userId, int skillId) {
         BattleInfo curBattle = battleService.getUserBattle(userId);
         if (curBattle == null || curBattle.getBattleId() != session.getBattleId()) {
             return;
@@ -497,4 +478,24 @@ public class BattleCombatAppService implements InBattleService {
         }
     }
 
+    void runLockTarget(BattleSession session, long userId, long tid) {
+        // 对齐 C++ AskLockTar：先取英雄（取不到按 eEC_NullHero 直接拒绝），
+        // 锁定目标与自动普攻运行态都随该英雄的 AI 组件读写
+        Hero hero = resolveHero(session, userId);
+        if (hero == null) {
+            return;
+        }
+        HeroAiController heroAi = hero.getHeroAi();
+        boolean chasingSkill = heroAi.isChasingSkill();
+        boolean autoAttacking = heroAi.isAutoAttacking();
+        hero.setLockedTargetObjGuid(tid);
+        if (chasingSkill && (tid <= 0 || heroAi.getChaseTargetObjGuid() != tid)) {
+            heroAi.stopSkillChase();
+        }
+        if (tid <= 0) {
+            heroAi.stopAutoAttack();
+        } else if (autoAttacking && heroAi.getAutoAttackTargetObjGuid() != tid) {
+            heroAi.startAutoAttack(tid, resolveBattleNow(session));
+        }
+    }
 }

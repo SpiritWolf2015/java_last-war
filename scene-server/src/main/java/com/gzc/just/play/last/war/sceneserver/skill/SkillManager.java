@@ -396,7 +396,7 @@ public class SkillManager {
         }
 
         Skill skill = skillFactory.createSkill(cfg, owner);
-        skill.setTargetResolver(this::resolveTargetsForSkill);
+        skill.setTargetResolver(new SkillManagerTargetResolver(this));
         learnSkill(skill);
         return skill;
     }
@@ -547,7 +547,7 @@ public class SkillManager {
         return runningSkill != null && runningSkill.getSkillId() == skillId;
     }
 
-    private java.util.List<GameUnit> resolveTargetsForSkill(Skill skill) {
+    java.util.List<GameUnit> resolveTargetsForSkill(Skill skill) {
 
         if (skill == null || owner == null) {
             return java.util.Collections.emptyList();
@@ -680,7 +680,7 @@ public class SkillManager {
         }
 
         // 按距离排序（近的优先）
-        tmp.sort(java.util.Comparator.comparingDouble(a -> a.dist2));
+        tmp.sort(new TargetWithDistComparator());
 
         java.util.ArrayList<GameUnit> result = new java.util.ArrayList<>(Math.min(max, tmp.size()));
 

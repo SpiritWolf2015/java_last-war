@@ -50,7 +50,11 @@ public class BattlePathCacheService implements InBattleService {
         if (navMap == null || path == null || path.isEmpty()) {
             return;
         }
-        LruPathCache cache = pathCaches.computeIfAbsent(navMap, k -> new LruPathCache(PATH_CACHE_MAX_ENTRIES_PER_MAP));
+        LruPathCache cache = pathCaches.get(navMap);
+        if (cache == null) {
+            cache = new LruPathCache(PATH_CACHE_MAX_ENTRIES_PER_MAP);
+            pathCaches.put(navMap, cache);
+        }
         cache.put(packPathKey(startX, startY, targetX, targetY, ifToTarget), path);
     }
 

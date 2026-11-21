@@ -267,10 +267,21 @@ public class SkillConfigManager {
 
         // 按类型分组；若同 skillId 被重新加载，先移除旧索引，避免重复。
         for (List<SkillConfig> configs : skillsByType.values()) {
-            configs.removeIf(existing -> existing != null && existing.getSkillId() == config.getSkillId());
+            java.util.Iterator<SkillConfig> iterator = configs.iterator();
+            while (iterator.hasNext()) {
+                SkillConfig existing = iterator.next();
+                if (existing != null && existing.getSkillId() == config.getSkillId()) {
+                    iterator.remove();
+                }
+            }
         }
         SkillType type = config.getSkillType();
-        skillsByType.computeIfAbsent(type, k -> new ArrayList<>()).add(config);
+        List<SkillConfig> bucket = skillsByType.get(type);
+        if (bucket == null) {
+            bucket = new ArrayList<>();
+            skillsByType.put(type, bucket);
+        }
+        bucket.add(config);
 
         LOGGER.debug("Added skill config: name={}, skillId={}", config.getSkillName(), config.getSkillId());
     }

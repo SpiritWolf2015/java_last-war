@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +72,12 @@ public final class RobotAiConfigManager implements InBattleService {
             if (r == null) {
                 continue;
             }
-            byPath.computeIfAbsent(r.pathId, k -> new java.util.ArrayList<>()).add(r);
+            java.util.List<RobotAIPathCfg> bucket = byPath.get(r.pathId);
+            if (bucket == null) {
+                bucket = new java.util.ArrayList<>();
+                byPath.put(r.pathId, bucket);
+            }
+            bucket.add(r);
         }
 
         java.util.ArrayList<Integer> pathIds = new java.util.ArrayList<>(byPath.keySet());
@@ -87,7 +91,7 @@ public final class RobotAiConfigManager implements InBattleService {
             if (list == null || list.isEmpty()) {
                 continue;
             }
-            list.sort(java.util.Comparator.comparingInt(a -> a != null ? a.id : 0));
+            list.sort(new RobotAIPathCfgIdComparator());
 
             java.util.ArrayList<com.gzc.just.play.last.war.sceneserver.gameobject.base.Position> path =
                 new java.util.ArrayList<>();
@@ -133,7 +137,12 @@ public final class RobotAiConfigManager implements InBattleService {
                 continue;
             }
             RobotAICfg parsed = toRobotAiConfig(src);
-            local.computeIfAbsent(parsed.aiType, k -> new ArrayList<>()).add(parsed);
+            List<RobotAICfg> bucket = local.get(parsed.aiType);
+            if (bucket == null) {
+                bucket = new ArrayList<>();
+                local.put(parsed.aiType, bucket);
+            }
+            bucket.add(parsed);
             ok++;
         }
 
@@ -169,10 +178,17 @@ public final class RobotAiConfigManager implements InBattleService {
                 continue;
             }
             RobotAIPathCfg parsed = toRobotAiPathConfig(src);
-            local
-                .computeIfAbsent(parsed.mapId, k -> new HashMap<>())
-                .computeIfAbsent(parsed.campId, k -> new ArrayList<>())
-                .add(parsed);
+            Map<Integer, List<RobotAIPathCfg>> campMap = local.get(parsed.mapId);
+            if (campMap == null) {
+                campMap = new HashMap<>();
+                local.put(parsed.mapId, campMap);
+            }
+            List<RobotAIPathCfg> bucket = campMap.get(parsed.campId);
+            if (bucket == null) {
+                bucket = new ArrayList<>();
+                campMap.put(parsed.campId, bucket);
+            }
+            bucket.add(parsed);
             ok++;
         }
 
@@ -204,10 +220,15 @@ public final class RobotAiConfigManager implements InBattleService {
         }
 
         // 1) 找 root
-        RobotAICfg rootCfg = cfgs.stream()
-            .filter(c -> c != null && c.parentId == 0)
-            .min(Comparator.comparingInt(c -> c.id))
-            .orElse(null);
+        RobotAICfg rootCfg = null;
+        for (RobotAICfg c : cfgs) {
+            if (c == null || c.parentId != 0) {
+                continue;
+            }
+            if (rootCfg == null || c.id < rootCfg.id) {
+                rootCfg = c;
+            }
+        }
         if (rootCfg == null) {
             return null;
         }
@@ -233,27 +254,26 @@ public final class RobotAiConfigManager implements InBattleService {
         }
 
         // 3) 建立父子关系（按 id 排序，保证树结构稳定）
-        cfgs.stream()
-            .filter(c -> c != null)
-            .sorted(Comparator.comparingInt(c -> c.id))
-            .forEach(c -> {
-                if (c.parentId == 0) {
-                    return;
-                }
-                BehaviorNodeUtils parent = idToNode.get(c.parentId);
-                BehaviorNodeUtils child = idToNode.get(c.id);
-                if (parent == null || child == null) {
-                    return;
-                }
+        List<RobotAICfg> sortedCfgs = new ArrayList<>(cfgs);
+        sortedCfgs.sort(new RobotAICfgIdComparator());
+        for (RobotAICfg c : sortedCfgs) {
+            if (c == null || c.parentId == 0) {
+                continue;
+            }
+            BehaviorNodeUtils parent = idToNode.get(c.parentId);
+            BehaviorNodeUtils child = idToNode.get(c.id);
+            if (parent == null || child == null) {
+                continue;
+            }
 
-                if (parent instanceof SelectorNode s) {
-                    s.addChild(child);
-                } else if (parent instanceof SequenceNode s) {
-                    s.addChild(child);
-                } else {
-                    // leaf 节点不应有子节点，忽略。
-                }
-            });
+            if (parent instanceof SelectorNode s) {
+                s.addChild(child);
+            } else if (parent instanceof SequenceNode s) {
+                s.addChild(child);
+            } else {
+                // leaf 节点不应有子节点，忽略。
+            }
+        }
 
         BehaviorTree tree = new BehaviorTree("HeroRobotBT-Cfg", heroUnit, root);
         tree.initialize();
