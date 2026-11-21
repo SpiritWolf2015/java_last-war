@@ -48,6 +48,12 @@ Java 编译器会为语法糖生成隐藏结构，源码层面看似微小的改
   内部枚举、内部接口、内部注解、**匿名内部类**一律禁止。
 - 需要多个类型时 SHALL 拆成多个独立的 `.java` 源文件，每个文件一个主体。
 - 匿名内部类无法原样搬进独立文件，SHALL 改写为具名的顶层类（单独文件）后引用。
+- **框架契约例外（按 §3.3 误报补例外，精确且唯一）**：Dagger `@Component.Builder` 标注的
+  嵌套 `Builder` 接口是编译期契约，Dagger 要求 builder 必须是所属 `@Component` 的嵌套类型，
+  无法外移为顶层接口；它由注解处理器生成实现、不是运行时 retransform 的业务类，不产生
+  `$SwitchMap$` / `lambda$N` 等热更敏感结构。启动壳依赖 `DaggerXxxRootComponent.builder()`，
+  其上的 `@BindsInstance` 绑定也只能声明在该嵌套接口里。CI 仅精确跳过「`@Component.Builder`
+  紧邻的嵌套接口」，其余嵌套类型一律仍按 H1 拦截；该例外已同步 `check_hotswap_shape.py`。
 
 **H2 · 禁止 lambda 与方法引用**（外部 P2 / P3）
 - SHALL NOT 出现 `->` lambda 表达式与方法引用 `Xxx::method` / `Xxx::new`

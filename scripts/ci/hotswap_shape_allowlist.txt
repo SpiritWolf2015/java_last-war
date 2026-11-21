@@ -7,9 +7,6 @@ all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/orchestration/Serve
 all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/orchestration/ServerHealthChecker.java
 all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/orchestration/ServerStateManager.java
 all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/robot/AllInOneRobotConfig.java
-balance-server/src/main/java/com/gzc/just/play/last/war/balanceserver/di/BalanceRootComponent.java
-balance-server/src/main/java/com/gzc/just/play/last/war/balanceserver/handler/BalanceLoginHandler.java
-balance-server/src/main/java/com/gzc/just/play/last/war/balanceserver/manager/ServerManager.java
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleAchievementFacade.java
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleIdGenerator.java

@@ -9,6 +9,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.balanceserver.manager.ServerInfo;
 import com.gzc.just.play.last.war.balanceserver.manager.ServerManager;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
@@ -60,13 +61,13 @@ public class ServerListHandler implements SimpleMessageHandler {
 
             // 获取所有服务器的列表
 
-            List<ServerManager.ServerInfo> serverInfoList = serverManager.getAllServers();
+            List<ServerInfo> serverInfoList = serverManager.getAllServers();
 
             // 转换为Map列表
 
             serverList = new ArrayList<>();
 
-            for (ServerManager.ServerInfo serverInfo : serverInfoList) {
+            for (ServerInfo serverInfo : serverInfoList) {
 
                 Map<String, Object> serverMap = new HashMap<>();
 

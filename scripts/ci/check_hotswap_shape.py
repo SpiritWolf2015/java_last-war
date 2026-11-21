@@ -78,6 +78,12 @@ def scan(cleaned: str):
         if depths[match.start()] == 0:
             tops.append(name)
         else:
+            # @Component.Builder 是 Dagger 编译期契约：builder 必须是所属 @Component 的
+            # 嵌套类型，无法外移为顶层接口；按规范 §3.3 误报补例外精确跳过该形态，
+            # 其余一切嵌套类型仍按 H1 拦截。注解在 clean_java 后保留，不进注释清理。
+            prefix = cleaned[max(0, match.start() - 160):match.start()]
+            if "@Component.Builder" in prefix:
+                continue
             nested.append((line_of(cleaned, match.start()), name))
 
     # H1a：package-info.java 等无顶层类型的文件不报；多个顶层类型才违规。

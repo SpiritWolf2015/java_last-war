@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.balanceserver.handler;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 
@@ -94,14 +95,7 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
         gateTokenService.storeToken(loginMsg.getUin(), generatedToken, tokenTtl);
 
         // 3) 通过 Nacos（tcpReady）解析 Gate 地址并发送 AskGateAddressRet（203）
-        gateAddrExecutor.submit(() -> {
-            try {
-                sendGateAddress(ctx, loginMsg, generatedToken);
-            } catch (Throwable t) {
-                // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
-                LOGGER.error("Unexpected error while sending Gate address, uin={}", loginMsg.getUin(), t);
-            }
-        });
+        gateAddrExecutor.submit(new SendGateAddressTask(this, ctx, loginMsg, generatedToken));
     }
 
     /**
@@ -110,6 +104,22 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
     @PreDestroy
     public void shutdownGateAddrExecutor() {
         gateAddrExecutor.shutdownNow();
+    }
+
+    /**
+     * 异步下发 Gate 地址并兜底异常，供 {@link SendGateAddressTask} 调用（替代 lambda）。
+     *
+     * @param ctx 客户端连接上下文
+     * @param loginMsg 登录消息
+     * @param generatedToken 已生成的 Gate 令牌
+     */
+    void sendGateAddressSafely(ChannelHandlerContext ctx, GCToBS.OneClinetLogin loginMsg, String generatedToken) {
+        try {
+            sendGateAddress(ctx, loginMsg, generatedToken);
+        } catch (Throwable t) {
+            // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
+            LOGGER.error("Unexpected error while sending Gate address, uin={}", loginMsg.getUin(), t);
+        }
     }
 
     private void sendGateAddress(ChannelHandlerContext ctx, GCToBS.OneClinetLogin loginMsg, String generatedToken) {
@@ -164,7 +174,12 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
         while (System.currentTimeMillis() < deadline) {
             try {
                 List<ServiceInstance> healthy = serviceDiscovery.getHealthyInstances(serviceName);
-                List<ServiceInstance> ready = healthy.stream().filter(this::isTcpReady).toList();
+                List<ServiceInstance> ready = new ArrayList<>();
+                for (ServiceInstance instance : healthy) {
+                    if (isTcpReady(instance)) {
+                        ready.add(instance);
+                    }
+                }
                 if (!ready.isEmpty()) {
                     return ready;
                 }
