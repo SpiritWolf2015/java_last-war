@@ -32,17 +32,6 @@ public class BattleEffectManager implements InBattleService {
     /** 当前处于 update 阶段的效果（对齐 C++ m_UpdateEffectMap）。 */
     private final List<SkillEffect> activeEffects = new ArrayList<>();
 
-    private static final class WaitingEntry {
-        private final SkillEffect effect;
-
-        private final long triggerAtMillis;
-
-        private WaitingEntry(SkillEffect effect, long triggerAtMillis) {
-            this.effect = effect;
-            this.triggerAtMillis = triggerAtMillis;
-        }
-    }
-
     public BattleEffectManager(BattleIdentityAccess session) {
         this.session = session;
     }

@@ -25,27 +25,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
  */
 public class SkillStateSyncSystem implements InBattleService {
 
-    private static final class Snapshot {
-        private final SkillState state;
-
-        private final int skillId;
-
-        private final long tarGuid;
-
-        private Snapshot(SkillState state, int skillId, long tarGuid) {
-            this.state = state;
-            this.skillId = skillId;
-            this.tarGuid = tarGuid;
-        }
-
-        private boolean sameAs(Snapshot other) {
-            if (other == null) {
-                return false;
-            }
-            return this.state == other.state && this.skillId == other.skillId && this.tarGuid == other.tarGuid;
-        }
-    }
-
     private final BattleNotifyGateway notifyGateway;
 
     private final BattleIdentityAccess identity;

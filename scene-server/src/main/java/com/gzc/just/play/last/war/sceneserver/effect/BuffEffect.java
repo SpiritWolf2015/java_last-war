@@ -410,32 +410,4 @@ public class BuffEffect extends SkillEffect implements InBattleService {
     private boolean canApplyBuffToTarget(GameUnit target) {
         return config != null && config.isTargetAllowed(caster, target);
     }
-
-    // 内部类：属性修改器
-    private static class AttributeModifier {
-        EffectConfig.AttributeType attributeType;
-
-        float value;
-
-        boolean isMultiplicative;
-
-        AttributeModifier(EffectConfig.AttributeType attributeType, float value, boolean isMultiplicative) {
-            this.attributeType = attributeType;
-            this.value = value;
-            this.isMultiplicative = isMultiplicative;
-        }
-    }
-
-    // 内部类：属性修改器集合
-    private static class AttributeModifierSet {
-        private List<AttributeModifier> modifiers = new java.util.ArrayList<>();
-
-        void addModifier(EffectConfig.AttributeType attributeType, float value, boolean isMultiplicative) {
-            modifiers.add(new AttributeModifier(attributeType, value, isMultiplicative));
-        }
-
-        List<AttributeModifier> getModifiers() {
-            return modifiers;
-        }
-    }
 }

@@ -21,10 +21,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  */
 public class ActionStateSyncSystem implements InBattleService {
 
-    private enum State {
-        NONE, DEAD, RELIVING
-    }
-
     private final BattleNotifyGateway session;
 
     /** objGuid -> 上一次同步过的特殊状态 */

@@ -113,17 +113,4 @@ public class RobotSkillOutDistCondition extends ConditionNode {
         return d2 > r2 ? Result.SUCCESS : Result.FAILURE;
 
     }
-
-    /**
-     * 为了复用普攻距离口径，但避免直接依赖 condition 的内部实现，做一个小工具。
-     */
-    private static final class RobotInAttackRangeConditionFallbackRange {
-        private static double getNormalAttackRangeOrFallback(GameUnit unit) {
-            SkillConfig cfg = RobotBtUtil.skillConfigOf(unit).getSkillConfig(NORMAL_ATTACK_SKILL_ID);
-            if (cfg != null && cfg.getCastRange() > 0f) {
-                return cfg.getCastRange();
-            }
-            return 4.5;
-        }
-    }
 }

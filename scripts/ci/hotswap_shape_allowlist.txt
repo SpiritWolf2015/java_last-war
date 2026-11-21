@@ -3,18 +3,15 @@
 # 增量形态门禁跳过；一旦其违规被修掉，STALE 检测会要求从本清单销项。
 # 新文件一律不在清单内，仍受硬门禁检查。
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/HeroAiController.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/NPCBehavior.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHasTargetCondition.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHaveSkillByTypeCondition.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPathRuntimeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPrepareSkillCondition.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotSkillMemory.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotSkillOutDistCondition.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotUseSkillAction.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/attribute/AttributeModifier.java
@@ -23,7 +20,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleComponent.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleEntryAppService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleReconnectAssembler.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsMessageService.java
@@ -36,7 +32,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRegistry.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRuntimeFactory.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleThreadContext.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleTickDispatcher.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattleSessionManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfo.java
@@ -47,7 +42,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recover
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryMessageService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/ActionStateSyncSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleEffectTickSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleGuideEventService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattlePassiveTickSystem.java
@@ -58,10 +52,8 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/MovementSyncSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SkillStateSyncSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/util/BattleCommandExecutor.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffEvent.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java
@@ -71,16 +63,12 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/GuideHu
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/HeroBirthConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapBaseConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/ShopConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfig.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SsLocalCfgManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/BuffEffect.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/FlyEffect.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LinkEffect.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitUtils.java
