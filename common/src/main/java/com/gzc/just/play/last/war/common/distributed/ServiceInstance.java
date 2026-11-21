@@ -169,33 +169,6 @@ public class ServiceInstance {
         this.serviceName = serviceName;
     }
 
-    // 负载信息内部类
-    public static class LoadInfo {
-        private final double loadFactor;
-
-        private final int activeRequests;
-
-        private final long lastAccessTime;
-
-        public LoadInfo(double loadFactor, int activeRequests, long lastAccessTime) {
-            this.loadFactor = loadFactor;
-            this.activeRequests = activeRequests;
-            this.lastAccessTime = lastAccessTime;
-        }
-
-        public double getLoadFactor() {
-            return loadFactor;
-        }
-
-        public int getActiveRequests() {
-            return activeRequests;
-        }
-
-        public long getLastAccessTime() {
-            return lastAccessTime;
-        }
-    }
-
     public LoadInfo getLoadInfo() {
         return new LoadInfo(loadFactor, requestCount, lastAccessTime);
     }

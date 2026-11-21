@@ -6,7 +6,6 @@
 common/src/main/java/com/gzc/just/play/last/war/common/annotation/MessageHandler.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerToServerMessageDecoder.java
-common/src/main/java/com/gzc/just/play/last/war/common/distributed/ServiceInstance.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/ClientSession.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/MessageHandlerManager.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/ServerSession.java
@@ -15,9 +14,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNett
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/GenericProtobufDeserializer.java
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/SerializerFactory.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/UnifiedCacheService.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/data/DataAccessService.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/data/RepositoryFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java

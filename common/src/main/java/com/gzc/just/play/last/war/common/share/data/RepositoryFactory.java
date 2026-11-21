@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.common.share.data;
 import java.io.Serializable;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.repository.NoRepositoryBean;
 
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
 
@@ -33,65 +32,4 @@ public interface RepositoryFactory {
      */
     UnifiedCacheService getCacheService();
 
-    /**
-     * 支持缓存的Repository接口
-     */
-    @NoRepositoryBean
-    interface CachedRepository<T, I extends Serializable> extends JpaRepository<T, I> {
-
-        /**
-         * 根据ID查找实体（带缓存）
-         */
-        T findByIdCached(I id);
-
-        /**
-         * 查询所有实体（带缓存）
-         */
-        java.util.List<T> findAllCached();
-
-        /**
-         * 根据ID列表查询实体（带缓存）
-         */
-        java.util.List<T> findAllByIdCached(java.lang.Iterable<I> ids);
-
-        /**
-         * 保存并更新缓存
-         */
-        <S extends T> S saveAndCache(S entity);
-
-        /**
-         * 批量保存并更新缓存
-         */
-        <S extends T> java.util.List<S> saveAllAndCache(java.lang.Iterable<S> entities);
-
-        /**
-         * 删除并清除缓存
-         */
-        void deleteByIdAndEvictCache(I id);
-
-        /**
-         * 删除实体并清除缓存
-         */
-        void deleteAndEvictCache(T entity);
-
-        /**
-         * 批量删除并清除缓存
-         */
-        void deleteAllAndEvictCache(java.lang.Iterable<? extends T> entities);
-
-        /**
-         * 删除所有并清除缓存
-         */
-        void deleteAllAndEvictCache();
-
-        /**
-         * 清除实体缓存
-         */
-        void evictCache(I id);
-
-        /**
-         * 清除所有实体缓存
-         */
-        void evictAllCache();
-    }
 }

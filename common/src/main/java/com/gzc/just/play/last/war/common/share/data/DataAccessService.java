@@ -99,28 +99,4 @@ public interface DataAccessService {
      */
     DatabaseType getDatabaseType();
 
-    /**
-     * 事务操作接口
-     */
-    @FunctionalInterface
-    interface TransactionalOperation<T> {
-        T execute();
-    }
-
-    /**
-     * 数据库类型枚举
-     */
-    enum DatabaseType {
-        MYSQL("MySQL"), SQLITE("SQLite");
-
-        private final String name;
-
-        DatabaseType(String name) {
-            this.name = name;
-        }
-
-        public String getName() {
-            return name;
-        }
-    }
 }
