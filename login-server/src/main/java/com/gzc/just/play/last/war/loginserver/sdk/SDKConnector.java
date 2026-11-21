@@ -17,7 +17,6 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.loginserver.config.SDKConfig;
 import com.gzc.just.play.last.war.loginserver.sdk.model.LoginRequest;
 import com.gzc.just.play.last.war.loginserver.sdk.model.LoginResponse;
-import com.gzc.just.play.last.war.loginserver.sdk.model.SDKUser;
 import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
 
 /**
@@ -58,7 +57,9 @@ public class SDKConnector {
     @PreDestroy
     public void destroy() {
         // 关闭所有平台连接器
-        platformConnectors.values().forEach(PlatformConnector::shutdown);
+        for (PlatformConnector connector : platformConnectors.values()) {
+            connector.shutdown();
+        }
         platformConnectors.clear();
 
         // 关闭虚拟线程执行器
@@ -127,27 +128,33 @@ public class SDKConnector {
         }
 
         // 在虚拟线程中执行登录检查
-        CompletableFuture.runAsync(() -> {
-            try {
-                // 调用平台连接器进行登录验证
-                LoginResponse response = connector.checkLogin(request, requestId);
-
-                // 完成异步响应
-                responseFuture.complete(response);
-            } catch (Exception e) {
-                LOGGER.error("Error checking login for requestId: {}", requestId, e);
-
-                LoginResponse errorResponse = LoginResponse.failure(
-                    requestId,
-                    "Login check failed: " + e.getMessage());
-                responseFuture.complete(errorResponse);
-            } finally {
-                // 清理请求状态
-                pendingRequests.remove(requestId);
-            }
-        }, virtualThreadExecutor);
+        CompletableFuture.runAsync(
+            new SdkLoginCheckTask(this, connector, request, requestId, responseFuture), virtualThreadExecutor);
 
         return responseFuture;
+    }
+
+    /**
+     * 在虚拟线程中执行登录检查（对齐原 runAsync lambda 逻辑）。
+     *
+     * @param connector 平台连接器
+     * @param request 登录请求
+     * @param requestId 请求号
+     * @param responseFuture 异步响应
+     */
+    void runLoginCheck(PlatformConnector connector, LoginRequest request, int requestId,
+        CompletableFuture<LoginResponse> responseFuture) {
+        try {
+            LoginResponse response = connector.checkLogin(request, requestId);
+            responseFuture.complete(response);
+        } catch (Exception e) {
+            LOGGER.error("Error checking login for requestId: {}", requestId, e);
+            LoginResponse errorResponse = LoginResponse.failure(
+                requestId, "Login check failed: " + e.getMessage());
+            responseFuture.complete(errorResponse);
+        } finally {
+            pendingRequests.remove(requestId);
+        }
     }
 
     /**
@@ -179,421 +186,5 @@ public class SDKConnector {
      */
     public int getPendingRequestCount() {
         return pendingRequests.size();
-    }
-
-    /**
-     * 平台连接器接口
-     */
-    public interface PlatformConnector {
-        /**
-         * 检查登录
-         */
-        LoginResponse checkLogin(LoginRequest request, int requestId);
-
-        /**
-         * 关闭连接器
-         */
-        void shutdown();
-
-        /**
-         * 获取平台类型
-         */
-        UserPlatform getPlatform();
-    }
-
-    /**
-     * PC平台连接器
-     */
-    public static class PCConnector implements PlatformConnector {
-        private final SDKConfig sdkConfig;
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(PCConnector.class);
-
-        public PCConnector(SDKConfig sdkConfig) {
-            this.sdkConfig = sdkConfig;
-            LOGGER.info("PC Platform Connector initialized");
-        }
-
-        @Override
-        public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            LOGGER.debug("Checking PC login for username: {}", request.getUsername());
-
-            try {
-                // PC平台的特殊处理逻辑
-                // 这里简化处理，实际应该调用相应的SDK接口
-                String username = request.getUsername();
-                String password = request.getPassword();
-
-                // 验证用户名和密码
-                if (isValidCredentials(username, password)) {
-                    SDKUser user = new SDKUser();
-                    user.setUserId(generateUserId(username));
-                    user.setUsername(username);
-                    user.setPlatform(UserPlatform.PC);
-                    user.setDeviceId(request.getDeviceId());
-
-                    return LoginResponse.success(requestId, user);
-                } else {
-                    return LoginResponse.failure(requestId, "Invalid username or password");
-                }
-            } catch (Exception e) {
-                LOGGER.error("Error in PC login check", e);
-                return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
-            }
-        }
-
-        @Override
-        public void shutdown() {
-            LOGGER.info("PC Platform Connector shutdown");
-        }
-
-        @Override
-        public UserPlatform getPlatform() {
-            return UserPlatform.PC;
-        }
-
-        private boolean isValidCredentials(String username, String password) {
-            // 简化的验证逻辑，实际应该与数据库或用户服务进行验证
-            return username != null && !username.isEmpty() &&
-                password != null && !password.isEmpty();
-        }
-
-        private long generateUserId(String username) {
-            // 简化的用户ID生成逻辑
-            return username.hashCode() & 0x7FFFFFFFL;
-        }
-    }
-
-    /**
-     * Android平台连接器
-     */
-    public static class AndroidConnector implements PlatformConnector {
-        private final SDKConfig sdkConfig;
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(AndroidConnector.class);
-
-        public AndroidConnector(SDKConfig sdkConfig) {
-            this.sdkConfig = sdkConfig;
-            LOGGER.info("Android Platform Connector initialized");
-        }
-
-        @Override
-        public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            LOGGER.debug("Checking Android login for username: {}", request.getUsername());
-
-            try {
-                // Android平台的特殊处理逻辑
-                String username = request.getUsername();
-                String token = request.getToken();
-                String deviceId = request.getDeviceId();
-
-                // 验证Android设备和令牌
-                if (isValidAndroidToken(token, deviceId)) {
-                    SDKUser user = new SDKUser();
-                    user.setUserId(generateUserId(username));
-                    user.setUsername(username);
-                    user.setPlatform(UserPlatform.ANDROID);
-                    user.setDeviceId(deviceId);
-                    user.setToken(token);
-
-                    return LoginResponse.success(requestId, user);
-                } else {
-                    return LoginResponse.failure(requestId, "Invalid Android token or device");
-                }
-            } catch (Exception e) {
-                LOGGER.error("Error in Android login check", e);
-                return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
-            }
-        }
-
-        @Override
-        public void shutdown() {
-            LOGGER.info("Android Platform Connector shutdown");
-        }
-
-        @Override
-        public UserPlatform getPlatform() {
-            return UserPlatform.ANDROID;
-        }
-
-        private boolean isValidAndroidToken(String token, String deviceId) {
-            // 简化的Android令牌验证逻辑
-            return token != null && !token.isEmpty() &&
-                deviceId != null && !deviceId.isEmpty();
-        }
-
-        private long generateUserId(String username) {
-            return username.hashCode() & 0x7FFFFFFFL;
-        }
-    }
-
-    /**
-     * iOS平台连接器
-     */
-    public static class IOSConnector implements PlatformConnector {
-        private final SDKConfig sdkConfig;
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(IOSConnector.class);
-
-        public IOSConnector(SDKConfig sdkConfig) {
-            this.sdkConfig = sdkConfig;
-            LOGGER.info("iOS Platform Connector initialized");
-        }
-
-        @Override
-        public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            LOGGER.debug("Checking iOS login for username: {}", request.getUsername());
-
-            try {
-                // iOS平台的特殊处理逻辑
-                String username = request.getUsername();
-                String token = request.getToken();
-                String deviceId = request.getDeviceId();
-
-                // 验证iOS设备和令牌
-                if (isValidIOSToken(token, deviceId)) {
-                    SDKUser user = new SDKUser();
-                    user.setUserId(generateUserId(username));
-                    user.setUsername(username);
-                    user.setPlatform(UserPlatform.IOS);
-                    user.setDeviceId(deviceId);
-                    user.setToken(token);
-
-                    return LoginResponse.success(requestId, user);
-                } else {
-                    return LoginResponse.failure(requestId, "Invalid iOS token or device");
-                }
-            } catch (Exception e) {
-                LOGGER.error("Error in iOS login check", e);
-                return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
-            }
-        }
-
-        @Override
-        public void shutdown() {
-            LOGGER.info("iOS Platform Connector shutdown");
-        }
-
-        @Override
-        public UserPlatform getPlatform() {
-            return UserPlatform.IOS;
-        }
-
-        private boolean isValidIOSToken(String token, String deviceId) {
-            // 简化的iOS令牌验证逻辑
-            return token != null && !token.isEmpty() &&
-                deviceId != null && !deviceId.isEmpty();
-        }
-
-        private long generateUserId(String username) {
-            return username.hashCode() & 0x7FFFFFFFL;
-        }
-    }
-
-    /**
-     * 微信平台连接器
-     */
-    public static class WeChatConnector implements PlatformConnector {
-        private final SDKConfig sdkConfig;
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(WeChatConnector.class);
-
-        public WeChatConnector(SDKConfig sdkConfig) {
-            this.sdkConfig = sdkConfig;
-            LOGGER.info("WeChat Platform Connector initialized");
-        }
-
-        @Override
-        public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            LOGGER.debug("Checking WeChat login for code: {}", request.getCode());
-
-            try {
-                // 微信平台的特殊处理逻辑
-                String code = request.getCode();
-
-                // 验证微信授权码
-                if (isValidWeChatCode(code)) {
-                    // 调用微信API获取用户信息
-                    SDKUser user = getWeChatUserInfo(code);
-                    if (user != null) {
-                        return LoginResponse.success(requestId, user);
-                    }
-                }
-
-                return LoginResponse.failure(requestId, "Invalid WeChat code");
-            } catch (Exception e) {
-                LOGGER.error("Error in WeChat login check", e);
-                return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
-            }
-        }
-
-        @Override
-        public void shutdown() {
-            LOGGER.info("WeChat Platform Connector shutdown");
-        }
-
-        @Override
-        public UserPlatform getPlatform() {
-            return UserPlatform.WECHAT;
-        }
-
-        private boolean isValidWeChatCode(String code) {
-            // 简化的微信授权码验证逻辑
-            return code != null && !code.isEmpty();
-        }
-
-        private SDKUser getWeChatUserInfo(String code) {
-            // 简化的微信用户信息获取逻辑
-            SDKUser user = new SDKUser();
-            user.setUserId(generateUserId(code));
-            user.setUsername("WeChatUser_" + System.currentTimeMillis());
-            user.setPlatform(UserPlatform.WECHAT);
-            user.setOpenId("OpenId_" + code.hashCode());
-            user.setToken(code);
-
-            return user;
-        }
-
-        private long generateUserId(String code) {
-            return code.hashCode() & 0x7FFFFFFFL;
-        }
-    }
-
-    /**
-     * QQ平台连接器
-     */
-    public static class QQConnector implements PlatformConnector {
-        private final SDKConfig sdkConfig;
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(QQConnector.class);
-
-        public QQConnector(SDKConfig sdkConfig) {
-            this.sdkConfig = sdkConfig;
-            LOGGER.info("QQ Platform Connector initialized");
-        }
-
-        @Override
-        public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            LOGGER.debug("Checking QQ login for code: {}", request.getCode());
-
-            try {
-                // QQ平台的特殊处理逻辑
-                String code = request.getCode();
-
-                // 验证QQ授权码
-                if (isValidQQCode(code)) {
-                    // 调用QQ API获取用户信息
-                    SDKUser user = getQQUserInfo(code);
-                    if (user != null) {
-                        return LoginResponse.success(requestId, user);
-                    }
-                }
-
-                return LoginResponse.failure(requestId, "Invalid QQ code");
-            } catch (Exception e) {
-                LOGGER.error("Error in QQ login check", e);
-                return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
-            }
-        }
-
-        @Override
-        public void shutdown() {
-            LOGGER.info("QQ Platform Connector shutdown");
-        }
-
-        @Override
-        public UserPlatform getPlatform() {
-            return UserPlatform.QQ;
-        }
-
-        private boolean isValidQQCode(String code) {
-            // 简化的QQ授权码验证逻辑
-            return code != null && !code.isEmpty();
-        }
-
-        private SDKUser getQQUserInfo(String code) {
-            // 简化的QQ用户信息获取逻辑
-            SDKUser user = new SDKUser();
-            user.setUserId(generateUserId(code));
-            user.setUsername("QQUser_" + System.currentTimeMillis());
-            user.setPlatform(UserPlatform.QQ);
-            user.setOpenId("OpenId_" + code.hashCode());
-            user.setToken(code);
-
-            return user;
-        }
-
-        private long generateUserId(String code) {
-            return code.hashCode() & 0x7FFFFFFFL;
-        }
-    }
-
-    /**
-     * 微博平台连接器
-     */
-    public static class WeiboConnector implements PlatformConnector {
-        private final SDKConfig sdkConfig;
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(WeiboConnector.class);
-
-        public WeiboConnector(SDKConfig sdkConfig) {
-            this.sdkConfig = sdkConfig;
-            LOGGER.info("Weibo Platform Connector initialized");
-        }
-
-        @Override
-        public LoginResponse checkLogin(LoginRequest request, int requestId) {
-            LOGGER.debug("Checking Weibo login for code: {}", request.getCode());
-
-            try {
-                // 微博平台的特殊处理逻辑
-                String code = request.getCode();
-
-                // 验证微博授权码
-                if (isValidWeiboCode(code)) {
-                    // 调用微博API获取用户信息
-                    SDKUser user = getWeiboUserInfo(code);
-                    if (user != null) {
-                        return LoginResponse.success(requestId, user);
-                    }
-                }
-
-                return LoginResponse.failure(requestId, "Invalid Weibo code");
-            } catch (Exception e) {
-                LOGGER.error("Error in Weibo login check", e);
-                return LoginResponse.failure(requestId, "Login check error: " + e.getMessage());
-            }
-        }
-
-        @Override
-        public void shutdown() {
-            LOGGER.info("Weibo Platform Connector shutdown");
-        }
-
-        @Override
-        public UserPlatform getPlatform() {
-            return UserPlatform.WEIBO;
-        }
-
-        private boolean isValidWeiboCode(String code) {
-            // 简化的微博授权码验证逻辑
-            return code != null && !code.isEmpty();
-        }
-
-        private SDKUser getWeiboUserInfo(String code) {
-            // 简化的微博用户信息获取逻辑
-            SDKUser user = new SDKUser();
-            user.setUserId(generateUserId(code));
-            user.setUsername("WeiboUser_" + System.currentTimeMillis());
-            user.setPlatform(UserPlatform.WEIBO);
-            user.setOpenId("OpenId_" + code.hashCode());
-            user.setToken(code);
-
-            return user;
-        }
-
-        private long generateUserId(String code) {
-            return code.hashCode() & 0x7FFFFFFFL;
-        }
     }
 }

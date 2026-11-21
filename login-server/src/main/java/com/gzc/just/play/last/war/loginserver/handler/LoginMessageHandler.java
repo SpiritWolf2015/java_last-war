@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.loginserver.handler;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -112,14 +113,7 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         LOGGER.info("User {} (ID: {}) logged in successfully", username, userId);
 
         // 通过 Nacos 获取/等待 tcpReady 的 balance-server 实例，再下发 BS 地址
-        bsAddrExecutor.submit(() -> {
-            try {
-                sendServerBSAddr(ctx);
-            } catch (Throwable t) {
-                // 虚拟线程上的未捕获异常只会落到默认 UncaughtExceptionHandler，这里兜底进业务日志
-                LOGGER.error("Unexpected error while sending BS address list, uin={}", username, t);
-            }
-        });
+        bsAddrExecutor.submit(new SendServerBsAddrTask(this, ctx, username));
     }
 
     /**
@@ -128,6 +122,20 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     @PreDestroy
     public void shutdownBsAddrExecutor() {
         bsAddrExecutor.shutdownNow();
+    }
+
+    /**
+     * 异步下发 BS 地址并兜底异常，供 {@link SendServerBsAddrTask} 调用（替代 lambda）。
+     *
+     * @param ctx 客户端连接上下文
+     * @param username 登录用户名
+     */
+    void sendServerBSAddrSafely(ChannelHandlerContext ctx, String username) {
+        try {
+            sendServerBSAddr(ctx);
+        } catch (Throwable t) {
+            LOGGER.error("Unexpected error while sending BS address list, uin={}", username, t);
+        }
     }
 
     /**
@@ -191,7 +199,12 @@ public class LoginMessageHandler implements SimpleMessageHandler {
         while (System.currentTimeMillis() < deadline) {
             try {
                 List<ServiceInstance> healthy = serviceDiscovery.getHealthyInstances(serviceName);
-                List<ServiceInstance> ready = healthy.stream().filter(this::isTcpReady).toList();
+                List<ServiceInstance> ready = new ArrayList<>();
+                for (ServiceInstance instance : healthy) {
+                    if (isTcpReady(instance)) {
+                        ready.add(instance);
+                    }
+                }
                 if (!ready.isEmpty()) {
                     return ready;
                 }

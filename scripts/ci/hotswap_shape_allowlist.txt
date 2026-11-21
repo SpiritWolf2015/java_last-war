@@ -71,11 +71,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/share/data/RepositoryFact
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualExecutors.java
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/config/SDKConfig.java
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/di/LoginRootComponent.java
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/handler/LoginMessageHandler.java
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/sdk/SDKConnector.java
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/service/AuthService.java
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotAI.java
