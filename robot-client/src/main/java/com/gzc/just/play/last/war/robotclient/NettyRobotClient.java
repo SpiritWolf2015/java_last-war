@@ -14,8 +14,6 @@ import io.netty.bootstrap.Bootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
-import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelPipeline;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
@@ -197,12 +195,12 @@ public class NettyRobotClient {
 
     private EnumMap<RobotState, Runnable> initStateActions() {
         EnumMap<RobotState, Runnable> actions = new EnumMap<>(RobotState.class);
-        actions.put(RobotState.LOGIN_SERVER, this::sendLoginRequest);
-        actions.put(RobotState.BALANCE_SERVER, this::sendBalanceLoginRequest);
-        actions.put(RobotState.GATE_SERVER, this::sendGateLoginRequest);
-        actions.put(RobotState.MATCHMAKING, this::startMatchmakingFlow);
-        actions.put(RobotState.BATTLE_PREPARATION, this::prepareBattleFlow);
-        actions.put(RobotState.BATTLE_SCENE, this::startBattleSceneFlow);
+        actions.put(RobotState.LOGIN_SERVER, new StateActionTask(this, RobotState.LOGIN_SERVER));
+        actions.put(RobotState.BALANCE_SERVER, new StateActionTask(this, RobotState.BALANCE_SERVER));
+        actions.put(RobotState.GATE_SERVER, new StateActionTask(this, RobotState.GATE_SERVER));
+        actions.put(RobotState.MATCHMAKING, new StateActionTask(this, RobotState.MATCHMAKING));
+        actions.put(RobotState.BATTLE_PREPARATION, new StateActionTask(this, RobotState.BATTLE_PREPARATION));
+        actions.put(RobotState.BATTLE_SCENE, new StateActionTask(this, RobotState.BATTLE_SCENE));
         return actions;
     }
 
@@ -247,62 +245,7 @@ public class NettyRobotClient {
     private void initBootstrap() {
         bootstrap.group(workerGroup)
             .channel(NioSocketChannel.class)
-            .handler(new ChannelInitializer<SocketChannel>() {
-                @Override
-                protected void initChannel(SocketChannel ch) {
-                    ChannelPipeline pipeline = ch.pipeline();
-                    pipeline.addLast("idleStateHandler", new IdleStateHandler(0, 0, 30, TimeUnit.SECONDS));
-                    NetUtils.addNettyCodec(pipeline);
-                    pipeline.addLast("virtualThreadHandler", new ChannelInboundHandlerAdapter() {
-                        @Override
-                        public void channelActive(ChannelHandlerContext ctx) {
-                            ctx.channel().attr(CLIENT_KEY).set(NettyRobotClient.this);
-                            sessionId = virtualThreadFramework.startSession(ctx);
-                            LOGGER.info("Robot {} connected with session ID: {}", robotId, sessionId);
-                            executeStateAction(stateMachine.getCurrentState());
-                        }
-
-                        @Override
-                        public void channelRead(ChannelHandlerContext ctx, Object msg) {
-                            if (msg instanceof io.netty.buffer.ByteBuf byteBuf) {
-                                try {
-                                    int readableBytes = byteBuf.readableBytes();
-                                    if (readableBytes < 4) {
-                                        return;
-                                    }
-                                    int messageId = byteBuf.readIntLE();
-                                    byte[] messageContent = new byte[readableBytes - 4];
-                                    byteBuf.readBytes(messageContent);
-                                    messageCount.incrementAndGet();
-                                    virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
-                                } finally {
-                                    byteBuf.release();
-                                }
-                            } else {
-                                ctx.fireChannelRead(msg);
-                            }
-                        }
-
-                        @Override
-                        public void channelInactive(ChannelHandlerContext ctx) {
-                            if (sessionId != -1) {
-                                virtualThreadFramework.stopSession(sessionId);
-                                LOGGER.info("Robot {} disconnected with session ID: {}", robotId, sessionId);
-                                sessionId = -1;
-                            }
-                            setConnected(false);
-                            resetRuntimeFlags();
-                        }
-
-                        @Override
-                        public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-                            LOGGER.error("Robot {} connection error", robotId, cause);
-                            setConnected(false);
-                            ctx.close();
-                        }
-                    });
-                }
-            });
+            .handler(new RobotChannelInitializer(this));
     }
 
     private void executeStateAction(RobotState state) {
@@ -397,20 +340,7 @@ public class NettyRobotClient {
         }
         connecting = true;
         CompletableFuture<Boolean> future = new CompletableFuture<>();
-        bootstrap.connect(host, port).addListener((ChannelFuture channelFuture) -> {
-            connecting = false;
-            if (channelFuture.isSuccess()) {
-                channel = channelFuture.channel();
-                connected.set(true);
-                setConnectionTime(System.currentTimeMillis());
-                LOGGER.info("Robot {} connected to server {}:{}", robotId, host, port);
-                future.complete(true);
-            } else {
-                LOGGER.error("Robot {} failed to connect to {}:{}: {}", robotId, host, port,
-                    channelFuture.cause().getMessage());
-                future.complete(false);
-            }
-        });
+        bootstrap.connect(host, port).addListener(new RobotConnectListener(this, host, port, future));
         return future;
     }
 
@@ -462,23 +392,7 @@ public class NettyRobotClient {
         running = true;
         lastHeartbeatSentTime = 0;
         LOGGER.info("Robot {} heartbeat loop started", robotId);
-        asyncExecutor.submit(() -> {
-            try {
-                while (running && connected.get()) {
-                    try {
-                        Thread.sleep(5000);
-                        sendHeartbeat();
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    } catch (Exception e) {
-                        LOGGER.error("Robot {} heartbeat error", robotId, e);
-                    }
-                }
-            } catch (Throwable t) {
-                LOGGER.error("Robot {} heartbeat loop stopped unexpectedly", robotId, t);
-            }
-        });
+        asyncExecutor.submit(new RobotHeartbeatTask(this));
     }
 
     private void sendHeartbeat() throws Exception {
@@ -688,93 +602,18 @@ public class NettyRobotClient {
             LOGGER.debug("Robot {} matchmaking flow already started", robotId);
             return;
         }
-        runAsync("matchmaking", () -> {
-            try {
-                if (!userInfoCompleted) {
-                    sendCompleteUserInfo();
-                    sleepSilently(300);
-                }
-                sendCreateMatchTeamRequest();
-                sleepSilently(300);
-                sendStartMatchRequest();
-            } catch (Exception e) {
-                LOGGER.error("Robot {} matchmaking flow failed", robotId, e);
-            }
-        });
+        runAsync("matchmaking", new MatchmakingFlowTask(this));
     }
 
     private void prepareBattleFlow() {
         if (!battlePrepStarted.compareAndSet(false, true)) {
             return;
         }
-        runAsync("battle-prep", () -> {
-            try {
-                // 1) 发送 EnterBattle
-                sendEnterBattleRequest();
-
-                // 2) 等待 EnterBattle 回包（HeroList/BattleStateChange），避免 Scene 端尚未 joinBattle 导致 TrySelectHero 路由失败
-                long enterAckDeadline = System.currentTimeMillis() + 5000;
-                while (System.currentTimeMillis() < enterAckDeadline) {
-                    if (enterBattleAcked.get()) {
-                        break;
-                    }
-                    sleepSilently(50);
-                }
-                if (!enterBattleAcked.get()) {
-                    LOGGER.warn(
-                        "Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.",
-                        robotId, 5000);
-                    sendEnterBattleRequest();
-                    long retryDeadline = System.currentTimeMillis() + 3000;
-                    while (System.currentTimeMillis() < retryDeadline) {
-                        if (enterBattleAcked.get()) {
-                            break;
-                        }
-                        sleepSilently(50);
-                    }
-                }
-                if (!enterBattleAcked.get()) {
-                    LOGGER.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.",
-                        robotId);
-                    return;
-                }
-
-                // 3) 发送 TrySelectHero
-                sendTrySelectHero();
-
-                // 4) 等待 TrySelectHero 的 NotifyTryToChooseHero（msgId=28）
-                long trySelectDeadline = System.currentTimeMillis() + 3000;
-                while (System.currentTimeMillis() < trySelectDeadline) {
-                    if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
-                        break;
-                    }
-                    sleepSilently(100);
-                }
-
-                // 5) 发送 SelectHero
-                BattleSubState currentSubState = stateMachine.getBattleSubState();
-                if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
-                    sendSelectHero();
-                } else {
-                    LOGGER.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId,
-                        currentSubState);
-                }
-            } catch (Exception e) {
-                LOGGER.error("Robot {} battle preparation failed", robotId, e);
-            }
-        });
+        runAsync("battle-prep", new BattlePrepFlowTask(this));
     }
 
     private void startBattleSceneFlow() {
-        runAsync("battle-scene", () -> {
-            try {
-                sendMoveCommand();
-                sleepSilently(500);
-                sendUseSkillCommand();
-            } catch (Exception e) {
-                LOGGER.error("Robot {} battle scene action failed", robotId, e);
-            }
-        });
+        runAsync("battle-scene", new BattleSceneFlowTask(this));
     }
 
     private void sendCompleteUserInfo() {
@@ -949,13 +788,7 @@ public class NettyRobotClient {
     }
 
     private void runAsync(String taskName, Runnable task) {
-        asyncExecutor.submit(() -> {
-            try {
-                task.run();
-            } catch (Throwable t) {
-                LOGGER.error("Robot {} async task {} failed", robotId, taskName, t);
-            }
-        });
+        asyncExecutor.submit(new AsyncTaskRunner(this, taskName, task));
     }
 
     private void sleepSilently(long millis) {
@@ -971,5 +804,197 @@ public class NettyRobotClient {
         battlePrepStarted.set(false);
         loadReported.set(false);
         battleSceneStarted.set(false);
+    }
+
+    /** 按状态分派动作（对齐原方法引用表，替代 lambda / enum-switch）。 */
+    void dispatchStateAction(RobotState state) {
+        if (state == RobotState.LOGIN_SERVER) {
+            sendLoginRequest();
+        } else if (state == RobotState.BALANCE_SERVER) {
+            sendBalanceLoginRequest();
+        } else if (state == RobotState.GATE_SERVER) {
+            sendGateLoginRequest();
+        } else if (state == RobotState.MATCHMAKING) {
+            startMatchmakingFlow();
+        } else if (state == RobotState.BATTLE_PREPARATION) {
+            prepareBattleFlow();
+        } else if (state == RobotState.BATTLE_SCENE) {
+            startBattleSceneFlow();
+        }
+    }
+
+    /** 初始化 channel pipeline（对齐原 ChannelInitializer 匿名内部类逻辑）。 */
+    void initChannelPipeline(SocketChannel ch) {
+        ChannelPipeline pipeline = ch.pipeline();
+        pipeline.addLast("idleStateHandler", new IdleStateHandler(0, 0, 30, TimeUnit.SECONDS));
+        NetUtils.addNettyCodec(pipeline);
+        pipeline.addLast("virtualThreadHandler", new RobotChannelInboundHandler(this));
+    }
+
+    /** 连接建立回调（对齐原 channelActive 逻辑）。 */
+    void onChannelActive(ChannelHandlerContext ctx) {
+        ctx.channel().attr(CLIENT_KEY).set(this);
+        sessionId = virtualThreadFramework.startSession(ctx);
+        LOGGER.info("Robot {} connected with session ID: {}", robotId, sessionId);
+        executeStateAction(stateMachine.getCurrentState());
+    }
+
+    /** 收到消息的回调（对齐原 channelRead 逻辑）。 */
+    void onChannelRead(ChannelHandlerContext ctx, Object msg) {
+        if (msg instanceof io.netty.buffer.ByteBuf byteBuf) {
+            try {
+                int readableBytes = byteBuf.readableBytes();
+                if (readableBytes < 4) {
+                    return;
+                }
+                int messageId = byteBuf.readIntLE();
+                byte[] messageContent = new byte[readableBytes - 4];
+                byteBuf.readBytes(messageContent);
+                messageCount.incrementAndGet();
+                virtualThreadFramework.submitMessage(sessionId, messageId, messageContent);
+            } finally {
+                byteBuf.release();
+            }
+        } else {
+            ctx.fireChannelRead(msg);
+        }
+    }
+
+    /** 连接断开回调（对齐原 channelInactive 逻辑）。 */
+    void onChannelInactive(ChannelHandlerContext ctx) {
+        if (sessionId != -1) {
+            virtualThreadFramework.stopSession(sessionId);
+            LOGGER.info("Robot {} disconnected with session ID: {}", robotId, sessionId);
+            sessionId = -1;
+        }
+        setConnected(false);
+        resetRuntimeFlags();
+    }
+
+    /** 连接异常回调（对齐原 exceptionCaught 逻辑）。 */
+    void onChannelException(ChannelHandlerContext ctx, Throwable cause) {
+        LOGGER.error("Robot {} connection error", robotId, cause);
+        setConnected(false);
+        ctx.close();
+    }
+
+    /** 连接结果回调（对齐原 addListener lambda 逻辑）。 */
+    void onConnectComplete(ChannelFuture channelFuture, String host, int port,
+        CompletableFuture<Boolean> future) {
+        connecting = false;
+        if (channelFuture.isSuccess()) {
+            channel = channelFuture.channel();
+            connected.set(true);
+            setConnectionTime(System.currentTimeMillis());
+            LOGGER.info("Robot {} connected to server {}:{}", robotId, host, port);
+            future.complete(true);
+        } else {
+            LOGGER.error("Robot {} failed to connect to {}:{}: {}", robotId, host, port,
+                channelFuture.cause().getMessage());
+            future.complete(false);
+        }
+    }
+
+    /** 心跳循环（对齐原 heartbeat lambda 逻辑）。 */
+    void runHeartbeatLoop() {
+        try {
+            while (running && connected.get()) {
+                try {
+                    Thread.sleep(5000);
+                    sendHeartbeat();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Exception e) {
+                    LOGGER.error("Robot {} heartbeat error", robotId, e);
+                }
+            }
+        } catch (Throwable t) {
+            LOGGER.error("Robot {} heartbeat loop stopped unexpectedly", robotId, t);
+        }
+    }
+
+    /** 匹配流程（对齐原 matchmaking lambda 逻辑）。 */
+    void runMatchmakingFlow() {
+        try {
+            if (!userInfoCompleted) {
+                sendCompleteUserInfo();
+                sleepSilently(300);
+            }
+            sendCreateMatchTeamRequest();
+            sleepSilently(300);
+            sendStartMatchRequest();
+        } catch (Exception e) {
+            LOGGER.error("Robot {} matchmaking flow failed", robotId, e);
+        }
+    }
+
+    /** 战斗准备流程（对齐原 battle-prep lambda 逻辑）。 */
+    void runBattlePrepFlow() {
+        try {
+            sendEnterBattleRequest();
+            long enterAckDeadline = System.currentTimeMillis() + 5000;
+            while (System.currentTimeMillis() < enterAckDeadline) {
+                if (enterBattleAcked.get()) {
+                    break;
+                }
+                sleepSilently(50);
+            }
+            if (!enterBattleAcked.get()) {
+                LOGGER.warn(
+                    "Robot {} enter battle ack timeout ({}ms). Will retry EnterBattle once before trySelect.",
+                    robotId, 5000);
+                sendEnterBattleRequest();
+                long retryDeadline = System.currentTimeMillis() + 3000;
+                while (System.currentTimeMillis() < retryDeadline) {
+                    if (enterBattleAcked.get()) {
+                        break;
+                    }
+                    sleepSilently(50);
+                }
+            }
+            if (!enterBattleAcked.get()) {
+                LOGGER.warn("Robot {} enter battle still not acked. Skip try/select hero to avoid false timeouts.",
+                    robotId);
+                return;
+            }
+            sendTrySelectHero();
+            long trySelectDeadline = System.currentTimeMillis() + 3000;
+            while (System.currentTimeMillis() < trySelectDeadline) {
+                if (stateMachine.getBattleSubState() == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
+                    break;
+                }
+                sleepSilently(100);
+            }
+            BattleSubState currentSubState = stateMachine.getBattleSubState();
+            if (currentSubState == BattleSubState.ASK_TRY_TO_SELECT_HERO_OK) {
+                sendSelectHero();
+            } else {
+                LOGGER.warn("Robot {} skip select hero due to try select failed or timeout, subState: {}", robotId,
+                    currentSubState);
+            }
+        } catch (Exception e) {
+            LOGGER.error("Robot {} battle preparation failed", robotId, e);
+        }
+    }
+
+    /** 战斗场景动作（对齐原 battle-scene lambda 逻辑）。 */
+    void runBattleSceneFlow() {
+        try {
+            sendMoveCommand();
+            sleepSilently(500);
+            sendUseSkillCommand();
+        } catch (Exception e) {
+            LOGGER.error("Robot {} battle scene action failed", robotId, e);
+        }
+    }
+
+    /** 异步任务执行体（对齐原 runAsync 内部 lambda 逻辑）。 */
+    void runAsyncBody(String taskName, Runnable task) {
+        try {
+            task.run();
+        } catch (Throwable t) {
+            LOGGER.error("Robot {} async task {} failed", robotId, taskName, t);
+        }
     }
 }

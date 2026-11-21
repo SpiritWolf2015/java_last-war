@@ -10,13 +10,6 @@ import org.slf4j.LoggerFactory;
 public abstract class RobotAI {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotAI.class);
 
-    // AI 状态枚举
-    public enum AIState {
-        CLEARED,         // 已清空状态
-        RUNNING,         // 运行中状态
-        COMPLETE         // 已完成状态
-    }
-
     // AI 状态
     private AIState aiState = AIState.CLEARED;
 

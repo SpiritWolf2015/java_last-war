@@ -104,10 +104,7 @@ public class RobotStateMachine {
             .permit(RobotEvent.SWITCH_TO_MATCHMAKING, RobotState.MATCHMAKING)
             .permit(RobotEvent.SWITCH_TO_LOGIN, RobotState.LOGIN_SERVER)
             .permit(RobotEvent.RESET, RobotState.LOGIN_SERVER)
-            .onEntry(() -> {
-                // 进入战斗场景时重置战斗子状态
-                resetBattleSubState();
-            });
+            .onEntry(new ResetBattleSubStateAction(this));
     }
 
     public RobotState getCurrentState() {
@@ -132,22 +129,25 @@ public class RobotStateMachine {
     }
 
     private RobotEvent mapToTrigger(RobotState target) {
-        switch (target) {
-            case LOGIN_SERVER:
-                return RobotEvent.SWITCH_TO_LOGIN;
-            case BALANCE_SERVER:
-                return RobotEvent.SWITCH_TO_BALANCE;
-            case GATE_SERVER:
-                return RobotEvent.SWITCH_TO_GATE;
-            case MATCHMAKING:
-                return RobotEvent.SWITCH_TO_MATCHMAKING;
-            case BATTLE_PREPARATION:
-                return RobotEvent.SWITCH_TO_BATTLE_PREPARATION;
-            case BATTLE_SCENE:
-                return RobotEvent.SWITCH_TO_BATTLE_SCENE;
-            default:
-                return null;
+        if (target == RobotState.LOGIN_SERVER) {
+            return RobotEvent.SWITCH_TO_LOGIN;
         }
+        if (target == RobotState.BALANCE_SERVER) {
+            return RobotEvent.SWITCH_TO_BALANCE;
+        }
+        if (target == RobotState.GATE_SERVER) {
+            return RobotEvent.SWITCH_TO_GATE;
+        }
+        if (target == RobotState.MATCHMAKING) {
+            return RobotEvent.SWITCH_TO_MATCHMAKING;
+        }
+        if (target == RobotState.BATTLE_PREPARATION) {
+            return RobotEvent.SWITCH_TO_BATTLE_PREPARATION;
+        }
+        if (target == RobotState.BATTLE_SCENE) {
+            return RobotEvent.SWITCH_TO_BATTLE_SCENE;
+        }
+        return null;
     }
 
     private void fireIfAllowed(RobotEvent event) {

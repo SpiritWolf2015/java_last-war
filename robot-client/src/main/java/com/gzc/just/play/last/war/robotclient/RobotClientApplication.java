@@ -75,11 +75,8 @@ public class RobotClientApplication implements CommandLineRunner {
         // 添加关闭钩子。
         // 已知例外（见 .codebuddy/rules/虚拟线程使用规则.md）：JVM 关闭钩子不走 VirtualExecutors ——
         // ExecutorService 无 shutdown 时机可控的载体，容器也不会为它调用 @PreDestroy；此处仅要求显式命名。
-        Runtime.getRuntime().addShutdownHook(Thread.ofVirtual().name("robot-client-shutdown").unstarted(() -> {
-            LOGGER.info("Shutting down robot client application...");
-            robotManager.cleanup();
-            LOGGER.info("Robot client application shutdown completed");
-        }));
+        Runtime.getRuntime().addShutdownHook(
+            Thread.ofVirtual().name("robot-client-shutdown").unstarted(new RobotShutdownHook(robotManager)));
 
         LOGGER.info("Robot client application initialization completed");
     }

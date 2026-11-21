@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.robotclient.ai;
 
 import java.util.Random;
 
+import com.gzc.just.play.last.war.robotclient.AIState;
+import com.gzc.just.play.last.war.robotclient.PlayerState;
 import com.gzc.just.play.last.war.robotclient.RobotAI;
 import com.gzc.just.play.last.war.robotclient.RobotPlayer;
 
@@ -62,7 +64,7 @@ public class MoveAI extends RobotAI {
         double z = 0; // 平地
 
         // 更新玩家坐标
-        getPlayer().updateState(RobotPlayer.PlayerState.MOVING, x, y, z);
+        getPlayer().updateState(PlayerState.MOVING, x, y, z);
 
         logInfo("Robot {} moved to position ({}, {}, {})",
             getPlayer().getRobotId(), x, y, z);

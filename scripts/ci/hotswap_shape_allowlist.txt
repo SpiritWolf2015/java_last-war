@@ -71,16 +71,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/share/data/RepositoryFact
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualExecutors.java
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualScheduledExecutor.java
 common/src/main/java/com/gzc/just/play/last/war/common/thread/VirtualThreadMessageProcessor.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NettyRobotClient.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotAI.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientApplication.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientManager.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientProperties.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotPlayer.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/di/RobotRootComponent.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/statemachine/RobotStateMachine.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/BehaviorNodeUtils.java

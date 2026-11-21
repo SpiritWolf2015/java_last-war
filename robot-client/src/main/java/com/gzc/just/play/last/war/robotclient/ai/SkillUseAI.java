@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.robotclient.ai;
 
 import java.util.Random;
 
+import com.gzc.just.play.last.war.robotclient.AIState;
 import com.gzc.just.play.last.war.robotclient.RobotAI;
 import com.gzc.just.play.last.war.robotclient.RobotPlayer;
 

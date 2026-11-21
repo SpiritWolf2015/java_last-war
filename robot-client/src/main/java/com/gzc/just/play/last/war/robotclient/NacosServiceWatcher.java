@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -144,7 +144,7 @@ public class NacosServiceWatcher {
     private void subscribeAndRefresh(String serviceName) throws Exception {
         Objects.requireNonNull(serviceName, "serviceName");
 
-        serviceDiscovery.subscribe(serviceName, instances -> onInstancesUpdate(serviceName, instances));
+        serviceDiscovery.subscribe(serviceName, new InstanceUpdateListener(this, serviceName));
 
         // 立即拉一次健康实例，避免首次订阅但无回调时无法启动
         List<ServiceInstance> healthy = serviceDiscovery.getHealthyInstances(serviceName);
@@ -159,16 +159,19 @@ public class NacosServiceWatcher {
         }
     }
 
-    private void onInstancesUpdate(String serviceName, List<ServiceInstance> instances) {
+    void onInstancesUpdate(String serviceName, List<ServiceInstance> instances) {
         if (!started) {
             return;
         }
 
-        List<ServiceInstance> ready = (instances == null ? List.<ServiceInstance>of() : instances)
-            .stream()
-            .filter(this::isTcpReady)
-            .sorted(Comparator.comparing(ServiceInstance::getInstanceId, Comparator.nullsLast(String::compareTo)))
-            .toList();
+        List<ServiceInstance> ready = new ArrayList<>();
+        List<ServiceInstance> source = instances == null ? List.<ServiceInstance>of() : instances;
+        for (ServiceInstance instance : source) {
+            if (isTcpReady(instance)) {
+                ready.add(instance);
+            }
+        }
+        ready.sort(new ServiceInstanceIdComparator());
 
         readyInstances.put(serviceName, ready);
 
@@ -207,6 +210,6 @@ public class NacosServiceWatcher {
     }
 
     private Object lockOf(String serviceName) {
-        return serviceLocks.computeIfAbsent(serviceName, k -> new Object());
+        return serviceLocks.computeIfAbsent(serviceName, new LockAllocator());
     }
 }

@@ -29,9 +29,8 @@ public class RobotGlobalActorRuntime extends ProcessGlobalActorRuntime {
     }
 
     private RobotGlobalActorRuntime(AtomicLong tickCount) {
-        super("robot-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS, now -> {
-            tickCount.incrementAndGet();
-        });
+        super("robot-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS,
+            new RobotGlobalTickProbe(tickCount));
         this.tickCount = tickCount;
     }
 

@@ -16,14 +16,6 @@ import org.slf4j.LoggerFactory;
 public class RobotPlayer {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotPlayer.class);
 
-    // 玩家状态
-    public enum PlayerState {
-        IDLE,       // 空闲状态
-        MOVING,    // 移动中状态
-        ATTACKING,  // 攻击中状态
-        DEAD        // 死亡状态
-    }
-
     // 基础属性
     private final long robotId;
 
@@ -288,25 +280,5 @@ public class RobotPlayer {
 
     public long getLockedTargetId() {
         return lockedTargetId;
-    }
-
-    /**
-     * 技能信息
-     */
-    public static class SkillInfo {
-        public final int skillId;
-
-        public final String skillName;
-
-        public final int level;
-
-        public final int manaCost;
-
-        public SkillInfo(int skillId, String skillName, int level, int manaCost) {
-            this.skillId = skillId;
-            this.skillName = skillName;
-            this.level = level;
-            this.manaCost = manaCost;
-        }
     }
 }

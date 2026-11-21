@@ -85,13 +85,13 @@ public class RobotClientManager {
         }
 
         // 启动心跳检查任务
-        scheduledExecutor.scheduleAtFixedRate(this::checkHeartbeats, 30, 30, TimeUnit.SECONDS);
+        scheduledExecutor.scheduleAtFixedRate(new HeartbeatCheckTask(this), 30, 30, TimeUnit.SECONDS);
 
         // 启动统计报告任务
-        scheduledExecutor.scheduleAtFixedRate(this::reportStatistics, 60, 60, TimeUnit.SECONDS);
+        scheduledExecutor.scheduleAtFixedRate(new StatisticsReportTask(this), 60, 60, TimeUnit.SECONDS);
 
         // 启动服务器地址更新任务
-        scheduledExecutor.scheduleAtFixedRate(this::updateServerAddresses, 0, 30, TimeUnit.SECONDS);
+        scheduledExecutor.scheduleAtFixedRate(new ServerAddressUpdateTask(this), 0, 30, TimeUnit.SECONDS);
 
         LOGGER.info("Robot client manager initialized successfully");
     }
@@ -184,10 +184,10 @@ public class RobotClientManager {
     public void disconnectAllRobots() {
         LOGGER.info("Disconnecting all robots...");
 
-        robotClients.forEach((id, robot) -> {
-            robot.disconnect();
-            LOGGER.debug("Robot {} disconnected", id);
-        });
+        for (Map.Entry<Long, RobotClient> entry : robotClients.entrySet()) {
+            entry.getValue().disconnect();
+            LOGGER.debug("Robot {} disconnected", entry.getKey());
+        }
 
         robotClients.clear();
         robotConfigs.clear();
@@ -219,7 +219,7 @@ public class RobotClientManager {
     /**
      * 检查心跳
      */
-    private void checkHeartbeats() {
+    void checkHeartbeats() {
         if (!running.get()) {
             return;
         }
@@ -227,90 +227,98 @@ public class RobotClientManager {
         long currentTime = System.currentTimeMillis();
         long timeoutMs = Math.max(properties.getHeartbeatInterval() * 3, 60000);
 
-        robotClients.forEach((id, robot) -> {
+        for (Map.Entry<Long, RobotClient> entry : robotClients.entrySet()) {
+            Long id = entry.getKey();
+            RobotClient robot = entry.getValue();
             if (!robot.isConnected()) {
                 scheduleReconnect(id, robot);
-                return;
+                continue;
             }
             long lastHeartbeat = robot.getLastHeartbeatTime();
             if (lastHeartbeat <= 0) {
-                return;
+                continue;
             }
             long elapsed = currentTime - lastHeartbeat;
             if (elapsed <= timeoutMs) {
-                return;
+                continue;
             }
             LOGGER.warn("Robot {} heartbeat timeout ({} ms), scheduling reconnect", id, elapsed);
             scheduleReconnect(id, robot);
-        });
+        }
 
     }
 
     /**
      * 报告统计信息
      */
-    private void reportStatistics() {
+    void reportStatistics() {
         if (!running.get()) {
             return;
         }
 
-        long totalMessages = robotClients.values().stream()
-            .mapToLong(RobotClient::getMessageCount)
-            .sum();
-
-        long totalSent = robotClients.values().stream()
-            .mapToLong(RobotClient::getSendCount)
-            .sum();
-
-        long totalRecv = robotClients.values().stream()
-            .mapToLong(RobotClient::getRecvCount)
-            .sum();
-
-        long connectedCount = robotClients.values().stream()
-            .mapToLong(robot -> robot.isConnected() ? 1 : 0)
-            .sum();
+        long totalMessages = 0;
+        long totalSent = 0;
+        long totalRecv = 0;
+        long connectedCount = 0;
+        for (RobotClient robot : robotClients.values()) {
+            totalMessages += robot.getMessageCount();
+            totalSent += robot.getSendCount();
+            totalRecv += robot.getRecvCount();
+            if (robot.isConnected()) {
+                connectedCount++;
+            }
+        }
 
         LOGGER.info("Robot statistics: total={}, connected={}, messages={}, sent={}, recv={}",
             robotClients.size(), connectedCount, totalMessages, totalSent, totalRecv);
     }
 
     private void scheduleReconnect(long robotId, RobotClient robot) {
-        AtomicBoolean inProgress = reconnectingRobots.computeIfAbsent(robotId, key -> new AtomicBoolean(false));
+        AtomicBoolean inProgress = reconnectingRobots.computeIfAbsent(robotId, new ReconnectFlagAllocator());
         if (!inProgress.compareAndSet(false, true)) {
             LOGGER.debug("Robot {} reconnect already in progress", robotId);
             return;
         }
-        executorService.submit(() -> {
-            try {
-                RobotClientConfig baseConfig = robotConfigs.get(robotId);
-                if (baseConfig == null) {
-                    LOGGER.warn("No configuration found for robot {}, skipping reconnect", robotId);
-                    return;
-                }
-                robot.disconnect();
-                Thread.sleep(Math.max(500L, properties.getReconnectInterval()));
-                RobotClientConfig runtimeConfig = prepareConfigForRobot(baseConfig);
-                if (robot.connect(runtimeConfig)) {
-                    robotConfigs.put(robotId, runtimeConfig.copy());
-                    LOGGER.info("Robot {} reconnected successfully", robotId);
-                } else {
-                    LOGGER.warn("Robot {} failed to reconnect", robotId);
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                LOGGER.error("Robot {} reconnect interrupted", robotId, e);
-            } catch (Exception e) {
-                LOGGER.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
-            } finally {
-                inProgress.set(false);
+        executorService.submit(new RobotReconnectTask(this, robotId, robot, inProgress));
+    }
+
+    /**
+     * 执行重连（对齐原 submit lambda 逻辑）。
+     *
+     * @param robotId 机器人编号
+     * @param robot 机器人客户端
+     * @param inProgress 重连进行标记
+     */
+    void runReconnect(long robotId, RobotClient robot, AtomicBoolean inProgress) {
+        try {
+            RobotClientConfig baseConfig = robotConfigs.get(robotId);
+            if (baseConfig == null) {
+                LOGGER.warn("No configuration found for robot {}, skipping reconnect", robotId);
+                return;
             }
-        });
+            robot.disconnect();
+            Thread.sleep(Math.max(500L, properties.getReconnectInterval()));
+            RobotClientConfig runtimeConfig = prepareConfigForRobot(baseConfig);
+            if (robot.connect(runtimeConfig)) {
+                robotConfigs.put(robotId, runtimeConfig.copy());
+                LOGGER.info("Robot {} reconnected successfully", robotId);
+            } else {
+                LOGGER.warn("Robot {} failed to reconnect", robotId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOGGER.error("Robot {} reconnect interrupted", robotId, e);
+        } catch (Exception e) {
+            LOGGER.error("Robot {} failed to reconnect: {}", robotId, e.getMessage(), e);
+        } finally {
+            inProgress.set(false);
+        }
     }
 
     /**
      * 更新服务器地址
      */
-    private void updateServerAddresses() {
+    void updateServerAddresses() {
         try {
             // 获取最新的登录服务器地址
             String loginHost = nacosServiceWatcher.getLoginServerHost();
