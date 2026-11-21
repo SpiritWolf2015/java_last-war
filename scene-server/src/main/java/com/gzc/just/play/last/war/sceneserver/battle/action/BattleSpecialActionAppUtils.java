@@ -25,90 +25,11 @@ public class BattleSpecialActionAppUtils {
 
     public void absorbMonster(long userId, int removeSlot) {
         final int slot = Math.max(0, Math.min(removeSlot, 1));
-        battleCommandExecutor.executeInBattle(userId, session -> {
-            Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            Hero hero = resolveHero(session, heroObjGuid);
-            if (hero == null || hero.isDead()) {
-                return;
-            }
-
-            Long lockedTarget = session.getLockedTarget(userId);
-            if (lockedTarget == null || lockedTarget <= 0) {
-                return;
-            }
-
-            GameUnit targetUnit = session.getUnit(lockedTarget);
-            // 对齐 C++ IfWildNPC()（SSAI_Hero.cpp:327）：Java 以野怪阵营标记近似 NPC 分类
-            if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.ALL_ENEMY) {
-                return;
-            }
-            // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
-            if (!CampRelationUtils.isEnemy(targetUnit, hero)) {
-                return;
-            }
-
-            int absorbSkillId = session.getUnitConfig().getNpcAbsorbSkillId(npc.getNpcTypeId());
-            if (absorbSkillId <= 0) {
-                return;
-            }
-
-            int absorbCost = session.getUnitConfig().getNpcAbsorbCost(npc);
-            if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
-                return;
-            }
-            if (absorbCost > 0 && !GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, -absorbCost)) {
-                return;
-            }
-
-            // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
-            int oldMonsterTypeId = hero.getAbsorbMonsterTypeId(slot);
-            if (oldMonsterTypeId > 0) {
-                UnitConfigManager.UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
-                applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
-            }
-
-            hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
-
-            // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
-            UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
-            applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
-
-            session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
-            if (absorbCost > 0) {
-                session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
-            }
-            session.notifyHeroInfoChanged(heroObjGuid);
-        });
+        battleCommandExecutor.executeInBattle(userId, new AbsorbMonsterAction(this, userId, slot));
     }
 
     public void gasExplosion(long userId) {
-        battleCommandExecutor.executeInBattle(userId, session -> {
-            Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            Hero hero = resolveHero(session, heroObjGuid);
-            if (hero == null || hero.isDead()) {
-                return;
-            }
-
-            if (GameUnitUtils.isUnderControl(hero) || hero.isStunned() || hero.isSilenced()) {
-                return;
-            }
-            if (!GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero)) {
-                return;
-            }
-            session.notifyFuryStateChanged(heroObjGuid);
-            session.notifyFuryValueChanged(heroObjGuid);
-            session.notifySkillInfoChanged(heroObjGuid);
-            session.notifyHeroInfoChanged(heroObjGuid);
-
-        });
+        battleCommandExecutor.executeInBattle(userId, new GasExplosionAction(this, userId));
     }
 
     /**
@@ -180,5 +101,88 @@ public class BattleSpecialActionAppUtils {
 
         GameUnit heroUnit = session.getUnit(heroObjGuid);
         return heroUnit instanceof Hero hero ? hero : null;
+    }
+
+    void runAbsorbMonster(BattleSession session, long userId, int slot) {
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        Hero hero = resolveHero(session, heroObjGuid);
+        if (hero == null || hero.isDead()) {
+            return;
+        }
+
+        Long lockedTarget = session.getLockedTarget(userId);
+        if (lockedTarget == null || lockedTarget <= 0) {
+            return;
+        }
+
+        GameUnit targetUnit = session.getUnit(lockedTarget);
+        // 对齐 C++ IfWildNPC()（SSAI_Hero.cpp:327）：Java 以野怪阵营标记近似 NPC 分类
+        if (!(targetUnit instanceof NPC npc) || npc.isDead() || npc.getCamp() != GameObjectCamp.ALL_ENEMY) {
+            return;
+        }
+        // 对齐 C++ CFunction::IfEnemy(怪物camp, 英雄camp)（SSAI_Hero.cpp:338）：附加敌对校验
+        if (!CampRelationUtils.isEnemy(targetUnit, hero)) {
+            return;
+        }
+
+        int absorbSkillId = session.getUnitConfig().getNpcAbsorbSkillId(npc.getNpcTypeId());
+        if (absorbSkillId <= 0) {
+            return;
+        }
+
+        int absorbCost = session.getUnitConfig().getNpcAbsorbCost(npc);
+        if (absorbCost < 0 || hero.getPersonalCp() < absorbCost) {
+            return;
+        }
+        if (absorbCost > 0 && !GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, -absorbCost)) {
+            return;
+        }
+
+        // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
+        int oldMonsterTypeId = hero.getAbsorbMonsterTypeId(slot);
+        if (oldMonsterTypeId > 0) {
+            UnitConfigManager.UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
+            applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
+        }
+
+        hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
+
+        // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
+        UnitConfigManager.UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
+        applyAbsorbFpChanges(hero, npcCfg != null ? npcCfg.absorbFpEntries : null, true);
+
+        session.unregisterUnit(npc.getObjectId(), "ask-absorb-monster");
+        if (absorbCost > 0) {
+            session.notifyCurCp(heroObjGuid, hero.getPersonalCp(), hero.getTeamCp());
+        }
+        session.notifyHeroInfoChanged(heroObjGuid);
+    }
+
+    void runGasExplosion(BattleSession session, long userId) {
+        Long heroObjGuid = session.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        Hero hero = resolveHero(session, heroObjGuid);
+        if (hero == null || hero.isDead()) {
+            return;
+        }
+
+        if (GameUnitUtils.isUnderControl(hero) || hero.isStunned() || hero.isSilenced()) {
+            return;
+        }
+        if (!GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero)) {
+            return;
+        }
+        session.notifyFuryStateChanged(heroObjGuid);
+        session.notifyFuryValueChanged(heroObjGuid);
+        session.notifySkillInfoChanged(heroObjGuid);
+        session.notifyHeroInfoChanged(heroObjGuid);
+
     }
 }

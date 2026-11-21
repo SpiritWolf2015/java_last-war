@@ -105,7 +105,7 @@ public class BattleMovementAppUtils {
             return;
         }
 
-        threadContext.submitCommand(s -> handleDirectionalMove(s, userId, normalizedDirX, normalizedDirZ, speed));
+        threadContext.submitCommand(new DirectionalMoveCommand(this, userId, normalizedDirX, normalizedDirZ, speed));
     }
 
     public void moveTo(long userId, double targetX, double targetZ, double speed) {
@@ -113,35 +113,7 @@ public class BattleMovementAppUtils {
             return;
         }
 
-        threadContext.submitCommand(s -> {
-            Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(userId);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            GameUnit unit = unitLookup.getUnit(heroObjGuid);
-            clearHeroIntents(unit);
-            updateHeroRuntimeSnapshot(heroObjGuid, targetX, targetZ);
-
-            if (unit == null) {
-                return;
-            }
-
-            if (isMoveRejectedByControl(unit)) {
-                GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
-                syncRejectedMoveState(s, userId, heroObjGuid, unit);
-                return;
-            }
-
-            SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
-            if (skillManager != null && !skillManager.tryPrepareForMove()) {
-                GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
-                syncRejectedMoveState(s, userId, heroObjGuid, unit);
-                return;
-            }
-
-            navigationService.moveToPosition(s, userId, unit, targetX, targetZ, speed);
-        });
+        threadContext.submitCommand(new MoveToCommand(this, userId, targetX, targetZ, speed));
     }
 
     public void stopMove(long userId) {
@@ -149,21 +121,7 @@ public class BattleMovementAppUtils {
             return;
         }
 
-        threadContext.submitCommand(s -> {
-            Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(userId);
-            if (heroObjGuid == null || heroObjGuid <= 0) {
-                return;
-            }
-
-            GameUnit unit = unitLookup.getUnit(heroObjGuid);
-            if (unit == null) {
-                return;
-            }
-
-            clearHeroIntents(unit);
-            GameUnitUtils.getMovementAccess(unit).stopMove(unit);
-            syncStoppedHeroState(s, heroObjGuid, unit);
-        });
+        threadContext.submitCommand(new StopMoveCommand(this, userId));
     }
 
     /**
@@ -271,5 +229,56 @@ public class BattleMovementAppUtils {
             normalized += 360;
         }
         return normalized;
+    }
+
+    void runDirectionalMove(BattleSession session, long userId, double normalizedDirX,
+        double normalizedDirZ, double speed) {
+        handleDirectionalMove(session, userId, normalizedDirX, normalizedDirZ, speed);
+    }
+
+    void runMoveTo(BattleSession session, long userId, double targetX, double targetZ, double speed) {
+        Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = unitLookup.getUnit(heroObjGuid);
+        clearHeroIntents(unit);
+        updateHeroRuntimeSnapshot(heroObjGuid, targetX, targetZ);
+
+        if (unit == null) {
+            return;
+        }
+
+        if (isMoveRejectedByControl(unit)) {
+            GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
+            syncRejectedMoveState(session, userId, heroObjGuid, unit);
+            return;
+        }
+
+        SkillManager skillManager = unitLookup.getSkillManager(heroObjGuid);
+        if (skillManager != null && !skillManager.tryPrepareForMove()) {
+            GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
+            syncRejectedMoveState(session, userId, heroObjGuid, unit);
+            return;
+        }
+
+        navigationService.moveToPosition(session, userId, unit, targetX, targetZ, speed);
+    }
+
+    void runStopMove(BattleSession session, long userId) {
+        Long heroObjGuid = playerRuntimeService.getPlayerHeroObjGuid(userId);
+        if (heroObjGuid == null || heroObjGuid <= 0) {
+            return;
+        }
+
+        GameUnit unit = unitLookup.getUnit(heroObjGuid);
+        if (unit == null) {
+            return;
+        }
+
+        clearHeroIntents(unit);
+        GameUnitUtils.getMovementAccess(unit).stopMove(unit);
+        syncStoppedHeroState(session, heroObjGuid, unit);
     }
 }
