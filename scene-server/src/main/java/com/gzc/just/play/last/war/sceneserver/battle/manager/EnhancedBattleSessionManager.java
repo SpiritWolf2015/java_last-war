@@ -96,7 +96,7 @@ public class EnhancedBattleSessionManager {
             sessionRegistry.unregisterBattle(battleId);
         }
 
-        BattleSessionRuntimeFactory.BattleRuntime runtime = runtimeFactory.createRuntime(
+        BattleRuntime runtime = runtimeFactory.createRuntime(
             battleId,
             battleType,
             mapId,

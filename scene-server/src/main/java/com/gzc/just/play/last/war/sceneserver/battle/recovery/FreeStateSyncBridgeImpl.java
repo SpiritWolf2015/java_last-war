@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 /**
  * 回生等入口的 Free 状态快照回显桥接，以具名顶层类替代方法引用。
  */
-public class FreeStateSyncBridgeImpl implements BattleRecoveryAppUtils.FreeStateSyncBridge {
+public class FreeStateSyncBridgeImpl implements FreeStateSyncBridge {
 
     @Override
     public void syncFreeState(BattleSession session, long objGuid, GameUnit unit) {

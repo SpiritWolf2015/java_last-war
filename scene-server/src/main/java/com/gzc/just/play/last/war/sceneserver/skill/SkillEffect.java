@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
@@ -26,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public abstract class SkillEffect implements InBattleService, GameUnit.MoveHolder {
+public abstract class SkillEffect implements InBattleService, MoveHolder {
 
     protected EffectConfig config;          // 效果配置
 

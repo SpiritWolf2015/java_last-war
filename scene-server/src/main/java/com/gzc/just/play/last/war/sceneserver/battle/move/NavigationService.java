@@ -13,10 +13,15 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
+import com.gzc.just.play.last.war.sceneserver.move.astar.CircleDynamicBlockProvider;
+import com.gzc.just.play.last.war.sceneserver.move.astar.CircleObstacle;
+import com.gzc.just.play.last.war.sceneserver.move.astar.DynamicBlockProvider;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.Options;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
 /**
@@ -33,7 +38,7 @@ public class NavigationService implements InBattleService {
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
-    private final AStarPathFinder.Options aStarOptions = createAStarOptions();
+    private final Options aStarOptions = createAStarOptions();
 
     private final BattlePathCacheService battlePathCacheService;
 
@@ -71,7 +76,7 @@ public class NavigationService implements InBattleService {
             int targetCellX = navMap.toCellX(targetX);
             int targetCellY = navMap.toCellY(targetZ);
 
-            List<AStarPathFinder.CircleObstacle> obstacles = collectDynamicObstacles(session, unit);
+            List<CircleObstacle> obstacles = collectDynamicObstacles(session, unit);
             boolean hasDynamicBlock = !obstacles.isEmpty();
 
             List<Cell> path = null;
@@ -80,8 +85,8 @@ public class NavigationService implements InBattleService {
             }
 
             if (path == null) {
-                AStarPathFinder.DynamicBlockProvider dyn =
-                    new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
+                DynamicBlockProvider dyn =
+                    new CircleDynamicBlockProvider(navMap, obstacles);
                 AStarPathResult result =
                     pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, aStarOptions);
                 if (result.isSuccess() && result.getPath() != null && result.getPath().size() > 1) {
@@ -112,10 +117,10 @@ public class NavigationService implements InBattleService {
         }
     }
 
-    private List<AStarPathFinder.CircleObstacle> collectDynamicObstacles(BattleSession session, GameUnit unit) {
-        List<AStarPathFinder.CircleObstacle> obstacles = new ArrayList<>();
+    private List<CircleObstacle> collectDynamicObstacles(BattleSession session, GameUnit unit) {
+        List<CircleObstacle> obstacles = new ArrayList<>();
         if (session == null || unit == null
-            || BattleUnitImpactUtils.getImpactType(unit) == GameUnit.ImpactType.NO_IMPACT) {
+            || BattleUnitImpactUtils.getImpactType(unit) == ImpactType.NO_IMPACT) {
             return obstacles;
         }
 
@@ -154,7 +159,7 @@ public class NavigationService implements InBattleService {
             if (radius <= 0) {
                 radius = DEFAULT_UNIT_RADIUS + moverRadius;
             }
-            obstacles.add(new AStarPathFinder.CircleObstacle(obstacle.getPosX(), obstacle.getPosZ(), radius));
+            obstacles.add(new CircleObstacle(obstacle.getPosX(), obstacle.getPosZ(), radius));
         }
         return obstacles;
     }
@@ -168,8 +173,8 @@ public class NavigationService implements InBattleService {
         return waypoints;
     }
 
-    private AStarPathFinder.Options createAStarOptions() {
-        AStarPathFinder.Options opt = new AStarPathFinder.Options();
+    private Options createAStarOptions() {
+        Options opt = new Options();
         opt.maxExpandedNodes = 3000;
         opt.maxOpenSize = 200;
         opt.maxPathLength = 120;

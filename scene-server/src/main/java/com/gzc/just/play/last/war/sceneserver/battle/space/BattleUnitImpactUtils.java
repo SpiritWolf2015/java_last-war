@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.space;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -20,39 +22,39 @@ public class BattleUnitImpactUtils {
      * - BUILDING：全碰撞（对齐 C++ 建筑 `SSMoveObjectImpactType_ALL`）
      * - 其他：组碰撞
      */
-    public static GameUnit.ImpactType getImpactType(GameUnit unit) {
-        GameUnit.ImpactType override = unit.getImpactTypeOverride();
+    public static ImpactType getImpactType(GameUnit unit) {
+        ImpactType override = unit.getImpactTypeOverride();
         if (override != null) {
             return override;
         }
         GameObjectType t = unit.getObjectType();
         if (t == GameObjectType.BUILDING) {
-            return GameUnit.ImpactType.ALL;
+            return ImpactType.ALL;
         }
-        return GameUnit.ImpactType.GROUP;
+        return ImpactType.GROUP;
     }
 
     /**
      * 默认碰撞组：按对象类型映射（对齐 C++ `GetDefalutImpactGruopID` 的主干）。
      */
-    public static GameUnit.ImpactGroup getImpactGroupId(GameUnit unit) {
-        GameUnit.ImpactGroup g = unit.getImpactGroupOverride();
+    public static ImpactGroup getImpactGroupId(GameUnit unit) {
+        ImpactGroup g = unit.getImpactGroupOverride();
 
         if (g == null) {
             GameObjectType t = unit.getObjectType();
             if (t == GameObjectType.HERO) {
-                g = GameUnit.ImpactGroup.HERO;
+                g = ImpactGroup.HERO;
             } else if (t == GameObjectType.SOLDIER) {
-                g = GameUnit.ImpactGroup.SOLDIER;
+                g = ImpactGroup.SOLDIER;
             } else if (t == GameObjectType.MONSTER) {
-                g = GameUnit.ImpactGroup.WILD;
+                g = ImpactGroup.WILD;
             } else if (t == GameObjectType.BUILDING) {
-                g = GameUnit.ImpactGroup.ALL;
+                g = ImpactGroup.ALL;
             } else if (t == GameObjectType.NPC) {
                 // 当前 Java 侧尚未细分 NPC 子类，先按士兵组近似。
-                g = GameUnit.ImpactGroup.SOLDIER;
+                g = ImpactGroup.SOLDIER;
             } else {
-                g = GameUnit.ImpactGroup.NONE;
+                g = ImpactGroup.NONE;
             }
         }
 
@@ -60,8 +62,8 @@ public class BattleUnitImpactUtils {
         // - 野怪（WideAnimal）若 belongAltar>0，则“祭坛兵”碰撞组按 SOLDIER 处理。
         // 说明：impactGroupOverride 通常来自 NPCCfg（npcCate=WideAnimal => WILD），这里在其基础上做运行时覆盖。
         if (unit instanceof NPC npc && npc.getBelongAltar() > 0) {
-            if (g == GameUnit.ImpactGroup.WILD) {
-                return GameUnit.ImpactGroup.SOLDIER;
+            if (g == ImpactGroup.WILD) {
+                return ImpactGroup.SOLDIER;
             }
         }
 
@@ -81,18 +83,18 @@ public class BattleUnitImpactUtils {
             return false;
         }
 
-        GameUnit.ImpactType moverType = getImpactType(mover);
-        if (moverType == GameUnit.ImpactType.NO_IMPACT) {
+        ImpactType moverType = getImpactType(mover);
+        if (moverType == ImpactType.NO_IMPACT) {
             return false;
         }
-        if (getImpactType(obstacle) == GameUnit.ImpactType.NO_IMPACT) {
+        if (getImpactType(obstacle) == ImpactType.NO_IMPACT) {
             return false;
         }
 
-        if (moverType == GameUnit.ImpactType.GROUP) {
-            GameUnit.ImpactGroup mg = getImpactGroupId(mover);
-            GameUnit.ImpactGroup og = getImpactGroupId(obstacle);
-            return og == mg || og == GameUnit.ImpactGroup.ALL;
+        if (moverType == ImpactType.GROUP) {
+            ImpactGroup mg = getImpactGroupId(mover);
+            ImpactGroup og = getImpactGroupId(obstacle);
+            return og == mg || og == ImpactGroup.ALL;
         }
 
         // mover=ALL
@@ -107,6 +109,6 @@ public class BattleUnitImpactUtils {
             && !unit.isDestroyed()
             && !unit.isDead()
             && GameUnitUtils.getCollisionRadius(unit) > 0
-            && getImpactType(unit) != GameUnit.ImpactType.NO_IMPACT;
+            && getImpactType(unit) != ImpactType.NO_IMPACT;
     }
 }

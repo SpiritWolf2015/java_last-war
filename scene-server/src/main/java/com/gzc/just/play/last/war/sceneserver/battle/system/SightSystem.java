@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import com.google.protobuf.Message;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -35,8 +35,11 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.EventSink;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.ObjectSource;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.WatcherSource;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.Category;
@@ -175,11 +178,11 @@ public class SightSystem implements InBattleService {
     private Map<Long, GameUnit> currentUnits = new HashMap<>();
 
     // WatcherSource/ObjectSource/EventSink 作为字段，便于 addUserToSight() 触发立即检查
-    private CssSightMgr.WatcherSource watcherSource;
+    private WatcherSource watcherSource;
 
-    private CssSightMgr.ObjectSource objectSource;
+    private ObjectSource objectSource;
 
-    private CssSightMgr.EventSink legacySink;
+    private EventSink legacySink;
 
     private CssSightSourceAdapter sourceAdapter;
 
@@ -200,7 +203,7 @@ public class SightSystem implements InBattleService {
         this.obSight.setSightType(SightType.OB);
 
         // 初始化 watcherSource（引用 currentWatcherGuids / currentPlayerToHeroObjGuid / currentUnits）
-        this.watcherSource = new CssSightMgr.WatcherSource() {
+        this.watcherSource = new WatcherSource() {
             @Override
             public Collection<Long> getWatcherGuids() {
                 return new ArrayList<>(currentWatcherGuids);
@@ -270,7 +273,7 @@ public class SightSystem implements InBattleService {
         };
 
         // 初始化 objectSource（引用 currentObjectGuids / currentUnits / sightRegistryCenter）
-        this.objectSource = new CssSightMgr.ObjectSource() {
+        this.objectSource = new ObjectSource() {
             @Override
             public Collection<Long> getObjectGuids() {
                 return new ArrayList<>(currentObjectGuids);
@@ -400,7 +403,7 @@ public class SightSystem implements InBattleService {
         };
 
         // 初始化 legacySink
-        this.legacySink = new CssSightMgr.EventSink() {
+        this.legacySink = new EventSink() {
             @Override
             public void onAppear(long watcherGuid, List<Long> objGuids) {
                 sendAppear(watcherGuid, objGuids, currentUnits);
@@ -1371,7 +1374,7 @@ public class SightSystem implements InBattleService {
      * 重载2：向战斗中所有 watcher 广播消息（对齐 C++ {@code SendMsgToAllWatcher(sMsg, n32MsgID)}）。
      * <p>
      * C++ 底层：{@code GetAllWatcher(pWatcherVec)} → {@code SendMsgToWatchers}。
-     * Java 底层：通过 {@link BattleSession.BattleOutbound#broadcast} 广播到整个战斗。
+     * Java 底层：通过 {@link BattleOutbound#broadcast} 广播到整个战斗。
      * <p>
      * 注意：v1 不包含延迟发送（C++ 的 {@code dealyTime > 0} 分支），
      * 如需延迟发送，在调用侧自行控制时序。

@@ -5,6 +5,7 @@ import java.util.List;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
 /**
@@ -36,10 +37,10 @@ public interface BattleMovementAccess {
         boolean ifImpact);
 
     void startForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact, GameUnit.MoveHolder holder);
+        long durationMillis, boolean ifImpact, MoveHolder holder);
 
     boolean tryStartForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact, GameUnit.MoveHolder holder);
+        long durationMillis, boolean ifImpact, MoveHolder holder);
 
     void updateMove(GameUnit unit, long currentTime, long deltaTime);
 }

@@ -145,40 +145,6 @@ public class BattleGoodsRuleUtils {
         return GoodsUseResult.changed(skillId, true, true);
     }
 
-    public record GoodsMutationResult(
-        boolean success,
-        boolean cpChanged,
-        boolean goodsChanged,
-        boolean heroChanged) {
-
-        public static GoodsMutationResult noop() {
-            return new GoodsMutationResult(false, false, false, false);
-        }
-
-        public static GoodsMutationResult changed(boolean cpChanged,
-            boolean goodsChanged,
-            boolean heroChanged) {
-            return new GoodsMutationResult(true, cpChanged, goodsChanged, heroChanged);
-        }
-    }
-
-    public record GoodsUseResult(
-        boolean success,
-        int skillId,
-        boolean goodsChanged,
-        boolean heroChanged) {
-
-        public static GoodsUseResult noop() {
-            return new GoodsUseResult(false, 0, false, false);
-        }
-
-        public static GoodsUseResult changed(int skillId,
-            boolean goodsChanged,
-            boolean heroChanged) {
-            return new GoodsUseResult(true, skillId, goodsChanged, heroChanged);
-        }
-    }
-
     private boolean consumeBuyGoodsCp(Hero hero, GoodsCostType costType, int cost) {
         if (hero == null || cost < 0) {
             return false;

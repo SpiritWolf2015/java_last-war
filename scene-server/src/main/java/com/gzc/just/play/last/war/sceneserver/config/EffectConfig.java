@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 
 /**
  * 效果配置类
@@ -721,8 +722,8 @@ public class EffectConfig {
         }
 
         GameObjectType type = target.getObjectType();
-        GameUnit.ImpactGroup impactGroup = BattleUnitImpactUtils.getImpactGroupId(target);
-        boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == GameUnit.ImpactGroup.ALL;
+        ImpactGroup impactGroup = BattleUnitImpactUtils.getImpactGroupId(target);
+        boolean buildingLike = type == GameObjectType.BUILDING || impactGroup == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }

@@ -95,14 +95,14 @@ class AIControllerNpcStrategyTest {
         session.registerUnit(altarWild);
 
         assertEquals(GameObjectType.SOLDIER, soldier.getObjectType());
-        assertEquals(AIController.NpcStrategyType.SOLDIER, soldier.getAiController().getNpcStrategyType());
+        assertEquals(NpcStrategyType.SOLDIER, soldier.getAiController().getNpcStrategyType());
 
         assertEquals(GameObjectType.BUILDING, building.getObjectType());
-        assertEquals(AIController.NpcStrategyType.BUILDING, building.getAiController().getNpcStrategyType());
+        assertEquals(NpcStrategyType.BUILDING, building.getAiController().getNpcStrategyType());
 
         assertEquals(GameObjectType.MONSTER, altarWild.getObjectType(), "祭坛归属野怪仍保留 MONSTER 类型");
         assertTrue(NpcAiKindUtils.isSoldier(altarWild), "祭坛归属野怪应按 Soldier 语义处理");
-        assertEquals(AIController.NpcStrategyType.SOLDIER, altarWild.getAiController().getNpcStrategyType());
+        assertEquals(NpcStrategyType.SOLDIER, altarWild.getAiController().getNpcStrategyType());
     }
 
     @Test
@@ -131,7 +131,7 @@ class AIControllerNpcStrategyTest {
         // 第二次心跳：应用第一次心跳中 AI 决定的移动，位置才会实际更新
         GameUnitUtils.getCombatAccess(soldier).onHeartBeat(soldier, 2000L, 1000L);
 
-        assertEquals(AIController.NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
+        assertEquals(NpcStrategyType.SOLDIER, controller.getNpcStrategyType());
         assertTrue(GameUnitUtils.getX(soldier) > 0.5f, "Soldier 应在两次心跳内沿路径向前推进");
         assertEquals(0.0, GameUnitUtils.getZ(soldier), 0.01, "路径在 X 轴上时不应发生随机 Z 偏移");
     }
@@ -248,7 +248,7 @@ class AIControllerNpcStrategyTest {
             GameUnitUtils.getCombatAccess(building).onHeartBeat(building, 1000L + i * 1000L, 1000L);
         }
 
-        assertEquals(AIController.NpcStrategyType.BUILDING, controller.getNpcStrategyType());
+        assertEquals(NpcStrategyType.BUILDING, controller.getNpcStrategyType());
         assertEquals(0.0, GameUnitUtils.getX(building), 0.01, "Building 不应发生 X 位移");
         assertEquals(0.0, GameUnitUtils.getZ(building), 0.01, "Building 不应发生 Z 位移");
     }

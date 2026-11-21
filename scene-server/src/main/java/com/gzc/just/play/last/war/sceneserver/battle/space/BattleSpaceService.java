@@ -6,6 +6,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
@@ -41,13 +43,13 @@ public class BattleSpaceService implements InBattleService {
 
         GameUnit mover = (ignoreObjGuid > 0) ? unitRegistry.getUnit(ignoreObjGuid) : null;
 
-        GameUnit.ImpactType moverImpactType = mover != null
-            ? BattleUnitImpactUtils.getImpactType(mover) : GameUnit.ImpactType.ALL;
-        GameUnit.ImpactGroup moverGroup = mover != null
-            ? BattleUnitImpactUtils.getImpactGroupId(mover) : GameUnit.ImpactGroup.ALL;
+        ImpactType moverImpactType = mover != null
+            ? BattleUnitImpactUtils.getImpactType(mover) : ImpactType.ALL;
+        ImpactGroup moverGroup = mover != null
+            ? BattleUnitImpactUtils.getImpactGroupId(mover) : ImpactGroup.ALL;
         double moverRadius = mover != null ? GameUnitUtils.getCollisionRadius(mover) : DEFAULT_UNIT_RADIUS;
 
-        if (moverImpactType == GameUnit.ImpactType.NO_IMPACT) {
+        if (moverImpactType == ImpactType.NO_IMPACT) {
             return false;
         }
 
@@ -66,9 +68,9 @@ public class BattleSpaceService implements InBattleService {
                 continue;
             }
 
-            if (moverImpactType == GameUnit.ImpactType.GROUP) {
-                GameUnit.ImpactGroup ug = BattleUnitImpactUtils.getImpactGroupId(u);
-                if (ug != moverGroup && ug != GameUnit.ImpactGroup.ALL) {
+            if (moverImpactType == ImpactType.GROUP) {
+                ImpactGroup ug = BattleUnitImpactUtils.getImpactGroupId(u);
+                if (ug != moverGroup && ug != ImpactGroup.ALL) {
                     continue;
                 }
             }

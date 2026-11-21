@@ -27,6 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("GuideBattle 事件脚本分支：受击规则")
@@ -106,7 +107,7 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90002L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.registerUnit(building);
 
-        GameUnitUtils.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
+        GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
 
         Hero attacker = new Hero(91001L, 1L, 1, "A", "A", GameObjectCamp.CAMP_1, 1000, 100, session);
 
@@ -130,12 +131,12 @@ class GuideBattleEventRuleTest {
         TestNpc building = new TestNpc(90003L, TEST_ARROW_BUILDING_TYPE, GameObjectCamp.CAMP_2);
         session.registerUnit(building);
 
-        GameUnitUtils.setImpactGroupId(building, GameUnit.ImpactGroup.ALL);
+        GameUnitUtils.setImpactGroupId(building, ImpactGroup.ALL);
 
         TestNpc soldier = new TestNpc(90004L, TEST_SOLDIER_TYPE, GameObjectCamp.CAMP_1);
         session.registerUnit(soldier);
 
-        GameUnitUtils.setImpactGroupId(soldier, GameUnit.ImpactGroup.SOLDIER);
+        GameUnitUtils.setImpactGroupId(soldier, ImpactGroup.SOLDIER);
 
         Hero hero = new Hero(91002L, 2L, 1, "H", "H", GameObjectCamp.CAMP_1, 1000, 100, session);
 

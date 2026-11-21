@@ -4,7 +4,8 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
@@ -45,7 +46,7 @@ public class UnitMovementState implements InBattlePojo {
     public long lastRepathAttemptTimeMillis = 0;
 
     /** 当前移动模式。 */
-    public transient GameUnit.MoveMode moveMode = GameUnit.MoveMode.NONE;
+    public transient MoveMode moveMode = MoveMode.NONE;
 
     /** 是否存在目标点移动意图。 */
     public boolean hasMoveTarget = false;
@@ -75,7 +76,7 @@ public class UnitMovementState implements InBattlePojo {
     public boolean forceMoveImpact = true;
 
     /** FORCE 位移持有者回调（MoveEffect 结束/打断时清理状态）。 */
-    public transient GameUnit.MoveHolder moveHolder;
+    public transient MoveHolder moveHolder;
 
     /** FORCE 位移对应的 effectId。 */
     public int forceMoveEffectId = 0;

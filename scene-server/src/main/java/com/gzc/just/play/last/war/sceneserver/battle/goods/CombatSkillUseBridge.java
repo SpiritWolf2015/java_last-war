@@ -5,7 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatAppServi
 /**
  * 把道具使用后的技能释放桥接到 combat 入口，以具名顶层类替代方法引用。
  */
-public class CombatSkillUseBridge implements BattleGoodsService.GoodsUseBridge {
+public class CombatSkillUseBridge implements GoodsUseBridge {
 
     private final BattleCombatAppService battleCombatAppService;
 

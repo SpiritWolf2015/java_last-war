@@ -125,8 +125,4 @@ public class BattleRecoveryAppUtils {
         return normalized;
     }
 
-    @FunctionalInterface
-    public interface FreeStateSyncBridge {
-        void syncFreeState(BattleSession session, long objGuid, GameUnit unit);
-    }
 }

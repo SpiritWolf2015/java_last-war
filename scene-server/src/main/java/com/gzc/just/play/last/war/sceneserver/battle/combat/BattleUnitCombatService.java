@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
@@ -876,7 +877,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (unit.isDisarmed() && currentTime >= unit.getDisarmEndTime()) {
             GameUnitUtils.setDisarmed(unit, false, 0L);
         }
-        if (GameUnitUtils.isMoving(unit) && GameUnitUtils.getMoveMode(unit) != GameUnit.MoveMode.FORCE) {
+        if (GameUnitUtils.isMoving(unit) && GameUnitUtils.getMoveMode(unit) != MoveMode.FORCE) {
             if (GameUnitUtils.isUnderControl(unit) || unit.isStunned() || unit.isRooted()) {
                 GameUnitUtils.getMovementAccess(unit).stopMove(unit, false);
             }

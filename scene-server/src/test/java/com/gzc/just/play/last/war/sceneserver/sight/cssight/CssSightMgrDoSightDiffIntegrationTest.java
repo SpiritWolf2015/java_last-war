@@ -315,12 +315,12 @@ class CssSightMgrDoSightDiffIntegrationTest {
     }
 
     /**
-     * 实现 CssSightMgr.WatcherSource 接口，用于测试。
+     * 实现 WatcherSource 接口，用于测试。
      *
      * 关键：重写 {@link #shouldSeedAllVisible(long)} 返回 false，
      * 避免新 watcher 第一次 tick 时被 seed 全量对象，从而能正确测试 appear/disappear 差分。
      */
-    private static class SingleWatcherSource implements CssSightMgr.WatcherSource {
+    private static class SingleWatcherSource implements WatcherSource {
         private final long watcherGuid;
 
         SingleWatcherSource(long watcherGuid) {
@@ -354,9 +354,9 @@ class CssSightMgrDoSightDiffIntegrationTest {
     }
 
     /**
-     * 实现 CssSightMgr.ObjectSource 接口，用于测试。
+     * 实现 ObjectSource 接口，用于测试。
      */
-    private static class SingleObjectSource implements CssSightMgr.ObjectSource {
+    private static class SingleObjectSource implements ObjectSource {
         private final long objGuid;
 
         private final double x;
@@ -401,9 +401,9 @@ class CssSightMgrDoSightDiffIntegrationTest {
     }
 
     /**
-     * 实现 CssSightMgr.EventSink 接口，用于记录事件。
+     * 实现 EventSink 接口，用于记录事件。
      */
-    private static class RecordingEventSink implements CssSightMgr.EventSink {
+    private static class RecordingEventSink implements EventSink {
         private final Set<String> appears = new HashSet<>();
 
         private final Set<String> disappears = new HashSet<>();

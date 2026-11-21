@@ -13,7 +13,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.EventSink;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.ObjectSource;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.WatcherSource;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.SightLightRegistry;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry;
 
@@ -29,9 +31,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
 public final class CssSightSourceAdapter
     implements
         InBattleService,
-        CssSightMgr.WatcherSource,
-        CssSightMgr.ObjectSource,
-        CssSightMgr.EventSink {
+        WatcherSource,
+        ObjectSource,
+        EventSink {
 
     private final SightContext ctx;
 
@@ -39,18 +41,18 @@ public final class CssSightSourceAdapter
 
     private final SightLightRegistry lightRegistry;
 
-    private final CssSightMgr.WatcherSource watcherSourceDelegate;
+    private final WatcherSource watcherSourceDelegate;
 
-    private final CssSightMgr.ObjectSource legacyObjectSource;
+    private final ObjectSource legacyObjectSource;
 
-    private final CssSightMgr.EventSink legacyEventSink;
+    private final EventSink legacyEventSink;
 
     public CssSightSourceAdapter(SightContext ctx,
         SightObjectRegistry objectRegistry,
         SightLightRegistry lightRegistry,
-        CssSightMgr.WatcherSource watcherSourceDelegate,
-        CssSightMgr.ObjectSource legacyObjectSource,
-        CssSightMgr.EventSink legacyEventSink) {
+        WatcherSource watcherSourceDelegate,
+        ObjectSource legacyObjectSource,
+        EventSink legacyEventSink) {
         this.ctx = Objects.requireNonNull(ctx, "ctx");
         this.objectRegistry = Objects.requireNonNull(objectRegistry, "objectRegistry");
         this.lightRegistry = Objects.requireNonNull(lightRegistry, "lightRegistry");

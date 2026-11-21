@@ -18,7 +18,9 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.api.SightContext;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.EventSink;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.ObjectSource;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.WatcherSource;
 import com.gzc.just.play.last.war.sceneserver.sight.registry.DefaultSightRegistryCenter;
 
 @DisplayName("CssSightSourceAdapter：新旧视野入口兼容桥")
@@ -39,7 +41,7 @@ class CssSightSourceAdapterTest {
         List<Long> legacyAppears = new ArrayList<>();
         List<Long> legacyDisappears = new ArrayList<>();
 
-        CssSightMgr.WatcherSource watcherSource = new CssSightMgr.WatcherSource() {
+        WatcherSource watcherSource = new WatcherSource() {
             @Override
             public Collection<Long> getWatcherGuids() {
                 return List.of(3001L);
@@ -76,7 +78,7 @@ class CssSightSourceAdapterTest {
             }
         };
 
-        CssSightMgr.ObjectSource legacyObjectSource = new CssSightMgr.ObjectSource() {
+        ObjectSource legacyObjectSource = new ObjectSource() {
             @Override
             public Collection<Long> getObjectGuids() {
                 return List.of(2001L);
@@ -123,7 +125,7 @@ class CssSightSourceAdapterTest {
             }
         };
 
-        CssSightMgr.EventSink legacySink = new CssSightMgr.EventSink() {
+        EventSink legacySink = new EventSink() {
             @Override
             public void onAppear(long watcherGuid, List<Long> objGuids) {
                 legacyAppears.addAll(objGuids);

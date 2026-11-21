@@ -9,8 +9,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.BattleComponent;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishRulesService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -196,22 +194,4 @@ public class BattleSessionRuntimeFactory {
         }
     }
 
-    public static final class BattleRuntime {
-        private final BattleInfo battleInfo;
-
-        private final BattleSession battleSession;
-
-        public BattleRuntime(BattleInfo battleInfo, BattleSession battleSession) {
-            this.battleInfo = battleInfo;
-            this.battleSession = battleSession;
-        }
-
-        public BattleInfo getBattleInfo() {
-            return battleInfo;
-        }
-
-        public BattleSession getBattleSession() {
-            return battleSession;
-        }
-    }
 }

@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -197,6 +198,6 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (unit.getObjectType() == GameObjectType.BUILDING) {
             return true;
         }
-        return BattleUnitImpactUtils.getImpactGroupId(unit) == GameUnit.ImpactGroup.ALL;
+        return BattleUnitImpactUtils.getImpactGroupId(unit) == ImpactGroup.ALL;
     }
 }

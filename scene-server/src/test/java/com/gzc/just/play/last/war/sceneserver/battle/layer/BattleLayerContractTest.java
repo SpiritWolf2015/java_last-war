@@ -91,6 +91,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeUtils;
@@ -1043,8 +1044,8 @@ class BattleLayerContractTest {
         when(unit.getMovement()).thenReturn(movement);
         GameUnitUtils.setSpeed(unit, 42.0);
         assertEquals(42.0, movement.speed, 0.0001);
-        GameUnitUtils.setMoveMode(unit, GameUnit.MoveMode.NONE);
-        assertEquals(GameUnit.MoveMode.NONE, movement.moveMode);
+        GameUnitUtils.setMoveMode(unit, MoveMode.NONE);
+        assertEquals(MoveMode.NONE, movement.moveMode);
         GameUnitUtils.setHasMoveTarget(unit, true);
         assertTrue(movement.hasMoveTarget);
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();

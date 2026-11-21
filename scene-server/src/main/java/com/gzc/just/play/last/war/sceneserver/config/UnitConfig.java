@@ -4,15 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 
 /** UnitConfig（自 UnitConfigManager 拆分出的顶层类型）。 */
 public final class UnitConfig {
     public double collisionRadius;
 
-    public GameUnit.ImpactType impactType;
+    public ImpactType impactType;
 
-    public GameUnit.ImpactGroup impactGroup;
+    public ImpactGroup impactGroup;
 
     public long visibilityRange;
 
@@ -133,7 +134,7 @@ public final class UnitConfig {
     public UnitConfig() {
     }
 
-    public UnitConfig(double collisionRadius, GameUnit.ImpactType impactType, GameUnit.ImpactGroup impactGroup,
+    public UnitConfig(double collisionRadius, ImpactType impactType, ImpactGroup impactGroup,
         long visibilityRange) {
         this.collisionRadius = collisionRadius;
         this.impactType = impactType;

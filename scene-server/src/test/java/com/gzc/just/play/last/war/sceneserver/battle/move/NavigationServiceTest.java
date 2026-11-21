@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
@@ -62,7 +63,7 @@ class NavigationServiceTest {
         when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
-        when(unit.getImpactTypeOverride()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
+        when(unit.getImpactTypeOverride()).thenReturn(ImpactType.NO_IMPACT);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<WorldPoint>> pathCaptor =
@@ -87,7 +88,7 @@ class NavigationServiceTest {
         when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
-        when(unit.getImpactTypeOverride()).thenReturn(GameUnit.ImpactType.ALL);
+        when(unit.getImpactTypeOverride()).thenReturn(ImpactType.ALL);
 
         when(unit.getCollisionRadius()).thenReturn(0.4);
 
@@ -113,7 +114,7 @@ class NavigationServiceTest {
         when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
-        when(unit.getImpactTypeOverride()).thenReturn(GameUnit.ImpactType.NO_IMPACT);
+        when(unit.getImpactTypeOverride()).thenReturn(ImpactType.NO_IMPACT);
 
         navigationService.moveToPosition(session, 1003L, unit, 9.5, 1.5, 6.0);
 

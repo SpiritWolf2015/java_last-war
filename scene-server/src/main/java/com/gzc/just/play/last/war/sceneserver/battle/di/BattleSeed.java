@@ -3,8 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import lombok.Getter;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleUnicastOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 
 /**

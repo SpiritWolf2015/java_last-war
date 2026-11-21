@@ -37,7 +37,7 @@ class TriBlockAStarApproximationTest {
 
         // 3) A* 寻路：应成功穿过这些格子
         AStarPathFinder finder = new AStarPathFinder();
-        AStarPathFinder.Options opt = new AStarPathFinder.Options();
+        Options opt = new Options();
         AStarPathResult r = finder.findPath(map, 0, 0, w - 1, 0, true, (cx, cy) -> false, opt);
         assertTrue(r.isSuccess());
         assertNotNull(r.getPath());

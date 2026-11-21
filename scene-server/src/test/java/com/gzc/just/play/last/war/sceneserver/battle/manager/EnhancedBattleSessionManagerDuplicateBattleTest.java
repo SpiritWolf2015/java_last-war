@@ -33,8 +33,8 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
         BattleInfo firstBattle = new BattleInfo();
         firstBattle.setBattleId(9601L);
         BattleInfoUtils.setMapId(firstBattle, 1001);
-        BattleSessionRuntimeFactory.BattleRuntime runtime =
-            new BattleSessionRuntimeFactory.BattleRuntime(firstBattle, session);
+        BattleRuntime runtime =
+            new BattleRuntime(firstBattle, session);
         when(runtimeFactory.createRuntime(anyLong(), any(), any(), anyInt(), any(), any()))
             .thenReturn(runtime);
 

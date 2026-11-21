@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillTypeUtils;
 
@@ -514,7 +515,7 @@ public class SkillConfig {
 
         GameObjectType type = target.getObjectType();
         boolean buildingLike = type == GameObjectType.BUILDING
-            || BattleUnitImpactUtils.getImpactGroupId(target) == GameUnit.ImpactGroup.ALL;
+            || BattleUnitImpactUtils.getImpactGroupId(target) == ImpactGroup.ALL;
         if (buildingLike) {
             return affectBuilding;
         }

@@ -43,9 +43,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @since 2025-01-07
  */
 public class AIController {
-    public enum NpcStrategyType {
-        DEFAULT, SOLDIER, WILD, BUILDING
-    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AIController.class);
 

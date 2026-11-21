@@ -1,7 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 /** 战斗单播出口：委托 EnhancedBattleSessionManager 向单个用户回包。 */
-public class BattleSessionUnicastOutbound implements BattleSession.BattleUnicastOutbound {
+public class BattleSessionUnicastOutbound implements BattleUnicastOutbound {
 
     /** 承载单播逻辑的会话管理器。 */
     private final EnhancedBattleSessionManager owner;

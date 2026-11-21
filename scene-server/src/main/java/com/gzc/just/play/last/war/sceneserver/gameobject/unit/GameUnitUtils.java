@@ -199,7 +199,7 @@ public final class GameUnitUtils {
     }
 
     /** 设置MoveMode，按迁出前语义写入。 */
-    public static void setMoveMode(GameUnit unit, GameUnit.MoveMode moveMode) {
+    public static void setMoveMode(GameUnit unit, MoveMode moveMode) {
         unit.getMovement().moveMode = moveMode;
     }
 
@@ -239,7 +239,7 @@ public final class GameUnitUtils {
     }
 
     /** 设置MoveHolder，按迁出前语义写入。 */
-    public static void setMoveHolder(GameUnit unit, GameUnit.MoveHolder moveHolder) {
+    public static void setMoveHolder(GameUnit unit, MoveHolder moveHolder) {
         unit.getMovement().moveHolder = moveHolder;
     }
 
@@ -389,7 +389,7 @@ public final class GameUnitUtils {
     }
 
     /** 读取getMoveMode，按迁出前语义委托 POJO 方法。 */
-    public static GameUnit.MoveMode getMoveMode(GameUnit unit) {
+    public static MoveMode getMoveMode(GameUnit unit) {
         return unit.getMoveMode();
     }
 
@@ -404,7 +404,7 @@ public final class GameUnitUtils {
     }
 
     /** 读取getMoveHolder，按迁出前语义委托 POJO 方法。 */
-    public static GameUnit.MoveHolder getMoveHolder(GameUnit unit) {
+    public static MoveHolder getMoveHolder(GameUnit unit) {
         return unit.getMoveHolder();
     }
 
@@ -544,12 +544,12 @@ public final class GameUnitUtils {
     }
 
     /** setImpactType，按迁出前语义委托 POJO 方法。 */
-    public static void setImpactType(GameUnit unit, GameUnit.ImpactType impactType) {
+    public static void setImpactType(GameUnit unit, ImpactType impactType) {
         unit.setImpactType(impactType);
     }
 
     /** setImpactGroupId，按迁出前语义委托 POJO 方法。 */
-    public static void setImpactGroupId(GameUnit unit, GameUnit.ImpactGroup impactGroup) {
+    public static void setImpactGroupId(GameUnit unit, ImpactGroup impactGroup) {
         unit.setImpactGroupId(impactGroup);
     }
 

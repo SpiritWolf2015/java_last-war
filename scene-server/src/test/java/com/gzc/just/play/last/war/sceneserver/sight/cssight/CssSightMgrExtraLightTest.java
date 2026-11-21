@@ -40,7 +40,7 @@ class CssSightMgrExtraLightTest {
         Set<Long> visible = new HashSet<>();
         List<Long> appeared = new ArrayList<>();
 
-        CssSightMgr.WatcherSource ws = new CssSightMgr.WatcherSource() {
+        WatcherSource ws = new WatcherSource() {
             @Override
             public Collection<Long> getWatcherGuids() {
                 return Collections.singletonList(watcherGuid);
@@ -77,7 +77,7 @@ class CssSightMgrExtraLightTest {
             }
         };
 
-        CssSightMgr.ObjectSource os = new CssSightMgr.ObjectSource() {
+        ObjectSource os = new ObjectSource() {
             @Override
             public Collection<Long> getObjectGuids() {
                 ArrayList<Long> all = new ArrayList<>();
@@ -141,7 +141,7 @@ class CssSightMgrExtraLightTest {
             }
         };
 
-        CssSightMgr.EventSink sink = new CssSightMgr.EventSink() {
+        EventSink sink = new EventSink() {
             @Override
             public void onAppear(long wg, List<Long> objGuids) {
                 if (wg == watcherGuid && objGuids != null) {
@@ -192,7 +192,7 @@ class CssSightMgrExtraLightTest {
         Map<Long, Set<Long>> visibleByWatcher = new HashMap<>();
         Map<Long, List<Long>> appearedByWatcher = new HashMap<>();
 
-        CssSightMgr.WatcherSource ws = new CssSightMgr.WatcherSource() {
+        WatcherSource ws = new WatcherSource() {
             @Override
             public Collection<Long> getWatcherGuids() {
                 return List.of(1L, 2L, 3L, 4L);
@@ -229,7 +229,7 @@ class CssSightMgrExtraLightTest {
             }
         };
 
-        CssSightMgr.ObjectSource os = new CssSightMgr.ObjectSource() {
+        ObjectSource os = new ObjectSource() {
             @Override
             public Collection<Long> getObjectGuids() {
                 return List.of(observer1, observer2, observer3, observer4, objectGuid);
@@ -270,7 +270,7 @@ class CssSightMgrExtraLightTest {
             }
         };
 
-        CssSightMgr.EventSink sink = new CssSightMgr.EventSink() {
+        EventSink sink = new EventSink() {
             @Override
             public void onAppear(long watcherGuid, List<Long> objGuids) {
                 appearedByWatcher.computeIfAbsent(watcherGuid, k -> new ArrayList<>()).addAll(objGuids);

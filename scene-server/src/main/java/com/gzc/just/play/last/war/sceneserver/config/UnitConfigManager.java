@@ -25,6 +25,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -476,8 +478,8 @@ public class UnitConfigManager {
         cfg.buyItemList = src.buyItemList.clone();
 
         // 对齐 C++：英雄默认 GROUP + HERO 组
-        cfg.impactType = GameUnit.ImpactType.GROUP;
-        cfg.impactGroup = GameUnit.ImpactGroup.HERO;
+        cfg.impactType = ImpactType.GROUP;
+        cfg.impactGroup = ImpactGroup.HERO;
         return cfg;
     }
 
@@ -586,20 +588,20 @@ public class UnitConfigManager {
 
         // 对齐 C++ SSNPC::GetImpactType/GetDefalutImpactGruopID 的主干。
         if (src.npcCate == 3) {
-            cfg.impactType = GameUnit.ImpactType.ALL;
-            cfg.impactGroup = GameUnit.ImpactGroup.ALL;
+            cfg.impactType = ImpactType.ALL;
+            cfg.impactGroup = ImpactGroup.ALL;
         } else {
-            cfg.impactType = GameUnit.ImpactType.GROUP;
+            cfg.impactType = ImpactType.GROUP;
 
             // 特判：柱子
             if (src.eOT == 21016) {
-                cfg.impactGroup = GameUnit.ImpactGroup.ZHUZI;
+                cfg.impactGroup = ImpactGroup.ZHUZI;
             } else if (src.npcCate == 2) {
-                cfg.impactGroup = GameUnit.ImpactGroup.SOLDIER;
+                cfg.impactGroup = ImpactGroup.SOLDIER;
             } else if (src.npcCate == 1) {
-                cfg.impactGroup = GameUnit.ImpactGroup.WILD;
+                cfg.impactGroup = ImpactGroup.WILD;
             } else {
-                cfg.impactGroup = GameUnit.ImpactGroup.NONE;
+                cfg.impactGroup = ImpactGroup.NONE;
             }
         }
 

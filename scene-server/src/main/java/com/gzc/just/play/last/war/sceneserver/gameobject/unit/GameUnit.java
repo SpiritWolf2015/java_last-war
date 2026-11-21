@@ -151,20 +151,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     /** 召唤物到期时间戳（ms；0 表示未设置/不限制）。 */
     private long summonExpireAtMillis = 0;
 
-    /** 移动模式：无 / 方向 / 目标点 / 强制位移。 */
-    public enum MoveMode {
-        NONE, DIR, TARGET, FORCE
-    }
-
-    /**
-     * 对齐 C++ MoveEffect 的 MoveHolder：用于在强制位移结束/被打断时回调持有者清理状态。
-     * <p>
-     * 当前 Java 侧仅做边界语义落点；具体技能效果对象可在后续移植中实现该接口。
-     */
-    public interface MoveHolder {
-        void onForceMoveStopped(GameUnit unit, int effectId, boolean finished);
-    }
-
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
@@ -189,20 +175,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
 
     /** 可选覆盖：表现层投射物命中偏移（对齐 C++ `GetOnHitPos`）。 */
     private Vector3 onHitPosOffsetOverride = Vector3.ZERO;
-
-    /**
-     * 对齐 C++ `SSMoveObjectImpactType`：动态碰撞的碰撞类型。
-     */
-    public enum ImpactType {
-        NO_IMPACT, GROUP, ALL
-    }
-
-    /**
-     * 对齐 C++ `SSImpactGruop`：动态碰撞分组。
-     */
-    public enum ImpactGroup {
-        NONE, HERO, SOLDIER, ZHUZI, WILD, ALL
-    }
 
     /**
      * 允许配置覆盖碰撞半径（对齐 C++ `GetColRadius`）。

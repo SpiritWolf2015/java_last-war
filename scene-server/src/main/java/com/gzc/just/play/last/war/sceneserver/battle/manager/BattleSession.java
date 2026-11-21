@@ -98,6 +98,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
@@ -118,23 +119,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     BattleConfigLookup, BattleNotifyGateway, BattleUnitSpaceLookup, BattlePlayerIntentLookup,
     BattleEffectChainAccess, BattleIdentityAccess, BattleMessageGateway, BattleGuideAccess,
     BattleLifecycleAccess, BattleRobotSkillMemoryAccess {
-
-    /**
-     * 战斗出站广播（GS->GC），由外部（EnhancedBattleSessionManager）注入。
-     * 用于 tick 内的移动同步/技能等事件广播。
-     */
-    @FunctionalInterface
-    public interface BattleOutbound {
-        void broadcast(long battleId, Message msg, int otherMsgId);
-    }
-
-    /**
-     * 单播回包（GS->GC），用于视野增量（Appear/Disappear）等“定向发送”。
-     */
-    @FunctionalInterface
-    public interface BattleUnicastOutbound {
-        boolean sendToUser(long guid, int otherMsgId, byte[] payload);
-    }
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
@@ -1614,13 +1598,13 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     @Override
     public void startForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact, GameUnit.MoveHolder holder) {
+        long durationMillis, boolean ifImpact, MoveHolder holder) {
         movementService.startForceMove(unit, effectId, direction, speed, durationMillis, ifImpact, holder);
     }
 
     @Override
     public boolean tryStartForceMove(GameUnit unit, int effectId, Vector3 direction, double speed,
-        long durationMillis, boolean ifImpact, GameUnit.MoveHolder holder) {
+        long durationMillis, boolean ifImpact, MoveHolder holder) {
         return movementService.tryStartForceMove(unit, effectId, direction, speed, durationMillis,
             ifImpact, holder);
     }

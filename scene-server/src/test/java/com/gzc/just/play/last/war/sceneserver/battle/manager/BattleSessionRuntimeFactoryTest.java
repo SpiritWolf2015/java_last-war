@@ -67,7 +67,7 @@ class BattleSessionRuntimeFactoryTest {
     void createStartedRuntimeShouldStartSession() {
         BattleSessionRuntimeFactory factory = newFactory();
 
-        BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
+        BattleRuntime runtime = factory.createStartedRuntime(
             9401L,
             BattleType.MATCH, // 匹配战斗
             0,
@@ -99,7 +99,7 @@ class BattleSessionRuntimeFactoryTest {
             BattleType.MATCH,
             BattleType.GUIDE2
         }) {
-            BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
+            BattleRuntime runtime = factory.createStartedRuntime(
                 9500L + type.getCode(),
                 type,
                 0,
@@ -124,7 +124,7 @@ class BattleSessionRuntimeFactoryTest {
     void guide1ShouldCreateGuideRuntime() {
         BattleSessionRuntimeFactory factory = newFactory();
 
-        BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
+        BattleRuntime runtime = factory.createStartedRuntime(
             9511L,
             BattleType.GUIDE1,
             0,

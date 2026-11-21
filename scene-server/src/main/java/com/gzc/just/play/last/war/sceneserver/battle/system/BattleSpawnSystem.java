@@ -915,34 +915,4 @@ public class BattleSpawnSystem implements InBattleService {
         return GameObjectCampUtils.fromCode(campId);
     }
 
-    public static final class CommonWildMonsterSpawnPoint {
-        private final int pointId;
-
-        private final int level;
-
-        private final List<Integer> npcTypeIds;
-
-        private final int num;
-
-        private final boolean random;
-
-        private final Position bornPos;
-
-        private final Vector3 bornDir;
-
-        private final long refreshTimeMillis;
-
-        private CommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds, int num, boolean random,
-            Position bornPos, Vector3 bornDir, long refreshTimeMillis) {
-            this.pointId = pointId;
-            this.level = level;
-            this.npcTypeIds = npcTypeIds;
-            this.num = num;
-            this.random = random;
-            this.bornPos = bornPos;
-            this.bornDir = bornDir;
-            this.refreshTimeMillis = refreshTimeMillis;
-        }
-    }
-
 }
