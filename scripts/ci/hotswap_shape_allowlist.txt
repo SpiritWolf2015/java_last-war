@@ -18,4 +18,3 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/fac
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSightMgr.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillEffectFactory.java
