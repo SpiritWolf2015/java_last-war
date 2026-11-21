@@ -60,7 +60,7 @@ public class CssSight implements InBattleDao {
      * @param watcherGuid 观察者 GUID
      */
     public void addWatcher(long watcherGuid) {
-        watchers.computeIfAbsent(watcherGuid, k -> new HashSet<>());
+        watchers.putIfAbsent(watcherGuid, new HashSet<>());
     }
 
     /**

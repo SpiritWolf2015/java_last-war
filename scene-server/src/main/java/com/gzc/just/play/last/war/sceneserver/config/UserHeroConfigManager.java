@@ -58,7 +58,13 @@ public class UserHeroConfigManager {
         if (mapId <= 0 || heroTypeId <= 0) {
             return;
         }
-        userHeroByMap.computeIfAbsent(mapId, k -> new ArrayList<>()).add(heroTypeId);
+        List<Integer> heroes = userHeroByMap.get(mapId);
+        if (heroes == null) {
+            List<Integer> created = new ArrayList<>();
+            List<Integer> existing = userHeroByMap.putIfAbsent(mapId, created);
+            heroes = existing != null ? existing : created;
+        }
+        heroes.add(heroTypeId);
     }
 
     private void loadDefaults() {

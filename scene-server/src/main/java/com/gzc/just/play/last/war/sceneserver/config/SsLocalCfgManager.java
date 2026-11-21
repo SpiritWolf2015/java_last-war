@@ -105,7 +105,9 @@ public class SsLocalCfgManager {
 
     public Map<String, Integer> snapshot() {
         Map<String, Integer> snapshot = new LinkedHashMap<>();
-        tables.forEach((name, rows) -> snapshot.put(name, rows.size()));
+        for (Map.Entry<String, List<Map<String, String>>> entry : tables.entrySet()) {
+            snapshot.put(entry.getKey(), entry.getValue().size());
+        }
         return snapshot;
     }
 }

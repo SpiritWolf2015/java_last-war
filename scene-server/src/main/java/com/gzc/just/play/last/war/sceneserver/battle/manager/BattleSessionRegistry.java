@@ -82,9 +82,13 @@ public class BattleSessionRegistry {
     }
 
     public int getActiveBattleCount() {
-        return (int) battleInfos.values().stream()
-            .filter(b -> BattleInfoUtils.getStatus(b) == BattleState.IN_PROGRESS)
-            .count();
+        int count = 0;
+        for (BattleInfo info : battleInfos.values()) {
+            if (BattleInfoUtils.getStatus(info) == BattleState.IN_PROGRESS) {
+                count++;
+            }
+        }
+        return count;
     }
 
     public void clearBattleMappings() {

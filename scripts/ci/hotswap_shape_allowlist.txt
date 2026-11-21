@@ -26,7 +26,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleInbox.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleMapNpcManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRegistry.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRuntimeFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleTickDispatcher.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattleSessionManager.java
@@ -60,9 +59,7 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapBase
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfig.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SsLocalCfgManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UserHeroConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/factory/BattleUnitFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java
@@ -77,7 +74,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/ASt
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfig.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSight.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSightMgr.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/object/VirtualSightObject.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java
