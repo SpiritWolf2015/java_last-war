@@ -146,7 +146,7 @@ public class BattleAssembler {
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
         unitFactory = new BattleUnitFactory(session);
-        unitRegistry = new UnitRegistry(skillConfig, session::getBattleId, skillFactory);
+        unitRegistry = new UnitRegistry(skillConfig, new BattleIdSupplier(session), skillFactory);
         runtimeContext = new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());
         lifecycleState = new BattleLifecycleState();
@@ -191,8 +191,8 @@ public class BattleAssembler {
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
         lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
             unitRegistry, lifecycleState);
-        tickDispatcher.bindActorTickDelegate(lifecycleCoordinator::processActorTick);
-        tickDispatcher.bindHeartbeatDelegate(session::processHeartbeatTick);
+        tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
+        tickDispatcher.bindHeartbeatDelegate(new HeartbeatTickDelegate(session));
         session.attachServices(this);
 
     }

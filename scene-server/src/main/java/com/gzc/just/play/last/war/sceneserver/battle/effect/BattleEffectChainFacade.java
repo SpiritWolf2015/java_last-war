@@ -59,7 +59,7 @@ public class BattleEffectChainFacade implements InBattleService {
         return effectChainService.resolveMasterAsHero(master);
     }
 
-    private void addEffectsFromCfgInternal(List<Integer> effectIds,
+    void addEffectsFromCfgInternal(List<Integer> effectIds,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -73,7 +73,7 @@ public class BattleEffectChainFacade implements InBattleService {
         }
         if (threadContext.shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            threadContext.submitCommand(s -> addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis,
+            threadContext.submitCommand(new AddEffectsFromCfgCommand(this, effectIds, caster, targets, nowMillis,
                 startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
@@ -81,7 +81,7 @@ public class BattleEffectChainFacade implements InBattleService {
             chainPos, chainDir);
     }
 
-    private void addEffectsFromNextCfgsInternal(List<EffectConfig.NextEffectCfg> nextCfgs,
+    void addEffectsFromNextCfgsInternal(List<EffectConfig.NextEffectCfg> nextCfgs,
         GameUnit caster,
         List<GameUnit> targets,
         long nowMillis,
@@ -95,8 +95,8 @@ public class BattleEffectChainFacade implements InBattleService {
         }
         if (threadContext.shouldEnqueueToBattleThread()) {
             int nextDepth = depth - 1;
-            threadContext.submitCommand(s -> addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis,
-                startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
+            threadContext.submitCommand(new AddEffectsFromNextCfgsCommand(this, nextCfgs, caster, targets,
+                nowMillis, startSkillUnit, sourceSkill, chainPos, chainDir, nextDepth));
             return;
         }
         effectChainService.addEffectsFromNextCfgs(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill,

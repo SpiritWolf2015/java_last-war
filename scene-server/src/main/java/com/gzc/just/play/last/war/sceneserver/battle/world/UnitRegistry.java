@@ -123,9 +123,13 @@ public class UnitRegistry implements BattleUnitLookup, InBattleDao {
 
         units.put(objGuid, unit);
 
-        unitSkillManagers.computeIfAbsent(objGuid,
-            k -> new SkillManager(unit, this::getAllUnits, skillConfig, skillFactory));
-        unitStatusEffectManagers.computeIfAbsent(objGuid, k -> new StatusEffectManager(unit));
+        if (!unitSkillManagers.containsKey(objGuid)) {
+            unitSkillManagers.put(objGuid,
+                new SkillManager(unit, new AllUnitsSupplier(this), skillConfig, skillFactory));
+        }
+        if (!unitStatusEffectManagers.containsKey(objGuid)) {
+            unitStatusEffectManagers.put(objGuid, new StatusEffectManager(unit));
+        }
 
         if (listener != null) {
             GameUnitUtils.addListener(unit, listener);

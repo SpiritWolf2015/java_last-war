@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -169,7 +170,12 @@ public final class MapFileNavMapLoader implements InBattleService {
                 continue;
             }
             try (Stream<Path> walk = Files.list(dir)) {
-                walk.filter(Files::isRegularFile).forEach(file -> {
+                Iterator<Path> it = walk.iterator();
+                while (it.hasNext()) {
+                    Path file = it.next();
+                    if (!Files.isRegularFile(file)) {
+                        continue;
+                    }
                     String name = file.getFileName().toString();
                     if (name.endsWith(".map")) {
                         try {
@@ -178,7 +184,7 @@ public final class MapFileNavMapLoader implements InBattleService {
                             // 非 <mapId>.map 命名的文件忽略
                         }
                     }
-                });
+                }
             } catch (IOException e) {
                 LOGGER.debug("Failed to list map dir: {}", dir, e);
             }
