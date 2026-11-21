@@ -60,6 +60,11 @@ Java 编译器会为语法糖生成隐藏结构，源码层面看似微小的改
   （Java 14+ 的 `case X ->` 属于 switch 语法，不算 lambda，但见 H3）。
 - 替代写法：具名顶层类（单独文件）、显式 `for` 循环、具名方法调用。
 - 禁止 lambda 后，同一方法内不再存在多个 lambda，P3「序号漂移」自然消解。
+- **精确判定例外（按 §3.3 误报补例外）**：箭头 switch 语法（`case X ->` 与
+  `default ->`）编译后是 `tableswitch` / `lookupswitch` 或普通 switch，不生成
+  `lambda$xxx$N` 合成方法，不属于 H2。CI 对 `->` 同行前置文本含 `case` / `default`
+  的箭头一并排除；真 switch-on-enum 由 H3 按 `$SwitchMap$` 另行拦截。该精确化
+  已同步 `check_hotswap_shape.py`。
 
 **H3 · 禁止 switch-on-enum**（外部 P4）
 - SHALL NOT 用 `switch` 对枚举做分支（尤其 UPPER_SNAKE_CASE 的 case 标签）。

@@ -125,8 +125,10 @@ def scan(cleaned: str):
 
     for match in ARROW.finditer(cleaned):
         line_start = cleaned.rfind("\n", 0, match.start()) + 1
-        # Java 14+ 的 case X -> 不是 lambda，属于 switch 语法，不按 H2 处理。
-        if re.search(r"\bcase\b", cleaned[line_start:match.start()]):
+        # Java 14+ 的 case X -> / default -> 不是 lambda，属于 switch 语法，不按 H2 处理
+        # （规范 §3.3 误报补例外：箭头 switch 编译后不生成 lambda$xxx$N 合成方法，
+        # 真 switch-on-enum 由 H3 按 $SwitchMap$ 另行拦截）。
+        if re.search(r"\b(case|default)\b", cleaned[line_start:match.start()]):
             continue
         issues.append((line_of(cleaned, match.start()), "H2",
                        "lambda 表达式生成 lambda$xxx$N 合成方法（P2/P3），SHALL 改为具名顶层类或显式循环"))
