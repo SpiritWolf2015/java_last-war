@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
 import com.gzc.just.play.last.war.centralserver.guild.model.GuildMember;
+import com.gzc.just.play.last.war.centralserver.guild.model.Role;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
 import com.gzc.just.play.last.war.centralserver.model.Player;
@@ -121,7 +122,7 @@ public class GuildManager {
 
                 leader.setLevel(player.getLevel());
 
-                leader.setRole(GuildMember.Role.LEADER);
+                leader.setRole(Role.LEADER);
 
                 leader.setContribution(0);
 
@@ -205,7 +206,7 @@ public class GuildManager {
 
                 member.setLevel(player.getLevel());
 
-                member.setRole(GuildMember.Role.MEMBER);
+                member.setRole(Role.MEMBER);
 
                 member.setContribution(0);
 
@@ -257,7 +258,7 @@ public class GuildManager {
 
                 Long guildId = member.getGuildId();
 
-                if (member.getRole() == GuildMember.Role.LEADER) {
+                if (member.getRole() == Role.LEADER) {
 
                     log.warn("Guild leader {} cannot leave guild directly", playerId);
 
@@ -365,7 +366,7 @@ public class GuildManager {
 
                 GuildMember member = memberOptional.get();
 
-                if (member.getRole() != GuildMember.Role.LEADER) {
+                if (member.getRole() != Role.LEADER) {
 
                     log.warn("Only guild leader can upgrade guild");
 
@@ -441,7 +442,7 @@ public class GuildManager {
 
             GuildMember operator = operatorOptional.get();
 
-            if (operator.getRole() != GuildMember.Role.LEADER && operator.getRole() != GuildMember.Role.DEPUTY) {
+            if (operator.getRole() != Role.LEADER && operator.getRole() != Role.DEPUTY) {
 
                 log.warn("Only leader or deputy can kick members");
 
@@ -467,7 +468,7 @@ public class GuildManager {
 
             }
 
-            if (target.getRole() == GuildMember.Role.LEADER) {
+            if (target.getRole() == Role.LEADER) {
 
                 log.warn("Cannot kick guild leader");
 
@@ -475,7 +476,7 @@ public class GuildManager {
 
             }
 
-            if (target.getRole() == GuildMember.Role.DEPUTY && operator.getRole() != GuildMember.Role.LEADER) {
+            if (target.getRole() == Role.DEPUTY && operator.getRole() != Role.LEADER) {
 
                 log.warn("Deputy cannot kick another deputy");
 
@@ -527,7 +528,7 @@ public class GuildManager {
 
             GuildMember operator = operatorOptional.get();
 
-            if (operator.getRole() != GuildMember.Role.LEADER) {
+            if (operator.getRole() != Role.LEADER) {
 
                 log.warn("Only guild leader can promote members");
 
@@ -553,7 +554,7 @@ public class GuildManager {
 
             }
 
-            if (target.getRole() != GuildMember.Role.MEMBER) {
+            if (target.getRole() != Role.MEMBER) {
 
                 log.warn("Can only promote members to deputy");
 
@@ -561,7 +562,7 @@ public class GuildManager {
 
             }
 
-            target.setRole(GuildMember.Role.DEPUTY);
+            target.setRole(Role.DEPUTY);
 
             guildMemberRepository.save(target);
 
@@ -595,7 +596,7 @@ public class GuildManager {
 
             GuildMember operator = operatorOptional.get();
 
-            if (operator.getRole() != GuildMember.Role.LEADER) {
+            if (operator.getRole() != Role.LEADER) {
 
                 log.warn("Only guild leader can demote members");
 
@@ -621,7 +622,7 @@ public class GuildManager {
 
             }
 
-            if (target.getRole() != GuildMember.Role.DEPUTY) {
+            if (target.getRole() != Role.DEPUTY) {
 
                 log.warn("Can only demote deputies to members");
 
@@ -629,7 +630,7 @@ public class GuildManager {
 
             }
 
-            target.setRole(GuildMember.Role.MEMBER);
+            target.setRole(Role.MEMBER);
 
             guildMemberRepository.save(target);
 

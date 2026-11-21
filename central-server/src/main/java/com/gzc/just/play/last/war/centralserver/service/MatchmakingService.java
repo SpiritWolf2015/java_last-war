@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
+import com.gzc.just.play.last.war.centralserver.match.mgr.TeamStartMatchResult;
 import com.gzc.just.play.last.war.centralserver.match.player.CsMatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.EBattleMatchType;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
@@ -176,8 +177,8 @@ public class MatchmakingService implements BattleMatchedHandler {
             sendAskRet(gateCtx, nsid, 8284, 3);
             return;
         }
-        MatchMgr.TeamStartMatchResult result = matchMgr.teamStartMatch(player);
-        if (result != MatchMgr.TeamStartMatchResult.OK) {
+        TeamStartMatchResult result = matchMgr.teamStartMatch(player);
+        if (result != TeamStartMatchResult.OK) {
             LOGGER.warn("nsid {} start match rejected: {}", nsid, result);
             sendAskRet(gateCtx, nsid, 8284, 2);
             return;
@@ -367,36 +368,6 @@ public class MatchmakingService implements BattleMatchedHandler {
 
         long waitTime = System.currentTimeMillis() - playerInfo.getQueueTime();
         return new MatchmakingStatus(true, waitingPlayers.size(), waitTime);
-    }
-
-    /**
-     * 匹配状态
-     */
-    public static class MatchmakingStatus {
-        private boolean isInQueue;
-
-        private int queueSize;
-
-        private long waitTime;
-
-        public MatchmakingStatus(boolean isInQueue, int queueSize, long waitTime) {
-            this.isInQueue = isInQueue;
-            this.queueSize = queueSize;
-            this.waitTime = waitTime;
-        }
-
-        // Getter 方法
-        public boolean isInQueue() {
-            return isInQueue;
-        }
-
-        public int getQueueSize() {
-            return queueSize;
-        }
-
-        public long getWaitTime() {
-            return waitTime;
-        }
     }
 
     /**
@@ -844,136 +815,5 @@ public class MatchmakingService implements BattleMatchedHandler {
             return user.getUsername();
         }
         return "Player_" + nsid;
-    }
-
-    /**
-     * 玩家队列信息
-     */
-    public static class PlayerQueueInfo {
-        private long playerId;
-
-        private int nsid;
-
-        private String playerName;
-
-        private int level;
-
-        private int matchType;
-
-        private int grpId;
-
-        private int headId;   // 对应 C++ CCSUser::GetHeadID()
-
-        private long gold;    // 对应 C++ CCSUser::GetGold()
-
-        private int mapId;
-
-        private long queueTime;
-
-        private boolean matching;
-
-        private ChannelHandlerContext gateCtx;
-
-        // Getter 与 Setter
-        public long getPlayerId() {
-            return playerId;
-        }
-
-        public void setPlayerId(long playerId) {
-            this.playerId = playerId;
-        }
-
-        public int getNsid() {
-            return nsid;
-        }
-
-        public void setNsid(int nsid) {
-            this.nsid = nsid;
-        }
-
-        public String getPlayerName() {
-            return playerName;
-        }
-
-        public void setPlayerName(String playerName) {
-            this.playerName = playerName;
-        }
-
-        public int getLevel() {
-            return level;
-        }
-
-        public void setLevel(int level) {
-            this.level = level;
-        }
-
-        public int getMatchType() {
-            return matchType;
-        }
-
-        public int getGrpId() {
-            return grpId;
-        }
-
-        public void setGrpId(int grpId) {
-            this.grpId = grpId;
-        }
-
-        public int getHeadId() {
-            return headId;
-        }
-
-        public void setHeadId(int headId) {
-            this.headId = headId;
-        }
-
-        public long getGold() {
-            return gold;
-        }
-
-        public void setGold(long gold) {
-            this.gold = gold;
-        }
-
-        public void setMatchType(int matchType) {
-            this.matchType = matchType;
-        }
-
-        public int getMapId() {
-            return mapId;
-        }
-
-        public void setMapId(int mapId) {
-            this.mapId = mapId;
-        }
-
-        public long getQueueTime() {
-            return queueTime;
-        }
-
-        public void setQueueTime(long queueTime) {
-            this.queueTime = queueTime;
-        }
-
-        public boolean isMatching() {
-            return matching;
-        }
-
-        public void setMatching(boolean matching) {
-            this.matching = matching;
-        }
-
-        public ChannelHandlerContext getGateCtx() {
-            return gateCtx;
-        }
-
-        public void setGateCtx(ChannelHandlerContext gateCtx) {
-            this.gateCtx = gateCtx;
-        }
-
-        public int getLevelGroup() {
-            // 每10级为一个组
-            return (level / 10) * 10;
-        }
     }
 }

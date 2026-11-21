@@ -29,11 +29,6 @@ public class MatchRoomNomal {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchRoomNomal.class);
 
-    /** 移植 C++ `ERoomTime` */
-    public enum ERoomTime {
-        Start, Random1, Random2, Random3, Random4, Finish, Total
-    }
-
     /** 与 `MatchListVsAI` 一致：BattleMatcherCount 在 proto 中无对应枚举，C++ 取默认值 0 */
     private static final int BATTLE_MATCHER_COUNT_MSG_ID = GSToGC.MsgID.eMsgToGCFromGS_Begin_VALUE;
 

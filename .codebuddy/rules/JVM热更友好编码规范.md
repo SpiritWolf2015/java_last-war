@@ -65,6 +65,12 @@ Java 编译器会为语法糖生成隐藏结构，源码层面看似微小的改
 - SHALL NOT 用 `switch` 对枚举做分支（尤其 UPPER_SNAKE_CASE 的 case 标签）。
 - 替代写法：`if-else` / `==` 等值比较 / 策略类（各自独立文件）。
 - 禁止匿名内部类后，P7「匿名类重排」自然消解；禁止 enum-switch 后 `$SwitchMap$` 风险消解。
+- **精确判定例外（按 §3.3 误报补例外）**：`$SwitchMap$` 只由 `switch(enum)` 生成；
+  int / String 常量 switch 编译为 `tableswitch` / `lookupswitch`，热更安全，本就不属于
+  H3。CI 收集本仓库所有 `enum` 常量名，仅当某 switch 的**全部**大写 case 标签都命中
+  枚举常量时才判定为 enum-switch 并报 H3；其余（如 int 配置 code、String 常量）补精确
+  例外不报。真 enum-switch 不会漏报（其 case 标签必然命中集合）；外部库定义的 enum
+  由 `hotswap-reviewer` 人工复核兜底。该精确化已同步 `check_hotswap_shape.py`。
 
 ### 3.2 第二层：仅 patch/hotfix 发布前审查（日常停服更新不受限）
 

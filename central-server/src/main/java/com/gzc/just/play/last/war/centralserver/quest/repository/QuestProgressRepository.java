@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.gzc.just.play.last.war.centralserver.quest.model.QuestProgress;
+import com.gzc.just.play.last.war.centralserver.quest.model.Status;
 
 @Repository
 public interface QuestProgressRepository extends JpaRepository<QuestProgress, Long> {
@@ -18,7 +19,7 @@ public interface QuestProgressRepository extends JpaRepository<QuestProgress, Lo
 
     Optional<QuestProgress> findByPlayerIdAndQuestId(Long playerId, Long questId);
 
-    List<QuestProgress> findByPlayerIdAndStatus(Long playerId, QuestProgress.Status status);
+    List<QuestProgress> findByPlayerIdAndStatus(Long playerId, Status status);
 
     List<QuestProgress> findByQuestId(Long questId);
 
@@ -30,7 +31,7 @@ public interface QuestProgressRepository extends JpaRepository<QuestProgress, Lo
     @Modifying
     @Query("UPDATE QuestProgress qp SET qp.status = :status WHERE qp.playerId = :playerId AND qp.questId = :questId")
     void updateStatus(@Param("playerId") Long playerId, @Param("questId") Long questId,
-        @Param("status") QuestProgress.Status status);
+        @Param("status") Status status);
 
     @Modifying
     @Query("DELETE FROM QuestProgress qp WHERE qp.playerId = :playerId")

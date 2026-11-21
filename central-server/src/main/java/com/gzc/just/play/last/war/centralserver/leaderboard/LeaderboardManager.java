@@ -255,13 +255,4 @@ public class LeaderboardManager {
             listener.onBattleResultUpdated(playerId, win, kills, deaths, scoreGain);
         }
     }
-
-    /**
-     * 排行榜监听器接口
-     */
-    public interface LeaderboardListener {
-        void onPlayerScoreUpdated(long playerId, long newScore);
-
-        void onBattleResultUpdated(long playerId, boolean win, int kills, int deaths, long scoreGain);
-    }
 }

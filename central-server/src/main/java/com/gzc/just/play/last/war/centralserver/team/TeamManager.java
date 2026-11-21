@@ -166,7 +166,7 @@ public class TeamManager {
             }
 
             Team team = teams.get(invitation.getTeamId());
-            if (team != null && team.addMember(playerId, "Player" + playerId, Team.TeamRole.MEMBER)) {
+            if (team != null && team.addMember(playerId, "Player" + playerId, TeamRole.MEMBER)) {
                 playerTeams.put(playerId, team.getTeamId());
                 invitations.remove(invitation);
                 notifyPlayerJoinedTeam(team, playerId);
@@ -223,7 +223,7 @@ public class TeamManager {
                     if (team.getLeaderId() == playerId) {
                         // 简单处理：队长离开则解散队伍
                         teams.remove(teamId);
-                        for (Team.TeamMember member : team.getMembers()) {
+                        for (TeamMember member : team.getMembers()) {
                             playerTeams.remove(member.playerId);
                         }
                         notifyTeamDisbanded(team);
@@ -317,20 +317,5 @@ public class TeamManager {
         for (TeamListener listener : listeners) {
             listener.onPlayerLeftTeam(team, playerId);
         }
-    }
-
-    /**
-     * 队伍监听器接口
-     */
-    public interface TeamListener {
-        void onTeamCreated(Team team);
-
-        void onTeamDisbanded(Team team);
-
-        void onInvitationSent(TeamInvitation invitation);
-
-        void onPlayerJoinedTeam(Team team, long playerId);
-
-        void onPlayerLeftTeam(Team team, long playerId);
     }
 }

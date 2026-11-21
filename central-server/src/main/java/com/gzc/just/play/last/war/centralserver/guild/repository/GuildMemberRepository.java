@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.gzc.just.play.last.war.centralserver.guild.model.GuildMember;
+import com.gzc.just.play.last.war.centralserver.guild.model.Role;
 
 @Repository
 
@@ -18,7 +19,7 @@ public interface GuildMemberRepository extends JpaRepository<GuildMember, Long> 
 
     List<GuildMember> findByGuildId(Long guildId);
 
-    List<GuildMember> findByGuildIdAndRole(Long guildId, GuildMember.Role role);
+    List<GuildMember> findByGuildIdAndRole(Long guildId, Role role);
 
     @Query("SELECT COUNT(gm) FROM GuildMember gm WHERE gm.guildId = :guildId")
 

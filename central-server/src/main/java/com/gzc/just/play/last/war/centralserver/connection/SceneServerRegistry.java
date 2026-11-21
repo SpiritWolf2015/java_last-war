@@ -30,20 +30,6 @@ public class SceneServerRegistry {
      */
     static final long SS_PING_STALE_THRESHOLD_MILLIS = 60_000L;
 
-    private static final class Entry {
-
-        private final Channel channel;
-
-        private int battleNum;
-
-        private long lastPingTimeMillis;
-
-        private Entry(Channel channel, long lastPingTimeMillis) {
-            this.channel = channel;
-            this.lastPingTimeMillis = lastPingTimeMillis;
-        }
-    }
-
     /** 按注册顺序保存，保证平局时选择结果确定（取先注册者）。 */
     private final Map<Integer, Entry> instances = new LinkedHashMap<>();
 

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import re
 import sys
 from pathlib import Path
@@ -52,6 +53,30 @@ ARROW = re.compile(r"->")
 METHOD_REF = re.compile(r"::\s*(?:new|\w+)")
 SWITCH = re.compile(r"\bswitch\s*\(")
 ENUM_CASE = re.compile(r"\bcase\s+([A-Z][A-Z0-9_]*)\s*(?::|->)")
+
+# H3 精确化：只有 switch 表达式为枚举时才生成 $SwitchMap$。收集本仓库所有 enum
+# 常量名，把 int/String 常量 switch 的大写 case 标签排除（规范 §3.3 误报补例外）；
+# 真 enum-switch 的 case 标签必然命中该集合，不会漏报。外部库 enum 由 hotswap-reviewer 兜底。
+ENUM_DECL = re.compile(r"\benum\s+\w+\s*\{([^{}]*)\}")
+ENUM_CONST = re.compile(r"\b([A-Z][A-Z0-9_]*)\b")
+ENUM_CONSTANTS: set[str] = set()
+
+
+def collect_enum_constants(root: Path) -> None:
+    ENUM_CONSTANTS.clear()
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames
+                       if d not in ("target", "generated-sources", ".git", "__pycache__")]
+        for name in filenames:
+            if not name.endswith(".java"):
+                continue
+            text = io.open(Path(dirpath) / name, encoding="utf-8", errors="replace").read()
+            for match in ENUM_DECL.finditer(text):
+                head = match.group(1).split(";", 1)[0]
+                ENUM_CONSTANTS.update(ENUM_CONST.findall(head))
+
+
+collect_enum_constants(Path(__file__).resolve().parents[2])
 
 
 def load_allowlist() -> set[str]:
@@ -110,9 +135,28 @@ def scan(cleaned: str):
         issues.append((line_of(cleaned, match.start()), "H2",
                        "方法引用同样改变合成方法存在性（P2），SHALL 改为具名方法调用"))
 
-    if SWITCH.search(cleaned):
-        for match in ENUM_CASE.finditer(cleaned):
-            issues.append((line_of(cleaned, match.start()), "H3",
+    for sw in SWITCH.finditer(cleaned):
+        brace = cleaned.find("{", sw.end())
+        if brace < 0:
+            continue
+        depth = 0
+        end = brace
+        for i in range(brace, len(cleaned)):
+            if cleaned[i] == "{":
+                depth += 1
+            elif cleaned[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        block = cleaned[brace:end]
+        labels = [m.group(1) for m in ENUM_CASE.finditer(block)]
+        if not labels or not all(label in ENUM_CONSTANTS for label in labels):
+            # int/String 常量 switch 编译后是 tableswitch/lookupswitch，不生成
+            # $SwitchMap$，按 §3.3 误报补例外不报；真 enum-switch 仍逐 case 报 H3。
+            continue
+        for match in ENUM_CASE.finditer(block):
+            issues.append((line_of(cleaned, brace + match.start()), "H3",
                            "switch 的枚举 case '%s' 依赖 $SwitchMap$ 的 <clinit>（P4），patch 后新 case 永远匹配不到，"
                            "SHALL 改为 if-else 或等值比较" % match.group(1)))
 
@@ -130,6 +174,8 @@ def main() -> int:
     if not root.is_dir():
         print("ERROR: root not found: %s" % root, file=sys.stderr)
         return 2
+    if args.root:
+        collect_enum_constants(root)
 
     files = (all_java_files(root, args.include_test) if args.all
              else changed_java_files(root, args.include_test))

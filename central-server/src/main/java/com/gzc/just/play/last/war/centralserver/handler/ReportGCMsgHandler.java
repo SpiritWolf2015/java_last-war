@@ -54,28 +54,20 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
         int otherMsgId = reportMsg.getOthermsgid();
         ByteString otherMsg = reportMsg.getOthermsg();
 
-        switch (otherMsgId) {
-            case MSG_ID_ASK_LOGIN:
-                handleAskLogin(nsid, otherMsg, ctx);
-                break;
-            case MSG_ID_COMPLETE_INFO:
-                handleCompleteInfo(nsid, otherMsg, ctx);
-                break;
-            case MSG_ID_CREATE_MATCH_TEAM:
-                handleCreateMatchTeam(nsid, otherMsg, ctx);
-                break;
-            case MSG_ID_START_MATCH:
-                handleStartMatch(nsid, otherMsg, ctx);
-                break;
-            case MSG_ID_STOP_MATCH:
-                handleStopMatch(nsid, otherMsg, ctx);
-                break;
-            case MSG_ID_REQUEST_MATCH_TEAM_LIST:
-                handleRequestMatchTeamList(nsid, otherMsg, ctx);
-                break;
-            default:
-                LOGGER.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
-                break;
+        if (otherMsgId == MSG_ID_ASK_LOGIN) {
+            handleAskLogin(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_COMPLETE_INFO) {
+            handleCompleteInfo(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_CREATE_MATCH_TEAM) {
+            handleCreateMatchTeam(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_START_MATCH) {
+            handleStartMatch(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_STOP_MATCH) {
+            handleStopMatch(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_REQUEST_MATCH_TEAM_LIST) {
+            handleRequestMatchTeamList(nsid, otherMsg, ctx);
+        } else {
+            LOGGER.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
         }
     }
 

@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleQuestTypes;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
 import com.gzc.just.play.last.war.centralserver.quest.model.QuestProgress;
+import com.gzc.just.play.last.war.centralserver.quest.model.Status;
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRepository;
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
@@ -55,7 +56,7 @@ class QuestManagerTest {
         QuestProgress progress = new QuestProgress();
         progress.setPlayerId(playerId);
         progress.setQuestId(questId);
-        progress.setStatus(QuestProgress.Status.ACCEPTED);
+        progress.setStatus(Status.ACCEPTED);
         progress.setProgress(0);
         progress.setAcceptTime(System.currentTimeMillis());
 
@@ -76,7 +77,7 @@ class QuestManagerTest {
 
         questManager.updateQuestProgress(playerId, BattleQuestTypes.GAME_PLAY, 1);
 
-        assertEquals(QuestProgress.Status.COMPLETED, progress.getStatus());
+        assertEquals(Status.COMPLETED, progress.getStatus());
         assertEquals(1, progress.getProgress());
         assertEquals(110L, user.getGold());
         assertEquals(7L, user.getGems());

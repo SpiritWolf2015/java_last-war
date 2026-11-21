@@ -676,8 +676,4 @@ public class BattleManager {
     private void notifySceneServerDestroyBattle(long battleId) {
         LOGGER.debug("Notifying SceneServer battle {} destroyed", battleId);
     }
-
-    public enum BattleResult {
-        WIN, LOSE, DRAW, TIMEOUT
-    }
 }

@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -117,7 +118,7 @@ public class UserStatusService {
             user.setVipLevel(0);
             user.setCreateTime(LocalDateTime.now());
             user.setUpdateTime(LocalDateTime.now());
-            user.setStatus(User.UserStatus.ONLINE);
+            user.setStatus(UserStatus.ONLINE);
             user.setIsOnline(true);
 
             // 落库（首次创建用同步写，以便拿到自增 id）
@@ -410,7 +411,7 @@ public class UserStatusService {
         User user = getUser(userId);
         if (user != null) {
             user.setIsOnline(onlineUsers.containsKey(userId));
-            user.setStatus(onlineUsers.containsKey(userId) ? User.UserStatus.ONLINE : User.UserStatus.OFFLINE);
+            user.setStatus(onlineUsers.containsKey(userId) ? UserStatus.ONLINE : UserStatus.OFFLINE);
         }
         return user;
     }
@@ -430,7 +431,7 @@ public class UserStatusService {
         if (statusInfo.containsKey("status")) {
             String statusStr = statusInfo.get("status").toString();
             try {
-                User.UserStatus newStatus = User.UserStatus.valueOf(statusStr.toUpperCase());
+                UserStatus newStatus = UserStatus.valueOf(statusStr.toUpperCase());
                 user.setStatus(newStatus);
                 changed = true;
             } catch (IllegalArgumentException e) {
@@ -549,7 +550,7 @@ public class UserStatusService {
         onlineUsers.put(userId, System.currentTimeMillis());
         User user = getUser(userId);
         if (user != null) {
-            user.setStatus(User.UserStatus.ONLINE);
+            user.setStatus(UserStatus.ONLINE);
             user.setIsOnline(true);
             saveUser(user);
         }
@@ -564,7 +565,7 @@ public class UserStatusService {
         onlineUsers.remove(userId);
         User user = getUser(userId);
         if (user != null) {
-            user.setStatus(User.UserStatus.OFFLINE);
+            user.setStatus(UserStatus.OFFLINE);
             user.setIsOnline(false);
             saveUser(user);
         }

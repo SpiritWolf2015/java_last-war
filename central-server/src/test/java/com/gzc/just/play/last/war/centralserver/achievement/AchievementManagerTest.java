@@ -185,7 +185,7 @@ class AchievementManagerTest {
     }
 
     // 测试用的监听器
-    static class TestAchievementListener implements AchievementManager.AchievementListener {
+    static class TestAchievementListener implements AchievementListener {
         boolean initializationCalled = false;
 
         boolean progressCalled = false;

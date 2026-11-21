@@ -60,8 +60,8 @@ class MatchmakingServiceBattleSeatPosInfoTest {
     @DisplayName("1 真人 + 5 AI 的座位表 SHALL 对齐 C++：pos/guid/nickname/ifmaster/ifready/gold")
     void seatInfoMatchesCppLayout() throws Exception {
         MatchmakingService service = new MatchmakingService();
-        List<MatchmakingService.PlayerQueueInfo> players = new ArrayList<>();
-        MatchmakingService.PlayerQueueInfo player = new MatchmakingService.PlayerQueueInfo();
+        List<PlayerQueueInfo> players = new ArrayList<>();
+        PlayerQueueInfo player = new PlayerQueueInfo();
         player.setPlayerId(10001L);
         player.setNsid(1001);
         player.setPlayerName("Nick_1");
@@ -109,9 +109,9 @@ class MatchmakingServiceBattleSeatPosInfoTest {
         when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))
             .thenReturn(true);
 
-        List<MatchmakingService.PlayerQueueInfo> players = new ArrayList<>();
+        List<PlayerQueueInfo> players = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
-            MatchmakingService.PlayerQueueInfo p = new MatchmakingService.PlayerQueueInfo();
+            PlayerQueueInfo p = new PlayerQueueInfo();
             p.setPlayerId(20000L + i);
             p.setNsid(2001 + i);
             p.setPlayerName("P" + (i + 1));
@@ -148,7 +148,7 @@ class MatchmakingServiceBattleSeatPosInfoTest {
     }
 
     private static GSToGC.BattleSeatPosInfo invokeBuild(MatchmakingService service,
-        List<MatchmakingService.PlayerQueueInfo> players,
+        List<PlayerQueueInfo> players,
         Map<Integer, Integer> aiRobots) throws Exception {
         Method build = MatchmakingService.class.getDeclaredMethod(
             "buildBattleSeatPosInfo", List.class, Map.class);

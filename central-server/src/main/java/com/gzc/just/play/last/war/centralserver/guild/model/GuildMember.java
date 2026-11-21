@@ -43,14 +43,6 @@ public class GuildMember {
     @Column(name = "join_time")
     private Long joinTime;
 
-    public enum Role {
-        LEADER, DEPUTY, OFFICER, MEMBER;
-
-        public int getPriority() {
-            return ordinal();
-        }
-    }
-
     public GuildMember(Long guildId, Long playerId, Role role) {
         this.guildId = guildId;
         this.playerId = playerId;

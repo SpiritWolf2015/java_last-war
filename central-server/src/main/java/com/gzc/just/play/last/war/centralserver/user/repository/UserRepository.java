@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
 
 /**
  * 用户数据访问接口
@@ -36,7 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * 查找在线用户数
      */
-    long countByStatus(User.UserStatus status);
+    long countByStatus(UserStatus status);
 
     /**
      * 根据排名分数查找排名前N的用户

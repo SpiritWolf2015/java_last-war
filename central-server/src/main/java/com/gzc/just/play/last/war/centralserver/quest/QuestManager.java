@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.quest.model.Quest;
 import com.gzc.just.play.last.war.centralserver.quest.model.QuestProgress;
+import com.gzc.just.play.last.war.centralserver.quest.model.Status;
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRepository;
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
@@ -186,7 +187,7 @@ public class QuestManager {
                 }
 
                 QuestProgress progress = progressOptional.get();
-                if (progress.getStatus() == QuestProgress.Status.COMPLETED) {
+                if (progress.getStatus() == Status.COMPLETED) {
                     log.warn("Cannot abandon completed quest {} for player {}", questId, playerId);
                     return false;
                 }
@@ -211,7 +212,7 @@ public class QuestManager {
         try {
             List<QuestProgress> progressList = getQuestProgress(playerId);
             for (QuestProgress progress : progressList) {
-                if (progress == null || progress.getStatus() != QuestProgress.Status.ACCEPTED) {
+                if (progress == null || progress.getStatus() != Status.ACCEPTED) {
                     continue;
                 }
 
@@ -229,7 +230,7 @@ public class QuestManager {
 
                 progress.setProgress(newProgress);
                 if (newProgress >= targetValue) {
-                    progress.setStatus(QuestProgress.Status.FINISHED);
+                    progress.setStatus(Status.FINISHED);
                     progress.setFinishTime(System.currentTimeMillis());
                 }
                 questProgressRepository.save(progress);
@@ -237,7 +238,7 @@ public class QuestManager {
                 log.debug("Updated quest progress: quest={}, player={}, progress={}/{}",
                     progress.getQuestId(), playerId, newProgress, targetValue);
 
-                if (progress.getStatus() == QuestProgress.Status.FINISHED) {
+                if (progress.getStatus() == Status.FINISHED) {
                     completeQuestInternal(playerId, quest, progress);
                 }
             }
@@ -253,15 +254,15 @@ public class QuestManager {
         if (quest == null || progress == null) {
             return false;
         }
-        if (progress.getStatus() == QuestProgress.Status.COMPLETED) {
+        if (progress.getStatus() == Status.COMPLETED) {
             return false;
         }
-        if (progress.getStatus() != QuestProgress.Status.FINISHED) {
+        if (progress.getStatus() != Status.FINISHED) {
             log.warn("Quest {} not finished yet for player {}", quest.getId(), playerId);
             return false;
         }
 
-        progress.setStatus(QuestProgress.Status.COMPLETED);
+        progress.setStatus(Status.COMPLETED);
         progress.setCompleteTime(System.currentTimeMillis());
         questProgressRepository.save(progress);
 
@@ -292,7 +293,7 @@ public class QuestManager {
         for (Long prerequisiteId : parsePrerequisiteIds(quest.getPrerequisites())) {
             Optional<QuestProgress> progressOptional =
                 questProgressRepository.findByPlayerIdAndQuestId(playerId, prerequisiteId);
-            if (progressOptional.isEmpty() || progressOptional.get().getStatus() != QuestProgress.Status.COMPLETED) {
+            if (progressOptional.isEmpty() || progressOptional.get().getStatus() != Status.COMPLETED) {
                 return false;
             }
         }
@@ -356,7 +357,7 @@ public class QuestManager {
         QuestProgress progress = new QuestProgress();
         progress.setPlayerId(playerId);
         progress.setQuestId(questId);
-        progress.setStatus(QuestProgress.Status.ACCEPTED);
+        progress.setStatus(Status.ACCEPTED);
         progress.setProgress(0);
         progress.setAcceptTime(System.currentTimeMillis());
         return progress;

@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
 
 @DisplayName("JdbcStatusRepository：all-in-one 持久化与旧库兼容")
 class JdbcStatusRepositoryTest {
@@ -143,7 +144,7 @@ class JdbcStatusRepositoryTest {
         user.setPower(90);
         user.setMaxPower(120L);
         user.setBattlePower(800);
-        user.setStatus(User.UserStatus.ONLINE);
+        user.setStatus(UserStatus.ONLINE);
         user.setCreateTime(LocalDateTime.now().minusDays(1));
         user.setUpdateTime(LocalDateTime.now());
         user.setIsOnline(true);

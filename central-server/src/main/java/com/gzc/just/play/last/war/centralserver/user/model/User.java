@@ -166,17 +166,6 @@ public class User {
     private UserBattleInfo battleInfo = new UserBattleInfo();
 
     /**
-     * 用户状态枚举
-     */
-    public enum UserStatus {
-        OFFLINE,      // 离线
-        ONLINE,       // 在线
-        IN_BATTLE,    // 战斗中
-        IN_MATCH,     // 匹配中
-        BUSY          // 忙碌
-    }
-
-    /**
      * 更新用户级别和经验
      */
     public void addExp(long expGain) {

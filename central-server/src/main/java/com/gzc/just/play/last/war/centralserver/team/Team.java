@@ -12,45 +12,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class Team {
 
-    /**
-     * 队伍角色
-     */
-    public enum TeamRole {
-        LEADER("队长"),        // 队伍领导者
-        VICE_LEADER("副队长"), // 副队长
-        MEMBER("成员");        // 普通成员
-
-        private final String displayName;
-
-        TeamRole(String displayName) {
-            this.displayName = displayName;
-        }
-
-        public String getDisplayName() {
-            return displayName;
-        }
-    }
-
-    /**
-     * 队伍成员
-     */
-    public static class TeamMember {
-        public long playerId;
-
-        public String playerName;
-
-        public TeamRole role;
-
-        public long joinTime;
-
-        public TeamMember(long playerId, String playerName, TeamRole role) {
-            this.playerId = playerId;
-            this.playerName = playerName;
-            this.role = role;
-            this.joinTime = System.currentTimeMillis();
-        }
-    }
-
     private long teamId;
 
     private String teamName;

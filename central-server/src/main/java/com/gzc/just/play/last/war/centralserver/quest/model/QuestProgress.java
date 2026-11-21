@@ -53,20 +53,6 @@ public class QuestProgress {
 
     private Long completeTime;
 
-    public enum Status {
-
-        ACCEPTED,
-
-        IN_PROGRESS,
-
-        COMPLETED,
-
-        FINISHED,
-
-        ABANDONED
-
-    }
-
     public QuestProgress() {
     }
 

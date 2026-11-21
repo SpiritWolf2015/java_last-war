@@ -181,7 +181,7 @@ public class BattleSettlementService {
     }
 
     private long calculateExpReward(User user, int battleMinutes, boolean winner) {
-        BattleRewardProperties.Exp exp = battleRewardProperties != null ? battleRewardProperties.getExp() : null;
+        Exp exp = battleRewardProperties != null ? battleRewardProperties.getExp() : null;
         int timelineBegin = exp != null ? exp.getTimelineBegin() : EXP_TIMELINE_BEGIN;
         int timelineEnd = exp != null ? exp.getTimelineEnd() : EXP_TIMELINE_END;
         int timeFixed = exp != null ? exp.getTimeFixed() : EXP_TIME_FIXED;
@@ -210,7 +210,7 @@ public class BattleSettlementService {
     }
 
     private long calculateGoldReward(int battleMinutes, boolean winner, boolean firstVictory) {
-        BattleRewardProperties.Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
+        Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
         int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
         int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
         int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
@@ -235,10 +235,10 @@ public class BattleSettlementService {
     }
 
     private long calculateFirstVictoryGoldReward(int battleMinutes) {
-        BattleRewardProperties.FirstVictory firstVictory = battleRewardProperties != null
+        FirstVictory firstVictory = battleRewardProperties != null
             ? battleRewardProperties.getGold().getFirstVictory()
             : null;
-        BattleRewardProperties.Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
+        Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
         int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
         int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
         int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
@@ -308,16 +308,5 @@ public class BattleSettlementService {
 
     private long safeLong(Long value) {
         return value != null ? value : 0L;
-    }
-
-    private static class BattleReward {
-        private final long expReward;
-
-        private final long goldReward;
-
-        private BattleReward(long expReward, long goldReward) {
-            this.expReward = expReward;
-            this.goldReward = goldReward;
-        }
     }
 }

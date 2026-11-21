@@ -54,8 +54,8 @@ class MatchmakingServiceCreateBattleTest {
         when(connectionManager.trySendMsg(eq(ServerConnectionManager.ServerType.SCENE_SERVER), anyInt(), any()))
             .thenReturn(true);
 
-        List<MatchmakingService.PlayerQueueInfo> players = new ArrayList<>();
-        MatchmakingService.PlayerQueueInfo player = new MatchmakingService.PlayerQueueInfo();
+        List<PlayerQueueInfo> players = new ArrayList<>();
+        PlayerQueueInfo player = new PlayerQueueInfo();
         player.setPlayerId(10001L);
         player.setNsid(1001);
         player.setPlayerName("P1");

@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,7 +52,7 @@ class UserStatusServiceSessionBindingTest {
         user.setUsername("alice");
         user.setNickname("Alice");
         user.setLevel(9);
-        user.setStatus(User.UserStatus.OFFLINE);
+        user.setStatus(UserStatus.OFFLINE);
         user.setIsOnline(false);
 
         when(statusRepository.findByUsername("alice")).thenReturn(Optional.of(user));

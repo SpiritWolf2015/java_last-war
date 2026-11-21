@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
+import com.gzc.just.play.last.war.centralserver.service.MatchmakingStatus;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**
@@ -90,9 +91,9 @@ public class MatchmakingHandler implements SimpleMessageHandler {
      */
     private void handleGetMatchmakingStatus(Long playerId, ChannelHandlerContext ctx) {
         // 获取匹配状态
-        MatchmakingService.MatchmakingStatus status =
+        MatchmakingStatus status =
             matchmakingService != null ? matchmakingService.getMatchmakingStatus(playerId)
-                : new MatchmakingService.MatchmakingStatus(false, 0, 0);
+                : new MatchmakingStatus(false, 0, 0);
 
         // 转换为Map以便序列化
         Map<String, Object> statusMap = new HashMap<>();
