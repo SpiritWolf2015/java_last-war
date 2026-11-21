@@ -149,7 +149,7 @@ public class ServerSession implements TcpSessionDao {
     /**
      * 入站发送方判定（抽成纯函数便于单测）：已登记 → 只用登记的；未登记 → 用候选列表。
      */
-    static List<MessageHandler.MessagePeer> resolveInboundPeers(
+    List<MessageHandler.MessagePeer> resolveInboundPeers(
         VirtualThreadServerFramework.ServerType serverType,
         MessageHandler.MessagePeer fixedByPort,
         MessageHandler.MessagePeer registered) {

@@ -270,7 +270,7 @@ public class PassiveSkillConfigManager implements InBattleService {
     }
 
     /** SNextSkillEffectCfg[] → 后续效果 id 列表（只取 id>0 的槽位） */
-    private static List<Integer> toNextEffectIds(SNextSkillEffectCfg[] list) {
+    private List<Integer> toNextEffectIds(SNextSkillEffectCfg[] list) {
         List<Integer> ids = new ArrayList<>();
         if (list == null) {
             return ids;
@@ -287,7 +287,7 @@ public class PassiveSkillConfigManager implements InBattleService {
      * SPassiveEffectCfg → PassiveEffectConfig（bloodseek / rebound 共用：id + base + 三个千分比）。
      * 字段名即契约，不再依赖 struct 字节 offset。
      */
-    private static PassiveEffectConfig toPassiveEffectConfig(SPassiveEffectCfg src, PassiveEffectType type) {
+    private PassiveEffectConfig toPassiveEffectConfig(SPassiveEffectCfg src, PassiveEffectType type) {
         if (src == null || src.passitiveEffectID <= 0) {
             return null;
         }
@@ -304,7 +304,7 @@ public class PassiveSkillConfigManager implements InBattleService {
     }
 
     /** SPassiveEffectCfg → PassiveEffectConfig（relive：id + 等待时间 + HP/MP 双组基数与千分比） */
-    private static PassiveEffectConfig toReliveEffectConfig(SPassiveEffectCfg src) {
+    private PassiveEffectConfig toReliveEffectConfig(SPassiveEffectCfg src) {
         if (src == null || src.passitiveEffectID <= 0) {
             return null;
         }

@@ -32,7 +32,7 @@ public class NavigationService implements InBattleService {
     /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
     private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
-    private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
+    private final AStarPathFinder.Options aStarOptions = createAStarOptions();
 
     private final BattlePathCacheService battlePathCacheService;
 
@@ -82,7 +82,7 @@ public class NavigationService implements InBattleService {
                 AStarPathFinder.DynamicBlockProvider dyn =
                     new AStarPathFinder.CircleDynamicBlockProvider(navMap, obstacles);
                 AStarPathResult result =
-                    pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, A_STAR_OPTIONS);
+                    pathFinder.findPath(navMap, startX, startY, targetCellX, targetCellY, true, dyn, aStarOptions);
                 if (result.isSuccess() && result.getPath() != null && result.getPath().size() > 1) {
                     path = result.getPath();
                     if (!hasDynamicBlock) {
@@ -167,7 +167,7 @@ public class NavigationService implements InBattleService {
         return waypoints;
     }
 
-    private static AStarPathFinder.Options createAStarOptions() {
+    private AStarPathFinder.Options createAStarOptions() {
         AStarPathFinder.Options opt = new AStarPathFinder.Options();
         opt.maxExpandedNodes = 3000;
         opt.maxOpenSize = 200;

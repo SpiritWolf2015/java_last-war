@@ -105,22 +105,6 @@ public final class GridNavMap implements InBattleDao {
 
     public static final double FALLBACK_WORLD_MAX_Z = FALLBACK_ORIGIN_Z + FALLBACK_CELL_NUM_Z * FALLBACK_CELL_SIZE;
 
-    /**
-     * 创建一个兜底的 battle 网格：原点 {@code (0,0)}、cellSize=100、300x200 格，
-     * 世界范围 {@code [0, 30000) x [0, 20000)}。
-     * <p>
-     * 尺寸必须与 C++ 地图同规模：英雄出生点来自 {@code SS_HeroBirthConfig.xml}
-     * （mapId 1001 的泉水点是 {@code 7069,5971,10018} / {@code 23263,5971,9949}），
-     * 早先的 {@code [-2000,2000)} 兜底会把这些真实坐标全部判成越界，
-     * 进而让 {@code GameUnit} 的起步预检一律失败、英雄原地踏步。
-     * <p>
-     * 该兜底网格不包含任何静态阻挡（{@code staticBlocked = null}）——没有地图数据时按“不阻挡”处理，
-     * 但越界坐标仍按 C++ 语义视为阻挡。
-     */
-    public static GridNavMap createDefaultBattleMap() {
-        return new GridNavMap(0.0, 0.0, FALLBACK_CELL_SIZE, FALLBACK_CELL_NUM_X, FALLBACK_CELL_NUM_Z, null, null);
-    }
-
     public double getOriginX() {
         return originX;
     }

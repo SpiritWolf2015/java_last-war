@@ -144,7 +144,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         return false;
     }
 
-    private static boolean matchesAtkType(GameUnit atkObj, int atkType) {
+    private boolean matchesAtkType(GameUnit atkObj, int atkType) {
         return switch (atkType) {
             case GUIDE_ATK_TYPE_SOLDIER -> atkObj instanceof NPC && !isBuildingLike(atkObj);
             case GUIDE_ATK_TYPE_USER -> atkObj != null && GameUnitUtils.isHero(atkObj);
@@ -157,7 +157,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
      * 取 NPC 类型配置。unitConfig 是进程级单例（Spring bean），经 BattleConfigLookup 持有；
      * 未挂载 session 时返回 null，调用方按“无配置”处理。
      */
-    private static UnitConfigManager.UnitConfig npcTypeConfigOf(NPC npc) {
+    private UnitConfigManager.UnitConfig npcTypeConfigOf(NPC npc) {
         if (npc == null) {
             return null;
         }
@@ -168,7 +168,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         return session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());
     }
 
-    private static boolean matchesObjType(NPC beHurtNpc, int objType) {
+    private boolean matchesObjType(NPC beHurtNpc, int objType) {
         if (objType <= 0) {
             return true;
         }
@@ -187,7 +187,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         };
     }
 
-    private static boolean isBuildingLike(GameUnit unit) {
+    private boolean isBuildingLike(GameUnit unit) {
         if (unit == null) {
             return false;
         }

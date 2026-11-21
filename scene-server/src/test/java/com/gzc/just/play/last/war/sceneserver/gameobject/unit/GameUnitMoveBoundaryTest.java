@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageS
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 
 /**
  * 移动边界回归：地图边界 SHALL 来自导航地图，而不是写死的常量。
@@ -35,7 +36,7 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("泉水出生点起步 SHALL 正常推进，不被边界 clamp 回去")
     void heroShouldAdvanceNormallyFromSpawnPoint() {
         Hero hero = newHero();
-        GameUnitUtils.setNavMap(hero, GridNavMap.createDefaultBattleMap());
+        GameUnitUtils.setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
@@ -54,7 +55,7 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("camp2 泉水出生点起步同样 SHALL 不被 clamp")
     void camp2SpawnPointShouldNotBeClamped() {
         Hero hero = newHero();
-        GameUnitUtils.setNavMap(hero, GridNavMap.createDefaultBattleMap());
+        GameUnitUtils.setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
         hero.setPosX(23463);
         hero.setPosZ(9949);
 
@@ -70,7 +71,7 @@ class GameUnitMoveBoundaryTest {
     @DisplayName("英雄 1 秒 SHALL 推进约 720 世界单位（对齐 C++ HeroCfg n32BaseMoveSpeed=720）")
     void heroShouldMoveAbout720UnitsPerSecond() {
         Hero hero = newHero();
-        GameUnitUtils.setNavMap(hero, GridNavMap.createDefaultBattleMap());
+        GameUnitUtils.setNavMap(hero, new GridNavMapFactory().createDefaultBattleMap());
         hero.setPosX(7269);
         hero.setPosZ(10018);
 
@@ -90,7 +91,7 @@ class GameUnitMoveBoundaryTest {
     @Test
     @DisplayName("地图世界范围 SHALL 由 GridNavMap 决定（cell=100、300x200 -> 30000x20000）")
     void mapWorldRangeShouldComeFromNavMap() {
-        GridNavMap map = GridNavMap.createDefaultBattleMap();
+        GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
 
         assertEquals(0.0, map.getOriginX(), 0.001);
         assertEquals(0.0, map.getOriginZ(), 0.001);

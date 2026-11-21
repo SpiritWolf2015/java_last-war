@@ -208,7 +208,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
     }
 
-    private static boolean shouldRefreshWantUseSkillMove(Hero hero,
+    private boolean shouldRefreshWantUseSkillMove(Hero hero,
         HeroAiController heroAi,
         GameUnit target,
         long nowMillis) {

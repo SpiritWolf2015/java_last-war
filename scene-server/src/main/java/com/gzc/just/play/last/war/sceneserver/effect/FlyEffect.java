@@ -1000,7 +1000,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         return new Vector3(1, 0, 0);
     }
 
-    private static Vector3 rotateXZ(Vector3 dir, int degree) {
+    private Vector3 rotateXZ(Vector3 dir, int degree) {
         if (dir == null) {
             return new Vector3(1, 0, 0);
         }
@@ -1016,7 +1016,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         return nd != null ? nd : new Vector3(1, 0, 0);
     }
 
-    private static Vector3 normalizeXZ(Vector3 v) {
+    private Vector3 normalizeXZ(Vector3 v) {
         if (v == null) {
             return null;
         }
@@ -1029,14 +1029,14 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         return new Vector3(x / len, 0, z / len);
     }
 
-    private static Vector3 directionTo(Position from, Position to) {
+    private Vector3 directionTo(Position from, Position to) {
         if (from == null || to == null) {
             return null;
         }
         return directionTo(from.getX(), from.getZ(), to);
     }
 
-    private static Vector3 directionTo(double fromX, double fromZ, Position to) {
+    private Vector3 directionTo(double fromX, double fromZ, Position to) {
         if (to == null) {
             return new Vector3(1, 0, 0);
         }
@@ -1053,7 +1053,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         return config != null && config.isTargetAllowed(caster, target);
     }
 
-    private static Position resolveEmitPosition(GameUnit unit) {
+    private Position resolveEmitPosition(GameUnit unit) {
         if (unit == null) {
             return null;
         }
@@ -1061,7 +1061,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         return emitPos != null ? emitPos : GameObjectUtils.getPosition(unit);
     }
 
-    private static Position resolveOnHitPosition(GameUnit unit) {
+    private Position resolveOnHitPosition(GameUnit unit) {
         if (unit == null) {
             return null;
         }
@@ -1069,7 +1069,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         return onHitPos != null ? onHitPos : GameObjectUtils.getPosition(unit);
     }
 
-    private static double safeCollisionRadius(GameUnit u) {
+    private double safeCollisionRadius(GameUnit u) {
         if (u == null) {
             return 0.0;
         }

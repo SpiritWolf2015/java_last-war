@@ -484,7 +484,7 @@ public class BattleSpaceService implements InBattleService {
         return (d2 < currentBestD2) ? cand : null;
     }
 
-    private static double clamp(double v, double lo, double hi) {
+    private double clamp(double v, double lo, double hi) {
         if (v < lo) {
             return lo;
         }

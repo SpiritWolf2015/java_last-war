@@ -99,6 +99,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -136,7 +137,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class);
 
-    private static final GridNavMap DEFAULT_NAV_MAP = GridNavMap.createDefaultBattleMap();
+    private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
     /** 本场战斗的机器人行为树运行时状态容器，随战斗对象图创建与释放。 */
     private final RobotSkillMemory robotSkillMemory = new RobotSkillMemory();

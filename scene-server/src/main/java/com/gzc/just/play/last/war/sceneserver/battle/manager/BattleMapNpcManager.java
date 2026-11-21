@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 
 /**
@@ -147,7 +148,7 @@ public class BattleMapNpcManager implements InBattleService {
         // 2.2 通过构造器注入的进程级 NavMapManager 加载地图（SHALL NOT 反查 Spring 容器）
         if (navMapManager == null) {
             LOGGER.warn("NavMapManager not available, using default battle map for mapId={}", mapId);
-            this.navMap = GridNavMap.createDefaultBattleMap();
+            this.navMap = new GridNavMapFactory().createDefaultBattleMap();
         } else {
             this.navMap = navMapManager.getNavMap(mapId);
         }

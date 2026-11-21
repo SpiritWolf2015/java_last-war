@@ -261,7 +261,7 @@ public final class RobotAiConfigManager implements InBattleService {
     }
 
     /** SRobotAICfg → RobotAICfg（字段名即契约，不再依赖 struct 字节 offset） */
-    private static RobotAICfg toRobotAiConfig(SRobotAICfg src) {
+    private RobotAICfg toRobotAiConfig(SRobotAICfg src) {
         RobotAICfg cfg = new RobotAICfg();
         cfg.aiType = src.aiType;
         cfg.id = src.id;
@@ -278,7 +278,7 @@ public final class RobotAiConfigManager implements InBattleService {
     }
 
     /** SRobotAIPathCfg → RobotAIPathCfg（字段名即契约，不再依赖 struct 字节 offset） */
-    private static RobotAIPathCfg toRobotAiPathConfig(SRobotAIPathCfg src) {
+    private RobotAIPathCfg toRobotAiPathConfig(SRobotAIPathCfg src) {
         RobotAIPathCfg cfg = new RobotAIPathCfg();
         cfg.id = src.id;
         cfg.mapId = src.mapID;
@@ -290,7 +290,7 @@ public final class RobotAiConfigManager implements InBattleService {
         return cfg;
     }
 
-    private static BehaviorNodeUtils createNodeFromCfg(RobotAICfg cfg) {
+    private BehaviorNodeUtils createNodeFromCfg(RobotAICfg cfg) {
         if (cfg == null) {
             return null;
         }
@@ -306,7 +306,7 @@ public final class RobotAiConfigManager implements InBattleService {
         };
     }
 
-    private static BehaviorNodeUtils createCondition(RobotAICfg cfg) {
+    private BehaviorNodeUtils createCondition(RobotAICfg cfg) {
         if (cfg == null) {
             return null;
         }
@@ -385,7 +385,7 @@ public final class RobotAiConfigManager implements InBattleService {
 
     }
 
-    private static BehaviorNodeUtils createAction(RobotAICfg cfg) {
+    private BehaviorNodeUtils createAction(RobotAICfg cfg) {
         if (cfg == null) {
             return null;
         }

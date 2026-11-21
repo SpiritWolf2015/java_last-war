@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFacto
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 
 /**
@@ -117,7 +118,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("ensureNavMapLoaded: 传入有效参数应设置内部状态")
     void ensureNavMapLoaded_validArgs_setsInternalState() {
-        GridNavMap navMap = GridNavMap.createDefaultBattleMap();
+        GridNavMap navMap = new GridNavMapFactory().createDefaultBattleMap();
         manager.ensureNavMapLoaded(1001, navMap);
 
         // 通过 doNpcBuildDead 使用 getEffectiveMapId 间接验证
@@ -129,7 +130,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("ensureNavMapLoaded: mapId<=0 或 navMap=null 应不做操作")
     void ensureNavMapLoaded_invalidArgs_doesNothing() {
-        manager.ensureNavMapLoaded(0, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(0, new GridNavMapFactory().createDefaultBattleMap());
         manager.ensureNavMapLoaded(1001, null);
         // 不会抛异常
     }
@@ -148,7 +149,7 @@ class BattleMapNpcManagerTest {
     @DisplayName("loadMapConfigNpc: mapId 有效但无配置数据时应返回 0")
     void loadMapConfigNpc_noConfigData_returnsZero() {
         // SS_MapObjConfig.xml 已有真实数据（map 1000/1001/1002），取一个没有配置的 mapId
-        manager.ensureNavMapLoaded(8888, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(8888, new GridNavMapFactory().createDefaultBattleMap());
         assertEquals(0, manager.loadMapConfigNpc());
     }
 
@@ -169,7 +170,7 @@ class BattleMapNpcManagerTest {
             0          // attackMode
         ));
 
-        manager.ensureNavMapLoaded(9999, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(9999, new GridNavMapFactory().createDefaultBattleMap());
         when(mockSession.nextSummonObjGuid()).thenReturn(9001L);
         // loadMapConfigNpc 内部调用 session.resetPos
         when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
@@ -374,7 +375,7 @@ class BattleMapNpcManagerTest {
     @DisplayName("initBattleParamCfg: ensureNavMapLoaded 后应有有效 mapId")
     void initBattleParamCfg_afterEnsureNavMap_usesEffectiveMapId() {
         // 通过 ensureNavMapLoaded 设置有效 mapId
-        GridNavMap navMap = GridNavMap.createDefaultBattleMap();
+        GridNavMap navMap = new GridNavMapFactory().createDefaultBattleMap();
         manager.ensureNavMapLoaded(1000, navMap);
 
         // initBattleParamCfg 现在应使用 1000
@@ -401,7 +402,7 @@ class BattleMapNpcManagerTest {
     @DisplayName("loadMapConfigNpc: 从真实 XML 创建 mapId=1000 的 12 个静态 NPC")
     void loadMapConfigNpc_realXml_map1000_creates12Npcs() {
         // 设置 mapId=1000
-        manager.ensureNavMapLoaded(1000, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(1000, new GridNavMapFactory().createDefaultBattleMap());
 
         // mock nextSummonObjGuid 返回唯一的 GUID
         when(mockSession.nextSummonObjGuid())
@@ -424,7 +425,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("loadMapConfigNpc: 从真实 XML 创建 mapId=1001 的 14 个静态 NPC")
     void loadMapConfigNpc_realXml_map1001_creates14Npcs() {
-        manager.ensureNavMapLoaded(1001, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(1001, new GridNavMapFactory().createDefaultBattleMap());
 
         // 14 个 NPC 需要 14 个 GUID
         Long[] guids = new Long[14];
@@ -445,7 +446,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("loadMapConfigNpc: 创建的 NPC 属性正确（typeId/camp）")
     void loadMapConfigNpc_realXml_verifiesNpcAttributes() {
-        manager.ensureNavMapLoaded(1000, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(1000, new GridNavMapFactory().createDefaultBattleMap());
 
         when(mockSession.nextSummonObjGuid())
             .thenReturn(9001L).thenReturn(9002L).thenReturn(9003L)
@@ -548,7 +549,7 @@ class BattleMapNpcManagerTest {
             1000,      // visibility
             0          // attackMode
         ));
-        manager.ensureNavMapLoaded(9998, GridNavMap.createDefaultBattleMap());
+        manager.ensureNavMapLoaded(9998, new GridNavMapFactory().createDefaultBattleMap());
         when(mockSession.resetPos(any(Position.class), anyLong(), anyBoolean(), anyBoolean(), anyInt()))
             .thenReturn(new Position(5000, 6000, 8000));
         // 模拟撞号：注册被拒绝（对齐 C++ AddNPC 返回 NULL）
@@ -566,7 +567,7 @@ class BattleMapNpcManagerTest {
     @Test
     @DisplayName("loadMapData: 构造器注入的 NavMapManager 应被调用 getNavMap 且结果写入 session")
     void loadMapData_injectedNavMapManager_shouldBeUsed() {
-        GridNavMap expected = GridNavMap.createDefaultBattleMap();
+        GridNavMap expected = new GridNavMapFactory().createDefaultBattleMap();
         NavMapManager navMapManager = mock(NavMapManager.class);
         when(navMapManager.getNavMap(1001)).thenReturn(expected);
         BattleMapNpcManager injected = new BattleMapNpcManager(mockSession, mockSession, mockSession,

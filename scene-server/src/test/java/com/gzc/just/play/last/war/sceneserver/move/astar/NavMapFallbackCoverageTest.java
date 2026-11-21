@@ -31,7 +31,7 @@ class NavMapFallbackCoverageTest {
     @Test
     @DisplayName("兜底地图 SHALL 不阻挡 SS_HeroBirthConfig 的泉水出生点")
     void fallbackMapShouldNotBlockSpawnPoints() {
-        GridNavMap map = GridNavMap.createDefaultBattleMap();
+        GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
 
         // 泉水点 + C++ 的半径 200 环形偏移后的实际出生点
         assertFalse(map.isStaticBlockedAt(7069, 10018), "camp1 泉水点 SHALL 可走");
@@ -43,7 +43,7 @@ class NavMapFallbackCoverageTest {
     @Test
     @DisplayName("兜底地图 SHALL 覆盖 C++ 地图世界范围，越界仍判阻挡")
     void fallbackMapShouldBlockOutsideWorld() {
-        GridNavMap map = GridNavMap.createDefaultBattleMap();
+        GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
 
         assertEquals(GridNavMap.FALLBACK_CELL_SIZE, map.getCellSize(), 0.001, "SHALL 对齐 C++ c_n32CellSize=100");
         assertEquals(GridNavMap.FALLBACK_CELL_NUM_X, map.getWidth(), "SHALL 对齐 1001.map 的 300 格");
@@ -94,7 +94,7 @@ class NavMapFallbackCoverageTest {
         try {
             Method m = MapFileNavMapLoader.class.getDeclaredMethod("loadFromFile", int.class, Path.class);
             m.setAccessible(true);
-            return (GridNavMap) m.invoke(null, mapId, file);
+            return (GridNavMap) m.invoke(new MapFileNavMapLoader(), mapId, file);
         } catch (Exception e) {
             throw new RuntimeException("Failed to invoke MapFileNavMapLoader.loadFromFile", e);
         }

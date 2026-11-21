@@ -65,7 +65,7 @@ public final class AStarPathFinder implements InBattleService {
             return false;
         }
 
-        private static boolean circleIntersectsAabb(double cx, double cz, double r,
+        private boolean circleIntersectsAabb(double cx, double cz, double r,
             double minX, double minZ,
             double maxX, double maxZ) {
             // clamp 圆心到 AABB 上的最近点
@@ -76,7 +76,7 @@ public final class AStarPathFinder implements InBattleService {
             return (dx * dx + dz * dz) <= (r * r);
         }
 
-        private static double clamp(double v, double lo, double hi) {
+        private double clamp(double v, double lo, double hi) {
             if (v < lo) {
                 return lo;
             }
@@ -236,7 +236,7 @@ public final class AStarPathFinder implements InBattleService {
         return new AStarPathResult(true, compressed, expanded);
     }
 
-    private static boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {
+    private boolean isGoal(int x, int y, int tx, int ty, boolean ifToTarget, int nearDist) {
         if (ifToTarget) {
             return x == tx && y == ty;
         }
@@ -244,7 +244,7 @@ public final class AStarPathFinder implements InBattleService {
         return md <= nearDist;
     }
 
-    private static int heuristic(int x, int y, int tx, int ty) {
+    private int heuristic(int x, int y, int tx, int ty) {
         int dx = Math.abs(tx - x);
         int dy = Math.abs(ty - y);
         int mini = Math.min(dx, dy);
@@ -252,7 +252,7 @@ public final class AStarPathFinder implements InBattleService {
         return mini * 14 + (maxi - mini) * 10;
     }
 
-    private static boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
+    private boolean isBlocked(GridNavMap map, DynamicBlockProvider dynamic, int x, int y) {
         return map.isStaticBlocked(x, y) || dynamic.isBlocked(x, y);
     }
 
@@ -261,7 +261,7 @@ public final class AStarPathFinder implements InBattleService {
      * <p>
      * 说明：对齐 C++ 的 GetAroundFreePos 思路（ring 搜索），避免起点/终点落在阻挡格导致寻路直接失败。
      */
-    private static int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
+    private int[] findNearestFreeCell(GridNavMap map, DynamicBlockProvider dynamic, int baseX, int baseY,
         int maxRadius) {
         if (map == null || dynamic == null) {
             return null;
@@ -336,7 +336,7 @@ public final class AStarPathFinder implements InBattleService {
         return null;
     }
 
-    private static boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
+    private boolean isStepAllowed(GridNavMap map, DynamicBlockProvider dynamic,
         int fromX, int fromY, int toX, int toY) {
         if (isBlocked(map, dynamic, toX, toY)) {
             return false;
@@ -354,7 +354,7 @@ public final class AStarPathFinder implements InBattleService {
         return true;
     }
 
-    private static List<AStarPathResult.Cell> reconstruct(Node end) {
+    private List<AStarPathResult.Cell> reconstruct(Node end) {
         ArrayList<AStarPathResult.Cell> list = new ArrayList<>();
         Node cur = end;
         while (cur != null) {
@@ -368,7 +368,7 @@ public final class AStarPathFinder implements InBattleService {
     /**
      * 路径压缩：合并同方向节点，仅保留拐点与终点。
      */
-    private static List<AStarPathResult.Cell> compress(List<AStarPathResult.Cell> path) {
+    private List<AStarPathResult.Cell> compress(List<AStarPathResult.Cell> path) {
         if (path == null || path.size() <= 2) {
             return path != null ? path : List.of();
         }
@@ -529,7 +529,7 @@ public final class AStarPathFinder implements InBattleService {
             na.heapIndex = b;
         }
 
-        private static boolean less(Node a, Node b) {
+        private boolean less(Node a, Node b) {
             if (a.f != b.f) {
                 return a.f < b.f;
             }

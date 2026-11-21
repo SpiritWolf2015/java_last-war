@@ -63,7 +63,7 @@ public class BattlePathCacheService implements InBattleService {
         pathCaches.clear();
     }
 
-    private static long packPathKey(int sx, int sy, int tx, int ty, boolean ifToTarget) {
+    private long packPathKey(int sx, int sy, int tx, int ty, boolean ifToTarget) {
         long key = 0;
         key |= ((long) (sx & 0xffff)) << 48;
         key |= ((long) (sy & 0xffff)) << 32;

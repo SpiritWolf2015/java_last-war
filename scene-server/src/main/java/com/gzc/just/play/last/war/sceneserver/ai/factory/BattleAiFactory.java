@@ -31,7 +31,7 @@ public class BattleAiFactory implements InBattleService {
         return new AIController(owner, AIConfigUtils.createDefault());
     }
 
-    private static AIConfigUtils buildNpcConfig(NPC npc) {
+    private AIConfigUtils buildNpcConfig(NPC npc) {
         if (npc == null) {
             return AIConfigUtils.createDefault();
         }

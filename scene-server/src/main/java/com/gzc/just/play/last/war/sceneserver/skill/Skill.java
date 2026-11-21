@@ -1191,7 +1191,7 @@ public class Skill implements InBattleService {
     /**
      * 兼容：把 Java 历史的“百分比攻速（100=基准）”统一成“千分比攻速（1000=基准）”。
      */
-    private static int normalizeAttackSpeedPermille(int raw) {
+    private int normalizeAttackSpeedPermille(int raw) {
         if (raw <= 0) {
             return 1000;
         }
@@ -1217,7 +1217,7 @@ public class Skill implements InBattleService {
         return scaleByAttackSpeed(releaseMs, attackSpeed);
     }
 
-    private static long scaleByAttackSpeed(long baseDurationMillis, int attackSpeedPermille) {
+    private long scaleByAttackSpeed(long baseDurationMillis, int attackSpeedPermille) {
         if (baseDurationMillis <= 0L) {
             return 0L;
         }
@@ -1225,7 +1225,7 @@ public class Skill implements InBattleService {
         return Math.max(0L, baseDurationMillis * normalized / 1000L);
     }
 
-    private static long rescaleRemainingDuration(long durationMillis, int oldAttackSpeed, int newAttackSpeed) {
+    private long rescaleRemainingDuration(long durationMillis, int oldAttackSpeed, int newAttackSpeed) {
         if (durationMillis <= 0L) {
             return 0L;
         }

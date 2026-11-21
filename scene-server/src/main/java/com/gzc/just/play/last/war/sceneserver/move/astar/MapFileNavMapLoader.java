@@ -53,7 +53,7 @@ public final class MapFileNavMapLoader implements InBattleService {
         }
     }
 
-    private static GridNavMap loadFromFile(int expectedMapId, Path file) throws IOException {
+    private GridNavMap loadFromFile(int expectedMapId, Path file) throws IOException {
         byte[] bytes = Files.readAllBytes(file);
         if (bytes.length < 12) {
             throw new IOException("invalid map file, too small: " + file);
@@ -105,7 +105,7 @@ public final class MapFileNavMapLoader implements InBattleService {
      *   <li>按四邻 Up/Right/Below/Left 的静态方块组合生成四种方向的三角阻挡</li>
      * </ul>
      */
-    static TriBlockDir[] deriveTriBlocks(int width, int height, boolean[] staticBlocked) {
+    TriBlockDir[] deriveTriBlocks(int width, int height, boolean[] staticBlocked) {
         TriBlockDir[] out = new TriBlockDir[width * height];
         for (int i = 0; i < out.length; i++) {
             out[i] = TriBlockDir.NONE;
@@ -186,7 +186,7 @@ public final class MapFileNavMapLoader implements InBattleService {
         return new ArrayList<>(ids);
     }
 
-    private static Path resolveMapFile(int mapId) {
+    private Path resolveMapFile(int mapId) {
         if (mapId <= 0) {
             return null;
         }
@@ -208,7 +208,7 @@ public final class MapFileNavMapLoader implements InBattleService {
         return null;
     }
 
-    private static List<Path> candidateDirs() {
+    private List<Path> candidateDirs() {
         // 允许外部通过环境变量/系统属性指定（便于本地与部署环境切换）。
         String override = System.getProperty("lastwar.map.dir");
         if (override == null || override.isBlank()) {

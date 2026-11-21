@@ -207,7 +207,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
         // 子类可以重写此方法来处理特殊逻辑
     }
 
-    private static float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
+    private float calculateValueByCaculateArray(EffectConfig effectConfig, GameUnit master, GameUnit target) {
         float value = effectConfig.getBaseValue();
 
         // 先计算加法加成
@@ -244,7 +244,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
         return value + 1.0f;
     }
 
-    private static float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
+    private float getCaculateAttr(EffectConfig.EffectCaculateCate cate, GameUnit master, GameUnit target) {
         if (cate == null) {
             return 0;
         }
@@ -316,7 +316,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
         }
     }
 
-    private static float calculateLostPercent(int now, int max) {
+    private float calculateLostPercent(int now, int max) {
         if (max <= 0) {
             return 0;
         }

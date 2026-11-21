@@ -42,7 +42,7 @@ public class NavMapManager implements InBattleService {
                 "Set -Dlastwar.map.dir or env LASTWAR_MAP_DIR to the C++ Map directory for real terrain.");
         }
         this.snapshot = new NavMapSnapshot(loaded);
-        this.defaultMap = GridNavMap.createDefaultBattleMap();
+        this.defaultMap = new GridNavMapFactory().createDefaultBattleMap();
         LOGGER.info("Nav map startup load finished: {} maps", NavMapSnapshotUtils.size(snapshot));
     }
 

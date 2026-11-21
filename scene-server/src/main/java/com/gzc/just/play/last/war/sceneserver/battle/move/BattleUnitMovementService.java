@@ -44,9 +44,9 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
 
-    private static final AStarPathFinder.Options A_STAR_OPTIONS = createAStarOptions();
+    private final AStarPathFinder.Options aStarOptions = createAStarOptions();
 
-    private static AStarPathFinder.Options createAStarOptions() {
+    private AStarPathFinder.Options createAStarOptions() {
         AStarPathFinder.Options opt = new AStarPathFinder.Options();
         opt.maxExpandedNodes = 3000;
         opt.maxOpenSize = 200;
@@ -873,7 +873,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         tx = fixedTarget[0];
         ty = fixedTarget[1];
 
-        AStarPathResult result = A_STAR.findPath(map, sx, sy, tx, ty, true, dynamic, A_STAR_OPTIONS);
+        AStarPathResult result = A_STAR.findPath(map, sx, sy, tx, ty, true, dynamic, aStarOptions);
         if (!result.isSuccess()) {
             return false;
         }

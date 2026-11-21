@@ -94,6 +94,7 @@ import com.gzc.just.play.last.war.sceneserver.goods.GoodsConfig;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsType;
 import com.gzc.just.play.last.war.sceneserver.goods.GoodsTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
+import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshotUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
@@ -1044,7 +1045,7 @@ class BattleLayerContractTest {
         assertEquals(GameUnit.MoveMode.NONE, movement.moveMode);
         GameUnitUtils.setHasMoveTarget(unit, true);
         assertTrue(movement.hasMoveTarget);
-        GridNavMap map = GridNavMap.createDefaultBattleMap();
+        GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
         GameUnitUtils.setNavMap(unit, map);
         assertSame(map, movement.navMap);
         // B2a：D2a 阶段委托 POJO 联动方法（D2b 再自包含化）

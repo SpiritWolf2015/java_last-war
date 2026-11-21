@@ -519,7 +519,7 @@ public class BattleSpawnSystem implements InBattleService {
     }
 
     /** 对齐 C++ `SSSolderSev::Comp2Vector()`：两个集合排序后逐元素相等才算命中。 */
-    private static boolean compTwoVectors(Set<Integer> vs, List<Integer> vd) {
+    private boolean compTwoVectors(Set<Integer> vs, List<Integer> vd) {
         List<Integer> left = new ArrayList<>(vs);
         List<Integer> right = new ArrayList<>(vd == null ? List.<Integer>of() : vd);
         if (left.isEmpty() || right.isEmpty() || left.size() != right.size()) {
@@ -923,7 +923,7 @@ public class BattleSpawnSystem implements InBattleService {
         });
     }
 
-    private static GameObjectCamp toGuideCamp(int campId) {
+    private GameObjectCamp toGuideCamp(int campId) {
         if (campId == -1) {
             return GameObjectCamp.ALL_ENEMY; // 对齐 C++ 的 eGOCamp_AllEnemy = -1
         }

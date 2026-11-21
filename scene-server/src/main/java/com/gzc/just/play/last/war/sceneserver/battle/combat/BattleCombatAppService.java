@@ -80,7 +80,7 @@ public class BattleCombatAppService implements InBattleService {
      * @param userId  玩家 guid
      * @return 英雄单位；玩家无英雄、单位非英雄或已移除时返回 null
      */
-    private static Hero resolveHero(BattleSession session, long userId) {
+    private Hero resolveHero(BattleSession session, long userId) {
         if (session == null || userId <= 0) {
             return null;
         }
@@ -269,41 +269,53 @@ public class BattleCombatAppService implements InBattleService {
         HeroAutoAttackUtils.processAutoAttack(session, session, attacker, skillManager, normalAttackSkill, nowMillis);
     }
 
+    private SkillRequestResolution of(GameUnit target, long targetObjGuid, boolean enemyTarget) {
+        return new SkillRequestResolution(target, targetObjGuid, enemyTarget, true);
+    }
+
+    private SkillRequestResolution direct(GameUnit target, long targetObjGuid) {
+        return new SkillRequestResolution(target, targetObjGuid, false, true);
+    }
+
+    private SkillRequestResolution invalid() {
+        return new SkillRequestResolution(null, 0L, false, false);
+    }
+
     private SkillRequestResolution resolveSkillRequestResolution(BattleSession session,
         long userId,
         GameUnit attacker,
         Skill skill) {
         if (session == null || attacker == null || skill == null) {
-            return SkillRequestResolution.invalid();
+            return invalid();
         }
 
         SkillConfig cfg = skill.getConfig();
         if (cfg == null) {
-            return SkillRequestResolution.invalid();
+            return invalid();
         }
 
         SkillConfig.ReleaseWay releaseWay = cfg.getReleaseWay();
         SkillConfig.SkillTargetCate targetCate = cfg.getEffectiveSkillTargetCate();
 
         if (releaseWay == SkillConfig.ReleaseWay.NO_TARGET) {
-            return SkillRequestResolution.direct(null, 0L);
+            return direct(null, 0L);
         }
 
         Long lockedTargetObjGuid = session.getLockedTarget(userId);
         if (lockedTargetObjGuid != null && lockedTargetObjGuid > 0L) {
             GameUnit lockedTarget = session.getUnit(lockedTargetObjGuid);
             if (isAliveAndTargetAllowed(cfg, attacker, lockedTarget)) {
-                return SkillRequestResolution.of(lockedTarget, lockedTargetObjGuid,
+                return of(lockedTarget, lockedTargetObjGuid,
                     CampRelationUtils.isEnemy(attacker.getCamp(), lockedTarget.getCamp()));
             }
         }
 
         if (isSelfPreferredTarget(cfg, targetCate) && isAliveAndTargetAllowed(cfg, attacker, attacker)) {
-            return SkillRequestResolution.of(attacker, attacker.getObjectId(), false);
+            return of(attacker, attacker.getObjectId(), false);
         }
 
         if (releaseWay == SkillConfig.ReleaseWay.LEGACY && !cfg.isRequiresTarget()) {
-            return SkillRequestResolution.direct(null, 0L);
+            return direct(null, 0L);
         }
 
         if (shouldAutoResolveEnemyTarget(cfg, releaseWay)) {
@@ -313,15 +325,15 @@ public class BattleCombatAppService implements InBattleService {
             if (enemyTarget != null
                 && isAliveAndTargetAllowed(cfg, attacker, enemyTarget)
                 && CampRelationUtils.isEnemy(attacker.getCamp(), enemyTarget.getCamp())) {
-                return SkillRequestResolution.of(enemyTarget, enemyTargetObjGuid, true);
+                return of(enemyTarget, enemyTargetObjGuid, true);
             }
         }
 
         if (canStartWithoutTarget(cfg, releaseWay)) {
-            return SkillRequestResolution.direct(null, 0L);
+            return direct(null, 0L);
         }
 
-        return SkillRequestResolution.invalid();
+        return invalid();
     }
 
     private boolean isAliveAndTargetAllowed(SkillConfig cfg, GameUnit attacker, GameUnit target) {
@@ -386,12 +398,12 @@ public class BattleCombatAppService implements InBattleService {
      * @param unit 战斗单位
      * @return 英雄 AI 组件；单位不是英雄时为 null
      */
-    private static HeroAiController heroAiOf(GameUnit unit) {
+    private HeroAiController heroAiOf(GameUnit unit) {
         return unit instanceof Hero hero ? hero.getHeroAi() : null;
     }
 
     /** 退出追击施法（对齐 C++ {@code StopWantUseSkill}）；单位不是英雄时为 no-op。 */
-    private static void stopSkillChase(GameUnit unit) {
+    private void stopSkillChase(GameUnit unit) {
         HeroAiController heroAi = heroAiOf(unit);
         if (heroAi != null) {
             heroAi.stopSkillChase();
@@ -399,7 +411,7 @@ public class BattleCombatAppService implements InBattleService {
     }
 
     /** 退出自动普攻（对齐 C++ {@code m_ifAutoAttack = FALSE}）；单位不是英雄时为 no-op。 */
-    private static void stopAutoAttack(GameUnit unit) {
+    private void stopAutoAttack(GameUnit unit) {
         HeroAiController heroAi = heroAiOf(unit);
         if (heroAi != null) {
             heroAi.stopAutoAttack();
@@ -407,7 +419,7 @@ public class BattleCombatAppService implements InBattleService {
     }
 
     /** 退出站立普攻尾窗（对齐 C++ {@code m_ifStandAttack = FALSE}）；单位不是英雄时为 no-op。 */
-    private static void stopStandAttack(GameUnit unit) {
+    private void stopStandAttack(GameUnit unit) {
         HeroAiController heroAi = heroAiOf(unit);
         if (heroAi != null) {
             heroAi.stopStandAttack();
@@ -420,7 +432,7 @@ public class BattleCombatAppService implements InBattleService {
      * <p>按路径移动只挂在机器人 AI 组件上，非机器人英雄为 no-op——这与经由 battle 侧
      * 清除的效果一致：没有机器人组件就等于没有该状态可清。
      */
-    private static void stopMoveByPath(GameUnit unit) {
+    private void stopMoveByPath(GameUnit unit) {
         HeroAiController heroAi = heroAiOf(unit);
         if (heroAi instanceof HeroRobotAiController robotAi) {
             robotAi.stopMoveByPath();
@@ -428,7 +440,7 @@ public class BattleCombatAppService implements InBattleService {
     }
 
     /** 进入自动普攻（对齐 C++ {@code AskStartAutoAttack}）；单位不是英雄时为 no-op。 */
-    private static void startAutoAttack(GameUnit unit, long targetObjGuid, long nowMillis) {
+    private void startAutoAttack(GameUnit unit, long targetObjGuid, long nowMillis) {
         HeroAiController heroAi = heroAiOf(unit);
         if (heroAi != null) {
             heroAi.startAutoAttack(targetObjGuid, nowMillis);
@@ -436,7 +448,7 @@ public class BattleCombatAppService implements InBattleService {
     }
 
     /** 进入追击施法（对齐 C++ {@code m_pWantUseSkill} 赋值）；单位不是英雄时为 no-op。 */
-    private static void startSkillChase(GameUnit unit,
+    private void startSkillChase(GameUnit unit,
         int skillId,
         long targetObjGuid,
         double targetX,
@@ -499,18 +511,6 @@ public class BattleCombatAppService implements InBattleService {
             this.targetObjGuid = targetObjGuid;
             this.enemyTarget = enemyTarget;
             this.valid = valid;
-        }
-
-        private static SkillRequestResolution of(GameUnit target, long targetObjGuid, boolean enemyTarget) {
-            return new SkillRequestResolution(target, targetObjGuid, enemyTarget, true);
-        }
-
-        private static SkillRequestResolution direct(GameUnit target, long targetObjGuid) {
-            return new SkillRequestResolution(target, targetObjGuid, false, true);
-        }
-
-        private static SkillRequestResolution invalid() {
-            return new SkillRequestResolution(null, 0L, false, false);
         }
 
         private GameUnit target() {

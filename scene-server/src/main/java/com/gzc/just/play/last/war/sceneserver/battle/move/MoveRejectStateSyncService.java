@@ -176,7 +176,7 @@ public class MoveRejectStateSyncService implements InBattleService {
         }
     }
 
-    private static int normalizeAngleDeg(int angle) {
+    private int normalizeAngleDeg(int angle) {
         angle %= 360;
         if (angle < 0) {
             angle += 360;
