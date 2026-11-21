@@ -50,11 +50,18 @@ public class MessageHandlerRegistry implements ProcessDao {
                 serverTypes = MessageHandler.ServerType.values();
             }
             for (MessageHandler.ServerType serverType : serverTypes) {
-                grouped.computeIfAbsent(serverType, k -> new HashMap<>()).put(handler.getName(), handler);
+                Map<String, Object> bucket = grouped.get(serverType);
+                if (bucket == null) {
+                    bucket = new HashMap<>();
+                    grouped.put(serverType, bucket);
+                }
+                bucket.put(handler.getName(), handler);
             }
         }
         Map<MessageHandler.ServerType, Map<String, Object>> immutable = new HashMap<>();
-        grouped.forEach((type, handlers) -> immutable.put(type, Map.copyOf(handlers)));
+        for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry : grouped.entrySet()) {
+            immutable.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
         this.handlersByServerType = Map.copyOf(immutable);
         LOGGER.info("Message handler registry initialized: {} explicit handlers, {} server types",
             explicitHandlers.size(), handlersByServerType.size());
@@ -82,7 +89,10 @@ public class MessageHandlerRegistry implements ProcessDao {
      */
     public Map<MessageHandler.ServerType, Integer> registeredCounts() {
         Map<MessageHandler.ServerType, Integer> counts = new HashMap<>();
-        handlersByServerType.forEach((type, handlers) -> counts.put(type, handlers.size()));
+        for (Map.Entry<MessageHandler.ServerType, Map<String, Object>> entry
+            : handlersByServerType.entrySet()) {
+            counts.put(entry.getKey(), entry.getValue().size());
+        }
         return Map.copyOf(counts);
     }
 }

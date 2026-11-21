@@ -149,7 +149,9 @@ public class CaffeineCacheService implements UnifiedCacheService {
     public void delete(Collection<String> keys) {
         try {
             cache.invalidateAll(keys);
-            keys.forEach(expirationTimes::remove);
+            for (String key : keys) {
+                expirationTimes.remove(key);
+            }
             LOGGER.debug("Batch delete cache succeeded: keys={}", keys);
         } catch (Exception e) {
             LOGGER.error("Failed to batch delete cache: keys={}", keys, e);

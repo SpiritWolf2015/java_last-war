@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.common.connection;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -86,9 +87,8 @@ public abstract class NacosAwareConnector {
 
             try {
                 // 订阅服务变更
-                serviceDiscovery.subscribe(serviceName, instances -> {
-                    handleServiceInstancesChange(serviceName, serverType, instances);
-                });
+                serviceDiscovery.subscribe(serviceName,
+                    new ServiceInstanceChangeConsumer(this, serviceName, serverType));
                 LOGGER.info("Subscribed to service: {}", serviceName);
 
                 // 立即获取一次健康实例，确保首次就能建立连接
@@ -132,9 +132,12 @@ public abstract class NacosAwareConnector {
         LOGGER.debug("Service {} instances changed, count={}", serviceName, instances.size());
 
         // 过滤TCP就绪的实例
-        List<ServiceInstance> readyInstances = instances.stream()
-            .filter(this::isTcpReady)
-            .toList();
+        List<ServiceInstance> readyInstances = new ArrayList<>();
+        for (ServiceInstance candidate : instances) {
+            if (isTcpReady(candidate)) {
+                readyInstances.add(candidate);
+            }
+        }
 
         if (readyInstances.isEmpty()) {
             // 实例存在但都未标记 tcpReady=true：通常是被依赖服务尚未完成 TCP bind + 手工注册，
@@ -219,24 +222,21 @@ public abstract class NacosAwareConnector {
         // 记录最新目标实例（可能随 Nacos 变更而变化）
         desiredInstances.put(serviceName, instance);
 
-        boolean firstHook = onConnectedHookInstalled
-            .computeIfAbsent(serviceName, k -> new AtomicBoolean(false))
-            .compareAndSet(false, true);
+        AtomicBoolean hookFlag = onConnectedHookInstalled.get(serviceName);
+        if (hookFlag == null) {
+            hookFlag = new AtomicBoolean(false);
+            AtomicBoolean existing = onConnectedHookInstalled.putIfAbsent(serviceName, hookFlag);
+            if (existing != null) {
+                hookFlag = existing;
+            }
+        }
+        boolean firstHook = hookFlag.compareAndSet(false, true);
 
         // 注册服务器配置（连接建立由 ServerConnectionManager 的状态机驱动）
         connectionManager.registerServerConfig(
             serverType,
             new ServerConnectionManager.ServerConfig(instance.getHost(), instance.getPort()),
-            firstHook ? (channel -> {
-                ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
-                connectedInstances.put(serviceName, latest);
-                LOGGER.info("Successfully connected to service: {}", serviceName);
-                try {
-                    onConnected(serviceName, serverType, latest, channel);
-                } catch (Exception e) {
-                    LOGGER.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
-                }
-            }) : null);
+            firstHook ? new OnConnectedHook(this, serviceName, serverType, instance) : null);
     }
 
     /**
@@ -247,6 +247,21 @@ public abstract class NacosAwareConnector {
         ServiceInstance instance,
         Channel channel) {
         // 默认空实现，由子类按需覆写
+    }
+
+    /** 连接建立回调的实际处理：由 OnConnectedHook 转发。 */
+    void handleConnected(String serviceName,
+        ServerConnectionManager.ServerType serverType,
+        ServiceInstance instance,
+        Channel channel) {
+        ServiceInstance latest = desiredInstances.getOrDefault(serviceName, instance);
+        connectedInstances.put(serviceName, latest);
+        LOGGER.info("Successfully connected to service: {}", serviceName);
+        try {
+            onConnected(serviceName, serverType, latest, channel);
+        } catch (Exception e) {
+            LOGGER.error("onConnected hook failed: serviceName={}, serverType={}", serviceName, serverType, e);
+        }
     }
 
     /**

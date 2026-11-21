@@ -1,18 +1,17 @@
 package com.gzc.just.play.last.war.common.registry.nacos;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingFactory;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.listener.EventListener;
-import com.alibaba.nacos.api.naming.listener.NamingEvent;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -100,9 +99,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         initNamingService();
 
         List<Instance> instances = namingService.getAllInstances(serviceName, group);
-        return instances.stream()
-            .map(this::convertToServiceInstance)
-            .collect(Collectors.toList());
+        return convertInstances(instances);
     }
 
     @Override
@@ -110,9 +107,7 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         initNamingService();
 
         List<Instance> instances = namingService.selectInstances(serviceName, group, true);
-        return instances.stream()
-            .map(this::convertToServiceInstance)
-            .collect(Collectors.toList());
+        return convertInstances(instances);
     }
 
     @Override
@@ -120,37 +115,22 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
         initNamingService();
 
         // 支持同一个 serviceName 多个订阅者：避免 all-in-one 里互相覆盖导致部分模块收不到回调
-        CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> list =
-            consumers.computeIfAbsent(serviceName, k -> new CopyOnWriteArrayList<>());
+        CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> list = consumers.get(serviceName);
+        if (list == null) {
+            list = new CopyOnWriteArrayList<>();
+            CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> existing =
+                consumers.putIfAbsent(serviceName, list);
+            if (existing != null) {
+                list = existing;
+            }
+        }
         if (!list.contains(listener)) {
             list.add(listener);
         }
 
         // 只在第一次订阅该 serviceName 时，向 Nacos 注册一个底层 listener，事件到来后扇出给所有业务 consumer
         if (!nacosListeners.containsKey(serviceName)) {
-            EventListener nacosListener = event -> {
-                if (!(event instanceof NamingEvent)) {
-                    return;
-                }
-
-                NamingEvent namingEvent = (NamingEvent) event;
-                List<ServiceInstance> instances = namingEvent.getInstances().stream()
-                    .map(this::convertToServiceInstance)
-                    .collect(Collectors.toList());
-
-                CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> callbacks = consumers.get(serviceName);
-                if (callbacks != null) {
-                    for (Consumer<List<ServiceInstance>> cb : callbacks) {
-                        try {
-                            cb.accept(instances);
-                        } catch (Exception e) {
-                            LOGGER.warn("Consumer callback failed for service: {}", serviceName, e);
-                        }
-                    }
-                }
-
-                LOGGER.debug("Service {} instances updated: count={}", serviceName, instances.size());
-            };
+            EventListener nacosListener = new ServiceChangeEventListener(this, serviceName);
 
             namingService.subscribe(serviceName, group, nacosListener);
             nacosListeners.put(serviceName, nacosListener);
@@ -189,6 +169,29 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
                 LOGGER.info("Nacos discovery service closed");
             } catch (Exception e) {
                 LOGGER.error("Error closing Nacos discovery service", e);
+            }
+        }
+    }
+
+    /** 把 Nacos 实例列表转换为服务实例列表（显式循环，避免方法引用生成合成方法）。 */
+    List<ServiceInstance> convertInstances(List<Instance> instances) {
+        List<ServiceInstance> result = new ArrayList<>();
+        for (Instance instance : instances) {
+            result.add(convertToServiceInstance(instance));
+        }
+        return result;
+    }
+
+    /** 把实例变更扇出给所有业务 consumer。 */
+    void dispatchInstances(String serviceName, List<ServiceInstance> instances) {
+        CopyOnWriteArrayList<Consumer<List<ServiceInstance>>> callbacks = consumers.get(serviceName);
+        if (callbacks != null) {
+            for (Consumer<List<ServiceInstance>> cb : callbacks) {
+                try {
+                    cb.accept(instances);
+                } catch (Exception e) {
+                    LOGGER.warn("Consumer callback failed for service: {}", serviceName, e);
+                }
             }
         }
     }

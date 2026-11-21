@@ -8,7 +8,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenSer
 common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SGoodsCfg.java
 common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SHeroBuyCfg.java
 common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SShopCfg.java
-common/src/main/java/com/gzc/just/play/last/war/common/connection/NacosAwareConnector.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerToServerMessageDecoder.java
 common/src/main/java/com/gzc/just/play/last/war/common/distributed/ServiceInstance.java
@@ -18,14 +17,9 @@ common/src/main/java/com/gzc/just/play/last/war/common/handler/ServerSession.jav
 common/src/main/java/com/gzc/just/play/last/war/common/handler/ThreadedMessageHandlerAdapter.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java
-common/src/main/java/com/gzc/just/play/last/war/common/registry/MessageHandlerRegistry.java
-common/src/main/java/com/gzc/just/play/last/war/common/registry/nacos/NacosServiceDiscovery.java
-common/src/main/java/com/gzc/just/play/last/war/common/scanner/MessageDeserializerScanner.java
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/GenericProtobufDeserializer.java
-common/src/main/java/com/gzc/just/play/last/war/common/serializer/MessageDeserializerRegistry.java
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/SerializerFactory.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/cache/UnifiedCacheService.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/impl/CaffeineCacheService.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/AllInOneConfig.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/AutoConfiguration.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/config/DevAllInOneAutoConfiguration.java

@@ -34,7 +34,15 @@ public class MessageDeserializerRegistry {
         com.gzc.just.play.last.war.common.serializer.MessageDeserializer deserializer) {
         // 获取或创建模块的反序列化器映射
         Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> moduleDeserializers =
-            REGISTRY.computeIfAbsent(module, k -> new ConcurrentHashMap<>());
+            REGISTRY.get(module);
+        if (moduleDeserializers == null) {
+            moduleDeserializers = new ConcurrentHashMap<>();
+            Map<Integer, com.gzc.just.play.last.war.common.serializer.MessageDeserializer> existing =
+                REGISTRY.putIfAbsent(module, moduleDeserializers);
+            if (existing != null) {
+                moduleDeserializers = existing;
+            }
+        }
 
         // 注册反序列化器
         moduleDeserializers.put(messageId, deserializer);

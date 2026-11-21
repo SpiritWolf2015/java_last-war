@@ -56,7 +56,9 @@ public class MessageDeserializerScanner implements ProcessDao {
 
         this.globalDeserializers = Map.copyOf(global);
         Map<String, Map<Integer, MessageDeserializer<?>>> immutableByModule = new HashMap<>();
-        byModule.forEach((module, table) -> immutableByModule.put(module, Map.copyOf(table)));
+        for (Map.Entry<String, Map<Integer, MessageDeserializer<?>>> entry : byModule.entrySet()) {
+            immutableByModule.put(entry.getKey(), Map.copyOf(entry.getValue()));
+        }
         this.deserializersByModule = Map.copyOf(immutableByModule);
 
         LOGGER.info("Message deserializer registry initialized: {} configs, {} declared, {} global, {} modules",
@@ -123,7 +125,11 @@ public class MessageDeserializerScanner implements ProcessDao {
         global.put(messageId, deserializer);
 
         if (!module.isEmpty()) {
-            Map<Integer, MessageDeserializer<?>> table = byModule.computeIfAbsent(module, k -> new HashMap<>());
+            Map<Integer, MessageDeserializer<?>> table = byModule.get(module);
+            if (table == null) {
+                table = new HashMap<>();
+                byModule.put(module, table);
+            }
             MessageDeserializer<?> existingInModule = table.get(messageId);
             if (existingInModule != null) {
                 LOGGER.warn("Overriding deserializer for messageId {} in module {}: {} -> {}",
@@ -208,7 +214,10 @@ public class MessageDeserializerScanner implements ProcessDao {
      */
     public Map<String, Map<Integer, MessageDeserializer<?>>> getAllDeserializersByModule() {
         Map<String, Map<Integer, MessageDeserializer<?>>> result = new HashMap<>();
-        deserializersByModule.forEach((module, table) -> result.put(module, new HashMap<>(table)));
+        for (Map.Entry<String, Map<Integer, MessageDeserializer<?>>> entry
+            : deserializersByModule.entrySet()) {
+            result.put(entry.getKey(), new HashMap<>(entry.getValue()));
+        }
         return result;
     }
 }
