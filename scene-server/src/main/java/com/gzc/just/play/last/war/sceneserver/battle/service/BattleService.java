@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -313,9 +312,13 @@ public class BattleService implements InBattleService {
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.MsgID.eMsgToGCFromGS_NotifyBattleHeroInfo_VALUE);
 
         // 如果所有玩家均已锁定英雄，进入“选符文”阶段（对齐 C++ 状态机：SelectHero -> SelectRune -> Loading）。
-        boolean allChosen =
-            battle.getPlayerInfos().values().stream()
-                .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(u)));
+        boolean allChosen = true;
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(u))) {
+                allChosen = false;
+                break;
+            }
+        }
 
         if (allChosen && BattleInfoUtils.getStatus(battle) == BattleState.SELECTING_HERO) {
             long now = System.currentTimeMillis();
@@ -430,10 +433,16 @@ public class BattleService implements InBattleService {
         }
 
         // 若全员已选完，允许提前推进到 Loading（对齐 C++ 收敛逻辑）
-        boolean allSelected = battle.getPlayerInfos().values().stream()
-            .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u)))
-            .allMatch(u -> u.getRunePage() != null);
+        boolean allSelected = true;
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+            if (u == null || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u))) {
+                continue;
+            }
+            if (u.getRunePage() == null) {
+                allSelected = false;
+                break;
+            }
+        }
 
         if (allSelected) {
             long now = System.currentTimeMillis();
@@ -449,9 +458,13 @@ public class BattleService implements InBattleService {
 
     private void handleSelectHeroPhase(BattleInfo battle, long now) {
         Long deadline = battle.getSelectHeroDeadline();
-        boolean allChosen =
-            battle.getPlayerInfos().values().stream()
-                .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(u)));
+        boolean allChosen = true;
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getHeroChoosed(u))) {
+                allChosen = false;
+                break;
+            }
+        }
         if ((deadline != null && now >= deadline) || allChosen) {
             // 进入选符文阶段（对齐 C++）
             BattleInfoUtils.setStatus(battle, BattleState.SELECTING_RUNE);
@@ -466,10 +479,16 @@ public class BattleService implements InBattleService {
         long deadline = battle.getSelectRuneDeadline();
         boolean timeout = deadline > 0 && now >= deadline;
 
-        boolean allSelected = battle.getPlayerInfos().values().stream()
-            .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u)))
-            .allMatch(u -> u.getRunePage() != null);
+        boolean allSelected = true;
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+            if (u == null || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u))) {
+                continue;
+            }
+            if (u.getRunePage() == null) {
+                allSelected = false;
+                break;
+            }
+        }
 
         if (timeout || allSelected) {
             // 进入加载阶段
@@ -482,10 +501,16 @@ public class BattleService implements InBattleService {
     }
 
     private void handleLoadingPhase(BattleInfo battle, long now) {
-        boolean allLoaded = battle.getPlayerInfos().values().stream()
-            .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u)))
-            .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoUtils.getLoadComplete(u)));
+        boolean allLoaded = true;
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+            if (u == null || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u))) {
+                continue;
+            }
+            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getLoadComplete(u))) {
+                allLoaded = false;
+                break;
+            }
+        }
         long loadingDeadline = battle.getLoadingDeadline();
         boolean timeout = loadingDeadline > 0 && now >= loadingDeadline;
         if (allLoaded || timeout) {
@@ -867,8 +892,7 @@ public class BattleService implements InBattleService {
 
             // 注册结束出口：battle 线程内判定出结束条件（如基地被摧毁）后回调本服务执行结束
             if (session != null) {
-                session.setBattleFinishSink((finishedBattleId, winnerCamp,
-                    finishReason) -> finishBattleById(finishedBattleId, winnerCamp, finishReason));
+                session.setBattleFinishSink(new BattleServiceFinishSink(this));
             }
 
             // 对齐 C++ LoadMapConfigNpc（SSBattle.cpp:324 / SSBattle_Scene.cpp:21-33）：
@@ -896,8 +920,13 @@ public class BattleService implements InBattleService {
             // 对齐 C++：m_asBattleUserInfo 是数组，下标 i 即座位顺序；Java 侧是 HashMap，
             // 迭代顺序不确定会让「第 i 个英雄落在哪个方位」每次都不一样，这里按座位号固定下来。
             List<BattleUserInfo> sortedUsers = new ArrayList<>(battle.getPlayerInfos().values());
-            sortedUsers.removeIf(java.util.Objects::isNull);
-            sortedUsers.sort(Comparator.comparingInt(BattleUserInfo::getPosition));
+            var sortedUserIterator = sortedUsers.iterator();
+            while (sortedUserIterator.hasNext()) {
+                if (sortedUserIterator.next() == null) {
+                    sortedUserIterator.remove();
+                }
+            }
+            sortedUsers.sort(new BattleUserInfoPositionComparator());
 
             // 英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取（同一 seed 结果可复现）
             int[] assignedHeroTypeIds = heroTypeAssigner != null
@@ -1163,10 +1192,16 @@ public class BattleService implements InBattleService {
             return;
         }
 
-        boolean allLoaded = battle.getPlayerInfos().values().stream()
-            .filter(u -> u != null)
-            .filter(u -> !Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u)))
-            .allMatch(u -> Boolean.TRUE.equals(BattleUserInfoUtils.getLoadComplete(u)));
+        boolean allLoaded = true;
+        for (BattleUserInfo u : battle.getPlayerInfos().values()) {
+            if (u == null || Boolean.TRUE.equals(BattleUserInfoUtils.getIsObserver(u))) {
+                continue;
+            }
+            if (!Boolean.TRUE.equals(BattleUserInfoUtils.getLoadComplete(u))) {
+                allLoaded = false;
+                break;
+            }
+        }
         if (allLoaded && BattleInfoUtils.getStatus(battle) == BattleState.LOADING) {
             long now = System.currentTimeMillis();
             enterInProgress(battle, now, "loadComplete");
@@ -1291,7 +1326,12 @@ public class BattleService implements InBattleService {
             int gateServerId = netInfo.getGateServerId();
             int gameClientNetId = netInfo.getGameClientNetId();
 
-            byGsid.computeIfAbsent(gateServerId, k -> new java.util.ArrayList<>()).add(
+            var infos = byGsid.get(gateServerId);
+            if (infos == null) {
+                infos = new java.util.ArrayList<>();
+                byGsid.put(gateServerId, infos);
+            }
+            infos.add(
                 com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS.OrderPostToGC.UserNetInfo.newBuilder()
                     .setGsid(gateServerId)
                     .setGcnid(gameClientNetId)

@@ -23,7 +23,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfo.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattlePathCacheService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
