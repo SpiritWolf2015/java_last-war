@@ -24,7 +24,7 @@ public class BattleEffectTickSystem implements InBattleService {
     }
 
     public void tick(long nowMillis, int deltaMillis) {
-        runTickStage("BATTLE_EFFECT", nowMillis, () -> processEffectTick(nowMillis, deltaMillis));
+        runTickStage("BATTLE_EFFECT", nowMillis, new BattleEffectTickAction(this, nowMillis, deltaMillis));
     }
 
     protected void processEffectTick(long nowMillis, int deltaMillis) {

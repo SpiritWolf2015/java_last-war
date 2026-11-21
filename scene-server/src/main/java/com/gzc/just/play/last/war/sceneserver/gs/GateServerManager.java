@@ -41,7 +41,7 @@ public class GateServerManager {
     @PostConstruct
     public void init() {
         LOGGER.info("Initializing GateServer manager, listenPort={}, password=***", sceneServerPort);
-        scheduler.scheduleAtFixedRate(this::checkConnections, 30, 30, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(new ConnectionCheckTask(this), 30, 30, TimeUnit.SECONDS);
     }
 
     @PreDestroy
@@ -162,7 +162,7 @@ public class GateServerManager {
         }
     }
 
-    private void checkConnections() {
+    void checkConnections() {
         LOGGER.debug("Checking connections for {} GateServers", gateServers.size());
         long timeoutMillis = 60_000L;
         for (GateServerInfo serverInfo : gateServers.values()) {

@@ -53,7 +53,7 @@ public class BattleActorRuntime {
         // 使写点回到 owner 线程启动之前（Thread.start() 自带发布边），消除「已启动但字段仍为 null」的窗口。
         Thread thread = Thread.ofVirtual()
             .name("BattleSession-" + context.getBattleId())
-            .unstarted(() -> processBattleLogicLoop(messageConsumer, tickDispatcher));
+            .unstarted(new BattleLogicLoopTask(this, messageConsumer, tickDispatcher));
         context.bindProcessingThread(thread);
         thread.start();
         return true;
@@ -152,7 +152,7 @@ public class BattleActorRuntime {
         return context.getProcessingThread();
     }
 
-    private void processBattleLogicLoop(Consumer<BattleInbox.NetMessage> messageConsumer, LongConsumer tickConsumer) {
+    void processBattleLogicLoop(Consumer<BattleInbox.NetMessage> messageConsumer, LongConsumer tickConsumer) {
         LOGGER.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
             context.getBattleId(), context.getBattleName(), Thread.currentThread().getName());
 

@@ -23,7 +23,7 @@ public class BattleRobotAiTickSystem implements InBattleService {
     }
 
     public void tick(long nowMillis) {
-        runTickStage("BATTLE_AI", nowMillis, () -> processRobotAiTick(nowMillis));
+        runTickStage("BATTLE_AI", nowMillis, new BattleRobotAiTickAction(this, nowMillis));
     }
 
     protected void processRobotAiTick(long nowMillis) {

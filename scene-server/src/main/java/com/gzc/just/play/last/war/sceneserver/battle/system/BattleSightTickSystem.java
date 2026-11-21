@@ -34,7 +34,7 @@ public class BattleSightTickSystem implements InBattleService {
     }
 
     public void tick(long nowMillis) {
-        runTickStage("BATTLE_SIGHT", nowMillis, () -> processSightTick(nowMillis));
+        runTickStage("BATTLE_SIGHT", nowMillis, new BattleSightTickAction(this, nowMillis));
     }
 
     protected void processSightTick(long nowMillis) {
