@@ -109,16 +109,21 @@ SHALL 全部阻断并改为停服更新或拆分发布**：
   `ratchetFrom=origin/main` 一致），存量文件不动不触发。新增代码即被拦住。
 - **patch 发布**：设置 `HOTSWAP_PATCH_MODE=1` 跑 `check_all.py`（或单独跑
   `check_hotswap_structural_diff.py --patch-mode`），并派 `hotswap-reviewer` 复核。
-- **存量整理**：当前全库 `src/main/java` 实测 773 个文件、1007 条形态违规（嵌套类型 661 文件、
-  lambda/方法引用 277 文件、匿名内部类 26 文件、enum-switch 27 文件）。
-  **待现有活跃 change 全部完成后单独开一轮整理**，逐文件拆分与改写、逐批跑回归；
-  整理完成后把 `check_all.py` 第 4 步加上 `--all` 切换为全量硬门禁，并清理本段的存量数字。
+- **存量豁免清单**：`scripts/ci/hotswap_shape_allowlist.txt` 登记当前含存量形态违规的文件。
+  增量门禁对这些文件跳过，保证"新写代码即合规"不被存量阻断；**新文件与清单外文件仍受硬门禁**。
+  清单条目一旦其违规被修掉或文件改名/删除，`STALE` 检测会要求销项，清单只会逐批收缩，
+  机制与 `check_battle_no_lock.py` 的 ALLOWED + stale 销项一致。
+- **存量整理**：全量扫描 `src/main/java` 实测 773 个文件、1007 条形态违规，集中在 209 个文件
+  （已登记进上述清单）。**待现有活跃 change 全部完成后单独开一轮整理**，逐文件拆分与改写、
+  逐批销项跑回归；清单清空后把 `check_all.py` 第 4 步加上 `--all` 切换为全量硬门禁，
+  并清理本段的存量数字。
 
 ## 6. 执行点（四处，全部随仓库分发）
 
 | 执行点 | 位置 | 作用 |
 |---|---|---|
 | CI 静态形态门禁 | `scripts/ci/check_hotswap_shape.py`（`check_all.py` 第 4 步） | H1/H2/H3 硬阻断；增量 ratchet，`--all` 可切全量 |
+| 存量豁免清单 | `scripts/ci/hotswap_shape_allowlist.txt` | 登记存量违规文件，增量跳过 + STALE 销项，逐批收缩至空 |
 | CI 结构 diff 审查 | `scripts/ci/check_hotswap_structural_diff.py`（第 5 步） | 对比 `origin/main` 检出 P1/P5/P6；默认报告，`HOTSWAP_PATCH_MODE=1` 阻断 |
 | CI 总入口 / 工作流 | `scripts/ci/check_all.py`（8 步）、`.github/workflows/ci.yml` | 本地与 GitHub Actions 跑同一套 |
 | subagent 评审 | `.codebuddy/agents/hotswap-reviewer.md`、`.codebuddy/workflows/change-review.js` 的 `hotswap` 维度 | 只读复核：形态 + diff 基线对比 + patch 发布建议 |

@@ -126,7 +126,8 @@ def main() -> int:
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
 
     # JVM 热更友好静态形态：只检查相对 origin/main 变更的 .java（增量 ratchet），
-    # 新写代码即合规；存量全整理完成后给本步加 --all 切全量。
+    # 新写代码即合规；存量违规文件由 hotswap_shape_allowlist.txt 豁免并逐批销项，
+    # 存量全整理完成、清单清空后给本步加 --all 切全量。
     run_step("[4/8] hotswap shape: one type per file, no lambda/anon/enum-switch",
              [sys.executable, str(shape_script), "--root", str(root)], root, env)
 

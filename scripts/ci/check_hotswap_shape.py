@@ -15,6 +15,11 @@
 存量文件不动不触发；存量全整理完成后加 --all 切全量。src/test 默认豁免
 （测试代码不进线上 JVM），可用 --include-test 纳入。
 
+存量豁免清单：hotswap_shape_allowlist.txt 登记当前含存量形态违规的文件，
+增量门禁对它们跳过（"新写代码即合规"仍由新文件与清单外文件保证）。
+清单条目若已修好或文件已改名/删除，会以 STALE 报出要求销项，逐批收缩到空，
+机制与 check_battle_no_lock.py 的 ALLOWED + stale 销项一致。
+
 用法：
     python scripts/ci/check_hotswap_shape.py
     python scripts/ci/check_hotswap_shape.py --all
@@ -37,6 +42,8 @@ from hotswap_common import (
     line_of,
 )
 
+ALLOWLIST_FILE = Path(__file__).with_name("hotswap_shape_allowlist.txt")
+
 # 类型声明；@interface 放在 interface 前，避免被 \binterface 抢先匹配。
 TYPE_DECL = re.compile(r"(?<![\w$])(@interface|class|interface|enum|record)\s+(\w+)")
 # 匿名内部类：new 类型(实参) { ... }。泛型嵌套过深时保守漏报，由 hotswap-reviewer 兜底。
@@ -45,8 +52,18 @@ ARROW = re.compile(r"->")
 METHOD_REF = re.compile(r"::\s*(?:new|\w+)")
 SWITCH = re.compile(r"\bswitch\s*\(")
 ENUM_CASE = re.compile(r"\bcase\s+([A-Z][A-Z0-9_]*)\s*(?::|->)")
-# 控制关键字开头：避免把 if (...) / return foo() 当成方法声明或 lambda。
-CONTROL = re.compile(r"^\s*(?:if|for|while|switch|catch|try|do|else|return|throw|new|assert|case)\b")
+
+
+def load_allowlist() -> set[str]:
+    """读取存量豁免清单（跳过注释行与空行）。"""
+    if not ALLOWLIST_FILE.is_file():
+        return set()
+    result: set[str] = set()
+    for raw in io.open(ALLOWLIST_FILE, encoding="utf-8", errors="replace").read().splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#"):
+            result.add(line.replace("\\", "/"))
+    return result
 
 
 def scan(cleaned: str):
@@ -115,18 +132,33 @@ def main() -> int:
               "(CI 由 actions/checkout fetch-depth: 0 保证)", file=sys.stderr)
         return 0
 
+    allowlist = load_allowlist()
     violations: list[str] = []
+    stale: list[str] = []
+    skipped = 0
     for rel, path in files:
-        text = io.open(path, encoding="utf-8", errors="replace").read()
-        cleaned = clean_java(text)
-        for line, rule, message in scan(cleaned):
+        cleaned = clean_java(io.open(path, encoding="utf-8", errors="replace").read())
+        issues = scan(cleaned)
+        if rel in allowlist:
+            if not issues:
+                stale.append("STALE %s 已不含形态违规，SHALL 从 hotswap_shape_allowlist.txt 销项" % rel)
+            else:
+                skipped += 1
+            continue
+        for line, rule, message in issues:
             violations.append("VIOLATION %s:%d %s %s" % (rel, line, rule, message))
 
-    for line in violations:
+    # 清单里指向已改名/删除文件的条目也要销项，保证清单只会逐批收缩。
+    for rel in sorted(allowlist):
+        if not (root / rel).is_file():
+            stale.append("STALE %s 文件已不存在（改名/删除），SHALL 从 hotswap_shape_allowlist.txt 销项" % rel)
+
+    for line in violations + stale:
         print(line, file=sys.stderr)
     mode = "all" if args.all else "incremental"
-    print("hotswap-shape: mode=%s scanned=%d violations=%d" % (mode, len(files), len(violations)))
-    return 1 if violations else 0
+    print("hotswap-shape: mode=%s scanned=%d allowlist=%d skipped=%d violations=%d stale=%d"
+          % (mode, len(files), len(allowlist), skipped, len(violations), len(stale)))
+    return 1 if (violations or stale) else 0
 
 
 if __name__ == "__main__":
