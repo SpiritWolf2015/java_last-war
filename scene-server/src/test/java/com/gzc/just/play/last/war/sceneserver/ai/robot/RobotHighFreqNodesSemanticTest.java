@@ -15,10 +15,9 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
@@ -149,16 +148,16 @@ class RobotHighFreqNodesSemanticTest {
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
 
-        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, firstSkillId, 1);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertTrue(mem.getCandidates().contains(firstSkillId));
 
         GameUnitUtils.getBehaviorAccess(hero).clearGoodsSlot(hero, 0);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, secondSkillId, 1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertFalse(mem.getCandidates().contains(firstSkillId), "候选列表不应继续复用 800ms 内的旧技能");
         assertTrue(mem.getCandidates().contains(secondSkillId), "应立即看到本帧新的候选技能");
 
@@ -183,14 +182,14 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, enemyGuid);
 
         RobotAutoAttackAction action = new RobotAutoAttackAction("AutoAttack");
-        assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
+        assertEquals(Result.RUNNING, action.tick(hero, 16));
         assertEquals(1, session.submitCount);
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId);
         HeroAiController autoAi = session.getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking(), "90006 起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
 
-        assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16));
+        assertEquals(Result.RUNNING, action.tick(hero, 16));
         assertEquals(2, session.submitCount, "同一短时间窗口内再次 tick 也应继续提交 AskAttack");
 
         session.unregisterUnit(heroGuid, "end");
@@ -230,7 +229,7 @@ class RobotHighFreqNodesSemanticTest {
 
         // radiusFactor=1 => 100；targetType=2 => 敌方英雄
         RobotHasTargetCondition cond = new RobotHasTargetCondition("HasTarget", 1, 2);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "应能找到敌方英雄");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "应能找到敌方英雄");
 
         Long locked = session.getLockedTarget(playerGuid);
         assertNotNull(locked);
@@ -262,10 +261,10 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, enemyGuid);
 
         RobotEnemyHeroHPLowerCondition cond = new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", 30);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "20% < 30% 应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "20% < 30% 应成功");
 
         enemy.setCurrentHealth(500);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "50% 不应满足 <30%");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "50% 不应满足 <30%");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
@@ -279,13 +278,13 @@ class RobotHighFreqNodesSemanticTest {
 
         RobotAttackingCondition cond = new RobotAttackingCondition("Attacking");
 
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         hero.setSkillSyncState(SkillState.USING, 1001, 0);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
         hero.setSkillSyncState(SkillState.USING, 2002, 0);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
     }
 
     @Test
@@ -304,17 +303,17 @@ class RobotHighFreqNodesSemanticTest {
             .takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 500);
 
         RobotBeHurtedCondition anySrc = new RobotBeHurtedCondition("BeHurted", 2, 1, 5);
-        assertEquals(ConditionNode.Result.SUCCESS, anySrc.tick(victim, 16));
+        assertEquals(Result.SUCCESS, anySrc.tick(victim, 16));
 
         // 仅英雄来源：应失败（伤害来自 soldier）
         RobotBeHurtedCondition heroSrc = new RobotBeHurtedCondition("BeHurted", 2, 3, 5);
-        assertEquals(ConditionNode.Result.FAILURE, heroSrc.tick(victim, 16));
+        assertEquals(Result.FAILURE, heroSrc.tick(victim, 16));
 
         // 1 秒窗：把一笔旧伤害放在窗外，不应计入
         GameUnitUtils.getCombatAccess(victim)
             .takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 2000);
         RobotBeHurtedCondition oneSec = new RobotBeHurtedCondition("BeHurted", 1, 1, 10);
-        assertEquals(ConditionNode.Result.FAILURE, oneSec.tick(victim, 16), "1 秒窗内仅剩 60 点 => 6% < 10% 应失败");
+        assertEquals(Result.FAILURE, oneSec.tick(victim, 16), "1 秒窗内仅剩 60 点 => 6% < 10% 应失败");
     }
 
     @Test
@@ -337,10 +336,10 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(enemyHero);
 
         RobotNoEnemyHeroCondition cond = new RobotNoEnemyHeroCondition("NoEnemyHero", 1);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         GameUnitUtils.getCombatAccess(enemyHero).die(enemyHero);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyHeroGuid, "end");
@@ -378,7 +377,7 @@ class RobotHighFreqNodesSemanticTest {
             new com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionService(
                 new com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy()));
 
-        assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16));
+        assertEquals(Result.SUCCESS, action.tick(hero, 16));
         assertEquals(playerGuid, session.lastPlayerId);
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskLockTarget_VALUE, session.lastMessageId);
         assertEquals(enemyHeroGuid, GCToSS.LockTar.parseFrom(session.lastMessageBytes).getGuid());
@@ -406,10 +405,10 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(enemySoldier);
 
         RobotNoEnemyCondition cond = new RobotNoEnemyCondition("NoEnemy", 1);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         GameUnitUtils.getCombatAccess(enemySoldier).die(enemySoldier);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemySoldierGuid, "end");
@@ -422,10 +421,10 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1903L, 903L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
 
         RobotHasAbsorbMonsterCondition cond = new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         hero.setAbsorbSlot(1, 31001, 7001);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
     @Test
@@ -448,13 +447,13 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, monsterGuid);
 
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "未进入技能运行态时应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "未进入技能运行态时应失败");
 
         hero.setSkillSyncState(SkillState.USING, 90009, monsterGuid);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
 
         GameUnitUtils.getBehaviorAccess(hero).clearSkillSyncState(hero);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "清除技能态后应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "清除技能态后应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(monsterGuid, "end");
@@ -482,7 +481,7 @@ class RobotHighFreqNodesSemanticTest {
         };
         session.registerUnit(wild);
         session.setLockedTarget(playerGuid, targetGuid);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "野怪应放行");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "野怪应放行");
         session.unregisterUnit(targetGuid, "swap");
 
         // 与英雄敌对但非野怪标记的 NPC：野怪标记层必须拦下，
@@ -495,7 +494,7 @@ class RobotHighFreqNodesSemanticTest {
             session.registerUnit(soldier);
             session.setLockedTarget(playerGuid, targetGuid);
             assertTrue(CampRelationUtils.isEnemy(soldier, hero), "前置：该 NPC 与英雄确为敌对");
-            assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16),
+            assertEquals(Result.FAILURE, cond.tick(hero, 16),
                 "敌对但非野怪标记的 NPC 不得被吸附：" + hostileCamp);
             session.unregisterUnit(targetGuid, "swap");
         }
@@ -529,20 +528,20 @@ class RobotHighFreqNodesSemanticTest {
         RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
 
         GameUnitUtils.setPersonalCp(hero, 1);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于 NPCCfg 吸附成本应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于 NPCCfg 吸附成本应失败");
 
         GameUnitUtils.setPersonalCp(hero, 2);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到基础吸附成本应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "个人 CP 达到基础吸附成本应成功");
 
         monster.setBelongAltar(7);
         GameUnitUtils.setPersonalCp(hero, 3);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "祭坛归属怪应按翻倍成本判定");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "祭坛归属怪应按翻倍成本判定");
 
         GameUnitUtils.setPersonalCp(hero, 4);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "满足翻倍后的吸附成本应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "满足翻倍后的吸附成本应成功");
 
         session.setLockedTarget(playerGuid, 0L);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(monsterGuid, "end");
@@ -585,17 +584,17 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(allyAltar);
 
         RobotHasSelfAltarCondition needHasMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 2);
-        assertEquals(ConditionNode.Result.FAILURE, needHasMonster.tick(hero, 16), "己方祭坛无怪时应失败");
+        assertEquals(Result.FAILURE, needHasMonster.tick(hero, 16), "己方祭坛无怪时应失败");
 
         allyAltar.setHoldNpcState(true, 31001, playerGuid);
-        assertEquals(ConditionNode.Result.SUCCESS, needHasMonster.tick(hero, 16), "己方祭坛有怪时应成功");
+        assertEquals(Result.SUCCESS, needHasMonster.tick(hero, 16), "己方祭坛有怪时应成功");
         assertEquals(allyAltarGuid, session.getLockedTarget(playerGuid), "应锁定己方祭坛，不应选敌方祭坛");
 
         RobotHasSelfAltarCondition needNoMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 1);
-        assertEquals(ConditionNode.Result.FAILURE, needNoMonster.tick(hero, 16), "祭坛有怪时，不应满足无怪过滤");
+        assertEquals(Result.FAILURE, needNoMonster.tick(hero, 16), "祭坛有怪时，不应满足无怪过滤");
 
         GameUnitUtils.getBehaviorAccess(allyAltar).clearHoldNpcState(allyAltar);
-        assertEquals(ConditionNode.Result.SUCCESS, needNoMonster.tick(hero, 16), "祭坛无怪时应满足无怪过滤");
+        assertEquals(Result.SUCCESS, needNoMonster.tick(hero, 16), "祭坛无怪时应满足无怪过滤");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(allyAltarGuid, "end");
@@ -609,10 +608,10 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1907L, 906L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
 
         RobotRandomCondition always = new RobotRandomCondition("Random", 0);
-        assertEquals(ConditionNode.Result.SUCCESS, always.tick(hero, 16));
+        assertEquals(Result.SUCCESS, always.tick(hero, 16));
 
         RobotRandomCondition never = new RobotRandomCondition("Random", 101);
-        assertEquals(ConditionNode.Result.FAILURE, never.tick(hero, 16));
+        assertEquals(Result.FAILURE, never.tick(hero, 16));
     }
 
     @Test
@@ -622,10 +621,10 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1908L, 907L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
 
         RobotLevelBiggerCondition cond = new RobotLevelBiggerCondition("LevelBigger", 3);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         hero.setLevel(3);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
     @Test
@@ -635,10 +634,10 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1909L, 908L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
 
         RobotCpBiggerCondition cond = new RobotCpBiggerCondition("CpBigger", 2);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         GameUnitUtils.setPersonalCp(hero, 2);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
     @Test
@@ -662,10 +661,10 @@ class RobotHighFreqNodesSemanticTest {
             new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
 
         enemy.setCurrentHealth(40);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "目标血量低于普攻阈值应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "目标血量低于普攻阈值应成功");
 
         enemy.setCurrentHealth(80);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "目标血量高于普攻阈值应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "目标血量高于普攻阈值应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
@@ -679,15 +678,15 @@ class RobotHighFreqNodesSemanticTest {
         TestUnit soldier = new TestUnit(2911L, GameObjectType.SOLDIER, GameObjectCamp.CAMP_2, 1000, false, true, false);
 
         RobotNotBeHurtCondition condAny = new RobotNotBeHurtCondition("NotBeHurt", 2, 1);
-        assertEquals(ConditionNode.Result.SUCCESS, condAny.tick(victim, 16), "时间窗内无受伤应成功");
+        assertEquals(Result.SUCCESS, condAny.tick(victim, 16), "时间窗内无受伤应成功");
 
         long now = System.currentTimeMillis();
         GameUnitUtils.getCombatAccess(victim)
             .takeFinalDamageWithPassive(victim, 60, soldier, false, false, 60, now - 200);
-        assertEquals(ConditionNode.Result.FAILURE, condAny.tick(victim, 16), "时间窗内受伤应失败");
+        assertEquals(Result.FAILURE, condAny.tick(victim, 16), "时间窗内受伤应失败");
 
         RobotNotBeHurtCondition condHeroOnly = new RobotNotBeHurtCondition("NotBeHurt", 2, 3);
-        assertEquals(ConditionNode.Result.SUCCESS, condHeroOnly.tick(victim, 16), "仅英雄来源过滤下应视为未受伤");
+        assertEquals(Result.SUCCESS, condHeroOnly.tick(victim, 16), "仅英雄来源过滤下应视为未受伤");
     }
 
     @Test
@@ -709,12 +708,12 @@ class RobotHighFreqNodesSemanticTest {
         heal.setSkillType(SkillType.HEAL);
         session.getSkillConfig().addSkillConfig(heal);
 
-        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(singleTargetSkillId, healSkillId), System.currentTimeMillis());
 
         RobotSkillTypeCheckCondition cond =
             new RobotSkillTypeCheckCondition("SkillTypeCheck", SkillType.HEAL.getCode());
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertEquals(java.util.List.of(healSkillId), mem.getCandidates(), "应仅保留匹配类型的技能");
         assertEquals(healSkillId, mem.getSelectedSkillId(), "应选择过滤后的首个技能");
     }
@@ -737,13 +736,13 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, enemyGuid);
 
         RobotCheckAttackTargetCondition cond = new RobotCheckAttackTargetCondition("CheckAttackTarget");
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无当前攻击目标应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "无当前攻击目标应失败");
 
         GameUnitUtils.setCurrentAttackerObjGuid(hero, enemyGuid);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "当前攻击目标与锁定目标一致应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "当前攻击目标与锁定目标一致应成功");
 
         session.setLockedTarget(playerGuid, 0L);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "无锁定目标应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
@@ -758,14 +757,14 @@ class RobotHighFreqNodesSemanticTest {
 
         hero.setFuryRunState(false);
         hero.setCurrentMana(100);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "非怒气态且资源满值应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "非怒气态且资源满值应成功");
 
         hero.setCurrentMana(50);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "资源未满应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "资源未满应失败");
 
         hero.setCurrentMana(100);
         hero.setFuryRunState(true);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "怒气运行态应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "怒气运行态应失败");
     }
 
     @Test
@@ -784,10 +783,10 @@ class RobotHighFreqNodesSemanticTest {
         RobotHeroInSpringCondition cond = new RobotHeroInSpringCondition("HeroInSpring");
 
         GameObjectUtils.setPosition(hero, new Position(100, 0, 0));
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "出生点500范围内应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "出生点500范围内应成功");
 
         GameObjectUtils.setPosition(hero, new Position(600, 0, 0));
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "超出500范围应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "超出500范围应失败");
 
         session.unregisterUnit(heroGuid, "end");
     }
@@ -831,16 +830,16 @@ class RobotHighFreqNodesSemanticTest {
 
         RobotMonsterTypeCondition smallCond = new RobotMonsterTypeCondition("MonsterType", 1);
         session.setLockedTarget(playerGuid, smallMonsterGuid);
-        assertEquals(ConditionNode.Result.SUCCESS, smallCond.tick(hero, 16), "锁定 small 野怪应成功");
+        assertEquals(Result.SUCCESS, smallCond.tick(hero, 16), "锁定 small 野怪应成功");
 
         session.setLockedTarget(playerGuid, bigMonsterGuid);
-        assertEquals(ConditionNode.Result.FAILURE, smallCond.tick(hero, 16), "锁定 big 野怪不应命中 small 条件");
+        assertEquals(Result.FAILURE, smallCond.tick(hero, 16), "锁定 big 野怪不应命中 small 条件");
 
         RobotMonsterTypeCondition bigCond = new RobotMonsterTypeCondition("MonsterType", 2);
-        assertEquals(ConditionNode.Result.SUCCESS, bigCond.tick(hero, 16), "锁定 big 野怪应成功");
+        assertEquals(Result.SUCCESS, bigCond.tick(hero, 16), "锁定 big 野怪应成功");
 
         big.setBelongAltar(1);
-        assertEquals(ConditionNode.Result.FAILURE, bigCond.tick(hero, 16), "祭坛归属怪不属于 wild 语义，应失败");
+        assertEquals(Result.FAILURE, bigCond.tick(hero, 16), "祭坛归属怪不属于 wild 语义，应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(smallMonsterGuid, "end");
@@ -859,10 +858,10 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(hero);
 
         RobotGameInStartTimeCondition cond = new RobotGameInStartTimeCondition("GameInStartTime");
-        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
 
         mem.setStartWaitMillis(5000);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "等待窗口内应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "等待窗口内应成功");
 
         mem.setStartWaitMillis(1);
         try {
@@ -871,7 +870,7 @@ class RobotHighFreqNodesSemanticTest {
             Thread.currentThread().interrupt();
             fail("测试线程被中断", e);
         }
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "等待窗口超时应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "等待窗口超时应失败");
 
         session.unregisterUnit(heroGuid, "end");
     }
@@ -900,10 +899,10 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(enemy2);
 
         RobotHeroNumLowerCondition cond = new RobotHeroNumLowerCondition("HeroNumLower", 1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "己方英雄数少于敌方应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "己方英雄数少于敌方应成功");
 
         GameUnitUtils.getCombatAccess(enemy2).die(enemy2);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "敌我数量不再满足 friend<enemy 应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "敌我数量不再满足 friend<enemy 应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemy1Guid, "end");
@@ -918,10 +917,10 @@ class RobotHighFreqNodesSemanticTest {
         RobotSelfHPLowerCondition cond = new RobotSelfHPLowerCondition("SelfHPLower", 30);
 
         hero.setCurrentHealth(200);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "20% < 30% 应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "20% < 30% 应成功");
 
         hero.setCurrentHealth(400);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "40% 不应满足 <30%");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "40% 不应满足 <30%");
     }
 
     @Test
@@ -943,16 +942,16 @@ class RobotHighFreqNodesSemanticTest {
         teamSkill.setSkillTargetCate(SkillConfig.SkillTargetCate.TEAM_MEMBER);
         session.getSkillConfig().addSkillConfig(teamSkill);
 
-        RobotSkillMemory.Memory mem = session.robotSkillMemoryStore().of(heroGuid);
+        Memory mem = session.robotSkillMemoryStore().of(heroGuid);
         mem.setCandidates(java.util.List.of(enemySkillId, teamSkillId), System.currentTimeMillis());
 
         RobotHaveSkillByTypeCondition teamCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{4});
-        assertEquals(ConditionNode.Result.SUCCESS, teamCond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, teamCond.tick(hero, 16));
         assertEquals(java.util.List.of(teamSkillId), mem.getCandidates(), "type=4 应仅保留团队向技能");
 
         mem.setCandidates(java.util.List.of(teamSkillId), System.currentTimeMillis());
         RobotHaveSkillByTypeCondition enemyCond = new RobotHaveSkillByTypeCondition("HaveSkillByType", new int[]{3});
-        assertEquals(ConditionNode.Result.FAILURE, enemyCond.tick(hero, 16), "type=3 在仅 team 技能时应失败");
+        assertEquals(Result.FAILURE, enemyCond.tick(hero, 16), "type=3 在仅 team 技能时应失败");
     }
 
     @Test
@@ -984,10 +983,10 @@ class RobotHighFreqNodesSemanticTest {
         RobotHasCpToBuyItemCondition cond = new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
 
         GameUnitUtils.setPersonalCp(hero, 2);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于补差价后的真实成本应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "个人 CP 低于补差价后的真实成本应失败");
 
         GameUnitUtils.setPersonalCp(hero, 3);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "已有子件时，应按补差价后的真实成本成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "已有子件时，应按补差价后的真实成本成功");
 
         session.unregisterUnit(1921L, "end");
     }
@@ -1000,10 +999,10 @@ class RobotHighFreqNodesSemanticTest {
         RobotRestrainCondition cond = new RobotRestrainCondition("Restrain");
 
         GameUnitUtils.setRooted(hero, false, 0L);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16));
+        assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
         GameUnitUtils.setRooted(hero, true, System.currentTimeMillis() + 3000L);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
     @Test
@@ -1032,7 +1031,7 @@ class RobotHighFreqNodesSemanticTest {
             System.currentTimeMillis() - 200L);
 
         RobotFriendHeroHurtedCondition cond = new RobotFriendHeroHurtedCondition("FriendHeroHurted", 1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16));
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16));
         assertEquals(enemyGuid, session.getLockedTarget(playerGuid));
 
         session.unregisterUnit(heroGuid, "end");
@@ -1067,10 +1066,10 @@ class RobotHighFreqNodesSemanticTest {
 
         RobotEnemyHeroAttackFriendHeroCondition cond =
             new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", 1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "敌方攻击者在观察圈内应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "敌方攻击者在观察圈内应成功");
 
         GameObjectUtils.setPosition(enemy, new Position(300, 0, 0));
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "攻击者移出观察圈应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "攻击者移出观察圈应失败");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(friendGuid, "end");
@@ -1103,7 +1102,7 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, farEnemyGuid);
 
         RobotHasTargetCondition cond = new RobotHasTargetCondition("HasTarget", 1, 2);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "范围内存在候选敌方英雄时应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "范围内存在候选敌方英雄时应成功");
         assertEquals(nearEnemyGuid, session.getLockedTarget(playerGuid), "旧锁定超出范围时应切到范围内最近目标");
 
         session.unregisterUnit(heroGuid, "end");
@@ -1137,7 +1136,7 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, lockedEnemyGuid);
 
         RobotHasTargetCondition cond = new RobotHasTargetCondition("HasTarget", 1, 2);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "范围内存在候选敌方英雄时应成功");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "范围内存在候选敌方英雄时应成功");
         assertEquals(nearerEnemyGuid, session.getLockedTarget(playerGuid), "即使旧锁定仍合法，也应切到最近目标");
 
         session.unregisterUnit(heroGuid, "end");
@@ -1173,10 +1172,10 @@ class RobotHighFreqNodesSemanticTest {
         session.robotSkillMemoryStore().of(heroGuid).setSelectedSkillId(skillId);
 
         RobotSkillOutDistCondition cond = new RobotSkillOutDistCondition("SkillOutDist", 0);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "进入施法距离后不应继续追击");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "进入施法距离后不应继续追击");
 
         GameObjectUtils.setPosition(enemy, new Position(30, 0, 0));
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "超出施法距离时应驱动追击分支");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "超出施法距离时应驱动追击分支");
 
         session.unregisterUnit(heroGuid, "end");
         session.unregisterUnit(enemyGuid, "end");
@@ -1203,7 +1202,7 @@ class RobotHighFreqNodesSemanticTest {
         session.setLockedTarget(playerGuid, enemyGuid);
 
         RobotMoveToLockedTargetAction action = new RobotMoveToLockedTargetAction("MoveToTarget");
-        assertEquals(ActionNode.Result.RUNNING, action.tick(hero, 16), "存在有效锁定目标时应进入追击移动");
+        assertEquals(Result.RUNNING, action.tick(hero, 16), "存在有效锁定目标时应进入追击移动");
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskMovePos_VALUE, session.lastMessageId);
 
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
@@ -1229,19 +1228,19 @@ class RobotHighFreqNodesSemanticTest {
         session.registerUnit(hero);
 
         RobotTransHomeCondition cond = new RobotTransHomeCondition("TransHome");
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "未进入回城技能态前应失败");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "未进入回城技能态前应失败");
 
         RobotTransHomeAction action = new RobotTransHomeAction("TransHome");
-        assertEquals(ActionNode.Result.SUCCESS, action.tick(hero, 16), "回城动作应发起 AskUseSkill");
+        assertEquals(Result.SUCCESS, action.tick(hero, 16), "回城动作应发起 AskUseSkill");
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskUseSkill_VALUE, session.lastMessageId);
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
             GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
 
         hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
 
         hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID + 1, 0);
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16), "其他技能运行态不应误判为回城");
+        assertEquals(Result.FAILURE, cond.tick(hero, 16), "其他技能运行态不应误判为回城");
 
         session.unregisterUnit(heroGuid, "end");
     }

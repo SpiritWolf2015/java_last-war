@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
@@ -877,14 +878,14 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (!result.isSuccess()) {
             return false;
         }
-        List<AStarPathResult.Cell> cells = result.getPath();
+        List<Cell> cells = result.getPath();
         if (cells == null || cells.size() <= 1) {
             return false;
         }
 
         ArrayList<WorldPoint> wps = new ArrayList<>(Math.max(0, cells.size() - 1));
         for (int i = 1; i < cells.size(); i++) {
-            AStarPathResult.Cell c = cells.get(i);
+            Cell c = cells.get(i);
             wps.add(new WorldPoint(map.cellCenterX(c.x()), map.cellCenterZ(c.y())));
         }
 

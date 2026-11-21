@@ -70,12 +70,6 @@ public class PassiveSkillManager implements InBattleService {
         this.cfgMgr = injected != null ? injected : new PassiveSkillConfigManager();
     }
 
-    public static final class SwitchRuntime {
-        public boolean open;
-
-        public final List<Long> passiveUniqueIds = new ArrayList<>();
-    }
-
     public SwitchRuntime getOrCreateSwitchRuntime(long ownerObjGuid, int effectId) {
         if (ownerObjGuid <= 0 || effectId <= 0) {
             return null;

@@ -3,7 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.model;
 /**
  * 战斗类型枚举的协议转换与 AI 类型映射服务。
  *
- * <p>{@link BattleInfo.BattleType} 是纯数据枚举，其协议码查找、序列化与 C++ ERobotAIType
+ * <p>{@link BattleType} 是纯数据枚举，其协议码查找、序列化与 C++ ERobotAIType
  * 映射按贫血化判据落在服务层。协议枚举值、默认值 FREE 与 AI 类型映射 SHALL 与 C++ 一致。
  */
 public final class BattleTypeUtils {
@@ -17,13 +17,13 @@ public final class BattleTypeUtils {
      * @param protoValue 协议枚举值
      * @return 对应战斗类型，未知返回 FREE
      */
-    public static BattleInfo.BattleType fromProto(int protoValue) {
-        for (BattleInfo.BattleType type : BattleInfo.BattleType.values()) {
+    public static BattleType fromProto(int protoValue) {
+        for (BattleType type : BattleType.values()) {
             if (type.getCode() == protoValue) {
                 return type;
             }
         }
-        return BattleInfo.BattleType.FREE;
+        return BattleType.FREE;
     }
 
     /**
@@ -32,13 +32,13 @@ public final class BattleTypeUtils {
      * @param code 协议码
      * @return 对应战斗类型，未知返回 FREE
      */
-    public static BattleInfo.BattleType fromCode(int code) {
-        for (BattleInfo.BattleType type : BattleInfo.BattleType.values()) {
+    public static BattleType fromCode(int code) {
+        for (BattleType type : BattleType.values()) {
             if (type.getCode() == code) {
                 return type;
             }
         }
-        return BattleInfo.BattleType.FREE;
+        return BattleType.FREE;
     }
 
     /**
@@ -47,7 +47,7 @@ public final class BattleTypeUtils {
      * @param type 战斗类型
      * @return 协议码
      */
-    public static int toProto(BattleInfo.BattleType type) {
+    public static int toProto(BattleType type) {
         return type.getCode();
     }
 
@@ -58,7 +58,7 @@ public final class BattleTypeUtils {
      * @param type 战斗类型
      * @return AI 类型值（0=Guide, 1=PvE, 2=Match）
      */
-    public static int toRobotAiType(BattleInfo.BattleType type) {
+    public static int toRobotAiType(BattleType type) {
         return switch (type) {
             case FREE, ROOM -> 1;
             case MATCH -> 2;

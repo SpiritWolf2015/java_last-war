@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
@@ -262,7 +263,7 @@ class BattleUnitTickSystemTickTest {
 
         HeroAiController heroAi = session.getHeroAi(playerGuid);
         assertNotNull(heroAi);
-        assertEquals(HeroAiController.AttackState.PURSUE, heroAi.getAttackState());
+        assertEquals(AttackState.PURSUE, heroAi.getAttackState());
         assertTrue(GameUnitUtils.isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");
 
         enemy.setPosX(40);
@@ -271,7 +272,7 @@ class BattleUnitTickSystemTickTest {
         Skill normalAttack = session.getSkillManager(heroGuid).getSkill(1001);
         assertNotNull(normalAttack, "自动普攻 heartbeat 应确保普通攻击技能已加载");
         assertTrue(normalAttack.getLastCastTime() > 0L, "进入普攻距离后应自动起手普通攻击技能");
-        assertEquals(HeroAiController.AttackState.USE_SKILL, heroAi.getAttackState());
+        assertEquals(AttackState.USE_SKILL, heroAi.getAttackState());
         assertFalse(GameUnitUtils.isMoving(hero), "进入普攻距离后应停止追击移动并切到 UseSkill 态");
     }
 

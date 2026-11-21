@@ -23,14 +23,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 @Getter
 @Setter
 public class AttributeModifier implements InBattlePojo {
-    public enum ModifierType {
-        /** 固定值加成 */
-        FIXED_VALUE,
-        /** 百分比加成 */
-        PERCENT,
-        /** 两者都有 */
-        MIXED;
-    }
 
     private final String id;
 

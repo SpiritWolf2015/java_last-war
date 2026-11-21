@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 
 /**
  * 对齐 C++ CSSBattleMgr::OnMsgFromCS_CreateBattle（SSBattleMgr_CSMsg.cpp:37-41）：
@@ -42,9 +43,9 @@ class EnhancedBattleSessionManagerDuplicateBattleTest {
             runtimeFactory,
             new UserNetRegistry());
 
-        BattleInfo created = manager.createBattleWithId(9601L, BattleInfo.BattleType.MATCH, 1001, 10);
+        BattleInfo created = manager.createBattleWithId(9601L, BattleType.MATCH, 1001, 10);
 
-        BattleInfo again = manager.createBattleWithId(9601L, BattleInfo.BattleType.GUIDE1, 1002, 10);
+        BattleInfo again = manager.createBattleWithId(9601L, BattleType.GUIDE1, 1002, 10);
 
         assertSame(created, again, "重复建战 SHALL 返回既有战斗实例");
         assertSame(session, manager.getBattleSession(9601L), "重复建战 SHALL NOT 替换战斗会话");

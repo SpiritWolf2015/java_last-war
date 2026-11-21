@@ -29,7 +29,7 @@ final class RobotBtUtil {
      * <p>状态容器由战斗对象图持有；无 session（单测未注册）时返回 null，由节点既有
      * null 兜底处理，SHALL NOT 回退到进程级静态表。
      */
-    static RobotSkillMemory.Memory memoryOf(GameUnit unit) {
+    static Memory memoryOf(GameUnit unit) {
         BattleRobotSkillMemoryAccess access = sessionOf(unit);
         return access == null ? null : access.robotSkillMemoryStore().of(unit.getObjectId());
     }

@@ -225,14 +225,14 @@ public class PassiveSkillConfigManager implements InBattleService {
         // ePassiveSkillTargetType（C++ offset=300）
         switch (src.passiveSkillTargetType) {
             case 2:
-                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillConfig.PassiveSkillTargetType.TRIGGER);
+                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
                 break;
             case 3:
-                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillConfig.PassiveSkillTargetType.BOTH);
+                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.BOTH);
                 break;
             case 1:
             default:
-                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.SELF);
                 break;
         }
 

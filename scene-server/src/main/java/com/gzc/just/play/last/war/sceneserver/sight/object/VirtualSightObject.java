@@ -11,10 +11,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  */
 public final class VirtualSightObject implements InBattleService, ISSightObject {
 
-    public enum Category {
-        TRAP, PRIVATE_EFFECT, LEVEL_OBJECT
-    }
-
     private final long objGuid;
 
     private final Category category;

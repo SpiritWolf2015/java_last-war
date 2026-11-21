@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
@@ -62,7 +63,7 @@ public class BattleMessageService {
             }
 
             int mapId = createBattle.hasMapid() ? createBattle.getMapid() : 0;
-            BattleInfo.BattleType battleType = mapBattleType(createBattle.getBattletype());
+            BattleType battleType = mapBattleType(createBattle.getBattletype());
             int declaredPlayers = createBattle.getUserinfoCount() + createBattle.getAiRobotListCount();
             int maxPlayers = Math.max(declaredPlayers, 10);
 
@@ -188,9 +189,9 @@ public class BattleMessageService {
         }
     }
 
-    private BattleInfo.BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
+    private BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
         if (type == null) {
-            return BattleInfo.BattleType.FREE; // 默认自由战斗
+            return BattleType.FREE; // 默认自由战斗
         }
         // 协议枚举值与 Java 枚举值完全一致，直接映射
         return BattleTypeUtils.fromProto(type.getNumber());

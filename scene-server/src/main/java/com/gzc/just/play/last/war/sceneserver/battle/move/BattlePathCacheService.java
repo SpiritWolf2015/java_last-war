@@ -7,7 +7,7 @@ import java.util.Map;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
@@ -24,7 +24,7 @@ public class BattlePathCacheService implements InBattleService {
     /** 按地图网格共享的路径缓存；同一场战斗内 owner 线程独占读写。 */
     private final Map<GridNavMap, LruPathCache> pathCaches = new HashMap<>();
 
-    public List<AStarPathResult.Cell> getPath(GridNavMap navMap,
+    public List<Cell> getPath(GridNavMap navMap,
         int startX,
         int startY,
         int targetX,
@@ -46,7 +46,7 @@ public class BattlePathCacheService implements InBattleService {
         int targetX,
         int targetY,
         boolean ifToTarget,
-        List<AStarPathResult.Cell> path) {
+        List<Cell> path) {
         if (navMap == null || path == null || path.isEmpty()) {
             return;
         }

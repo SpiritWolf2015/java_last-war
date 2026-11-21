@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAbsorbingCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotHasCpForAbsorbCondition;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMonsterTypeCondition;
@@ -124,7 +124,7 @@ class AbsorbTargetEnemyCheckTest {
         hero.setSkillSyncState(SkillState.USING, 90009, wild.getObjectId());
 
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16),
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16),
             "野怪标记 + 敌对关系两层齐备，技能运行态应放行");
 
         for (GameObjectCamp camp : new GameObjectCamp[]{
@@ -133,7 +133,7 @@ class AbsorbTargetEnemyCheckTest {
             session.registerUnit(enemyNpc);
             session.setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
             assertTrue(CampRelationUtils.isEnemy(enemyNpc, hero), camp + " 应与 CAMP_1 英雄敌对");
-            assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16),
+            assertEquals(Result.FAILURE, cond.tick(hero, 16),
                 camp + " 敌对但非野怪标记，仍应被野怪标记层拒绝");
         }
     }
@@ -153,14 +153,14 @@ class AbsorbTargetEnemyCheckTest {
         NPC wild = newNpc(session, 2970L, typeId, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
         RobotHasCpForAbsorbCondition cond = new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16),
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16),
             "野怪两层齐备且 CP 充足应放行");
 
         NPC enemyNpc = newNpc(session, 2971L, typeId, GameObjectCamp.CAMP_2);
         session.registerUnit(enemyNpc);
         session.setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
         assertTrue(CampRelationUtils.isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16),
+        assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "CP 充足但非野怪标记，仍应被野怪标记层拒绝");
     }
 
@@ -179,14 +179,14 @@ class AbsorbTargetEnemyCheckTest {
         NPC wild = newNpc(session, 2980L, typeId, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
         RobotMonsterTypeCondition cond = new RobotMonsterTypeCondition("MonsterType", 1);
-        assertEquals(ConditionNode.Result.SUCCESS, cond.tick(hero, 16),
+        assertEquals(Result.SUCCESS, cond.tick(hero, 16),
             "small 野怪两层齐备应放行");
 
         NPC enemyNpc = newNpc(session, 2981L, typeId, GameObjectCamp.CAMP_2);
         session.registerUnit(enemyNpc);
         session.setLockedTarget(PLAYER_GUID, enemyNpc.getObjectId());
         assertTrue(CampRelationUtils.isEnemy(enemyNpc, hero), "CAMP_2 目标应与 CAMP_1 英雄敌对");
-        assertEquals(ConditionNode.Result.FAILURE, cond.tick(hero, 16),
+        assertEquals(Result.FAILURE, cond.tick(hero, 16),
             "体型匹配但非野怪标记，仍应被野怪标记层拒绝");
     }
 

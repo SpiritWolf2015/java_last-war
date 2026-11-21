@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
@@ -97,7 +98,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -382,7 +383,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.battleId = battleId;
         this.battleName = battleName;
         BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum,
-            BattleInfo.BattleType.MATCH, null, null);
+            BattleType.MATCH, null, null);
         attachServices(BattleAssembler.forStandalone(this, seed));
     }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
@@ -706,7 +707,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         }
 
         if (actorRuntime.isRunning() && actorRuntime.isInBattleThread()) {
-            processBattleMessage(new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx));
+            processBattleMessage(new NetMessage(playerId, messageId, messageBytes, ctx));
             return true;
         }
 
@@ -862,7 +863,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 处理单个战斗消息
      * @param message 消息上下文
      */
-    void processBattleMessage(BattleInbox.NetMessage message) {
+    void processBattleMessage(NetMessage message) {
         long playerId = message.getPlayerId();
         int messageId = message.getMessageId();
         byte[] messageBytes = message.getMessageBytes();
@@ -2302,8 +2303,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
         BattleInfo info = getBattleInfo();
-        BattleInfo.BattleType battleType = info == null ? BattleInfo.BattleType.FREE : info.getBattleType();
-        if (!supportsGuideBattleSpecialization() || battleType != BattleInfo.BattleType.GUIDE1) {
+        BattleType battleType = info == null ? BattleType.FREE : info.getBattleType();
+        if (!supportsGuideBattleSpecialization() || battleType != BattleType.GUIDE1) {
             LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
                 battleId,
                 playerId,
@@ -3036,7 +3037,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
-    public NPC.NpcAiKind resolveAiKind(GameUnit unit) {
+    public NpcAiKind resolveAiKind(GameUnit unit) {
         return behaviorService.resolveAiKind(unit);
     }
 

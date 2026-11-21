@@ -30,7 +30,7 @@ class HeroAiControllerTest {
         assertTrue(ai.isAutoAttacking());
         assertEquals(targetGuid, ai.getAutoAttackTargetObjGuid());
         assertEquals(4234L, ai.getAutoAttackStartedAtMillis());
-        assertEquals(HeroAiController.AttackState.PURSUE, ai.getAttackState());
+        assertEquals(AttackState.PURSUE, ai.getAttackState());
     }
 
     @Test
@@ -53,7 +53,7 @@ class HeroAiControllerTest {
 
         ai.startAutoAttack(2001L, 1000L);
         ai.enterPursue(12.5, 34.5);
-        assertEquals(HeroAiController.AttackState.PURSUE, ai.getAttackState());
+        assertEquals(AttackState.PURSUE, ai.getAttackState());
         assertEquals(12.5, ai.getAutoAttackTargetX());
         assertEquals(34.5, ai.getAutoAttackTargetZ());
 
@@ -63,11 +63,11 @@ class HeroAiControllerTest {
         assertEquals(1500L, ai.getAutoAttackMoveIssueMillis());
 
         ai.enterUseSkill();
-        assertEquals(HeroAiController.AttackState.USE_SKILL, ai.getAttackState());
+        assertEquals(AttackState.USE_SKILL, ai.getAttackState());
 
         ai.retargetAutoAttack(3001L, 2000L);
         assertEquals(3001L, ai.getAutoAttackTargetObjGuid());
-        assertEquals(HeroAiController.AttackState.PURSUE, ai.getAttackState());
+        assertEquals(AttackState.PURSUE, ai.getAttackState());
     }
 
     @Test

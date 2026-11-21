@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -401,7 +402,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     }
 
     @Override
-    public NPC.NpcAiKind resolveAiKind(GameUnit unit) {
+    public NpcAiKind resolveAiKind(GameUnit unit) {
         return NpcAiKindUtils.resolveAiKind(unit);
     }
 

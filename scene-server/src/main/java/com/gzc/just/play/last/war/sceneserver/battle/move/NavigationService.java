@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 
@@ -73,7 +74,7 @@ public class NavigationService implements InBattleService {
             List<AStarPathFinder.CircleObstacle> obstacles = collectDynamicObstacles(session, unit);
             boolean hasDynamicBlock = !obstacles.isEmpty();
 
-            List<AStarPathResult.Cell> path = null;
+            List<Cell> path = null;
             if (!hasDynamicBlock) {
                 path = battlePathCacheService.getPath(navMap, startX, startY, targetCellX, targetCellY, true);
             }
@@ -158,10 +159,10 @@ public class NavigationService implements InBattleService {
         return obstacles;
     }
 
-    private List<WorldPoint> toWaypoints(List<AStarPathResult.Cell> path, GridNavMap navMap) {
+    private List<WorldPoint> toWaypoints(List<Cell> path, GridNavMap navMap) {
         List<WorldPoint> waypoints = new ArrayList<>();
         for (int i = 1; i < path.size(); i++) {
-            AStarPathResult.Cell cell = path.get(i);
+            Cell cell = path.get(i);
             waypoints.add(new WorldPoint(navMap.cellCenterX(cell.x()), navMap.cellCenterZ(cell.y())));
         }
         return waypoints;

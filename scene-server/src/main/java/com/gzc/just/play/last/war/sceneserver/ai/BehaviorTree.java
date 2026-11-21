@@ -20,7 +20,7 @@ public class BehaviorTree implements InBattleService {
 
     private GameUnit owner;
 
-    private BehaviorNodeUtils.Result lastTickResult = BehaviorNodeUtils.Result.FAILURE;
+    private Result lastTickResult = Result.FAILURE;
 
     private long lastTickTime = 0;
 
@@ -57,9 +57,9 @@ public class BehaviorTree implements InBattleService {
      * @param currentTime 当前时间毫秒
      * @return 最后的执行结果
      */
-    public BehaviorNodeUtils.Result tick(long currentTime) {
+    public Result tick(long currentTime) {
         if (rootNode == null) {
-            return BehaviorNodeUtils.Result.FAILURE;
+            return Result.FAILURE;
         }
 
         long deltaTime = currentTime - lastTickTime;
@@ -101,7 +101,7 @@ public class BehaviorTree implements InBattleService {
      *
      * @return 执行结果
      */
-    public BehaviorNodeUtils.Result getLastResult() {
+    public Result getLastResult() {
         return lastTickResult;
     }
 

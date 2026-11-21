@@ -19,7 +19,7 @@ class MapBaseConfigManagerSolderCfgTest {
     @Test
     @DisplayName("map1001 WayID=1 的 13 个字段应与 SS_MapBaseConfig.xml 逐项对应")
     void solderBornCfgFieldsShouldMatchXml() {
-        MapBaseConfigManager.SolderBornCfg cfg = cfgManager.getSolderBornCfg(1001, 1);
+        SolderBornCfg cfg = cfgManager.getSolderBornCfg(1001, 1);
         assertNotNull(cfg, "map1001 应有 WayID=1 的兵线配置");
 
         assertEquals(1, cfg.pathId());
@@ -45,9 +45,9 @@ class MapBaseConfigManagerSolderCfgTest {
     @Test
     @DisplayName("map1001 应有 4 条兵线，按 pathId 升序")
     void listSolderBornCfgShouldBeSortedByPathId() {
-        List<MapBaseConfigManager.SolderBornCfg> list = cfgManager.listSolderBornCfg(1001);
+        List<SolderBornCfg> list = cfgManager.listSolderBornCfg(1001);
         assertEquals(4, list.size());
-        assertEquals(List.of(1, 2, 3, 4), list.stream().map(MapBaseConfigManager.SolderBornCfg::pathId).toList());
+        assertEquals(List.of(1, 2, 3, 4), list.stream().map(SolderBornCfg::pathId).toList());
         // WayID 2/4 是阵营 1 的兵线，WayID 1/3 是阵营 2 的兵线
         assertEquals(List.of(20012, 20012, 20012, 20013), cfgManager.getSolderBornCfg(1001, 2).solderIdx());
         assertEquals(20021, cfgManager.getSolderBornCfg(1001, 2).chariotSolderIdx());

@@ -27,6 +27,4 @@ public final class AStarPathResult implements InBattlePojo {
         this.expandedNodes = expandedNodes;
     }
 
-    public record Cell(int x, int y) {
-    }
 }

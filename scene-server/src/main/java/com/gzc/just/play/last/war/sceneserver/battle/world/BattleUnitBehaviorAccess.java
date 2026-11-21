@@ -4,7 +4,7 @@ import java.util.Set;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 
 /**
  * 单位非战斗行为能力：承接 GameObject / GameUnit / Hero / NPC 贫血化迁出的
@@ -80,7 +80,7 @@ public interface BattleUnitBehaviorAccess {
 
     void onDeath(GameUnit unit);
 
-    NPC.NpcAiKind resolveAiKind(GameUnit unit);
+    NpcAiKind resolveAiKind(GameUnit unit);
 
     void enableAI(GameUnit unit);
 

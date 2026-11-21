@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -562,14 +563,14 @@ public class DamageUtils {
     /**
      * 转换属性修改器格式
      */
-    private static java.util.List<AttributeUtils.AttributeModifier> convertToAttributeModifiers(
+    private static java.util.List<AttributeModifierSpec> convertToAttributeModifiers(
         java.util.List<EffectConfig.AttributeModifier> sourceModifiers) {
 
-        java.util.List<AttributeUtils.AttributeModifier> result = new java.util.ArrayList<>();
+        java.util.List<AttributeModifierSpec> result = new java.util.ArrayList<>();
 
         if (sourceModifiers != null) {
             for (EffectConfig.AttributeModifier source : sourceModifiers) {
-                AttributeUtils.AttributeModifier target = new AttributeUtils.AttributeModifier(
+                AttributeModifierSpec target = new AttributeModifierSpec(
                     source.getAttributeType(), source.getCoefficient());
                 result.add(target);
             }

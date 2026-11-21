@@ -194,37 +194,4 @@ public final class RobotPathRuntimeUtils {
         return bestPath < 0 ? null : new NearestNode(bestPath, bestNode);
     }
 
-    public static final class PathSelection {
-        private final int pathIndex;
-
-        private final int nodeIndex;
-
-        private final boolean forward;
-
-        private final Position target;
-
-        private PathSelection(int pathIndex, int nodeIndex, boolean forward, Position target) {
-            this.pathIndex = pathIndex;
-            this.nodeIndex = nodeIndex;
-            this.forward = forward;
-            this.target = target;
-        }
-
-        public int getPathIndex() {
-            return pathIndex;
-        }
-
-        public int getNodeIndex() {
-            return nodeIndex;
-        }
-
-        public boolean isForward() {
-            return forward;
-        }
-
-        public Position getTarget() {
-            return target;
-        }
-    }
-
 }

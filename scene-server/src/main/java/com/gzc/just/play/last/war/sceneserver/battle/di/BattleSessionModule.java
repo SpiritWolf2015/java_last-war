@@ -7,7 +7,7 @@ import org.springframework.lang.Nullable;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
@@ -50,7 +50,7 @@ public final class BattleSessionModule {
         @Nullable MapBaseConfigManager mapBaseConfig,
         NavMapManager navMapManager) {
         BattleSession session;
-        if (seed.getBattleType() == BattleInfo.BattleType.GUIDE1) {
+        if (seed.getBattleType() == BattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
         } else {
             session = new BattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());

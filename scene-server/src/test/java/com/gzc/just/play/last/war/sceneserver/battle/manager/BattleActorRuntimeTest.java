@@ -20,7 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 
@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRout
 class BattleActorRuntimeTest {
 
     private static BattleMessageRouter routerFor(BattleMessageHandler handler, int... msgIds) {
-        BattleSeed seed = new BattleSeed(1L, "test", 112L, BattleInfo.BattleType.MATCH, null, null);
+        BattleSeed seed = new BattleSeed(1L, "test", 112L, BattleType.MATCH, null, null);
         Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
         for (int msgId : msgIds) {
             gcNormal.put(msgId, handler);
@@ -48,7 +48,7 @@ class BattleActorRuntimeTest {
         BattleActorRuntime runtime = new BattleActorRuntime(context, mock(BattleTickDispatcher.class));
         List<String> events = new ArrayList<>();
 
-        assertTrue(runtime.offerMessage(new BattleInbox.NetMessage(101L, 2001, new byte[0], null)));
+        assertTrue(runtime.offerMessage(new NetMessage(101L, 2001, new byte[0], null)));
         assertTrue(runtime.offerCommand(s -> events.add("command")));
 
         runtime.drainOneFrame(message -> events.add("message-" + message.getMessageId()),
@@ -76,7 +76,7 @@ class BattleActorRuntimeTest {
             assertTrue(runtime.offerCommand(s -> commandCount.incrementAndGet()));
         }
         for (int i = 0; i < BattleActorRuntime.MAX_MESSAGES_PER_TICK + 7; i++) {
-            assertTrue(runtime.offerMessage(new BattleInbox.NetMessage(201L, 3000 + i, new byte[0], null)));
+            assertTrue(runtime.offerMessage(new NetMessage(201L, 3000 + i, new byte[0], null)));
         }
 
         runtime.drainOneFrame(message -> messageCount.incrementAndGet(), nowMillis -> tickCount.incrementAndGet());

@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -47,7 +48,7 @@ public class RobotUseSkillAction extends ActionNode {
             return Result.FAILURE;
         }
 
-        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
+        Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

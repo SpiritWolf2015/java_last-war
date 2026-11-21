@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightMsgType;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.SightType;
 import com.gzc.just.play.last.war.sceneserver.sight.notify.SightNotifyService;
 import com.gzc.just.play.last.war.sceneserver.sight.object.BuffSightObject;
+import com.gzc.just.play.last.war.sceneserver.sight.object.Category;
 import com.gzc.just.play.last.war.sceneserver.sight.object.GameUnitSightAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.object.LinkSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.object.PassiveSightObject;
@@ -2671,7 +2672,7 @@ public class SightSystem implements InBattleService {
         VirtualSightObject prev = (VirtualSightObject) sightRegistryCenter.getObject(objGuid);
         VirtualSightObject sightObject = new VirtualSightObject(
             objGuid,
-            VirtualSightObject.Category.valueOf(category.name()),
+            Category.valueOf(category.name()),
             ownerObjGuid,
             typeId,
             uniqueId,
@@ -2696,7 +2697,7 @@ public class SightSystem implements InBattleService {
         // LEVEL_OBJECT：
         // - 全局对象：对所有 watcher 恒可见
         // - SPECIAL 分组对象：仅对匹配专用 sight 的 watcher 可见
-        if (sightObject.getCategory() == VirtualSightObject.Category.LEVEL_OBJECT) {
+        if (sightObject.getCategory() == Category.LEVEL_OBJECT) {
             var playerToHero =
                 playerLookup != null ? playerLookup.getPlayerToHeroObjGuidMap() : null;
             if (playerToHero != null && !playerToHero.isEmpty()) {
@@ -2726,8 +2727,8 @@ public class SightSystem implements InBattleService {
         }
 
         // owner-only：把对象先 seed 到 owner 的 visible 集合里。
-        if (sightObject.getCategory() == VirtualSightObject.Category.TRAP
-            || sightObject.getCategory() == VirtualSightObject.Category.PRIVATE_EFFECT) {
+        if (sightObject.getCategory() == Category.TRAP
+            || sightObject.getCategory() == Category.PRIVATE_EFFECT) {
             Long playerGuid = playerView.resolvePlayerGuidByHeroObjGuid(sightObject.getOwnerObjGuid());
             if (playerGuid != null && isWatcherEligibleForAoi(playerGuid)) {
                 Set<Long> visible = playerVisibleObjGuids.get(playerGuid);

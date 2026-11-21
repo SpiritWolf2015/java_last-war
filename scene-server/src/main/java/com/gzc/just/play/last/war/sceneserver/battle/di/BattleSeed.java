@@ -5,7 +5,7 @@ import lombok.Getter;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.BattleUnicastOutbound;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 
 /**
  * 每场战斗的创建入参，作为 {@code BattleComponent} 的实例绑定传入对象图。
@@ -28,7 +28,7 @@ public final class BattleSeed implements InBattlePojo {
     private final String battleName;
     private final long miniBattleObjNum;
 
-    private final BattleInfo.BattleType battleType;
+    private final BattleType battleType;
 
     private final BattleOutbound battleOutbound;
 
@@ -45,7 +45,7 @@ public final class BattleSeed implements InBattlePojo {
     public BattleSeed(long battleId,
         String battleName,
         long miniBattleObjNum,
-        BattleInfo.BattleType battleType,
+        BattleType battleType,
         BattleOutbound battleOutbound,
         BattleUnicastOutbound battleUnicastOutbound) {
         this.battleId = battleId;

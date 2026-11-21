@@ -55,6 +55,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
@@ -99,6 +100,7 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshot;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapSnapshotUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig;
@@ -364,8 +366,8 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("两场战斗的 pojo 实例状态互不影响")
     void twoBattlesHaveIsolatedPojoState() {
-        BattleSeed first = new BattleSeed(101L, "Battle-A", 112L, BattleInfo.BattleType.MATCH, null, null);
-        BattleSeed second = new BattleSeed(202L, "Battle-B", 112L, BattleInfo.BattleType.GUIDE1, null, null);
+        BattleSeed first = new BattleSeed(101L, "Battle-A", 112L, BattleType.MATCH, null, null);
+        BattleSeed second = new BattleSeed(202L, "Battle-B", 112L, BattleType.GUIDE1, null, null);
         assertEquals(101L, first.getBattleId());
         assertEquals(202L, second.getBattleId());
         assertFalse(first.getBattleType() == second.getBattleType());
@@ -811,7 +813,7 @@ class BattleLayerContractTest {
         PassiveSkillConfigUtils.setTriggerInterval(psc, 0);
         assertEquals(1, psc.getTriggerInterval());
         PassiveSkillConfigUtils.setTargetType(psc, null);
-        assertEquals(PassiveSkillConfig.PassiveSkillTargetType.SELF, psc.getTargetType());
+        assertEquals(PassiveSkillTargetType.SELF, psc.getTargetType());
         PassiveSkillConfigUtils.addTriggerType(psc, PassiveSkillTriggerType.NONE);
         assertTrue(PassiveSkillConfigUtils.getTriggerTypes(psc).isEmpty());
         PassiveSkillConfigUtils.addTriggerType(psc, PassiveSkillTriggerType.MOVE);
@@ -836,14 +838,14 @@ class BattleLayerContractTest {
                 fqn + " SHALL 零手写方法");
         }
         // BattleTypeUtils：协议枚举值与 C++ AI 类型映射 SHALL 不变
-        assertEquals(BattleInfo.BattleType.ROOM, BattleTypeUtils.fromProto(1));
-        assertEquals(BattleInfo.BattleType.GUIDE2, BattleTypeUtils.fromCode(4));
-        assertEquals(BattleInfo.BattleType.FREE, BattleTypeUtils.fromProto(99));
-        assertEquals(BattleInfo.BattleType.FREE, BattleTypeUtils.fromCode(-1));
-        assertEquals(3, BattleTypeUtils.toProto(BattleInfo.BattleType.GUIDE1));
-        assertEquals(1, BattleTypeUtils.toRobotAiType(BattleInfo.BattleType.FREE));
-        assertEquals(2, BattleTypeUtils.toRobotAiType(BattleInfo.BattleType.MATCH));
-        assertEquals(0, BattleTypeUtils.toRobotAiType(BattleInfo.BattleType.GUIDE1));
+        assertEquals(BattleType.ROOM, BattleTypeUtils.fromProto(1));
+        assertEquals(BattleType.GUIDE2, BattleTypeUtils.fromCode(4));
+        assertEquals(BattleType.FREE, BattleTypeUtils.fromProto(99));
+        assertEquals(BattleType.FREE, BattleTypeUtils.fromCode(-1));
+        assertEquals(3, BattleTypeUtils.toProto(BattleType.GUIDE1));
+        assertEquals(1, BattleTypeUtils.toRobotAiType(BattleType.FREE));
+        assertEquals(2, BattleTypeUtils.toRobotAiType(BattleType.MATCH));
+        assertEquals(0, BattleTypeUtils.toRobotAiType(BattleType.GUIDE1));
         // BattleInfoUtils：状态别名、派生与 null 兜底
         BattleInfo battle = new BattleInfo();
         battle.getPlayerInfos().put(7L, new BattleUserInfo());

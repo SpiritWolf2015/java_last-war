@@ -191,13 +191,13 @@ public class HeroAttribute implements InBattleService {
         modifiers.add(modifier);
 
         // 根据修改器类型应用修改
-        AttributeModifier.ModifierType modifierType = modifier.getModifierType();
-        if (modifierType == AttributeModifier.ModifierType.MIXED) {
+        ModifierType modifierType = modifier.getModifierType();
+        if (modifierType == ModifierType.MIXED) {
             AttributeValueUtils.addModificationValue(value, modifier.getValue());
             AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
-        } else if (modifierType == AttributeModifier.ModifierType.FIXED_VALUE) {
+        } else if (modifierType == ModifierType.FIXED_VALUE) {
             AttributeValueUtils.addModificationValue(value, modifier.getValue());
-        } else if (modifierType == AttributeModifier.ModifierType.PERCENT) {
+        } else if (modifierType == ModifierType.PERCENT) {
             AttributeValueUtils.addPercentModification(value, modifier.getPercentValue());
         }
 
@@ -231,13 +231,13 @@ public class HeroAttribute implements InBattleService {
                 double oldValue = AttributeValueUtils.getFinalValue(value);
 
                 // 反向应用修改
-                AttributeModifier.ModifierType modifierType = modifier.getModifierType();
-                if (modifierType == AttributeModifier.ModifierType.MIXED) {
+                ModifierType modifierType = modifier.getModifierType();
+                if (modifierType == ModifierType.MIXED) {
                     AttributeValueUtils.addModificationValue(value, -modifier.getValue());
                     AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
-                } else if (modifierType == AttributeModifier.ModifierType.FIXED_VALUE) {
+                } else if (modifierType == ModifierType.FIXED_VALUE) {
                     AttributeValueUtils.addModificationValue(value, -modifier.getValue());
-                } else if (modifierType == AttributeModifier.ModifierType.PERCENT) {
+                } else if (modifierType == ModifierType.PERCENT) {
                     AttributeValueUtils.addPercentModification(value, -modifier.getPercentValue());
                 }
 

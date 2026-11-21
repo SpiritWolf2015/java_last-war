@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
@@ -432,7 +433,7 @@ class RangeEffectTest {
         passive.setPassiveSkillId(97001);
         PassiveSkillConfigUtils.addTriggerType(passive, PassiveSkillTriggerType.SKILL_ATTACK);
         PassiveSkillConfigUtils.setTriggerRatePermille(passive, 1000);
-        PassiveSkillConfigUtils.setTargetType(passive, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        PassiveSkillConfigUtils.setTargetType(passive, PassiveSkillTargetType.SELF);
         PassiveSkillConfigUtils.setTriggerNextEffectIds(passive, List.of(99001));
 
         session.getPassiveSkillConfig().register(passive);

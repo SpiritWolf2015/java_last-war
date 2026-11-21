@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -34,7 +35,7 @@ public class RobotSkillInDistCondition extends ConditionNode {
         GameUnit target = (locked > 0) ? session.getUnit(locked) : null;
         boolean hasValidTarget = target != null && !target.isDead();
 
-        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
+        Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

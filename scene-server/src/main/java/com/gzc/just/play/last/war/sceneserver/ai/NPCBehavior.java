@@ -76,7 +76,7 @@ public class NPCBehavior implements InBattleService {
 
         // 执行行为树
         if (behaviorTree != null) {
-            BehaviorNodeUtils.Result result = behaviorTree.tick(currentTime);
+            Result result = behaviorTree.tick(currentTime);
             handleBehaviorResult(result, currentTime);
         }
     }
@@ -87,9 +87,9 @@ public class NPCBehavior implements InBattleService {
      * @param result 行为结果
      * @param currentTime 当前时间
      */
-    private void handleBehaviorResult(BehaviorNodeUtils.Result result, long currentTime) {
+    private void handleBehaviorResult(Result result, long currentTime) {
         // 行为成功 / 运行中：保持现状（对齐原 SUCCESS / RUNNING 空分支）
-        if (result == BehaviorNodeUtils.Result.FAILURE) {
+        if (result == Result.FAILURE) {
             // 行为失败，恢复默认状态
             if (currentState != AIState.IDLE && currentState != AIState.PATROL) {
                 changeState(AIState.IDLE, currentTime);

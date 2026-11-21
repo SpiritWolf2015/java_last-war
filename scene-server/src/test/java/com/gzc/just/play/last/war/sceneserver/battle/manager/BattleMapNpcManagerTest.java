@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleS
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapStaticNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -159,7 +160,7 @@ class BattleMapNpcManagerTest {
         // 使用独立的 mapId=9999 避免与空配置测试（mapId=1000）冲突
         // 配置来源就是 session 持有的那一份（容器场景由 factory 注入）
         MapObjConfigManager mgr = mockSession.getMapObjConfig();
-        mgr.register(9999, new MapObjConfigManager.MapStaticNpcCfg(
+        mgr.register(9999, new MapStaticNpcCfg(
             9999,      // mapId
             20101,     // objTypeId（对齐 C++ eObjTypeID）
             1,         // objIdx
@@ -539,7 +540,7 @@ class BattleMapNpcManagerTest {
     @DisplayName("注册被拒（撞号）时：不计入创建数，也不登记静态配置与基地集合")
     void loadMapConfigNpc_registerRejected_shouldSkipRegistration() {
         MapObjConfigManager mgr = mockSession.getMapObjConfig();
-        mgr.register(9998, new MapObjConfigManager.MapStaticNpcCfg(
+        mgr.register(9998, new MapStaticNpcCfg(
             9998,      // mapId
             21006,     // objTypeId（基地）
             1,         // objIdx

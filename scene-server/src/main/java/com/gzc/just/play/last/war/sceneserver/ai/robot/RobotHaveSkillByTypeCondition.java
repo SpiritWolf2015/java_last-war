@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -33,7 +34,7 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
+        Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

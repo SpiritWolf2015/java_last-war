@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.ai.robot;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -52,7 +53,7 @@ public class RobotSkillOutDistCondition extends ConditionNode {
             return d2 > range * range ? Result.SUCCESS : Result.FAILURE;
         }
 
-        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
+        Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

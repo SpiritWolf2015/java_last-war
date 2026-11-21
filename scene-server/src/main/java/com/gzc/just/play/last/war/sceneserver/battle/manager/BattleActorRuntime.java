@@ -39,7 +39,7 @@ public class BattleActorRuntime {
         this.tickDispatcher = Objects.requireNonNull(tickDispatcher, "tickDispatcher");
     }
 
-    public boolean start(Consumer<BattleInbox.NetMessage> messageConsumer) {
+    public boolean start(Consumer<NetMessage> messageConsumer) {
         Objects.requireNonNull(messageConsumer, "messageConsumer");
 
         if (!started.compareAndSet(false, true)) {
@@ -82,14 +82,14 @@ public class BattleActorRuntime {
                 context.getBattleId(), messageId, playerId);
             return false;
         }
-        return offerMessage(new BattleInbox.NetMessage(playerId, messageId, messageBytes, ctx));
+        return offerMessage(new NetMessage(playerId, messageId, messageBytes, ctx));
     }
 
     public boolean submitCommand(BattleCommand cmd) {
         return context.submitCommand(cmd);
     }
 
-    boolean offerMessage(BattleInbox.NetMessage message) {
+    boolean offerMessage(NetMessage message) {
         return context.offerMessage(message);
     }
 
@@ -105,7 +105,7 @@ public class BattleActorRuntime {
         return context.shouldEnqueueToBattleThread();
     }
 
-    void drainOneFrame(Consumer<BattleInbox.NetMessage> messageConsumer, LongConsumer tickConsumer) {
+    void drainOneFrame(Consumer<NetMessage> messageConsumer, LongConsumer tickConsumer) {
         Objects.requireNonNull(messageConsumer, "messageConsumer");
         Objects.requireNonNull(tickConsumer, "tickConsumer");
 
@@ -121,7 +121,7 @@ public class BattleActorRuntime {
 
         int drainedMsg = 0;
         while (drainedMsg < MAX_MESSAGES_PER_TICK) {
-            BattleInbox.NetMessage message = context.pollMessage();
+            NetMessage message = context.pollMessage();
             if (message == null) {
                 break;
             }
@@ -152,7 +152,7 @@ public class BattleActorRuntime {
         return context.getProcessingThread();
     }
 
-    void processBattleLogicLoop(Consumer<BattleInbox.NetMessage> messageConsumer, LongConsumer tickConsumer) {
+    void processBattleLogicLoop(Consumer<NetMessage> messageConsumer, LongConsumer tickConsumer) {
         LOGGER.info("Started battle logic processing loop for battle: {} ({}) in thread: {}",
             context.getBattleId(), context.getBattleName(), Thread.currentThread().getName());
 
@@ -191,7 +191,7 @@ public class BattleActorRuntime {
         }
     }
 
-    private void drainRemainingInputs(Consumer<BattleInbox.NetMessage> messageConsumer) {
+    private void drainRemainingInputs(Consumer<NetMessage> messageConsumer) {
         while (!context.isInboxEmpty()) {
             BattleCommand cmd = context.pollCommand();
             if (cmd != null) {
@@ -199,7 +199,7 @@ public class BattleActorRuntime {
                 continue;
             }
 
-            BattleInbox.NetMessage message = context.pollMessage();
+            NetMessage message = context.pollMessage();
             if (message != null) {
                 dispatchMessage(messageConsumer, message,
                     "Error processing remaining message {} from player {} in battle {}");
@@ -216,8 +216,8 @@ public class BattleActorRuntime {
         }
     }
 
-    private void dispatchMessage(Consumer<BattleInbox.NetMessage> messageConsumer,
-        BattleInbox.NetMessage message,
+    private void dispatchMessage(Consumer<NetMessage> messageConsumer,
+        NetMessage message,
         String errorPattern) {
         try {
             messageConsumer.accept(message);

@@ -20,10 +20,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.effect.PassiveEffectConfig
 @Setter
 public class PassiveSkillConfig implements InBattlePojo {
 
-    public enum PassiveSkillTargetType {
-        SELF, TRIGGER, BOTH
-    }
-
     private int passiveSkillId;
 
     /** 触发条件列表（对齐 lePassiveSkillTriggerType[]）。 */

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
@@ -36,7 +37,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
 
-        RobotSkillMemory.Memory mem = RobotBtUtil.memoryOf(unit);
+        Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {
             return Result.FAILURE;
         }

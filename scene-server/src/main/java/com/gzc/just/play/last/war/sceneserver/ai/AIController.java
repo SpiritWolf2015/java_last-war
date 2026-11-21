@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -123,14 +124,14 @@ public class AIController {
         if (!(owner instanceof NPC npc)) {
             return NpcStrategyType.DEFAULT;
         }
-        NPC.NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
-        if (kind == NPC.NpcAiKind.SOLDIER) {
+        NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
+        if (kind == NpcAiKind.SOLDIER) {
             return NpcStrategyType.SOLDIER;
         }
-        if (kind == NPC.NpcAiKind.WILD) {
+        if (kind == NpcAiKind.WILD) {
             return NpcStrategyType.WILD;
         }
-        if (kind == NPC.NpcAiKind.BUILDING) {
+        if (kind == NpcAiKind.BUILDING) {
             return NpcStrategyType.BUILDING;
         }
         return NpcStrategyType.DEFAULT;
@@ -457,7 +458,7 @@ public class AIController {
         // - 召唤建筑（FatherHeroGUID>0，对应 Java masterGuid>0）允许攻击野怪。
         if (npcStrategyType == NpcStrategyType.BUILDING && enemy instanceof NPC npcEnemy) {
             boolean isWildEnemy = GameUnitUtils.getBehaviorAccess(npcEnemy).resolveAiKind(npcEnemy)
-                == NPC.NpcAiKind.WILD;
+                == NpcAiKind.WILD;
             boolean summonedBuilding = owner != null && owner.getMasterGuid() > 0;
             return isWildEnemy && !summonedBuilding;
         }

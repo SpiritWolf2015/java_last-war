@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 
 /**
  * AI 运行时工厂：承接 {@link AIController} 的创建。
@@ -35,14 +36,14 @@ public class BattleAiFactory implements InBattleService {
         if (npc == null) {
             return AIConfigUtils.createDefault();
         }
-        NPC.NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
-        if (kind == NPC.NpcAiKind.SOLDIER) {
+        NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
+        if (kind == NpcAiKind.SOLDIER) {
             return AIConfigUtils.createSoldierDefault();
         }
-        if (kind == NPC.NpcAiKind.WILD) {
+        if (kind == NpcAiKind.WILD) {
             return AIConfigUtils.createWildDefault();
         }
-        if (kind == NPC.NpcAiKind.BUILDING) {
+        if (kind == NpcAiKind.BUILDING) {
             return AIConfigUtils.createBuildingDefault();
         }
         return AIConfigUtils.createDefault();

@@ -19,9 +19,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponen
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -69,7 +69,7 @@ class BattleSessionRuntimeFactoryTest {
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
             9401L,
-            BattleInfo.BattleType.MATCH, // 匹配战斗
+            BattleType.MATCH, // 匹配战斗
             0,
             10,
             (battleId, msg, otherMsgId) -> {
@@ -93,11 +93,11 @@ class BattleSessionRuntimeFactoryTest {
     void normalBattleTypesShouldCreatePlainRuntimeWithoutGuideRule() {
         BattleSessionRuntimeFactory factory = newFactory();
 
-        for (BattleInfo.BattleType type : new BattleInfo.BattleType[]{
-            BattleInfo.BattleType.FREE,
-            BattleInfo.BattleType.ROOM,
-            BattleInfo.BattleType.MATCH,
-            BattleInfo.BattleType.GUIDE2
+        for (BattleType type : new BattleType[]{
+            BattleType.FREE,
+            BattleType.ROOM,
+            BattleType.MATCH,
+            BattleType.GUIDE2
         }) {
             BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
                 9500L + type.getCode(),
@@ -126,7 +126,7 @@ class BattleSessionRuntimeFactoryTest {
 
         BattleSessionRuntimeFactory.BattleRuntime runtime = factory.createStartedRuntime(
             9511L,
-            BattleInfo.BattleType.GUIDE1,
+            BattleType.GUIDE1,
             0,
             10,
             (battleId, msg, otherMsgId) -> {
@@ -138,7 +138,7 @@ class BattleSessionRuntimeFactoryTest {
             assertInstanceOf(GuideBattleSession.class, session);
             assertTrue(session.supportsGuideBattleSpecialization());
             assertNotNull(session.getGuideBattleEventRuleIfPresent());
-            assertEquals(BattleInfo.BattleType.GUIDE1, runtime.getBattleInfo().getBattleType());
+            assertEquals(BattleType.GUIDE1, runtime.getBattleInfo().getBattleType());
             assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
         } finally {
             session.stop();

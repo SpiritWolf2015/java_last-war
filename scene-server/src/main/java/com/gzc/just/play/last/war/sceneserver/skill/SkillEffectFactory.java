@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
+import com.gzc.just.play.last.war.sceneserver.attribute.AttributeModifierSpec;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -1131,17 +1132,17 @@ public class SkillEffectFactory implements InBattleService {
         return Math.max(0, Math.round(v));
     }
 
-    private List<AttributeUtils.AttributeModifier> toAttributeModifiers(
+    private List<AttributeModifierSpec> toAttributeModifiers(
         List<EffectConfig.AttributeModifier> source) {
         if (source == null || source.isEmpty()) {
             return java.util.Collections.emptyList();
         }
-        List<AttributeUtils.AttributeModifier> list = new ArrayList<>(source.size());
+        List<AttributeModifierSpec> list = new ArrayList<>(source.size());
         for (EffectConfig.AttributeModifier m : source) {
             if (m == null) {
                 continue;
             }
-            list.add(new AttributeUtils.AttributeModifier(m.getAttributeType(), m.getCoefficient()));
+            list.add(new AttributeModifierSpec(m.getAttributeType(), m.getCoefficient()));
         }
         return list;
     }

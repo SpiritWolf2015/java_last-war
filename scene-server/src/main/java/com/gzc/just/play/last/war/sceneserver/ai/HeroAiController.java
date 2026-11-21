@@ -16,11 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class HeroAiController {
 
-    /** 自动普攻两态：对齐 C++ {@code m_eAttackState}（{@code eAttackState_Pursue} 等）。 */
-    public enum AttackState {
-        PURSUE, USE_SKILL
-    }
-
     /** 所属英雄（对齐 C++ {@code CSSAI::m_pcGU}）。 */
     private final Hero owner;
 

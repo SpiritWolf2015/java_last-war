@@ -11,7 +11,7 @@ public class BattleLogicLoopTask implements Runnable {
 
     private final BattleActorRuntime runtime;
 
-    private final Consumer<BattleInbox.NetMessage> messageConsumer;
+    private final Consumer<NetMessage> messageConsumer;
 
     private final LongConsumer tickConsumer;
 
@@ -22,7 +22,7 @@ public class BattleLogicLoopTask implements Runnable {
      * @param messageConsumer 入站消息消费者
      * @param tickConsumer    tick 节拍消费者
      */
-    public BattleLogicLoopTask(BattleActorRuntime runtime, Consumer<BattleInbox.NetMessage> messageConsumer,
+    public BattleLogicLoopTask(BattleActorRuntime runtime, Consumer<NetMessage> messageConsumer,
         LongConsumer tickConsumer) {
         this.runtime = runtime;
         this.messageConsumer = messageConsumer;

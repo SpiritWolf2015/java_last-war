@@ -116,7 +116,7 @@ public class BattleThreadContext {
         return processingThread;
     }
 
-    public boolean offerMessage(BattleInbox.NetMessage message) {
+    public boolean offerMessage(NetMessage message) {
         return inbox.offerMessage(message);
     }
 
@@ -124,7 +124,7 @@ public class BattleThreadContext {
         return inbox.offerCommand(command);
     }
 
-    public BattleInbox.NetMessage pollMessage() {
+    public NetMessage pollMessage() {
         return inbox.pollMessage();
     }
 

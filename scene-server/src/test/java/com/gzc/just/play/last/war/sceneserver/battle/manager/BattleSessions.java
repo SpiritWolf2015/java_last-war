@@ -11,7 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.DaggerBattleRootComponen
 import com.gzc.just.play.last.war.sceneserver.battle.di.ProcessSingletonSeed;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -61,7 +61,7 @@ public final class BattleSessions {
      * @return 由组件装配的 session
      */
     public static BattleSession create(long battleId, String battleName) {
-        return create(battleId, battleName, BattleInfo.BattleType.MATCH);
+        return create(battleId, battleName, BattleType.MATCH);
     }
 
     /**
@@ -72,10 +72,10 @@ public final class BattleSessions {
      * @return 由组件装配的 GuideBattleSession
      */
     public static GuideBattleSession createGuide(long battleId, String battleName) {
-        return (GuideBattleSession) create(battleId, battleName, BattleInfo.BattleType.GUIDE1);
+        return (GuideBattleSession) create(battleId, battleName, BattleType.GUIDE1);
     }
 
-    private static BattleSession create(long battleId, String battleName, BattleInfo.BattleType battleType) {
+    private static BattleSession create(long battleId, String battleName, BattleType battleType) {
         BattleSeed seed = new BattleSeed(battleId, battleName, BattleSession.DEFAULT_MINI_BATTLE_OBJ_NUM,
             battleType, null, null);
         return COMPONENT_FACTORY.create(seed).battleSession();

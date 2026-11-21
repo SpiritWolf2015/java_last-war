@@ -89,8 +89,8 @@ public final class PassiveSkillConfigUtils {
      * @param cfg 被动技能配置
      * @param type 目标类型
      */
-    public static void setTargetType(PassiveSkillConfig cfg, PassiveSkillConfig.PassiveSkillTargetType type) {
-        cfg.setTargetType(type != null ? type : PassiveSkillConfig.PassiveSkillTargetType.SELF);
+    public static void setTargetType(PassiveSkillConfig cfg, PassiveSkillTargetType type) {
+        cfg.setTargetType(type != null ? type : PassiveSkillTargetType.SELF);
     }
 
     /**

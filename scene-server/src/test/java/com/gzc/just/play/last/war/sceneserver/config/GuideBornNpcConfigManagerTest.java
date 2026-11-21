@@ -13,7 +13,7 @@ class GuideBornNpcConfigManagerTest {
     @Test
     @DisplayName("应能从SS_bornnpc.xml读取 step 配置")
     void shouldLoadGuideBornNpcConfigFromXml() {
-        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = new GuideBornNpcConfigManager().getConfig(1000, 15002);
+        GuideBornNpcCfg cfg = new GuideBornNpcConfigManager().getConfig(1000, 15002);
         assertNotNull(cfg);
         assertEquals(2000, cfg.bornSpaceTimeMs());
         assertEquals(25000, cfg.bornAheadTimeMs());

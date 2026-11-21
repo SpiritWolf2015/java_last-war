@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillManager;
+import com.gzc.just.play.last.war.sceneserver.passive.SwitchRuntime;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
 
 /**
@@ -55,7 +56,7 @@ public class SwitchEffect extends SkillEffect implements InBattleService {
             return;
         }
 
-        PassiveSkillManager.SwitchRuntime runtime =
+        SwitchRuntime runtime =
             mgr.getOrCreateSwitchRuntime(caster.getObjectId(), config.getEffectId());
         if (runtime == null) {
             return;

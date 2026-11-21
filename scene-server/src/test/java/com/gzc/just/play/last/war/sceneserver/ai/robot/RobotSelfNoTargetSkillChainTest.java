@@ -11,8 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
-import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -81,16 +80,16 @@ class RobotSelfNoTargetSkillChainTest {
         session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition prepare = new RobotPrepareSkillCondition("PrepareSkill");
-        assertEquals(ConditionNode.Result.SUCCESS, prepare.tick(hero, 0), "PrepareSkill 应构造候选");
+        assertEquals(Result.SUCCESS, prepare.tick(hero, 0), "PrepareSkill 应构造候选");
 
         RobotSkillInDistCondition inDist = new RobotSkillInDistCondition("SkillInDist");
-        assertEquals(ConditionNode.Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
+        assertEquals(Result.SUCCESS, inDist.tick(hero, 0), "无锁定目标时，no-target 技能应通过 SkillInDist");
 
         assertEquals(noTargetSkillId,
             session.robotSkillMemoryStore().of(heroGuid).getSelectedSkillId(), "应选中 no-target 技能");
 
         RobotUseSkillAction use = new RobotUseSkillAction("UseSkill", 4);
-        assertEquals(ActionNode.Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");
+        assertEquals(Result.RUNNING, use.tick(hero, 0), "UseSkill 应发起输入消息");
 
         byte[] payload = session.getLastUseGoodsPayload();
         assertNotNull(payload, "AskUseGoods payload 应存在");

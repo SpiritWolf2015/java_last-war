@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.di.GuideGsMessages;
 import com.gzc.just.play.last.war.sceneserver.battle.di.NormalGcMessages;
 import com.gzc.just.play.last.war.sceneserver.battle.di.NormalGsMessages;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 
 /**
  * 每场战斗的消息路由器（controller 层）：按战斗类型、来源命名空间与 msgId 三级查表分发。
@@ -30,7 +30,7 @@ public class BattleMessageRouter implements InBattleController {
 
     private final long battleId;
 
-    private final BattleInfo.BattleType battleType;
+    private final BattleType battleType;
 
     private final Map<Integer, BattleMessageHandler> gcNormalHandlers;
 
@@ -101,6 +101,6 @@ public class BattleMessageRouter implements InBattleController {
     }
 
     private boolean isGuideBattle() {
-        return battleType == BattleInfo.BattleType.GUIDE1 || battleType == BattleInfo.BattleType.GUIDE2;
+        return battleType == BattleType.GUIDE1 || battleType == BattleType.GUIDE2;
     }
 }

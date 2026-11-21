@@ -18,7 +18,7 @@ class HeroBirthConfigManagerTest {
     @Test
     @DisplayName("mapId 1001 / camp 1：泉水点 7069,5971,10018，朝向 1,0,0")
     void shouldLoadCamp1BornPos() {
-        HeroBirthConfigManager.HeroBornPos pos = new HeroBirthConfigManager().getHeroBornPos(1001, 1);
+        HeroBornPos pos = new HeroBirthConfigManager().getHeroBornPos(1001, 1);
 
         assertEquals(1001, pos.mapId());
         assertEquals(1, pos.camp());
@@ -33,7 +33,7 @@ class HeroBirthConfigManagerTest {
     @Test
     @DisplayName("mapId 1001 / camp 2：泉水点 23263,5971,9949，朝向 -1,0,-0.2")
     void shouldLoadCamp2BornPos() {
-        HeroBirthConfigManager.HeroBornPos pos = new HeroBirthConfigManager().getHeroBornPos(1001, 2);
+        HeroBornPos pos = new HeroBirthConfigManager().getHeroBornPos(1001, 2);
 
         assertEquals(1001, pos.mapId());
         assertEquals(2, pos.camp());
@@ -49,12 +49,12 @@ class HeroBirthConfigManagerTest {
     void unknownMapOrCampShouldFallbackToUsablePos() {
         HeroBirthConfigManager manager = new HeroBirthConfigManager();
 
-        HeroBirthConfigManager.HeroBornPos unknownMap = manager.getHeroBornPos(9999, 1);
+        HeroBornPos unknownMap = manager.getHeroBornPos(9999, 1);
         assertNotNull(unknownMap);
         assertTrue(unknownMap.pos().x != 0.0 && unknownMap.pos().z != 0.0,
             "回退 SHALL 给出可用坐标，零坐标会让英雄全叠在地图原点");
 
-        HeroBirthConfigManager.HeroBornPos unknownCamp = manager.getHeroBornPos(1001, 9);
+        HeroBornPos unknownCamp = manager.getHeroBornPos(1001, 9);
         assertNotNull(unknownCamp);
         assertTrue(unknownCamp.pos().x != 0.0 && unknownCamp.pos().z != 0.0,
             "回退 SHALL 给出可用坐标");

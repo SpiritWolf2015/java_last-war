@@ -25,7 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
+import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
@@ -1010,7 +1010,7 @@ class SkillManagerTest {
         try {
             assertTrue(skill.startCast(2000L, target, 0, 0, 0));
             assertEquals(SkillState.USING, skill.getState());
-            assertEquals(ConditionNode.Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
+            assertEquals(Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
             GameUnitUtils.getCombatAccess(target).die(target);
             session.getEffectManager().tick(2100L, 100);
@@ -1018,7 +1018,7 @@ class SkillManagerTest {
 
             assertEquals(SkillState.END, skill.getState(), "Leading 目标死亡后技能应直接结束");
             assertFalse(GameUnitUtils.isInSkillSyncState(hero), "Leading 中断后应退出技能同步态");
-            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16),
+            assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
             session.unregisterUnit(target.getObjectId(), "test-end");
@@ -1081,7 +1081,7 @@ class SkillManagerTest {
         try {
             assertTrue(skill.startCast(2200L, target, 0, 0, 0));
             assertEquals(SkillState.USING, skill.getState());
-            assertEquals(ConditionNode.Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
+            assertEquals(Result.SUCCESS, usingSkill.tick(hero, 16), "引导中 RobotUsingSkillCondition 应成功");
 
             session.setLockedTarget(playerGuid, otherTarget.getObjectId());
             session.getEffectManager().tick(2300L, 100);
@@ -1089,7 +1089,7 @@ class SkillManagerTest {
 
             assertEquals(SkillState.END, skill.getState(), "锁定目标切换后技能应直接结束");
             assertFalse(GameUnitUtils.isInSkillSyncState(hero), "锁定目标变化后应退出技能同步态");
-            assertEquals(ConditionNode.Result.FAILURE, usingSkill.tick(hero, 16),
+            assertEquals(Result.FAILURE, usingSkill.tick(hero, 16),
                 "技能同步态退出后 RobotUsingSkillCondition 应失败");
         } finally {
             session.unregisterUnit(otherTarget.getObjectId(), "test-end");

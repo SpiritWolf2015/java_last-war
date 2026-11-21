@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTargetType;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 
 @DisplayName("SwitchEffect/被动技能最小闭环测试")
@@ -72,7 +73,7 @@ class SwitchEffectTest {
         PassiveSkillConfig ps = new PassiveSkillConfig();
         ps.setPassiveSkillId(1001);
         PassiveSkillConfigUtils.addTriggerType(ps, PassiveSkillTriggerType.USE_SKILL);
-        PassiveSkillConfigUtils.setTargetType(ps, PassiveSkillConfig.PassiveSkillTargetType.SELF);
+        PassiveSkillConfigUtils.setTargetType(ps, PassiveSkillTargetType.SELF);
         PassiveSkillConfigUtils.setTriggerNextEffectIds(ps, List.of(90001));
         RecordingSession session = new RecordingSession(11L, "switch-test");
         session.getPassiveSkillConfig().register(ps);

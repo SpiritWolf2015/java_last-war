@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
@@ -26,7 +27,7 @@ class BattleSessionGuideSpecializationTest {
         BattleSession session = BattleSessions.create(9601L, "normal");
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9601L);
-        battleInfo.setBattleType(BattleInfo.BattleType.MATCH);
+        battleInfo.setBattleType(BattleType.MATCH);
         session.setBattleInfo(battleInfo);
 
         session.handleGuideStepComp(1L, guideStep(GCToSS.AskSSGuideStepComp.edotype.ebornhero, 1001));
@@ -42,7 +43,7 @@ class BattleSessionGuideSpecializationTest {
         GuideBattleSession session = BattleSessions.createGuide(9602L, "guide");
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9602L);
-        battleInfo.setBattleType(BattleInfo.BattleType.GUIDE1);
+        battleInfo.setBattleType(BattleType.GUIDE1);
         session.setBattleInfo(battleInfo);
         session.bindPlayerHeroObjGuid(1L, 1001L);
 
@@ -61,7 +62,7 @@ class BattleSessionGuideSpecializationTest {
         GuideBattleSession session = BattleSessions.createGuide(9603L, "guide-lifecycle");
         BattleInfo battleInfo = new BattleInfo();
         battleInfo.setBattleId(9603L);
-        battleInfo.setBattleType(BattleInfo.BattleType.GUIDE1);
+        battleInfo.setBattleType(BattleType.GUIDE1);
         session.setBattleInfo(battleInfo);
 
         session.processSpecializedHeartbeat(1_000L, 16L);

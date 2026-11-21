@@ -16,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -231,7 +232,7 @@ class BattleCombatAppServiceTargetingTest {
         HeroAiController autoAi = session.getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
-        assertEquals(HeroAiController.AttackState.PURSUE, autoAi.getAttackState());
+        assertEquals(AttackState.PURSUE, autoAi.getAttackState());
         assertTrue(GameUnitUtils.isMoving(hero), "超距普通攻击应进入追击移动，而不是当场直伤结算");
     }
 
@@ -259,7 +260,7 @@ class BattleCombatAppServiceTargetingTest {
         HeroAiController autoAi = session.getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking());
         assertEquals(enemyTwoGuid, autoAi.getAutoAttackTargetObjGuid(), "切锁敌后自动普攻运行态应重绑到新目标");
-        assertEquals(HeroAiController.AttackState.PURSUE, autoAi.getAttackState(), "重绑后应回到追击态重新评估距离");
+        assertEquals(AttackState.PURSUE, autoAi.getAttackState(), "重绑后应回到追击态重新评估距离");
     }
 
     @Test

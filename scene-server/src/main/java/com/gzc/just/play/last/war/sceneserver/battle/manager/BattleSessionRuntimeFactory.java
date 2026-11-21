@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession.Battl
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattlePathCacheService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
@@ -59,7 +60,7 @@ public class BattleSessionRuntimeFactory {
 
     /** 创建并启动一场战斗（保留既有入口，供工厂测试与非建战路径使用）。 */
     public BattleRuntime createStartedRuntime(long battleId,
-        BattleInfo.BattleType battleType,
+        BattleType battleType,
         Integer mapId,
         Integer maxPlayers,
         BattleOutbound battleOutbound,
@@ -77,7 +78,7 @@ public class BattleSessionRuntimeFactory {
      * SHALL NOT 依赖并发容器或可见性补丁。
      */
     public BattleRuntime createRuntime(long battleId,
-        BattleInfo.BattleType battleType,
+        BattleType battleType,
         Integer mapId,
         Integer maxPlayers,
         BattleOutbound battleOutbound,
@@ -123,7 +124,7 @@ public class BattleSessionRuntimeFactory {
     }
 
     private BattleInfo createBattleInfo(long battleId,
-        BattleInfo.BattleType battleType,
+        BattleType battleType,
         Integer mapId,
         Integer maxPlayers) {
         BattleInfo battle = new BattleInfo();
@@ -133,7 +134,7 @@ public class BattleSessionRuntimeFactory {
     }
 
     private void refreshBattleInfo(BattleInfo battle,
-        BattleInfo.BattleType battleType,
+        BattleType battleType,
         Integer mapId,
         Integer maxPlayers) {
         long now = System.currentTimeMillis();

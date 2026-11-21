@@ -27,10 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
  */
 public abstract class NPC extends GameUnit implements InBattlePojo {
 
-    public enum NpcAiKind {
-        DEFAULT, SOLDIER, WILD, BUILDING
-    }
-
     private static final Logger LOGGER = LoggerFactory.getLogger(NPC.class);
 
     // NPC属性

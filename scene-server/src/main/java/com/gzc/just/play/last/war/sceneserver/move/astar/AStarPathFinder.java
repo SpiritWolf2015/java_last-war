@@ -225,13 +225,13 @@ public final class AStarPathFinder implements InBattleService {
             return new AStarPathResult(false, List.of(), expanded);
         }
 
-        List<AStarPathResult.Cell> raw = reconstruct(found);
+        List<Cell> raw = reconstruct(found);
         if (raw.size() > options.maxPathLength) {
             // 对齐 C++ “单次搜索路径长度有限” 的保护策略
             return new AStarPathResult(false, List.of(), expanded);
         }
 
-        List<AStarPathResult.Cell> compressed = compress(raw);
+        List<Cell> compressed = compress(raw);
         return new AStarPathResult(true, compressed, expanded);
     }
 
@@ -353,11 +353,11 @@ public final class AStarPathFinder implements InBattleService {
         return true;
     }
 
-    private List<AStarPathResult.Cell> reconstruct(Node end) {
-        ArrayList<AStarPathResult.Cell> list = new ArrayList<>();
+    private List<Cell> reconstruct(Node end) {
+        ArrayList<Cell> list = new ArrayList<>();
         Node cur = end;
         while (cur != null) {
-            list.add(new AStarPathResult.Cell(cur.x, cur.y));
+            list.add(new Cell(cur.x, cur.y));
             cur = cur.parent;
         }
         Collections.reverse(list);
@@ -367,12 +367,12 @@ public final class AStarPathFinder implements InBattleService {
     /**
      * 路径压缩：合并同方向节点，仅保留拐点与终点。
      */
-    private List<AStarPathResult.Cell> compress(List<AStarPathResult.Cell> path) {
+    private List<Cell> compress(List<Cell> path) {
         if (path == null || path.size() <= 2) {
             return path != null ? path : List.of();
         }
 
-        ArrayList<AStarPathResult.Cell> out = new ArrayList<>();
+        ArrayList<Cell> out = new ArrayList<>();
         out.add(path.get(0));
 
         int pdx = path.get(1).x() - path.get(0).x();
@@ -381,8 +381,8 @@ public final class AStarPathFinder implements InBattleService {
         pdy = Integer.compare(pdy, 0);
 
         for (int i = 2; i < path.size(); i++) {
-            AStarPathResult.Cell prev = path.get(i - 1);
-            AStarPathResult.Cell cur = path.get(i);
+            Cell prev = path.get(i - 1);
+            Cell cur = path.get(i);
 
             int dx = cur.x() - prev.x();
             int dy = cur.y() - prev.y();

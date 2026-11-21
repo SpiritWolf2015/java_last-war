@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
+import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 @DisplayName("移动系统稳定性语义测试")
@@ -277,7 +278,7 @@ class GameUnitMovementStabilityTest {
         assertNotNull(r.getPath());
         assertFalse(r.getPath().isEmpty());
 
-        AStarPathResult.Cell last = r.getPath().get(r.getPath().size() - 1);
+        Cell last = r.getPath().get(r.getPath().size() - 1);
         assertFalse(map.isStaticBlocked(last.x(), last.y()), "终止点应为可走格");
     }
 

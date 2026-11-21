@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.UserNetInfoUtils;
@@ -72,7 +73,7 @@ public class EnhancedBattleSessionManager {
      * 使用指定战斗ID创建战斗会话（用于CS下发的CreateBattle）
      */
     public BattleInfo createBattleWithId(long battleId,
-        BattleInfo.BattleType battleType,
+        BattleType battleType,
         Integer mapId,
         Integer maxPlayers) {
 

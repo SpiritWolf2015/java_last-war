@@ -17,7 +17,7 @@ class CommonWildMonsterConfigManagerTest {
         var list = mgr.getSpawnConfigs(1000);
         assertFalse(list.isEmpty());
 
-        CommonWildMonsterConfigManager.CommonWildMonsterSpawnCfg first = list.get(0);
+        CommonWildMonsterSpawnCfg first = list.get(0);
         assertEquals(100, first.pointId());
         assertEquals(1, first.level());
         assertEquals(1, first.num());
@@ -30,12 +30,12 @@ class CommonWildMonsterConfigManagerTest {
     void shouldLoadDelayConfigFromXml() {
         CommonWildMonsterConfigManager mgr = new CommonWildMonsterConfigManager();
 
-        CommonWildMonsterConfigManager.WildMonsterDelayCfg map1000 = mgr.getDelayConfig(1000);
+        WildMonsterDelayCfg map1000 = mgr.getDelayConfig(1000);
         assertNotNull(map1000);
         assertEquals(0, map1000.primaryMonsterDelayMillis());
         assertEquals(60000, map1000.highMonsterDelayMillis());
 
-        CommonWildMonsterConfigManager.WildMonsterDelayCfg map1001 = mgr.getDelayConfig(1001);
+        WildMonsterDelayCfg map1001 = mgr.getDelayConfig(1001);
         assertNotNull(map1001);
         assertEquals(15000, map1001.primaryMonsterDelayMillis());
         assertEquals(60000, map1001.highMonsterDelayMillis());
