@@ -12,7 +12,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
+import com.gzc.just.play.last.war.common.connection.ServerMessage;
 import com.gzc.just.play.last.war.common.serializer.MessageSerializer;
 import com.gzc.just.play.last.war.common.serializer.SerializerFactory;
 
@@ -115,8 +115,8 @@ public class NetUtils {
         if (payload == null) {
             throw new java.io.IOException("serializeToBytes returned null,msgId=" + msgId);
         }
-        ServerToServerMessageDecoder.ServerMessage serverMessage =
-            new ServerToServerMessageDecoder.ServerMessage(msgId, payload);
+        ServerMessage serverMessage =
+            new ServerMessage(msgId, payload);
         logWriteFailure(channel.writeAndFlush(serverMessage), msgId, channel);
     }
 

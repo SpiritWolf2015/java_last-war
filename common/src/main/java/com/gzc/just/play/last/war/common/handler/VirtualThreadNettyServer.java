@@ -8,15 +8,10 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelOption;
-import io.netty.channel.ChannelPipeline;
 import io.netty.channel.EventLoopGroup;
-import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.channel.nio.NioEventLoopGroup;
-import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
-import io.netty.util.AttributeKey;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -25,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
-import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
@@ -264,23 +258,7 @@ public abstract class VirtualThreadNettyServer {
                 .childOption(ChannelOption.SO_KEEPALIVE, true)
                 .childOption(ChannelOption.SO_RCVBUF, 65536)
                 .childOption(ChannelOption.SO_SNDBUF, 65536)
-                .childHandler(new ChannelInitializer<SocketChannel>() {
-                    @Override
-                    protected void initChannel(SocketChannel ch) throws Exception {
-                        ChannelPipeline pipeline = ch.pipeline();
-
-                        // 添加空闲状态处理器
-                        // pipeline.addLast("idleStateHandler",
-                        //     new IdleStateHandler(0, 0, idleTime));
-
-                        // 添加消息编码和解码器，支持与 Unity 客户端及服务器间通信的兼容性。
-                        // 客户端与服务器间共用同一套“长度含自身4字节”的约定（与 C++ SNetHeader.size 一致），
-                        // 因此 acceptor 不再区分客户端/服务器间，统一走 addNettyCodec。
-                        NetUtils.addNettyCodec(pipeline);
-                        // 添加我们的消息处理器
-                        pipeline.addLast("handler", new ServerChannelHandler());
-                    }
-                });
+                .childHandler(new ServerChannelInitializer(this));
 
             ChannelFuture future = bootstrap.bind(getNettyHost(), port).sync();
             serverChannel = future.channel();
@@ -387,50 +365,4 @@ public abstract class VirtualThreadNettyServer {
         return activeConnections.size();
     }
 
-    /**
-     * 服务器通道处理器
-     */
-    private class ServerChannelHandler extends SimpleChannelInboundHandler<ByteBuf> {
-        @Override
-        protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
-            onMessageRead(ctx, msg);
-        }
-
-        @Override
-        public void channelActive(ChannelHandlerContext ctx) throws Exception {
-            onConnectionActive(ctx);
-            super.channelActive(ctx);
-        }
-
-        @Override
-        public void channelInactive(ChannelHandlerContext ctx) throws Exception {
-            onConnectionInactive(ctx);
-            super.channelInactive(ctx);
-        }
-
-        @Override
-        public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) throws Exception {
-            onExceptionCaught(ctx, cause);
-        }
-    }
-
-    /**
-     * 服务器连接属性
-     */
-    public static class ServerAttributes {
-        public static final AttributeKey<Long> SESSION_ID =
-            AttributeKey.valueOf("sessionId");
-
-        public static final AttributeKey<Long> USER_ID =
-            AttributeKey.valueOf("userId");
-
-        public static final AttributeKey<String> USERNAME =
-            AttributeKey.valueOf("username");
-
-        public static final AttributeKey<String> SERVER_TYPE =
-            AttributeKey.valueOf("serverType");
-
-        public static final AttributeKey<Integer> CURRENT_MSG_ID =
-            AttributeKey.valueOf("currentMsgId");
-    }
 }

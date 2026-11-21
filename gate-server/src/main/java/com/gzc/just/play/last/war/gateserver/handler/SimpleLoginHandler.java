@@ -57,7 +57,7 @@ public class SimpleLoginHandler implements SimpleMessageHandler {
             loginRequest.getName());
 
         Long sessionId = ctx.channel()
-            .attr(com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
+            .attr(com.gzc.just.play.last.war.common.handler.ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
             LOGGER.error("Session ID not found for connection {}", ctx.channel().remoteAddress());
             sendLoginError(ctx, 1001);

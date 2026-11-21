@@ -11,6 +11,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.gzc.just.play.last.war.common.connection.ServerMessage;
 import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
 import com.gzc.just.play.last.war.common.connection.ServerToServerMessageEncoder;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -46,7 +47,7 @@ class NetUtilsSendApiTest {
         assertFalse(frame.readableBytes() == 0, "acceptor 侧 SHALL 产出一帧出站数据");
         EmbeddedChannel peer = new EmbeddedChannel(new ServerToServerMessageDecoder());
         peer.writeInbound(frame);
-        ServerToServerMessageDecoder.ServerMessage decoded = peer.readInbound();
+        ServerMessage decoded = peer.readInbound();
         assertNotNull(decoded, "对端 SHALL 解码出服务器间消息");
         assertEquals(MSG_ID, decoded.getMessageId());
         assertArrayEquals(createBattle.toByteArray(), decoded.getData());
@@ -57,8 +58,8 @@ class NetUtilsSendApiTest {
     void sendServerMessageIsRejectedByAcceptorPipeline() {
         EmbeddedChannel acceptor = new EmbeddedChannel();
         NetUtils.addNettyCodec(acceptor.pipeline());
-        ServerToServerMessageDecoder.ServerMessage serverMessage =
-            new ServerToServerMessageDecoder.ServerMessage(MSG_ID, new byte[] {1, 2, 3});
+        ServerMessage serverMessage =
+            new ServerMessage(MSG_ID, new byte[] {1, 2, 3});
 
         acceptor.writeAndFlush(serverMessage);
         acceptor.flushOutbound();

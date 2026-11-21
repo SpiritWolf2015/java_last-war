@@ -9,8 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.handler.ServerAttributes;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.gateserver.annotation.GcForward;
 import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -47,7 +47,7 @@ public class CentralMessageForwarder implements SimpleMessageHandler {
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
-        Long sessionId = ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.SESSION_ID).get();
+        Long sessionId = ctx.channel().attr(ServerAttributes.SESSION_ID).get();
         if (sessionId == null) {
             LOGGER.warn("Cannot forward message: session ID not found");
             return;

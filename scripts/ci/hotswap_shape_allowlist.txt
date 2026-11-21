@@ -5,8 +5,6 @@
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
 common/src/main/java/com/gzc/just/play/last/war/common/annotation/MessageHandler.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java
-common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerToServerMessageDecoder.java
-common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadNettyServer.java
 common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServerFramework.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java

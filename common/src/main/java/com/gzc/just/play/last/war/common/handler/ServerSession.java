@@ -322,7 +322,7 @@ public class ServerSession implements TcpSessionDao {
             }
 
             // 设置当前消息ID到Channel属性，以便Handler可以使用（例如转发器需要知道原始消息ID）
-            ctx.channel().attr(VirtualThreadNettyServer.ServerAttributes.CURRENT_MSG_ID).set(messageId);
+            ctx.channel().attr(ServerAttributes.CURRENT_MSG_ID).set(messageId);
 
             // 处理消息
             messageHandler.handle(message, ctx);

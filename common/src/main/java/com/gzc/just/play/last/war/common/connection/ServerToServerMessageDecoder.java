@@ -47,25 +47,4 @@ public class ServerToServerMessageDecoder extends LengthFieldBasedFrameDecoder {
         }
     }
 
-    /**
-     * 服务器消息
-     */
-    public static class ServerMessage {
-        private final int messageId;
-
-        private final byte[] data;
-
-        public ServerMessage(int messageId, byte[] data) {
-            this.messageId = messageId;
-            this.data = data;
-        }
-
-        public int getMessageId() {
-            return messageId;
-        }
-
-        public byte[] getData() {
-            return data;
-        }
-    }
 }

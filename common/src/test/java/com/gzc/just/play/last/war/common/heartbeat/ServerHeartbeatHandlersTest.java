@@ -20,7 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
-import com.gzc.just.play.last.war.common.connection.ServerToServerMessageDecoder;
+import com.gzc.just.play.last.war.common.connection.ServerMessage;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
@@ -147,8 +147,8 @@ class ServerHeartbeatHandlersTest {
 
             Object out = written.get();
             assertNotNull(out, "SHALL 写出兜底心跳回包");
-            ServerToServerMessageDecoder.ServerMessage message =
-                (ServerToServerMessageDecoder.ServerMessage) out;
+            ServerMessage message =
+                (ServerMessage) out;
             assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE, message.getMessageId());
             CSToGS.AskPing pong = CSToGS.AskPing.parseFrom(message.getData());
             assertEquals(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet, pong.getMgsid());

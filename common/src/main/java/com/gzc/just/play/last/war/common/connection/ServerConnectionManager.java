@@ -741,7 +741,7 @@ public class ServerConnectionManager {
         if (channel == null || !channel.isActive()) {
             return;
         }
-        ServerToServerMessageDecoder.ServerMessage heartbeat = new ServerToServerMessageDecoder.ServerMessage(
+        ServerMessage heartbeat = new ServerMessage(
             requestMsgId,
             buildHeartbeatPayload(serverType));
         channel.writeAndFlush(heartbeat);
@@ -773,7 +773,7 @@ public class ServerConnectionManager {
     }
 
     private void handleServerMessage(ChannelHandlerContext ctx, ServerType serverType,
-        ServerToServerMessageDecoder.ServerMessage serverMessage) {
+        ServerMessage serverMessage) {
         int messageId = serverMessage.getMessageId();
         if (messageId == heartbeatResponseMsgId(serverType)) {
             handleHeartbeatResponse(serverType, serverMessage.getData());
@@ -820,7 +820,7 @@ public class ServerConnectionManager {
                 .setMgsid(CSToGS.MsgID.eMsgToGSFromCS_AskPingRet)
                 .setTime(remoteTime)
                 .build();
-            ctx.writeAndFlush(new ServerToServerMessageDecoder.ServerMessage(
+            ctx.writeAndFlush(new ServerMessage(
                 HEARTBEAT_RESPONSE_MSG_ID,
                 pong.toByteArray()));
             LOGGER.debug("Responded heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(),
@@ -991,7 +991,7 @@ public class ServerConnectionManager {
 
         @Override
         protected void channelRead0(ChannelHandlerContext ctx, Object msg) {
-            if (msg instanceof ServerToServerMessageDecoder.ServerMessage serverMessage) {
+            if (msg instanceof ServerMessage serverMessage) {
                 handleServerMessage(ctx, serverType, serverMessage);
                 return;
             }

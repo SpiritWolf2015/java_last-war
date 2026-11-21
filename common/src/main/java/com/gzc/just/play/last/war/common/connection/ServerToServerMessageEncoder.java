@@ -7,10 +7,10 @@ import io.netty.handler.codec.MessageToByteEncoder;
 /**
  * 服务器与服务器之间通信用的消息编码器
  */
-public class ServerToServerMessageEncoder extends MessageToByteEncoder<ServerToServerMessageDecoder.ServerMessage> {
+public class ServerToServerMessageEncoder extends MessageToByteEncoder<ServerMessage> {
 
     @Override
-    protected void encode(ChannelHandlerContext ctx, ServerToServerMessageDecoder.ServerMessage msg, ByteBuf out)
+    protected void encode(ChannelHandlerContext ctx, ServerMessage msg, ByteBuf out)
         throws Exception {
         byte[] payload = msg.getData();
         // 长度字段“含自身 4 字节”，与 acceptor 的 addNettyCodec（LengthFieldPrepender lengthIncludesLengthField=true）
