@@ -34,13 +34,6 @@ public class ServerStateManager {
 
     private final Map<ServerType, Long> stateChangeTimestamps = new ConcurrentHashMap<>();
 
-    /**
-     * 状态变更监听器
-     */
-    public interface StateChangeListener {
-        void onStateChange(ServerType serverType, ServerState oldState, ServerState newState);
-    }
-
     private StateChangeListener stateChangeListener;
 
     /**
@@ -138,7 +131,9 @@ public class ServerStateManager {
      */
     public Map<String, ServerState> getAllServerStates() {
         Map<String, ServerState> result = new ConcurrentHashMap<>();
-        serverStates.forEach((serverType, state) -> result.put(serverType.getName(), state));
+        for (Map.Entry<ServerType, ServerState> entry : serverStates.entrySet()) {
+            result.put(entry.getKey().getName(), entry.getValue());
+        }
         return result;
     }
 
@@ -192,46 +187,43 @@ public class ServerStateManager {
             return true;
         }
 
-        switch (oldState) {
-            case UNINITIALIZED:
-                return newState == ServerState.INITIALIZING;
-
-            case INITIALIZING:
-                return newState == ServerState.INITIALIZED || newState == ServerState.ERROR;
-
-            case INITIALIZED:
-                return newState == ServerState.STARTING;
-
-            case STARTING:
-                return newState == ServerState.LISTENING || newState == ServerState.ERROR;
-
-            case LISTENING:
-                return newState == ServerState.CONNECTING || newState == ServerState.ERROR;
-
-            case CONNECTING:
-                return newState == ServerState.CONNECTED || newState == ServerState.ERROR;
-
-            case CONNECTED:
-                return newState == ServerState.READY || newState == ServerState.ERROR;
-
-            case READY:
-                return newState == ServerState.RUNNING || newState == ServerState.ERROR;
-
-            case RUNNING:
-                return newState == ServerState.STOPPING;
-
-            case STOPPING:
-                return newState == ServerState.STOPPED;
-
-            case STOPPED:
-                return true; // 可以重新启动
-
-            case UNHEALTHY:
-                return newState == ServerState.RUNNING || newState == ServerState.ERROR;
-
-            default:
-                return false;
+        if (oldState == ServerState.UNINITIALIZED) {
+            return newState == ServerState.INITIALIZING;
         }
+        if (oldState == ServerState.INITIALIZING) {
+            return newState == ServerState.INITIALIZED || newState == ServerState.ERROR;
+        }
+        if (oldState == ServerState.INITIALIZED) {
+            return newState == ServerState.STARTING;
+        }
+        if (oldState == ServerState.STARTING) {
+            return newState == ServerState.LISTENING || newState == ServerState.ERROR;
+        }
+        if (oldState == ServerState.LISTENING) {
+            return newState == ServerState.CONNECTING || newState == ServerState.ERROR;
+        }
+        if (oldState == ServerState.CONNECTING) {
+            return newState == ServerState.CONNECTED || newState == ServerState.ERROR;
+        }
+        if (oldState == ServerState.CONNECTED) {
+            return newState == ServerState.READY || newState == ServerState.ERROR;
+        }
+        if (oldState == ServerState.READY) {
+            return newState == ServerState.RUNNING || newState == ServerState.ERROR;
+        }
+        if (oldState == ServerState.RUNNING) {
+            return newState == ServerState.STOPPING;
+        }
+        if (oldState == ServerState.STOPPING) {
+            return newState == ServerState.STOPPED;
+        }
+        if (oldState == ServerState.STOPPED) {
+            return true; // 可以重新启动
+        }
+        if (oldState == ServerState.UNHEALTHY) {
+            return newState == ServerState.RUNNING || newState == ServerState.ERROR;
+        }
+        return false;
     }
 
     /**

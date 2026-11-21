@@ -3,10 +3,6 @@
 # 增量形态门禁跳过；一旦其违规被修掉，STALE 检测会要求从本清单销项。
 # 新文件一律不在清单内，仍受硬门禁检查。
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
-all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/orchestration/ServerDependencyGraph.java
-all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/orchestration/ServerHealthChecker.java
-all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/orchestration/ServerStateManager.java
-all-in-one/src/main/java/com/gzc/just/play/last/war/allinone/robot/AllInOneRobotConfig.java
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleAchievementFacade.java
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleIdGenerator.java

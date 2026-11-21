@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 服务器依赖关系图
@@ -64,13 +63,20 @@ public class ServerDependencyGraph {
             serverDeps.add(requiredServer);
 
             // 更新被依赖服务器的依赖者列表
-            dependents.computeIfAbsent(requiredServer, k -> new HashSet<>()).add(serverType);
+            Set<ServerType> depsOfRequired = dependents.get(requiredServer);
+            if (depsOfRequired == null) {
+                depsOfRequired = new HashSet<>();
+                dependents.put(requiredServer, depsOfRequired);
+            }
+            depsOfRequired.add(serverType);
         }
 
         dependencies.put(serverType, serverDeps);
 
         // 确保所有服务器都在dependents映射中
-        dependents.computeIfAbsent(serverType, k -> new HashSet<>());
+        if (!dependents.containsKey(serverType)) {
+            dependents.put(serverType, new HashSet<>());
+        }
     }
 
     /**
@@ -210,9 +216,16 @@ public class ServerDependencyGraph {
             if (deps.isEmpty()) {
                 sb.append("(no dependencies)");
             } else {
-                sb.append(deps.stream()
-                    .map(ServerType::getName)
-                    .collect(Collectors.joining(", ")));
+                StringBuilder joined = new StringBuilder();
+                boolean first = true;
+                for (ServerType dep : deps) {
+                    if (!first) {
+                        joined.append(", ");
+                    }
+                    joined.append(dep.getName());
+                    first = false;
+                }
+                sb.append(joined);
             }
 
             sb.append("\n");

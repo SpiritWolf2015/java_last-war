@@ -44,26 +44,31 @@ public class AllInOneRobotConfig implements ApplicationListener<ApplicationReady
         }
 
         // 通过 Nacos 的 tcpReady 机制等待依赖服务就绪（替代配置 sleep）
-        robotInitExecutor.submit(() -> {
-            try {
-                LOGGER.info("Robot client is enabled, waiting for required services via Nacos...");
+        robotInitExecutor.submit(new RobotInitTask(this));
+    }
 
-                LOGGER.info("Starting RobotManager with config: maxRobots={}, initialCount={}",
-                    robotClientProperties.getMaxRobots(),
-                    robotClientProperties.getInitialCount());
+    /**
+     * 初始化机器人并兜底异常，供 {@link RobotInitTask} 调用（替代 lambda）。
+     */
+    void initializeRobotsSafely() {
+        try {
+            LOGGER.info("Robot client is enabled, waiting for required services via Nacos...");
 
-                robotManager.initialize();
+            LOGGER.info("Starting RobotManager with config: maxRobots={}, initialCount={}",
+                robotClientProperties.getMaxRobots(),
+                robotClientProperties.getInitialCount());
 
-                // 创建初始机器人
-                if (robotClientProperties.getInitialCount() > 0) {
-                    createInitialRobots();
-                }
+            robotManager.initialize();
 
-                LOGGER.info("Robot client integration completed successfully");
-            } catch (Throwable t) {
-                LOGGER.error("Failed to initialize robot client", t);
+            // 创建初始机器人
+            if (robotClientProperties.getInitialCount() > 0) {
+                createInitialRobots();
             }
-        });
+
+            LOGGER.info("Robot client integration completed successfully");
+        } catch (Throwable t) {
+            LOGGER.error("Failed to initialize robot client", t);
+        }
     }
 
     /**

@@ -49,35 +49,6 @@ public class ServerHealthChecker {
     }
 
     /**
-     * 健康检查结果
-     */
-    public static class HealthCheckResult {
-        private final boolean healthy;
-
-        private final String message;
-
-        private final long responseTime;
-
-        public HealthCheckResult(boolean healthy, String message, long responseTime) {
-            this.healthy = healthy;
-            this.message = message;
-            this.responseTime = responseTime;
-        }
-
-        public boolean isHealthy() {
-            return healthy;
-        }
-
-        public String getMessage() {
-            return message;
-        }
-
-        public long getResponseTime() {
-            return responseTime;
-        }
-    }
-
-    /**
      * 启动健康检查器
      */
     public void start() {
@@ -93,7 +64,7 @@ public class ServerHealthChecker {
             scheduler = VirtualExecutors.newVirtualScheduledExecutor("server-health-checker");
         }
         if (healthCheckTask == null || healthCheckTask.isCancelled()) {
-            healthCheckTask = scheduler.scheduleAtFixedRate(this::performHealthCheck, 0, 5000, TimeUnit.MILLISECONDS);
+            healthCheckTask = scheduler.scheduleAtFixedRate(new HealthCheckTask(this), 0, 5000, TimeUnit.MILLISECONDS);
         }
 
         LOGGER.info("Server health checker started");
@@ -155,25 +126,33 @@ public class ServerHealthChecker {
     public void checkServerHealth(ServerType serverType) {
         lastHealthCheckTime.put(serverType, System.currentTimeMillis());
 
-        CompletableFuture<HealthCheckResult> future = CompletableFuture.supplyAsync(() -> {
-            return checkTcpConnection(serverType);
-        }, executorService);
+        CompletableFuture<HealthCheckResult> future =
+            CompletableFuture.supplyAsync(new HealthCheckSupplier(this, serverType), executorService);
 
-        future.whenComplete((result, throwable) -> {
-            if (throwable != null) {
-                LOGGER.error("Health check failed for {}", serverType.getName(), throwable);
-                stateManager.updateServerState(serverType, ServerState.UNHEALTHY);
-            } else {
-                if (result.isHealthy()) {
-                    // 如果之前是不健康状态，现在恢复为运行状态
-                    if (stateManager.getServerState(serverType) == ServerState.UNHEALTHY) {
-                        stateManager.updateServerState(serverType, ServerState.RUNNING);
-                    }
-                } else {
-                    stateManager.updateServerState(serverType, ServerState.UNHEALTHY);
+        future.whenComplete(new HealthCheckCompletion(this, serverType));
+    }
+
+    /**
+     * 健康检查完成回调（对齐原 whenComplete lambda 逻辑）。
+     *
+     * @param serverType 被检查的服务器类型
+     * @param result 健康检查结果
+     * @param throwable 检查过程中的异常
+     */
+    void onHealthCheckComplete(ServerType serverType, HealthCheckResult result, Throwable throwable) {
+        if (throwable != null) {
+            LOGGER.error("Health check failed for {}", serverType.getName(), throwable);
+            stateManager.updateServerState(serverType, ServerState.UNHEALTHY);
+        } else {
+            if (result.isHealthy()) {
+                // 如果之前是不健康状态，现在恢复为运行状态
+                if (stateManager.getServerState(serverType) == ServerState.UNHEALTHY) {
+                    stateManager.updateServerState(serverType, ServerState.RUNNING);
                 }
+            } else {
+                stateManager.updateServerState(serverType, ServerState.UNHEALTHY);
             }
-        });
+        }
     }
 
     /**
@@ -181,7 +160,7 @@ public class ServerHealthChecker {
      * @param serverType 服务器类型
      * @return 健康检查结果
      */
-    private HealthCheckResult checkTcpConnection(ServerType serverType) {
+    HealthCheckResult checkTcpConnection(ServerType serverType) {
         String host = "127.0.0.1";
         int port = serverType.getPort();
         long startTime = System.currentTimeMillis();
@@ -214,7 +193,7 @@ public class ServerHealthChecker {
      * @return CompletableFuture<HealthCheckResult>
      */
     public CompletableFuture<HealthCheckResult> checkPortReachability(ServerType serverType) {
-        return CompletableFuture.supplyAsync(() -> checkTcpConnection(serverType), executorService);
+        return CompletableFuture.supplyAsync(new HealthCheckSupplier(this, serverType), executorService);
     }
 
     /**
