@@ -1117,18 +1117,20 @@ public class EffectConfig {
         if (caster == null || target == null) {
             return false;
         }
-        switch (getTargetType()) {
-            case ENEMY:
-                return CampRelationUtils.isEnemy(caster, target);
-            case ALLY:
-                return caster == target || CampRelationUtils.isAlly(caster, target);
-            case SELF:
-                return caster == target;
-            case ALL:
-                return true;
-            default:
-                return false;
+        TargetType targetType = getTargetType();
+        if (targetType == TargetType.ENEMY) {
+            return CampRelationUtils.isEnemy(caster, target);
         }
+        if (targetType == TargetType.ALLY) {
+            return caster == target || CampRelationUtils.isAlly(caster, target);
+        }
+        if (targetType == TargetType.SELF) {
+            return caster == target;
+        }
+        if (targetType == TargetType.ALL) {
+            return true;
+        }
+        return false;
     }
 
     public boolean isTargetAllowed(GameUnit caster, GameUnit target) {

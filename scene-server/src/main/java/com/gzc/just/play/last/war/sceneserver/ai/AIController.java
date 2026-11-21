@@ -123,12 +123,17 @@ public class AIController {
         if (!(owner instanceof NPC npc)) {
             return NpcStrategyType.DEFAULT;
         }
-        return switch (GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc)) {
-            case SOLDIER -> NpcStrategyType.SOLDIER;
-            case WILD -> NpcStrategyType.WILD;
-            case BUILDING -> NpcStrategyType.BUILDING;
-            case DEFAULT -> NpcStrategyType.DEFAULT;
-        };
+        NPC.NpcAiKind kind = GameUnitUtils.getBehaviorAccess(npc).resolveAiKind(npc);
+        if (kind == NPC.NpcAiKind.SOLDIER) {
+            return NpcStrategyType.SOLDIER;
+        }
+        if (kind == NPC.NpcAiKind.WILD) {
+            return NpcStrategyType.WILD;
+        }
+        if (kind == NPC.NpcAiKind.BUILDING) {
+            return NpcStrategyType.BUILDING;
+        }
+        return NpcStrategyType.DEFAULT;
     }
 
     /**
@@ -465,11 +470,13 @@ public class AIController {
     }
 
     private boolean shouldReturnToAnchorWithoutTarget() {
-        return switch (npcStrategyType) {
-            case SOLDIER -> !isAtReturnAnchor();
-            case WILD -> !isAtPatrolCenter();
-            case BUILDING, DEFAULT -> false;
-        };
+        if (npcStrategyType == NpcStrategyType.SOLDIER) {
+            return !isAtReturnAnchor();
+        }
+        if (npcStrategyType == NpcStrategyType.WILD) {
+            return !isAtPatrolCenter();
+        }
+        return false;
     }
 
     private boolean shouldReturnFromCombat() {
@@ -477,11 +484,13 @@ public class AIController {
             return false;
         }
         float maxLockRange = config.isCanChase() ? config.getChaseRange() : config.getAttackRange();
-        return switch (npcStrategyType) {
-            case SOLDIER -> distanceTo(combatAnchorX, combatAnchorZ) > maxLockRange;
-            case WILD -> distanceTo(patrolCenterX, patrolCenterZ) > maxLockRange;
-            case BUILDING, DEFAULT -> getDistance(owner, currentTarget) > maxLockRange;
-        };
+        if (npcStrategyType == NpcStrategyType.SOLDIER) {
+            return distanceTo(combatAnchorX, combatAnchorZ) > maxLockRange;
+        }
+        if (npcStrategyType == NpcStrategyType.WILD) {
+            return distanceTo(patrolCenterX, patrolCenterZ) > maxLockRange;
+        }
+        return getDistance(owner, currentTarget) > maxLockRange;
     }
 
     private boolean isAtReturnAnchor() {

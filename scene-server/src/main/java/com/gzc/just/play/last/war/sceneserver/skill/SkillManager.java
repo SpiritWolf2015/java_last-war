@@ -656,28 +656,21 @@ public class SkillManager {
             double d2 = dx * dx + dz * dz;
 
             boolean in;
-            switch (shapeType) {
-                case RECTANGLE: {
-                    double length = Math.max(0.0, (double) shapePar1);
-                    double width = Math.max(0.0, (double) shapePar2);
-                    in = BattleMathUtils.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
-                    break;
+            if (shapeType == EffectConfig.RangeShapeType.RECTANGLE) {
+                double length = Math.max(0.0, (double) shapePar1);
+                double width = Math.max(0.0, (double) shapePar2);
+                in = BattleMathUtils.isInRect(u.getPosX(), u.getPosZ(), centerX, centerZ, length, width, shapeDir);
+            } else if (shapeType == EffectConfig.RangeShapeType.SECTOR) {
+                double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
+                double fullAngle = Math.max(0.0, (double) shapePar2);
+                if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
+                    fullAngle = Math.toRadians(fullAngle);
                 }
-                case SECTOR: {
-                    double r = Math.max(0.0, (shapePar1 > 0f) ? (double) shapePar1 : radius);
-                    double fullAngle = Math.max(0.0, (double) shapePar2);
-                    if (fullAngle > (Math.PI * 2.0 + 1e-6)) {
-                        fullAngle = Math.toRadians(fullAngle);
-                    }
-                    double halfTheta = fullAngle * 0.5;
-                    in = BattleMathUtils.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
-                        shapeDir);
-                    break;
-                }
-                case CIRCLE:
-                default:
-                    in = BattleMathUtils.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
-                    break;
+                double halfTheta = fullAngle * 0.5;
+                in = BattleMathUtils.isInCircularSector(u.getPosX(), u.getPosZ(), centerX, centerZ, halfTheta, r,
+                    shapeDir);
+            } else {
+                in = BattleMathUtils.isInCircle(u.getPosX(), u.getPosZ(), centerX, centerZ, radius);
             }
 
             if (in) {

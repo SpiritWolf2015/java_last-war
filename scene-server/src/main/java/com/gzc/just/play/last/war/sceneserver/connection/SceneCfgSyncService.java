@@ -190,10 +190,12 @@ public class SceneCfgSyncService {
         if (sourceType == null) {
             return MessagePeer.GS;
         }
-        return switch (sourceType) {
-            case CENTRAL_SERVER -> MessagePeer.CS;
-            case SCENE_SERVER -> MessagePeer.SS;
-            default -> MessagePeer.GS;
-        };
+        if (sourceType == ConnectionServerType.CENTRAL_SERVER) {
+            return MessagePeer.CS;
+        }
+        if (sourceType == ConnectionServerType.SCENE_SERVER) {
+            return MessagePeer.SS;
+        }
+        return MessagePeer.GS;
     }
 }

@@ -88,22 +88,12 @@ public class NPCBehavior implements InBattleService {
      * @param currentTime 当前时间
      */
     private void handleBehaviorResult(BehaviorNodeUtils.Result result, long currentTime) {
-        switch (result) {
-            case SUCCESS:
-                // 行为成功，可以更新状态
-                break;
-            case FAILURE:
-                // 行为失败，恢复默认状态
-                if (currentState != AIState.IDLE && currentState != AIState.PATROL) {
-                    changeState(AIState.IDLE, currentTime);
-                }
-                break;
-            case RUNNING:
-                // 行为运行中，继续执行
-                break;
-            default:
-                break;
-
+        // 行为成功 / 运行中：保持现状（对齐原 SUCCESS / RUNNING 空分支）
+        if (result == BehaviorNodeUtils.Result.FAILURE) {
+            // 行为失败，恢复默认状态
+            if (currentState != AIState.IDLE && currentState != AIState.PATROL) {
+                changeState(AIState.IDLE, currentTime);
+            }
         }
     }
 
