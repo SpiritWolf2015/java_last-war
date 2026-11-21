@@ -61,34 +61,4 @@ public class SGoodsCfg {
         }
     }
 
-    /** 物品效果项（C++ SGoodsEffect：属性 id、数值、百分比） */
-    public static class GoodsEffect {
-        public int attr;
-
-        public int val;
-
-        public int percent;
-    }
-
-    /** 合成关系（C++ SGoodsCompose：下级两件 + 上级所属列表） */
-    public static class GoodsCompose {
-        public int child1Type;
-
-        public int child2Type;
-
-        /** sUpInfo[10]：父件与兄弟件 */
-        public UpInfo[] upInfo = new UpInfo[10];
-
-        {
-            for (int i = 0; i < upInfo.length; i++) {
-                upInfo[i] = new UpInfo();
-            }
-        }
-
-        public static class UpInfo {
-            public int parentType;
-
-            public int brotherType;
-        }
-    }
 }

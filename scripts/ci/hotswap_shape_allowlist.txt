@@ -4,10 +4,6 @@
 # 新文件一律不在清单内，仍受硬门禁检查。
 # 生成基线：全量扫描 src/main/java，773 文件 / 1007 条违规 / 209 个文件。
 common/src/main/java/com/gzc/just/play/last/war/common/annotation/MessageHandler.java
-common/src/main/java/com/gzc/just/play/last/war/common/auth/InMemoryGateTokenService.java
-common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SGoodsCfg.java
-common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SHeroBuyCfg.java
-common/src/main/java/com/gzc/just/play/last/war/common/config/cs/SShopCfg.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerToServerMessageDecoder.java
 common/src/main/java/com/gzc/just/play/last/war/common/distributed/ServiceInstance.java

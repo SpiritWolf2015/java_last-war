@@ -14,10 +14,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.GoodsEffect;
 import com.gzc.just.play.last.war.common.config.cs.SFightProperty;
 import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
+import com.gzc.just.play.last.war.common.config.cs.UpInfo;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -733,7 +735,7 @@ public class UnitConfigManager {
 
         GoodsBuyConfig cfg = new GoodsBuyConfig();
         cfg.goodsTypeId = src.eOT;
-        for (SGoodsCfg.GoodsEffect effect : src.effectList) {
+        for (GoodsEffect effect : src.effectList) {
             if (effect == null) {
                 continue;
             }
@@ -765,7 +767,7 @@ public class UnitConfigManager {
         cfg.downChild2Type = Math.max(0, src.compose.child2Type);
         cfg.canBuyWhenDead = src.ifCanBuyWhenDeath;
 
-        for (SGoodsCfg.GoodsCompose.UpInfo up : src.compose.upInfo) {
+        for (UpInfo up : src.compose.upInfo) {
             if (up == null || up.parentType <= 0 || up.brotherType <= 0) {
                 continue;
             }

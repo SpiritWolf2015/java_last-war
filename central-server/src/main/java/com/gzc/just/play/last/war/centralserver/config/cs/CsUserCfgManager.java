@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
+import com.gzc.just.play.last.war.common.config.cs.ConsumeStruct;
 import com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
 
@@ -92,7 +93,7 @@ public class CsUserCfgManager {
             int pairs = Math.min(CfgXml.listSize(CfgXml.textOf(info, "un8ConsumeType", "")),
                 CfgXml.listSize(CfgXml.textOf(info, "n32Price", "")));
             for (int i = 0; i < pairs && i < types.length && i < prices.length; i++) {
-                cfg.consumeList.add(new SHeroBuyCfg.ConsumeStruct(types[i], prices[i]));
+                cfg.consumeList.add(new ConsumeStruct(types[i], prices[i]));
             }
 
             heroBuyCfgMap.put(commodityId, cfg);

@@ -20,12 +20,4 @@ public class SShopCfg {
         }
     }
 
-    /** 商店条目（C++ SGoodCPInfo：物品 id、消耗类型、消耗值） */
-    public static class GoodCPInfo {
-        public int goodsID;
-
-        public int cpType;
-
-        public int cpCost;
-    }
 }

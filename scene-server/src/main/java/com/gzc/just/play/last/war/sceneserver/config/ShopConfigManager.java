@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
+import com.gzc.just.play.last.war.common.config.cs.GoodCPInfo;
 import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
@@ -78,7 +79,7 @@ public class ShopConfigManager {
             return cfg;
         }
         for (int i = 0; i < src.goodCPInfo.length && i < MAX_GOODS_CHILD_NUM; i++) {
-            SShopCfg.GoodCPInfo info = src.goodCPInfo[i];
+            GoodCPInfo info = src.goodCPInfo[i];
             if (info == null) {
                 continue;
             }

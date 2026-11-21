@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
+import com.gzc.just.play.last.war.common.config.cs.GoodCPInfo;
 import com.gzc.just.play.last.war.common.config.cs.SFightProperty;
 import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
@@ -18,6 +19,7 @@ import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
+import com.gzc.just.play.last.war.common.config.cs.UpInfo;
 
 /**
  * CentralServer 侧配置管理器（移植 C++ CCSCfgMgr 中「需要下发给 SceneServer」的那部分）。
@@ -340,7 +342,7 @@ public class CsCfgManager {
         if (child == null) {
             return;
         }
-        for (SGoodsCfg.GoodsCompose.UpInfo up : child.compose.upInfo) {
+        for (UpInfo up : child.compose.upInfo) {
             if (up.parentType == 0) {
                 up.parentType = parentId;
                 up.brotherType = brotherId;
@@ -383,7 +385,7 @@ public class CsCfgManager {
                 if (last < 0) {
                     continue;
                 }
-                SShopCfg.GoodCPInfo slot = cfg.goodCPInfo[page - 1];
+                GoodCPInfo slot = cfg.goodCPInfo[page - 1];
                 slot.goodsID = items[last];
                 slot.cpType = types[last];
                 slot.cpCost = costs[last];

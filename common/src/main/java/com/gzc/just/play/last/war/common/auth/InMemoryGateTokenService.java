@@ -42,14 +42,7 @@ public class InMemoryGateTokenService implements GateTokenService {
         Duration effectiveTtl = ttl == null ? defaultTtl : ttl;
         long expireAt = Instant.now().plus(effectiveTtl).toEpochMilli();
 
-        TOKENS_BY_USER.compute(username, (k, existing) -> {
-            if (existing == null) {
-                return TokenEntry.withCurrent(token, expireAt);
-            }
-            // 允许同一用户短时间内多次发 token（例如机器人重复触发登录流程），保留上一个 token 作为兼容窗口。
-            existing.rotateIfNeeded(token, expireAt);
-            return existing;
-        });
+        TOKENS_BY_USER.compute(username, new TokenRotation(token, expireAt));
 
         LOGGER.debug("Stored in-memory gate token for {}", username);
     }
@@ -87,60 +80,4 @@ public class InMemoryGateTokenService implements GateTokenService {
         TOKENS_BY_USER.remove(username);
     }
 
-    private static final class TokenEntry {
-        private String token;
-
-        private long expireAt;
-
-        private String prevToken;
-
-        private long prevExpireAt;
-
-        private static TokenEntry withCurrent(String token, long expireAt) {
-            TokenEntry entry = new TokenEntry();
-            entry.token = token;
-            entry.expireAt = expireAt;
-            return entry;
-        }
-
-        private void rotateIfNeeded(String newToken, long newExpireAt) {
-            if (newToken == null || newToken.isBlank()) {
-                return;
-            }
-            if (token != null && !isExpired(expireAt) && !token.equals(newToken)) {
-                prevToken = token;
-                prevExpireAt = expireAt;
-            }
-            token = newToken;
-            expireAt = newExpireAt;
-        }
-
-        private boolean matchesAndRefresh(String incomingToken, long refreshExpireAt) {
-            if (incomingToken == null) {
-                return false;
-            }
-            if (token != null && token.equals(incomingToken) && !isExpired(expireAt)) {
-                expireAt = refreshExpireAt;
-                return true;
-            }
-            if (prevToken != null && prevToken.equals(incomingToken) && !isExpired(prevExpireAt)) {
-                prevExpireAt = refreshExpireAt;
-                return true;
-            }
-            return false;
-        }
-
-        private void refreshBoth(long refreshExpireAt) {
-            if (token != null && !isExpired(expireAt)) {
-                expireAt = refreshExpireAt;
-            }
-            if (prevToken != null && !isExpired(prevExpireAt)) {
-                prevExpireAt = refreshExpireAt;
-            }
-        }
-
-        private static boolean isExpired(long expireAt) {
-            return Instant.now().toEpochMilli() > expireAt;
-        }
-    }
 }
