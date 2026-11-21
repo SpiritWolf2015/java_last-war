@@ -6,13 +6,6 @@ package com.gzc.just.play.last.war.common.serializer;
  * 使用单例模式管理序列化器实例，避免重复创建对象
  */
 public class SerializerFactory {
-    /**
-     * 当前使用的序列化类型
-     */
-    public enum SerializerType {
-        PROTOBUF,
-    }
-
     // 默认使用Protobuf序列化
     private static SerializerType currentSerializerType = SerializerType.PROTOBUF;
 
@@ -44,17 +37,14 @@ public class SerializerFactory {
      * @return 序列化器实例
      */
     public static MessageSerializer getSerializer() {
-        switch (currentSerializerType) {
-            default:
+        if (protobufSerializer == null) {
+            synchronized (SerializerFactory.class) {
                 if (protobufSerializer == null) {
-                    synchronized (SerializerFactory.class) {
-                        if (protobufSerializer == null) {
-                            protobufSerializer = new ProtobufMessageSerializer();
-                        }
-                    }
+                    protobufSerializer = new ProtobufMessageSerializer();
                 }
-                return protobufSerializer;
+            }
         }
+        return protobufSerializer;
     }
 
     /**
@@ -62,12 +52,10 @@ public class SerializerFactory {
      * @return 序列化器名称
      */
     public static String getSerializerName() {
-        switch (currentSerializerType) {
-            case PROTOBUF:
-                return "Protobuf";
-            default:
-                return "Unknown";
+        if (currentSerializerType == SerializerType.PROTOBUF) {
+            return "Protobuf";
         }
+        return "Unknown";
     }
 
     /**

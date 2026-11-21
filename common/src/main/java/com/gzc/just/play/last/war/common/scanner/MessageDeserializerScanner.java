@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+import com.gzc.just.play.last.war.common.serializer.DeserializeOptions;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.common.serializer.GenericProtobufDeserializer;
 import com.gzc.just.play.last.war.common.serializer.MessageDeserializer;
@@ -89,8 +90,8 @@ public class MessageDeserializerScanner implements ProcessDao {
             return false;
         }
 
-        GenericProtobufDeserializer.DeserializeOptions options =
-            GenericProtobufDeserializer.DeserializeOptions.defaults();
+        DeserializeOptions options =
+            DeserializeOptions.defaults();
         if (annotation.compression()) {
             options.withCompression(annotation.compressionType());
         }
