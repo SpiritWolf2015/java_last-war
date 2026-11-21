@@ -17,8 +17,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleAssembler.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleComponent.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleEntryAppService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsMessageService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java
@@ -33,7 +31,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/Ba
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattlePathCacheService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/phase/BattlePhaseAppService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryMessageService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattlePassiveTickSystem.java
@@ -61,9 +58,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/fac
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnitUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/NPC.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/handler/GSUserOfflineHandler.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/handler/NotifyOBUserHandler.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/handler/NotifyUserOfflineHandler.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathFinder.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/AStarPathResult.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java

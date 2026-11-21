@@ -52,7 +52,7 @@ public class BattleGoodsMessageService implements InBattleService {
         if (userId == null || userId <= 0 || goodsPos == null || goodsPos < 0) {
             return;
         }
-        battleGoodsService.useGoods(userId, goodsPos, battleCombatAppService::attack);
+        battleGoodsService.useGoods(userId, goodsPos, new CombatSkillUseBridge(battleCombatAppService));
     }
 
     /**

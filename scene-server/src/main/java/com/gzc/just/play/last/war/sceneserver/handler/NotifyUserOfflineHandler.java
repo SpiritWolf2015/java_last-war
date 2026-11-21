@@ -11,7 +11,6 @@ import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 
 /**
  * CS -> SS: OneUserOffline（对齐 C++：通知 SS 清理 guid 的 netinfo，并标记战斗内离线状态）。
@@ -58,23 +57,7 @@ public class NotifyUserOfflineHandler implements SimpleMessageHandler {
         long now = System.currentTimeMillis();
 
         // 强 A 形态：离线标记也收口到 battle 线程（避免并发改 BattleUserInfo）。
-        session.submitCommand(s -> {
-            var battle = enhancedBattleSessionManager.getUserBattleInfo(guid);
-            if (battle == null || battle.getPlayerInfos() == null) {
-                return;
-            }
-            for (BattleUserInfo u : battle.getPlayerInfos().values()) {
-                if (u != null && u.getUserId() == guid) {
-                    u.setOffline(true);
-                    u.setReconnected(false);
-                    u.setOfflineTime(now);
-                    if (s.getSightSystem() != null) {
-                        s.getSightSystem().onPlayerDisconnected(guid);
-                    }
-                    break;
-                }
-            }
-        });
+        session.submitCommand(new MarkBattleUserOfflineCommand(enhancedBattleSessionManager, guid, now));
 
     }
 

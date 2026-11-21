@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -63,31 +62,7 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
             }
         }
 
-        session.submitCommand(s -> {
-            // 1) 清理旧 OB（以本次下发为准）
-            var allPlayers = new ArrayList<>(s.getPlayerToHeroObjGuidMap().keySet());
-            for (Long p : allPlayers) {
-                if (p == null || p <= 0) {
-                    continue;
-                }
-                if (s.isPlayerObserver(p) && !obPlayers.contains(p)) {
-                    s.setPlayerObserver(p, false);
-                }
-            }
-
-            // 2) 设置新 OB：确保进入 watcher 集合（允许 heroObjGuid==0）
-            for (Long p : obPlayers) {
-                if (p == null || p <= 0) {
-                    continue;
-                }
-                s.bindPlayerHeroObjGuid(p, 0L);
-                s.setPlayerObserver(p, true);
-
-                // 对齐 C++ CSSBattle::SyncOBSystems：调用 AddISSUserToSight(piUser, eGOCamp_AllPeace, TRUE)
-                s.getSightSystem().addUserToSight(p,
-                    com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp.ALL_PEACE, true);
-            }
-        });
+        session.submitCommand(new RefreshOBPlayersCommand(obPlayers));
 
         if (LOGGER.isInfoEnabled()) {
             LOGGER.info("NotifyOBUser applied: battleId={}, obCount={}", battleId, obPlayers.size());

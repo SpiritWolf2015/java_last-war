@@ -4,8 +4,6 @@ import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleScope;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
  * 回生类入站消息编排服务（service 层）。
@@ -37,14 +35,7 @@ public class BattleRecoveryMessageService implements InBattleService {
         if (userId == null || userId <= 0) {
             return;
         }
-        battleRecoveryAppService.buyRebornHero(userId, this::sendFreeStateSnapshotNow);
+        battleRecoveryAppService.buyRebornHero(userId, new FreeStateSyncBridgeImpl());
     }
 
-    /** 回显 Free 状态快照（回生等入口的回调）：先取本场的回显服务，未装配则跳过。 */
-    private void sendFreeStateSnapshotNow(BattleSession session, long objGuid, GameUnit unit) {
-        if (session == null || session.getMoveRejectStateSyncService() == null) {
-            return;
-        }
-        session.getMoveRejectStateSyncService().sendFreeStateSnapshotNow(session, objGuid, unit);
-    }
 }
