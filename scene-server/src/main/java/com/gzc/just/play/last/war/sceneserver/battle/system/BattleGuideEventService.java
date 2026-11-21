@@ -6,7 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
-import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildCfg;
 
 /**
  * 引导 battle 事件服务：统一处理 guide step 对 battle 规则/出兵的影响。
@@ -80,7 +80,7 @@ public class BattleGuideEventService implements InBattleService {
         if (mapId <= 0 || stepId <= 0) {
             return;
         }
-        for (GuideHurtBuildConfigManager.GuideHurtBuildCfg cfg : configLookup.getGuideHurtBuildConfig()
+        for (GuideHurtBuildCfg cfg : configLookup.getGuideHurtBuildConfig()
             .getConfigs(mapId, stepId)) {
             guideAccess.allowGuideBuildingTypeBeHurt(cfg.objNpcTypeId(), cfg.objType(), cfg.atkType());
         }

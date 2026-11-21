@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,20 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 public class AltarBornNpcConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
-
-    public record AltarBornNpcCfg(
-        int altarId,
-        int pathId,
-        long bornSpaceTimeMillis,
-        int bornNum,
-        int maxBornNum,
-        Position bornPos,
-        Vector3 bornDir,
-        List<Position> pathPoints) {
-    }
-
-    public record AltarDelayCfg(long firstBornDelayMillis) {
-    }
 
     private final Map<Integer, Map<Integer, AltarBornNpcCfg>> cfgByMapAndAltar = new ConcurrentHashMap<>();
 
@@ -73,7 +58,7 @@ public class AltarBornNpcConfigManager {
             return List.of();
         }
         List<AltarBornNpcCfg> list = new ArrayList<>(altarMap.values());
-        list.sort(Comparator.comparingInt(AltarBornNpcCfg::altarId));
+        list.sort(new AltarBornNpcCfgIdComparator());
         return Collections.unmodifiableList(list);
     }
 
@@ -122,7 +107,12 @@ public class AltarBornNpcConfigManager {
         if (mapId <= 0 || wayId <= 0) {
             return;
         }
-        campByMapAndWay.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>()).put(wayId, camp);
+        var byWay = campByMapAndWay.get(mapId);
+        if (byWay == null) {
+            byWay = new ConcurrentHashMap<>();
+            campByMapAndWay.put(mapId, byWay);
+        }
+        byWay.put(wayId, camp);
     }
 
     /** 运行时注册兵线首兵延迟（供测试或动态加载使用）。 */
@@ -147,9 +137,12 @@ public class AltarBornNpcConfigManager {
         if (copy.isEmpty()) {
             return;
         }
-        pathByMapAndWay
-            .computeIfAbsent(mapId, k -> new ConcurrentHashMap<>())
-            .put(wayId, Collections.unmodifiableList(copy));
+        var byWay = pathByMapAndWay.get(mapId);
+        if (byWay == null) {
+            byWay = new ConcurrentHashMap<>();
+            pathByMapAndWay.put(mapId, byWay);
+        }
+        byWay.put(wayId, Collections.unmodifiableList(copy));
     }
 
     public void registerConfig(int mapId, int altarId, int pathId, long bornSpaceTimeMillis, int bornNum,
@@ -170,7 +163,12 @@ public class AltarBornNpcConfigManager {
             new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()),
             new Vector3(bornDir.getX(), bornDir.getY(), bornDir.getZ()),
             Collections.unmodifiableList(new ArrayList<>(pathPoints)));
-        cfgByMapAndAltar.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>()).put(altarId, cfg);
+        var byAltar = cfgByMapAndAltar.get(mapId);
+        if (byAltar == null) {
+            byAltar = new ConcurrentHashMap<>();
+            cfgByMapAndAltar.put(mapId, byAltar);
+        }
+        byAltar.put(altarId, cfg);
     }
 
     public void registerDelay(int mapId, long firstBornDelayMillis) {

@@ -21,14 +21,7 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recover
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/EffectConfig.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/GuideBornNpcConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/GuideHurtBuildConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/HeroBirthConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapBaseConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfig.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java

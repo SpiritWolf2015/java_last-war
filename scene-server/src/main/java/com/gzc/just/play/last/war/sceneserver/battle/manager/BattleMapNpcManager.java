@@ -19,8 +19,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapStaticNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -223,7 +225,7 @@ public class BattleMapNpcManager implements InBattleService {
 
         // 3.2 读取地图对象配置（对齐 C++ `SMapObjCfg`）
         MapObjConfigManager mgr = config.getMapObjConfig();
-        List<MapObjConfigManager.MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
+        List<MapStaticNpcCfg> cfgs = mgr.getConfigs(effectiveMapId);
         if (cfgs.isEmpty()) {
             LOGGER.info("loadMapConfigNpc: no static NPC configs for mapId={} (SS_MapObjConfig.xml empty)",
                 effectiveMapId);
@@ -232,7 +234,7 @@ public class BattleMapNpcManager implements InBattleService {
 
         // 3.3 遍历静态 NPC 并创建（对齐 C++ `AddNPC()`）
         int created = 0;
-        for (MapObjConfigManager.MapStaticNpcCfg cfg : cfgs) {
+        for (MapStaticNpcCfg cfg : cfgs) {
             // 对齐 C++ AddNPC：静态建筑的 objGUID 就是配置的 un32ObjIdx
             long objGuid = space.nextStaticNpcObjGuid(cfg.objIdx());
             if (objGuid <= 0) {
@@ -309,7 +311,7 @@ public class BattleMapNpcManager implements InBattleService {
     /**
      * 创建一个静态 NPC 实例（对齐 C++ `AddNPC()`）。
      */
-    private NPC createStaticNpc(long objGuid, MapObjConfigManager.MapStaticNpcCfg cfg) {
+    private NPC createStaticNpc(long objGuid, MapStaticNpcCfg cfg) {
         if (cfg == null || cfg.objTypeId() <= 0) {
             return null;
         }
@@ -383,15 +385,15 @@ public class BattleMapNpcManager implements InBattleService {
             // 对齐 C++: `CSSCfgMgr::GetInstance().GetSSAltarBelongPathCfg(m_un32MapID, pNPC->GetObjGUID(), tAltarIdx)`
             int effectiveMapId = getEffectiveMapId();
             AltarBornNpcConfigManager altarMgr = config.getAltarBornNpcConfig();
-            AltarBornNpcConfigManager.AltarBornNpcCfg altarCfg = altarMgr.getConfig(effectiveMapId, altarId);
+            AltarBornNpcCfg altarCfg = altarMgr.getConfig(effectiveMapId, altarId);
 
             if (altarCfg != null && altarCfg.pathId() > 0) {
                 int pathId = altarCfg.pathId();
 
                 // 收集同路径下的所有祭坛索引（对齐 C++ tAltarIdx）
                 List<Integer> altarIdx = new ArrayList<>();
-                List<AltarBornNpcConfigManager.AltarBornNpcCfg> allCfgs = altarMgr.getConfigs(effectiveMapId);
-                for (AltarBornNpcConfigManager.AltarBornNpcCfg cfg : allCfgs) {
+                List<AltarBornNpcCfg> allCfgs = altarMgr.getConfigs(effectiveMapId);
+                for (AltarBornNpcCfg cfg : allCfgs) {
                     if (cfg.pathId() == pathId) {
                         altarIdx.add(cfg.altarId());
                     }

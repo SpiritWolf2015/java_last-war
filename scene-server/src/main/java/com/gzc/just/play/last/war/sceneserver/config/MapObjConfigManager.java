@@ -43,21 +43,6 @@ public class MapObjConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);
 
-    /**
-     * 静态 NPC 配置记录（对齐 C++ {@code SMapObjCfg}）。
-     */
-    public record MapStaticNpcCfg(
-        int mapId,
-        int objTypeId,       // 对齐 C++ eObjTypeID，即 unitTypeId
-        int objIdx,          // 对齐 C++ un32ObjIdx
-        int campId,          // 对齐 C++ n32CampID
-        Position bornPos,    // 对齐 C++ cBornPos
-        Vector3 bornDir,     // 对齐 C++ cBorDir
-        int visibility,      // 对齐 C++ n32Visibility，默认 1000
-        int attackMode       // 对齐 C++ eAttackMode
-    ) {
-    }
-
     /** 按 mapId 索引的静态 NPC 配置列表。 */
     private final Map<Integer, List<MapStaticNpcCfg>> cfgByMap = new ConcurrentHashMap<>();
 
@@ -106,7 +91,12 @@ public class MapObjConfigManager {
         if (mapId <= 0 || cfg == null) {
             return;
         }
-        cfgByMap.computeIfAbsent(mapId, k -> new ArrayList<>()).add(cfg);
+        var list = cfgByMap.get(mapId);
+        if (list == null) {
+            list = new ArrayList<>();
+            cfgByMap.put(mapId, list);
+        }
+        list.add(cfg);
     }
 
     // ------------------------------------------------------------------------
@@ -139,12 +129,22 @@ public class MapObjConfigManager {
                 Element elem = (Element) nodeList.item(i);
                 MapStaticNpcCfg cfg = parseInfoElement(elem);
                 if (cfg != null && cfg.mapId() > 0) {
-                    if (!seenObjIdxByMap.computeIfAbsent(cfg.mapId(), k -> new HashSet<>()).add(cfg.objIdx())) {
+                    var seen = seenObjIdxByMap.get(cfg.mapId());
+                    if (seen == null) {
+                        seen = new HashSet<>();
+                        seenObjIdxByMap.put(cfg.mapId(), seen);
+                    }
+                    if (!seen.add(cfg.objIdx())) {
                         LOGGER.error("Duplicate static NPC objIdx={} in mapId={} ({}), "
                             + "later one would overwrite the earlier unit", cfg.objIdx(), cfg.mapId(), path);
                         continue;
                     }
-                    cfgByMap.computeIfAbsent(cfg.mapId(), k -> new ArrayList<>()).add(cfg);
+                    var list = cfgByMap.get(cfg.mapId());
+                    if (list == null) {
+                        list = new ArrayList<>();
+                        cfgByMap.put(cfg.mapId(), list);
+                    }
+                    list.add(cfg);
                 }
             }
             LOGGER.info("Loaded MapObjConfig: {} configs across {} maps", countTotal(), cfgByMap.size());
@@ -156,7 +156,11 @@ public class MapObjConfigManager {
     }
 
     private int countTotal() {
-        return cfgByMap.values().stream().mapToInt(List::size).sum();
+        int total = 0;
+        for (var list : cfgByMap.values()) {
+            total += list.size();
+        }
+        return total;
     }
 
     private static MapStaticNpcCfg parseInfoElement(Element elem) {

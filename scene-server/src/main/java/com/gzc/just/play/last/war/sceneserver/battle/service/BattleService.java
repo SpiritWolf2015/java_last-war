@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.HeroBornPos;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -1162,7 +1163,7 @@ public class BattleService implements InBattleService {
      * 坐标量纲：客户端 {@code ConvertPosToVector3} 是 {@code pos / 100}，与 C++ 的地图坐标一致。
      */
     private int[] calcHeroSpawn(int mapId, int camp, int index) {
-        HeroBirthConfigManager.HeroBornPos born = heroBirthConfig.getHeroBornPos(mapId, camp);
+        HeroBornPos born = heroBirthConfig.getHeroBornPos(mapId, camp);
         double bornAngle = ((index / 2) % 3) * (Math.PI * 2.0 / 3.0);
         double x = born.pos().x + Math.cos(bornAngle) * HERO_BORN_SCATTER_RADIUS;
         double z = born.pos().z + Math.sin(bornAngle) * HERO_BORN_SCATTER_RADIUS;

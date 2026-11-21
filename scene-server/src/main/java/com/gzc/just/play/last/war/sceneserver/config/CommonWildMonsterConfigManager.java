@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.config;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,22 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 public class CommonWildMonsterConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
-
-    public record CommonWildMonsterSpawnCfg(
-        int pointId,
-        int level,
-        List<Integer> npcTypeIds,
-        int num,
-        boolean random,
-        Position bornPos,
-        Vector3 bornDir,
-        long refreshTimeMillis) {
-    }
-
-    public record WildMonsterDelayCfg(long primaryMonsterDelayMillis,
-        long highMonsterDelayMillis,
-        long batmanDelayMillis) {
-    }
 
     private final Map<Integer, Map<Integer, CommonWildMonsterSpawnCfg>> spawnCfgByMap = new ConcurrentHashMap<>();
 
@@ -88,7 +71,7 @@ public class CommonWildMonsterConfigManager {
             return List.of();
         }
         List<CommonWildMonsterSpawnCfg> list = new ArrayList<>(pointMap.values());
-        list.sort(Comparator.comparingInt(CommonWildMonsterSpawnCfg::pointId));
+        list.sort(new CommonWildMonsterSpawnCfgIdComparator());
         return Collections.unmodifiableList(list);
     }
 
@@ -100,8 +83,14 @@ public class CommonWildMonsterConfigManager {
         if (mapId <= 0 || cfg == null || cfg.pointId() <= 0 || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        Map<Integer, CommonWildMonsterSpawnCfg> pointMap =
-            spawnCfgByMap.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
+        Map<Integer, CommonWildMonsterSpawnCfg> pointMap = spawnCfgByMap.get(mapId);
+        if (pointMap == null) {
+            pointMap = new ConcurrentHashMap<>();
+            var existing = spawnCfgByMap.putIfAbsent(mapId, pointMap);
+            if (existing != null) {
+                pointMap = existing;
+            }
+        }
         pointMap.put(cfg.pointId(), cfg);
     }
 

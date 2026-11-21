@@ -24,9 +24,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
-import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SolderBornCfg;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCampUtils;
@@ -214,7 +216,7 @@ public class BattleSpawnSystem implements InBattleService {
         if (battleMapId == null || battleMapId <= 0) {
             return false;
         }
-        AltarBornNpcConfigManager.AltarBornNpcCfg cfg = config.getAltarBornNpcConfig().getConfig(battleMapId, altarId);
+        AltarBornNpcCfg cfg = config.getAltarBornNpcConfig().getConfig(battleMapId, altarId);
         if (cfg == null) {
             return false;
         }
@@ -344,12 +346,12 @@ public class BattleSpawnSystem implements InBattleService {
         if (mapBaseCfg == null || altarCfgMgr == null) {
             return;
         }
-        List<MapBaseConfigManager.SolderBornCfg> cfgs = mapBaseCfg.listSolderBornCfg(mapId);
+        List<SolderBornCfg> cfgs = mapBaseCfg.listSolderBornCfg(mapId);
         if (cfgs.isEmpty()) {
             return;
         }
 
-        for (MapBaseConfigManager.SolderBornCfg cfg : cfgs) {
+        for (SolderBornCfg cfg : cfgs) {
             int pathId = cfg.pathId();
             List<Position> pathPoints = altarCfgMgr.getPathPoints(mapId, pathId);
             if (pathPoints.isEmpty()) {
@@ -438,7 +440,7 @@ public class BattleSpawnSystem implements InBattleService {
      *
      * @param reason 失败原因，直接进日志（便于定位 objguid / 配置问题）
      */
-    private void skipSolderBorn(long nowMillis, MapBaseConfigManager.SolderBornCfg cfg,
+    private void skipSolderBorn(long nowMillis, SolderBornCfg cfg,
         int mapId, int pathId, int npcTypeId, String reason) {
         long intervalMillis = Math.max(SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS,
             cfg == null ? 0L : cfg.everyTimeSpaceMillis());
@@ -459,7 +461,7 @@ public class BattleSpawnSystem implements InBattleService {
      * （nextSummonObjGuid → BattleUnitFactory.createNpc(阵营取兵线 Camp) → setOccupyPath → resetPos → registerUnit → 巡线）。
      */
     private NPC spawnSolderNpc(long objGuid, int mapId, int pathId, int npcTypeId,
-        MapBaseConfigManager.SolderBornCfg cfg, List<Position> pathPoints) {
+        SolderBornCfg cfg, List<Position> pathPoints) {
         if (objGuid <= 0 || npcTypeId <= 0) {
             return null;
         }
@@ -536,7 +538,7 @@ public class BattleSpawnSystem implements InBattleService {
     }
 
     public void enableGuideBornSoldierByStep(int mapId, int stepId) {
-        GuideBornNpcConfigManager.GuideBornNpcCfg cfg = config.getGuideBornNpcConfig().getConfig(mapId, stepId);
+        GuideBornNpcCfg cfg = config.getGuideBornNpcConfig().getConfig(mapId, stepId);
         if (cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }

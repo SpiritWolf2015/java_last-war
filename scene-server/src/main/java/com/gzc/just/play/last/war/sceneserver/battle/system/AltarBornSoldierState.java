@@ -1,12 +1,12 @@
 package com.gzc.just.play.last.war.sceneserver.battle.system;
 
-import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 
 /** AltarBornSoldierState（自 BattleSpawnSystem 拆分出的顶层类型）。 */
 public class AltarBornSoldierState {
     final int altarId;
 
-    final AltarBornNpcConfigManager.AltarBornNpcCfg cfg;
+    final AltarBornNpcCfg cfg;
 
     int monsterTypeId;
 
@@ -17,7 +17,7 @@ public class AltarBornSoldierState {
     int aliveBornNum;
 
     AltarBornSoldierState(int altarId,
-        AltarBornNpcConfigManager.AltarBornNpcCfg cfg,
+        AltarBornNpcCfg cfg,
         int monsterTypeId,
         int campId,
         long nextBornTimeMillis) {

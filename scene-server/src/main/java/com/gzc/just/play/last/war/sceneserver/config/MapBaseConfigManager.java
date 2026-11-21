@@ -95,73 +95,17 @@ public class MapBaseConfigManager {
         if (mapId <= 0 || pathId <= 0 || baseId <= 0) {
             return;
         }
-        baseIdByPathByMap.computeIfAbsent(mapId, k -> new TreeMap<>()).put(pathId, baseId);
+        var byPath = baseIdByPathByMap.get(mapId);
+        if (byPath == null) {
+            byPath = new TreeMap<>();
+            baseIdByPathByMap.put(mapId, byPath);
+        }
+        byPath.put(pathId, baseId);
     }
 
     // ------------------------------------------------------------------------
     // 兵线出兵配置（对齐 C++ SMapSolderInfoCfg，供 OnBornNPCFunc 使用）
     // ------------------------------------------------------------------------
-
-    /**
-     * 兵线出兵配置（对齐 C++ {@code SMapSolderInfoCfg}，{@code FBAll_Const.h:3270-3305}）。
-     *
-     * <p>字段与 {@code SS_MapBaseConfig.xml} 的对应关系（读取见 {@code SSCfgMgrExt.cpp:202-300}）：
-     * <ul>
-     *   <li>{@code WayID} → {@code pathId}（外层 mapId + 本字段就是 C++ 的二级键）</li>
-     *   <li>{@code BaseID} → {@code baseBuildIdx}</li>
-     *   <li>{@code BatmanTotal} → {@code totalSolder}</li>
-     *   <li>{@code BatchBatmanInterval} → {@code solderTimeSpaceMillis}（C++ {@code solderTimeSpaceCfg}，轮间隔 30000）</li>
-     *   <li>{@code SingleBatmanInterval} → {@code everyTimeSpaceMillis}（C++ {@code everyTimeSpace}，单只间隔 1000）</li>
-     *   <li>{@code SiegeVehicles} → {@code chariotSolderBornTimes}（C++ {@code charSolderBornTimes}，4）</li>
-     *   <li>{@code BatmanID} → {@code solderIdx}（逗号分隔，如 20012,20012,20012,20013）</li>
-     *   <li>{@code SiegeVehiclesID} → {@code chariotSolderIdx}（20021 / 20020）</li>
-     *   <li>{@code SuperBatmanID} → {@code superSolderIdx}（20018,20018,20018,20019）</li>
-     *   <li>{@code BatmanOrientation} → {@code bornDir}</li>
-     *   <li>{@code SoliderBornPoint} → {@code bornPos}</li>
-     *   <li>{@code SuperBatmanAltar} → {@code superAltarIdx}（打爆这些祭坛才出超级兵）</li>
-     *   <li>{@code SuperBatmanWay} → {@code superSolderPathId}（C++ {@code mSuperSolderCfg.pathId}）</li>
-     * </ul>
-     */
-    public record SolderBornCfg(
-        int pathId,
-        int baseBuildIdx,
-        int totalSolder,
-        long solderTimeSpaceMillis,
-        long everyTimeSpaceMillis,
-        int chariotSolderBornTimes,
-        List<Integer> solderIdx,
-        int chariotSolderIdx,
-        List<Integer> superSolderIdx,
-        Vector3 bornDir,
-        Position bornPos,
-        List<Integer> superAltarIdx,
-        int superSolderPathId) {
-        /** 按 {@code curtBornSolderPos} 取普通兵种。 */
-        public int solderIdxAt(int pos) {
-            return pick(solderIdx, pos);
-        }
-
-        /** 按 {@code curtBornSolderPos} 取超级兵兵种。 */
-        public int superSolderIdxAt(int pos) {
-            return pick(superSolderIdx, pos);
-        }
-
-        /**
-         * 对齐 C++ {@code solderIdxCfg[curtBornSolderPos]}：配置里 {@code BatmanTotal} 与 {@code BatmanID}
-         * 个数一致，正常不会越界；越界时钳到最后一个元素而不是抛异常。
-         */
-        private static int pick(List<Integer> list, int pos) {
-            if (list == null || list.isEmpty()) {
-                return 0;
-            }
-            int idx = Math.max(0, pos);
-            if (idx >= list.size()) {
-                idx = list.size() - 1;
-            }
-            Integer value = list.get(idx);
-            return value == null ? 0 : value;
-        }
-    }
 
     /** 查询某条兵线的出兵配置；未配置返回 null。 */
     public SolderBornCfg getSolderBornCfg(int mapId, int pathId) {
@@ -189,7 +133,12 @@ public class MapBaseConfigManager {
         if (mapId <= 0 || cfg == null || cfg.pathId() <= 0) {
             return;
         }
-        solderBornCfgByPathByMap.computeIfAbsent(mapId, k -> new TreeMap<>()).put(cfg.pathId(), cfg);
+        var byPath = solderBornCfgByPathByMap.get(mapId);
+        if (byPath == null) {
+            byPath = new TreeMap<>();
+            solderBornCfgByPathByMap.put(mapId, byPath);
+        }
+        byPath.put(cfg.pathId(), cfg);
     }
 
     // ------------------------------------------------------------------------
@@ -215,7 +164,12 @@ public class MapBaseConfigManager {
                     continue;
                 }
                 // 与 C++ 一致：重复 (mapId, pathId) 只保留第一条
-                baseIdByPathByMap.computeIfAbsent(mapId, k -> new TreeMap<>()).putIfAbsent(pathId, baseId);
+                var byPathBase = baseIdByPathByMap.get(mapId);
+                if (byPathBase == null) {
+                    byPathBase = new TreeMap<>();
+                    baseIdByPathByMap.put(mapId, byPathBase);
+                }
+                byPathBase.putIfAbsent(pathId, baseId);
 
                 // 同一条 info 里再解一份兵线出兵配置（对齐 C++ SMapSolderInfoCfg）
                 SolderBornCfg solderCfg = new SolderBornCfg(
@@ -232,7 +186,12 @@ public class MapBaseConfigManager {
                     parsePosition(getTagValue(elem, "SoliderBornPoint")),
                     parseIntList(getTagValue(elem, "SuperBatmanAltar")),
                     parseInt(getTagValue(elem, "SuperBatmanWay")));
-                solderBornCfgByPathByMap.computeIfAbsent(mapId, k -> new TreeMap<>()).putIfAbsent(pathId, solderCfg);
+                var byPathSolder = solderBornCfgByPathByMap.get(mapId);
+                if (byPathSolder == null) {
+                    byPathSolder = new TreeMap<>();
+                    solderBornCfgByPathByMap.put(mapId, byPathSolder);
+                }
+                byPathSolder.putIfAbsent(pathId, solderCfg);
             }
             LOGGER.info("Loaded MapBaseConfig: {} maps, {} entries, solderWays={} ({})",
                 baseIdByPathByMap.size(), countTotal(), countSolderWays(), RESOURCE);

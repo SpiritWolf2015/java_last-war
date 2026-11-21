@@ -38,12 +38,6 @@ public class HeroBirthConfigManager {
     private static final HeroBornPos BUILTIN_FALLBACK =
         new HeroBornPos(DEFAULT_MAP_ID, DEFAULT_CAMP, new Vector3(7069, 5971, 10018), new Vector3(1, 0, 0));
 
-    /**
-     * 英雄出生点：{@code bPos} 为泉水坐标，{@code bPosDir} 为初始朝向。
-     */
-    public record HeroBornPos(int mapId, int camp, Vector3 pos, Vector3 dir) {
-    }
-
     private final Map<Integer, Map<Integer, HeroBornPos>> byMapAndCamp = new LinkedHashMap<>();
 
     public HeroBirthConfigManager() {
@@ -99,8 +93,12 @@ public class HeroBirthConfigManager {
                     LOGGER.warn("[HeroBirthCfg] skip invalid row: mapId={}, camp={}", mapId, camp);
                     continue;
                 }
-                byMapAndCamp.computeIfAbsent(mapId, k -> new LinkedHashMap<>())
-                    .put(camp, new HeroBornPos(mapId, camp, pos, dir));
+                var byCamp = byMapAndCamp.get(mapId);
+                if (byCamp == null) {
+                    byCamp = new LinkedHashMap<>();
+                    byMapAndCamp.put(mapId, byCamp);
+                }
+                byCamp.put(camp, new HeroBornPos(mapId, camp, pos, dir));
             }
             LOGGER.info("[HeroBirthCfg] loaded mapCount={} ({})", byMapAndCamp.size(), RESOURCE);
         } catch (Exception e) {

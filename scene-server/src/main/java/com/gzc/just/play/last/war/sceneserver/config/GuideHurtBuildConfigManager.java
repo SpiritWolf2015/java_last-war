@@ -23,9 +23,6 @@ public class GuideHurtBuildConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideHurtBuildConfigManager.class);
 
-    public record GuideHurtBuildCfg(int objType, int objNpcTypeId, int atkType) {
-    }
-
     private final Map<Integer, Map<Integer, List<GuideHurtBuildCfg>>> cfgByMapAndStep = new ConcurrentHashMap<>();
 
     public GuideHurtBuildConfigManager() {
@@ -48,10 +45,22 @@ public class GuideHurtBuildConfigManager {
         if (mapId <= 0 || stepId <= 0 || objNpcTypeId <= 0) {
             return;
         }
-        Map<Integer, List<GuideHurtBuildCfg>> stepMap =
-            cfgByMapAndStep.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
-        List<GuideHurtBuildCfg> list =
-            stepMap.computeIfAbsent(stepId, k -> Collections.synchronizedList(new ArrayList<>()));
+        Map<Integer, List<GuideHurtBuildCfg>> stepMap = cfgByMapAndStep.get(mapId);
+        if (stepMap == null) {
+            stepMap = new ConcurrentHashMap<>();
+            var existing = cfgByMapAndStep.putIfAbsent(mapId, stepMap);
+            if (existing != null) {
+                stepMap = existing;
+            }
+        }
+        List<GuideHurtBuildCfg> list = stepMap.get(stepId);
+        if (list == null) {
+            list = Collections.synchronizedList(new ArrayList<>());
+            var existingList = stepMap.putIfAbsent(stepId, list);
+            if (existingList != null) {
+                list = existingList;
+            }
+        }
         list.add(new GuideHurtBuildCfg(objType, objNpcTypeId, atkType));
     }
 

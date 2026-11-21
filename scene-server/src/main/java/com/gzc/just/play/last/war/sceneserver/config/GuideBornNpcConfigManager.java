@@ -26,18 +26,6 @@ public class GuideBornNpcConfigManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 
-    public record GuideBornNpcCfg(
-        Position bornPos,
-        Vector3 bornDir,
-        int bornSpaceTimeMs,
-        int bornAheadTimeMs,
-        int campId,
-        int closeTaskId,
-        String altarIds,
-        List<Integer> npcTypeIds,
-        List<Position> pathPoints) {
-    }
-
     private final Map<Integer, Map<Integer, GuideBornNpcCfg>> cfgByMapAndStep = new ConcurrentHashMap<>();
 
     public GuideBornNpcConfigManager() {
@@ -56,7 +44,14 @@ public class GuideBornNpcConfigManager {
         if (mapId <= 0 || stepId <= 0 || cfg == null || cfg.npcTypeIds() == null || cfg.npcTypeIds().isEmpty()) {
             return;
         }
-        Map<Integer, GuideBornNpcCfg> stepMap = cfgByMapAndStep.computeIfAbsent(mapId, k -> new ConcurrentHashMap<>());
+        Map<Integer, GuideBornNpcCfg> stepMap = cfgByMapAndStep.get(mapId);
+        if (stepMap == null) {
+            stepMap = new ConcurrentHashMap<>();
+            var existing = cfgByMapAndStep.putIfAbsent(mapId, stepMap);
+            if (existing != null) {
+                stepMap = existing;
+            }
+        }
         stepMap.put(stepId, cfg);
     }
 
