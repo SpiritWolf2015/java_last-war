@@ -35,8 +35,8 @@ public class BattlePassiveTickSystem implements InBattleService {
     }
 
     public void tick(long nowMillis, int deltaMillis) {
-        runTickStage("BATTLE_PASSIVE", nowMillis, () -> processPassiveSkillTick(nowMillis, deltaMillis));
-        runTickStage("BATTLE_STATE_SYNC", nowMillis, this::processPostPassiveActionStateSync);
+        runTickStage("BATTLE_PASSIVE", nowMillis, new BattlePassiveTickAction(this, nowMillis, deltaMillis));
+        runTickStage("BATTLE_STATE_SYNC", nowMillis, new BattleStateSyncTickAction(this));
     }
 
     protected void processPassiveSkillTick(long nowMillis, int deltaMillis) {

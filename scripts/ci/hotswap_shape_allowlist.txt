@@ -23,7 +23,6 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleMapNpcManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSessionRuntimeFactory.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleTickDispatcher.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattleSessionManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleInfo.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementAppUtils.java
@@ -32,15 +31,12 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/phase/B
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/recovery/BattleRecoveryAppUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattlePlayerStateMessageService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattlePassiveTickSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/MovementSyncSystem.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/util/BattleCommandExecutor.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/UnitRegistry.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/AltarBornNpcConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/CommonWildMonsterConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/EffectConfig.java

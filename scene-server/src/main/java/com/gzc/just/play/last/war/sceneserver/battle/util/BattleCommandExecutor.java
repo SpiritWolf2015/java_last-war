@@ -32,7 +32,7 @@ public class BattleCommandExecutor {
             return false;
         }
 
-        session.submitCommand(action::accept);
+        session.submitCommand(new ConsumerBattleCommandAdapter(action));
         return true;
     }
 
@@ -46,7 +46,7 @@ public class BattleCommandExecutor {
             return false;
         }
 
-        session.submitCommand(action::accept);
+        session.submitCommand(new ConsumerBattleCommandAdapter(action));
         return true;
     }
 

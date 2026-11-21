@@ -250,9 +250,19 @@ public class BuffManager {
         allBuffs.put(buffInstance.getBuffId(), buffInstance);
 
         if (effectConfig.isBuffEffect()) {
-            buffs.computeIfAbsent(effectConfig.getBuffType(), k -> new ArrayList<>()).add(buffInstance);
+            List<BuffInstance> buffList = buffs.get(effectConfig.getBuffType());
+            if (buffList == null) {
+                buffList = new ArrayList<>();
+                buffs.put(effectConfig.getBuffType(), buffList);
+            }
+            buffList.add(buffInstance);
         } else if (effectConfig.isDebuffEffect()) {
-            debuffs.computeIfAbsent(effectConfig.getDebuffType(), k -> new ArrayList<>()).add(buffInstance);
+            List<BuffInstance> debuffList = debuffs.get(effectConfig.getDebuffType());
+            if (debuffList == null) {
+                debuffList = new ArrayList<>();
+                debuffs.put(effectConfig.getDebuffType(), debuffList);
+            }
+            debuffList.add(buffInstance);
         }
 
         // 应用 Buff 效果

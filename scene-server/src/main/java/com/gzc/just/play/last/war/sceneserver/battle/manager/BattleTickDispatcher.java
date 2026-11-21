@@ -32,11 +32,9 @@ public final class BattleTickDispatcher implements InBattleService, LongConsumer
 
     private final BattleSightTickSystem sightTickSystem;
 
-    private LongConsumer actorTickDelegate = nowMillis -> {
-    };
+    private LongConsumer actorTickDelegate = new NoopLongConsumer();
 
-    private LongConsumer heartbeatDelegate = nowMillis -> {
-    };
+    private LongConsumer heartbeatDelegate = new NoopLongConsumer();
 
     public BattleTickDispatcher(BattleRobotAiTickSystem robotAiTickSystem,
         BattleUnitTickSystem unitTickSystem,
