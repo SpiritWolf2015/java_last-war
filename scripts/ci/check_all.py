@@ -17,6 +17,8 @@ glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执�
   - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 硬门禁）
   - .codebuddy/rules/BattleSession拆分开发规则.md 4.1 / 4.2（四层契约门禁测试）
   - .codebuddy/rules/战斗内线程安全与零额外加锁规则.md（战斗逻辑层零锁）
+  - .codebuddy/rules/JVM热更友好编码规范.md（静态形态：一文件一主体 / 禁 lambda·匿名类·enum switch）
+  - .codebuddy/rules/JVM热更友好编码规范.md（结构变更 diff 审查：P1/P5/P6，patch 模式阻断）
 """
 
 from __future__ import annotations
@@ -105,36 +107,48 @@ def main() -> int:
     encoding_script = Path(__file__).with_name("check_encoding.py")
     language_script = Path(__file__).with_name("check_language.py")
     no_lock_script = Path(__file__).with_name("check_battle_no_lock.py")
-    for script in (encoding_script, language_script, no_lock_script):
+    shape_script = Path(__file__).with_name("check_hotswap_shape.py")
+    structural_script = Path(__file__).with_name("check_hotswap_structural_diff.py")
+    for script in (encoding_script, language_script, no_lock_script, shape_script, structural_script):
         if not script.is_file():
             fail("%s not found: %s" % (script.name, script))
 
     # 用 sys.executable 调 Python 检查脚本，不依赖 python/python3 命令名，天然跨平台。
-    run_step("[1/6] encoding check: UTF-8 without BOM",
+    run_step("[1/8] encoding check: UTF-8 without BOM",
              [sys.executable, str(encoding_script), "--root", str(root)], root, env)
 
     # 中文注释 / 英文日志：双向扫描，逐条对应规则第 4 节例外；存量 10 处已修至 0。
-    run_step("[2/6] language check: Chinese comments / English runtime output",
+    run_step("[2/8] language check: Chinese comments / English runtime output",
              [sys.executable, str(language_script), "--root", str(root)], root, env)
 
     # 战斗逻辑层零并发保护 API：§10.3 白名单 + stale 销项（C++ N+1 线程模型）。
-    run_step("[3/6] battle no-lock check: no extra synchronization",
+    run_step("[3/8] battle no-lock check: no extra synchronization",
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
+
+    # JVM 热更友好静态形态：只检查相对 origin/main 变更的 .java（增量 ratchet），
+    # 新写代码即合规；存量全整理完成后给本步加 --all 切全量。
+    run_step("[4/8] hotswap shape: one type per file, no lambda/anon/enum-switch",
+             [sys.executable, str(shape_script), "--root", str(root)], root, env)
+
+    # 结构变更 diff 审查：默认 report（日常停服更新不受 P1~P7 限制）；
+    # patch/hotfix 发布时由环境变量 HOTSWAP_PATCH_MODE=1 切为阻断。
+    run_step("[5/8] hotswap structural diff (report; HOTSWAP_PATCH_MODE=1 blocks)",
+             [sys.executable, str(structural_script), "--root", str(root)], root, env)
 
     # spotless 配了 ratchetFrom=origin/main，需要完整 git 历史；
     # CI 侧由 actions/checkout 的 fetch-depth: 0 保证。
-    run_step("[4/6] spotless:check (ratchetFrom=origin/main)",
+    run_step("[6/8] spotless:check (ratchetFrom=origin/main)",
              [mvn, "-q", "spotless:check"], root, env)
 
     # checkstyle 已是硬门禁（pom failOnViolation=true，severity=warning 也阻断）；
     # 存量 29 条违规已于 2026-11-18 清理至 0。
-    run_step("[5/6] checkstyle:check (blocking)",
+    run_step("[7/8] checkstyle:check (blocking)",
              [mvn, "-q", "checkstyle:check"], root, env)
 
     # *ContractTest 覆盖 9 个模块的 10 个四层 / 上下文契约门禁类（实测 54 例）。
     # all-in-one 的 surefire 硬编码 skipTests=true，其 AllInOneLayerContractTest
     # 不在此执行（已知陷阱）；failIfNoSpecifiedTests=false 让无匹配模块不报错。
-    run_step("[6/6] layer contract gate tests",
+    run_step("[8/8] layer contract gate tests",
              [mvn, "-q", "-Dsurefire.failIfNoSpecifiedTests=false",
               "-Dtest=*ContractTest", "test"], root, env)
 

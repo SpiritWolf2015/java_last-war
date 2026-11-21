@@ -1,6 +1,6 @@
 ---
 name: rule-compliance-reviewer
-description: 只读评审员。检查改动是否违反 .codebuddy/rules/ 的五条长期红线与项目已知陷阱，产出违规清单。提交前或多 agent 评审阶段使用。不改代码。
+description: 只读评审员。检查改动是否违反 .codebuddy/rules/ 的六条长期规则与项目已知陷阱，产出违规清单。提交前或多 agent 评审阶段使用。不改代码。
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -31,7 +31,7 @@ tools: Read, Grep, Glob, Bash
 
 ## 必查清单
 
-先读 `.codebuddy/rules/` 下五条规则原文，再逐项核对：
+先读 `.codebuddy/rules/` 下六条规则原文，再逐项核对：
 
 1. `BattleSession拆分开发规则.md`：`BattleSession` 是否只做线程边界+系统装配+facade+薄转发？
    是否新增了业务状态容器、大段算法、长链路 switch、重复的 `shouldEnqueueToBattleThread()+submitCommand()` 模板？
@@ -40,7 +40,11 @@ tools: Read, Grep, Glob, Bash
    是否为了少改调用点而保留 `getInstance()` 过渡桥接？
 4. `虚拟线程使用规则.md`：是否有 `Thread.ofVirtual()` / `startVirtualThread` 而不是 `VirtualExecutors`？
    是否有业务语义命名、异常兜底、关闭路径？
-5. 已知陷阱（CODEBUDDY.md）：是否导入了同名类的错误包？是否照抄了 C++ 死代码？
+5. `JVM热更友好编码规范.md`：新增/修改的 Java 文件是否一文件一主体、未引入嵌套类型、
+   匿名内部类、lambda / 方法引用、`switch(enum)`？是否引入 P1/P5/P6 结构变更
+   （增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）且本次要走 patch 发布？
+   结构变更日常走停服更新不受限，只有 patch 发布才是阻断项；`src/test` 暂豁免第一层。
+6. 已知陷阱（CODEBUDDY.md）：是否导入了同名类的错误包？是否照抄了 C++ 死代码？
    批量 `sed -i` 是否把 CRLF 改成 LF 制造了假改动？
 
 ## 输出格式（字段名一字不改）

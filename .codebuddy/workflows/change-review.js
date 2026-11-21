@@ -152,7 +152,7 @@ const DIMENSIONS = [
     title: '架构原则与项目级约束',
     agentType: 'architecture-reviewer',
     task: '先全文读 openspec/architecture-principles.md，再按它的「代码评审检查清单」逐条核对本批改动：\n' +
-      '通用 SOLID（检查项 1-7）与项目级约束 A1-A9（检查项 8-16）。\n' +
+      '通用 SOLID（检查项 1-7）与项目级约束 A1-A10（检查项 8-18）。\n' +
       '重点核对：是否出现上帝类或 BattleSession 混入业务实现（SRP / A1）；\n' +
       '是否依赖抽象而非 new 具体实现、业务单例是否由编译期 DI 图单一入口持有、\n' +
       '是否新增 getInstance() / 容器反查桥接、Spring Boot 启动壳是否持有业务 bean（DIP / A2）；\n' +
@@ -164,7 +164,21 @@ const DIMENSIONS = [
       '契约是否提供跨战斗全局反查入口（BattleSession拆分开发规则.md 4.1）；\n' +
       '进程级 / TCP 会话类是否按 Process* / TcpSession* 四层契约声明且三套作用域不混用（同规则 4.2）；\n' +
       '每条 finding 必须带真实 文件:行号 证据，并在 why 里写明违反的条目号（如 A2 / SRP / 检查项 8）；\n' +
+      'A10：新增/修改的 Java 文件是否一文件一主体、未引入嵌套类型/匿名内部类/lambda/方法引用/switch(enum)；\n' +
+      '是否引入 P1/P5/P6 结构变更且本次要走 patch 发布（详见 .codebuddy/rules/JVM热更友好编码规范.md）。\n' +
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
+  },
+  {
+    key: 'hotswap',
+    title: 'JVM 热更友好结构',
+    agentType: 'hotswap-reviewer',
+    task: '先全文读 .codebuddy/rules/JVM热更友好编码规范.md，再逐文件核对本批改动：\n' +
+      'H1 一文件一主体（无嵌套类型/匿名内部类）、H2 无 lambda/方法引用、H3 无 switch-on-enum；\n' +
+      '用 git diff origin/main 与 git show origin/main:<file> 对比基线，检查 P1 方法/字段增删、\n' +
+      'P5 枚举值增删、P6 extends/implements 变更。\n' +
+      '结构变更日常允许（走停服更新），但必须在 why 里写明「若本次走 patch 发布则为阻断项」，\n' +
+      '并在 fix_hint 给出拆分两次发布或改走停服更新的建议。\n' +
+      '每条 finding 必须带真实 文件:行号 证据；src/test 暂豁免第一层，不要报测试里的 Mockito lambda。',
   },
 ]
 

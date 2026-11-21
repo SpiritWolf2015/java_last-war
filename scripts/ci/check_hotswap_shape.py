@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""检查 Java 源码是否符合 JVM 热更友好的静态形态（对照 JVM热更友好编码规范.md H1/H2/H3）。
+
+依据 Arthas retransform 的限制：编译器为 lambda / 匿名内部类 / switch-on-enum
+生成 lambda$xxx$N 合成方法、Outer$N 类与 $SwitchMap$ 映射内部类，源码层面的
+改动会在字节码层面引入结构性变更，导致 patch 失败或静默逻辑错误。
+
+检查项（日常常态硬约束，新增代码即合规）：
+  H1 一文件一主体：单文件恰好一个顶层类型；禁止嵌套类/枚举/接口/注解/局部类/
+     匿名内部类，需要多个类型时拆成独立 .java 文件。
+  H2 禁止 lambda 表达式与方法引用（含 Class::new），改用具名顶层类或显式循环。
+  H3 禁止 switch-on-enum，改用 if-else / 等值比较 / 策略类。
+
+默认增量：只检查相对 origin/main 变更的 .java（与 spotless ratchetFrom 一致），
+存量文件不动不触发；存量全整理完成后加 --all 切全量。src/test 默认豁免
+（测试代码不进线上 JVM），可用 --include-test 纳入。
+
+用法：
+    python scripts/ci/check_hotswap_shape.py
+    python scripts/ci/check_hotswap_shape.py --all
+    python scripts/ci/check_hotswap_shape.py --include-test --root <仓库根>
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import re
+import sys
+from pathlib import Path
+
+from hotswap_common import (
+    all_java_files,
+    brace_depths,
+    changed_java_files,
+    clean_java,
+    line_of,
+)
+
+# 类型声明；@interface 放在 interface 前，避免被 \binterface 抢先匹配。
+TYPE_DECL = re.compile(r"(?<![\w$])(@interface|class|interface|enum|record)\s+(\w+)")
+# 匿名内部类：new 类型(实参) { ... }。泛型嵌套过深时保守漏报，由 hotswap-reviewer 兜底。
+ANON_CLASS = re.compile(r"\bnew\s+[\w.$]+(?:\s*<[^>{};]*>)?\s*\([^()]*\)\s*\{")
+ARROW = re.compile(r"->")
+METHOD_REF = re.compile(r"::\s*(?:new|\w+)")
+SWITCH = re.compile(r"\bswitch\s*\(")
+ENUM_CASE = re.compile(r"\bcase\s+([A-Z][A-Z0-9_]*)\s*(?::|->)")
+# 控制关键字开头：避免把 if (...) / return foo() 当成方法声明或 lambda。
+CONTROL = re.compile(r"^\s*(?:if|for|while|switch|catch|try|do|else|return|throw|new|assert|case)\b")
+
+
+def scan(cleaned: str):
+    """返回 [(行号, 规则, 说明)]。"""
+    depths = brace_depths(cleaned)
+    issues: list[tuple[int, str, str]] = []
+    tops: list[str] = []
+    nested: list[tuple[int, str]] = []
+
+    for match in TYPE_DECL.finditer(cleaned):
+        name = match.group(2)
+        if depths[match.start()] == 0:
+            tops.append(name)
+        else:
+            nested.append((line_of(cleaned, match.start()), name))
+
+    # H1a：package-info.java 等无顶层类型的文件不报；多个顶层类型才违规。
+    if len(tops) > 1:
+        issues.append((1, "H1a", "文件声明了 %d 个顶层类型 (%s)，SHALL 拆成各自独立的 .java 文件"
+                       % (len(tops), ", ".join(tops))))
+    for line, name in nested:
+        issues.append((line, "H1b", "嵌套类型声明 '%s' 生成 Outer$%s 类，SHALL 拆到独立 .java 文件"
+                       % (name, name)))
+
+    for match in ANON_CLASS.finditer(cleaned):
+        issues.append((line_of(cleaned, match.start()), "H1c",
+                       "匿名内部类生成 Outer$N 且按序号编号（P7），SHALL 改为独立具名顶层类"))
+
+    for match in ARROW.finditer(cleaned):
+        line_start = cleaned.rfind("\n", 0, match.start()) + 1
+        # Java 14+ 的 case X -> 不是 lambda，属于 switch 语法，不按 H2 处理。
+        if re.search(r"\bcase\b", cleaned[line_start:match.start()]):
+            continue
+        issues.append((line_of(cleaned, match.start()), "H2",
+                       "lambda 表达式生成 lambda$xxx$N 合成方法（P2/P3），SHALL 改为具名顶层类或显式循环"))
+
+    for match in METHOD_REF.finditer(cleaned):
+        issues.append((line_of(cleaned, match.start()), "H2",
+                       "方法引用同样改变合成方法存在性（P2），SHALL 改为具名方法调用"))
+
+    if SWITCH.search(cleaned):
+        for match in ENUM_CASE.finditer(cleaned):
+            issues.append((line_of(cleaned, match.start()), "H3",
+                           "switch 的枚举 case '%s' 依赖 $SwitchMap$ 的 <clinit>（P4），patch 后新 case 永远匹配不到，"
+                           "SHALL 改为 if-else 或等值比较" % match.group(1)))
+
+    return sorted(set(issues))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="JVM 热更友好静态形态门禁")
+    parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
+    parser.add_argument("--all", action="store_true", help="全量扫描（存量整理完成后启用）")
+    parser.add_argument("--include-test", action="store_true", help="把 src/test/java 一并纳入")
+    args = parser.parse_args()
+
+    root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
+    if not root.is_dir():
+        print("ERROR: root not found: %s" % root, file=sys.stderr)
+        return 2
+
+    files = (all_java_files(root, args.include_test) if args.all
+             else changed_java_files(root, args.include_test))
+    if files is None:
+        print("hotswap-shape: origin/main baseline missing, incremental gate skipped "
+              "(CI 由 actions/checkout fetch-depth: 0 保证)", file=sys.stderr)
+        return 0
+
+    violations: list[str] = []
+    for rel, path in files:
+        text = io.open(path, encoding="utf-8", errors="replace").read()
+        cleaned = clean_java(text)
+        for line, rule, message in scan(cleaned):
+            violations.append("VIOLATION %s:%d %s %s" % (rel, line, rule, message))
+
+    for line in violations:
+        print(line, file=sys.stderr)
+    mode = "all" if args.all else "incremental"
+    print("hotswap-shape: mode=%s scanned=%d violations=%d" % (mode, len(files), len(violations)))
+    return 1 if violations else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

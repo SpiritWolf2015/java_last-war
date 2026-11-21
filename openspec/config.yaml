@@ -11,12 +11,16 @@ context: |
 
   Architecture docs that MUST be read before designing:
   - openspec/architecture-principles.md — SOLID (SRP/OCP/LSP/DIP/ISP/LoD/CARP) plus project-level
-    hard constraints A1-A9 (BattleSession role boundary, business singletons held by the
+    hard constraints A1-A10 (BattleSession role boundary, business singletons held by the
     compile-time DI graph while Spring Boot remains a startup shell only, VirtualExecutors for all
     async, Nacos-only service discovery with no local fallback,
     unique message-route ownership by (namespace, msgId), full-fidelity C++ porting with no
     dead code, external GUID vs internal index separation, frozen wire formats, read-only
-    external sources).
+    external sources, JVM-hotswap-friendly source shapes).
+  - .codebuddy/rules/JVM热更友好编码规范.md — daily hard gate (one top-level type per .java,
+    no lambda/method reference/anonymous or nested type/switch-on-enum) plus patch-only
+    structural-change review; enforced by scripts/ci/check_hotswap_shape.py and
+    check_hotswap_structural_diff.py.
   - .codebuddy/rules/ — executable rules with rationale; they win over the principles doc on conflict.
   - docs/cppToJava/servers/00-服务器知识库索引与写作约定.md — per-server C++ knowledge base
     index (token -> directory map). Any C++ semantic conclusion MUST be written to the matching
@@ -32,13 +36,17 @@ context: |
   - Naming collisions: MessageHandler / MessageDeserializer / SimpleMessageHandler /
     SerializerFactory each exist in 2-3 packages. Always verify the fully qualified name.
   - Run mvn with JAVA_HOME=/d/soft/green/jdk/konaJdk/21 (default JDK 11 fails to compile).
+  - New/edited Java code SHALL declare exactly one top-level type per .java and SHALL NOT use
+    lambda, method references, anonymous/nested types or switch-on-enum (A10). Structural changes
+    (methods/fields/enum constants/implements) are only blocked for patch releases, not for
+    normal restarts.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
 rules:
   proposal:
     - >-
-      State which architecture principles or project constraints (A1-A9) this change touches.
+      State which architecture principles or project constraints (A1-A10) this change touches.
     - >-
       If the change intentionally deviates from any principle, call it out under Impact with the reason.
     - >-
@@ -46,7 +54,7 @@ rules:
   design:
     - >-
       Include an "Architecture Principles Compliance" section — walk the checklist in
-      openspec/architecture-principles.md (items 1-16) and state, per item, whether it is touched,
+      openspec/architecture-principles.md (items 1-18) and state, per item, whether it is touched,
       how it is satisfied, or why it is not applicable. Silence is treated as not checked.
     - >-
       For every new class, name its target package/directory and justify it against the landing rules
@@ -69,6 +77,13 @@ rules:
       (TcpSessionController/Service/Dao/Pojo); the three families (InBattle*, Process*,
       TcpSession*) SHALL NOT be mixed on one class, and dependencies SHALL be one-way
       controller -> service -> dao -> pojo. See .codebuddy/rules/BattleSession拆分开发规则.md section 4.2.
+    - >-
+      New or edited Java files SHALL each declare exactly one top-level type in their own .java
+      file and SHALL NOT declare nested types, anonymous classes, lambda/method references or
+      switch-on-enum (A10); name every new file explicitly. If the change is to be released as a
+      patch, structural changes (methods/fields/enum constants/extends/implements) MUST be called
+      out under Impact and routed to a full restart instead. See
+      .codebuddy/rules/JVM热更友好编码规范.md.
   specs:
     - >-
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation
@@ -77,8 +92,9 @@ rules:
     - >-
       Each task must name the files it touches and the landing directory required by the design.
     - >-
-      No task may instruct an implementation that violates A1-A9 (for example: adding logic to
-      BattleSession, adding a getInstance() bridge, starting a raw virtual thread).
+      No task may instruct an implementation that violates A1-A10 (for example: adding logic to
+      BattleSession, adding a getInstance() bridge, starting a raw virtual thread, introducing a
+      lambda or a nested type into a Java source file).
     - >-
       Every #### Scenario: in the spec delta MUST map to a named acceptance item or test task in
       tasks.md, referenced by scenario number or requirement heading. tasks.md MUST require the
@@ -96,6 +112,10 @@ rules:
       "passed": exact command, exit code, test case count, and the commit hash of the tree tested.
       A full mvn test MUST be based on the same commit as the targeted runs. Leave untestable areas
       unchecked with an explicit reason instead of claiming full coverage.
+    - >-
+      Every task that creates or edits a Java source file MUST state the single top-level type that
+      file declares and confirm A10 compliance; verification MUST include
+      python scripts/ci/check_hotswap_shape.py on the changed tree.
     - >-
       No task may require removing Spring Boot startup-shell capabilities (application*.yml
       profiles, Spring Cloud Nacos integration, data source config, lifecycle annotations);

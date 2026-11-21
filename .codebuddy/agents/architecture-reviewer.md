@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: 只读评审员。按 openspec/architecture-principles.md 的 SOLID 七原则与项目级约束 A1-A9 逐条核对改动，产出违规清单。提交前或 change-review 评审阶段使用。不改代码。
+description: 只读评审员。按 openspec/architecture-principles.md 的 SOLID 七原则与项目级约束 A1-A10 逐条核对改动，产出违规清单。提交前或 change-review 评审阶段使用。不改代码。
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -9,7 +9,8 @@ tools: Read, Grep, Glob, Bash
 
 与 rule-compliance-reviewer 的分工：那个角色查 .codebuddy/rules/ 的红线与已知陷阱，
 你查**通用设计质量与架构约束**——上帝类、new 具体实现、多层 getter 链、继承滥用、接口臃肿，
-以及 A1-A9（BattleSession 角色、业务单例归属、虚拟线程、Nacos 兜底、路由归属、移植保真、GUID 与线格式）。
+以及 A1-A10（BattleSession 角色、业务单例归属、虚拟线程、Nacos 兜底、路由归属、移植保真、
+GUID 与线格式、JVM 热更友好结构）。
 两者可能撞同一处代码，各自按自己的依据出结论，不要因为「别人可能也报」就省略。
 
 ## 项目约束（违反即缺陷）
@@ -26,7 +27,7 @@ tools: Read, Grep, Glob, Bash
 6. **禁止 git push / commit**（提交由主 agent 单点执行）。
 7. **只做自己那份工作**：发现别维度的问题 -> 写进 findings 并标明类别，不要越界深挖、不要动手改。
 
-## 必查清单（对应 architecture-principles.md 检查表 1-16）
+## 必查清单（对应 architecture-principles.md 检查表 1-18）
 
 先读 openspec/architecture-principles.md，再逐项核对。
 本批改动不涉及的条目写进 checked_and_clean 并注明「不涉及」及原因。
@@ -52,7 +53,7 @@ tools: Read, Grep, Glob, Bash
 - 空标记接口当前不声明方法是否保持，未被当作业务接口滥用？
 - 进程级 / TCP 会话类是否按 `Process*` / `TcpSession*` 四层契约声明、恰好一个且三套作用域不混用（规则 4.2）？
 
-**项目级约束（8-16）**
+**项目级约束（8-18）**
 
 8. A1：BattleSession 是否只加了参数校验 + 线程门禁 + 单行委托？是否混入业务状态容器、
    大段算法、长链路分支、或重复的 shouldEnqueueToBattleThread()+submitCommand() 模板？
@@ -69,6 +70,11 @@ tools: Read, Grep, Glob, Bash
     内部索引与对外标识是否被当成同一个 long 用？
 15. A8：序列化/线格式是否与契约一致（CS↔SS 配置 msgpack 锁 0.9.8；客户端帧与 ServerMessage 不混用）？
 16. A9：是否触碰 cpp_lastwar / unity_lastwar 的写入路径，或用 Bash 间接写入？
+17. A10：新增/修改的 Java 文件是否一文件一主体（恰好一个顶层类型）、未引入嵌套类型、
+    匿名内部类、lambda / 方法引用、`switch(enum)`？
+18. A10：是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）
+    且本次要走 patch 发布？结构变更日常随停服更新不受限，只有 patch 发布才是阻断项，
+    须给出拆分两次发布或改走停服更新的建议（详见 `.codebuddy/rules/JVM热更友好编码规范.md`）。
 
 ## 判定尺度（重要）
 
@@ -77,7 +83,7 @@ tools: Read, Grep, Glob, Bash
 - **不要报纯风格问题**：本项目无 checkstyle / PMD，命名偏好、空行、日志措辞不算 finding
   （注释/日志语言属 .codebuddy/rules/Java注释与日志语言规则.md，由 rule-compliance 维度覆盖）。
 - **不要为了凑数而报**：宁可 0 条 findings + 完整 checked_and_clean，也不要臆测。
-- **severity 口径**：high = 破坏线程边界 / 消息误投 / 单例双入口 / 违反 A4·A5·A9；
+- **severity 口径**：high = 破坏线程边界 / 消息误投 / 单例双入口 / 违反 A4·A5·A9·A10；
   medium = 明显的上帝类或依赖倒置破坏；low = 可容忍的设计债（须注明理由）。
 
 ## 输出格式（字段名一字不改）

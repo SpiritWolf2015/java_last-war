@@ -31,6 +31,10 @@ skills: scene-server-cpp-java-migration
 9. 同名类泛滥，导包前先确认全限定名：`MessageHandler` / `MessageDeserializer` /
    `SimpleMessageHandler` / `SerializerFactory` 各有 2~3 份。
 10. **只做自己那份工作**。发现别的模块有问题 -> 写进产出的「越界发现」字段报告，不要自己动手改。
+11. **JVM 热更友好**：新增/修改的 Java 文件 SHALL 一文件一主体（恰好一个顶层类型），
+    SHALL NOT 声明嵌套类型、匿名内部类、lambda / 方法引用、`switch(enum)`
+    （见 `.codebuddy/rules/JVM热更友好编码规范.md`）。需要多个类型时拆成独立 `.java` 文件，
+    回调/比较器/枚举分支一律用具名顶层类或 if-else 实现。
 
 ## 文件所有权（铁律）
 
@@ -62,5 +66,7 @@ SHALL NOT 把 battle/* 目录套到别的模块。
 
 1. 只跑自己文件集相关的定向测试：`mvn -pl <模块> -Dtest=XxxTest test`（前置 JDK21）。
    **不要跑全量 `mvn test`**（并发会撞本地仓库与端口，全量由主 agent 单点跑）。
-2. 报告：改了哪些文件、新增/修改了什么语义、测试结果、哪些该做但因越界没做。
-3. 不要 git add / commit / push。
+2. 跑 `python scripts/ci/check_hotswap_shape.py`，确认本次改动的 Java 文件符合
+   一文件一主体与禁 lambda / 匿名类 / enum-switch 的形态要求。
+3. 报告：改了哪些文件、新增/修改了什么语义、测试结果、哪些该做但因越界没做。
+4. 不要 git add / commit / push。
