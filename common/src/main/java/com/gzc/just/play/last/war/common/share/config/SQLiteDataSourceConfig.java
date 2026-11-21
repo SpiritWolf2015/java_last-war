@@ -123,24 +123,4 @@ public class SQLiteDataSourceConfig {
         return new SQLiteDatabaseInitializer();
     }
 
-    /**
-     * SQLite数据库初始化器
-     */
-    public static class SQLiteDatabaseInitializer {
-
-        private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDatabaseInitializer.class);
-
-        public SQLiteDatabaseInitializer() {
-            LOGGER.info("SQLiteDatabaseInitializer created");
-            // 这里可以添加数据库初始化脚本
-            // 例如：创建必要的表结构、初始化数据等
-        }
-
-        /**
-         * 执行数据库初始化脚本
-         */
-        public void initialize() {
-            LOGGER.info("SQLite initialize over");
-        }
-    }
 }

@@ -16,10 +16,6 @@ common/src/main/java/com/gzc/just/play/last/war/common/handler/VirtualThreadServ
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/GenericProtobufDeserializer.java
 common/src/main/java/com/gzc/just/play/last/war/common/serializer/SerializerFactory.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/cache/UnifiedCacheService.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/AllInOneConfig.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/AutoConfiguration.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/DevAllInOneAutoConfiguration.java
-common/src/main/java/com/gzc/just/play/last/war/common/share/config/SQLiteDataSourceConfig.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/data/DataAccessService.java
 common/src/main/java/com/gzc/just/play/last/war/common/share/data/RepositoryFactory.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIConfigUtils.java
