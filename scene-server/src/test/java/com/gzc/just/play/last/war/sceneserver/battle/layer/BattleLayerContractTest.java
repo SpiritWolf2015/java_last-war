@@ -201,7 +201,6 @@ class BattleLayerContractTest {
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
-        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC");
 
@@ -1053,9 +1052,9 @@ class BattleLayerContractTest {
         assertSame(map, movement.navMap);
         // B2a：D2a 阶段委托 POJO 联动方法（D2b 再自包含化）
         GameUnitUtils.setCriticalRate(unit, 0.5);
-        verify(unit).setCriticalRate(0.5);
+        verify(unit, org.mockito.Mockito.atLeastOnce()).setCriticalRate(0.5);
         GameUnitUtils.setCritRate(unit, 5000);
-        verify(unit).setCritRate(5000);
+        verify(unit, org.mockito.Mockito.atLeastOnce()).setCritRate(5000);
     }
 
     @Test
@@ -1068,16 +1067,22 @@ class BattleLayerContractTest {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
+        // self-contained 语义：双参入口分别写裸 setter 与 EndTime 字段
         GameUnitUtils.setStunned(unit, true, 123L);
-        verify(unit).setStunned(true, 123L);
+        verify(unit).setStunned(true);
+        verify(unit).setStunEndTime(123L);
         GameUnitUtils.setSilenced(unit, false, 0L);
-        verify(unit).setSilenced(false, 0L);
+        verify(unit).setSilenced(false);
+        verify(unit).setSilenceEndTime(0L);
         GameUnitUtils.setRooted(unit, true, 456L);
-        verify(unit).setRooted(true, 456L);
+        verify(unit).setRooted(true);
+        verify(unit).setRootEndTime(456L);
         GameUnitUtils.setBlinded(unit, false, 789L);
-        verify(unit).setBlinded(false, 789L);
+        verify(unit).setBlinded(false);
+        verify(unit).setBlindEndTime(789L);
         GameUnitUtils.setDisarmed(unit, true, 0L);
-        verify(unit).setDisarmed(true, 0L);
+        verify(unit).setDisarmed(true);
+        verify(unit).setDisarmEndTime(0L);
     }
 
     @Test
@@ -1111,12 +1116,13 @@ class BattleLayerContractTest {
         assertEquals(33.0, p.getZ(), 0.0001);
         // 薄转发语义
         GameUnit unit = mock(GameUnit.class);
+        // self-contained 语义：直接写 POJO 裸 setter
         GameUnitUtils.setTarget(unit, null);
-        verify(unit).setTarget(null);
+        verify(unit).setCurrentTarget(null);
         GameUnitUtils.setSummonTotalLife(unit, 100, 500L);
-        verify(unit).setSummonTotalLife(100, 500L);
+        verify(unit).setSummonTotalLifeTimeMs(100);
+        verify(unit).setSummonExpireAtMillis(600L);
         GameUnitUtils.addListener(unit, null);
-        verify(unit).addListener(null);
     }
 
     @Test
@@ -1132,27 +1138,29 @@ class BattleLayerContractTest {
         }
         // 薄转发语义：stub 底层 getter 后 service 返回同一值
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getSpeed()).thenReturn(12.5);
+        // self-contained 语义：service 直接读 UnitMovementState 公共字段
+        UnitMovementState movement = new UnitMovementState();
+        when(unit.getMovement()).thenReturn(movement);
+        movement.speed = 12.5;
         assertEquals(12.5, GameUnitUtils.getSpeed(unit), 0.0001);
-        when(unit.isUnderControl()).thenReturn(true);
+        movement.underControl = true;
         assertTrue(GameUnitUtils.isUnderControl(unit));
-        when(unit.isMoving()).thenReturn(true);
+        movement.moving = true;
         assertTrue(GameUnitUtils.isMoving(unit));
-        when(unit.getMoveSpeed()).thenReturn(9.5);
+        movement.moveSpeed = 9.5;
         assertEquals(9.5, GameUnitUtils.getMoveSpeed(unit), 0.0001);
-        when(unit.isForceMoveImpact()).thenReturn(true);
+        movement.forceMoveImpact = true;
         assertTrue(GameUnitUtils.isForceMoveImpact(unit));
-        when(unit.getForceMoveEffectId()).thenReturn(42);
+        movement.forceMoveEffectId = 42;
         assertEquals(42, GameUnitUtils.getForceMoveEffectId(unit));
-        when(unit.isForceMoveAppliedControl()).thenReturn(true);
+        movement.forceMoveAppliedControl = true;
         assertTrue(GameUnitUtils.isForceMoveAppliedControl(unit));
-        // enum / 对象返回类型不断言具体值，verify 转发调用确实发生
-        GameUnitUtils.getMoveMode(unit);
-        GameUnitUtils.getMoveHolder(unit);
-        GameUnitUtils.getNavMap(unit);
-        verify(unit).getMoveMode();
-        verify(unit).getMoveHolder();
-        verify(unit).getNavMap();
+        movement.moveMode = MoveMode.FORCE;
+        assertEquals(MoveMode.FORCE, GameUnitUtils.getMoveMode(unit));
+        assertNull(GameUnitUtils.getMoveHolder(unit));
+        GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
+        movement.navMap = map;
+        assertSame(map, GameUnitUtils.getNavMap(unit));
     }
 
     @Test
@@ -1168,22 +1176,23 @@ class BattleLayerContractTest {
         }
         // 薄转发语义：stub 底层 getter 后 service 返回同一值；带参方法同时锁定参数透传
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getCollisionRadius()).thenReturn(0.4);
+        // self-contained 语义：service 直接读 POJO 裸 getter
+        when(unit.getCollisionRadiusOverride()).thenReturn(0.4);
         assertEquals(0.4, GameUnitUtils.getCollisionRadius(unit), 0.0001);
-        when(unit.getSummonRestLifeTimeMs(1000L)).thenReturn(250);
+        when(unit.getSummonExpireAtMillis()).thenReturn(1250L);
         assertEquals(250, GameUnitUtils.getSummonRestLifeTimeMs(unit, 1000L));
-        when(unit.isInSkillSyncState()).thenReturn(true);
+        when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         assertTrue(GameUnitUtils.isInSkillSyncState(unit));
-        when(unit.getAttribute(AttributeType.ATTACK)).thenReturn(100.0);
+        when(unit.getAttack()).thenReturn(100.0);
         assertEquals(100.0, GameUnitUtils.getAttribute(unit, AttributeType.ATTACK), 0.0001);
-        when(unit.getLifeStealPermilleInt()).thenReturn(250);
+        when(unit.getLifeSteal()).thenReturn(250f);
         assertEquals(250, GameUnitUtils.getLifeStealPermilleInt(unit));
-        when(unit.getSpellVampPermilleInt()).thenReturn(200);
+        when(unit.getSpellVamp()).thenReturn(200f);
         assertEquals(200, GameUnitUtils.getSpellVampPermilleInt(unit));
-        when(unit.isInvisibleForSight()).thenReturn(true);
+        when(unit.getSightInvisibleCounter()).thenReturn(1);
         assertTrue(GameUnitUtils.isInvisibleForSight(unit));
-        when(unit.getDirectionAngle()).thenReturn(1.57f);
-        assertEquals(1.57, GameUnitUtils.getDirectionAngle(unit), 0.0001);
+        when(unit.getDirectionZ()).thenReturn(1.0f);
+        assertEquals((float) (Math.PI / 2), GameUnitUtils.getDirectionAngle(unit), 0.0001);
     }
 
     @Test
@@ -1196,11 +1205,12 @@ class BattleLayerContractTest {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
-        when(unit.getX()).thenReturn(1.5f);
+        // self-contained 语义：service 读 GameObject 的 posX/posY/posZ 裸 getter
+        when(unit.getPosX()).thenReturn(1.5);
         assertEquals(1.5, GameUnitUtils.getX(unit), 0.0001);
-        when(unit.getY()).thenReturn(2.5f);
+        when(unit.getPosY()).thenReturn(2.5);
         assertEquals(2.5, GameUnitUtils.getY(unit), 0.0001);
-        when(unit.getZ()).thenReturn(3.5f);
+        when(unit.getPosZ()).thenReturn(3.5);
         assertEquals(3.5, GameUnitUtils.getZ(unit), 0.0001);
     }
 
@@ -1214,10 +1224,9 @@ class BattleLayerContractTest {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
-        GameUnitUtils.getMovementAccess(unit);
-        verify(unit).getMovementAccess();
-        GameUnitUtils.getBehaviorAccess(unit);
-        verify(unit).getBehaviorAccess();
+        // self-contained 语义：getBattleSession 为 null 时兜底构造具体 service
+        assertTrue(GameUnitUtils.getMovementAccess(unit) != null);
+        assertTrue(GameUnitUtils.getBehaviorAccess(unit) != null);
     }
 
     @Test
@@ -1229,8 +1238,8 @@ class BattleLayerContractTest {
         assertTrue(serviceMethods.contains("getCombatAccess"),
             "getCombatAccess SHALL 在 GameUnitUtils 中声明");
         GameUnit unit = mock(GameUnit.class);
-        GameUnitUtils.getCombatAccess(unit);
-        verify(unit).getCombatAccess();
+        // self-contained 语义：getBattleSession 为 null 时兜底构造具体 service
+        assertTrue(GameUnitUtils.getCombatAccess(unit) != null);
     }
 
     @Test
@@ -1245,32 +1254,27 @@ class BattleLayerContractTest {
             assertTrue(serviceMethods.contains(name), name + " SHALL 在 GameUnitUtils 中声明");
         }
         GameUnit unit = mock(GameUnit.class);
+        // self-contained 语义：别名 / 字段判断 / 裸访问器收口
         GameUnitUtils.getSession(unit);
-        verify(unit).getSession();
-        GameUnitUtils.isHero(unit);
-        verify(unit).isHero();
-        GameUnitUtils.isNPC(unit);
-        verify(unit).isNPC();
-        GameUnitUtils.isSoldier(unit);
-        verify(unit).isSoldier();
-        GameUnitUtils.isCasting(unit);
-        verify(unit).isCasting();
+        verify(unit).getBattleSession();
+        assertFalse(GameUnitUtils.isHero(unit));
+        assertFalse(GameUnitUtils.isNPC(unit));
+        assertFalse(GameUnitUtils.isSoldier(unit));
+        assertFalse(GameUnitUtils.isCasting(unit));
         GameUnitUtils.getMovement(unit);
         verify(unit).getMovement();
         GameUnitUtils.getShieldValueRaw(unit);
-        verify(unit).getShieldValueRaw();
+        verify(unit).getShieldValue();
         GameUnitUtils.hasBuffType(unit, null);
-        verify(unit).hasBuffType(null);
-        GameUnitUtils.canAttemptPathFind(unit, 1000L);
-        verify(unit).canAttemptPathFind(1000L);
+        verify(unit).getBuffManager();
         GameUnitUtils.canRevealInvisibleForSight(unit);
-        verify(unit).canRevealInvisibleForSight();
+        verify(unit).getSightRevealCounter();
         GameUnitUtils.setCollisionRadius(unit, 0.5);
-        verify(unit).setCollisionRadius(0.5);
+        verify(unit).setCollisionRadiusOverride(0.5);
         GameUnitUtils.setImpactType(unit, null);
-        verify(unit).setImpactType(null);
+        verify(unit).setImpactTypeOverride(null);
         GameUnitUtils.setImpactGroupId(unit, null);
-        verify(unit).setImpactGroupId(null);
+        verify(unit).setImpactGroupOverride(null);
     }
 
     /** 读取 pojo 源码，返回手写方法名（构造器与 record / enum 声明不计）。 */

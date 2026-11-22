@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -29,8 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotUsingSkillCondition;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.ReleaseWay;
@@ -59,7 +57,7 @@ class SkillManagerTest {
     private SkillListener mockListener;
 
     @Mock
-    private BattleCombatAccess mockCombatAccess;
+    private BattleContextView mockCombatAccess;
 
     private SkillManager skillManager;
 
@@ -74,9 +72,6 @@ class SkillManagerTest {
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         when(mockOwner.getCurrentMana()).thenReturn(200);
         when(mockOwner.getCurrentHealth()).thenReturn(1000);
-        when(mockOwner.getCombatAccess()).thenReturn(mockCombatAccess);
-        lenient().when(mockOwner.getBehaviorAccess())
-            .thenReturn(mock(BattleUnitBehaviorAccess.class));
         when(mockCombatAccess.consumeHealth(any(), anyInt(), any())).thenReturn(true);
 
         skillManager = new SkillManager(mockOwner);
@@ -268,6 +263,8 @@ class SkillManagerTest {
     @Test
     @DisplayName("测试技能释放与魔力消耗")
     void testSkillCastingConsumesMana() {
+        when(mockOwner.getBattleSession()).thenReturn(mockCombatAccess);
+
         BattleSession session = BattleSessions.create(98201L, "gas-skill-not-fury");
         skillManager.learnSkill(testSkill1);
 
@@ -281,8 +278,7 @@ class SkillManagerTest {
 
         // 魔力不足时释放失败
         GameUnit lowManaOwner = mock(GameUnit.class);
-        lenient().when(lowManaOwner.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(lowManaOwner.getSession()).thenReturn(session);
+        when(lowManaOwner.getBattleSession()).thenReturn(session);
         when(lowManaOwner.getCurrentMana()).thenReturn(10);
         when(lowManaOwner.getCurrentHealth()).thenReturn(1000);
         SkillManager lowManaSkillManager = new SkillManager(lowManaOwner);
@@ -603,8 +599,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit enemy = mock(GameUnit.class);
-        lenient().when(enemy.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(enemy.getSession()).thenReturn(session);
+        when(enemy.getBattleSession()).thenReturn(session);
         when(mockOwner.getObjectId()).thenReturn(92004L);
         when(enemy.getObjectId()).thenReturn(92005L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -682,8 +677,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit enemy = mock(GameUnit.class);
-        lenient().when(enemy.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(enemy.getSession()).thenReturn(session);
+        when(enemy.getBattleSession()).thenReturn(session);
         when(mockOwner.getObjectId()).thenReturn(92006L);
         when(enemy.getObjectId()).thenReturn(92007L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
@@ -712,9 +706,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit heroTarget = mock(GameUnit.class);
-        lenient().when(heroTarget.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(heroTarget.getSession()).thenReturn(session);
-        when(heroTarget.isHero()).thenReturn(true);
+        when(heroTarget.getBattleSession()).thenReturn(session);
         when(heroTarget.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(s.startCast(1000, heroTarget, 0, 0, 0));
@@ -739,9 +731,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit monsterTarget = mock(GameUnit.class);
-        lenient().when(monsterTarget.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(monsterTarget.getSession()).thenReturn(session);
-        when(monsterTarget.isNPC()).thenReturn(true);
+        when(monsterTarget.getBattleSession()).thenReturn(session);
         when(monsterTarget.getObjectType()).thenReturn(GameObjectType.MONSTER);
 
         assertFalse(s.startCast(1000, monsterTarget, 0, 0, 0));
@@ -766,8 +756,7 @@ class SkillManagerTest {
 
         Skill s = new Skill(cfg, mockOwner);
         GameUnit buildingTarget = mock(GameUnit.class);
-        lenient().when(buildingTarget.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(buildingTarget.getSession()).thenReturn(session);
+        when(buildingTarget.getBattleSession()).thenReturn(session);
         when(buildingTarget.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         assertFalse(s.startCast(1000, buildingTarget, 0, 0, 0));
@@ -785,8 +774,7 @@ class SkillManagerTest {
         unitCfg.registerHeroConfig(9301, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
-        lenient().when(heroCaster.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(heroCaster.getSession()).thenReturn(session);
+        when(heroCaster.getBattleSession()).thenReturn(session);
         when(heroCaster.getObjectId()).thenReturn(93011L);
         when(heroCaster.getHeroTypeId()).thenReturn(9301);
         when(heroCaster.isFuryRunState()).thenReturn(false);
@@ -822,8 +810,7 @@ class SkillManagerTest {
         unitCfg.registerHeroConfig(9302, heroCfg);
 
         Hero heroCaster = mock(Hero.class);
-        lenient().when(heroCaster.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(heroCaster.getSession()).thenReturn(session);
+        when(heroCaster.getBattleSession()).thenReturn(session);
         when(heroCaster.getObjectId()).thenReturn(93021L);
         when(heroCaster.getHeroTypeId()).thenReturn(9302);
         when(heroCaster.isFuryRunState()).thenReturn(true);
@@ -871,8 +858,7 @@ class SkillManagerTest {
         Skill s = new Skill(cfg, mockOwner);
 
         GameUnit target = mock(GameUnit.class);
-        lenient().when(target.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(target.getSession()).thenReturn(session);
+        when(target.getBattleSession()).thenReturn(session);
         when(mockOwner.getObjectId()).thenReturn(91001L);
         when(target.getObjectId()).thenReturn(91002L);
         when(mockOwner.getCamp()).thenReturn(GameObjectCamp.CAMP_1);

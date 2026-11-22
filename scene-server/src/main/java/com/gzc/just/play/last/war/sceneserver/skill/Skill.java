@@ -662,7 +662,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入技能准备态时需要下发 PrepareSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            caster.setSkillSyncState(SkillState.PREPARING, getSkillId(), tarGuid);
+            GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, getSkillId(), tarGuid);
         }
 
         // 触发准备阶段事件
@@ -691,7 +691,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入释放态时下发 ReleasingSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            caster.setSkillSyncState(SkillState.RELEASING, getSkillId(), tarGuid);
+            GameUnitUtils.setSkillSyncState(caster, SkillState.RELEASING, getSkillId(), tarGuid);
         }
 
         // 触发释放阶段事件
@@ -719,7 +719,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入使用态时下发 UsingSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            caster.setSkillSyncState(SkillState.USING, getSkillId(), tarGuid);
+            GameUnitUtils.setSkillSyncState(caster, SkillState.USING, getSkillId(), tarGuid);
         }
 
         // 引导技能：USING 阶段也允许按 intervalTime 触发 intervalEffects。
@@ -765,7 +765,7 @@ public class Skill implements InBattleService {
         // 对齐 C++ SyncState：进入持续态时下发 LastingSkillState。
         if (caster != null) {
             long tarGuid = (target != null) ? target.getObjectId() : 0L;
-            caster.setSkillSyncState(SkillState.LASTING, getSkillId(), tarGuid);
+            GameUnitUtils.setSkillSyncState(caster, SkillState.LASTING, getSkillId(), tarGuid);
         }
 
         // 触发持续阶段事件

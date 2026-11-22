@@ -37,7 +37,6 @@ class BuffRuleTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed);
         }
 
-        @Override
         public boolean isHero() {
             return true;
         }

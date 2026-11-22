@@ -159,7 +159,7 @@ public class BattleWorldLifecycleService implements InBattleService {
         }
         for (GameUnit unit : unitRegistry.getAllUnits()) {
             if (unit != null && unit.getLockedTargetObjGuid() == objGuid) {
-                unit.setLockedTargetObjGuid(0L);
+                GameUnitUtils.setLockedTargetObjGuid(unit, 0L);
             }
         }
     }

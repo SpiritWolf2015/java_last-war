@@ -67,7 +67,7 @@ public class RobotFriendHeroHurtedCondition extends ConditionNode {
                 if (!CampRelationUtils.isEnemy(unit.getCamp(), enemy.getCamp())) {
                     continue;
                 }
-                unit.setLockedTargetObjGuid(enemy.getObjectId());
+                GameUnitUtils.setLockedTargetObjGuid(unit, enemy.getObjectId());
                 return Result.SUCCESS;
             }
         }

@@ -24,12 +24,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.NavigationService;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -64,7 +65,7 @@ class MoveGateTest {
     private GameUnit unit;
 
     @Mock
-    private BattleMovementAccess movementAccess;
+    private BattleContextView movementAccess;
 
     @Mock
     private SkillManager skillManager;
@@ -77,7 +78,7 @@ class MoveGateTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
+        lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         movementHandler = new BattleMovementMessageService(battleSession, battleService);
 
         MoveRejectStateSyncService moveRejectStateSyncService =
@@ -97,7 +98,6 @@ class MoveGateTest {
         when(battleSession.getUnit(1001L)).thenReturn(unit);
         lenient().when(battleSession.getSkillManager(1001L)).thenReturn(skillManager);
 
-        lenient().when(unit.isUnderControl()).thenReturn(false);
         lenient().when(unit.isStunned()).thenReturn(false);
         lenient().when(unit.isRooted()).thenReturn(false);
 
@@ -113,7 +113,6 @@ class MoveGateTest {
     @Test
     @DisplayName("MoveDir：USING 且不可停时应 stopMove(false) 并立即回显 UsingSkillState")
     void moveDirShouldStopAndResyncUsingStateWhenCancelFailed() {
-        when(unit.isInSkillSyncState()).thenReturn(true);
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         when(unit.getSkillSyncSkillId()).thenReturn(9001);
         when(unit.getSkillSyncTargetGuid()).thenReturn(2002L);
@@ -134,7 +133,6 @@ class MoveGateTest {
     @Test
     @DisplayName("MoveTar：取消失败时应 stopMove(false)，且回显 FreeState（非技能态）")
     void moveTarShouldStopAndResyncFreeStateWhenCancelFailed() {
-        when(unit.isInSkillSyncState()).thenReturn(false);
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
@@ -152,8 +150,9 @@ class MoveGateTest {
     @Test
     @DisplayName("MoveDir：受控拒绝时应 stopMove(false) 并回显 FreeState")
     void moveDirShouldResyncFreeStateWhenRejectedByControl() {
-        when(unit.isUnderControl()).thenReturn(true);
-        when(unit.isInSkillSyncState()).thenReturn(false);
+        UnitMovementState movement = new UnitMovementState();
+        movement.underControl = true;
+        when(unit.getMovement()).thenReturn(movement);
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
 
@@ -171,8 +170,9 @@ class MoveGateTest {
     @Test
     @DisplayName("MoveTar：受控拒绝时应 stopMove(false) 并回显 FreeState")
     void moveTarShouldResyncFreeStateWhenRejectedByControl() {
-        when(unit.isUnderControl()).thenReturn(true);
-        when(unit.isInSkillSyncState()).thenReturn(false);
+        UnitMovementState movement = new UnitMovementState();
+        movement.underControl = true;
+        when(unit.getMovement()).thenReturn(movement);
         when(unit.getPosX()).thenReturn(10.0);
         when(unit.getPosZ()).thenReturn(20.0);
         when(battleSession.getSightSystem()).thenReturn(null);
@@ -191,7 +191,6 @@ class MoveGateTest {
     @Test
     @DisplayName("MoveDir：连续拒绝输入在节流窗口内仅回显一次状态")
     void moveDirResyncShouldBeThrottledInWindow() {
-        when(unit.isInSkillSyncState()).thenReturn(true);
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         when(unit.getSkillSyncSkillId()).thenReturn(9001);
         when(unit.getSkillSyncTargetGuid()).thenReturn(2002L);
@@ -212,7 +211,6 @@ class MoveGateTest {
     @Test
     @DisplayName("MoveDir：节流窗口内状态从 Using 切到 Free 时应分别回显")
     void moveDirResyncShouldNotDropDifferentStateBucketsInWindow() {
-        when(unit.isInSkillSyncState()).thenReturn(true, true, false, false);
         when(unit.getSkillSyncState()).thenReturn(SkillState.USING);
         when(unit.getSkillSyncSkillId()).thenReturn(9001);
         when(unit.getSkillSyncTargetGuid()).thenReturn(2002L);
@@ -220,6 +218,7 @@ class MoveGateTest {
         when(unit.getPosZ()).thenReturn(20.0);
 
         movementHandler.handlePlayerMove(1L, 1.0, 0.0);
+        when(unit.getSkillSyncState()).thenReturn(SkillState.FREE);
         movementHandler.handlePlayerMove(1L, 1.0, 0.0);
 
         verify(movementAccess, times(2)).stopMove(unit, false);

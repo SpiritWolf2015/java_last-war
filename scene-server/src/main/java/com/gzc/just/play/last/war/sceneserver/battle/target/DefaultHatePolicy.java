@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 默认仇恨策略：对齐 C++ `CSSGameUnit::GetHateLevel` 的主干类型优先级。
@@ -23,14 +24,14 @@ public class DefaultHatePolicy implements InBattleService, HatePolicy {
         }
 
         boolean selfIsBuilding = isBuilding(self);
-        boolean enemyIsHero = enemy.isHero();
-        boolean enemyIsNpc = enemy.isNPC();
-        boolean enemyIsSoldier = enemy.isSoldier();
+        boolean enemyIsHero = GameUnitUtils.isHero(enemy);
+        boolean enemyIsNpc = GameUnitUtils.isNPC(enemy);
+        boolean enemyIsSoldier = GameUnitUtils.isSoldier(enemy);
         boolean enemyIsWild = enemy.getObjectType() == GameObjectType.MONSTER;
         boolean enemyIsBuilding = isBuilding(enemy);
 
         if (selfIsBuilding) {
-            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
+            if (beAtkOurTeamGo != null && GameUnitUtils.isHero(beAtkOurTeamGo)) {
                 if (enemyIsHero) {
                     return 1;
                 }
@@ -46,7 +47,7 @@ public class DefaultHatePolicy implements InBattleService, HatePolicy {
                 return 4;
             }
         } else {
-            if (beAtkOurTeamGo != null && beAtkOurTeamGo.isHero()) {
+            if (beAtkOurTeamGo != null && GameUnitUtils.isHero(beAtkOurTeamGo)) {
                 if (enemyIsHero) {
                     return 1;
                 }

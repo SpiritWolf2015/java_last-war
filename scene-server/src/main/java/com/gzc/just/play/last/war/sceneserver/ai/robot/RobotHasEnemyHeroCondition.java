@@ -73,7 +73,7 @@ public class RobotHasEnemyHeroCondition extends ConditionNode {
         }
 
         // 对齐 C++：条件节点命中时立即写入 LockedTargetGUID。
-        unit.setLockedTargetObjGuid(best.getObjectId());
+        GameUnitUtils.setLockedTargetObjGuid(unit, best.getObjectId());
         return Result.SUCCESS;
 
     }

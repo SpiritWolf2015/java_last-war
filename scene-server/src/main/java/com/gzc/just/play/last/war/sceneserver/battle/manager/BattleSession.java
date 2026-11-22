@@ -2746,7 +2746,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (hero == null) {
             return;
         }
-        hero.setLockedTargetObjGuid(targetObjGuid);
+        GameUnitUtils.setLockedTargetObjGuid(hero, targetObjGuid);
     }
 
     public void setPlayerObserver(long playerGuid, boolean isObserver) {

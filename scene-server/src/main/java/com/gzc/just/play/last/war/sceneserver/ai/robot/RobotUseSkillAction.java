@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 /**
@@ -69,7 +70,7 @@ public class RobotUseSkillAction extends ActionNode {
         switch (targetMode) {
             case 1 -> {
                 // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
-                unit.setLockedTargetObjGuid(unit.getObjectId());
+                GameUnitUtils.setLockedTargetObjGuid(unit, unit.getObjectId());
                 okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
             }
             case 4 -> {
@@ -113,7 +114,7 @@ public class RobotUseSkillAction extends ActionNode {
         // 对齐 C++：如果临时改过锁定目标，释放后恢复到原状；无原锁定时则清空。
         long curLocked = unit.getLockedTargetObjGuid();
         if (oldLocked != curLocked) {
-            unit.setLockedTargetObjGuid(oldLocked);
+            GameUnitUtils.setLockedTargetObjGuid(unit, oldLocked);
         }
 
         return Result.RUNNING;

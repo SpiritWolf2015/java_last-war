@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -79,7 +80,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        unit.setLockedTargetObjGuid(best.getObjectId());
+        GameUnitUtils.setLockedTargetObjGuid(unit, best.getObjectId());
         return Result.SUCCESS;
     }
 

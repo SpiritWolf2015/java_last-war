@@ -27,7 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -69,7 +69,7 @@ class BattleUnitEventBridgeServiceTest {
         statsByUserId.put(1L, heroStats);
 
         Hero hero = mock(Hero.class);
-        lenient().when(hero.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(hero.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(hero.getObjectId()).thenReturn(42001L);
         when(hero.getUserId()).thenReturn(1L);
         when(hero.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
@@ -92,7 +92,7 @@ class BattleUnitEventBridgeServiceTest {
         GameUnitListener listener = service.createListener(43001L);
 
         NPC altarSoldier = mock(NPC.class);
-        lenient().when(altarSoldier.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(altarSoldier.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(altarSoldier.getBelongAltar()).thenReturn(99);
 
         when(altarSoldier.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
@@ -100,7 +100,7 @@ class BattleUnitEventBridgeServiceTest {
         verify(spawnSystem).onAltarBornSoldierDead(altarSoldier);
 
         NPC altarBuilding = mock(NPC.class);
-        lenient().when(altarBuilding.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(altarBuilding.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(altarBuilding.isAltarBuildingForIcon()).thenReturn(true);
 
         when(altarBuilding.getObjectId()).thenReturn(21019L);
@@ -109,7 +109,7 @@ class BattleUnitEventBridgeServiceTest {
         verify(spawnSystem).removeAltarBornSoldierState(21019);
 
         NPC wildMonster = mock(NPC.class);
-        lenient().when(wildMonster.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(wildMonster.getBelongAltar()).thenReturn(0);
 
         when(wildMonster.isAltarBuildingForIcon()).thenReturn(false);
@@ -129,7 +129,7 @@ class BattleUnitEventBridgeServiceTest {
         statsByUserId.put(2L, heroStats);
 
         GameUnit unit = mock(GameUnit.class);
-        lenient().when(unit.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(unit.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(unit.getObjectId()).thenReturn(44001L);
         when(unit.isDead()).thenReturn(false);
         when(unit.getCurrentHealth()).thenReturn(345, 420, 500);
@@ -180,11 +180,11 @@ class BattleUnitEventBridgeServiceTest {
         statsByUserId.put(3L, killerStats);
 
         Hero attacker = mock(Hero.class);
-        lenient().when(attacker.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(attacker.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(attacker.getObjectId()).thenReturn(55001L);
 
         Hero victim = mock(Hero.class);
-        lenient().when(victim.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(victim.getBattleSession()).thenReturn(mock(BattleContextView.class));
 
         GameUnitListener listener = service.createListener(55001L);
 
@@ -202,20 +202,20 @@ class BattleUnitEventBridgeServiceTest {
         statsByUserId.put(11L, killerStats);
 
         Hero killer = mock(Hero.class);
-        lenient().when(killer.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(killer.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(killer.getObjectId()).thenReturn(55011L);
 
         NPC building = mock(NPC.class);
-        lenient().when(building.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(building.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         NPC laneSoldier = mock(NPC.class);
-        lenient().when(laneSoldier.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(laneSoldier.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(laneSoldier.getObjectType()).thenReturn(GameObjectType.SOLDIER);
         when(laneSoldier.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
 
         NPC wildMonster = mock(NPC.class);
-        lenient().when(wildMonster.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
         when(wildMonster.getCamp()).thenReturn(GameObjectCamp.ALL_ENEMY);
 
@@ -244,24 +244,24 @@ class BattleUnitEventBridgeServiceTest {
         statsByUserId.put(3L, killerStats);
 
         Hero killer = mock(Hero.class);
-        lenient().when(killer.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(killer.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(killer.getObjectId()).thenReturn(killerHeroObjGuid);
 
         Hero assistHero = mock(Hero.class);
-        lenient().when(assistHero.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(assistHero.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(assistHero.getObjectId()).thenReturn(assistHeroObjGuid);
 
         Hero summonOwnerHero = mock(Hero.class);
-        lenient().when(summonOwnerHero.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(summonOwnerHero.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(summonOwnerHero.getObjectId()).thenReturn(summonOwnerHeroObjGuid);
 
         NPC summon = mock(NPC.class);
-        lenient().when(summon.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
+        lenient().when(summon.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(summon.getMasterGuid()).thenReturn(summonOwnerHeroObjGuid);
 
         Hero victim = mock(Hero.class);
-        BattleUnitBehaviorAccess behaviorAccess = mock(BattleUnitBehaviorAccess.class);
-        when(victim.getBehaviorAccess()).thenReturn(behaviorAccess);
+        BattleContextView behaviorAccess = mock(BattleContextView.class);
+        when(victim.getBattleSession()).thenReturn(behaviorAccess);
         when(victim.getObjectId()).thenReturn(victimObjGuid);
         when(behaviorAccess.getRecentAttackerObjGuidsForAssist(eq(victim), eq(10_000L), anyLong()))
             .thenReturn(Set.of(killerHeroObjGuid, assistHeroObjGuid, summonObjGuid));

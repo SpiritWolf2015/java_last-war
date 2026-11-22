@@ -44,18 +44,15 @@ class PassiveSkillSystemTest {
             super(objectId, objectType, camp, maxHealth, maxMana, attack, defense, speed, session);
         }
 
-        @Override
         public boolean isHero() {
             return getObjectType() == GameObjectType.HERO;
         }
 
-        @Override
         public boolean isNPC() {
             GameObjectType t = getObjectType();
             return t == GameObjectType.MONSTER || t == GameObjectType.NPC || t == GameObjectType.BUILDING;
         }
 
-        @Override
         public boolean isSoldier() {
             return getObjectType() == GameObjectType.SOLDIER;
         }

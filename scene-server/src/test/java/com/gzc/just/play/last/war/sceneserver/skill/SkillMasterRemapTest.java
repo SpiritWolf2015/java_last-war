@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -15,12 +14,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillTargetCate;
 import com.gzc.just.play.last.war.sceneserver.config.TargetType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigUtils;
@@ -237,15 +236,13 @@ class SkillMasterRemapTest {
 
     private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid, BattleSession session) {
         GameUnit unit = mock(GameUnit.class);
-        lenient().when(unit.getBehaviorAccess()).thenReturn(mock(BattleUnitBehaviorAccess.class));
-        when(unit.getSession()).thenReturn(session);
+        when(unit.getBattleSession()).thenReturn(session);
         when(unit.getObjectId()).thenReturn(objGuid);
-        when(unit.isHero()).thenReturn(hero);
         when(unit.getMasterGuid()).thenReturn(masterGuid);
+        when(unit.getObjectType()).thenReturn(hero ? GameObjectType.HERO : GameObjectType.NPC);
         when(unit.isDead()).thenReturn(false);
         when(unit.isDestroyed()).thenReturn(false);
         when(unit.isReliving()).thenReturn(false);
-        when(unit.isUnderControl()).thenReturn(false);
         when(unit.isStunned()).thenReturn(false);
         when(unit.isSilenced()).thenReturn(false);
         when(unit.isBlinded()).thenReturn(false);

@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.system.GuideBattleEventRule;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 @DisplayName("BattleSession guide specialization")
@@ -88,7 +89,7 @@ class BattleSessionGuideSpecializationTest {
         GameUnit hero = mock(GameUnit.class);
         when(hero.getObjectId()).thenReturn(objGuid);
         when(hero.isDead()).thenReturn(false);
-        when(hero.isHero()).thenReturn(true);
+        when(hero.getObjectType()).thenReturn(GameObjectType.HERO);
         return hero;
     }
 }

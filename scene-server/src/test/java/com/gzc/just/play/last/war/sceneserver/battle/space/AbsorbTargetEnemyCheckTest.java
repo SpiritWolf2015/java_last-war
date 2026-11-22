@@ -121,7 +121,7 @@ class AbsorbTargetEnemyCheckTest {
         Hero hero = newHero(session);
         NPC wild = newNpc(session, 2950L, 30010, GameObjectCamp.ALL_ENEMY);
         lock(session, hero, wild);
-        hero.setSkillSyncState(SkillState.USING, 90009, wild.getObjectId());
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 90009, wild.getObjectId());
 
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
         assertEquals(Result.SUCCESS, cond.tick(hero, 16),

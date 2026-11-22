@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.EffectType;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -165,8 +166,8 @@ class BattleEffectChainServiceTest {
     private static GameUnit mockUnit(long objGuid, boolean hero, long masterGuid) {
         GameUnit unit = mock(GameUnit.class);
         when(unit.getObjectId()).thenReturn(objGuid);
-        when(unit.isHero()).thenReturn(hero);
         when(unit.getMasterGuid()).thenReturn(masterGuid);
+        when(unit.getObjectType()).thenReturn(hero ? GameObjectType.HERO : GameObjectType.NPC);
         when(unit.isDead()).thenReturn(false);
         when(unit.isDestroyed()).thenReturn(false);
         when(unit.isActive()).thenReturn(true);

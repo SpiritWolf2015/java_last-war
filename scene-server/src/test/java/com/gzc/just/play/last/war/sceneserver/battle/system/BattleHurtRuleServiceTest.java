@@ -48,7 +48,7 @@ class BattleHurtRuleServiceTest {
         GameUnit defender = mock(GameUnit.class);
         when(defender.getObjectId()).thenReturn(1001L);
         when(defender.isDead()).thenReturn(false);
-        when(defender.isHero()).thenReturn(true);
+        when(defender.getObjectType()).thenReturn(GameObjectType.HERO);
 
         GameUnit attacker = mock(GameUnit.class);
 

@@ -79,7 +79,7 @@ public class RobotHasTargetCondition extends ConditionNode {
         }
 
         // 对齐 C++：直接更新锁定目标（不依赖输入消息被消费）。
-        unit.setLockedTargetObjGuid(best.getObjectId());
+        GameUnitUtils.setLockedTargetObjGuid(unit, best.getObjectId());
         return Result.SUCCESS;
     }
 

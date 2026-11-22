@@ -1,16 +1,28 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
+import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffManager;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
+import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
+import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
 
 /**
  * 游戏单位就近业务服务：承接 {@link GameUnit} 贫血化过程迁出的事件派发与数值归一化逻辑。
@@ -23,6 +35,9 @@ public final class GameUnitUtils {
 
     private GameUnitUtils() {
     }
+
+    /** 战斗单位日志，供迁出的 setTarget 调用。 */
+    private static final Logger LOGGER = LoggerFactory.getLogger(GameUnitUtils.class);
 
     /** 派发受击事件，由 battle/combat 的 service 调用。 */
     public static void notifyDamageTaken(GameUnit unit, int damage) {
@@ -185,112 +200,121 @@ public final class GameUnitUtils {
 
     /** 设置Speed，按迁出前语义写入。 */
     public static void setSpeed(GameUnit unit, double speed) {
-        unit.getMovement().speed = speed;
+        movementOf(unit).speed = speed;
     }
 
     /** 设置Moving，按迁出前语义写入。 */
     public static void setMoving(GameUnit unit, boolean moving) {
-        unit.getMovement().moving = moving;
+        movementOf(unit).moving = moving;
     }
 
     /** 设置MoveSpeed，按迁出前语义写入。 */
     public static void setMoveSpeed(GameUnit unit, double moveSpeed) {
-        unit.getMovement().moveSpeed = moveSpeed;
+        movementOf(unit).moveSpeed = moveSpeed;
     }
 
     /** 设置MoveMode，按迁出前语义写入。 */
     public static void setMoveMode(GameUnit unit, MoveMode moveMode) {
-        unit.getMovement().moveMode = moveMode;
+        movementOf(unit).moveMode = moveMode;
     }
 
     /** 设置HasMoveTarget，按迁出前语义写入。 */
     public static void setHasMoveTarget(GameUnit unit, boolean hasMoveTarget) {
-        unit.getMovement().hasMoveTarget = hasMoveTarget;
+        movementOf(unit).hasMoveTarget = hasMoveTarget;
     }
 
     /** 设置ForceMoveEndTimeMillis，按迁出前语义写入。 */
     public static void setForceMoveEndTimeMillis(GameUnit unit, long forceMoveEndTimeMillis) {
-        unit.getMovement().forceMoveEndTimeMillis = forceMoveEndTimeMillis;
+        movementOf(unit).forceMoveEndTimeMillis = forceMoveEndTimeMillis;
     }
 
     /** 设置ForceMoveSpeed，按迁出前语义写入。 */
     public static void setForceMoveSpeed(GameUnit unit, double forceMoveSpeed) {
-        unit.getMovement().forceMoveSpeed = forceMoveSpeed;
+        movementOf(unit).forceMoveSpeed = forceMoveSpeed;
     }
 
     /** 设置ForceMoveImpact，按迁出前语义写入。 */
     public static void setForceMoveImpact(GameUnit unit, boolean forceMoveImpact) {
-        unit.getMovement().forceMoveImpact = forceMoveImpact;
+        movementOf(unit).forceMoveImpact = forceMoveImpact;
     }
 
     /** 设置MovePath，按迁出前语义写入。 */
     public static void setMovePath(GameUnit unit, java.util.List<WorldPoint> movePath) {
-        unit.getMovement().movePath = movePath;
+        movementOf(unit).movePath = movePath;
     }
 
     /** 设置MovePathIndex，按迁出前语义写入。 */
     public static void setMovePathIndex(GameUnit unit, int movePathIndex) {
-        unit.getMovement().movePathIndex = movePathIndex;
+        movementOf(unit).movePathIndex = movePathIndex;
     }
 
     /** 设置ForceMoveEffectId，按迁出前语义写入。 */
     public static void setForceMoveEffectId(GameUnit unit, int forceMoveEffectId) {
-        unit.getMovement().forceMoveEffectId = forceMoveEffectId;
+        movementOf(unit).forceMoveEffectId = forceMoveEffectId;
     }
 
     /** 设置MoveHolder，按迁出前语义写入。 */
     public static void setMoveHolder(GameUnit unit, MoveHolder moveHolder) {
-        unit.getMovement().moveHolder = moveHolder;
+        movementOf(unit).moveHolder = moveHolder;
     }
 
     /** 设置ForceMoveAppliedControl，按迁出前语义写入。 */
     public static void setForceMoveAppliedControl(GameUnit unit, boolean forceMoveAppliedControl) {
-        unit.getMovement().forceMoveAppliedControl = forceMoveAppliedControl;
+        movementOf(unit).forceMoveAppliedControl = forceMoveAppliedControl;
     }
 
     /** 设置LastPathFailStartTimeMillis，按迁出前语义写入。 */
     public static void setLastPathFailStartTimeMillis(GameUnit unit, long lastPathFailStartTimeMillis) {
-        unit.getMovement().lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
+        movementOf(unit).lastPathFailStartTimeMillis = lastPathFailStartTimeMillis;
     }
 
     /** 设置NavMap，按迁出前语义写入。 */
     public static void setNavMap(GameUnit unit, GridNavMap navMap) {
-        unit.getMovement().navMap = navMap;
+        movementOf(unit).navMap = navMap;
     }
 
     /** 设置CriticalRate，按迁出前语义写入。 */
     public static void setCriticalRate(GameUnit unit, double criticalRate) {
-        unit.setCriticalRate(criticalRate);
+        double v = Math.max(0.0, Math.min(1.0, criticalRate));
+        unit.setCriticalRate(v);
+        unit.setCritRate((int) Math.round(v * 10000.0));
     }
 
     /** 设置CritRate，按迁出前语义写入。 */
     public static void setCritRate(GameUnit unit, int critRate) {
-        unit.setCritRate(critRate);
+        int v = Math.max(0, Math.min(10000, critRate));
+        unit.setCritRate(v);
+        unit.setCriticalRate(v / 10000.0);
     }
 
     /** 设置Stunned 状态，按迁出前语义委托 POJO 双参方法。 */
     public static void setStunned(GameUnit unit, boolean stunned, long endTime) {
-        unit.setStunned(stunned, endTime);
+        unit.setStunned(stunned);
+        unit.setStunEndTime(endTime);
     }
 
     /** 设置Silenced 状态，按迁出前语义委托 POJO 双参方法。 */
     public static void setSilenced(GameUnit unit, boolean silenced, long endTime) {
-        unit.setSilenced(silenced, endTime);
+        unit.setSilenced(silenced);
+        unit.setSilenceEndTime(endTime);
     }
 
     /** 设置Rooted 状态，按迁出前语义委托 POJO 双参方法。 */
     public static void setRooted(GameUnit unit, boolean rooted, long endTime) {
-        unit.setRooted(rooted, endTime);
+        unit.setRooted(rooted);
+        unit.setRootEndTime(endTime);
     }
 
     /** 设置Blinded 状态，按迁出前语义委托 POJO 双参方法。 */
     public static void setBlinded(GameUnit unit, boolean blinded, long endTime) {
-        unit.setBlinded(blinded, endTime);
+        unit.setBlinded(blinded);
+        unit.setBlindEndTime(endTime);
     }
 
     /** 设置Disarmed 状态，按迁出前语义委托 POJO 双参方法。 */
     public static void setDisarmed(GameUnit unit, boolean disarmed, long endTime) {
-        unit.setDisarmed(disarmed, endTime);
+        unit.setDisarmed(disarmed);
+        unit.setDisarmEndTime(endTime);
     }
 
     /** 归一化偏移向量：null 兜底为零向量并复制值，供位置派生使用。 */
@@ -315,202 +339,307 @@ public final class GameUnitUtils {
 
     /** setEmitPosOffset，按迁出前语义委托 POJO 方法。 */
     public static void setEmitPosOffset(GameUnit unit, Vector3 emitPosOffset) {
-        unit.setEmitPosOffset(emitPosOffset);
+        unit.setEmitPosOffsetOverride(sanitizeOffset(emitPosOffset));
     }
 
     /** setOnHitPosOffset，按迁出前语义委托 POJO 方法。 */
     public static void setOnHitPosOffset(GameUnit unit, Vector3 onHitPosOffset) {
-        unit.setOnHitPosOffset(onHitPosOffset);
+        unit.setOnHitPosOffsetOverride(sanitizeOffset(onHitPosOffset));
     }
 
     /** getEmitPosition，按迁出前语义委托 POJO 方法。 */
     public static Position getEmitPosition(GameUnit unit) {
-        return unit.getEmitPosition();
+        return applyPositionOffset(GameObjectUtils.getPosition(unit), unit.getEmitPosOffsetOverride());
     }
 
     /** getOnHitPosition，按迁出前语义委托 POJO 方法。 */
     public static Position getOnHitPosition(GameUnit unit) {
-        return unit.getOnHitPosition();
+        return applyPositionOffset(GameObjectUtils.getPosition(unit), unit.getOnHitPosOffsetOverride());
     }
 
     /** setLifeSteal，按迁出前语义委托 POJO 方法。 */
     public static void setLifeSteal(GameUnit unit, float lifeSteal) {
-        unit.setLifeSteal(lifeSteal);
+        unit.setLifeSteal(normalizePermille(lifeSteal));
     }
 
     /** setSpellVamp，按迁出前语义委托 POJO 方法。 */
     public static void setSpellVamp(GameUnit unit, float spellVamp) {
-        unit.setSpellVamp(spellVamp);
+        unit.setSpellVamp(normalizePermille(spellVamp));
     }
 
     /** setUnderControl，按迁出前语义委托 POJO 方法。 */
     public static void setUnderControl(GameUnit unit, boolean underControl) {
-        unit.setUnderControl(underControl);
+        UnitMovementState movement = movementOf(unit);
+        if (!underControl && movement.underControl
+            && movement.moveMode == MoveMode.FORCE && movement.forceMoveAppliedControl) {
+            getMovementAccess(unit).stopMove(unit, false);
+        }
+        movement.underControl = underControl;
     }
 
     /** setSummonTotalLife，按迁出前语义委托 POJO 方法。 */
     public static void setSummonTotalLife(GameUnit unit, int totalLifeTimeMs, long nowMillis) {
-        unit.setSummonTotalLife(totalLifeTimeMs, nowMillis);
+        int life = Math.max(0, totalLifeTimeMs);
+        unit.setSummonTotalLifeTimeMs(life);
+        if (life <= 0) {
+            unit.setSummonExpireAtMillis(0);
+            return;
+        }
+        unit.setSummonExpireAtMillis(nowMillis + (long) life);
     }
 
     /** updateShieldState，按迁出前语义委托 POJO 方法。 */
     public static void updateShieldState(GameUnit unit, long currentTimeMillis) {
-        unit.updateShieldState(currentTimeMillis);
+        int shield = unit.getShieldValue();
+        if (shield <= 0) {
+            unit.setShieldValue(0);
+            unit.setShieldExpireTimeMillis(0);
+            return;
+        }
+        long expire = unit.getShieldExpireTimeMillis();
+        if (expire > 0 && expire != Long.MAX_VALUE && currentTimeMillis >= expire) {
+            unit.setShieldValue(0);
+            unit.setShieldExpireTimeMillis(0);
+        }
     }
 
     /** setTarget，按迁出前语义委托 POJO 方法。 */
     public static void setTarget(GameUnit unit, GameUnit target) {
-        unit.setTarget(target);
+        unit.setCurrentTarget(target);
+        if (target != null) {
+            LOGGER.debug("Unit {} set target to {}", unit.getObjectId(), target.getObjectId());
+        } else {
+            LOGGER.debug("Unit {} cleared target", unit.getObjectId());
+        }
     }
 
     /** addListener，按迁出前语义委托 POJO 方法。 */
     public static void addListener(GameUnit unit, GameUnitListener listener) {
-        unit.addListener(listener);
+        if (listener != null && !unit.getListeners().contains(listener)) {
+            unit.getListeners().add(listener);
+        }
     }
 
     /** 读取getSpeed，按迁出前语义委托 POJO 方法。 */
     public static double getSpeed(GameUnit unit) {
-        return unit.getSpeed();
+        return movementOf(unit).speed;
     }
 
     /** 读取isUnderControl，按迁出前语义委托 POJO 方法。 */
     public static boolean isUnderControl(GameUnit unit) {
-        return unit.isUnderControl();
+        return movementOf(unit).underControl;
     }
 
     /** 读取isMoving，按迁出前语义委托 POJO 方法。 */
     public static boolean isMoving(GameUnit unit) {
-        return unit.isMoving();
+        return movementOf(unit).moving;
     }
 
     /** 读取getMoveSpeed，按迁出前语义委托 POJO 方法。 */
     public static double getMoveSpeed(GameUnit unit) {
-        return unit.getMoveSpeed();
+        return movementOf(unit).moveSpeed;
     }
 
     /** 读取getMoveMode，按迁出前语义委托 POJO 方法。 */
     public static MoveMode getMoveMode(GameUnit unit) {
-        return unit.getMoveMode();
+        return movementOf(unit).moveMode;
     }
 
     /** 读取isForceMoveImpact，按迁出前语义委托 POJO 方法。 */
     public static boolean isForceMoveImpact(GameUnit unit) {
-        return unit.isForceMoveImpact();
+        return movementOf(unit).forceMoveImpact;
     }
 
     /** 读取getForceMoveEffectId，按迁出前语义委托 POJO 方法。 */
     public static int getForceMoveEffectId(GameUnit unit) {
-        return unit.getForceMoveEffectId();
+        return movementOf(unit).forceMoveEffectId;
     }
 
     /** 读取getMoveHolder，按迁出前语义委托 POJO 方法。 */
     public static MoveHolder getMoveHolder(GameUnit unit) {
-        return unit.getMoveHolder();
+        return movementOf(unit).moveHolder;
     }
 
     /** 读取isForceMoveAppliedControl，按迁出前语义委托 POJO 方法。 */
     public static boolean isForceMoveAppliedControl(GameUnit unit) {
-        return unit.isForceMoveAppliedControl();
+        return movementOf(unit).forceMoveAppliedControl;
     }
 
     /** 读取getNavMap，按迁出前语义委托 POJO 方法。 */
     public static GridNavMap getNavMap(GameUnit unit) {
-        return unit.getNavMap();
+        return movementOf(unit).navMap;
     }
 
     /** 读取getCollisionRadius，按迁出前语义委托 POJO 方法。 */
     public static double getCollisionRadius(GameUnit unit) {
-        return unit.getCollisionRadius();
+        double v = unit.getCollisionRadiusOverride();
+        return Double.isNaN(v) ? GameUnit.DEFAULT_UNIT_RADIUS : v;
     }
 
     /** 读取getSummonRestLifeTimeMs，按迁出前语义委托 POJO 方法。 */
     public static int getSummonRestLifeTimeMs(GameUnit unit, long nowMillis) {
-        return unit.getSummonRestLifeTimeMs(nowMillis);
+        long expire = unit.getSummonExpireAtMillis();
+        if (expire <= 0) {
+            return 0;
+        }
+        long rest = expire - nowMillis;
+        if (rest <= 0) {
+            return 0;
+        }
+        return rest > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) rest;
     }
 
     /** 读取isInSkillSyncState，按迁出前语义委托 POJO 方法。 */
     public static boolean isInSkillSyncState(GameUnit unit) {
-        return unit.isInSkillSyncState();
+        SkillState state = unit.getSkillSyncState();
+        return state != null && SkillStateUtils.isRunning(state);
     }
 
     /** 读取getAttribute，按迁出前语义委托 POJO 方法。 */
     public static double getAttribute(GameUnit unit, AttributeType type) {
-        return unit.getAttribute(type);
+        if (type == null) {
+            return 0;
+        }
+        if (type == AttributeType.ATTACK) {
+            return unit.getAttack();
+        }
+        if (type == AttributeType.DEFENSE) {
+            return unit.getDefense();
+        }
+        if (type == AttributeType.SPEED) {
+            return movementOf(unit).speed;
+        }
+        if (type == AttributeType.MAX_HEALTH) {
+            return unit.getMaxHealth();
+        }
+        if (type == AttributeType.CURRENT_HEALTH) {
+            return unit.getCurrentHealth();
+        }
+        if (type == AttributeType.HEALTH_RECOVER_RATE) {
+            return unit.getHealthRecoverRate();
+        }
+        if (type == AttributeType.HEALTH_RECOVER_DELAY) {
+            return unit.getHealthRecoverDelay();
+        }
+        if (type == AttributeType.MAX_MANA) {
+            return unit.getMaxMana();
+        }
+        if (type == AttributeType.CURRENT_MANA) {
+            return unit.getCurrentMana();
+        }
+        if (type == AttributeType.MANA_RECOVER_RATE) {
+            return unit.getManaRecoverRate();
+        }
+        if (type == AttributeType.MANA_RECOVER_DELAY) {
+            return unit.getManaRecoverDelay();
+        }
+        if (type == AttributeType.CRITICAL_RATE) {
+            return unit.getCriticalRate();
+        }
+        if (type == AttributeType.CRITICAL_DAMAGE) {
+            return unit.getCritDamage();
+        }
+        if (type == AttributeType.DODGE_RATE) {
+            return unit.getDodgeRate();
+        }
+        if (type == AttributeType.DAMAGE_REDUCE_RATE) {
+            return unit.getDamageReduceRate();
+        }
+        if (type == AttributeType.ARMOR_PENETRATION) {
+            return unit.getArmorPenetration();
+        }
+        return 0;
     }
 
     /** 读取getLifeStealPermilleInt，按迁出前语义委托 POJO 方法。 */
     public static int getLifeStealPermilleInt(GameUnit unit) {
-        return unit.getLifeStealPermilleInt();
+        return BattleMathUtils.truncToInt(unit.getLifeSteal());
     }
 
     /** 读取getSpellVampPermilleInt，按迁出前语义委托 POJO 方法。 */
     public static int getSpellVampPermilleInt(GameUnit unit) {
-        return unit.getSpellVampPermilleInt();
+        return BattleMathUtils.truncToInt(unit.getSpellVamp());
     }
 
     /** 读取isInvisibleForSight，按迁出前语义委托 POJO 方法。 */
     public static boolean isInvisibleForSight(GameUnit unit) {
-        return unit.isInvisibleForSight();
+        return unit.getSightInvisibleCounter() > 0 || hasBuffType(unit, BuffType.STEALTH);
     }
 
     /** 读取getDirectionAngle，按迁出前语义委托 POJO 方法。 */
     public static float getDirectionAngle(GameUnit unit) {
-        return unit.getDirectionAngle();
+        Vector3 dir = GameObjectUtils.getDirection(unit);
+        if (dir == null) {
+            return 0.0f;
+        }
+        return (float) Math.atan2(dir.z, dir.x);
     }
 
     /** 读取getX，按迁出前语义委托 POJO 方法。 */
     public static float getX(GameUnit unit) {
-        return unit.getX();
+        return (float) unit.getPosX();
     }
 
     /** 读取getY，按迁出前语义委托 POJO 方法。 */
     public static float getY(GameUnit unit) {
-        return unit.getY();
+        return (float) unit.getPosY();
     }
 
     /** 读取getZ，按迁出前语义委托 POJO 方法。 */
     public static float getZ(GameUnit unit) {
-        return unit.getZ();
+        return (float) unit.getPosZ();
     }
 
     /** 读取getMovementAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleMovementAccess getMovementAccess(GameUnit unit) {
-        return unit.getMovementAccess();
+        BattleContextView session = unit.getBattleSession();
+        return session != null ? session : new BattleUnitMovementService();
     }
 
     /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
-        return unit.getBehaviorAccess();
+        BattleContextView session = unit.getBattleSession();
+        return session != null ? session : new BattleUnitBehaviorService();
     }
 
     /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleCombatAccess getCombatAccess(GameUnit unit) {
-        return unit.getCombatAccess();
+        BattleContextView session = unit.getBattleSession();
+        return session != null ? session : new BattleUnitCombatService();
     }
 
     /** 读取getSession，按迁出前语义委托 POJO 方法。 */
     public static BattleContextView getSession(GameUnit unit) {
-        return unit.getSession();
+        return unit.getBattleSession();
     }
 
     /** 读取isHero，按迁出前语义委托 POJO 方法。 */
     public static boolean isHero(GameUnit unit) {
-        return unit.isHero();
+        return unit.getObjectType() == GameObjectType.HERO;
     }
 
     /** 读取isNPC，按迁出前语义委托 POJO 方法。 */
     public static boolean isNPC(GameUnit unit) {
-        return unit.isNPC();
+        GameObjectType type = unit.getObjectType();
+        return type == GameObjectType.NPC || type == GameObjectType.MONSTER
+            || type == GameObjectType.BUILDING || type == GameObjectType.SOLDIER;
     }
 
     /** 读取isSoldier，按迁出前语义委托 POJO 方法。 */
     public static boolean isSoldier(GameUnit unit) {
-        return unit.isSoldier();
+        return unit.getObjectType() == GameObjectType.SOLDIER;
     }
 
     /** 读取isCasting，按迁出前语义委托 POJO 方法。 */
     public static boolean isCasting(GameUnit unit) {
-        return unit.isCasting();
+        SkillState state = unit.getSkillSyncState();
+        return state != null && SkillStateUtils.isRunning(state);
+    }
+
+    /** 读取移动运行态：取值为空时按默认值兜底，与 *Access 的 session 兜底同风格。 */
+    private static UnitMovementState movementOf(GameUnit unit) {
+        UnitMovementState movement = unit.getMovement();
+        return movement != null ? movement : new UnitMovementState();
     }
 
     /** 读取getMovement，按迁出前语义委托 POJO 方法。 */
@@ -520,37 +649,39 @@ public final class GameUnitUtils {
 
     /** 读取getShieldValueRaw，按迁出前语义委托 POJO 方法。 */
     public static int getShieldValueRaw(GameUnit unit) {
-        return unit.getShieldValueRaw();
+        return unit.getShieldValue();
     }
 
     /** 读取hasBuffType，按迁出前语义委托 POJO 方法。 */
     public static boolean hasBuffType(GameUnit unit, BuffType buffType) {
-        return unit.hasBuffType(buffType);
+        BuffManager manager = unit.getBuffManager();
+        return manager != null && manager.hasBuffType(buffType);
     }
 
     /** 读取canAttemptPathFind，按迁出前语义委托 POJO 方法。 */
     public static boolean canAttemptPathFind(GameUnit unit, long nowMillis) {
-        return unit.canAttemptPathFind(nowMillis);
+        return (nowMillis - movementOf(unit).lastPathFailStartTimeMillis)
+            >= UnitMovementState.PATHFIND_FAIL_THROTTLE_MS;
     }
 
     /** 读取canRevealInvisibleForSight，按迁出前语义委托 POJO 方法。 */
     public static boolean canRevealInvisibleForSight(GameUnit unit) {
-        return unit.canRevealInvisibleForSight();
+        return unit.getSightRevealCounter() > 0;
     }
 
     /** setCollisionRadius，按迁出前语义委托 POJO 方法。 */
     public static void setCollisionRadius(GameUnit unit, double collisionRadius) {
-        unit.setCollisionRadius(collisionRadius);
+        unit.setCollisionRadiusOverride(collisionRadius);
     }
 
     /** setImpactType，按迁出前语义委托 POJO 方法。 */
     public static void setImpactType(GameUnit unit, ImpactType impactType) {
-        unit.setImpactType(impactType);
+        unit.setImpactTypeOverride(impactType);
     }
 
     /** setImpactGroupId，按迁出前语义委托 POJO 方法。 */
     public static void setImpactGroupId(GameUnit unit, ImpactGroup impactGroup) {
-        unit.setImpactGroupId(impactGroup);
+        unit.setImpactGroupOverride(impactGroup);
     }
 
     /**
@@ -571,5 +702,23 @@ public final class GameUnitUtils {
             return 1000.0f;
         }
         return v;
+    }
+
+    /** 设置锁定目标 objguid，按迁出前语义做非正数清零。 */
+    public static void setLockedTargetObjGuid(GameUnit unit, long targetObjGuid) {
+        unit.setLockedTargetObjGuid(targetObjGuid > 0 ? targetObjGuid : 0L);
+    }
+
+    /** 更新技能态快照，按迁出前语义对齐 C++ SyncState 的三参赋值。 */
+    public static void setSkillSyncState(GameUnit unit, SkillState state, int skillId, long targetGuid) {
+        if (state == null || !SkillStateUtils.isRunning(state)) {
+            unit.setSkillSyncState(SkillState.FREE);
+            unit.setSkillSyncSkillId(0);
+            unit.setSkillSyncTargetGuid(0);
+            return;
+        }
+        unit.setSkillSyncState(state);
+        unit.setSkillSyncSkillId(Math.max(0, skillId));
+        unit.setSkillSyncTargetGuid(Math.max(0, targetGuid));
     }
 }

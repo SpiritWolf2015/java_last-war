@@ -22,7 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
@@ -39,7 +39,7 @@ class NavigationServiceTest {
     private GameUnit unit;
 
     @Mock
-    private BattleMovementAccess movementAccess;
+    private BattleContextView movementAccess;
 
     @Mock
     private GameUnit obstacle;
@@ -50,7 +50,7 @@ class NavigationServiceTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
+        lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         battlePathCacheService = new BattlePathCacheService();
         navigationService = new NavigationService(battlePathCacheService);
     }
@@ -60,7 +60,6 @@ class NavigationServiceTest {
     void shouldCachePathWhenNoDynamicObstacle() {
         GridNavMap map = createEmptyMap(12, 12);
         when(session.getNavMap()).thenReturn(map);
-        when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.NO_IMPACT);
@@ -85,20 +84,18 @@ class NavigationServiceTest {
         GridNavMap map = createEmptyMap(12, 12);
         when(session.getNavMap()).thenReturn(map);
         when(session.getAllUnits()).thenReturn(List.of(unit, obstacle));
-        when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.ALL);
 
-        when(unit.getCollisionRadius()).thenReturn(0.4);
+        when(unit.getCollisionRadiusOverride()).thenReturn(0.4);
 
-        when(obstacle.isMoving()).thenReturn(false);
         when(obstacle.isDead()).thenReturn(false);
         when(obstacle.isDestroyed()).thenReturn(false);
         when(obstacle.isActive()).thenReturn(true);
         when(obstacle.getPosX()).thenReturn(4.5);
         when(obstacle.getPosZ()).thenReturn(1.5);
-        when(obstacle.getCollisionRadius()).thenReturn(0.4);
+        when(obstacle.getCollisionRadiusOverride()).thenReturn(0.4);
 
         navigationService.moveToPosition(session, 1002L, unit, 8.5, 1.5, 6.0);
 
@@ -111,7 +108,6 @@ class NavigationServiceTest {
     void shouldFallbackToDirectMoveWhenPathNotFound() {
         GridNavMap map = createWallMap(12, 12, 5);
         when(session.getNavMap()).thenReturn(map);
-        when(unit.canAttemptPathFind(anyLong())).thenReturn(true);
         when(unit.getPosX()).thenReturn(1.5);
         when(unit.getPosZ()).thenReturn(1.5);
         when(unit.getImpactTypeOverride()).thenReturn(ImpactType.NO_IMPACT);

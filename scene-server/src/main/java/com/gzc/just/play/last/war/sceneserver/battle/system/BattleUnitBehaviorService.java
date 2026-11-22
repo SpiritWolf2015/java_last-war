@@ -79,7 +79,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void clearSkillSyncState(GameUnit unit) {
-        unit.setSkillSyncState(SkillState.FREE, 0, 0);
+        GameUnitUtils.setSkillSyncState(unit, SkillState.FREE, 0, 0);
     }
 
     @Override

@@ -44,7 +44,6 @@ class AIControllerNpcStrategyTest {
             super(objectId, npcTypeId, name, camp, 1000, 0, 30, 10, 4, session);
         }
 
-        @Override
         public boolean isCasting() {
             return casting;
         }
@@ -56,6 +55,9 @@ class AIControllerNpcStrategyTest {
 
         private void setCastingFlag(boolean casting) {
             this.casting = casting;
+            setSkillSyncState(casting
+                ? com.gzc.just.play.last.war.sceneserver.skill.SkillState.USING
+                : com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE);
         }
 
         private void setStunnedFlag(boolean stunned) {
@@ -179,7 +181,7 @@ class AIControllerNpcStrategyTest {
         }
 
         assertEquals(0L, wild.getCurrentEnemyObjGuid(), "回到出生点后应清空 CurEnemyGUID");
-        assertTrue(Math.abs(wild.getX()) <= 10.0, "Wild 应返回出生点附近");
+        assertTrue(Math.abs(GameUnitUtils.getX(wild)) <= 10.0, "Wild 应返回出生点附近");
     }
 
     @Test

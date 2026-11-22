@@ -165,7 +165,7 @@ public class BattleCombatAppService implements InBattleService {
 
         stopAutoAttack(attacker);
         if (resolution.targetObjGuid() > 0L) {
-            attacker.setLockedTargetObjGuid(resolution.targetObjGuid());
+            GameUnitUtils.setLockedTargetObjGuid(attacker, resolution.targetObjGuid());
         }
 
         if (resolution.enemyTarget()) {
@@ -244,7 +244,7 @@ public class BattleCombatAppService implements InBattleService {
             return;
         }
 
-        attacker.setLockedTargetObjGuid(targetObjGuid);
+        GameUnitUtils.setLockedTargetObjGuid(attacker, targetObjGuid);
         stopStandAttack(attacker);
         startAutoAttack(attacker, targetObjGuid, nowMillis);
         stopSkillChase(attacker);
@@ -490,7 +490,7 @@ public class BattleCombatAppService implements InBattleService {
         HeroAiController heroAi = hero.getHeroAi();
         boolean chasingSkill = heroAi.isChasingSkill();
         boolean autoAttacking = heroAi.isAutoAttacking();
-        hero.setLockedTargetObjGuid(tid);
+        GameUnitUtils.setLockedTargetObjGuid(hero, tid);
         if (chasingSkill && (tid <= 0 || heroAi.getChaseTargetObjGuid() != tid)) {
             heroAi.stopSkillChase();
         }

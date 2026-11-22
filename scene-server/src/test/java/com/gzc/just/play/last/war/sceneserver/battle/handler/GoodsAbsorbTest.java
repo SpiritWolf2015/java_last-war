@@ -616,7 +616,7 @@ class GoodsAbsorbTest {
     void gasExplosionShouldEnterFuryRunStateWhenFuryFull() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentMana(100);
-        hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -663,7 +663,7 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentFuryValue(100);
         hero.setFuryRunState(true);
-        hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
         GameUnitUtils.getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
@@ -678,7 +678,7 @@ class GoodsAbsorbTest {
     void gasExplosionShouldIgnoreWhenFuryNotFull() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
         hero.setCurrentMana(40);
-        hero.setSkillSyncState(SkillState.USING, 99001, 2001L);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);

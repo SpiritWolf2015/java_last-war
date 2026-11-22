@@ -27,8 +27,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -69,7 +70,7 @@ class BattleMovementAppServiceTest {
     private Hero unit;
 
     @Mock
-    private BattleMovementAccess movementAccess;
+    private BattleContextView movementAccess;
 
     @Mock
     private HeroAiController heroAi;
@@ -84,7 +85,7 @@ class BattleMovementAppServiceTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(unit.getMovementAccess()).thenReturn(movementAccess);
+        lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
         battleMovementAppService = new BattleMovementAppUtils(threadContext, unitLookup, playerRuntimeService,
@@ -95,12 +96,10 @@ class BattleMovementAppServiceTest {
         when(playerRuntimeService.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(unitLookup.getUnit(1001L)).thenReturn(unit);
         lenient().when(unitLookup.getSkillManager(1001L)).thenReturn(skillManager);
-        lenient().when(unit.isUnderControl()).thenReturn(false);
         lenient().when(unit.isStunned()).thenReturn(false);
         lenient().when(unit.isRooted()).thenReturn(false);
         lenient().when(unit.getPosX()).thenReturn(10.0);
         lenient().when(unit.getPosZ()).thenReturn(20.0);
-        lenient().when(unit.getDirectionAngle()).thenReturn((float) Math.toRadians(90.0));
         lenient().when(battleSession.getSightSystem()).thenReturn(null);
         lenient().when(unit.getHeroAi()).thenReturn(heroAi);
 
@@ -148,8 +147,9 @@ class BattleMovementAppServiceTest {
     @Test
     @DisplayName("MoveTar：受控拒绝时应 stopMove(false) 并回显 FreeState")
     void moveToShouldRejectAndResyncWhenControlled() {
-        when(unit.isUnderControl()).thenReturn(true);
-        when(unit.isInSkillSyncState()).thenReturn(false);
+        UnitMovementState movement = new UnitMovementState();
+        movement.underControl = true;
+        when(unit.getMovement()).thenReturn(movement);
 
         battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
 
@@ -167,6 +167,7 @@ class BattleMovementAppServiceTest {
     @Test
     @DisplayName("StopMove：应同步当前位置并回显 FreeState")
     void stopMoveShouldSyncFreeState() {
+        lenient().when(unit.getDirectionZ()).thenReturn(1.0f);
         battleMovementAppService.stopMove(1L);
 
         verify(movementAccess).stopMove(unit);

@@ -74,7 +74,7 @@ class SightSkillStateSyncTest {
         caster.setPosZ(0);
 
         // 模拟技能准备态
-        caster.setSkillSyncState(SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
+        GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, /*skillId=*/123, /*targetGuid=*/tarGuid);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
@@ -121,16 +121,16 @@ class SightSkillStateSyncTest {
 
         session.registerUnit(caster);
 
-        caster.setSkillSyncState(SkillState.PREPARING, 123, tarGuid);
+        GameUnitUtils.setSkillSyncState(caster, SkillState.PREPARING, 123, tarGuid);
         session.sendStateSnapshotToWatcher(playerGuid, caster);
 
-        caster.setSkillSyncState(SkillState.RELEASING, 123, tarGuid);
+        GameUnitUtils.setSkillSyncState(caster, SkillState.RELEASING, 123, tarGuid);
         session.sendStateSnapshotToWatcher(playerGuid, caster);
 
-        caster.setSkillSyncState(SkillState.USING, 123, tarGuid);
+        GameUnitUtils.setSkillSyncState(caster, SkillState.USING, 123, tarGuid);
         session.sendStateSnapshotToWatcher(playerGuid, caster);
 
-        caster.setSkillSyncState(SkillState.LASTING, 123, tarGuid);
+        GameUnitUtils.setSkillSyncState(caster, SkillState.LASTING, 123, tarGuid);
         session.sendStateSnapshotToWatcher(playerGuid, caster);
 
         assertTrue(msgIds.contains(GSToGC.MsgID.eMsgToGCFromGS_NotifyGameObjectPrepareSkillState_VALUE));

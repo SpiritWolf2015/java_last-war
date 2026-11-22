@@ -53,12 +53,11 @@ class SwitchEffectTest {
 
     private static GameUnit mockUnit(long id, BattleSession session) {
         GameUnit u = mock(GameUnit.class);
-        when(u.getSession()).thenReturn(session);
+        when(u.getBattleSession()).thenReturn(session);
         when(u.getObjectId()).thenReturn(id);
         when(u.isDead()).thenReturn(false);
         when(u.isDestroyed()).thenReturn(false);
         when(u.isActive()).thenReturn(true);
-        when(u.isHero()).thenReturn(false);
         when(u.getMasterGuid()).thenReturn(0L);
         when(u.getPosX()).thenReturn((double) (0));
         when(u.getPosY()).thenReturn((double) (0));

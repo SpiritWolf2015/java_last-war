@@ -54,13 +54,13 @@ class GameUnitTest {
     void testLockedTargetStoredOnUnit() {
         assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "初始应未锁定");
 
-        gameUnit.setLockedTargetObjGuid(2001L);
+        GameUnitUtils.setLockedTargetObjGuid(gameUnit, 2001L);
         assertEquals(2001L, gameUnit.getLockedTargetObjGuid());
 
-        gameUnit.setLockedTargetObjGuid(0L);
+        GameUnitUtils.setLockedTargetObjGuid(gameUnit, 0L);
         assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "传入 0 应清空锁定目标");
 
-        gameUnit.setLockedTargetObjGuid(-1L);
+        GameUnitUtils.setLockedTargetObjGuid(gameUnit, -1L);
         assertEquals(0L, gameUnit.getLockedTargetObjGuid(), "非法值应归一为未锁定");
     }
 

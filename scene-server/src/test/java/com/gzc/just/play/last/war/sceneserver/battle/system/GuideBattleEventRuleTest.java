@@ -80,13 +80,13 @@ class GuideBattleEventRuleTest {
         GuideBattleEventRule rule = new GuideBattleEventRule();
 
         GameUnit building = mock(GameUnit.class);
-        when(building.getSession()).thenReturn(session);
+        when(building.getBattleSession()).thenReturn(session);
         when(building.getObjectId()).thenReturn(90001L);
         when(building.isDead()).thenReturn(false);
         when(building.getObjectType()).thenReturn(GameObjectType.BUILDING);
 
         GameUnit attacker = mock(GameUnit.class);
-        when(attacker.getSession()).thenReturn(session);
+        when(attacker.getBattleSession()).thenReturn(session);
         when(attacker.getObjectType()).thenReturn(GameObjectType.HERO);
 
         assertFalse(rule.test(building, attacker), "默认不应允许建筑受击");

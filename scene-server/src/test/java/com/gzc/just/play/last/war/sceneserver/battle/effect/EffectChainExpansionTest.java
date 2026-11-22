@@ -27,9 +27,8 @@ class EffectChainExpansionTest {
         BattleSession session = BattleSessions.create(1L, "chain-test");
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getSession()).thenReturn(session);
+        when(caster.getBattleSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(10001L);
-        when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);

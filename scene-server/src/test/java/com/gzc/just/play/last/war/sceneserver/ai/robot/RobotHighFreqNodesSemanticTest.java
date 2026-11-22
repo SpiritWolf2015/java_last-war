@@ -101,17 +101,14 @@ class RobotHighFreqNodesSemanticTest {
             this.npc = npc;
         }
 
-        @Override
         public boolean isHero() {
             return hero;
         }
 
-        @Override
         public boolean isSoldier() {
             return soldier;
         }
 
-        @Override
         public boolean isNPC() {
             return npc;
         }
@@ -283,10 +280,10 @@ class RobotHighFreqNodesSemanticTest {
 
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        hero.setSkillSyncState(SkillState.USING, 1001, 0);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 1001, 0);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
 
-        hero.setSkillSyncState(SkillState.USING, 2002, 0);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 2002, 0);
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
     }
 
@@ -452,7 +449,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "未进入技能运行态时应失败");
 
-        hero.setSkillSyncState(SkillState.USING, 90009, monsterGuid);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 90009, monsterGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "技能运行中且锁定野怪时应成功");
 
         GameUnitUtils.getBehaviorAccess(hero).clearSkillSyncState(hero);
@@ -474,7 +471,7 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 0, session);
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.registerUnit(hero);
-        hero.setSkillSyncState(SkillState.USING, 90009, targetGuid);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 90009, targetGuid);
 
         RobotAbsorbingCondition cond = new RobotAbsorbingCondition("Absorbing");
 
@@ -1239,10 +1236,10 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(RobotAiConstants.TRANS_HOME_SKILL_ID,
             GCToSS.UseSkill.parseFrom(session.lastMessageBytes).getSkillid());
 
-        hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID, 0);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "运行中的回城技能应命中 TransHome 条件");
 
-        hero.setSkillSyncState(SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID + 1, 0);
+        GameUnitUtils.setSkillSyncState(hero, SkillState.USING, RobotAiConstants.TRANS_HOME_SKILL_ID + 1, 0);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "其他技能运行态不应误判为回城");
 
         session.unregisterUnit(heroGuid, "end");

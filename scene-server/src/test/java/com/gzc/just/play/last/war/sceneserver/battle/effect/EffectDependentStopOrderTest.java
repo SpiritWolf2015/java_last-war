@@ -27,7 +27,6 @@ class EffectDependentStopOrderTest {
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(20001L);
-        when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
@@ -75,7 +74,6 @@ class EffectDependentStopOrderTest {
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(20002L);
-        when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);

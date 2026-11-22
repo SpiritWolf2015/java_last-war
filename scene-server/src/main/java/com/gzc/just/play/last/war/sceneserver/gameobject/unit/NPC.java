@@ -165,7 +165,7 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
 
     /** 读取 NPC 类型配置（只读查询，供 isXxx 与 behavior service 使用）。 */
     public UnitConfig getNpcTypeConfig() {
-        BattleConfigLookup session = getSession();
+        BattleConfigLookup session = getBattleSession();
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }
@@ -257,14 +257,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
      */
     public void setAiState(int aiState) {
         this.aiState = aiState;
-    }
-
-    /**
-     * 是否为NPC
-     */
-    @Override
-    public boolean isNPC() {
-        return true;
     }
 
     @Override

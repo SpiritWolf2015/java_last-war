@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.effect;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -49,7 +47,7 @@ class SummonEffectNotifyTest {
         });
 
         GameUnit caster = mock(GameUnit.class);
-        when(caster.getSession()).thenReturn(session);
+        when(caster.getBattleSession()).thenReturn(session);
         when(caster.getObjectId()).thenReturn(30001L);
         when(caster.getCamp()).thenReturn(GameObjectCamp.CAMP_1);
         when(caster.getPosX()).thenReturn((double) (10));
@@ -62,13 +60,10 @@ class SummonEffectNotifyTest {
         when(caster.getPosY()).thenReturn(0.0);
         when(caster.getPosZ()).thenReturn(10.0);
 
-        when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);
         when(caster.isActive()).thenReturn(true);
-
-        doNothing().when(caster).addListener(any());
 
         session.registerUnit(caster);
 

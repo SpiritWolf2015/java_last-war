@@ -547,14 +547,6 @@ public class Hero extends GameUnit implements InBattlePojo {
     }
 
     /**
-     * 是否为英雄
-     */
-    @Override
-    public boolean isHero() {
-        return true;
-    }
-
-    /**
      * 将英雄 AI 组件升级为机器人 AI 组件（对齐 C++ {@code CSSAI_HeroRobot}）。
      *
      * <p>只在玩家被标记为 AI 机器人时调用；升级发生在英雄注册阶段或标记 AI 时，

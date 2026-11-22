@@ -1136,8 +1136,8 @@ public class AIController {
             return Float.MAX_VALUE;
         }
 
-        double dx = unit1.getX() - unit2.getX();
-        double dz = unit1.getZ() - unit2.getZ();
+        double dx = GameUnitUtils.getX(unit1) - GameUnitUtils.getX(unit2);
+        double dz = GameUnitUtils.getZ(unit1) - GameUnitUtils.getZ(unit2);
         return (float) Math.sqrt(dx * dx + dz * dz);
 
     }

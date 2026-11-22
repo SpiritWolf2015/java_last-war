@@ -30,7 +30,6 @@ class EffectDependentStopNoCascadeTest {
 
         GameUnit caster = mock(GameUnit.class);
         when(caster.getObjectId()).thenReturn(30001L);
-        when(caster.isHero()).thenReturn(false);
         when(caster.getMasterGuid()).thenReturn(0L);
         when(caster.isDead()).thenReturn(false);
         when(caster.isDestroyed()).thenReturn(false);

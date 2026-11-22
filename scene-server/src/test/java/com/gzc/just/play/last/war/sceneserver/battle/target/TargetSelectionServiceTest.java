@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
 @DisplayName("TargetSelectionService：普攻只认锁定目标（对齐 C++ CheckAttackTarget）")
@@ -47,17 +48,14 @@ class TargetSelectionServiceTest {
             this.npc = npc;
         }
 
-        @Override
         public boolean isHero() {
             return hero;
         }
 
-        @Override
         public boolean isSoldier() {
             return soldier;
         }
 
-        @Override
         public boolean isNPC() {
             return npc;
         }
@@ -128,7 +126,7 @@ class TargetSelectionServiceTest {
         session.registerUnit(lockedHero);
         session.setLockedTarget(playerGuid, lockedHero.getObjectId());
 
-        lockedHero.getCombatAccess().die(lockedHero);
+        GameUnitUtils.getCombatAccess(lockedHero).die(lockedHero);
 
         assertEquals(0L, targetSelectionService.resolveAttackTargetObjGuid(
             session, session, session, attacker, playerGuid));
