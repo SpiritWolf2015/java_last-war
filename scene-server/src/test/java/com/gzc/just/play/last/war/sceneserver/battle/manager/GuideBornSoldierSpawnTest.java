@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 @DisplayName("Guide ebornsolder 出兵链路")
 class GuideBornSoldierSpawnTest {
@@ -34,7 +35,7 @@ class GuideBornSoldierSpawnTest {
 
         GameUnit first = session.getAllUnits().iterator().next();
         NPC npc = assertInstanceOf(NPC.class, first);
-        assertFalse(npc.getOccupyPath().isEmpty());
+        assertFalse(NpcUtils.getOccupyPath(npc).isEmpty());
         assertTrue(GameUnitUtils.isMoving(npc));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 1000);
@@ -59,8 +60,8 @@ class GuideBornSoldierSpawnTest {
         NPC npc = assertInstanceOf(NPC.class, first);
         assertEquals(GameObjectType.MONSTER, npc.getObjectType());
         assertEquals(21027, npc.getBelongPoint());
-        assertEquals(npc.getPosX(), npc.getWmBornPos().getX(), 0.001);
-        assertEquals(npc.getPosZ(), npc.getWmBornPos().getZ(), 0.001);
+        assertEquals(npc.getPosX(), NpcUtils.getWmBornPos(npc).getX(), 0.001);
+        assertEquals(npc.getPosZ(), NpcUtils.getWmBornPos(npc).getZ(), 0.001);
         assertEquals(1, session.getGuideWildMonsterAliveCount(21027));
 
         ReflectionTestUtils.invokeMethod(session, "processGuideBornSoldier", t0 + 5000);

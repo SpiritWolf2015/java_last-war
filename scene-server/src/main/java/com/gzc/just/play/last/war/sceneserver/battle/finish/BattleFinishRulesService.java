@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 战斗结束规则的判定层（对齐 C++ CSSBattle::CheckBattleFinish 与 CheckPlayTimeout）。
@@ -65,7 +66,7 @@ public class BattleFinishRulesService implements InBattleService {
         if (session == null || deadNpc == null) {
             return 0;
         }
-        if (!deadNpc.isBaseBuilding()) {
+        if (!NpcUtils.isBaseBuilding(deadNpc)) {
             return 0;
         }
 

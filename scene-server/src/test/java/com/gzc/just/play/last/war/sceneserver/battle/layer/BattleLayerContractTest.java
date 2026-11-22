@@ -200,8 +200,7 @@ class BattleLayerContractTest {
      * 后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
-    private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
-        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC");
+    private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of();
 
     /** 手写方法声明（构造器无返回类型天然不匹配；排除 record / class / enum 声明）。 */
     private static final Pattern HANDWRITTEN_METHOD_DECL = Pattern.compile(

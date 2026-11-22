@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 @DisplayName("兵线小兵出兵（对齐 C++ OnBornNPCFunc / SSSolderSev）")
 class SolderWaveSpawnTest {
@@ -92,7 +93,7 @@ class SolderWaveSpawnTest {
 
         // 出兵后应挂上兵线路径并沿路巡线
         for (NPC npc : born) {
-            assertFalse(npc.getOccupyPath().isEmpty(), "小兵出生后应挂上兵线路径");
+            assertFalse(NpcUtils.getOccupyPath(npc).isEmpty(), "小兵出生后应挂上兵线路径");
         }
 
         assertEquals(cd + 1000L, system.getSolderNextBornCdMillis(), "未出满一轮时 CD 走 SingleBatmanInterval");

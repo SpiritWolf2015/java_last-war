@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -489,7 +490,7 @@ class BattleNotifyServiceTest {
         altarIcons.clear();
         session.updateAltarHeldNpcIcon(altarGuid, holdNpcType, heroGuid, true);
 
-        assertTrue(altar.hasHoldNpcState(), "启用后应写入祭坛持有图标状态");
+        assertTrue(NpcUtils.hasHoldNpcState(altar), "启用后应写入祭坛持有图标状态");
         assertEquals(holdNpcType, altar.getHoldNpcObjectType());
         List<GSToGC.NotifyAltarBSIco> addMsgs = altarIcons.get(playerGuid);
         assertNotNull(addMsgs, "可见 watcher 应收到 icon add 广播");
@@ -501,7 +502,7 @@ class BattleNotifyServiceTest {
         altarIcons.clear();
         session.updateAltarHeldNpcIcon(altarGuid, 0, 0, false);
 
-        assertFalse(altar.hasHoldNpcState(), "关闭后应清空祭坛持有图标状态");
+        assertFalse(NpcUtils.hasHoldNpcState(altar), "关闭后应清空祭坛持有图标状态");
         List<GSToGC.NotifyAltarBSIco> delMsgs = altarIcons.get(playerGuid);
         assertNotNull(delMsgs, "可见 watcher 应收到 icon del 广播");
         GSToGC.NotifyAltarBSIco delMsg = delMsgs.get(delMsgs.size() - 1);

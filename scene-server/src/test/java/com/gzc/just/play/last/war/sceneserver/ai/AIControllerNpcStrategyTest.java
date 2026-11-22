@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -115,7 +116,7 @@ class AIControllerNpcStrategyTest {
         NPC soldier = newNpc(52001L, 92011, GameObjectCamp.CAMP_1, session);
         soldier.setObjectType(GameObjectType.SOLDIER);
         GameObjectUtils.setPosition(soldier, new Position(0, 0, 0));
-        soldier.setOccupyPath(List.of(
+        NpcUtils.setOccupyPath(soldier, List.of(
             new Position(20, 0, 0),
             new Position(40, 0, 0)));
 
@@ -146,7 +147,7 @@ class AIControllerNpcStrategyTest {
         NPC wild = newNpc(53001L, 93011, GameObjectCamp.CAMP_1, session);
         wild.setObjectType(GameObjectType.MONSTER);
         GameObjectUtils.setPosition(wild, new Position(0, 0, 0));
-        wild.setWmBornPos(new Position(0, 0, 0));
+        NpcUtils.setWmBornPos(wild, new Position(0, 0, 0));
 
         Hero enemy = new Hero(53002L, 2L, 901, "enemy", "enemy", GameObjectCamp.CAMP_2, 1000, 500, session);
 

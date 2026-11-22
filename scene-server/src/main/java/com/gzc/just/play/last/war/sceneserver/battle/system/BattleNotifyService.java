@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
 /**
@@ -392,7 +393,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         NPC npc = (NPC) unit;
-        if (!npc.isAltarBuildingForIcon()) {
+        if (!NpcUtils.isAltarBuildingForIcon(npc)) {
             return;
         }
 
@@ -400,7 +401,7 @@ public class BattleNotifyService implements InBattleService {
             if (objType <= 0 || ownerGuid <= 0) {
                 return;
             }
-            npc.setHoldNpcState(true, objType, ownerGuid);
+            NpcUtils.setHoldNpcState(npc, true, objType, ownerGuid);
             notifyAltarBSIco(altarGuid, objType, BattleSession.ALTAR_ICON_OP_ADD);
             return;
         }
@@ -821,7 +822,7 @@ public class BattleNotifyService implements InBattleService {
         }
 
         NPC npc = (NPC) unit;
-        if (!npc.isAltarBuildingForIcon() || !npc.hasHoldNpcState()) {
+        if (!NpcUtils.isAltarBuildingForIcon(npc) || !NpcUtils.hasHoldNpcState(npc)) {
             return;
         }
 

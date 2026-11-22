@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
@@ -371,17 +372,17 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void clearHoldNpcState(GameUnit unit) {
-        ((NPC) unit).setHoldNpcState(false, 0, 0L);
+        NpcUtils.setHoldNpcState((NPC) unit, false, 0, 0L);
     }
 
     @Override
     public void applyOccupyPathMoveIfNeeded(GameUnit unit) {
         NPC npc = (NPC) unit;
-        if (npc.getOccupyPath() == null || npc.getOccupyPath().isEmpty()) {
+        if (NpcUtils.getOccupyPath(npc) == null || NpcUtils.getOccupyPath(npc).isEmpty()) {
             return;
         }
-        List<WorldPoint> waypoints = new ArrayList<>(npc.getOccupyPath().size());
-        for (Position p : npc.getOccupyPath()) {
+        List<WorldPoint> waypoints = new ArrayList<>(NpcUtils.getOccupyPath(npc).size());
+        for (Position p : NpcUtils.getOccupyPath(npc)) {
             if (p == null) {
                 continue;
             }

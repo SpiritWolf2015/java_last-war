@@ -34,6 +34,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitListener;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("BattleUnitEventBridgeService 统一收口单位事件副作用")
@@ -100,8 +101,7 @@ class BattleUnitEventBridgeServiceTest {
         verify(spawnSystem).onAltarBornSoldierDead(altarSoldier);
 
         NPC altarBuilding = mock(NPC.class);
-        lenient().when(altarBuilding.getBattleSession()).thenReturn(mock(BattleContextView.class));
-        when(altarBuilding.isAltarBuildingForIcon()).thenReturn(true);
+        NpcTypeConfigStub.stubAltarBuilding(altarBuilding);
 
         when(altarBuilding.getObjectId()).thenReturn(21019L);
         when(altarBuilding.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
@@ -112,7 +112,6 @@ class BattleUnitEventBridgeServiceTest {
         lenient().when(wildMonster.getBattleSession()).thenReturn(mock(BattleContextView.class));
         when(wildMonster.getBelongAltar()).thenReturn(0);
 
-        when(wildMonster.isAltarBuildingForIcon()).thenReturn(false);
         when(wildMonster.getObjectType()).thenReturn(GameObjectType.MONSTER);
         when(wildMonster.getLastHpChangeReason()).thenReturn(GSToGC.HPMPChangeReason.NormalHurt);
         listener.onDead(wildMonster, null);

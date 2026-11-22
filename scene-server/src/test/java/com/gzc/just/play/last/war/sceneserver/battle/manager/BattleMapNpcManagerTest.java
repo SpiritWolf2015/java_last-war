@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.factory.BattleUnitFactory;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -204,7 +205,6 @@ class BattleMapNpcManagerTest {
     void doNpcBuildDead_altarSoldierDead_callsSpawnSystem() {
         NPC mockNpc = mock(NPC.class);
         when(mockNpc.getBelongAltar()).thenReturn(1);
-        when(mockNpc.isAltarBuildingForIcon()).thenReturn(false);
 
         manager.doNpcBuildDead(mockNpc, null);
 
@@ -217,7 +217,6 @@ class BattleMapNpcManagerTest {
     void doNpcBuildDead_altarSoldierDead_doesNotRunAltarLogic() {
         NPC mockNpc = mock(NPC.class);
         when(mockNpc.getBelongAltar()).thenReturn(5);
-        when(mockNpc.isAltarBuildingForIcon()).thenReturn(true);  // 即使有 icon，也走祭坛兵分支先
         when(mockNpc.getObjectId()).thenReturn(200L);
 
         manager.doNpcBuildDead(mockNpc, null);
@@ -232,7 +231,7 @@ class BattleMapNpcManagerTest {
     void doNpcBuildDead_altarItselfDead_callsSpawnSystemAndBroadcast() {
         NPC mockNpc = mock(NPC.class);
         when(mockNpc.getBelongAltar()).thenReturn(0);
-        when(mockNpc.isAltarBuildingForIcon()).thenReturn(true);
+        NpcTypeConfigStub.stubAltarBuilding(mockNpc);
         when(mockNpc.getObjectId()).thenReturn(100L);
 
         // AltarBornNpcConfigManager 是单例，在无配置时 getConfig 返回 null
@@ -252,7 +251,6 @@ class BattleMapNpcManagerTest {
     void doNpcBuildDead_nonAltarBuilding_noSideEffects() {
         NPC mockNpc = mock(NPC.class);
         when(mockNpc.getBelongAltar()).thenReturn(0);
-        when(mockNpc.isAltarBuildingForIcon()).thenReturn(false);
         when(mockNpc.getObjectId()).thenReturn(999L);
 
         manager.doNpcBuildDead(mockNpc, null);

@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -264,7 +265,7 @@ public class BattleMapNpcManager implements InBattleService {
             // 对齐 C++ AddNPC 末尾：基地进 m_BuildingBaseSet（依赖 npcCateChild，须在注册后判定）
             staticNpcCfgMap.put(cfg.objIdx(), new StaticNpcCfg(cfg.objTypeId(), cfg.objIdx(),
                 cfg.bornPos(), cfg.bornDir(), cfg.campId()));
-            if (npc.isBaseBuilding()) {
+            if (NpcUtils.isBaseBuilding(npc)) {
                 int campCode = npc.getCamp() != null ? npc.getCamp().getCode() : 0;
                 baseBuildingCampByGuid.put(objGuid, campCode);
                 LOGGER.info("[BASE] registered base building: mapId={}, objIdx={}, objGuid={}, camp={}",
@@ -377,7 +378,7 @@ public class BattleMapNpcManager implements InBattleService {
 
         // 4.3 若为祭坛本身，清理祭坛信息，触发超级兵提示和出兵逻辑
         // 对齐 C++: `pNPC->IfNPC_Building() && pNPC->GetNPCCfg()->eNPCCateChild == eNPCChild_BUILD_Altar`
-        if (npc.isAltarBuildingForIcon()) {
+        if (NpcUtils.isAltarBuildingForIcon(npc)) {
             int altarId = (int) npc.getObjectId();
             spawnSystem.removeAltarBornSoldierState(altarId);
 

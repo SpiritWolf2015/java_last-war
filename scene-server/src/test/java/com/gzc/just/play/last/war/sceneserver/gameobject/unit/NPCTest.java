@@ -184,7 +184,7 @@ class NPCTest {
     @Test
     @DisplayName("测试NPC toString方法")
     void testNPCToString() {
-        String npcString = npc.toString();
+        String npcString = NpcUtils.toDebugString(npc);
 
         // 验证字符串包含关键信息
         assertTrue(npcString.contains("id=54321"));
@@ -197,7 +197,7 @@ class NPCTest {
 
         // 启用AI后再测试
         GameUnitUtils.getBehaviorAccess(npc).enableAI(npc);
-        npcString = npc.toString();
+        npcString = NpcUtils.toDebugString(npc);
         assertTrue(npcString.contains("hasAI=true"));
     }
 

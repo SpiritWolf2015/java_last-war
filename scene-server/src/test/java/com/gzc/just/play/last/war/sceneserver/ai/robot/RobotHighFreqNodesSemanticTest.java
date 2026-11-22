@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
@@ -587,7 +588,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotHasSelfAltarCondition needHasMonster = new RobotHasSelfAltarCondition("HasSelfAltar", 1, 2);
         assertEquals(Result.FAILURE, needHasMonster.tick(hero, 16), "己方祭坛无怪时应失败");
 
-        allyAltar.setHoldNpcState(true, 31001, playerGuid);
+        NpcUtils.setHoldNpcState(allyAltar, true, 31001, playerGuid);
         assertEquals(Result.SUCCESS, needHasMonster.tick(hero, 16), "己方祭坛有怪时应成功");
         assertEquals(allyAltarGuid, session.getLockedTarget(playerGuid), "应锁定己方祭坛，不应选敌方祭坛");
 

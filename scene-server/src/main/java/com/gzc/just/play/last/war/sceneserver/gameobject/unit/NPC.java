@@ -1,17 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.Getter;
+import lombok.Setter;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -26,9 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
  * @version 1.0.0
  * @since 2025-11-22
  */
+@Getter
+@Setter
 public abstract class NPC extends GameUnit implements InBattlePojo {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(NPC.class);
 
     // NPC属性
     private int npcTypeId;              // NPC类型ID
@@ -60,154 +56,6 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
     /** 对齐 C++ `m_OwnGuiId`：触发该祭坛 icon 的拥有者 guid。 */
     private long holdNpcOwnerGuid;
 
-    // Getter和Setter方法
-
-    public int getNpcTypeId() {
-        return npcTypeId;
-    }
-
-    public void setNpcTypeId(int npcTypeId) {
-        this.npcTypeId = npcTypeId;
-    }
-
-    public String getNpcName() {
-        return npcName;
-    }
-
-    public void setNpcName(String npcName) {
-        this.npcName = npcName;
-    }
-
-    public int getBelongAltar() {
-        return belongAltar;
-    }
-
-    public void setBelongAltar(int belongAltar) {
-        this.belongAltar = belongAltar;
-    }
-
-    public int getBelongPoint() {
-        return belongPoint;
-    }
-
-    public void setBelongPoint(int belongPoint) {
-        this.belongPoint = belongPoint;
-    }
-
-    public Position getWmBornPos() {
-        Position p = this.wmBornPos;
-        return p == null ? new Position(0, 0, 0) : new Position(p.getX(), p.getY(), p.getZ());
-    }
-
-    public void setWmBornPos(Position wmBornPos) {
-        if (wmBornPos == null) {
-            this.wmBornPos = new Position(0, 0, 0);
-            return;
-        }
-        this.wmBornPos = new Position(wmBornPos.getX(), wmBornPos.getY(), wmBornPos.getZ());
-    }
-
-    public List<Position> getOccupyPath() {
-        if (occupyPath == null || occupyPath.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<Position> copy = new ArrayList<>(occupyPath.size());
-        for (Position p : occupyPath) {
-            if (p == null) {
-                continue;
-            }
-            copy.add(new Position(p.getX(), p.getY(), p.getZ()));
-        }
-        return Collections.unmodifiableList(copy);
-    }
-
-    public void setOccupyPath(List<Position> path) {
-        if (path == null || path.isEmpty()) {
-            this.occupyPath = Collections.emptyList();
-            return;
-        }
-        List<Position> copy = new ArrayList<>(path.size());
-        for (Position p : path) {
-            if (p == null) {
-                continue;
-            }
-            copy.add(new Position(p.getX(), p.getY(), p.getZ()));
-        }
-        this.occupyPath = copy.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(copy);
-    }
-
-    /**
-     * 对齐 C++ `SetHoldNPCState`：记录祭坛建筑当前头顶 icon 状态。
-     */
-    public void setHoldNpcState(boolean enabled, int objectType, long ownerGuid) {
-        if (!enabled || objectType <= 0 || ownerGuid <= 0) {
-            this.holdNpcHeadIconState = false;
-            this.holdNpcObjectType = 0;
-            this.holdNpcOwnerGuid = 0L;
-            return;
-        }
-        this.holdNpcHeadIconState = true;
-        this.holdNpcObjectType = objectType;
-        this.holdNpcOwnerGuid = ownerGuid;
-    }
-
-    public boolean hasHoldNpcState() {
-        return holdNpcHeadIconState && holdNpcObjectType > 0 && holdNpcOwnerGuid > 0;
-    }
-
-    public int getHoldNpcObjectType() {
-        return holdNpcObjectType;
-    }
-
-    public long getHoldNpcOwnerGuid() {
-        return holdNpcOwnerGuid;
-    }
-
-    /** 读取 NPC 类型配置（只读查询，供 isXxx 与 behavior service 使用）。 */
-    public UnitConfig getNpcTypeConfig() {
-        BattleConfigLookup session = getBattleSession();
-        if (session == null || session.getUnitConfig() == null) {
-            return null;
-        }
-        return session.getUnitConfig().getNpcConfigByTypeId(npcTypeId);
-    }
-
-    /**
-     * 对齐 C++ `CheckGUnitNPCICO`：仅祭坛建筑才允许补发头顶 icon。
-     */
-    public boolean isAltarBuildingForIcon() {
-        if (getObjectType() != GameObjectType.BUILDING) {
-            return false;
-        }
-        UnitConfig cfg = getNpcTypeConfig();
-        return cfg != null
-            && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
-            && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
-    }
-
-    /**
-     * 对齐 C++ `IfNPC_Building() && eNPCCateChild == eNPCChild_BUILD_Base`：本 NPC 是不是基地建筑。
-     *
-     * <p>推基地结束战斗的判定链第一环（`SSBattle_Func.cpp:316`）。两点与 Java 现状的差异：
-     * <ul>
-     *   <li>C++ `IfNPC_Building()` 判的是配置里的 `eNPCCate == eNPCCate_Building(3)`，
-     *       不是 Java 的 `GameObjectType`；Java 的静态建筑 NPC 构造时 objectType 是 NPC，
-     *       按 objectType 判会恒为 false，所以这里只看 npcCate。</li>
-     *   <li>子类型这一层不能省：商店（21002，child=12）的 npcCate 也是 3。</li>
-     * </ul>
-     *
-     * <p>注：{@link #isAltarBuildingForIcon()} 额外判了 `objectType == BUILDING`。静态建筑注册时
-     * `UnitConfigManager#applyTo`（:393-395）会按 npcCate 把 objectType 置为 BUILDING，因此它在
-     * 真实链路上是有效的（`AltarBornSoldierSpawnTest` 即为证）；这里不重复该层判定，只为与
-     * C++ `IfNPC_Building()`（只看 npcCate）保持一致。
-     */
-    public boolean isBaseBuilding() {
-        UnitConfig cfg = getNpcTypeConfig();
-        return cfg != null
-            && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
-            && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
-    }
-
     // AI相关
 
     private boolean hasAI;              // 是否拥有AI
@@ -232,37 +80,5 @@ public abstract class NPC extends GameUnit implements InBattlePojo {
         this.npcName = npcName;
         this.hasAI = false;
         this.aiState = 0;
-    }
-
-    /**
-     * 获取是否拥有AI
-     */
-    public boolean isHasAI() {
-        return hasAI;
-    }
-
-    public void setHasAI(boolean hasAI) {
-        this.hasAI = hasAI;
-    }
-
-    /**
-     * 获取AI状态
-     */
-    public int getAiState() {
-        return aiState;
-    }
-
-    /**
-     * 设置AI状态
-     */
-    public void setAiState(int aiState) {
-        this.aiState = aiState;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("NPC{id=%d, npcId=%d, npcName=%s, camp=%s, hp=%d/%d, hasAI=%b, alive=%b}",
-            getObjectId(), npcTypeId, npcName, getCamp(),
-            getCurrentHealth(), getMaxHealth(), hasAI, !isDead());
     }
 }

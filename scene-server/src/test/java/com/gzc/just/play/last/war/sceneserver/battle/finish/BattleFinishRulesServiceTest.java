@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcTypeConfigStub;
 
 /**
  * 战斗结束规则判定（对齐 C++ CheckBattleFinish / CheckPlayTimeout）。
@@ -54,7 +55,7 @@ class BattleFinishRulesServiceTest {
     @DisplayName("基地被摧毁：应结束且胜者 = 摧毁者阵营")
     void baseDestroyed_shouldFinishWithKillerCamp() {
         NPC base = mock(NPC.class);
-        when(base.isBaseBuilding()).thenReturn(true);
+        NpcTypeConfigStub.stubBaseBuilding(base);
         when(base.getObjectId()).thenReturn(BASE_OBJ_GUID);
         Hero killer = mock(Hero.class);
         when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
@@ -66,7 +67,6 @@ class BattleFinishRulesServiceTest {
     @DisplayName("非基地建筑被摧毁（炮塔）：不应结束")
     void nonBaseBuildingDestroyed_shouldNotFinish() {
         NPC tower = mock(NPC.class);
-        when(tower.isBaseBuilding()).thenReturn(false);
         Hero killer = mock(Hero.class);
         lenient().when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);
 
@@ -77,7 +77,7 @@ class BattleFinishRulesServiceTest {
     @DisplayName("子类型是基地但 SS_MapBaseConfig 未登记该 objIdx：不应结束（对齐 C++ pathId>0 门槛）")
     void baseNotRegisteredInMapBaseConfig_shouldNotFinish() {
         NPC unknownBase = mock(NPC.class);
-        when(unknownBase.isBaseBuilding()).thenReturn(true);
+        NpcTypeConfigStub.stubBaseBuilding(unknownBase);
         when(unknownBase.getObjectId()).thenReturn(999L);
         Hero killer = mock(Hero.class);
         lenient().when(killer.getCamp()).thenReturn(GameObjectCamp.CAMP_2);

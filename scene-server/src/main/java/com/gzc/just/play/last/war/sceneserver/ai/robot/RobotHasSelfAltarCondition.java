@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasSelfAltar(80028)`：
@@ -58,7 +59,7 @@ public class RobotHasSelfAltarCondition extends ConditionNode {
                 continue;
             }
 
-            boolean hasMonster = npc.hasHoldNpcState();
+            boolean hasMonster = NpcUtils.hasHoldNpcState(npc);
             if (altarStateFilter == 1 && hasMonster) {
                 continue;
             }

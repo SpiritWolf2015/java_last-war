@@ -25,23 +25,23 @@ class NpcBaseBuildingTest {
     @DisplayName("child=11（eNPCChild_BUILD_Base）的建筑应为基地")
     void baseChild_shouldBeBaseBuilding() {
         NPC base = registerNpc(21006, 3, UnitConfigManager.NPC_CATE_CHILD_BASE);
-        assertTrue(base.isBaseBuilding());
-        assertFalse(base.isAltarBuildingForIcon());
+        assertTrue(NpcUtils.isBaseBuilding(base));
+        assertFalse(NpcUtils.isAltarBuildingForIcon(base));
     }
 
     @Test
     @DisplayName("child=10（祭坛）不应判成基地")
     void altarChild_shouldNotBeBaseBuilding() {
         NPC altar = registerNpc(21008, 3, UnitConfigManager.NPC_CATE_CHILD_ALTAR);
-        assertFalse(altar.isBaseBuilding());
-        assertTrue(altar.isAltarBuildingForIcon());
+        assertFalse(NpcUtils.isBaseBuilding(altar));
+        assertTrue(NpcUtils.isAltarBuildingForIcon(altar));
     }
 
     @Test
     @DisplayName("child=12（21002 商店）不应判成基地：只判 npcCate==3 会误伤")
     void shopChild_shouldNotBeBaseBuilding() {
         NPC shop = registerNpc(21002, 3, 12);
-        assertFalse(shop.isBaseBuilding());
+        assertFalse(NpcUtils.isBaseBuilding(shop));
     }
 
     @Test
@@ -59,7 +59,7 @@ class NpcBaseBuildingTest {
 
         // 野怪的 objectType 不是 BUILDING，注册与否都不应被判成基地
 
-        assertFalse(monster.isBaseBuilding());
+        assertFalse(NpcUtils.isBaseBuilding(monster));
     }
 
     /** NPC 是抽象类（与 BattleMapNpcManager#createStaticNpc 一致，用匿名实现）。 */

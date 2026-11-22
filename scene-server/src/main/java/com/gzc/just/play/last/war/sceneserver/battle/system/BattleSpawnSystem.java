@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 
 /**
  * 出生/刷新系统：集中管理 Guide 出兵、祭坛正式出兵、通用野怪刷新与死亡回写。
@@ -208,7 +209,7 @@ public class BattleSpawnSystem implements InBattleService {
         // altarId 来自协议，是配置域的裸 objIdx（MapObjCfg.un32ObjIdx）；
         // 静态建筑在单位表里的 key 就是配置的 objIdx，须按创建端同源规则组装后再查
         GameUnit altarUnit = unitLookup.getUnit(space.nextStaticNpcObjGuid(altarId));
-        if (!(altarUnit instanceof NPC altarNpc) || !altarNpc.isAltarBuildingForIcon()) {
+        if (!(altarUnit instanceof NPC altarNpc) || !NpcUtils.isAltarBuildingForIcon(altarNpc)) {
             return false;
         }
         if (CampRelationUtils.isEnemy(altarNpc.getCamp(), hero.getCamp())) {
@@ -240,7 +241,7 @@ public class BattleSpawnSystem implements InBattleService {
             existingState.campId = hero.getCamp().getCode();
         }
 
-        altarNpc.setHoldNpcState(true, monsterTypeId, heroObjGuid);
+        NpcUtils.setHoldNpcState(altarNpc, true, monsterTypeId, heroObjGuid);
         outbound.notifyHeroInfoChanged(heroObjGuid);
         outbound.notifyAltarBSIco(altarId, monsterTypeId, BattleSession.ALTAR_ICON_OP_ADD);
         return true;
@@ -485,7 +486,7 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        npc.setOccupyPath(pathPoints);
+        NpcUtils.setOccupyPath(npc, pathPoints);
 
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
@@ -788,7 +789,7 @@ public class BattleSpawnSystem implements InBattleService {
             10,
             4);
         npc.setBelongAltar(state.altarId);
-        npc.setOccupyPath(state.cfg.pathPoints());
+        NpcUtils.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
@@ -831,7 +832,7 @@ public class BattleSpawnSystem implements InBattleService {
             30,
             10,
             4);
-        npc.setOccupyPath(state.cfg.pathPoints());
+        NpcUtils.setOccupyPath(npc, state.cfg.pathPoints());
 
         Position fixed =
             space.resetPos(new Position(bornPos.getX(), bornPos.getY(), bornPos.getZ()), objGuid, true, true, 8);
@@ -874,7 +875,7 @@ public class BattleSpawnSystem implements InBattleService {
         GameObjectUtils.setPosition(npc, spawnPos);
         GameObjectUtils.setDirection(npc, spawnBornDir);
 
-        npc.setWmBornPos(spawnPos);
+        NpcUtils.setWmBornPos(npc, spawnPos);
         npc.setBelongPoint(belongPoint);
 
         if (!space.registerUnit(npc)) {
@@ -886,7 +887,7 @@ public class BattleSpawnSystem implements InBattleService {
 
         var ai = npc.getAiController();
         if (ai != null) {
-            Position wmBornPos = npc.getWmBornPos();
+            Position wmBornPos = NpcUtils.getWmBornPos(npc);
             ai.setPatrolCenter((float) wmBornPos.getX(), (float) wmBornPos.getZ(), 50f);
         }
     }
