@@ -154,29 +154,72 @@
 
 ## 3. 第 3 批：部署形态显式化（对应 Scenario S2）
 
-- [ ] 3.1 删除 36 处 `@Profile` / `@ConditionalOn*` / `@Primary` 及 19 个条件装配文件
-      （清单见 design 决策 3）：`common/share/config/` 下 6 个 AutoConfiguration、
-      `DataAccessConfig`、`AllInOneConfig`、`SQLiteDataSourceConfig` 的条件部分、
-      `RedisGateTokenService` / `RedisStatusCache` / `RedisConfig` / `CacheManager` 的条件注解、
-      2 个 `@Profile` 互斥 `StatusRepository`、2 个 `StatusCache`。
-- [ ] 3.2 在 `common/src/main/java/.../common/config/` 新建
-      `DeploymentMode.java`（`ProcessPojo`，独立枚举文件）、
-      `DeploymentModeFactory.java`（`ProcessService`，单一顶层类型、
-      用 `if/else` 而非 `switch(enum)`），由 `ServerConfig.xml` 的
-      `<DeploymentMode>` 或 `--mode=` 启动参数显式选择。
-- [ ] 3.3 ALL_IN_ONE → `SQLiteDataAccessService` + `CaffeineCacheService`
-      **补齐为完整可跑**（含 2 个 `StatusRepository` / 2 个 `StatusCache` 的显式选择）。
-      CLUSTER → 显式抛 `UnsupportedOperationException`（说明「集群形态 MySQL/Redis
-      实现登记后续 change」），SHALL NOT 返回 null 或静默降级到 SQLite（A4）。
-- [ ] 3.4 同步 `AllInOneApplication` 的 `System.setProperty("spring.profiles.active", ...)`
-      与 78 项 `@Import` 里条件类部分；`common/share/config/AutoConfiguration.java`
-      的 `@Import` 链删除。
-- [ ] 3.5 新建 `DeploymentModeTest`（`common/src/test/java/.../common/config/`），
-      方法名含 `scenarioS2`，断言 ALL_IN_ONE 可构造完整实现、CLUSTER 显式失败且不返回 null。
-      真红 V2：让工厂对 ALL_IN_ONE 返回 CLUSTER 实现、或对 CLUSTER 返回 null，
-      该测试 MUST FAIL。
-- [ ] 3.6 验证：`mvn -pl common,all-in-one -am -Dtest=DeploymentModeTest test`
-      → all-in-one 启动冒烟 → 全量 `mvn clean test` → `check_all.py`。
+> 实施前实证订正见 design 决策 12：过渡态 Spring 容器仍在时全删条件注解会破坏 all-in-one
+> 启动（`DataAccessConfig` prod `@Bean` 返回 null + 双 `@Primary`），故 3.1 / 3.4 合并到
+> 第 5 / 6 批，第 3 批聚焦显式形态工厂，运行时装配保持不变以保证 all-in-one 可跑。
+
+- [x] 3.1 **已处置：合并到第 5 / 6 批（决策 12.2 / 12.3）**：条件注解实测约 45 处
+      （`@Profile` 约 15 / `@ConditionalOnProperty` 8 / `@ConditionalOnMissingBean` 7 /
+      `@ConditionalOnClass` 4 / `@ConditionalOnBean` 3 / `@Primary` 8），比决策 3 记的 36 处分散。
+      过渡态 Spring 容器依赖 `@Profile` / `@ConditionalOn*` 做互斥选择，
+      `DataAccessConfig.java:50-73` 的 prod `@Bean` 返回 null；全删会产生双 `@Primary` + null bean
+      导致 all-in-one 启动失败。删除动作 SHALL 随第 5 批 `@Configuration` → Dagger `@Module`
+      （Spring 配置类消失）与第 6 批手写 `main()`（删 `spring.factories` / profile 设置）一并完成。
+- [x] 3.2 新建 `common/config/DeploymentMode.java`（enum，`ProcessPojo`，独立文件）、
+      `DeploymentModeFactory.java`（`ProcessService`，单一顶层类型、全实例方法、
+      `if/else` 显式分支、SHALL NOT 用 `switch(enum)`，A10）。形态由
+      `--mode=ALL_IN_ONE|CLUSTER` 显式选择，无参数默认 ALL_IN_ONE（决策 12.4，
+      未写入 `ServerConfig.xml`，`--mode=` 即 design 决策 3 明示的二选一之一）。
+- [x] 3.3 ALL_IN_ONE → `SQLiteDataAccessService` + `CaffeineCacheService` 完整实现
+      （两类均有无参构造，与现有 `DataAccessConfig` `new` 法一致）；CLUSTER → 显式抛
+      `UnsupportedOperationException`（说明「集群实现登记后续 change」），SHALL NOT 返回 null
+      或静默降级（A4）；非法 `--mode=` 值显式抛 `IllegalArgumentException`。
+      2 个 `StatusRepository` / 2 个 `StatusCache` 的显式选择随 3.1 合并到第 5 / 6 批。
+- [x] 3.4 **已处置：合并到第 6 批（决策 12.3）**：`AllInOneApplication` 的
+      `System.setProperty("spring.profiles.active", ...)`、78 项 `@Import` 条件类部分、
+      `AutoConfiguration.java` 的 `@Import` 链、`spring.factories` 删除，随手写 `main()` 启动壳
+      与装配平移一并完成（第 3~4 批过渡态保留，保证 all-in-one 可跑）。
+- [x] 3.5 新建 `DeploymentModeTest`（`common/src/test/.../common/config/`，3 例，含
+      `scenarioS2`），断言 ALL_IN_ONE 构造完整实现、CLUSTER 显式失败且不返回 null、非法值显式失败。
+      真红 V2：V2a 默认形态误投 CLUSTER → `scenarioS2` MUST FAIL；
+      V2b CLUSTER 的 createCache 返回 null 不抛 → `clusterFailsExplicitly` MUST FAIL。
+- [x] 3.6 验证：定向 `DeploymentModeTest` → 全量 `mvn clean test`（1484 例）→
+      `check_all.py`（8 步）→ `check_hotswap_shape.py --all` → `openspec validate --changes`
+      → `git diff --check` → 真红 V2 闭环。进程级 all-in-one 启动冒烟依赖 Nacos 与真实端口，
+      过渡态 Spring Boot 启动壳无法以单测稳定冒烟，SHALL 在第 6 批手写 `main()` 后统一执行
+      （决策 12.4）；本批以全量编译/测试 + 门禁替代。
+
+#### 第 3 批执行记录（证据，非仅 "passed"）
+
+- 开工前实证：条件注解全量统计（约 45 处）、`DataAccessConfig` / `spring.factories` /
+  `AutoConfiguration` / `AllInOneApplication` / `AllInOneImportConfiguration` 现状核对，
+  确认过渡态全删条件注解会破坏 all-in-one 启动（决策 12）。
+- 新增（3 个文件，均单一顶层类型、Java CRLF、UTF-8 无 BOM）：
+  `common/config/DeploymentMode.java`（enum implements `ProcessPojo`）、
+  `common/config/DeploymentModeFactory.java`（`ProcessService`，实例方法、if/else）、
+  `common/src/test/.../config/DeploymentModeTest.java`（3 例）。
+  不改存量 `@Value` / 条件注解 / `spring.factories` / 启动壳，运行时装配保持原状。
+- `mvn spotless:apply` → `exit 0`，新 Java「already clean」，0 改动。
+- 定向：`mvn -pl common -am -Dtest=DeploymentModeTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  → `exit 0`，3 例 0 失败 / 0 错误。
+- 全量：`mvn clean test` → `exit 0`，10 模块 **1484 例** 0 失败 / 0 错误，BUILD SUCCESS
+  （common 100 = 97 + 3）。`CommonLayerContractTest`（common）与
+  `ProcessLayerContractTest`（scene-server）全绿，证明 enum 实现 `ProcessPojo` 与
+  `DeploymentModeFactory` 实现 `ProcessService` 均通过形态/唯一/互斥/单向四项门禁。
+- `python scripts/ci/check_all.py` → `exit 0`，8 步 `ALL CHECKS PASSED`
+  （encoding 2799 / language 1490 / battle-no-lock 661 / hotswap --all scanned=1188
+  violations=0 stale=0 / structural diff changes=0 / spotless / checkstyle / 契约测试）。
+- `check_hotswap_shape.py --all` → `mode=all scanned=1188 violations=0 stale=0`。
+- `openspec validate --changes` → 12 passed / 0 failed；`git diff --check` → `DIFF_CHECK_OK`。
+- 真红 V2（`_b3_red.py` 闭环，破坏 → 跑 → 恢复 → 复跑）：
+  * V2a 让 `resolveMode(new String[0])` 误投 CLUSTER → `scenarioS2_allInOneConstructsFullImplementations`
+    FAIL（`expected: <ALL_IN_ONE> but was: <CLUSTER>`），`exit 1`。
+    （首轮用「createDataAccess 返回 null」破坏会被 spotless 未用 import 门禁抢先阻断，已订正为
+    不改 import 使用的语义破坏，确保失败来自测试断言。）
+  * V2b 让 CLUSTER 的 `createCache` 返回 null 不抛 → `clusterFailsExplicitlyWithoutSilentFallback`
+    FAIL（`Expected java.lang.UnsupportedOperationException to be thrown, but nothing was thrown`），`exit 1`。
+  * 恢复后整类 3 例全绿 `exit 0`；`DeploymentModeFactory.java` 字节级还原（byte-identical=True）。
+- 验证与提交之间无 Java 源码改动；临时脚本 `_b3_gen.py` / `_b3_red.py` / `_b3_*.log` 提交前清理。
 
 ## 4. 第 4 批：原生 JDBC 持久层
 

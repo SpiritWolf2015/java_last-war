@@ -284,6 +284,68 @@ tasks 2.4（69 个 `@Value` 改构造期 XML 读取 + 构造器注入）与 2.5�
 `common/resources/ServerConfig.xml` / `legacy/`×7 / `ServerConfigXmlTest`；
 改：3 个 `CsXxxCfgManager` 补 import；删：`centralserver.config.cs.CfgXml`。
 不改存量 `@Value`、不删 yml/spring.factories（留 5.6/5.7）。
-验证：定向 `ServerConfigXmlTest` → 全量 `mvn clean test`(1477) → `check_all.py`(8 步) →
+验证：定向 `ServerConfigXmlTest` → 全量 `mvn clean test`(实施后实测 1481) → `check_all.py`(8 步) →
 `check_hotswap_shape.py --all` → `openspec validate --changes` → `git diff --check` →
 UTF-8 无 BOM / LF 实测 → 真红 V1 证据 → 单独本地 commit（不 push）。
+
+## 决策 12：第 3 批实证订正——过渡态不删条件注解，聚焦显式形态工厂
+
+本决策由第 3 批开工前的全库实证产生，是对决策 3 与 tasks 3.1 / 3.4 的订正，SHALL 作为 3~6 批实施依据。
+
+### 12.1 条件注解全量实测
+
+`src/main` 条件注解实测（排除注释/文档引用）：`@Profile` 约 15 处（9 文件）、
+`@ConditionalOnProperty` 8 处、`@ConditionalOnMissingBean` 7 处、
+`@ConditionalOnClass` 4 处、`@ConditionalOnBean` 3 处、`@Primary` 8 处，合计约 45 处，
+比决策 3 记的「36 处 / 19 文件」分散。关键文件：
+`common/share/config/DataAccessConfig`（4 个 `@Profile` + 4 个 `@Primary`）、
+`AllInOneConfig`、`SQLiteDataSourceConfig`、`DevAllInOneAutoConfiguration`、
+6 个 `*AutoConfiguration`、`common/share/cache/CacheManager`、
+`RedisGateTokenService`、2 个 `@Profile` 互斥 `StatusRepository` / `StatusCache`、
+3 个 `@Profile("!test")` scene-server 类。
+
+### 12.2 过渡态全删会破坏 all-in-one 启动（实证）
+
+`DataAccessConfig.java:50-73` 的 `@Profile("prod")` 两个 `@Bean` **返回 null**（TODO），
+且 dev/prod 四个 `@Bean` 全带 `@Primary`。`@Profile` 互斥正是 Spring 保证「只注册一个
+`DataAccessService` / `UnifiedCacheService`」的机制；`AllInOneImportConfiguration.java:38`
+注释明确「`@Import` 不绕过 `@Profile` / `@ConditionalOn*`，条件语义仍由类级注解保留」。
+`spring.factories` 的 4 个 AutoConfiguration 经 `AutoConfiguration` 的 `@Import` 链生效，
+`AllInOneApplication.java:85` 靠 `System.setProperty("spring.profiles.active", "dev-all-in-one")`
+选形态。
+
+过渡态（第 3~5 批 Spring 容器仍在）若全删条件注解：dev 与 prod 的 `@Bean` 会同时注册，
+产生双 `@Primary` + null bean（`NoUniqueBeanDefinitionException` / 注入 null），all-in-one 启动失败，
+与用户裁定「只保证 all-in-one 可跑」冲突。
+
+### 12.3 订正：3.1 / 3.4 合并到第 5 / 6 批
+
+条件注解、条件装配文件、`spring.factories`、`78 项 @Import` 里条件类部分、
+`System.setProperty("spring.profiles.active", ...)` 的删除，**SHALL 随第 5 批装配层平移
+（43 个 `@Configuration` → Dagger `@Module`，Spring 配置类消失时注解自然清除）与第 6 批手写
+`main()` 启动壳（删 `spring.factories` / profile 设置）一并完成**；`spring.factories` 删除并入
+5.7 / 6.5。第 3~4 批运行时装配保持不变，all-in-one 继续可跑（A4：不引入破坏性中间态）。
+
+此订正与决策 11.3（2.4 / 2.5 合并到第 5 批）同构：过渡态 Spring 容器尚在时提前删除
+其装配机制会造成往返与启动失败，SHALL NOT 硬做。
+
+### 12.4 第 3 批调整后的交付与验收
+
+新增 `DeploymentMode`（enum，`ProcessPojo`，独立文件）、`DeploymentModeFactory`
+（`ProcessService`，实例方法、`if/else` 显式分支，SHALL NOT 用 `switch(enum)`，A10）、
+`DeploymentModeTest`（3 例，含 `scenarioS2`）。
+形态由 `--mode=ALL_IN_ONE|CLUSTER` 显式选择，无参数默认 ALL_IN_ONE（与 all-in-one 现状一致）；
+ALL_IN_ONE 构造 `SQLiteDataAccessService` + `CaffeineCacheService` 完整实现（两类均有无参构造，
+与现有 `DataAccessConfig` `new` 法一致）；CLUSTER 显式抛 `UnsupportedOperationException`
+（说明「集群实现登记后续 change」），SHALL NOT 返回 null 或静默降级（A4）；
+非法 `--mode=` 值显式抛 `IllegalArgumentException`。
+
+真红 V2：V2a 让默认形态误投 CLUSTER → `scenarioS2` FAIL（`expected: <ALL_IN_ONE> but was: <CLUSTER>`）；
+V2b 让 CLUSTER 的 `createCache` 返回 null 不抛 → `clusterFailsExplicitly` FAIL
+（`Expected UnsupportedOperationException to be thrown, but nothing was thrown`）；恢复后 3 例全绿、
+`DeploymentModeFactory.java` 字节级还原。
+
+启动冒烟：进程级启动依赖 Nacos（强制，`NacosAwareConnector` 在
+`spring.cloud.nacos.discovery.enabled=false` 时抛异常）与真实端口绑定，过渡态 Spring Boot 启动壳
+无法在本批以单元测试形态稳定冒烟。本批以 `mvn clean test`（含 all-in-one 模块编译）+
+`check_all.py` 门禁替代；进程级启动冒烟 SHALL 在第 6 批手写 `main()`、去掉 Spring 启动壳后统一执行。
