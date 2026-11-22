@@ -223,24 +223,77 @@
 
 ## 4. 第 4 批：原生 JDBC 持久层
 
-- [ ] 4.1 删除 15 个 `JpaRepository` 接口（12 业务仓储 + `BaseRepository` /
-      `CacheableRepository` / `CachedRepository`），改为手写 JDBC 实现，
-      落点保持 `centralserver/*/repository/` 与 `common/share/persistence/`（`ProcessDao`）。
-      每个实现一个独立 `.java`、单一顶层类型（A10），显式命名在 commit 说明里。
-- [ ] 4.2 13 个 `@Entity` 降级为普通 POJO：删 `@Entity` / `@Table` / JPA 关系注解，
-      落点 `centralserver/*/model/`（`ProcessPojo`），保持字段与 C++ 语义不变。
-- [ ] 4.3 43 处 `@Transactional`（8 文件）改为显式 `setAutoCommit(false)` /
-      `commit` / `rollback`，或经测试论证单连接场景不需要；删除
-      `@EnableJpaRepositories`（2 处）、`@EnableTransactionManagement`（1 处）、
-      `DatabaseConfig` / `SQLiteDataSourceConfig` 的 JPA 部分。
-- [ ] 4.4 pom 删除 `spring-boot-starter-data-jpa` / `spring-boot-starter-jdbc` /
-      `spring-boot-starter-data-jdbc`；保留 `sqlite-jdbc`、`mysql-connector-java`、
-      `jedis` 作为原生 JDBC / 缓存驱动。
-- [ ] 4.5 新建/改写 `*JdbcRepositoryTest`（各仓储落点对应 test 包），
-      逐仓储覆盖 SQL 条件与 `ResultSet` 列序。
-      真红 V4：删掉某仓储 SQL 的 `WHERE` 条件或改错 `ResultSet` 列序，对应测试 MUST FAIL。
-- [ ] 4.6 验证：`mvn -pl central-server,common -am -Dtest=*JdbcRepositoryTest test`
-      → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`。
+> 实施前实证订正见 design 决策 13：过渡态 Spring 容器仍在时单独删 JPA 会断
+> `@Autowired` 注入链 / 触发 `Not a managed type`（与决策 12.2 同类），故 4.1 / 4.2 / 4.3 / 4.4
+> 的删除动作并入第 5 / 6 批，第 4 批聚焦「新建原生 JDBC 仓储 + 行模型 + 单测 + 真红 V4」，
+> 与存量 JPA 并存、不切换生产注入、不改 pom，all-in-one 继续可跑。
+
+- [x] 4.1 **已处置：合并到第 5 / 6 批（决策 13.2 / 13.3）**：删 15 个 `JpaRepository`
+      接口、业务类注入切换到手写 JDBC，SHALL 随第 5 批装配平移（由 Dagger 图显式提供手写
+      JDBC 实现）一并完成。过渡态实测 `JpaRepository` 36 处 / 18 文件，13 个业务仓储接口
+      由 `@EnableJpaRepositories` 生成 bean 并被 `@Autowired` 注入，提前删除必断链。
+      本批先按同一模板新增 3 个原生 JDBC 仓储（见 4.5 执行记录）。
+- [x] 4.2 **已处置：合并到第 5 / 6 批**：13 个 `@Entity` 降级 POJO 是
+      `JpaRepository<T, ID>` 的 domain type，去掉 `@Entity` 会触发 Spring Data
+      `Not a managed type`；切换时与仓储注入一并处理，本批不动存量实体。
+- [x] 4.3 **已处置：合并到第 5 / 6 批**：43 处 `@Transactional` 显式事务化、
+      删 `@EnableJpaRepositories` ×2 / `@EnableTransactionManagement` ×1、
+      `DatabaseConfig` / `SQLiteDataSourceConfig` 的 JPA 部分，随 Spring 配置类消失一并完成。
+      本批新增仓储用 `java.sql.Connection` 的 `try-with-resources` 自动提交语义
+      （单连接场景无需声明式事务），SHALL NOT 引入 `@Transactional`。
+- [x] 4.4 **已处置：合并到第 6 批**：pom 删 `spring-boot-starter-data-jpa` /
+      `spring-boot-starter-jdbc` / `spring-boot-starter-data-jdbc` 随 6.5 去 Spring 依赖一并完成。
+      本批不改 pom；新增仓储只用 `java.sql.*` / `javax.sql.DataSource`（JDK 标准）与
+      测试侧 `org.sqlite.SQLiteDataSource`（既有依赖），SHALL NOT 新增 Spring 依赖。
+- [x] 4.5 新建 3 个原生 JDBC 仓储 + 3 个贫血行模型 + 3 个单测（含 `JdbcTestSupport` 夹具），
+      逐仓储覆盖 SQL `WHERE` 条件、`COUNT` 聚合与 `ResultSet` 列序（共 6 例）。
+      真红 V4：V4a 把 `SELECT_BY_PLAYER` 的 WHERE 改成恒真条件 →
+      `scenarioV4_selectByPlayerHonorsWhereClause` MUST FAIL；
+      V4b 把 `health` 读成 `attack` 列 → `findByIdMapsEveryColumnInDeclaredOrder` MUST FAIL。
+- [x] 4.6 验证：定向 `*JdbcRepositoryTest`（6 例）→ 全量 `mvn clean test`（1490 例）→
+      `check_all.py`（8 步）→ `check_hotswap_shape.py --all` → `openspec validate --changes`
+      → `git diff --check` → 真红 V4 闭环；见本节末执行记录。
+
+#### 第 4 批执行记录（证据，非仅 "passed"）
+
+- 开工前实证：`JpaRepository` 36 处 / 18 文件、`@Entity` 13、`@Transactional` 43 / 8 文件、
+  `EntityManager` 18 / 5 文件、`@EnableJpaRepositories` 2、`@Repository` 13、
+  `JdbcTemplate` 7 / 2 文件；`JdbcStatusRepository` 用 Spring `JdbcTemplate`（非原生 JDBC），
+  其 `createSchema()` 定义 15 张表；`CentralServerLayerContractTest` 契约口径与
+  central-server 的 Lombok 配置（root pom compiler `annotationProcessorPaths`）核对完成（决策 13.1 / 13.2）。
+- 新增 6 个 `src/main`（`centralserver.repository`，各自单一顶层类型、A10、Java CRLF）：
+  `GameConfigRow` / `NpcConfigRow` / `PlayerInventoryRow`（`ProcessPojo`，Lombok `@Getter/@Setter`）；
+  `GameConfigJdbcRepository` / `NpcConfigJdbcRepository` / `PlayerInventoryJdbcRepository`
+  （`ProcessDao`，构造器注入 `javax.sql.DataSource`，全实例方法、手写 `Connection` /
+  `PreparedStatement` / `ResultSet`，零 Spring / JPA 类型）。
+  对应 `createSchema()` 里真实存在的 `game_configs` / `npc_configs` / `player_inventory` 三张表。
+- 新增 4 个 `src/test`：`JdbcTestSupport`（SQLite 临时库夹具）、
+  `GameConfigJdbcRepositoryTest`（2 例）、`NpcConfigJdbcRepositoryTest`（2 例）、
+  `PlayerInventoryJdbcRepositoryTest`（2 例）。单测 DDL 列名与 `createSchema()` 对齐
+  （省略外键约束，避免依赖 `players` 表）。
+- `mvn spotless:apply` → `exit 0`，修正 `java.*` / `javax.*` 之间多余空行（同属规则 15 第一组），
+  其余格式 0 改动，行尾保持 CRLF。
+- 定向：`mvn -pl central-server -am -Dtest='*JdbcRepositoryTest' -Dsurefire.failIfNoSpecifiedTests=false test`
+  → `exit 0`，6 例 0 失败 / 0 错误。
+- 全量：`mvn clean test` → `exit 0`，10 模块 **1490 例** 0 失败 / 0 错误，BUILD SUCCESS
+  （common 100 / scene-server 1148 / gate-server 18 / login-server 14 /
+  central-server 178 = 原 172 + 6 / balance-server 14 / robot-client 18）。
+- `python scripts/ci/check_all.py` → `exit 0`，8 步 `ALL CHECKS PASSED`
+  （encoding 2811 / language 1500 / battle-no-lock 661 / hotswap --all scanned=1194
+  violations=0 stale=0 / structural diff changes=0 / spotless / checkstyle / 契约门禁）；
+  第 8 步契约门禁确认 3 个 `ProcessDao` 与 3 个 `ProcessPojo` 形态·唯一·互斥·单向合规。
+- `check_hotswap_shape.py --all` → `mode=all scanned=1194 violations=0 stale=0`；
+  `openspec validate --changes` → 12 passed / 0 failed；`git diff --check` → `DIFF_CHECK_OK`。
+- 真红 V4（`_b4_red.py` 闭环，破坏 → 跑 → 恢复 → 复跑）：
+  * V4a 把 `SELECT_BY_PLAYER` 的 `WHERE player_id = ?` 改成恒真 `WHERE ? IS NOT NULL`
+    → `scenarioV4_selectByPlayerHonorsWhereClause` FAIL（`expected: <2> but was: <3>`），`exit 1`。
+  * V4b 把 `NpcConfigJdbcRepository.mapRow` 的 `getInt("health")` 改成 `getInt("attack")`
+    → `findByIdMapsEveryColumnInDeclaredOrder` FAIL（`expected: <500> but was: <80>`），`exit 1`。
+  * 恢复后 3 个测试类 6 例全绿 `exit 0`；两个被改文件字节级还原（byte-identical=True）。
+- 本批新建仓储在过渡态暂无生产注入点，单测是唯一调用点，SHALL NOT 写成「已接入生产」；
+  其余实体 / 仓储按同一模板在第 5 / 6 批切换时铺开（决策 13.6）。
+- 验证与提交之间无 Java 源码改动；临时脚本 `_b4_gen_*.py` / `_b4_red.py` / `_b4_docs.py` /
+  `_b4_*.log` 提交前清理。
 
 ## 5. 第 5 批：装配层平移到编译期 Dagger 图
 

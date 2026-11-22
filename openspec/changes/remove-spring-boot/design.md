@@ -349,3 +349,75 @@ V2b 让 CLUSTER 的 `createCache` 返回 null 不抛 → `clusterFailsExplicitly
 `spring.cloud.nacos.discovery.enabled=false` 时抛异常）与真实端口绑定，过渡态 Spring Boot 启动壳
 无法在本批以单元测试形态稳定冒烟。本批以 `mvn clean test`（含 all-in-one 模块编译）+
 `check_all.py` 门禁替代；进程级启动冒烟 SHALL 在第 6 批手写 `main()`、去掉 Spring 启动壳后统一执行。
+
+## 决策 13：第 4 批实证订正——原生 JDBC 仓储先建、JPA 删除并入第 5 / 6 批
+
+本决策由第 4 批实施前的全库实证产生，是对决策 4 与 tasks 4.1 / 4.2 / 4.3 / 4.4 的订正，
+SHALL 作为 4~6 批实施依据。与决策 11.3 / 12.3 同构。
+
+### 13.1 JPA 使用面全量实测
+
+`src/main` 实测：`JpaRepository` 36 处 / 18 文件（含 `CacheableRepository` /
+`CachedRepository` / `BaseRepository` 与 12 个业务仓储接口）、`CrudRepository` 0、
+`@Entity` 13 处 / 13 文件、`@Transactional` 43 处 / 8 文件、`EntityManager` 18 处 / 5 文件、
+`@EnableJpaRepositories` 2 处（`SQLiteDataSourceConfig` / `DatabaseConfig`）、
+`@EnableTransactionManagement` 1 处、`@Repository` 13 处 / 13 文件、
+`JdbcTemplate` 7 处 / 2 文件（`JdbcStatusRepository` / `DataSourceConfig`）。
+现有 `JdbcStatusRepository` 用的是 Spring `JdbcTemplate`，并非原生 `java.sql.*`；
+其 `createSchema()` 已定义 all-in-one SQLite 的 15 张表。
+
+### 13.2 过渡态不能单独删 JPA（实证）
+
+13 个业务仓储接口 `extends JpaRepository`，由 `@EnableJpaRepositories` 扫描生成 Spring bean，
+被业务 Service 类 `@Autowired` 注入；13 个 `@Entity` 是 `JpaRepository<T, ID>` 的 domain type，
+去掉 `@Entity` 会让 Spring Data 启动报 `Not a managed type`；
+`CacheableRepositoryImpl extends SimpleJpaRepository` 依赖 `EntityManager` 与 43 处声明式事务。
+过渡态（第 4~5 批 Spring 容器仍在）单独删任一环都会断注入链 / 启动失败，
+与决策 12.2 同类，且用户裁定「只保证 all-in-one 可跑」。
+
+### 13.3 订正：4.1 / 4.2 / 4.3 / 4.4 的删除动作并入第 5 / 6 批
+
+「删 15 个 JpaRepository 接口 + 13 个 @Entity 降级 + 43 处 @Transactional 改写 +
+删 @EnableJpaRepositories / @EnableTransactionManagement / DatabaseConfig /
+SQLiteDataSourceConfig 的 JPA 部分 + pom 删 3 个 starter + 业务类注入切换到手写 JDBC」
+SHALL 随第 5 批装配平移（业务仓储改由 Dagger 图显式提供手写 JDBC 实现）与
+第 6 批 pom 去 Spring（删 `spring-boot-starter-data-jpa` / `-jdbc` / `-data-jdbc`）一并完成。
+第 4 批聚焦「新增原生 JDBC 仓储 + 行模型 + 单测 + 真红 V4」，与存量 JPA 并存、
+不切换生产注入、不改 pom，all-in-one 继续可跑（A4：不引入破坏性中间态）。
+
+### 13.4 第 4 批交付（本批实施）
+
+选取 `JdbcStatusRepository.createSchema()` 里真实存在的 3 张表，覆盖三类 SQL 形态：
+`game_configs`（唯一键查询 / 删除）、`npc_configs`（9 列多类型映射）、
+`player_inventory`（按玩家 WHERE 过滤 + COUNT 聚合）。DDL 列名与 `createSchema()` 完全对齐，
+单测用同一套列定义建临时 SQLite 库（`JdbcTestSupport`，省略外键约束以避免依赖 `players` 表）。
+
+新增 6 个 `src/main` 文件（`centralserver.repository` 包，各自单一顶层类型、A10）：
+`GameConfigRow` / `NpcConfigRow` / `PlayerInventoryRow`（`ProcessPojo`，Lombok
+`@Getter/@Setter` 贫血化）、`GameConfigJdbcRepository` / `NpcConfigJdbcRepository` /
+`PlayerInventoryJdbcRepository`（`ProcessDao`，构造器注入 `javax.sql.DataSource`，全实例方法，
+手写 `Connection` / `PreparedStatement` / `ResultSet`，SHALL NOT 引入 Spring / JPA 类型）。
+新增 4 个 `src/test` 文件：`JdbcTestSupport`（SQLite 夹具）与 3 个 `*JdbcRepositoryTest`（共 6 例）。
+
+落点说明：行 DTO 与仓储同包（而非「新类落点表」的 `centralserver/*/model/`），
+理由是与 `StatusRepository` / `UserRowMapper` 等现有同包类型内聚、减少包数量；
+它们不是 13 个 `@Entity` 的降级产物，避免与 JPA 实体同名冲突。
+
+### 13.5 真红 V4 与验证
+
+V4a：把 `SELECT_BY_PLAYER` 的 `WHERE player_id = ?` 改成恒真 `WHERE ? IS NOT NULL`
+（删过滤、保留参数绑定，避免 spotless 未用 import 抢先阻断）→
+`scenarioV4_selectByPlayerHonorsWhereClause` FAIL（`expected: <2> but was: <3>`），exit 1。
+V4b：把 `NpcConfigJdbcRepository.mapRow` 的 `getInt("health")` 改成 `getInt("attack")`
+（ResultSet 列序错）→ `findByIdMapsEveryColumnInDeclaredOrder` FAIL
+（`expected: <500> but was: <80>`），exit 1。恢复后 6 例全绿、两文件字节级还原。
+
+验证：`mvn clean test` 1490 例全绿；`check_all.py` 8 步 ALL CHECKS PASSED
+（含第 8 步契约门禁，证明 3 个 `ProcessDao` / 3 个 `ProcessPojo` 形态·唯一·互斥·单向合规）；
+`check_hotswap_shape.py --all` scanned=1194 violations=0；`openspec validate --changes` 12 passed；
+`git diff --check` OK；新增 Java CRLF / UTF-8 无 BOM。
+
+### 13.6 后续
+
+其余 10 个 `@Entity` / 12 个业务仓储按同一模板在第 5 / 6 批切换到手写 JDBC 时铺开；
+本批新建仓储在过渡态暂无生产注入点，单测是唯一调用点，SHALL NOT 写成「已接入生产」。
