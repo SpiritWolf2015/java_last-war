@@ -1,0 +1,169 @@
+> 通用约定（每批均适用）
+> - 命令前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`
+> - 每批勾选时 MUST 记录证据：精确命令、退出码、测试用例数、被测树的 commit hash；
+>   全量 `mvn clean test` MUST 与定向测试基于同一 commit。
+> - 每批结束 MUST 跑：`python scripts/ci/check_all.py`（8 步）、
+>   `python scripts/ci/check_hotswap_shape.py --all`、`openspec validate --changes`、
+>   `git diff --check`。
+> - 每批新增/修改的每个 `.java` MUST 声明恰好一个顶层类型、独立文件，
+>   SHALL NOT 出现 lambda / 方法引用 / 匿名类 / 嵌套类型 / `switch(enum)`（A10）。
+> - 每批一个单独本地 commit，**不 push**。
+> - C++ `cpp_lastwar` / `unity_lastwar` 只读：仅 Read/Grep/Glob 与复制，SHALL NOT Write/Edit。
+
+## 1. 第 1 批：规则与执行点修订（自举，见 design 决策 9）
+
+- [ ] 1.1 修订 `openspec/config.yaml`：`rules.tasks` 第 120-122 行禁令、
+      `rules.design` 第 65-69 行「启动壳注解允许保留」、`context` 的 Stack 描述，
+      改为「无 Spring Boot 依赖；配置由 XML、装配由编译期 DI 图」。
+- [ ] 1.2 修订 `openspec/architecture-principles.md` A2（第 138-141 行）与
+      项目级检查表第 9 项（第 229 行），去掉「Spring Boot 保留为启动壳」。
+- [ ] 1.3 修订 `CODEBUDDY.md`（Stack / 启动命令 / Nacos 强制段保留语义、
+      去掉 `application*.yml` 与 `--spring.profiles.active` 相关描述）。
+- [ ] 1.4 修订 `.codebuddy/rules/禁止手写进程级单例.md`（第 10、14、64、73 行的
+      启动壳例外）、`Java代码格式规范.md` 第 94-95 行、
+      `源码与配置文件编码规则.md` 第 31 行的 Spring Boot 表述。
+- [ ] 1.5 修订执行点：`.codebuddy/agents/architecture-reviewer.md` 第 60-62 行、
+      `.codebuddy/agents/rule-compliance-reviewer.md` / `java-implementer.md` 中
+      A2 与启动壳相关检查项、`.codebuddy/workflows/change-review.js` 的
+      architecture-principles 维度。
+- [ ] 1.6 门禁语义改写（第一批：只改断言框架，不改生产代码）：16 个
+      `*AnnotationMigrationTest`、`AllInOneImportCoverageTest`、
+      5 个 `*ProcessGraphSmokeTest`、各模块 `*LayerContractTest`，
+      落点仍为各模块 `src/test/java/.../config/` 与 `.../bootstrap/`。
+      改为断言「Dagger 图 / 显式装配清单覆盖」，保留强度不降低。
+      每个文件声明单一顶层类型（A10），验证 `python scripts/ci/check_hotswap_shape.py --all`。
+- [ ] 1.7 验证：`mvn -pl scene-server,central-server -am -Dtest=*AnnotationMigrationTest,*ProcessGraphSmokeTest test`
+      → 全量 `mvn clean test` → `check_all.py` → `openspec validate --changes`。
+      真红 V5：从 Dagger 图移除一个进程级单例绑定，改写后的门禁测试 MUST FAIL。
+
+## 2. 第 2 批：配置 XML 化（对应 Scenario S1）
+
+- [ ] 2.1 复制 C++ 服务器级 XML 到各模块 `src/main/resources/`（清单见 design 决策 1）：
+      `SSKernelCfg.xml` → scene-server；`CSKernelCfg.xml` / `DBConfig.xml` → central-server；
+      `GSCfg.xml` → gate-server；`LSCfg.xml` → login-server；`robot.xml` → robot-client；
+      `eloggingSetting.xml` → common。保持原件内容原样，落地 UTF-8 无 BOM + LF。
+- [ ] 2.2 各模块 `src/main/resources/ServerConfig.xml` 新建，承载 design 决策 2
+      的 B 组键（Nacos / netty / 业务参数 / 战斗阶段 / dev DB），标签沿用 C++ 命名风格。
+- [ ] 2.3 在 `common/src/main/java/.../common/config/` 新建
+      `ServerConfigXml.java`（`ProcessDao`，单一顶层类型）、
+      `ServerConfig.java`（`ProcessPojo`，单一顶层类型），复用 `CfgXml` 的
+      DOM + XXE 防护范式；SHALL NOT 新建第二套解析框架。
+- [ ] 2.4 69 个 `@Value`（27 文件）改为构造期从 XML 读取一次后经构造器注入；
+      涉及 `VirtualThreadNettyServer`、`NacosServiceRegistry` /
+      `NacosServiceDiscovery` / `NacosAwareConnector`、`CentralServerConfig`、
+      各 `*NettyServer` / `*Connector` / `*CfgSyncService`、
+      `BattlePhaseDurationConfig`、`SQLiteDataSourceConfig` 等。
+      Nacos 服务发现语义不变（A4）。
+- [ ] 2.5 删除 13 个 `application*.yml` 与
+      `common/src/main/resources/META-INF/spring.factories`；删除 C 组的
+      `spring.profiles.active` 相关代码（`AllInOneConfig` 等由第 3 批处理）。
+- [ ] 2.6 新建 `ServerConfigXmlTest`（`common/src/test/java/.../common/config/`），
+      方法名含 `scenarioS1`，覆盖 XML 键加载、缺省值、缺失键启动失败。
+      真红 V1：改掉 `ServerConfig.xml` 里 `scene.server.port` 的值或让
+      `ServerConfigXml` 忽略默认值，该测试 MUST FAIL。
+- [ ] 2.7 验证：`mvn -pl common,scene-server,central-server -am -Dtest=ServerConfigXmlTest test`
+      → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`
+      → `git diff --check`；记录 UTF-8 无 BOM / LF 实测证据。
+
+## 3. 第 3 批：部署形态显式化（对应 Scenario S2）
+
+- [ ] 3.1 删除 36 处 `@Profile` / `@ConditionalOn*` / `@Primary` 及 19 个条件装配文件
+      （清单见 design 决策 3）：`common/share/config/` 下 6 个 AutoConfiguration、
+      `DataAccessConfig`、`AllInOneConfig`、`SQLiteDataSourceConfig` 的条件部分、
+      `RedisGateTokenService` / `RedisStatusCache` / `RedisConfig` / `CacheManager` 的条件注解、
+      2 个 `@Profile` 互斥 `StatusRepository`、2 个 `StatusCache`。
+- [ ] 3.2 在 `common/src/main/java/.../common/config/` 新建
+      `DeploymentMode.java`（`ProcessPojo`，独立枚举文件）、
+      `DeploymentModeFactory.java`（`ProcessService`，单一顶层类型、
+      用 `if/else` 而非 `switch(enum)`），由 `ServerConfig.xml` 的
+      `<DeploymentMode>` 或 `--mode=` 启动参数显式选择。
+- [ ] 3.3 ALL_IN_ONE → `SQLiteDataAccessService` + `CaffeineCacheService`
+      **补齐为完整可跑**（含 2 个 `StatusRepository` / 2 个 `StatusCache` 的显式选择）。
+      CLUSTER → 显式抛 `UnsupportedOperationException`（说明「集群形态 MySQL/Redis
+      实现登记后续 change」），SHALL NOT 返回 null 或静默降级到 SQLite（A4）。
+- [ ] 3.4 同步 `AllInOneApplication` 的 `System.setProperty("spring.profiles.active", ...)`
+      与 78 项 `@Import` 里条件类部分；`common/share/config/AutoConfiguration.java`
+      的 `@Import` 链删除。
+- [ ] 3.5 新建 `DeploymentModeTest`（`common/src/test/java/.../common/config/`），
+      方法名含 `scenarioS2`，断言 ALL_IN_ONE 可构造完整实现、CLUSTER 显式失败且不返回 null。
+      真红 V2：让工厂对 ALL_IN_ONE 返回 CLUSTER 实现、或对 CLUSTER 返回 null，
+      该测试 MUST FAIL。
+- [ ] 3.6 验证：`mvn -pl common,all-in-one -am -Dtest=DeploymentModeTest test`
+      → all-in-one 启动冒烟 → 全量 `mvn clean test` → `check_all.py`。
+
+## 4. 第 4 批：原生 JDBC 持久层
+
+- [ ] 4.1 删除 15 个 `JpaRepository` 接口（12 业务仓储 + `BaseRepository` /
+      `CacheableRepository` / `CachedRepository`），改为手写 JDBC 实现，
+      落点保持 `centralserver/*/repository/` 与 `common/share/persistence/`（`ProcessDao`）。
+      每个实现一个独立 `.java`、单一顶层类型（A10），显式命名在 commit 说明里。
+- [ ] 4.2 13 个 `@Entity` 降级为普通 POJO：删 `@Entity` / `@Table` / JPA 关系注解，
+      落点 `centralserver/*/model/`（`ProcessPojo`），保持字段与 C++ 语义不变。
+- [ ] 4.3 43 处 `@Transactional`（8 文件）改为显式 `setAutoCommit(false)` /
+      `commit` / `rollback`，或经测试论证单连接场景不需要；删除
+      `@EnableJpaRepositories`（2 处）、`@EnableTransactionManagement`（1 处）、
+      `DatabaseConfig` / `SQLiteDataSourceConfig` 的 JPA 部分。
+- [ ] 4.4 pom 删除 `spring-boot-starter-data-jpa` / `spring-boot-starter-jdbc` /
+      `spring-boot-starter-data-jdbc`；保留 `sqlite-jdbc`、`mysql-connector-java`、
+      `jedis` 作为原生 JDBC / 缓存驱动。
+- [ ] 4.5 新建/改写 `*JdbcRepositoryTest`（各仓储落点对应 test 包），
+      逐仓储覆盖 SQL 条件与 `ResultSet` 列序。
+      真红 V4：删掉某仓储 SQL 的 `WHERE` 条件或改错 `ResultSet` 列序，对应测试 MUST FAIL。
+- [ ] 4.6 验证：`mvn -pl central-server,common -am -Dtest=*JdbcRepositoryTest test`
+      → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`。
+
+## 5. 第 5 批：装配层平移到编译期 Dagger 图
+
+- [ ] 5.1 43 个 `@Configuration` → Dagger `@Module`（落点各模块 `di/`，`ProcessService`）；
+      180 个 `@Bean` → `@Provides`；显式命名每个新 `.java` 及其单一顶层类型（A10）。
+- [ ] 5.2 136 个 `@Autowired` / 14 个 `@Qualifier` → `@Inject` 构造参数或显式传参；
+      删除 43 个生产构造型注解（`@Component` 27 / `@Repository` 13 / `@Service` 3）。
+      `ServerConnectionManager` / `SharedServerConnectionEventLoopGroup` /
+      `NacosAwareConnector` 的 TCP 会话级注册一并改为显式构造（用户特别点到的范围）。
+- [ ] 5.3 `ExplicitCollectionConfig` 的 `List<T>` 按类型注入 → 显式集合 / `@IntoSet`；
+      `AllInOneImportConfiguration` 的 78 项 `@Import` 收束为单一装配入口。
+- [ ] 5.4 改写第 1 批预留的门禁断言为最终形态（Dagger 图覆盖全部进程级单例），
+      覆盖 16 个 `*AnnotationMigrationTest` + `AllInOneImportCoverageTest` +
+      5 个 `*ProcessGraphSmokeTest`。
+- [ ] 5.5 验证：`mvn -pl scene-server,central-server,gate-server,login-server,balance-server,robot-client,all-in-one -am -Dtest=*ProcessGraphSmokeTest,*AnnotationMigrationTest test`
+      → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`。
+      真红 V5：从图移除一个进程级单例绑定，改写后的门禁测试 MUST FAIL。
+
+## 6. 第 6 批：启动壳、生命周期、依赖收尾与归档（对应 Scenario S3）
+
+- [ ] 6.1 7 个 `@SpringBootApplication` + `SpringApplication.run` → 手写 `main()`
+      （落点各模块启动包，`ProcessController`）：读 XML → 显式工厂 → 构建 Dagger 图
+      → 启动 Netty → shutdown hook。保留 6 个独立部署入口 + all-in-one 单进程入口
+      （两种既定部署形态都保留）。
+- [ ] 6.2 52 处 `@PostConstruct` / `@PreDestroy` → 显式 `init()` / `close()`；
+      `AllInOneStartupListener` 的 `@EventListener(ApplicationReadyEvent.class)`、
+      `AllInOneRobotConfig` 的 `ApplicationListener`、
+      `RobotClientApplication` 的 `CommandLineRunner` → 图构建完成后的显式回调。
+- [ ] 6.3 `SecurityConfig` 的 `BCryptPasswordEncoder` 换独立 bcrypt 库；
+      `RedisTemplate` / `StringRedisTemplate` 引用按第 3 批结论处理（CLUSTER 未实现部分
+      保留显式失败路径）；`spring-boot-starter-log4j2` → 直接 log4j2 依赖；
+      `spring-boot-maven-plugin` → maven-shade / assembly。
+- [ ] 6.4 45 个测试文件里的 `ReflectionTestUtils`（19 处）换手写反射 / 包级 setter。
+- [ ] 6.5 pom 删除全部 Spring starter / BOM / 插件（含 `spring-boot-dependencies`、
+      `spring-cloud-dependencies`、`spring-cloud-alibaba-dependencies`、
+      `spring-cloud-starter-alibaba-nacos-discovery` 换 `nacos-client`）；
+      `spring-boot-starter-test` 换 JUnit + Mockito 直接依赖。
+- [ ] 6.6 新建 `StartupWithoutSpringTest`（`all-in-one/src/test/java/.../allinone/`），
+      方法名含 `scenarioS3`，断言 classpath 无 `org.springframework` 且手写 `main`
+      可完成「读配置 → 构建图 → 启动 → 关闭」全链路。
+      真红 V3：在 `main()` 重新引入 `SpringApplication.run`，该测试 MUST FAIL。
+- [ ] 6.7 全量验证：`mvn clean test`（1477 例，基于同一 commit）、
+      `mvn clean install -DskipTests`、`python scripts/ci/check_all.py`（8 步）、
+      `python scripts/ci/check_hotswap_shape.py --all`、`openspec validate --changes`、
+      `git diff --check`、编码/行尾（UTF-8 无 BOM、Java CRLF / XML·md LF）终检。
+- [ ] 6.8 勾齐 tasks、`openspec validate --changes` 通过；同步主 spec
+      `openspec/specs/startup-configuration/`；归档到
+      `openspec/changes/archive/2026-11-22-remove-spring-boot/`；
+      总索引进度更新；最终本地 commit（不 push）。
+      纯 Java 工程化改造、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节不派 doc-syncer。
+
+## 后续待办（本轮不实施，登记用）
+
+- 集群形态 `MySQLDataAccessService`（原生 JDBC）+ `RedisCacheService`（Jedis）实现，
+  另开 change；当前 CLUSTER 分支按第 3 批显式失败。
+- `BattleMessageContext` / `BattlePlayer` 构造器时间源参数化（既存缺口）。

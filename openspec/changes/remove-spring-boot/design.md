@@ -1,0 +1,222 @@
+## 决策 1：配置 XML 化，复用 C++ 原件与既有解析器
+
+Java 侧已有 `central-server/resources/CSBattleMgr/`、`scene-server/resources/CSBattleMgr/`
+下一批从 C++ `conf/CSBattleMgr/` 复制的 XML；`CfgXml.java:16` 的注释已写明
+「移植 C++ `boost::property_tree::read_xml` 的等价能力」（JDK DOM + XXE 防护 +
+classpath 加载 + 显式默认值），17 个 ConfigManager 在用。**不新建解析框架**，
+只把 `CfgXml` 的能力扩展到「服务器级启动配置」。
+
+复制清单（C++ 只读，复制不修改原件；落地时按 UTF-8 无 BOM + LF）：
+
+| C++ 原件 | 目标模块 resources | 承载 |
+|---|---|---|
+| `conf/SSKernel/SSKernelCfg.xml` | scene-server | CSIP/CSPort/SSID/GSIP/GSPort/GSPWD/ThreadNum/MiniBattleObjNum/BattleFinshProtectTimeSpan/LogAddress/LogPort |
+| `conf/CSConfig/CSKernelCfg.xml`（根节点实为 `<GSCfg>`） | central-server | GameWorldID/CSIP/SSPort/GSPort/MaxSSNum/AllSSIndex/redisAddress/redisPort |
+| `conf/CSConfig/DBConfig.xml` | central-server / common | `<DB><type><ip><Port><user><pwd><dbname>` |
+| `conf/GSKernel/GSCfg.xml` | gate-server | GS 端口与索引 |
+| `conf/LSConfig/LSCfg.xml` | login-server | LS 端口 |
+| `conf/robot.xml` | robot-client | 机器人参数 |
+| `conf/eloggingSetting.xml` | common | 日志 |
+
+文件名与根节点不一致处（如 `CSKernelCfg.xml` 内是 `<GSCfg>`）**保持原件原样**，
+由读取侧按实际根节点取值，SHALL NOT 为「对齐命名」改写 C++ 原件。
+
+## 决策 2：69 个配置键的 XML 落点
+
+复用现成 `CfgXml` 读取；`@Value` 一律改为「构造期读一次、经构造器注入」，
+SHALL NOT 在业务类里出现配置读取或 Spring 注解。
+
+**A 组 · 映射到 C++ 服务器级 XML（实施时按 C++ 原型核对字段方向）**
+
+`scene.server.port` / `scene.server.host` / `scene.server.id` / `scene.server.password`、
+`central.server.host` / `central.server.port` / `central.server.gs-port` /
+`central.server.id` / `central.server.name` / `central.server.listen.ip` /
+`central.server.listen.port` / `central.server.max.msg.size`、
+`gate.server.port` / `gate.server.host` / `gate.server.id`、
+`login.server.port` / `login.server.host`、
+`db.host` / `db.port` / `db.name` / `redis.host` / `redis.port` /
+`log.server.ip` / `log.server.port`、
+`spring.datasource.url` / `spring.datasource.username` / `spring.datasource.password` /
+`spring.datasource.driver-class-name`（统一收敛到 `DBConfig.xml`）、
+`lastwar.battle.mini-battle-obj-num`（`<MiniBattleObjNum>`）、
+`lastwar.battle.finish-protect-ms`（`<BattleFinshProtectTimeSpan>`）、
+`server.boss-threads` / `server.worker-threads`（`<ThreadNum>`）。
+
+**B 组 · C++ 无对应，Java 新建各模块 `ServerConfig.xml`**
+
+- Nacos：`spring.cloud.nacos.discovery.enabled` / `server-addr` / `namespace` / `group`、
+  `lastwar.nacos.wait-timeout-ms`、`nacos.service.register.ip`
+  （服务发现语义不变，仍是 Nacos-only，无本地兜底 — A4）
+- Netty：`server.host` / `server.idle-time`、`lastwar.netty.auto-start`
+- 业务参数：`match.queue.timeout` / `match.team.min.size` / `match.team.max.size` /
+  `match.max.teams.per.game` / `battle.max.duration` / `battle.min.players` /
+  `battle.max.players` / `battle.room.ttl` / `guild.max.members` / `guild.level.max` /
+  `quest.max.active` / `quest.expire.time` / `ranking.update.interval` /
+  `ranking.cache.size` / `central.hero.fallback-hero-ids` /
+  `central.match.ai-fill-wait-seconds-min` / `central.match.ai-fill-wait-seconds-max` /
+  `gate.token.ttl-seconds` / `balance.server.port` / `balance.server.host`
+- 战斗阶段与保护：`lastwar.battle.phase.select-hero-seconds` /
+  `select-rune-seconds` / `loading-seconds`、`lastwar.battle.offline-check-interval-ms`
+- dev DB：`sqlite.database.path` / `sqlite.show-sql` / `sqlite.format-sql`
+
+**C 组 · 直接删除**：`spring.profiles.active`（改由启动参数显式选择，见决策 3）；
+13 个 `application*.yml` 全部删除；`spring.factories` 删除。
+
+## 决策 3：两种部署形态显式化（保留既定架构）
+
+`docs/all-in-one/ALL_IN_ONE_IMPLEMENTATION_GUIDE.md:5,24-25` 明确：
+all-in-one 单进程 = SQLite + Caffeine；多进程集群 = MySQL + Redis。**两者都保留**，
+删除的只是 Spring 的 `@Profile` / `@ConditionalOn*` / `@ConditionalOnMissingBean` /
+`@ConditionalOnClass` / `@ConditionalOnBean` / `@Primary` 隐式切换（36 处 / 19 文件）
+与 `spring.factories` 的 4 个 AutoConfiguration。
+
+改为启动期由 `ServerConfig.xml` 的 `<DeploymentMode>` 或 `--mode=` 参数显式选择，
+经一个显式工厂构造对应实现：
+
+- ALL_IN_ONE → `SQLiteDataAccessService` + `CaffeineCacheService`（**本轮补齐为完整可跑**）
+- CLUSTER → `MySQLDataAccessService` + `RedisCacheService`：原 `DataAccessConfig.java:46-74`
+  是 TODO 返回 null。按用户裁定本轮不实现，工厂 SHALL **显式抛出带说明的
+  `UnsupportedOperationException`** 并登记后续 change，SHALL NOT 静默返回 null 或降级到
+  SQLite（A4：不得静默降级）。
+
+2 个 `@Profile` 互斥的 `StatusRepository`（`JdbcStatusRepository` / `JpaStatusRepository`）
+与 2 个 `StatusCache` 同样改为按形态显式选择，SHALL NOT 保留 `@Profile`。
+
+## 决策 4：持久层用原生 JDBC
+
+删除 15 个 `JpaRepository` 接口（12 业务 + `BaseRepository` / `CacheableRepository` /
+`CachedRepository`）、13 个 `@Entity`、43 处 `@Transactional`（8 文件）、
+`@EnableJpaRepositories` ×2、`@EnableTransactionManagement`、`JdbcTemplate` /
+`EntityManager`、`DatabaseConfig` / `SQLiteDataSourceConfig` 的 JPA 部分。
+
+改为 `java.sql.*` + `sqlite-jdbc` 手写 `Connection` / `PreparedStatement` /
+`ResultSet` 映射；13 个实体降级为普通 POJO（符合贫血化规范）；
+43 处声明式事务改为显式 `setAutoCommit(false)` / `commit` / `rollback`，
+或经测试论证单连接场景下不需要事务边界。pom 删 `spring-boot-starter-data-jpa` /
+`spring-boot-starter-jdbc` / `spring-boot-starter-data-jdbc`。
+
+## 决策 5：装配层平移到编译期 Dagger 图
+
+43 个 `@Configuration` → Dagger `@Module`；180 个 `@Bean` → `@Provides`；
+136 个 `@Autowired` / 14 个 `@Qualifier` → `@Inject` 构造参数或显式传参；
+43 个生产构造型注解删除；`ExplicitCollectionConfig` 的 `List<T>` 按类型注入
+→ 显式集合 / `@IntoSet`。78 项 `@Import` 收束为单一装配入口。
+
+Dagger 图基础设施现成（24 文件 import dagger，`@Inject` 32 / `@Singleton` 47 /
+`@Provides`+`@Binds` 91；6 个模块各有 `RootComponent` / `SingletonModule` /
+`ProcessSingletonSeed` / `ProcessGraphEntry`），本批是平移不是重写。
+
+## 决策 6：启动壳与生命周期
+
+7 个 `@SpringBootApplication` + `SpringApplication.run` → 手写 `main()`：
+读 XML → 构造显式工厂 → 构建 Dagger 图 → 启动 Netty → 注册 shutdown hook。
+52 处 `@PostConstruct` / `@PreDestroy`（`jakarta.annotation`，非 Spring 依赖但语义依赖
+容器回调）→ 显式 `init()` / `close()` 调用。
+`AllInOneStartupListener` 的 `@EventListener(ApplicationReadyEvent.class)`、
+`AllInOneRobotConfig` 的 `ApplicationListener`、`RobotClientApplication` 的
+`CommandLineRunner` → 图构建完成后的显式回调。
+
+`SecurityConfig` 只用了 `BCryptPasswordEncoder` → 换独立 bcrypt 库；
+`spring-boot-starter-log4j2` → 直接 log4j2 依赖；
+`spring-boot-maven-plugin` → maven-shade / assembly。
+
+## 决策 7：门禁测试语义改写
+
+16 个 `*AnnotationMigrationTest`、`AllInOneImportCoverageTest`（断言 78 项 `@Import`）、
+5 个 `*ProcessGraphSmokeTest`、各模块 `*LayerContractTest` 目前断言的是
+「显式 `@Bean` 清单覆盖」与「构造型注解清除」。删掉 `@Bean` 清单后这些测试会整体变红，
+SHALL 随各批改写为断言「Dagger 图 / 显式装配清单覆盖」，保持门禁强度不降低。
+45 个测试文件里的 `ReflectionTestUtils`（19 处）换成手写反射或包级 setter。
+
+## 决策 8：Nacos 不动
+
+`NacosServiceRegistry` / `NacosServiceDiscovery` 用原生
+`com.alibaba.nacos.api.naming.NamingFactory` / `NamingService`，不是 Spring Cloud 的
+`DiscoveryClient`。Spring 只提供 `@Value` 读键、`@Component` 注册、`@PreDestroy` 关闭。
+本 change 仅把这三样换成 XML 配置 + 显式构造 + 显式 close，并删
+`spring-cloud-starter-alibaba-nacos-discovery` 换 `nacos-client`。
+服务发现语义、tcpReady 等待、命名空间全部不变（A4、既定架构）。
+
+## 决策 9：规则自举关系（本 change 第 1 批）
+
+`openspec/config.yaml` 的 `rules.tasks` 第 120-122 行禁止任何 task 移除
+Spring Boot 启动壳能力，`rules.design` 第 65-69 行允许 `@Value` /
+`@PostConstruct` / `@PreDestroy`，A2 规定「Spring Boot 保留为启动壳」。
+这些是 8.2c/8.2d 过渡态产物，与本次终态直接冲突。
+
+**第 1 批先修订规则与执行点**（config.yaml / architecture-principles.md A2 + 检查表第 9 项 /
+CODEBUDDY.md / `.codebuddy/rules/禁止手写进程级单例.md` /
+`.codebuddy/agents/architecture-reviewer.md:60-62` / `.codebuddy/workflows/change-review.js`
+的 A2 维度 / `Java代码格式规范.md` 第 94-95 行 / `源码与配置文件编码规则.md` 第 31 行），
+把「Spring Boot 仅作启动壳」改为「无 Spring Boot 依赖，配置由 XML、装配由编译期图」，
+后续 2~6 批在新规则下生成与评审。这是显式自举，SHALL NOT 静默绕过规则。
+
+## 决策 10：分批与验证
+
+一个大 change 分 6 批，每批独立验证 + 单独本地 commit（不 push），
+全部完成才归档并同步主 spec。每批验证固定为：
+`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH=...` 后
+定向 `mvn -pl <module> -Dtest=XxxTest test` → 全量 `mvn clean test` →
+`python scripts/ci/check_all.py` → `python scripts/ci/check_hotswap_shape.py --all`
+→ `openspec validate --changes` → `git diff --check`。
+全量测试 MUST 与定向测试基于同一 commit，记录命令 / 退出码 / 用例数 / commit hash。
+
+## XML 键映射表
+
+见决策 2 的 A / B / C 三组（69 个去重键全覆盖）。实施时在各模块
+`ServerConfig.xml` 内按 C++ 字段命名风格（UpperCamel 标签）书写，Java 特有键沿用现键名。
+
+## Architecture Principles Compliance
+
+| # | 检查项 | 本 change 结论 |
+|---|---|---|
+| 1 | SRP：类职责单一 | Touched — 显式工厂只做形态选择；JDBC 映射类只做 SQL/映射；配置读取集中在 `CfgXml` 扩展 |
+| 2 | OCP：扩展不需改现有类 | Satisfied — 新形态/新 DB 实现经工厂扩展，业务类不感知 |
+| 3 | LSP：子类可安全替换父类 | Satisfied — `DataAccessService` / `UnifiedCacheService` 两实现保持接口契约 |
+| 4 | DIP：依赖接口而非实现 | Satisfied — 业务类依赖 `DataAccessService` 等接口，实现由工厂/图注入 |
+| 5 | ISP：接口精简 | Satisfied — 不新增胖接口；保留既有窄接口 |
+| 6 | LoD：无跨层访问 | Satisfied — 配置读取只在启动壳，业务层不碰 XML |
+| 7 | CARP：组合优于继承 | Satisfied — 13 个实体降级 POJO，去掉 JPA 继承/代理 |
+| 8 | A1 BattleSession 门禁+单行委托 | N/A — 不触碰战斗逻辑与 BattleSession |
+| 9 | A2 业务单例由图持有、启动壳不持有 bean | **Touched / 显式偏离并修订** — Spring Boot 不再是启动壳；业务单例全部由编译期图持有，无 `getInstance()` / 容器反查桥接（见决策 9） |
+| 10 | A3 虚拟线程走 VirtualExecutors | Satisfied — 不新增线程；既有 `VirtualExecutors` 用法不变，SHALL NOT 出现 `Thread.ofVirtual()` |
+| 11 | A4 无静态兜底 / 静默降级 | Satisfied — Nacos 语义不变；CLUSTER 未实现时显式抛异常而非降级到 SQLite |
+| 12 | A5 路由按 (namespace,msgId) 唯一归属 | N/A — 不触碰消息路由 |
+| 13 | A6 移植完整复刻、不抄死代码 | Satisfied — C++ XML 只读复制且只复制有对应读取点的文件；不新增 Java 自造配置结构 |
+| 14 | A7 battle 内 ID 对齐 C++ | N/A — 不触碰战斗 ID |
+| 15 | A8 序列化/线格式不变 | N/A — 不触碰协议 |
+| 16 | A9 只读外部源码 | Satisfied — `cpp_lastwar` / `unity_lastwar` 仅 Read/Grep/Glob + 复制，SHALL NOT Write/Edit |
+| 17 | A10 一文件一主体、无 lambda/匿名类/嵌套类型/enum-switch | Touched — 所有新增/修改 Java 文件声明单一顶层类型；显式工厂用 `if/else` 而非 enum-switch；每批跑 `check_hotswap_shape.py --all` |
+| 18 | A10 P1/P5/P6 结构变更与发布方式 | Touched — 本 change 大量增删方法/字段/`implements`，属停服更新范围；SHALL NOT 走 patch 发布，`HOTSWAP_PATCH_MODE=1` 下会被结构 diff 审查阻断 |
+
+## 新类落点（对照 `BattleSession拆分开发规则.md` 4.1 / 4.2）
+
+| 新类族 | 包 / 目录 | 层次契约 | 理由 |
+|---|---|---|---|
+| `ServerConfigXml` / `ServerConfig` | `common/config/` | `ProcessPojo` / `ProcessDao` | 进程级启动配置读取与值对象，非战斗内 |
+| `DeploymentMode` / `DeploymentModeFactory` | `common/config/` | `ProcessPojo` / `ProcessService` | 进程级形态选择，编译期图之外的最小工厂 |
+| `*JdbcRepository`（15 个手写实现） | `centralserver/*/repository/`、`common/share/persistence/` | `ProcessDao` | 状态访问（内存/DB 仓储），不引持久化框架 |
+| 各模块 `*Module`（由 `@Configuration` 平移） | 各模块 `di/` | `ProcessService` | 进程级装配提供点 |
+| 各模块 `*Bootstrap` / 手写 `main` | 各模块启动包 | `ProcessController` | 入站/启动入口 |
+| JDBC 映射用的行 DTO | `centralserver/*/model/` | `ProcessPojo` | 纯数据载体 |
+
+SHALL NOT 在 `BattleSession` 内新增任何逻辑；三套契约（`InBattle*` / `Process*` /
+`TcpSession*`）互斥，依赖单向 controller → service → dao → pojo。
+
+## A10 文件清单与形态
+
+所有新增 `.java` 各自一个顶层类型、独立文件；禁止 lambda / 方法引用 / 匿名类 /
+嵌套类型 / `switch(enum)`。`DeploymentModeFactory` 用 `if/else` 显式分支。
+新增文件一律 CRLF（Java 源码），XML / md 一律 UTF-8 无 BOM + LF。
+
+## 对抗验证清单（真红要求）
+
+| 编号 | 验收项 | 破坏哪一行后测试 MUST FAIL |
+|---|---|---|
+| V1 | XML 配置加载 | 把 `ServerConfig.xml` 里 `scene.server.port` 改值，或让 `ServerConfigXml` 忽略默认值 → `ServerConfigXmlTest#scenarioS1` FAIL |
+| V2 | 部署形态显式选择 | 让 `DeploymentModeFactory` 对 ALL_IN_ONE 返回 CLUSTER 实现，或对 CLUSTER 静默返回 null → `DeploymentModeTest#scenarioS2` FAIL |
+| V3 | 无 Spring 容器启动 | 在 `main()` 里重新引入 `SpringApplication.run` → `StartupWithoutSpringTest#scenarioS3` FAIL |
+| V4 | JDBC 映射等价 | 删掉某仓储 SQL 的 `WHERE` 条件或改错 `ResultSet` 列序 → 对应 `*JdbcRepositoryTest` FAIL |
+| V5 | 门禁语义不降低 | 从 Dagger 图里移除一个进程级单例绑定 → 改写后的 `*AnnotationMigrationTest` FAIL |
+
+每个语义锁定测试 SHALL 在 commit 说明里记录「破坏哪一行、期望 FAIL、实际 FAIL」的证据。
