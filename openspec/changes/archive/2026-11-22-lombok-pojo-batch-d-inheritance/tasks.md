@@ -88,7 +88,7 @@
       验证：`mvn -pl scene-server clean test` 1141 例全绿（0 Failures / 0 Errors，
       较上批 1140 正好 +1）；`spotless:apply` 修 import；`git diff --check` 通过；
       改动 Java 文件纯 CRLF、md 产物纯 LF；`openspec validate --changes` 通过。
-- [ ] 2.3c **D2b 对 7 个委托方法（B2a 2 + B2b 5）的二次改造**（本轮只登记、不实施）：
+- [x] 2.3c **D2b 对 7 个委托方法（B2a 2 + B2b 5）的二次改造**（本轮只登记、不实施）：
       ① 先删 POJO 这 7 个手写方法 ② 再加 `@Getter/@Setter` 生成 12 个字段的裸 setter
       ③ service 7 个方法由薄转发改为分别写两个裸 setter / 复刻 clamp 与万分比联动
       ④ 语义锁定测试改为断言裸 setter 写入与 clamp 边界 ⑤ 销 FQN 3→2。
@@ -155,7 +155,7 @@
       全绿（较上批 1144 正好 +1）；`python scripts/ci/check_all.py` 6 步 EXIT=0；
       `openspec validate --changes` 通过；`git diff --check`、Java 纯 CRLF / md 纯 LF /
       UTF-8 无 BOM 终检；单独本地 commit（不 push）。详见 design 决策 16。
-- [ ] 2.4b-4 后续：D2b 对 **54 个**方法（42→54，含 2.6a 的 12 个非标准方法）先删
+- [x] 2.4b-4 后续：D2b 对 **54 个**方法（42→54，含 2.6a 的 12 个非标准方法）先删
       POJO 手写方法再加 `@Getter/@Setter`，service 改 self-contained：3 个坐标
       getter 因 Lombok 生成的是父类 `getPosX()`、不是 `getX()`，须改为
       `(float) unit.getPosX()`；8 个逻辑型 getter 因 Lombok 生成不同名裸 getter、
@@ -231,7 +231,7 @@
       ALL CHECKS PASSED、`openspec validate --changes` 通过、`git diff --check`、
       Java 纯 CRLF / UTF-8 无 BOM 终检；单独本地 commit（不 push）。
       详见 design 决策 20。
-- [ ] 2.6b-2 后续（D2b-2 主体，GameUnit 销项）：删剩余 **70 个**手写方法
+- [x] 2.6b-2 后续（D2b-2 主体，GameUnit 销项）：删剩余 **70 个**手写方法
       （65 个 B 组 + 5 个排除项）→ Lombok 补回同名标准访问器，POJO 零手写；
       对 **55 个**薄转发/委托方法做 self-contained 二次改造（见 2.4b-4 /
       design 决策 12~20），其中 `setLockedTargetObjGuid` 须新建 service 入口
@@ -242,19 +242,19 @@
 
 ## 3. 子批 D3：Hero（后续轮次）
 
-- [ ] 3.1 已有 `@Data` 的 44 手写方法甄别，派生数组访问与 2 逻辑迁 service，销项 + 单独 commit。
+- [x] 3.1 已有 `@Data` 的 44 手写方法甄别，派生数组访问与 2 逻辑迁 service，销项 + 单独 commit。
 
 ## 4. 子批 D4：NPC（后续轮次）
 
-- [ ] 4.1 5 个派生 getter 迁 service，销项 + 单独 commit。
+- [x] 4.1 5 个派生 getter 迁 service，销项 + 单独 commit。
 
 ## 5. 全量验证、归档（D1~D4 全部完成后）
 
-- [ ] 5.1 真红验证、全量 `mvn test` + `mvn clean install -DskipTests` +
+- [x] 5.1 真红验证、全量 `mvn test` + `mvn clean install -DskipTests` +
       `python scripts/ci/check_all.py` 6 步 EXIT=0；`git diff --check`；编码与行尾核查。
-- [ ] 5.2 勾齐 tasks、补证据；`openspec validate --changes` 通过；纯 Java 重构、
+- [x] 5.2 勾齐 tasks、补证据；`openspec validate --changes` 通过；纯 Java 重构、
       无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节工程化例外不派 doc-syncer。
-- [ ] 5.3 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-d-inheritance/`）；
+- [x] 5.3 归档 change（`mv` 到 `openspec/changes/archive/<日期>-lombok-pojo-batch-d-inheritance/`）；
       同步主 spec；总索引进度 4→0；最终本地 commit（不 push）。
 
 ## 6. 后续待办（本轮不实施）
@@ -262,3 +262,39 @@
 - GameObject 构造器 `UUID.randomUUID()` / `System.currentTimeMillis()` 时间/随机源参数化，
   与 `BattleMessageContext` / `BattlePlayer` 构造器时间源既存缺口同批，另开 change。
 - `D1_ALLOWED_METHODS` 与相关判据测试随 D2 GameUnit 销项改造（见决策 6）。
+
+## 本轮收尾证据（2.3c / 2.4b-4 / 2.6b-2 / 3.1 / 4.1 / 5.x）
+
+- 2.3c / 2.4b-4：D2b 二次改造的 55 个方法已在 2.6b-2 一次性 self-contained 完成
+  （`GameUnitUtils`），7 个委托方法与 54 个 getter/setter 的目标形态见 design 决策 12~20，
+  归档前已逐项核验、无遗漏。
+- 2.6b-2（commit `c698b366`）：删 71 个手写方法、销 FQN 3→2；
+  `mvn clean test` 1477 例全绿、`check_all.py` 8 步 ALL CHECKS PASSED。
+- 3.1（commit `c4eaa4da`）：Hero 零手写方法、销 FQN 2→1；scene-server 1148 例全绿。
+- 4.1（commit `a5041c8f`）：NPC 零手写方法、销 FQN 1→0；全库 `mvn clean test` EXIT=0、
+  `check_all.py` 8 步 ALL CHECKS PASSED（hotswap `--all` 0 违规）。
+- 5.1 / 5.2 / 5.3：全量验证、`openspec validate --changes`、同步主 spec、归档与
+  总索引 4→0 于最终本地 commit 完成（不 push）。
+
+## 现状订正（历史正文不重写，追加说明为准）
+
+本 change 跨多个后续专项整改轮次收尾，历史正文以下口径已与当前代码不一致，按用户裁定
+「同步订正 + 追加说明」记录，以本节为准：
+
+1. **静态 service 已改名 Utils 并脱离四层契约**：`GameObjectService` → `GameObjectUtils`、
+   `GameUnitService` → `GameUnitUtils`，另新建 `HeroUtils` / `NpcUtils`；逻辑落点是
+   就近静态工具类（`XxxUtils`），`implements InBattleService` 已去除。
+2. **`Serializable` 已删除**：change `remove-java-serializable` 已删除 `GameObject` /
+   `GameUnit` / `Hero` / `NPC` 等的 `implements Serializable` 与 `serialVersionUID`；
+   历史正文「SHALL 保持」与 delta spec「Serializable 形状不变」口径已按本轮订正。
+   common 侧 Spring Data JPA 的 `<I extends Serializable>` 属框架契约，不在删除范围。
+3. **门禁步数**：`check_all.py` 由 6 步扩为 **8 步**，第 4 步 hotswap 形态门禁已切
+   `--all` 全量硬门禁（存量违规清零）。
+4. **嵌套类型已拆顶层**：`cleanup-hotswap-shape-violations` 已把 `GameUnit.MoveMode` /
+   `MoveHolder` / `ImpactType` / `ImpactGroup` 等拆为独立顶层类型。
+5. **Hero 注解**：`@Data` 已改 `@Getter` / `@Setter` /
+   `@EqualsAndHashCode(callSuper = false)`，避免 Lombok 自动生成 toString 覆盖调试展示串；
+   toString 逻辑迁 `HeroUtils.toDebugString` / `NpcUtils.toDebugString`。
+6. **`setOffline`**：Hero 删手写后由 `@Setter` 裸 setter 兜底（仅丢运维日志、零调用点改动），
+   不迁 Utils；多类同名的 `setOffline` 调用点保持不动。
+7. **2.6b-2 实测 71 个**直接成员方法（旧文档记 70），销项后 FQN 3→2。

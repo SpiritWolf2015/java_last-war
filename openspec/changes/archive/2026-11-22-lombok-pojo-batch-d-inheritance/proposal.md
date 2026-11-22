@@ -118,3 +118,41 @@ Hero 已有 `@Data`、GameObject 构造器触达时间/随机源等特殊约束�
   D2b 二次改造范围由 54 订正为 55。本批不改 service / Hero/NPC / 语义锁定测试，
   11 个语义锁定测试仍全绿。阶段 2（2.6b-2：删剩余 70 方法 + 55 个 self-contained
   改造 + 销 FQN 3→2）见 design 决策 20 / tasks 2.6b-2。
+
+## 已完成批次（续，本轮收尾）
+
+- D2b-2 `GameUnit` 销项（commit `c698b366`）：删剩余 **71 个**手写方法（旧文档记 70），
+  `GameUnitUtils` 55 个薄转发改 self-contained、新增 `setLockedTargetObjGuid` /
+  `setSkillSyncState` 入口与 `movementOf` 空兜底，销 FQN 3→2。全库 `mvn clean test`
+  1477 例全绿、`check_all.py` 8 步 ALL CHECKS PASSED。
+- D3 `Hero` 销项（commit `c4eaa4da`）：删 43 个手写方法、`@Data` 改
+  `@Getter`/`@Setter`/`@EqualsAndHashCode`，新建 `HeroUtils`（35 个静态工具方法），
+  全库 181 行 / 29 文件调用点迁移，销 FQN 2→1。
+- D4 `NPC` 销项（commit `a5041c8f`）：删 24 个手写方法、补 `@Getter`/`@Setter`，
+  新建 `NpcUtils`（10 个静态工具方法）与测试辅助 `NpcTypeConfigStub`，
+  销 FQN 1→0（`KNOWN_POJO_HANDWRITTEN_CLASSES` 清空为 `Set.of()`）。
+- 全量验证：全库 `mvn clean test` EXIT=0；`python scripts/ci/check_all.py` 8 步
+  ALL CHECKS PASSED（hotswap `--all` 0 违规）；`openspec validate --changes` 通过。
+
+## 现状订正（历史正文不重写，追加说明为准）
+
+本 change 跨多个后续专项整改轮次收尾，历史正文以下口径已与当前代码不一致，按用户裁定
+「同步订正 + 追加说明」记录，以本节为准：
+
+1. **静态 service 已改名 Utils 并脱离四层契约**：`GameObjectService` → `GameObjectUtils`、
+   `GameUnitService` → `GameUnitUtils`，另新建 `HeroUtils` / `NpcUtils`；逻辑落点是
+   就近静态工具类（`XxxUtils`），`implements InBattleService` 已去除。
+2. **`Serializable` 已删除**：change `remove-java-serializable` 已删除 `GameObject` /
+   `GameUnit` / `Hero` / `NPC` 等的 `implements Serializable` 与 `serialVersionUID`；
+   历史正文「SHALL 保持」与 delta spec「Serializable 形状不变」口径已按本轮订正。
+   common 侧 Spring Data JPA 的 `<I extends Serializable>` 属框架契约，不在删除范围。
+3. **门禁步数**：`check_all.py` 由 6 步扩为 **8 步**，第 4 步 hotswap 形态门禁已切
+   `--all` 全量硬门禁（存量违规清零）。
+4. **嵌套类型已拆顶层**：`cleanup-hotswap-shape-violations` 已把 `GameUnit.MoveMode` /
+   `MoveHolder` / `ImpactType` / `ImpactGroup` 等拆为独立顶层类型。
+5. **Hero 注解**：`@Data` 已改 `@Getter` / `@Setter` /
+   `@EqualsAndHashCode(callSuper = false)`，避免 Lombok 自动生成 toString 覆盖调试展示串；
+   toString 逻辑迁 `HeroUtils.toDebugString` / `NpcUtils.toDebugString`。
+6. **`setOffline`**：Hero 删手写后由 `@Setter` 裸 setter 兜底（仅丢运维日志、零调用点改动），
+   不迁 Utils；多类同名的 `setOffline` 调用点保持不动。
+7. **2.6b-2 实测 71 个**直接成员方法（旧文档记 70），销项后 FQN 3→2。

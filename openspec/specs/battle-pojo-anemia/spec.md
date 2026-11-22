@@ -205,3 +205,24 @@ service；字段访问器 SHALL 交由 Lombok 生成；零调用死代码 SHALL 
 - **THEN** 每批 SHALL 从 `KNOWN_POJO_HANDWRITTEN_CLASSES` 销项并补语义锁定测试
 - **AND** 门禁判据源码 SHALL NOT 新增豁免或改动
 - **AND** 每批 SHALL 独立跑定向回归并单独本地 commit
+
+### Requirement: 继承体系 pojo SHALL 按父类到子类分批 Lombok 化并完成渐进销项
+
+`GameObject` / `GameUnit` / `Hero` / `NPC` 继承体系 SHALL 按父类到子类分 4 批 Lombok 化；
+纯访问器 SHALL 交由 Lombok 生成、派生与联动逻辑 SHALL 迁入就近静态工具类（`XxxUtils`），
+字段一律经 Lombok 裸访问器读写；每完成一类 SHALL 从 `KNOWN_POJO_HANDWRITTEN_CLASSES`
+销 1 个 FQN 并由契约静态断言确认源码零手写方法；与 Lombok 裸访问器同名的带逻辑方法
+（clamp、防御性拷贝、状态联动）SHALL 把全库调用点改走 Utils，SHALL NOT 依赖同名裸方法
+造成静默降级；`Serializable` 与 `serialVersionUID` SHALL NOT 保留（JDK 对象序列化在本工程
+无使用点）；`toString` 调试展示串 SHALL 迁 `XxxUtils.toDebugString`，并以
+`@Getter`/`@Setter`/`@EqualsAndHashCode` 避免 Lombok 自动生成覆盖。
+
+#### Scenario: D 档 4 类分批销项 4→0
+- **WHEN** D1~D4 逐批完成 Lombok 化、调用点迁移与销项
+- **THEN** 每批 SHALL 独立跑定向回归并单独本地 commit
+- **AND** 全部完成后 `KNOWN_POJO_HANDWRITTEN_CLASSES` SHALL 为空集且四类源码零手写方法
+
+#### Scenario: 全量门禁随轮次升级
+- **WHEN** 本契约跨轮次收尾
+- **THEN** `check_all.py` SHALL 为 8 步且第 4 步 hotswap 形态门禁 SHALL 为 `--all` 全量硬门禁
+- **AND** 新写代码 SHALL NOT 引入 lambda / 匿名类 / 嵌套类型 / enum-switch

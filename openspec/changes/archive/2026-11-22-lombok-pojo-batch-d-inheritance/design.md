@@ -786,3 +786,29 @@ Lombok 生成方法）；`python scripts/ci/check_all.py` 六步 ALL CHECKS PASS
 验证：`git diff --check`；Java 纯 CRLF、md 纯 LF、UTF-8 无 BOM；
 `openspec validate --changes` 通过。change 保持活动。
 详见 tasks 2.6b-1 证据与 2.6b-2 登记。
+
+## 决策 21：本轮收尾的现状订正（D2b-2 / D3 / D4，历史决策正文不重写）
+
+本 change 的 D2b-2 / D3 / D4 三个子批在后续多个专项整改轮次后完成，历史决策 8~20
+正文中的类名、注解、门禁步数与序列化口径已与当前代码不一致，按用户裁定
+「同步订正 + 追加说明」以本节为准：
+
+- 落点：`GameUnitService` / `GameObjectService` 等静态 service 已改名
+  `GameUnitUtils` / `GameObjectUtils` / `HeroUtils` / `NpcUtils`，且已脱离
+  `InBattleService` 四层契约（见 change `convert-static-services-to-utils`）。
+- `Serializable` / `serialVersionUID` 已由 change `remove-java-serializable` 删除；
+  决策 20「Serializable 形状完好」等表述以本订正为准。
+- `check_all.py` 由 6 步扩为 8 步，第 4 步 hotswap 形态门禁切 `--all` 全量硬门禁。
+- `MoveMode` / `MoveHolder` / `ImpactType` / `ImpactGroup` 已拆为独立顶层类型。
+- D2b-2（commit `c698b366`）：删 71 个手写方法、55 个 self-contained 改造、
+  `movementOf` 空兜底、`isHero/isNPC/isSoldier/isCasting` 改读裸 getter 字段判断，
+  销 FQN 3→2。
+- D3（commit `c4eaa4da`）：Hero 删 43 个手写方法、`@Data` 改
+  `@Getter`/`@Setter`/`@EqualsAndHashCode`；`getBuyRebornCost` / `getAbsorbMonsterTypeId`
+  等 int 箭头 switch 在全量形态门禁下合规；`getFuryState`/`setFuryState` 逻辑方法
+  与 Lombok 裸 getter/setter 同名，调用点全量改走 `HeroUtils` 消除静默降级。
+- D4（commit `a5041c8f`）：NPC 删 24 个手写方法、补 `@Getter`/`@Setter`；
+  `getWmBornPos`/`getOccupyPath` 等带防御性拷贝的方法与 Lombok 裸访问器同名，
+  调用点全量改走 `NpcUtils`；9 处 `mock(NPC.class)` 的
+  `isBaseBuilding`/`isAltarBuildingForIcon` stub 改打底层配置链
+  （`NpcTypeConfigStub`），销 FQN 1→0。

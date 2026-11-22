@@ -1,20 +1,20 @@
 ## ADDED Requirements
 
-### Requirement: 继承体系 pojo SHALL 按父类到子类分批 Lombok 化并保留 Serializable 形状
+### Requirement: 继承体系 pojo SHALL 按父类到子类分批 Lombok 化并完成渐进销项
 声明为 pojo 层的继承体系类（`GameObject` / `GameUnit` / `Hero` / `NPC`）SHALL 按父类到子类
 分 4 批 Lombok 化；纯访问器 SHALL 交由 Lombok 生成且与手写签名一致、派生与联动逻辑 SHALL 迁入
-就近 `InBattleService` 静态 service；`Serializable` 与 `serialVersionUID` SHALL 保持，
+就近静态工具类（`XxxUtils`）；`Serializable` 与 `serialVersionUID` SHALL NOT 保留（已由 change `remove-java-serializable` 删除），
 父类 SHALL NOT 生成 equals/hashCode/toString 以避免子类 callSuper 语义歧义；
 构造器时间或随机源既存缺口 SHALL 另开 change 参数化、不在本批牵动构造链。
 
 #### Scenario: D1.1 纯访问器交 Lombok、派生迁 service
 - **WHEN** 父类 pojo 把 34 个纯访问器交给 Lombok、8 个派生方法迁入就近静态 service
-- **THEN** 其源码 SHALL 只保留字段 / 构造器 / `serialVersionUID` / Lombok 注解
+- **THEN** 其源码 SHALL 只保留字段 / 构造器 / 常量 / Lombok 注解
 - **AND** 继承链上子类经 getter 访问父类字段的调用点 SHALL 零改动
 
-#### Scenario: D1.2 Serializable 形状不变
+#### Scenario: D1.2 Serializable 已删除且值语义不变
 - **WHEN** 继承体系 pojo 完成 Lombok 化
-- **THEN** `implements Serializable` 与 `serialVersionUID` SHALL 保留
+- **THEN** `implements Serializable` 与 `serialVersionUID` SHALL NOT 保留（已删除）
 - **AND** SHALL NOT 新增 equals/hashCode/toString 改变父类值语义或子类 callSuper 行为
 
 #### Scenario: D1.3 构造器时间源既存缺口另开 change
@@ -105,6 +105,6 @@
 - **WHEN** 两阶段第 1 批给 GameUnit 加 @Getter/@Setter 并删 A 组标准命名手写方法
 - **THEN** 145 个纯访问器 SHALL 删除并由 Lombok 同名补回，service 调用点 SHALL 零改动
 - **AND** 方法体含 clamp / 联动 / 归一化的方法 SHALL 按 service 承接形态甄别：clamp 已在 service 的 22 个可删，薄转发委托与无 service 入口的 5 个 SHALL 保留并登记阶段 2
-- **AND** enum / interface / 构造器 / serialVersionUID / final 字段 / Serializable 形状 SHALL 完好，FQN SHALL 保持登记直到阶段 2 销项
+- **AND** enum / interface / 构造器 / final 字段 SHALL 完好、Serializable 已删除，FQN SHALL 保持登记直到阶段 2 销项
 - **AND** 11 个语义锁定测试 SHALL 仍命中 Lombok 生成方法，全部回归 SHALL 通过
 - **AND** 阶段 2 二次改造范围 SHALL 由 54 订正为 55（含新发现的 setLockedTargetObjGuid）
