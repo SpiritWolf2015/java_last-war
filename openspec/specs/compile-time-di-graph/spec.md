@@ -3,8 +3,9 @@
 ## Purpose
 
 约定业务单例与消息处理器由编译期对象图持有与提供：依赖缺失、循环依赖在构建期失败，
-运行期 SHALL NOT 依赖容器按类型扫描或反查来取得实例；Spring Boot 保留为启动壳，
-只负责进程启动、配置加载与外部集成，SHALL NOT 持有业务 bean。
+运行期 SHALL NOT 依赖容器按类型扫描或反查来取得实例；工程**不依赖 Spring Boot**，启动由各模块
+手写 `main()` 承担：读 XML 配置 → 构造显式工厂 → 构建编译期 DI 图 → 启动 Netty → 注册关闭钩子，
+SHALL NOT 持有业务 bean，配置只在构造期从 XML 读取一次并经构造器注入。
 
 ## Requirements
 
@@ -57,11 +58,12 @@ SHALL NOT 依赖运行时容器按类型扫描 bean；未注册的消息 SHALL �
 - **THEN** SHALL 判定归属歧义并报错
 - **AND** SHALL NOT 采用首个认领者
 
-### Requirement: Spring Boot 启动壳 SHALL 只负责启动、配置与外部集成
+### Requirement: 手写启动壳 SHALL 只负责启动、配置与外部集成
 
-Spring Boot 壳 SHALL 保留进程启动、`application*.yml` / profile 配置加载与 Nacos 等外部集成封装；
-它 SHALL NOT 持有、扫描或注入业务对象，SHALL NOT 向业务对象图传入容器上下文。
-业务对象图 SHALL 由壳在明确时机构建、启动与关闭。
+各模块手写 `main()` SHALL 只做进程启动、`ServerConfig.xml` 等 XML 配置读取与 Nacos 等外部集成封装；
+它 SHALL NOT 依赖 Spring Boot，SHALL NOT 引入 Spring 容器注解或 `SpringApplication.run`，
+SHALL NOT 持有、扫描或注入业务对象，SHALL NOT 向业务对象图传入容器上下文。
+业务对象图 SHALL 由启动壳在明确时机构建、启动与关闭；生命周期走显式 `init()` / `close()`。
 
 #### Scenario: 壳与图之间只传配置与外部客户端
 - **WHEN** 启动壳构建业务对象图
@@ -75,6 +77,6 @@ Spring Boot 壳 SHALL 保留进程启动、`application*.yml` / profile 配置�
 - **AND** 服务发现缺依赖时 SHALL 显式失败，SHALL NOT 加本地兜底或静默降级
 
 #### Scenario: 关闭钩子
-- **WHEN** Spring Boot 壳销毁
-- **THEN** SHALL 经生命周期回调调用图入口 shutdown，依次停止全局线程、关闭连接与释放资源
+- **WHEN** JVM 关闭钩子触发（手写 `main()` 注册）
+- **THEN** SHALL 经显式 `close()` 回调调用图入口 shutdown，依次停止全局线程、关闭连接与释放资源
 - **AND** 关闭后 SHALL 不再接受新任务

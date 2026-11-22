@@ -60,7 +60,8 @@ SHALL NOT 把 battle/* 目录套到别的模块。
   `enqueueWriteIfNeededWithResult(...)`，只需判断是否异步转发用 `enqueueWriteIfNeeded(...)`。
 - 禁止在新业务类里复制 battle 线程判定逻辑。
 - 异步/并发一律走 `VirtualExecutors`，禁止 `Thread.ofVirtual()` / `startVirtualThread`。
-- 需要进程级单例 -> 写 `@Component` 注入，**禁止** `static getInstance()`。
+- 需要进程级单例 -> 由编译期 Dagger 图（`@Singleton` + `@Inject` 构造）注入，**禁止**
+  `static getInstance()`，也**禁止** `@Component` / `@Autowired` 等 Spring 容器注解。
 
 ## 完成后
 

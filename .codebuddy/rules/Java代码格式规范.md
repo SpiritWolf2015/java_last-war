@@ -91,8 +91,8 @@ private static final Logger LOGGER = LoggerFactory.getLogger(BattleSession.class
 ### 2.5 声明顺序
 
 **规则 22**：类成员 SHALL 按以下顺序排列，各组之间用一个空行分隔：
-① `static final` 常量 → ② 静态字段 → ③ 实例字段（含 `@Autowired` / `@Value` 注入）→
-④ 构造器 → ⑤ `@PostConstruct` / `@PreDestroy` → ⑥ `public` 业务方法 →
+① `static final` 常量 → ② 静态字段 → ③ 实例字段（含 `@Inject` 构造器注入字段）→
+④ 构造器 → ⑤ 显式 `init()` / `close()` 方法 → ⑥ `public` 业务方法 →
 ⑦ `protected` / 包级方法 → ⑧ `private` 方法 → ⑨ getter / setter → ⑩ 内部类。
 **规则 23**：重载方法 SHALL 相邻放置，不可被其它方法隔开。
 **规则 24**：字段 SHALL NOT 分散声明在方法之间（禁止「方法 → 字段 → 方法」的插花写法）。

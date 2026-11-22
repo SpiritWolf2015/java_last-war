@@ -138,9 +138,13 @@
 **A2 · 进程级业务单例只由编译期 DI 图持有**（DIP）
 禁止 `private static final X INSTANCE` + `getInstance()`；进程内一份的**业务**类一律由编译期 DI 图
 根组件构造并持有，使用方经构造器注入取得，SHALL NOT 从运行时容器按类型反查。
-Spring Boot 保留为启动壳（配置加载、Spring Cloud Nacos 服务发现封装等），SHALL NOT 持有、
-扫描或注入业务 bean，SHALL NOT 向图传入 `ApplicationContext`；启动壳的 `@Value` /
-`@PostConstruct` / `@PreDestroy` 等能力仍可使用。
+工程**不依赖 Spring Boot**：启动配置由 XML（复制自 C++ `conf/` 的服务器级 XML + 各模块
+`ServerConfig.xml`，经 `common/config/CfgXml` 读取）在构造期读一次后经构造器注入；装配由编译期
+DI 图承担，入口是各模块手写 `main()`，不经过 `SpringApplication.run`。新增/修改代码 SHALL NOT
+引入 Spring 容器注解（`@Value` / `@Autowired` / `@Bean` / `@Configuration` / `@Component` /
+`@Service` / `@PostConstruct` / `@PreDestroy`）或容器反查，SHALL NOT 向图传入 `ApplicationContext`。
+存量 Spring 用法由 change `remove-spring-boot` 分 6 批清理，生命周期改显式 `init()` / `close()`。
+服务发现仍走原生 `NamingService`、语义不变（见 A4）。
 禁止为"少改调用点"保留 `getInstance()` 过渡桥接或容器反查桥接（两套入口会互相打架）。
 细则：`.codebuddy/rules/禁止手写进程级单例.md`
 
@@ -226,7 +230,7 @@ patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热�
 | # | 检查项 | 对应约束 |
 |---|--------|---------|
 | 8 | `BattleSession` 是否只加了门禁与单行委托，没有塞业务实现？ | A1 |
-| 9 | 业务单例是否由编译期 DI 图单一入口持有？是否新增 `static INSTANCE` / `getInstance()` / 容器反查桥接，或让 Spring Boot 启动壳持有业务 bean？ | A2 |
+| 9 | 业务单例是否由编译期 DI 图单一入口持有？是否新增 `static INSTANCE` / `getInstance()` / 容器反查桥接，或残留 Spring 容器注解（`@Autowired` / `@Bean` / `@Value` / `@Component` 等）与 Spring Boot 启动壳？配置是否只在构造期从 XML 读取？ | A2 |
 | 10 | 起虚拟线程是否走 `VirtualExecutors` 且带业务名与异常兜底？ | A3 |
 | 11 | 是否为服务发现/配置缺失加了静态兜底或静默降级？ | A4 |
 | 12 | 共享连接的路由是否按 `(namespace, msgId)` 判唯一归属，歧义是否报错？ | A5 |

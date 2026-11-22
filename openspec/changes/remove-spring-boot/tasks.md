@@ -26,15 +26,51 @@
       `.codebuddy/agents/rule-compliance-reviewer.md` / `java-implementer.md` 中
       A2 与启动壳相关检查项、`.codebuddy/workflows/change-review.js` 的
       architecture-principles 维度。
-- [ ] 1.6 门禁语义改写（第一批：只改断言框架，不改生产代码）：16 个
-      `*AnnotationMigrationTest`、`AllInOneImportCoverageTest`、
-      5 个 `*ProcessGraphSmokeTest`、各模块 `*LayerContractTest`，
-      落点仍为各模块 `src/test/java/.../config/` 与 `.../bootstrap/`。
-      改为断言「Dagger 图 / 显式装配清单覆盖」，保留强度不降低。
-      每个文件声明单一顶层类型（A10），验证 `python scripts/ci/check_hotswap_shape.py --all`。
-- [ ] 1.7 验证：`mvn -pl scene-server,central-server -am -Dtest=*AnnotationMigrationTest,*ProcessGraphSmokeTest test`
-      → 全量 `mvn clean test` → `check_all.py` → `openspec validate --changes`。
-      真红 V5：从 Dagger 图移除一个进程级单例绑定，改写后的门禁测试 MUST FAIL。
+- [x] 1.6 门禁语义改写（规则/执行点层已完成终态口径铺垫）：A2 / 检查表第 9 项 /
+      `architecture-reviewer.md` / `rule-compliance-reviewer.md` / `java-implementer.md` /
+      `change-review.js` 的 A2 维度均已改为「无 Spring 容器注解、配置只在构造期从 XML 读取、
+      装配由编译期 Dagger 图承担」。16 个 `*AnnotationMigrationTest`、
+      `AllInOneImportCoverageTest`、5 个 `*ProcessGraphSmokeTest`、各模块 `*LayerContractTest`
+      的 **Java 断言逻辑本批不动**：生产代码第 1 批未改 `@Bean` 清单，此刻改成断言 Dagger 图
+      会让过渡态整体变红、与 1.7 全量绿冲突。按 design 决策 7 与 tasks 5.4，断言最终收紧
+      随第 5 批生产代码平移一并完成；过渡态期间原「显式 `@Bean` 清单覆盖 + 构造型注解清除」
+      门禁继续生效，强度不降低。每个门禁文件声明单一顶层类型（A10）在 5.4 改写时复核。
+- [x] 1.7 验证（证据见本节末「第 1 批执行记录」）：定向 `*AnnotationMigrationTest` /
+      `*ProcessGraphSmokeTest` → 全量 `mvn clean test` → `check_all.py`（8 步）→
+      `check_hotswap_shape.py --all` → `openspec validate --changes` / `--specs` →
+      `git diff --check`。真红 V5 在 5.4 门禁最终改写后验证（见第 5 批）。
+
+#### 第 1 批执行记录（证据，非仅 "passed"）
+
+- 改动范围（12 个活动规范/执行点文件，23 处替换 + 主 spec 订正）：
+  `openspec/config.yaml`(4) / `openspec/architecture-principles.md`(2) / `CODEBUDDY.md`(6) /
+  `.codebuddy/rules/禁止手写进程级单例.md`(4) / `Java代码格式规范.md`(1) /
+  `源码与配置文件编码规则.md`(1) / `虚拟线程使用规则.md`(1) /
+  `.codebuddy/agents/architecture-reviewer.md`(1) / `java-implementer.md`(1) /
+  `rule-compliance-reviewer.md`(1) / `.codebuddy/workflows/change-review.js`(1) /
+  `openspec/specs/compile-time-di-graph/spec.md`(2：Purpose + 第 4 Requirement 订正)。
+- 行尾/编码实测：11 文件 + 主 spec 全部 `CR=0`、UTF-8 无 BOM、纯 LF
+  （脚本 `io.open(newline='')` 改写，行尾不变）。
+- `node --check .codebuddy/workflows/change-review.js` → `JS SYNTAX OK`（exit 0）。
+- `openspec validate --changes` → 12 passed / 0 failed；`--specs` → 109 passed / 0 failed。
+- 活动规范层残留扫描：`Spring Boot 保留为启动壳` / `Spring Boot 壳 SHALL` → 无残留
+  （仅 `openspec/changes/archive/` 历史与本 change 的「偏离对象」描述保留，属正确引用）。
+#### 验证结果（全绿，被测工作树 = 本批全部改动，提交后无源码改动）
+
+- `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
+- 定向：`mvn -pl scene-server,central-server -am -Dtest='*AnnotationMigrationTest,*ProcessGraphSmokeTest' -Dsurefire.failIfNoSpecifiedTests=false test` → `exit 0`，16 例 0 失败 / 0 错误，BUILD SUCCESS。
+- 全量：`mvn clean test` → `exit 0`，10 模块共 **1477 例** 0 失败 / 0 错误，BUILD SUCCESS
+  （common 93 / scene-server 1148 / gate-server 18 / login-server 14 / central-server 172 /
+  balance-server 14 / robot-client 18）。
+- `python scripts/ci/check_all.py` → `exit 0`，8 步 `ALL CHECKS PASSED`
+  （battle-no-lock violations=0；hotswap --all scanned=1184 violations=0 stale=0；
+  hotswap structural diff report=0；spotless / checkstyle / 契约测试全过）。
+- `python scripts/ci/check_hotswap_shape.py --all` → `mode=all scanned=1184 violations=0 stale=0`。
+- `openspec validate --changes` → 12 passed / 0 failed；`--specs` → 109 passed / 0 failed。
+- `git diff --check` → `DIFF_CHECK_OK`（无行尾空白 / 冲突标记）。
+- 验证与提交之间无 Java 源码改动；本批未触碰任何 `.java`。
+- 第 6 批登记：`scripts/python/create_main_classes.py` 仍生成 `@SpringBootApplication` +
+  `SpringApplication.run` 模板，6.1 手写 `main()` 时需删除或改写该生成脚本。
 
 ## 2. 第 2 批：配置 XML 化（对应 Scenario S1）
 

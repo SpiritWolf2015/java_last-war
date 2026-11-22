@@ -5,15 +5,18 @@ schema: spec-driven
 context: |
   Project: Last War game server (C++ server suite -> Java port: SceneServer, CentralServer,
     GateServer, LoginServer, BalanceServer, Robot, Share/UCore/Proto; not just SceneServer).
-  Stack: Java 21 (virtual threads), Spring Boot 3.2.8, Netty 4.1.115, multi-module Maven,
-  root package com.gzc.just.play.last.war. Modules: common, scene-server, gate-server,
-  login-server, central-server, balance-server, robot-client, all-in-one.
+  Stack: Java 21 (virtual threads), Netty 4.1.115, compile-time Dagger DI graph, multi-module
+  Maven, root package com.gzc.just.play.last.war. NO Spring Boot dependency: startup config is
+  XML (copied from C++ conf/ plus per-module ServerConfig.xml, read via common/config/CfgXml),
+  process/TCP-session wiring is the compile-time DI graph, and each module starts from a
+  hand-written main(). Modules: common, scene-server, gate-server, login-server,
+  central-server, balance-server, robot-client, all-in-one.
 
   Architecture docs that MUST be read before designing:
   - openspec/architecture-principles.md — SOLID (SRP/OCP/LSP/DIP/ISP/LoD/CARP) plus project-level
     hard constraints A1-A10 (BattleSession role boundary, business singletons held by the
-    compile-time DI graph while Spring Boot remains a startup shell only, VirtualExecutors for all
-    async, Nacos-only service discovery with no local fallback,
+    compile-time DI graph with NO Spring Boot dependency (XML config + hand-written main),
+    VirtualExecutors for all async, Nacos-only service discovery with no local fallback,
     unique message-route ownership by (namespace, msgId), full-fidelity C++ porting with no
     dead code, external GUID vs internal index separation, frozen wire formats, read-only
     external sources, JVM-hotswap-friendly source shapes).
@@ -64,9 +67,13 @@ rules:
       delegation. Any business logic there is a defect.
     - >-
       Async work must go through VirtualExecutors; business singletons must be held by the
-      compile-time DI graph (Spring Boot is a startup shell only and SHALL NOT own business beans);
-      neither getInstance() nor Thread.ofVirtual() may appear in the design. Startup-shell
-      configuration and lifecycle annotations (@Value, @PostConstruct, @PreDestroy) remain allowed.
+      compile-time DI graph; there is NO Spring Boot dependency, so a design SHALL NOT introduce
+      Spring container annotations (@Value, @Autowired, @Bean, @Configuration, @Component,
+      @Service, @PostConstruct, @PreDestroy) or container lookup. Startup config is read once from
+      XML and injected via constructors; lifecycle is explicit init()/close() called by a
+      hand-written main(). Neither getInstance() nor Thread.ofVirtual() may appear in the design.
+      Existing Spring usage is removed by the remove-spring-boot change in six batches; new or
+      edited code SHALL follow the target shape immediately.
     - >-
       Battle classes SHALL declare exactly one layer contract (InBattleController / InBattleService /
       InBattleDao / InBattlePojo) from battle/layer; layer dependencies SHALL be one-way
@@ -117,6 +124,11 @@ rules:
       file declares and confirm A10 compliance; verification MUST include
       python scripts/ci/check_hotswap_shape.py on the changed tree.
     - >-
-      No task may require removing Spring Boot startup-shell capabilities (application*.yml
-      profiles, Spring Cloud Nacos integration, data source config, lifecycle annotations);
-      only business beans are moved to the compile-time DI graph.
+      The remove-spring-boot change is explicitly authorized to remove the Spring Boot startup
+      shell in six batches: delete application*.yml / spring.factories, replace @Value with XML
+      config, replace @Configuration/@Bean/@Autowired with compile-time DI graph bindings,
+      replace lifecycle annotations and SpringApplication.run with a hand-written main(), and
+      drop all Spring starters / BOM / plugins from the poms. Service discovery stays Nacos-only
+      via the native NamingService (no Spring Cloud DiscoveryClient). Gate tests MUST be rewritten
+      in the same batches so their strength is not lowered, and every batch MUST keep a full
+      mvn clean test green.

@@ -57,9 +57,11 @@ GUID 与线格式、JVM 热更友好结构）。
 
 8. A1：BattleSession 是否只加了参数校验 + 线程门禁 + 单行委托？是否混入业务状态容器、
    大段算法、长链路分支、或重复的 shouldEnqueueToBattleThread()+submitCommand() 模板？
-9. A2：业务单例是否由编译期 DI 图单一入口持有、Spring Boot 启动壳是否未持有业务 bean？
-   是否新增 private static final X INSTANCE / getInstance() / 容器反查桥接？
-   启动壳的配置加载与 Spring Cloud Nacos 封装仍可用，不判为违规。
+9. A2：业务单例是否由编译期 DI 图单一入口持有？是否新增 private static final X INSTANCE /
+   getInstance() / 容器反查桥接，或残留 Spring 容器注解（@Autowired / @Bean / @Value /
+   @Component / @PostConstruct 等）与 Spring Boot 启动壳 / SpringApplication.run？
+   新增 / 修改代码是否只在构造期从 XML 读取配置、生命周期走显式 init() / close()？
+   原生 NamingService 的服务发现封装不判为违规（A4 语义不变）。
 10. A3：是否直接 Thread.ofVirtual() / startVirtualThread 而未走 VirtualExecutors？
     是否缺业务语义命名、异常兜底或关闭路径？
 11. A4：是否为 Nacos / 服务发现加了静态 host:port 兜底、缩短注册等待、或 enabled=false 时静默降级？

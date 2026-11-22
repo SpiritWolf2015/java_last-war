@@ -46,6 +46,9 @@ tools: Read, Grep, Glob, Bash
    结构变更日常走停服更新不受限，只有 patch 发布才是阻断项；`src/test` 暂豁免第一层。
 6. 已知陷阱（CODEBUDDY.md）：是否导入了同名类的错误包？是否照抄了 C++ 死代码？
    批量 `sed -i` 是否把 CRLF 改成 LF 制造了假改动？
+7. 去 Spring Boot 目标态（`禁止手写进程级单例.md` / A2）：新增 / 修改代码是否残留 Spring 容器注解
+   （`@Autowired` / `@Bean` / `@Value` / `@Component` / `@PostConstruct` 等）、`SpringApplication.run`
+   或 `application*.yml`？配置是否只在构造期从 XML 读取、生命周期走显式 `init()` / `close()`？
 
 ## 输出格式（字段名一字不改）
 

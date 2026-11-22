@@ -2,7 +2,14 @@
 
 This file provides guidance to CodeBuddy Code when working with code in this repository.
 
-Last War 游戏服务器（Java 21 + Spring Boot 3.2.8 + Netty 4.1.115，多模块 Maven，根包 `com.gzc.just.play.last.war`）。
+Last War 游戏服务器（Java 21 + Netty 4.1.115 + Dagger 编译期 DI 图 + 原生 JDBC，多模块 Maven，根包 `com.gzc.just.play.last.war`）。
+
+> **去 Spring Boot 目标态（change `remove-spring-boot`，分 6 批落地）**：本工程不以 Spring Boot
+> 为启动壳。启动配置来自 XML（复制自 C++ `conf/` 的服务器级 XML + 各模块 `ServerConfig.xml`），
+> 由 `common/config/CfgXml` 读取；进程级 / 会话级装配由编译期 Dagger 图承担；每个模块由手写
+> `main()` 启动。服务发现仍走原生 `NamingService`（Nacos-only，见下）。规则先行、代码分批对齐，
+> 详见 `openspec/changes/remove-spring-boot/`。新增 / 修改代码 SHALL 按目标态编写，不得新增
+> Spring 容器注解或 `application*.yml`。
 
 ## 环境前提：必须先切 JDK 21
 
@@ -126,7 +133,7 @@ mvn test -pl common -Dtest=ByteOrderTest
 
 ### 启动
 
-各模块启动类（`mvn spring-boot:run` 或用 `scripts/cmd/start-*.bat`）：
+各模块启动类（手写 `main()`，或用 `scripts/cmd/start-*.bat`；目标态不再有 `mvn spring-boot:run`）：
 
 | 模块 | 主类 | Netty TCP |
 |---|---|---|
@@ -139,15 +146,15 @@ mvn test -pl common -Dtest=ByteOrderTest
 | all-in-one | `...allinone.AllInOneApplication` | 见下 |
 
 ```bash
-# 单进程起全部服务（开发调试首选）
-java -jar all-in-one/target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one --spring.main.allow-bean-definition-overriding=false
+# 单进程起全部服务（开发调试首选）；--mode 显式选择部署形态，配置读 ServerConfig.xml
+java -jar all-in-one/target/all-in-one-1.0.0.jar --mode=ALL_IN_ONE
 ```
 
 ## 架构
 
 ### 运行时拓扑
 
-服务器之间**全部走 Netty TCP + protobuf 二进制**。各模块是 Spring Boot **非 Web 应用**（`WebApplicationType.NONE`），不启用 Servlet / Tomcat、不开放 HTTP 端口，Spring Boot 仅作启动壳（DI / 配置 / Nacos 发现 / 生命周期）。
+服务器之间**全部走 Netty TCP + protobuf 二进制**。各模块是无 Spring Boot 依赖的**普通 Java 进程**：不启用 Servlet / Tomcat、不开放 HTTP 端口；配置由 XML 提供、装配由编译期 Dagger 图提供、入口是手写 `main()`，Nacos 发现走原生 `NamingService`。
 
 ```
 robot-client / Unity  ──TCP 40001──▶  gate-server
@@ -215,16 +222,15 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 
 ### all-in-one
 
-`AllInOneApplication` 排除 Redis 自动装配与 `JdbcRepositoriesAutoConfiguration`，`@ComponentScan` 收窄为只扫 `allinone` 启动壳包（8.2c-8b-1d-2），各模块 bean 由 `AllInOneImportConfiguration` 的显式 `@Import` 清单注册；
-`main()` 强制 profile `dev-all-in-one`、`spring.cloud.nacos.discovery.register-enabled=false`（改由 TCP bind 后手动注册）。
-`application-dev-all-in-one.yml` 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine 替代 MySQL + Redis。
+`AllInOneApplication` 由手写 `main()` 显式读 XML → 构造显式工厂 → 构建 Dagger 图 → 启动各服务 → 注册 shutdown hook；各模块实例由图根组件与 `ServerDependencyGraph` 编排，不再有 `AllInOneImportConfiguration` 的 `@Import` 清单。
+部署形态由 `--mode` 或 `ServerConfig.xml` 的 `<DeploymentMode>` 显式选择：ALL_IN_ONE 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine，CLUSTER 用 MySQL + Redis（集群实现登记后续 change，当前显式报错不静默降级）。Nacos 仍由 TCP bind 成功后手动注册。
 编排逻辑在 `allinone/orchestration/{ServerDependencyGraph,ServerStateManager,ServerHealthChecker}.java`。
 （8.2c-8b-web-remove 已删除未接线的 `orchestration-dashboard.html` 与 HTTP 运维层。）
 
 ## 已知陷阱
 
-1. **README.md 已过时**，别照抄：写的 `application.properties`（实际各模块都是 `application.yml`）、
-   Spring Boot 3.2.0 / Netty 4.1.100（实际 3.2.8 / 4.1.115）、端口 8081/8001-8005（错）、
+1. **README.md 已过时**，别照抄：写的 `application.properties` / `application.yml`（目标态配置改为 XML，见 `ServerConfig.xml`）、
+   Spring Boot 3.2.0 / Netty 4.1.100（目标态无 Spring Boot、Netty 4.1.115）、端口 8081/8001-8005（错）、
    `test-client` 模块（不存在，实际是 `robot-client`）、`start-login-server.bat` 在根目录（实际在 `scripts/cmd/`）。
    以代码和 `docs/nacos/` 为准。
 2. **同名类泛滥**，导错包是高频错误：**2026-10-31 已收敛**，权威实现清单见
