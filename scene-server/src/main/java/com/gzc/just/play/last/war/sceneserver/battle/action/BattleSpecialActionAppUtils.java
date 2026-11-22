@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -144,13 +145,13 @@ public class BattleSpecialActionAppUtils {
         }
 
         // 对齐 C++ AskRemoveAbsorbSkill：覆盖旧槽前先回退旧吸附属性
-        int oldMonsterTypeId = hero.getAbsorbMonsterTypeId(slot);
+        int oldMonsterTypeId = HeroUtils.getAbsorbMonsterTypeId(hero, slot);
         if (oldMonsterTypeId > 0) {
             UnitConfig oldNpcCfg = session.getUnitConfig().getNpcConfigByTypeId(oldMonsterTypeId);
             applyAbsorbFpChanges(hero, oldNpcCfg != null ? oldNpcCfg.absorbFpEntries : null, false);
         }
 
-        hero.setAbsorbSlot(slot, npc.getNpcTypeId(), absorbSkillId);
+        HeroUtils.setAbsorbSlot(hero, slot, npc.getNpcTypeId(), absorbSkillId);
 
         // 对齐 C++ CSSHero::ChangeFPInAbsorb(pNPCCfg, TRUE)：吸附时加属性
         UnitConfig npcCfg = session.getUnitConfig().getNpcConfigByTypeId(npc.getNpcTypeId());

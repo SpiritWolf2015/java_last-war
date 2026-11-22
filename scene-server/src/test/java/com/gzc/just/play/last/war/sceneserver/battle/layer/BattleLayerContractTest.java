@@ -196,12 +196,11 @@ class BattleLayerContractTest {
     /**
      * 已知仍有手写方法的 pojo 类（按 FQN 登记，避免 import 这些类）。
      *
-     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。3 个存量类
-     * 渐进登记，后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
+     * <p>严格判据：pojo 源码 SHALL 只保留字段 / 构造器 / Lombok 注解。存量类渐进登记，
+     * 后续批次每完成一个类的 Lombok 化 SHALL 同步销项；未登记类含手写方法
      * SHALL 被 pojoClassesHoldNoHandwrittenMethods 拦下。
      */
     private static final Set<String> KNOWN_POJO_HANDWRITTEN_CLASSES = Set.of(
-        "com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero",
         "com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC");
 
     /** 手写方法声明（构造器无返回类型天然不匹配；排除 record / class / enum 声明）。 */

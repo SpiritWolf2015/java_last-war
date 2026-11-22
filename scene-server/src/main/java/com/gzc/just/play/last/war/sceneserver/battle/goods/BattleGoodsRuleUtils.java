@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GoodsEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * battle 内 goods 规则服务：统一承接 buy/sell/move 的规则执行、槽位变化与 runtime 副作用。
@@ -86,12 +87,12 @@ public class BattleGoodsRuleUtils {
     }
 
     public GoodsMutationResult sellGoods(Hero hero, int goodsPos) {
-        if (hero == null || goodsPos < 0 || goodsPos >= hero.getGoodsSlotSize()) {
+        if (hero == null || goodsPos < 0 || goodsPos >= HeroUtils.getGoodsSlotSize(hero)) {
             return GoodsMutationResult.noop();
         }
 
-        int goodsTypeId = hero.getGoodsTypeIdAt(goodsPos);
-        int goodsCount = hero.getGoodsCountAt(goodsPos);
+        int goodsTypeId = HeroUtils.getGoodsTypeIdAt(hero, goodsPos);
+        int goodsCount = HeroUtils.getGoodsCountAt(hero, goodsPos);
         if (goodsTypeId <= 0 || goodsCount <= 0) {
             return GoodsMutationResult.noop();
         }
@@ -118,12 +119,12 @@ public class BattleGoodsRuleUtils {
         if (hero == null
             || fromPos < 0
             || toPos < 0
-            || fromPos >= hero.getGoodsSlotSize()
-            || toPos >= hero.getGoodsSlotSize()
+            || fromPos >= HeroUtils.getGoodsSlotSize(hero)
+            || toPos >= HeroUtils.getGoodsSlotSize(hero)
             || fromPos == toPos) {
             return GoodsMutationResult.noop();
         }
-        if (!hero.hasGoodsAt(fromPos)) {
+        if (!HeroUtils.hasGoodsAt(hero, fromPos)) {
             return GoodsMutationResult.noop();
         }
 
@@ -132,12 +133,13 @@ public class BattleGoodsRuleUtils {
     }
 
     public GoodsUseResult useGoods(Hero hero, int goodsPos) {
-        if (hero == null || hero.isDead() || goodsPos < 0 || goodsPos >= hero.getGoodsSlotSize()) {
+        if (hero == null || hero.isDead() || goodsPos < 0 || goodsPos >= HeroUtils.getGoodsSlotSize(hero)) {
             return GoodsUseResult.noop();
         }
 
-        int skillId = hero.getGoodsSkillIdAt(goodsPos);
-        if (skillId <= 0 || !hero.hasGoodsAt(goodsPos) || hero.isGoodsInvalidButNotDestroyAt(goodsPos)) {
+        int skillId = HeroUtils.getGoodsSkillIdAt(hero, goodsPos);
+        if (skillId <= 0 || !HeroUtils.hasGoodsAt(hero, goodsPos)
+            || HeroUtils.isGoodsInvalidButNotDestroyAt(hero, goodsPos)) {
             return GoodsUseResult.noop();
         }
 
@@ -183,13 +185,13 @@ public class BattleGoodsRuleUtils {
             return true;
         }
 
-        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+        for (int i = 0; i < HeroUtils.getGoodsSlotSize(hero); i++) {
             int projectedCount = getProjectedGoodsCount(hero, i, consumeSlots);
             if (projectedCount <= 0) {
                 continue;
             }
 
-            int projectedTypeId = hero.getGoodsTypeIdAt(i);
+            int projectedTypeId = HeroUtils.getGoodsTypeIdAt(hero, i);
             if (finalGoods.uniqueId && projectedTypeId == finalGoods.goodsTypeId) {
                 return true;
             }
@@ -214,20 +216,20 @@ public class BattleGoodsRuleUtils {
 
         int finalSpecialFlag = resolveGoodsSpecialFlag(finalGoods);
         int maxOverlap = Math.max(1, finalGoods.overlapTimes);
-        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+        for (int i = 0; i < HeroUtils.getGoodsSlotSize(hero); i++) {
             int projectedCount = getProjectedGoodsCount(hero, i, consumeSlots);
             if (projectedCount <= 0) {
                 continue;
             }
-            if (hero.getGoodsTypeIdAt(i) == finalGoods.goodsTypeId
-                && hero.getGoodsSpecialFlagAt(i) == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+            if (HeroUtils.getGoodsTypeIdAt(hero, i) == finalGoods.goodsTypeId
+                && HeroUtils.getGoodsSpecialFlagAt(hero, i) == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                 && finalSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                 && projectedCount < maxOverlap) {
                 return i;
             }
         }
 
-        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+        for (int i = 0; i < HeroUtils.getGoodsSlotSize(hero); i++) {
             if (getProjectedGoodsCount(hero, i, consumeSlots) <= 0) {
                 return i;
             }
@@ -236,10 +238,10 @@ public class BattleGoodsRuleUtils {
     }
 
     private int getProjectedGoodsCount(Hero hero, int slot, Set<Integer> consumeSlots) {
-        if (hero == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+        if (hero == null || slot < 0 || slot >= HeroUtils.getGoodsSlotSize(hero)) {
             return 0;
         }
-        int currentCount = hero.getGoodsCountAt(slot);
+        int currentCount = HeroUtils.getGoodsCountAt(hero, slot);
         if (consumeSlots != null && consumeSlots.contains(slot) && currentCount > 0) {
             return currentCount - 1;
         }
@@ -277,13 +279,13 @@ public class BattleGoodsRuleUtils {
     }
 
     private void insertBoughtGoods(Hero hero, int slot, GoodsBuyConfig goodsCfg, boolean composed) {
-        if (hero == null || goodsCfg == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+        if (hero == null || goodsCfg == null || slot < 0 || slot >= HeroUtils.getGoodsSlotSize(hero)) {
             return;
         }
 
-        int currentCount = hero.getGoodsCountAt(slot);
-        int currentTypeId = hero.getGoodsTypeIdAt(slot);
-        int currentSpecialFlag = hero.getGoodsSpecialFlagAt(slot);
+        int currentCount = HeroUtils.getGoodsCountAt(hero, slot);
+        int currentTypeId = HeroUtils.getGoodsTypeIdAt(hero, slot);
+        int currentSpecialFlag = HeroUtils.getGoodsSpecialFlagAt(hero, slot);
         int newSpecialFlag = resolveGoodsSpecialFlag(goodsCfg);
         int newSkillId = resolveGoodsSkillId(goodsCfg);
         int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
@@ -323,7 +325,8 @@ public class BattleGoodsRuleUtils {
             return;
         }
         for (Integer passiveSkillId : goodsCfg.passiveSkillIds) {
-            if (passiveSkillId == null || passiveSkillId <= 0 || hero.getGoodsPassiveUniqueId(passiveSkillId) > 0) {
+            if (passiveSkillId == null || passiveSkillId <= 0
+                || HeroUtils.getGoodsPassiveUniqueId(hero, passiveSkillId) > 0) {
                 continue;
             }
             long uniqueId =
@@ -354,12 +357,12 @@ public class BattleGoodsRuleUtils {
         if (hero == null || passiveSkillId <= 0) {
             return false;
         }
-        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
-            if (!hero.hasGoodsAt(i)) {
+        for (int i = 0; i < HeroUtils.getGoodsSlotSize(hero); i++) {
+            if (!HeroUtils.hasGoodsAt(hero, i)) {
                 continue;
             }
             GoodsBuyConfig slotCfg =
-                configLookup.getUnitConfig().getGoodsBuyConfig(hero.getGoodsTypeIdAt(i));
+                configLookup.getUnitConfig().getGoodsBuyConfig(HeroUtils.getGoodsTypeIdAt(hero, i));
             if (slotCfg != null && slotCfg.passiveSkillIds != null
                 && slotCfg.passiveSkillIds.contains(passiveSkillId)) {
                 return true;
@@ -453,14 +456,14 @@ public class BattleGoodsRuleUtils {
     }
 
     private void decreaseGoodsInSlot(Hero hero, int slot, GoodsDecreaseReason reason) {
-        if (hero == null || slot < 0 || slot >= hero.getGoodsSlotSize() || !hero.hasGoodsAt(slot)) {
+        if (hero == null || slot < 0 || slot >= HeroUtils.getGoodsSlotSize(hero) || !HeroUtils.hasGoodsAt(hero, slot)) {
             return;
         }
 
-        int currentCount = hero.getGoodsCountAt(slot);
-        int currentTypeId = hero.getGoodsTypeIdAt(slot);
-        int currentSkillId = hero.getGoodsSkillIdAt(slot);
-        int specialFlag = hero.getGoodsSpecialFlagAt(slot);
+        int currentCount = HeroUtils.getGoodsCountAt(hero, slot);
+        int currentTypeId = HeroUtils.getGoodsTypeIdAt(hero, slot);
+        int currentSkillId = HeroUtils.getGoodsSkillIdAt(hero, slot);
+        int specialFlag = HeroUtils.getGoodsSpecialFlagAt(hero, slot);
         GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
@@ -468,7 +471,7 @@ public class BattleGoodsRuleUtils {
                 return;
             }
             if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
-                hero.setGoodsComposedAt(slot, false);
+                HeroUtils.setGoodsComposedAt(hero, slot, false);
                 GameUnitUtils.getBehaviorAccess(hero).resetGoodsStateAt(hero, slot);
                 return;
             }

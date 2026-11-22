@@ -777,7 +777,7 @@ class SkillManagerTest {
         when(heroCaster.getBattleSession()).thenReturn(session);
         when(heroCaster.getObjectId()).thenReturn(93011L);
         when(heroCaster.getHeroTypeId()).thenReturn(9301);
-        when(heroCaster.isFuryRunState()).thenReturn(false);
+        when(heroCaster.getFuryState()).thenReturn(Hero.FURY_STATE_NULL);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
         session.registerUnit(heroCaster);
@@ -813,7 +813,7 @@ class SkillManagerTest {
         when(heroCaster.getBattleSession()).thenReturn(session);
         when(heroCaster.getObjectId()).thenReturn(93021L);
         when(heroCaster.getHeroTypeId()).thenReturn(9302);
-        when(heroCaster.isFuryRunState()).thenReturn(true);
+        when(heroCaster.getFuryState()).thenReturn(Hero.FURY_STATE_RUN);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
         session.registerUnit(heroCaster);

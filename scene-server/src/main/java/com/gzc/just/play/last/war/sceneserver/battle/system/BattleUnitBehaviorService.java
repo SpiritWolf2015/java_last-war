@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 import com.gzc.just.play.last.war.sceneserver.move.astar.WorldPoint;
@@ -248,7 +249,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void resetGoodsStateAt(GameUnit unit, int pos) {
-        ((Hero) unit).setGoodsStateAt(pos, Hero.GOODS_STATE_FREE, 0L);
+        HeroUtils.setGoodsStateAt((Hero) unit, pos, Hero.GOODS_STATE_FREE, 0L);
     }
 
     @Override
@@ -293,7 +294,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         Hero hero = (Hero) unit;
         hero.setFuryRuntimeInitialized(true);
         hero.setFuryValue(0);
-        hero.setFuryState(Hero.FURY_STATE_NULL);
+        HeroUtils.setFuryState(hero, Hero.FURY_STATE_NULL);
         hero.setFuryRunStartTimeMillis(0L);
         clearSkillSyncState(unit);
     }
@@ -306,11 +307,11 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public boolean tryEnterFuryRunState(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (hero.isDead() || hero.isFuryRunState() || !hero.hasFullFuryValue()) {
+        if (hero.isDead() || HeroUtils.isFuryRunState(hero) || !HeroUtils.hasFullFuryValue(hero)) {
             return false;
         }
         hero.setFuryRuntimeInitialized(true);
-        hero.setFuryState(Hero.FURY_STATE_RUN);
+        HeroUtils.setFuryState(hero, Hero.FURY_STATE_RUN);
         hero.setFuryValue(0);
         hero.setFuryRunStartTimeMillis(currentTime > 0L ? currentTime : System.currentTimeMillis());
         clearSkillSyncState(unit);
@@ -320,7 +321,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public boolean checkFuryRunTimeout(GameUnit unit, long currentTime) {
         Hero hero = (Hero) unit;
-        if (!hero.isFuryRunState()) {
+        if (!HeroUtils.isFuryRunState(hero)) {
             return false;
         }
         long now = currentTime > 0L ? currentTime : System.currentTimeMillis();
@@ -333,7 +334,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         }
         hero.setFuryRuntimeInitialized(true);
         hero.setFuryValue(0);
-        hero.setFuryState(Hero.FURY_STATE_NULL);
+        HeroUtils.setFuryState(hero, Hero.FURY_STATE_NULL);
         hero.setFuryRunStartTimeMillis(0L);
         resetSelfSkillCooldowns(unit);
         return true;

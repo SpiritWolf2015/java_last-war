@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeAct_UseSkill(90003)`：根据 PrepareSkill 选择的技能发起输入 Ask。
@@ -128,8 +129,8 @@ public class RobotUseSkillAction extends ActionNode {
         if (!(unit instanceof Hero hero) || skillId <= 0) {
             return -1;
         }
-        for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
-            if (hero.getGoodsSkillIdAt(pos) == skillId && hero.getGoodsCountAt(pos) > 0) {
+        for (int pos = 0; pos < HeroUtils.getGoodsSlotSize(hero); pos++) {
+            if (HeroUtils.getGoodsSkillIdAt(hero, pos) == skillId && HeroUtils.getGoodsCountAt(hero, pos) > 0) {
                 return pos;
             }
         }

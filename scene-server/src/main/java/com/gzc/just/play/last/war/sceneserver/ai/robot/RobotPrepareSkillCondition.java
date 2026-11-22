@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -84,9 +85,9 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
         if (unit instanceof Hero hero) {
             // 1) 物品技能：来自 Hero 运行时物品格（pos->skillId + count）
-            for (int pos = 0; pos < hero.getGoodsSlotSize(); pos++) {
-                int sid = hero.getGoodsSkillIdAt(pos);
-                int cnt = hero.getGoodsCountAt(pos);
+            for (int pos = 0; pos < HeroUtils.getGoodsSlotSize(hero); pos++) {
+                int sid = HeroUtils.getGoodsSkillIdAt(hero, pos);
+                int cnt = HeroUtils.getGoodsCountAt(hero, pos);
                 if (sid <= 0 || cnt <= 0) {
                     continue;
                 }
@@ -95,7 +96,7 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
             // 2) 英雄技能：按 HeroCfg 的 skillList 槽位选取（对齐 C++ fury 槽位过滤）
             int[] heroSkills = RobotBtUtil.unitConfigOf(unit).getHeroSkillList(hero.getHeroTypeId());
-            boolean fury = hero.isFuryRunState();
+            boolean fury = HeroUtils.isFuryRunState(hero);
             if (heroSkills != null && heroSkills.length > 0) {
                 for (int i = 0; i < heroSkills.length && i <= 3; i++) {
                     boolean pick = (!fury && i <= 1) || (fury && i >= 2 && i <= 3);
@@ -112,8 +113,8 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
             // 3) 吸附技能：来自 Hero 吸附槽运行时（slot->skillId + monsterTypeId）
             for (int slot = 0; slot < 2; slot++) {
-                int monsterTypeId = hero.getAbsorbMonsterTypeId(slot);
-                int sid = hero.getAbsorbSkillId(slot);
+                int monsterTypeId = HeroUtils.getAbsorbMonsterTypeId(hero, slot);
+                int sid = HeroUtils.getAbsorbSkillId(hero, slot);
                 if (monsterTypeId <= 0 || sid <= 0) {
                     continue;
                 }

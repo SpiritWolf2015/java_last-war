@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
 
@@ -240,7 +241,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         HeroAiController heroAi = hero.getHeroAi();
-        if (hero.isAiControlled()) {
+        if (HeroUtils.isAiControlled(hero)) {
             heroAi.stopStandAttack();
             return;
         }

@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_FullFury(80035)`：
@@ -23,10 +24,10 @@ public class RobotFullFuryCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        if (hero.isFuryRunState()) {
+        if (HeroUtils.isFuryRunState(hero)) {
             return Result.FAILURE;
         }
-        return hero.hasFullFuryValue() ? Result.SUCCESS : Result.FAILURE;
+        return HeroUtils.hasFullFuryValue(hero) ? Result.SUCCESS : Result.FAILURE;
 
     }
 }

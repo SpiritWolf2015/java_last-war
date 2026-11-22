@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeAct_PutAltarMonster(90008)`：向锁定祭坛投放已吸附怪物。
@@ -37,7 +38,7 @@ public class RobotPutAltarMonsterAction extends ActionNode {
         int monsterTypeId = 0;
 
         for (int i = 0; i < 2; i++) {
-            int t = hero.getAbsorbMonsterTypeId(i);
+            int t = HeroUtils.getAbsorbMonsterTypeId(hero, i);
             if (t > 0) {
                 monsterTypeId = t;
                 break;

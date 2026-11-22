@@ -26,7 +26,7 @@ class HeroAutoReliveTest {
     void staysDeadBeforeReliveTime() {
         BattleSession session = BattleSessions.create(98301L, "auto-relive-wait");
         Hero hero = createHero(session, 1301L, 501L);
-        hero.setReliveTimeMillis(60_000L);
+        HeroUtils.setReliveTimeMillis(hero, 60_000L);
 
         GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());
@@ -42,8 +42,8 @@ class HeroAutoReliveTest {
     void revivesAfterReliveTimeElapsed() {
         BattleSession session = BattleSessions.create(98302L, "auto-relive-done");
         Hero hero = createHero(session, 1302L, 502L);
-        hero.setReliveTimeMillis(10L);
-        hero.setBornPos(5000.0, 6000.0, 7000.0, 90.0);
+        HeroUtils.setReliveTimeMillis(hero, 10L);
+        HeroUtils.setBornPos(hero, 5000.0, 6000.0, 7000.0, 90.0);
 
         GameUnitUtils.getCombatAccess(hero).die(hero);
         assertTrue(hero.isDead());

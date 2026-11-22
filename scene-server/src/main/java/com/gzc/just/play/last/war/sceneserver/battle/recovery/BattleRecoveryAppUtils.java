@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
@@ -78,8 +79,8 @@ public class BattleRecoveryAppUtils {
             return;
         }
 
-        int rebornCost = hero.getBuyRebornCost();
-        if (!hero.canBuyRebornWithCost(rebornCost)) {
+        int rebornCost = HeroUtils.getBuyRebornCost(hero);
+        if (!HeroUtils.canBuyRebornWithCost(hero, rebornCost)) {
             return;
         }
 

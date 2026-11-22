@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_HasAbsorbMonster(80027)`：
@@ -22,7 +23,7 @@ public class RobotHasAbsorbMonsterCondition extends ConditionNode {
         }
 
         for (int i = 0; i < 2; i++) {
-            if (hero.getAbsorbMonsterTypeId(i) != 0) {
+            if (HeroUtils.getAbsorbMonsterTypeId(hero, i) != 0) {
                 return Result.SUCCESS;
             }
         }

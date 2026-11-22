@@ -20,6 +20,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("祭坛 16397 / BornSoler 正式链路")
@@ -70,7 +71,7 @@ class AltarBornSoldierSpawnTest {
         Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.setPosX(0);
         hero.setPosZ(0);
-        hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
+        HeroUtils.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",
@@ -85,8 +86,8 @@ class AltarBornSoldierSpawnTest {
         session.registerUnit(altar);
 
         assertTrue(session.reportAltarStrawSolder(PLAYER_GUID, ALTAR_GUID, ALTAR_SOLDIER_TYPE));
-        assertEquals(0, hero.getAbsorbMonsterTypeId(0));
-        assertEquals(0, hero.getAbsorbSkillId(0));
+        assertEquals(0, HeroUtils.getAbsorbMonsterTypeId(hero, 0));
+        assertEquals(0, HeroUtils.getAbsorbSkillId(hero, 0));
         assertTrue(session.hasAltarBornSoldierState(ALTAR_GUID));
         assertTrue(altar.hasHoldNpcState());
         assertEquals(ALTAR_SOLDIER_TYPE, altar.getHoldNpcObjectType());
@@ -121,7 +122,7 @@ class AltarBornSoldierSpawnTest {
         Hero hero = new Hero(HERO_GUID, PLAYER_GUID, 13001, "HeroA", "P1", GameObjectCamp.CAMP_1, 1000, 200, session);
         hero.setPosX(0);
         hero.setPosZ(0);
-        hero.setAbsorbSlot(0, ALTAR_SOLDIER_TYPE, 91001);
+        HeroUtils.setAbsorbSlot(hero, 0, ALTAR_SOLDIER_TYPE, 91001);
 
         // 静态建筑按 objIdx 生成 objguid（对齐 C++ AddNPC）；上报侧传的是裸 objIdx（ALTAR_GUID）
         NPC altar = new NPC(session.nextStaticNpcObjGuid(ALTAR_GUID), ALTAR_NPC_TYPE, "altar",

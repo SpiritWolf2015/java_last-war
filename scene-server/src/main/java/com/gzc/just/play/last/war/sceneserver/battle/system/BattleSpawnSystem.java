@@ -39,6 +39,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -753,12 +754,12 @@ public class BattleSpawnSystem implements InBattleService {
         }
         boolean removed = false;
         for (int slot = 0; slot < 2; slot++) {
-            if (hero.getAbsorbMonsterTypeId(slot) == monsterTypeId) {
+            if (HeroUtils.getAbsorbMonsterTypeId(hero, slot) == monsterTypeId) {
                 // 对齐 C++ AskRemoveAbsorbSkill -> ChangeFPInAbsorb(sNPCCfg, FALSE)：清槽前回退属性
                 UnitConfig npcCfg = config.getUnitConfig().getNpcConfigByTypeId(monsterTypeId);
                 BattleSpecialActionAppUtils.applyAbsorbFpChanges(hero,
                     npcCfg != null ? npcCfg.absorbFpEntries : null, false);
-                hero.setAbsorbSlot(slot, 0, 0);
+                HeroUtils.setAbsorbSlot(hero, slot, 0, 0);
                 removed = true;
             }
         }

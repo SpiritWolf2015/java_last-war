@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 技能基础类
@@ -351,7 +352,7 @@ public class Skill implements InBattleService {
             return true;
         }
 
-        return hero.isFuryRunState();
+        return HeroUtils.isFuryRunState(hero);
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {

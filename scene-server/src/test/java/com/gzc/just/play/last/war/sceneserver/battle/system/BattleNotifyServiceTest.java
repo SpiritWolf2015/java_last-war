@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillManager;
@@ -109,7 +110,7 @@ class BattleNotifyServiceTest {
         ownerHero.setActive(true);
         ownerHero.setPosX(0);
         ownerHero.setPosZ(0);
-        ownerHero.setCurrentFuryValue(100);
+        HeroUtils.setCurrentFuryValue(ownerHero, 100);
         GameUnitUtils.getBehaviorAccess(ownerHero).tryEnterFuryRunState(ownerHero, 1000L);
 
         Hero visibleHero = new Hero(visibleHeroGuid, visiblePlayerGuid, 13002, "HeroB", "P2", GameObjectCamp.CAMP_1,
@@ -196,7 +197,7 @@ class BattleNotifyServiceTest {
         hero.setVisible(true);
         hero.setActive(true);
         hero.setCurrentMana(100);
-        hero.setCurrentFuryValue(hero.getMaxFuryValue());
+        HeroUtils.setCurrentFuryValue(hero, HeroUtils.getMaxFuryValue(hero));
         assertTrue(GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
 
         session.bindPlayerHeroObjGuid(ownerPlayerGuid, ownerHeroGuid);
@@ -307,8 +308,8 @@ class BattleNotifyServiceTest {
 
         Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
-        hero.setCurrentFuryValue(77);
-        hero.setFuryState(Hero.FURY_STATE_FULL);
+        HeroUtils.setCurrentFuryValue(hero, 77);
+        HeroUtils.setFuryState(hero, Hero.FURY_STATE_FULL);
 
         BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
@@ -317,7 +318,7 @@ class BattleNotifyServiceTest {
 
         assertEquals(1, furyVals.size());
         assertEquals(heroGuid, furyVals.get(0).getGuid());
-        assertEquals(hero.getCurrentFuryValue(), furyVals.get(0).getFury());
+        assertEquals(HeroUtils.getCurrentFuryValue(hero), furyVals.get(0).getFury());
 
         assertEquals(1, furyStates.size());
         assertEquals(heroGuid, furyStates.get(0).getGuid());
@@ -366,13 +367,13 @@ class BattleNotifyServiceTest {
         Hero hero =
             new Hero(heroGuid, playerGuid, heroTypeId, "HeroC", "P3", GameObjectCamp.CAMP_1, 1000, 100, session);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
-        hero.setGoodsComposedAt(0, true);
-        hero.setGoodsStateAt(0, 2, 1234L);
+        HeroUtils.setGoodsComposedAt(hero, 0, true);
+        HeroUtils.setGoodsStateAt(hero, 0, 2, 1234L);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
-        hero.setAbsorbSlot(0, 30001, 94001);
-        hero.setAbsorbSlot(1, 30002, 94002);
-        hero.setCurrentFuryValue(hero.getMaxFuryValue());
+        HeroUtils.setAbsorbSlot(hero, 0, 30001, 94001);
+        HeroUtils.setAbsorbSlot(hero, 1, 30002, 94002);
+        HeroUtils.setCurrentFuryValue(hero, HeroUtils.getMaxFuryValue(hero));
         assertTrue(GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1000L));
         session.registerUnit(hero);
 

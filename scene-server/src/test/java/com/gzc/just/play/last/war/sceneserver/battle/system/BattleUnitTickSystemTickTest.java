@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 
@@ -166,7 +167,7 @@ class BattleUnitTickSystemTickTest {
         hero.setActive(true);
         hero.setPosX(0);
         hero.setPosZ(0);
-        hero.setCurrentFuryValue(100);
+        HeroUtils.setCurrentFuryValue(hero, 100);
         GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, 1L);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
@@ -183,8 +184,8 @@ class BattleUnitTickSystemTickTest {
 
         system.tick(Hero.FURY_RUN_DURATION_MS + 2L, 50L);
 
-        assertFalse(hero.isFuryRunState());
-        assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
+        assertFalse(HeroUtils.isFuryRunState(hero));
+        assertEquals(Hero.FURY_STATE_NULL, HeroUtils.getFuryState(hero));
         List<GSToGC.FuryState> stateMsgs = furyStates.get(playerGuid);
         assertNotNull(stateMsgs);
         assertEquals(1, stateMsgs.size());

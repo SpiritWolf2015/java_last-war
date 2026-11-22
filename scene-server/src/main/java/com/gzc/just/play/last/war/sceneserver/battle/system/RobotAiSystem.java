@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 机器人 AI 系统：驱动 AI 玩家输入（行为树 tick）。
@@ -96,7 +97,7 @@ public class RobotAiSystem implements InBattleService {
         Long heroObjGuid = playerRegistry.getPlayerHeroObjGuid(playerGuid);
         if (heroObjGuid != null && heroObjGuid > 0) {
             GameUnit unit = unitRegistry.getUnit(heroObjGuid);
-            if (unit instanceof Hero hero && hero.isAiControlled()) {
+            if (unit instanceof Hero hero && HeroUtils.isAiControlled(hero)) {
                 return true;
             }
         }

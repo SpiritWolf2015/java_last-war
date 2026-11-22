@@ -22,6 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("视野 AOI：新 watcher 快照补发")
@@ -178,9 +179,9 @@ class SightNewWatcherSnapshotTest {
         hero1.setPosZ(0);
         hero1.setLevel(7);
         hero1.setExperience(345);
-        hero1.setFuryRunState(true);
-        hero1.setAbsorbSlot(0, 501, 0);
-        hero1.setAbsorbSlot(1, 502, 0);
+        HeroUtils.setFuryRunState(hero1, true);
+        HeroUtils.setAbsorbSlot(hero1, 0, 501, 0);
+        HeroUtils.setAbsorbSlot(hero1, 1, 502, 0);
 
         Hero hero2 = new Hero(h2, p2, 11002, "HeroB", "P2", GameObjectCamp.CAMP_1, 1000, 200, session);
         GameUnitUtils.getCombatAccess(hero2).initialize(hero2);

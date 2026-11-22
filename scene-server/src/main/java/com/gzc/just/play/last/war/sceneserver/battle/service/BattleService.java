@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 战斗业务服务层
@@ -1061,10 +1062,10 @@ public class BattleService implements InBattleService {
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
                     GameUnitUtils.setSpeed(heroUnit, u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
-                    heroUnit.setReliveTimeMillis(resolveReliveTimeMillis(heroTypeId));
+                    HeroUtils.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
                     GameUnitUtils.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
                     // 对齐 C++ CSSHero::GetHeroBornPos：入场时定下出生点，复活时按它复位。
-                    heroUnit.setBornPos(x, y, z, angle);
+                    HeroUtils.setBornPos(heroUnit, x, y, z, angle);
                     GameUnitUtils.getBehaviorAccess(heroUnit).resetFuryOnEnterBattle(heroUnit);
 
                     if (!session.registerUnit(heroUnit)) {

@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactGroup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -689,11 +690,11 @@ public class UnitConfigManager {
 
         int reducedCp = 0;
         for (Integer slot : consumeSlots) {
-            if (slot == null || slot < 0 || slot >= hero.getGoodsSlotSize()) {
+            if (slot == null || slot < 0 || slot >= HeroUtils.getGoodsSlotSize(hero)) {
                 continue;
             }
 
-            GoodsBuyConfig cfg = getGoodsBuyConfig(hero.getGoodsTypeIdAt(slot));
+            GoodsBuyConfig cfg = getGoodsBuyConfig(HeroUtils.getGoodsTypeIdAt(hero, slot));
 
             if (cfg != null) {
                 reducedCp += Math.max(0, cfg.cpCost);
@@ -707,11 +708,11 @@ public class UnitConfigManager {
             return -1;
         }
 
-        for (int i = 0; i < hero.getGoodsSlotSize(); i++) {
+        for (int i = 0; i < HeroUtils.getGoodsSlotSize(hero); i++) {
             if (excludedSlots != null && excludedSlots.contains(i)) {
                 continue;
             }
-            if (hero.getGoodsTypeIdAt(i) == goodsTypeId && hero.getGoodsCountAt(i) > 0) {
+            if (HeroUtils.getGoodsTypeIdAt(hero, i) == goodsTypeId && HeroUtils.getGoodsCountAt(hero, i) > 0) {
 
                 return i;
             }

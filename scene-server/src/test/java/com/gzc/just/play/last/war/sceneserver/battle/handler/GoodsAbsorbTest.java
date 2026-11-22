@@ -41,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfig;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
@@ -134,9 +135,9 @@ class GoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(5566, hero.getGoodsTypeIdAt(0));
-        assertEquals(9566, hero.getGoodsSkillIdAt(0));
-        assertEquals(1, hero.getGoodsCountAt(0));
+        assertEquals(5566, HeroUtils.getGoodsTypeIdAt(hero, 0));
+        assertEquals(9566, HeroUtils.getGoodsSkillIdAt(hero, 0));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 0));
 
         assertEquals(1, hero.getPersonalCp());
         verify(battleSession).notifyCurCp(1001L, 1, 0);
@@ -192,7 +193,7 @@ class GoodsAbsorbTest {
 
         assertEquals(115, hero.getPhysicalAttack(), "物品 `sGoodsEffect[PhyAttack]` 应在买入时生效");
         assertEquals(1120, hero.getMaxHealth(), "物品 `sGoodsEffect[MaxHP]` 应在买入时抬高最大生命值");
-        assertTrue(hero.getGoodsPassiveUniqueId(passiveSkillId) > 0, "goods passive uniqueId 应写入 Hero 运行态");
+        assertTrue(HeroUtils.getGoodsPassiveUniqueId(hero, passiveSkillId) > 0, "goods passive uniqueId 应写入 Hero 运行态");
         assertEquals(1, realPassiveManager.snapshotInstances().size(),
             "goods passive 应通过 PassiveSkillManager 真正挂到英雄身上");
 
@@ -202,7 +203,8 @@ class GoodsAbsorbTest {
 
         assertEquals(100, hero.getPhysicalAttack(), "卖出最后一件后，物品攻击加成应回退");
         assertEquals(1000, hero.getMaxHealth(), "卖出最后一件后，物品生命加成应回退");
-        assertEquals(0L, hero.getGoodsPassiveUniqueId(passiveSkillId), "最后一件离槽后 goods passive uniqueId 应被清理");
+        assertEquals(0L, HeroUtils.getGoodsPassiveUniqueId(hero, passiveSkillId),
+            "最后一件离槽后 goods passive uniqueId 应被清理");
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后 goods passive 应从管理器卸载");
     }
 
@@ -292,13 +294,13 @@ class GoodsAbsorbTest {
         commandCaptor.getAllValues().get(2).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(1, realPassiveManager.snapshotInstances().size(), "仍有同被动物品在背包里时，不应提前卸载被动");
-        assertTrue(hero.getGoodsPassiveUniqueId(passiveSkillId) > 0);
+        assertTrue(HeroUtils.getGoodsPassiveUniqueId(hero, passiveSkillId) > 0);
 
         goodsHandler.handleSellGoods(1L, 1);
         commandCaptor.getAllValues().get(3).execute(battleSession);
         realPassiveManager.tick(System.currentTimeMillis(), 0);
         assertEquals(0, realPassiveManager.snapshotInstances().size(), "最后一件离槽后才应卸载 goods passive");
-        assertEquals(0L, hero.getGoodsPassiveUniqueId(passiveSkillId));
+        assertEquals(0L, HeroUtils.getGoodsPassiveUniqueId(hero, passiveSkillId));
     }
 
     @Test
@@ -353,12 +355,12 @@ class GoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(7101, hero.getGoodsTypeIdAt(0));
-        assertEquals(97101, hero.getGoodsSkillIdAt(0));
-        assertEquals(1, hero.getGoodsCountAt(0));
+        assertEquals(7101, HeroUtils.getGoodsTypeIdAt(hero, 0));
+        assertEquals(97101, HeroUtils.getGoodsSkillIdAt(hero, 0));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 0));
 
-        assertEquals(0, hero.getGoodsCountAt(1));
-        assertEquals(0, hero.getGoodsCountAt(2));
+        assertEquals(0, HeroUtils.getGoodsCountAt(hero, 1));
+        assertEquals(0, HeroUtils.getGoodsCountAt(hero, 2));
         assertEquals(0, hero.getPersonalCp(), "应按补差价 3 点扣个人 CP");
         verify(battleSession).notifyCurCp(1001L, 0, 0);
         verify(battleSession).notifyGoodsInfoChanged(1001L);
@@ -398,9 +400,9 @@ class GoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(8201, hero.getGoodsTypeIdAt(0));
-        assertEquals(98201, hero.getGoodsSkillIdAt(0));
-        assertEquals(1, hero.getGoodsCountAt(0));
+        assertEquals(8201, HeroUtils.getGoodsTypeIdAt(hero, 0));
+        assertEquals(98201, HeroUtils.getGoodsSkillIdAt(hero, 0));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 0));
 
         assertEquals(5, hero.getPersonalCp(), "唯一类型冲突时不应扣 CP");
         verify(battleSession, never()).notifyCurCp(1001L, 3, 0);
@@ -433,7 +435,7 @@ class GoodsAbsorbTest {
         verify(battleCombatAppService).attack(1L,
             9001);
 
-        assertEquals(1, hero.getGoodsCountAt(2));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
         verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
 
@@ -445,7 +447,7 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 9902, 9002, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
-        hero.setGoodsStateAt(2, SkillState.USING.getValue(), 1234L);
+        HeroUtils.setGoodsStateAt(hero, 2, SkillState.USING.getValue(), 1234L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -462,10 +464,10 @@ class GoodsAbsorbTest {
         verify(battleCombatAppService).attack(1L,
             9002);
 
-        assertEquals(1, hero.getGoodsCountAt(2));
-        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, hero.getGoodsSpecialFlagAt(2));
-        assertFalse(hero.isGoodsComposedAt(2));
-        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(2));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, HeroUtils.getGoodsSpecialFlagAt(hero, 2));
+        assertFalse(HeroUtils.isGoodsComposedAt(hero, 2));
+        assertEquals(Hero.GOODS_STATE_FREE, HeroUtils.getGoodsStateAt(hero, 2));
         verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
@@ -492,8 +494,8 @@ class GoodsAbsorbTest {
         verify(battleCombatAppService, never())
             .attack(1L, 9003);
 
-        assertEquals(1, hero.getGoodsCountAt(2));
-        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, hero.getGoodsSpecialFlagAt(2));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 2));
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY, HeroUtils.getGoodsSpecialFlagAt(hero, 2));
         verify(battleSession, never()).notifyGoodsInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
     }
@@ -505,7 +507,7 @@ class GoodsAbsorbTest {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         GameUnitUtils.setPersonalCp(hero, 1);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 3, 9931, 9301, 2, true);
-        hero.setGoodsStateAt(3, SkillState.USING.getValue(), System.currentTimeMillis());
+        HeroUtils.setGoodsStateAt(hero, 3, SkillState.USING.getValue(), System.currentTimeMillis());
 
         GoodsBuyConfig goodsCfg = new GoodsBuyConfig();
         goodsCfg.skillId = 9301;
@@ -525,10 +527,10 @@ class GoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(1, hero.getGoodsCountAt(3));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 3));
         assertEquals(3, hero.getPersonalCp(), "应返还原价一半的个人 CP");
-        assertFalse(hero.isGoodsComposedAt(3), "卖出后保留的同槽物品不应继续带 composed 展示态");
-        assertEquals(Hero.GOODS_STATE_FREE, hero.getGoodsStateAt(3));
+        assertFalse(HeroUtils.isGoodsComposedAt(hero, 3), "卖出后保留的同槽物品不应继续带 composed 展示态");
+        assertEquals(Hero.GOODS_STATE_FREE, HeroUtils.getGoodsStateAt(hero, 3));
         verify(battleSession).notifyCurCp(1001L, 3, 0);
         verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession).notifyHeroInfoChanged(1001L);
@@ -539,9 +541,9 @@ class GoodsAbsorbTest {
     void moveGoodsShouldSwapFullGoodsRuntime() throws Exception {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 200);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 1, 9941, 9401, 1, true, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
-        hero.setGoodsStateAt(1, SkillState.USING.getValue(), 1111L);
+        HeroUtils.setGoodsStateAt(hero, 1, SkillState.USING.getValue(), 1111L);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 4, 9942, 9402, 2);
-        hero.setGoodsStateAt(4, SkillState.RELEASING.getValue(), 2222L);
+        HeroUtils.setGoodsStateAt(hero, 4, SkillState.RELEASING.getValue(), 2222L);
 
         when(battleSession.getPlayerHeroObjGuid(1L)).thenReturn(1001L);
         when(battleSession.getUnit(1001L)).thenReturn(hero);
@@ -555,20 +557,20 @@ class GoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(9942, hero.getGoodsTypeIdAt(1));
-        assertEquals(9402, hero.getGoodsSkillIdAt(1));
-        assertEquals(2, hero.getGoodsCountAt(1));
-        assertFalse(hero.isGoodsComposedAt(1));
-        assertEquals(SkillState.RELEASING.getValue(), hero.getGoodsStateAt(1));
-        assertEquals(2222L, hero.getGoodsStateBeginTimeMillisAt(1));
+        assertEquals(9942, HeroUtils.getGoodsTypeIdAt(hero, 1));
+        assertEquals(9402, HeroUtils.getGoodsSkillIdAt(hero, 1));
+        assertEquals(2, HeroUtils.getGoodsCountAt(hero, 1));
+        assertFalse(HeroUtils.isGoodsComposedAt(hero, 1));
+        assertEquals(SkillState.RELEASING.getValue(), HeroUtils.getGoodsStateAt(hero, 1));
+        assertEquals(2222L, HeroUtils.getGoodsStateBeginTimeMillisAt(hero, 1));
 
-        assertEquals(9941, hero.getGoodsTypeIdAt(4));
-        assertEquals(9401, hero.getGoodsSkillIdAt(4));
-        assertEquals(1, hero.getGoodsCountAt(4));
-        assertTrue(hero.isGoodsComposedAt(4));
-        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, hero.getGoodsSpecialFlagAt(4));
-        assertEquals(SkillState.USING.getValue(), hero.getGoodsStateAt(4));
-        assertEquals(1111L, hero.getGoodsStateBeginTimeMillisAt(4));
+        assertEquals(9941, HeroUtils.getGoodsTypeIdAt(hero, 4));
+        assertEquals(9401, HeroUtils.getGoodsSkillIdAt(hero, 4));
+        assertEquals(1, HeroUtils.getGoodsCountAt(hero, 4));
+        assertTrue(HeroUtils.isGoodsComposedAt(hero, 4));
+        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, HeroUtils.getGoodsSpecialFlagAt(hero, 4));
+        assertEquals(SkillState.USING.getValue(), HeroUtils.getGoodsStateAt(hero, 4));
+        assertEquals(1111L, HeroUtils.getGoodsStateBeginTimeMillisAt(hero, 4));
 
         verify(battleSession).notifyGoodsInfoChanged(1001L);
         verify(battleSession, never()).notifyHeroInfoChanged(1001L);
@@ -603,8 +605,8 @@ class GoodsAbsorbTest {
         assertNotNull(cmd, "应提交 battle command");
         cmd.execute(battleSession);
 
-        assertEquals(33001, hero.getAbsorbMonsterTypeId(1));
-        assertEquals(93001, hero.getAbsorbSkillId(1));
+        assertEquals(33001, HeroUtils.getAbsorbMonsterTypeId(hero, 1));
+        assertEquals(93001, HeroUtils.getAbsorbSkillId(hero, 1));
         assertEquals(2, hero.getPersonalCp());
         verify(battleSession).unregisterUnit(2001L, "ask-absorb-monster");
         verify(battleSession).notifyCurCp(1001L, 2, 0);
@@ -631,10 +633,10 @@ class GoodsAbsorbTest {
         cmd.execute(battleSession);
 
         assertEquals(100, hero.getCurrentMana(), "独立 Fury runtime 不应再误消费 MP");
-        assertEquals(0, hero.getCurrentFuryValue());
-        assertEquals(Hero.FURY_STATE_RUN, hero.getFuryState());
+        assertEquals(0, HeroUtils.getCurrentFuryValue(hero));
+        assertEquals(Hero.FURY_STATE_RUN, HeroUtils.getFuryState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
-        assertEquals(true, hero.isFuryRunState());
+        assertEquals(true, HeroUtils.isFuryRunState(hero));
         verify(battleSession).notifyHeroInfoChanged(1001L);
     }
 
@@ -642,34 +644,34 @@ class GoodsAbsorbTest {
     @DisplayName("Hero Fury：18 秒运行态结束后应回到 NullState 并清空 FuryValue")
     void furyRunStateShouldTimeoutAfter18Seconds() {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
-        hero.setCurrentFuryValue(100);
+        HeroUtils.setCurrentFuryValue(hero, 100);
 
         long start = 10_000L;
         assertEquals(true, GameUnitUtils.getBehaviorAccess(hero).tryEnterFuryRunState(hero, start));
         assertEquals(false, GameUnitUtils.getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS - 1));
-        assertEquals(true, hero.isFuryRunState());
+        assertEquals(true, HeroUtils.isFuryRunState(hero));
 
         assertEquals(true, GameUnitUtils.getBehaviorAccess(hero)
             .checkFuryRunTimeout(hero, start + Hero.FURY_RUN_DURATION_MS));
-        assertEquals(0, hero.getCurrentFuryValue());
-        assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
-        assertEquals(false, hero.isFuryRunState());
+        assertEquals(0, HeroUtils.getCurrentFuryValue(hero));
+        assertEquals(Hero.FURY_STATE_NULL, HeroUtils.getFuryState(hero));
+        assertEquals(false, HeroUtils.isFuryRunState(hero));
     }
 
     @Test
     @DisplayName("Hero Fury：入场重置应清空 FuryValue/State")
     void resetFuryOnEnterBattleShouldClearFuryValueAndState() {
         Hero hero = new Hero(1001L, 1L, 13001, "H", "P", GameObjectCamp.CAMP_1, 1000, 100);
-        hero.setCurrentFuryValue(100);
-        hero.setFuryRunState(true);
+        HeroUtils.setCurrentFuryValue(hero, 100);
+        HeroUtils.setFuryRunState(hero, true);
         GameUnitUtils.setSkillSyncState(hero, SkillState.USING, 99001, 2001L);
 
         GameUnitUtils.getBehaviorAccess(hero).resetFuryOnEnterBattle(hero);
 
-        assertEquals(0, hero.getCurrentFuryValue());
-        assertEquals(Hero.FURY_STATE_NULL, hero.getFuryState());
-        assertEquals(false, hero.isFuryRunState());
+        assertEquals(0, HeroUtils.getCurrentFuryValue(hero));
+        assertEquals(Hero.FURY_STATE_NULL, HeroUtils.getFuryState(hero));
+        assertEquals(false, HeroUtils.isFuryRunState(hero));
         assertEquals(SkillState.FREE, hero.getSkillSyncState());
     }
 
@@ -694,7 +696,7 @@ class GoodsAbsorbTest {
 
         assertEquals(40, hero.getCurrentMana());
         assertEquals(SkillState.USING, hero.getSkillSyncState());
-        assertEquals(false, hero.isFuryRunState());
+        assertEquals(false, HeroUtils.isFuryRunState(hero));
         verify(battleSession, never()).notifyFuryStateChanged(1001L);
         verify(battleSession, never()).notifyFuryValueChanged(1001L);
         verify(battleSession, never()).notifySkillInfoChanged(1001L);

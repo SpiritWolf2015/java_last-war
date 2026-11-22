@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
  * 英雄道具槽写入规则服务：无状态，按槽位索引把道具类型 / 技能 / 数量 / 特殊位等写入 Hero 的槽位数组。
@@ -60,7 +61,7 @@ public class HeroGoodsSlotUtils {
 
         boolean keepRuntime = hero.getGoodsTypeIds()[pos] == normalizedGoodsTypeId
             && hero.getGoodsSkillIds()[pos] == normalizedSkillId
-            && hero.hasGoodsAt(pos);
+            && HeroUtils.hasGoodsAt(hero, pos);
         hero.getGoodsTypeIds()[pos] = normalizedGoodsTypeId;
         hero.getGoodsSkillIds()[pos] = normalizedSkillId;
         hero.getGoodsCounts()[pos] = normalizedCount;
@@ -69,7 +70,7 @@ public class HeroGoodsSlotUtils {
             hero.getGoodsStates()[pos] = Hero.GOODS_STATE_FREE;
             hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
         }
-        hero.getGoodsComposedFlags()[pos] = ifComposed && hero.hasGoodsAt(pos);
+        hero.getGoodsComposedFlags()[pos] = ifComposed && HeroUtils.hasGoodsAt(hero, pos);
     }
 
     private static int normalizeGoodsSpecialFlag(int specialFlag) {

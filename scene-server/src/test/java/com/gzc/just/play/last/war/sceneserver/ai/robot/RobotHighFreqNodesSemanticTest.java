@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillState;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
@@ -423,7 +424,7 @@ class RobotHighFreqNodesSemanticTest {
         RobotHasAbsorbMonsterCondition cond = new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
         assertEquals(Result.FAILURE, cond.tick(hero, 16));
 
-        hero.setAbsorbSlot(1, 31001, 7001);
+        HeroUtils.setAbsorbSlot(hero, 1, 31001, 7001);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16));
     }
 
@@ -755,7 +756,7 @@ class RobotHighFreqNodesSemanticTest {
         Hero hero = new Hero(1914L, 913L, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 100, session);
         RobotFullFuryCondition cond = new RobotFullFuryCondition("FullFury");
 
-        hero.setFuryRunState(false);
+        HeroUtils.setFuryRunState(hero, false);
         hero.setCurrentMana(100);
         assertEquals(Result.SUCCESS, cond.tick(hero, 16), "非怒气态且资源满值应成功");
 
@@ -763,7 +764,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "资源未满应失败");
 
         hero.setCurrentMana(100);
-        hero.setFuryRunState(true);
+        HeroUtils.setFuryRunState(hero, true);
         assertEquals(Result.FAILURE, cond.tick(hero, 16), "怒气运行态应失败");
     }
 

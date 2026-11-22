@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 /**
@@ -64,10 +65,10 @@ public class RobotAbsorbAction extends ActionNode {
 
         int absorbSlot = 0;
         // 对齐 C++：检查英雄是否有可吸收的怪物（getAbsorbMonsterTypeId(slot) != 0）
-        if (hero.getAbsorbMonsterTypeId(0) != 0) {
+        if (HeroUtils.getAbsorbMonsterTypeId(hero, 0) != 0) {
             absorbSlot = 0;
         }
-        if (hero.getAbsorbMonsterTypeId(1) != 0) {
+        if (HeroUtils.getAbsorbMonsterTypeId(hero, 1) != 0) {
             absorbSlot = 1;
         }
 

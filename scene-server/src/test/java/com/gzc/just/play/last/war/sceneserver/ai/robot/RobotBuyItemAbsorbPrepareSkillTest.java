@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
 @DisplayName("RobotAi：BuyItem/Absorb/PrepareSkill 语义对齐")
@@ -187,7 +188,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         Hero hero = new Hero(heroGuid, playerGuid, 1, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         GameObjectUtils.setPosition(hero, new Position(0, 0, 0));
         // 让 slot1(索引=1) 非空，按 C++ 语义应选择 removeid=1
-        hero.setAbsorbSlot(1, 30001, 40001);
+        HeroUtils.setAbsorbSlot(hero, 1, 30001, 40001);
 
         NPC monster = new NPC(monsterGuid, 30001, "M", GameObjectCamp.ALL_ENEMY, 500, 0, 10, 0, 1, session) {
             // 匿名内部类
@@ -261,14 +262,14 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         hero.setLevel(3);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0), "3 级应开放第一吸附槽");
 
-        hero.setAbsorbSlot(0, 30001, 40001);
+        HeroUtils.setAbsorbSlot(hero, 0, 30001, 40001);
         hero.setLevel(6);
         assertEquals(Result.FAILURE, cond.tick(hero, 0), "7 级前占用一个槽后不应再有空槽");
 
         hero.setLevel(7);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0), "7 级应开放第二吸附槽");
 
-        hero.setAbsorbSlot(1, 30002, 40002);
+        HeroUtils.setAbsorbSlot(hero, 1, 30002, 40002);
         assertEquals(Result.FAILURE, cond.tick(hero, 0), "两个槽都占用后应判定无空槽");
     }
 
@@ -417,7 +418,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
 
         // 非 fury：取 slot0/1
-        hero.setFuryRunState(false);
+        HeroUtils.setFuryRunState(hero, false);
         session.robotSkillMemoryStore().clear(heroGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0));
         var mem = session.robotSkillMemoryStore().of(heroGuid);
@@ -426,7 +427,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         assertFalse(mem.getCandidates().contains(skillB), "非 fury 时不应包含 fury 槽位技能");
 
         // fury：取 slot2/3
-        hero.setFuryRunState(true);
+        HeroUtils.setFuryRunState(hero, true);
         session.robotSkillMemoryStore().clear(heroGuid);
         assertEquals(Result.SUCCESS, cond.tick(hero, 0));
         mem = session.robotSkillMemoryStore().of(heroGuid);
@@ -463,7 +464,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         long heroGuid = 7101L;
         Hero hero = new Hero(heroGuid, playerGuid, heroTypeId, "H", "p", GameObjectCamp.CAMP_1, 1000, 500, session);
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, goodsTypeId, goodsSkillId, 1);
-        hero.setAbsorbSlot(0, 30001, absorbSkillId);
+        HeroUtils.setAbsorbSlot(hero, 0, 30001, absorbSkillId);
 
         session.bindPlayerHeroObjGuid(playerGuid, heroGuid);
         session.setPlayerIsAi(playerGuid, true);
@@ -531,7 +532,7 @@ class RobotBuyItemAbsorbPrepareSkillTest {
         session.setPlayerIsAi(playerGuid, true);
         session.registerUnit(hero);
 
-        hero.setFuryRunState(false);
+        HeroUtils.setFuryRunState(hero, false);
         session.robotSkillMemoryStore().clear(heroGuid);
 
         RobotPrepareSkillCondition cond = new RobotPrepareSkillCondition("PrepareSkill");
