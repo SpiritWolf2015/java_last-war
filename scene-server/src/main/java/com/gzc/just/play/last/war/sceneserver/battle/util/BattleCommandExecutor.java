@@ -1,8 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.util;
 
 import java.util.function.Consumer;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -16,11 +15,11 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
  */
 public class BattleCommandExecutor {
 
-    @Autowired
-    private BattleService battleService;
+    @Inject
+    BattleService battleService;
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Inject
+    EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     public boolean executeInBattle(long userId, Consumer<BattleSession> action) {
         if (userId <= 0 || action == null) {

@@ -2,12 +2,12 @@ package com.gzc.just.play.last.war.centralserver.bootstrap;
 
 import java.util.List;
 import java.util.Set;
+import javax.inject.Named;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
@@ -102,7 +102,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
      * @param questManager 任务业务状态中心
      */
     public CentralProcessGraphEntry(CentralServerConfig config,
-        @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
+        @Named(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
         MatchmakingService matchmakingService, BattleManager battleManager,
         GuildManager guildManager, InventoryManager inventoryManager, QuestManager questManager,
         List<SimpleMessageHandler> springHandlers) {

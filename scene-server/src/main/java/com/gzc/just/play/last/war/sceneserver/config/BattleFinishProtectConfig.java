@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
@@ -39,7 +40,7 @@ public class BattleFinishProtectConfig {
         this.offlineCheckIntervalMillis = DEFAULT_OFFLINE_CHECK_INTERVAL_MS;
     }
 
-    @Autowired
+    @Inject
     public BattleFinishProtectConfig(
         @Value("${lastwar.battle.finish-protect-ms:6000}") long finishProtectMs,
         @Value("${lastwar.battle.offline-check-interval-ms:10000}") long offlineCheckIntervalMs) {

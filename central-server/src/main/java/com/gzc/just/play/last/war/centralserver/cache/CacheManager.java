@@ -1,10 +1,10 @@
 package com.gzc.just.play.last.war.centralserver.cache;
 
 import java.util.concurrent.TimeUnit;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -26,8 +26,8 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 public class CacheManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
 
-    @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
+    @Inject
+    RedisTemplate<String, Object> redisTemplate;
 
     // 缓存过期时间（单位：分钟）
     private static final long USER_CACHE_EXPIRE = 30;

@@ -297,26 +297,69 @@
 
 ## 5. 第 5 批：装配层平移到编译期 Dagger 图
 
+> 实施前实证订正见 design 决策 14：用户裁定「拆子批·先切注入 / 保留 `@Bean`·门禁不动 /
+> 删除动作留第 6 批」，实测发现构造器注入与 `@Bean` 无参清单冲突、`@Value` 缺 `ServerConfig`
+> 提供者、删构造型注解与门禁断言冲突，且 `dagger-compiler` 拒绝 `@Inject` private 字段。
+> 本批收敛为子批 5.a「注入注解切换」，其余（构造器化 / 装配平移 / 门禁改写 / 删 yml）留后续子批。
+
 - [ ] 5.1 43 个 `@Configuration` → Dagger `@Module`（落点各模块 `di/`，`ProcessService`）；
       180 个 `@Bean` → `@Provides`；显式命名每个新 `.java` 及其单一顶层类型（A10）。
-- [ ] 5.2 136 个 `@Autowired` / 14 个 `@Qualifier` → `@Inject` 构造参数或显式传参；
-      删除 43 个生产构造型注解（`@Component` 27 / `@Repository` 13 / `@Service` 3）。
+      **留后续子批**（决策 14.2①：构造器化须连 `@Bean` 方法一起改，与「清单不动」冲突）。
+- [x] 5.2（子批 5.a 部分）注入注解切换：107 处裸 `@Autowired` → `javax.inject.Inject`、
+      14 处 Spring `@Qualifier` → `javax.inject.Named`、99 处注入点字段 `private` → 包级可见
+      （14.3 dagger-compiler 硬约束）；29 处 `@Autowired(required = false)` 保留并锁定（14.4）。
+      **未做**：删除 43 个生产构造型注解（留第 6 批，14.2③）、`@Inject` 构造参数化（留后续子批）。
       `ServerConnectionManager` / `SharedServerConnectionEventLoopGroup` /
-      `NacosAwareConnector` 的 TCP 会话级注册一并改为显式构造（用户特别点到的范围）。
+      `NacosAwareConnector` 的 TCP 会话级注册显式构造一并留后续子批。
 - [ ] 5.3 `ExplicitCollectionConfig` 的 `List<T>` 按类型注入 → 显式集合 / `@IntoSet`；
-      `AllInOneImportConfiguration` 的 78 项 `@Import` 收束为单一装配入口。
+      `AllInOneImportConfiguration` 的 78 项 `@Import` 收束为单一装配入口。**留后续子批**。
 - [ ] 5.4 改写第 1 批预留的门禁断言为最终形态（Dagger 图覆盖全部进程级单例），
       覆盖 16 个 `*AnnotationMigrationTest` + `AllInOneImportCoverageTest` +
-      5 个 `*ProcessGraphSmokeTest`。
-- [ ] 5.5 验证：`mvn -pl scene-server,central-server,gate-server,login-server,balance-server,robot-client,all-in-one -am -Dtest=*ProcessGraphSmokeTest,*AnnotationMigrationTest test`
-      → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`。
-      真红 V5：从图移除一个进程级单例绑定，改写后的门禁测试 MUST FAIL。
+      5 个 `*ProcessGraphSmokeTest`。**留后续子批**（用户裁定②门禁不动）。
+- [x] 5.5 验证（子批 5.a）：定向 `InjectionAnnotationMigrationTest`（6 例）→ 全量
+      `mvn clean test`（1490 例）→ `check_all.py`（8 步）→ `check_hotswap_shape.py --all`
+      → `openspec validate --changes` → `git diff --check` → 真红 V5 闭环。
+      真红 V5：回退一处 `@Inject` / 回退一处字段可见性，门禁 MUST FAIL（证据见本节末）。
 - [ ] 5.6（由 2.4 迁入，决策 11.3）69 个 `@Value`（27 文件）改为构造期从
       `ServerConfig.xml` 读一次、经 `@Inject` 构造器注入 `ServerConfig`；由 Dagger
       `@Provides ServerConfig` 提供实例；Nacos 语义不变（A4）。删除全部 Spring 容器注解。
+      **留后续子批 / 第 6 批**（决策 14.2②：本批不新增 Spring 注册就无 `ServerConfig` 提供者）。
 - [ ] 5.7（由 2.5 迁入，决策 11.3）删除 11 个 `application*.yml`、
       `common/src/main/resources/META-INF/spring.factories`、C 组 `spring.profiles.active` 代码；
       同步处理 `scripts/python/create_main_classes.py`（第 6 批 6.1 一并）。
+      **留第 6 批**（用户裁定③）。
+
+#### 第 5 批（子批 5.a）执行记录（证据，非仅 "passed"）
+
+- 开工前实测：`@Configuration` 47 / `@Bean` 180 / `@Autowired` 136（107 裸 + 29 required=false）/
+  `@Qualifier` 18（14 注入点 + 4 Dagger 元注解）/ Spring 构造型注解 37 / `@Value` 90；
+  16 个 `*AnnotationMigrationTest` 断言 `@Bean` 清单覆盖、`AllInOneImportCoverageTest` 断言
+  BATCH_1D1 保留构造型注解；各模块均配 `dagger-compiler` annotationProcessor（决策 14.1）。
+- 编译期实验（决策 14.3）：裸替换后 `mvn test-compile` 报 142 处
+  `Dagger does not support injection into private fields`；把注入点字段改包级可见后错误归零、
+  全量 `test-compile` BUILD SUCCESS。`-pl scene-server` 单独编译缺 `-am` 会产生 common 依赖
+  「找不到符号」伪错误，已排除。
+- 改动：85 个 `src/main/java` 文件（脚本 `_b5_switch.py` 按 import 精确替换注解与 import，
+  `_b5_visibility.py` 跳过 `@Named` / 空行定位注入点字段去 `private`）；`mvn spotless:apply`
+  统一 import 分组。新增 1 个 `src/test`：`InjectionAnnotationMigrationTest.java`（6 例静态门禁）。
+  零改动：`@Bean` / `@Configuration` / 16 个既有门禁 / `@Value` / 构造型注解 / JPA / 条件注解 /
+  yml / `spring.factories` / pom。
+- 残留核对：裸 `@Autowired` 0、Spring `@Qualifier` 注入点 0、`javax.inject.Inject` 106 文件、
+  `javax.inject.Named` 14 文件、`@Autowired(required = false)` 29（锁定）。
+- 验证：定向门禁 6 例 `exit 0`；全量 `mvn clean test` `exit 0`，10 模块 **1490 例**
+  0 失败 / 0 错误，BUILD SUCCESS；`check_all.py` `exit 0`，8 步 `ALL CHECKS PASSED`
+  （hotswap --all scanned=1194 violations=0 stale=0；structural diff `changes=67` 为 P1
+  字段可见性变更，report 模式属停服更新范围）；`check_hotswap_shape.py --all`
+  `mode=all scanned=1194 violations=0 stale=0`；`openspec validate --changes` 12 passed / 0 failed；
+  `git diff --check` `DIFF_CHECK_OK`；新增 Java CRLF / UTF-8 无 BOM。
+- 真红 V5（`_b5_red.py` 闭环）：V5a `@Inject`→裸 `@Autowired` →
+  `bareSpringAutowiredIsFullyMigrated` FAIL（`bare @Autowired remains`）exit 1；
+  V5b 注入点字段→`private` → `injectFieldsAreNotPrivate` FAIL
+  （`@Inject private fields remain`）exit 1；恢复后 6 例全绿 exit 0，
+  `BattleCommandExecutor.java` 字节级还原（byte-identical=True）。
+- 本批不改运行时装配语义（全库 0 个 `@SpringBootTest`）；注册链一字未动。
+  构造器化 / `@Bean`→Dagger 平移 / 门禁改写 / 删 yml 留后续子批与第 6 批（决策 14.6）。
+- 验证与提交之间无 Java 源码改动；临时脚本 `_b5_*.py` / `_b5_*.log` 提交前清理。
 
 ## 6. 第 6 批：启动壳、生命周期、依赖收尾与归档（对应 Scenario S3）
 

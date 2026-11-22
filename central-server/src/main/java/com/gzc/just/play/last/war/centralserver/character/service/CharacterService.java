@@ -4,10 +4,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.character.model.Character;
@@ -21,8 +21,8 @@ import com.gzc.just.play.last.war.centralserver.character.repository.CharacterRe
 public class CharacterService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CharacterService.class);
 
-    @Autowired
-    private CharacterRepository characterRepository;
+    @Inject
+    CharacterRepository characterRepository;
 
     /**
      * 创建新角色

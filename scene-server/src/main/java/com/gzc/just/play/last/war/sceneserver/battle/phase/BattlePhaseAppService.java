@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.phase;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -21,11 +22,11 @@ public class BattlePhaseAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
-    @Autowired
-    private BattleService battleService;
+    @Inject
+    BattleService battleService;
 
-    @Autowired
-    private BattleCommandExecutor battleCommandExecutor;
+    @Inject
+    BattleCommandExecutor battleCommandExecutor;
 
     public void selectCharacter(Long userId, Long characterId, Integer heroTypeId) {
         if (userId == null || userId <= 0) {

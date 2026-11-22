@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
+import javax.inject.Inject;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -19,8 +20,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 public class NotifyUserOnlineHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyUserOnlineHandler.class);
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Inject
+    EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

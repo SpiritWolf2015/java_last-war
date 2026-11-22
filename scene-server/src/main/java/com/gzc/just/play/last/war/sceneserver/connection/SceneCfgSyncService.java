@@ -3,13 +3,13 @@ package com.gzc.just.play.last.war.sceneserver.connection;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -66,7 +66,7 @@ public class SceneCfgSyncService {
         VirtualExecutors.newVirtualScheduledExecutor("scene-cfg-sync");
 
     public SceneCfgSyncService(
-        @Qualifier(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
+        @Named(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
         SceneNettyServer sceneNettyServer,
         @Value("${scene.server.id:1}") int ssid,
         @Value("${scene.server.host:127.0.0.1}") String host,

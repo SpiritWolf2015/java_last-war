@@ -2,12 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.connection;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Named;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
 public class SceneServerConnector extends NacosAwareConnector {
 
     public SceneServerConnector(
-        @Qualifier(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
+        @Named(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 

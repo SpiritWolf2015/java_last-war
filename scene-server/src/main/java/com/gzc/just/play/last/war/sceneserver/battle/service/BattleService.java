@@ -2,11 +2,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Named;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -49,8 +50,8 @@ public class BattleService implements InBattleService {
      * 由 Spring 容器注入（`BattlePhaseDurationConfig` 是 `@Component`）；无容器场景（单测）
      * SHALL 由调用方显式构造后注入，SHALL NOT 依赖字段初始化兜底。
      */
-    @Autowired
-    private BattlePhaseDurationConfig battlePhaseDurations;
+    @Inject
+    BattlePhaseDurationConfig battlePhaseDurations;
 
     /**
      * 英雄出生点配置（对齐 C++ {@code CSSCfgMgr::getHeroBornCfg}）。
@@ -58,8 +59,8 @@ public class BattleService implements InBattleService {
      * 由 Spring 容器注入（`HeroBirthConfigManager` 是 `@Component`，构造阶段完成 load()）；
      * 无容器场景（单测）SHALL 由调用方显式构造后注入。
      */
-    @Autowired
-    private HeroBirthConfigManager heroBirthConfig;
+    @Inject
+    HeroBirthConfigManager heroBirthConfig;
 
     /**
      * 战斗内英雄差异化分配：真人自选优先，未指定英雄的座位从机器人英雄池随机取，保证 6 个英雄互不相同。
@@ -79,14 +80,14 @@ public class BattleService implements InBattleService {
      * C++ 普通战场的结束条件只有三类：推掉基地 / 全员离线超保护窗 / GM·客户端主动结束，
      * 既没有全灭即结束，也没有打满固定时长结束。
      */
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Inject
+    EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Autowired
-    private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
+    @Inject
+    com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     @Autowired(required = false)
-    @Qualifier(SceneConnectionManagerConfig.BEAN_NAME)
+    @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
     /**

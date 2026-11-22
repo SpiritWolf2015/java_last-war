@@ -1,7 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
+import javax.inject.Named;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -46,7 +47,7 @@ public class CentralMiscConfiguration {
     /** 构造中心服连接组件，注入角色专属连接管理器。 */
     @Bean("central-centralServerConnector")
     public CentralServerConnector centralServerConnector(
-        @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
+        @Named(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         return new CentralServerConnector(connectionManager);
     }
 

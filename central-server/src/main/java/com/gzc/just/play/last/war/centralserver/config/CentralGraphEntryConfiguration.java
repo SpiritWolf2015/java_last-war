@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
 import java.util.List;
+import javax.inject.Named;
 
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -28,7 +28,7 @@ public class CentralGraphEntryConfiguration {
     /** 构造本服图入口。 */
     @Bean
     public CentralProcessGraphEntry centralProcessGraphEntry(CentralServerConfig config,
-            @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
+            @Named(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
             MatchmakingService matchmakingService, BattleManager battleManager, GuildManager guildManager,
             InventoryManager inventoryManager, QuestManager questManager,
             List<SimpleMessageHandler> springHandlers) {

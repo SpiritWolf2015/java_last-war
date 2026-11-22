@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.recovery;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -18,8 +18,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  */
 public class BattleRecoveryAppUtils {
 
-    @Autowired
-    private BattleCommandExecutor battleCommandExecutor;
+    @Inject
+    BattleCommandExecutor battleCommandExecutor;
 
     public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
         battleCommandExecutor.executeInBattle(userId,

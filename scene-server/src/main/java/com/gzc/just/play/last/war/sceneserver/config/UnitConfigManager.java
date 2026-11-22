@@ -6,10 +6,10 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
@@ -43,8 +43,8 @@ public class UnitConfigManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
-    @Autowired
-    private ConfigPayloadCodec codec;
+    @Inject
+    ConfigPayloadCodec codec;
 
     /**
      * 对齐 C++ `ENPCCate`：`eNPCCate_Building = 3`（`FBAll_Const.h:1128-1132`）。

@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import java.nio.charset.StandardCharsets;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -71,11 +71,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     /** GM / 客户端快速结束（对齐 C++ OnMsgFromGC_AskQuickBattleEnd，SSBattleMgr_GCMsg.cpp:285-295） */
     private static final int MSG_ID_ASK_QUICK_BATTLE_END = 16412;
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Inject
+    EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Autowired
-    private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
+    @Inject
+    com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

@@ -10,12 +10,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import javax.inject.Inject;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
@@ -27,11 +27,11 @@ public class ServerHealthChecker {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerHealthChecker.class);
 
-    @Autowired
-    private ServerStateManager stateManager;
+    @Inject
+    ServerStateManager stateManager;
 
-    @Autowired
-    private ServerDependencyGraph dependencyGraph;
+    @Inject
+    ServerDependencyGraph dependencyGraph;
 
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("server-health-check");
 

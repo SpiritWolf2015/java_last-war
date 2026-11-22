@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.gateserver.config;
 
-import org.springframework.beans.factory.annotation.Qualifier;
+import javax.inject.Named;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -34,7 +35,7 @@ public class GateServerConfiguration {
     /** 构造 GateServer 连接组件。 */
     @Bean
     public GateServerConnector gateServerConnector(
-        @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
+        @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         return new GateServerConnector(connectionManager);
     }
 

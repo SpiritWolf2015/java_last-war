@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -29,17 +30,17 @@ public class BattleEntryAppService implements InBattleService {
 
     private static final int ERR_JOIN_FAILED = 3;
 
-    @Autowired
-    private BattleService battleService;
+    @Inject
+    BattleService battleService;
 
-    @Autowired
-    private BattlePhaseDurationConfig battlePhaseDurations;
+    @Inject
+    BattlePhaseDurationConfig battlePhaseDurations;
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Inject
+    EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Autowired
-    private BattleReconnectAssembler battleReconnectAssembler;
+    @Inject
+    BattleReconnectAssembler battleReconnectAssembler;
 
     public EnterBattleResult enterBattle(Long userId,
         Long battleId,

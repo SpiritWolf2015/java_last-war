@@ -5,10 +5,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
@@ -40,8 +40,8 @@ public final class RobotAiConfigManager implements InBattleService {
     public static final int AI_TYPE_MATCH = 2;
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
-    @Autowired
-    private ConfigPayloadCodec codec;
+    @Inject
+    ConfigPayloadCodec codec;
 
     public RobotAiConfigManager() {
     }

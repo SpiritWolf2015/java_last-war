@@ -4,12 +4,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
@@ -65,7 +65,7 @@ public class BattleMessageParser {
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Autowired
+    @Inject
     public BattleMessageParser(EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
         userIdResolvers.put(CREATE_BATTLE, new CreateBattleUserIdResolver(this));

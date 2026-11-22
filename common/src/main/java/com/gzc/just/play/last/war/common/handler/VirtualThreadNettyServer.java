@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.common.handler;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import javax.inject.Inject;
 
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.buffer.ByteBuf;
@@ -60,10 +61,10 @@ public abstract class VirtualThreadNettyServer {
     @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
 
-    @Autowired
+    @Inject
     protected MessageDeserializerScanner messageDeserializerScanner;
 
-    @Autowired
+    @Inject
     protected ServiceRegistry serviceRegistry;
 
     protected EventLoopGroup bossGroup;

@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.robotclient;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -23,11 +24,11 @@ public class RobotClientApplication implements CommandLineRunner {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientApplication.class);
 
-    @Autowired
-    private RobotClientManager robotManager;
+    @Inject
+    RobotClientManager robotManager;
 
-    @Autowired
-    private RobotClientProperties properties;
+    @Inject
+    RobotClientProperties properties;
 
     public static void main(String[] args) {
         try {

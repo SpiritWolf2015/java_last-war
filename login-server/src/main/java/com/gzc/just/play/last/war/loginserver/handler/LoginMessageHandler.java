@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -49,11 +49,11 @@ public class LoginMessageHandler implements SimpleMessageHandler {
 
     private static final int RESULT_AUTH_FAILED = -1;     // 认证失败
 
-    @Autowired
-    private AuthService authService;
+    @Inject
+    AuthService authService;
 
-    @Autowired
-    private ServiceDiscovery serviceDiscovery;
+    @Inject
+    ServiceDiscovery serviceDiscovery;
 
     /**
      * 下发 BS 地址列表专用 executor：线程名为 vt-login-bsaddr-N，可在线程 dump 中归因。

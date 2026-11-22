@@ -2,13 +2,14 @@ package com.gzc.just.play.last.war.gateserver;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
+import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
@@ -40,9 +41,9 @@ public class GateNettyServer extends VirtualThreadNettyServer {
     @Autowired(required = false)
     private GateTokenService gateTokenService;
 
-    @Autowired
-    @Qualifier(GateConnectionManagerConfig.BEAN_NAME)
-    private ServerConnectionManager serverConnectionManager;
+    @Inject
+    @Named(GateConnectionManagerConfig.BEAN_NAME)
+    ServerConnectionManager serverConnectionManager;
 
     public GateNettyServer() {
         LOGGER.info("GateNettyServer bean is being constructed");

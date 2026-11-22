@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
+import javax.inject.Inject;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -22,8 +23,8 @@ public class NotifySkillModelLeadingCfgListHandler implements SimpleMessageHandl
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifySkillModelLeadingCfgListHandler.class);
 
-    @Autowired
-    private SkillConfigManager skillConfigManager;
+    @Inject
+    SkillConfigManager skillConfigManager;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

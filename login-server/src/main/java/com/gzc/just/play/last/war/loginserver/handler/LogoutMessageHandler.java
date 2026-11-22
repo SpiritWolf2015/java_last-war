@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.loginserver.handler;
 
+import javax.inject.Inject;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
@@ -15,8 +16,8 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
 public class LogoutMessageHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(LogoutMessageHandler.class);
 
-    @Autowired
-    private AuthService authService;
+    @Inject
+    AuthService authService;
 
     private static final int LOGOUT = 4002;
 

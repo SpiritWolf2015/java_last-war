@@ -2,11 +2,11 @@ package com.gzc.just.play.last.war.centralserver.connection;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Named;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 public class CentralServerConnector extends NacosAwareConnector {
 
     public CentralServerConnector(
-        @Qualifier(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
+        @Named(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 

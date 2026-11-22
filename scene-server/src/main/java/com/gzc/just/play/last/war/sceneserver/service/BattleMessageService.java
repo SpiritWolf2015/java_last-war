@@ -3,12 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.service;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import javax.inject.Inject;
+import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -35,18 +35,18 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 public class BattleMessageService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
-    @Autowired
-    private EnhancedBattleSessionManager enhancedBattleSessionManager;
+    @Inject
+    EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Autowired
-    private GateServerManager gateServerManager;
+    @Inject
+    GateServerManager gateServerManager;
 
-    @Autowired
-    private BattlePhaseDurationConfig battlePhaseDurations;
+    @Inject
+    BattlePhaseDurationConfig battlePhaseDurations;
 
-    @Autowired
-    @Qualifier(SceneConnectionManagerConfig.BEAN_NAME)
-    private ServerConnectionManager serverConnectionManager;
+    @Inject
+    @Named(SceneConnectionManagerConfig.BEAN_NAME)
+    ServerConnectionManager serverConnectionManager;
 
     /**
      * 处理创建战斗消息

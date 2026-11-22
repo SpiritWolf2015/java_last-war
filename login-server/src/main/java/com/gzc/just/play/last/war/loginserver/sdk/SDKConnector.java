@@ -5,12 +5,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.inject.Inject;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
@@ -26,8 +26,8 @@ import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
 public class SDKConnector {
     private static final Logger LOGGER = LoggerFactory.getLogger(SDKConnector.class);
 
-    @Autowired
-    private SDKConfig sdkConfig;
+    @Inject
+    SDKConfig sdkConfig;
 
     // SDK平台连接器映射
     private final Map<UserPlatform, PlatformConnector> platformConnectors = new ConcurrentHashMap<>();

@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
@@ -38,7 +39,7 @@ public class BattlePhaseDurationConfig {
         this.loadingMillis = DEFAULT_LOADING_MS;
     }
 
-    @Autowired
+    @Inject
     public BattlePhaseDurationConfig(
         @Value("${lastwar.battle.phase.select-hero-seconds:60}") int selectHeroSeconds,
         @Value("${lastwar.battle.phase.select-rune-seconds:10}") int selectRuneSeconds,

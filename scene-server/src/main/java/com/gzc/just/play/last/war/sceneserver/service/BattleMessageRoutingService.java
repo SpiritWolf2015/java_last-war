@@ -1,9 +1,10 @@
 package com.gzc.just.play.last.war.sceneserver.service;
 
+import javax.inject.Inject;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 
@@ -14,11 +15,11 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 public class BattleMessageRoutingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageRoutingService.class);
 
-    @Autowired
-    private BattleMessageParser battleMessageParser;
+    @Inject
+    BattleMessageParser battleMessageParser;
 
-    @Autowired
-    private BattleMessageService battleMessageService;
+    @Inject
+    BattleMessageService battleMessageService;
 
     /**
      * 处理创建战斗的特殊消息

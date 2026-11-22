@@ -1,10 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import javax.inject.Inject;
+
 import com.google.protobuf.ByteString;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
@@ -32,11 +33,11 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private static final int MSG_ID_REQUEST_MATCH_TEAM_LIST = 8287;
 
-    @Autowired
-    private UserStatusService userStatusService;
+    @Inject
+    UserStatusService userStatusService;
 
-    @Autowired
-    private MatchmakingService matchmakingService;
+    @Inject
+    MatchmakingService matchmakingService;
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

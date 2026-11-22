@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.centralserver.config;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +29,7 @@ public class MatchAiFillWaitConfig {
 
     private final int maxSeconds;
 
-    @Autowired
+    @Inject
     public MatchAiFillWaitConfig(
         @Value("${central.match.ai-fill-wait-seconds-min:10}") int minSeconds,
         @Value("${central.match.ai-fill-wait-seconds-max:30}") int maxSeconds) {

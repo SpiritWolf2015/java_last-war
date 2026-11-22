@@ -2,12 +2,12 @@ package com.gzc.just.play.last.war.gateserver.bootstrap;
 
 import java.util.List;
 import java.util.Set;
+import javax.inject.Named;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
@@ -63,7 +63,7 @@ public class GateProcessGraphEntry implements HandlerCollectionContribution, Des
      * @param gateServerConnector GateServer 连接组件
      */
     public GateProcessGraphEntry(
-        @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
+        @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
         GateServerConnector gateServerConnector, List<SimpleMessageHandler> springHandlers) {
         this.serverConnectionManager = serverConnectionManager;
         this.gateServerConnector = gateServerConnector;

@@ -8,10 +8,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
@@ -24,17 +24,17 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 public class RobotClientManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientManager.class);
 
-    @Autowired
-    private RobotClientProperties properties;
+    @Inject
+    RobotClientProperties properties;
 
-    @Autowired
-    private MessageHandlerScanner messageHandlerScanner;
+    @Inject
+    MessageHandlerScanner messageHandlerScanner;
 
-    @Autowired
-    private MessageDeserializerScanner messageDeserializerScanner;
+    @Inject
+    MessageDeserializerScanner messageDeserializerScanner;
 
-    @Autowired
-    private NacosServiceWatcher nacosServiceWatcher;
+    @Inject
+    NacosServiceWatcher nacosServiceWatcher;
 
     // 状态
     private final AtomicBoolean running = new AtomicBoolean(false);

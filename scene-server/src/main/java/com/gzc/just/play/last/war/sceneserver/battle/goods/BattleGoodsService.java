@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -13,8 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class BattleGoodsService implements InBattleService {
 
-    @Autowired
-    private BattleCommandExecutor battleCommandExecutor;
+    @Inject
+    BattleCommandExecutor battleCommandExecutor;
 
     public void buyGoods(long userId, int typeId) {
         battleCommandExecutor.executeInBattle(userId, new BuyGoodsAction(this, userId, typeId));

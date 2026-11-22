@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
@@ -28,8 +28,8 @@ public class NacosServiceWatcher {
 
     public static final String SERVICE_BALANCE = "balance-server";
 
-    @Autowired
-    private ServiceDiscovery serviceDiscovery;
+    @Inject
+    ServiceDiscovery serviceDiscovery;
 
     /**
      * key: serviceName（服务名）

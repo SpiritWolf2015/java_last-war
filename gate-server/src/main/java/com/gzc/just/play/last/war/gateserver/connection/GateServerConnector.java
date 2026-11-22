@@ -2,13 +2,13 @@ package com.gzc.just.play.last.war.gateserver.connection;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.inject.Named;
 
 import io.netty.channel.Channel;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
@@ -26,7 +26,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 public class GateServerConnector extends NacosAwareConnector {
 
     public GateServerConnector(
-        @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
+        @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         super(connectionManager);
     }
 

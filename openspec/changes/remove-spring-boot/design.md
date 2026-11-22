@@ -421,3 +421,93 @@ V4b：把 `NpcConfigJdbcRepository.mapRow` 的 `getInt("health")` 改成 `getInt
 
 其余 10 个 `@Entity` / 12 个业务仓储按同一模板在第 5 / 6 批切换到手写 JDBC 时铺开；
 本批新建仓储在过渡态暂无生产注入点，单测是唯一调用点，SHALL NOT 写成「已接入生产」。
+
+## 决策 14：第 5 批实证订正——注入注解切换先落地，构造器化 / 装配平移留后续子批
+
+本决策由第 5 批开工前的全库实证 + 编译期实验产生，是对决策 5 与 tasks 5.1~5.7 的订正，
+SHALL 作为第 5 / 6 批实施依据。与决策 11.3 / 12.3 / 13.3 同构。
+
+### 14.1 用户裁定与开工前实测
+
+用户一次性裁定三条边界（本批不再打断）：① 拆子批·先切注入（保留 47 个 `@Configuration` /
+180 个 `@Bean` 显式清单，门禁不整体变红）；② 保留 `@Bean`·门禁不动；③ JPA / 条件注解 /
+yml / `spring.factories` 删除动作留第 6 批。
+
+`src/main` 实测：`@Configuration` 47 处 / 45 文件、`@Bean` 180 处 / 37 文件、
+`@Autowired` 136 处（107 裸 + 29 `required = false`）、`@Qualifier` 18 处（14 注入点 +
+4 个 Dagger 元注解定义）、Spring 构造型注解 37 个（`@Component` / `@Service` 24 +
+`@Repository` 13）、`@Value` 90 处 / 29 文件、`@PostConstruct` 32 / `@PreDestroy` 22。
+16 个 `*AnnotationMigrationTest` 全部断言「显式 `@Bean` 清单覆盖 + 构造型注解清除」；
+`AllInOneImportCoverageTest.batchClassesShallKeepStereotypes` 明确断言 BATCH_1D1 类
+SHALL **保留**类级构造型注解。全库 0 个 `@SpringBootTest`，单测不启动 Spring 容器。
+
+### 14.2 选项内部的三处技术冲突（实证）
+
+1. **「构造器注入」与「保留 `@Bean` 清单」冲突**：180 个 `@Bean` 方法是无参 `new Xxx()`，
+   bean 由工厂方法创建，Spring 不会再对其做构造器注入；构造器化必须连 `@Bean` 方法一起改参数，
+   与裁定①「清单不动」矛盾。故构造器化属 `@Bean` → Dagger 平移子批（第二子批），本批不做。
+2. **「`@Value` → `ServerConfig` 构造注入」缺提供者**：本批不做 Dagger 平移、不新增 Spring
+   注册，就没有 `ServerConfig` 可注入；决策 11.3 的约束依旧成立，5.6 随第二子批 / 第 6 批手写
+   `main()` 完成。
+3. **「删构造型注解」与「门禁不动 / 删除动作留第 6 批」冲突**：实测只有 37 个 Spring 构造型
+   注解，其中 13 个是 JPA `@Repository` 接口（裁定③ 留第 6 批）、6 个是 Dagger `@Component`
+   （`@Subcomponent` 图根，不是 Spring 注解不可删）；余 18 个中 BATCH_1D1 类被门禁断言保留。
+   删除随第 6 批手写启动壳 / 装配平移一并完成。
+
+### 14.3 dagger-compiler 硬约束（编译期实验）
+
+把 Spring `@Autowired` 直接换成 `javax.inject.Inject` **字段注入**后，全库 `mvn test-compile`
+报 **142 处 `Dagger does not support injection into private fields`**（46 文件，集中 scene-server，
+其余模块因 maven fail-fast 未及编译）。项目既有 32 处 `@Inject` 全是**构造器注入**
+（`private final` 字段 + `@Inject` 构造器），故不受影响。
+
+编译期实验（scene-server `BattleCommandExecutor` 两个字段去 `private`）证实：改为包级可见后
+Dagger private-field 错误归零、`mvn test-compile` 通过。故本批 JSR-330 字段注入的注入点
+SHALL 为包级可见（非 private）——这是 dagger-compiler 的既成约束，由 14.5 门禁锁定。
+（`@Inject` 与字段之间可能夹 `@Named(...)` 或空行，处理脚本需跳过。）
+
+### 14.4 本批落地（子批 5.1：注入注解切换）
+
+按裁定①③与 14.2 / 14.3 收敛后的**可全绿落地范围**（不动 `@Bean` 清单、不动门禁、不动
+`@Value` / 构造型注解 / JPA / 条件注解 / yml）：
+
+- 107 处裸 `@Autowired` → `javax.inject.Inject`（字段注入形态不变，Spring 与 Dagger 双兼容）；
+- 14 处 Spring `@Qualifier(BEAN_NAME)` → `javax.inject.Named(BEAN_NAME)`
+  （`BEAN_NAME` 是 `static final String`，Spring `@Bean(BEAN_NAME)` 与 `@Named` 按名消歧语义一致）；
+- 4 个 `javax.inject.Qualifier` 元注解定义（`GuideGcMessages` 等）**不切换**（它们本就是 JSR-330）；
+- 29 处 `@Autowired(required = false)` **保留**：JSR-330 `@Inject` 无 `required` 等价物，改为
+  `@Nullable` / `Optional` 会改变可选依赖语义（如 all-in-one 下 Redis 条件 bean 缺省），随构造器化
+  子批显式收敛；本批由门禁锁定数量恒定，SHALL NOT 静默新增；
+- 99 处 `@Inject` 注入点字段 `private` → 包级可见（14.3 硬约束，63+4+1 文件分批实测）；
+- 保留 16 个文件里的 Spring `@Autowired` import（仅因 `required = false` 存在），门禁断言这些
+  import 只出现在含可选依赖的文件。
+
+改动面 85 个 `src/main/java` 文件（脚本按 import 精确判定，注释中的 `{@code @Autowired}` 不动），
+`mvn spotless:apply` 统一 import 分组；`@Configuration` / `@Bean` / 门禁 / JPA / 条件注解 / yml
+全部零改动。字段可见性变化触发 hotswap structural diff P1 报告（changes=67），属停服更新范围；
+本 change 决策 10 已明确大量结构变更 SHALL NOT 走 patch 发布，`HOTSWAP_PATCH_MODE=1` 下会被阻断。
+
+### 14.5 门禁与真红 V5
+
+新增 `common/src/test/.../common/di/InjectionAnnotationMigrationTest.java`（6 例，静态扫描全库
+8 个模块 `src/main/java`）：无裸 `@Autowired`、Spring `@Qualifier` import 清零、
+`javax.inject.Inject` ≥ 100 文件 / `@Named` ≥ 14 文件、`@Inject` 注入点非 private、
+`@Autowired(required = false)` 数量恒为 29、Spring `@Autowired` import 仅存在于含可选依赖的文件。
+
+真红 V5（`_b5_red.py` 闭环，破坏 → 跑 → 恢复 → 复跑）：
+* V5a 把一个 `@Inject` 改回裸 `@Autowired` → `bareSpringAutowiredIsFullyMigrated`
+  FAIL（`bare @Autowired remains`），exit 1；
+* V5b 把一个 `@Inject` 字段改回 `private` → `injectFieldsAreNotPrivate`
+  FAIL（`@Inject private fields remain`），exit 1；
+* 恢复后 6 例全绿 exit 0，被改文件字节级还原（byte-identical=True）。
+
+### 14.6 后续
+
+- 第二子批：`@Bean` → Dagger `@Provides`、`@Configuration` → `@Module`、`@Import` 收束、
+  构造器化 + `@Bean` 方法带参、门禁改写为「Dagger 图覆盖」、5.6 `ServerConfig` 构造注入、
+  5.7 删 yml / `spring.factories`；届时 `@Inject` 字段可回归 `private final`（构造器注入）。
+- 第 6 批：手写 `main()`、删 Spring 构造型注解 / 条件注解 / JPA / starter、进程级启动冒烟
+  （依赖 Nacos，决策 12.4 已登记）。
+- 本批不改运行时装配语义：全库 0 个 `@SpringBootTest`，单测不启动 Spring 容器；
+  Spring 对 `@Inject` 字段注入与 `@Autowired` 等价，`@Named` 与 `@Qualifier` 等价，
+  注册链（`ComponentScan` / `@Import` / `@EnableJpaRepositories`）一字未动。

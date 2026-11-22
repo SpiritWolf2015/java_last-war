@@ -3,10 +3,10 @@ package com.gzc.just.play.last.war.centralserver.match.mgr;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
@@ -51,7 +51,7 @@ public class MatchMgr {
 
     private BattleMatchedHandler matchedHandler;
 
-    @Autowired
+    @Inject
     public MatchMgr(MapLogicCfgManager cfgManager, MatchAiFillWaitConfig aiFillWaitConfig) {
         this(cfgManager,
             aiFillWaitConfig == null ? MatchAiFillWaitConfig.DEFAULT_MIN_SECONDS : aiFillWaitConfig.getMinSeconds(),

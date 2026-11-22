@@ -1,8 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.action;
 
 import java.util.List;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -22,8 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class BattleSpecialActionAppUtils {
 
-    @Autowired
-    private BattleCommandExecutor battleCommandExecutor;
+    @Inject
+    BattleCommandExecutor battleCommandExecutor;
 
     public void absorbMonster(long userId, int removeSlot) {
         final int slot = Math.max(0, Math.min(removeSlot, 1));

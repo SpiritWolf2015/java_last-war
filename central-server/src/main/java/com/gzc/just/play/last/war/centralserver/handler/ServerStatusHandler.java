@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
 import java.util.Map;
+import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
@@ -17,8 +17,8 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 public class ServerStatusHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusHandler.class);
 
-    @Autowired
-    private ServerStatusService serverStatusService;
+    @Inject
+    ServerStatusService serverStatusService;
 
     private static final int SERVER_STATUS = 3001;
 

@@ -1,8 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
+import javax.inject.Inject;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
@@ -33,14 +34,14 @@ public class BattleCombatAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);
 
-    @Autowired
-    private BattleService battleService;
+    @Inject
+    BattleService battleService;
 
-    @Autowired
-    private BattleCommandExecutor battleCommandExecutor;
+    @Inject
+    BattleCommandExecutor battleCommandExecutor;
 
-    @Autowired
-    private TargetSelectionService targetSelectionService;
+    @Inject
+    TargetSelectionService targetSelectionService;
 
     public void attack(long userId, int skillId) {
         final int sid = skillId;

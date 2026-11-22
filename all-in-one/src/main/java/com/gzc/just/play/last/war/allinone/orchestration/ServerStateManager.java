@@ -2,13 +2,13 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import javax.inject.Inject;
 
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
@@ -25,8 +25,8 @@ public class ServerStateManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);
 
-    @Autowired
-    private ApplicationContext applicationContext;
+    @Inject
+    ApplicationContext applicationContext;
 
     private final Map<ServerType, ServerState> serverStates = new ConcurrentHashMap<>();
 

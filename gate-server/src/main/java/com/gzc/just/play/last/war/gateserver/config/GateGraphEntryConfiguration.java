@@ -1,8 +1,8 @@
 package com.gzc.just.play.last.war.gateserver.config;
 
 import java.util.List;
+import javax.inject.Named;
 
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -24,7 +24,7 @@ public class GateGraphEntryConfiguration {
     /** 构造本服图入口。 */
     @Bean
     public GateProcessGraphEntry gateProcessGraphEntry(
-            @Qualifier(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
+            @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
             GateServerConnector gateServerConnector, List<SimpleMessageHandler> springHandlers) {
         return new GateProcessGraphEntry(serverConnectionManager, gateServerConnector, springHandlers);
     }

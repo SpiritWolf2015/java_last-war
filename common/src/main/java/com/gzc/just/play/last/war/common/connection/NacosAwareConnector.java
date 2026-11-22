@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.inject.Inject;
 
 import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
@@ -23,7 +23,7 @@ public abstract class NacosAwareConnector {
 
     protected static final Logger LOGGER = LoggerFactory.getLogger(NacosAwareConnector.class);
 
-    @Autowired
+    @Inject
     protected ServiceDiscovery serviceDiscovery;
 
     /**
