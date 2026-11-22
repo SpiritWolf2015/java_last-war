@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
+import com.gzc.just.play.last.war.common.config.cs.CfgXml;
 import com.gzc.just.play.last.war.common.config.cs.SEffectInfo;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveEffectCfg;
 import com.gzc.just.play.last.war.common.config.cs.SPassiveSkillCfg;

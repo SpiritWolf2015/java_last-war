@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
+import com.gzc.just.play.last.war.common.config.cs.CfgXml;
 import com.gzc.just.play.last.war.common.config.cs.ConsumeStruct;
 import com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;

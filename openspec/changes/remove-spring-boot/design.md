@@ -220,3 +220,70 @@ SHALL NOT 在 `BattleSession` 内新增任何逻辑；三套契约（`InBattle*`
 | V5 | 门禁语义不降低 | 从 Dagger 图里移除一个进程级单例绑定 → 改写后的 `*AnnotationMigrationTest` FAIL |
 
 每个语义锁定测试 SHALL 在 commit 说明里记录「破坏哪一行、期望 FAIL、实际 FAIL」的证据。
+
+## 决策 11：第 2 批实测订正与分批调整（实施前实证）
+
+本决策由第 2 批开工前的全库实证产生，是对决策 1/2/3 与 tasks 2.x 的订正，SHALL 作为 2~5 批实施依据。
+
+### 11.1 C++ conf 全量实测
+
+`Glob conf/**/*.xml`（limit 300）确认决策 1 清单的 7 个服务器级 XML **全部存在**：
+`SSKernel/SSKernelCfg.xml`(根 `<SSCfg>`) / `CSConfig/CSKernelCfg.xml`(根 `<GSCfg>`) /
+`CSConfig/DBConfig.xml`(根 `<DBCfg>`) / `GSKernel/GSCfg.xml`(根 `<GSCfg>`) /
+`LSConfig/LSCfg.xml`(根 `<LSCfg>`) / `robot.xml`(根 `<RobotCfg>`) / `eloggingSetting.xml`(根 `<ELoggingCfg>`)。
+另发现 `LGCfg/DBConfig.xml` 与 `CSConfig/DevUnlockCfg.xml`，无对应 Java 读取点，按 A6 不复制。
+原件均 UTF-8：`eloggingSetting.xml` 带 BOM、全部 CRLF；复制时去 BOM、转 LF、内容原样（含中文注释）。
+早前"design 决策 1 路径不存在"是 `Glob limit=60` 截断造成的误判，已修正。
+
+### 11.2 CfgXml 归属订正
+
+`CfgXml` 实测在 `centralserver.config.cs.CfgXml`，全库引用点 **只有 3 个**（`CsCfgManager` /
+`CsSkillCfgManager` / `CsUserCfgManager`，均同包、无 import），决策 1 写"17 个 ConfigManager 在用"是口误。
+common 是底座，`common.config.cs` 包已有 32 个配置类且被 central-server import；把 `CfgXml` 上移到
+`common.config.cs`（唯一一份，不新建第二套解析器），3 个引用类各补一行 import 即可。
+`common/config/` 下另新建 `ServerConfigXml`(ProcessDao) / `ServerConfig`(ProcessPojo)。
+
+### 11.3 分批调整：2.4 / 2.5 合并到第 5 批
+
+tasks 2.4（69 个 `@Value` 改构造期 XML 读取 + 构造器注入）与 2.5（删 `application*.yml` /
+`spring.factories` / C 组代码）**从第 2 批移到第 5 批**，与 5.2 装配平移合并。理由：
+
+1. 过渡态（第 2~5 批）Spring 容器仍在，`@Value` 由 Spring Environment 注入。要让业务类"构造期从 XML
+   读一次、经构造器注入"，必须先有一个由启动壳构造并沿构造链传递的 `ServerConfig` 对象；手写启动壳
+   在第 6 批才有，第 2 批无法在不**新增** Spring 注册（`@Bean`/`@Component`）的前提下提供该对象——
+   这与第 1 批已改的规则「新增/修改代码 SHALL NOT 引入 Spring 容器注解」直接冲突。
+2. 与第 5 批 `@Autowired`→`@Inject` 构造器注入改造合并可一次成型，避免"第 2 批加 Spring @Bean
+   提供 ServerConfig、第 5 批再删"的往返；第 5 批由 Dagger `@Provides ServerConfig` 从 XML 构造注入。
+3. 全库 **0 个** `@SpringBootTest` / SpringExtension / `@ContextConfiguration`，全量单元测试不启动
+   Spring 容器；删 yml 与 `@Value` 改造对每个批次的验证零影响，分批顺序不改变门禁强度。
+4. 过渡态期间 `@Value("${key:default}")` 走代码内默认值（与 `ServerConfig.xml` 固化的值一致），
+   行为不变；第 5 批构造注入后完全由 XML 驱动，第 6 批手写 `main()` 删除最后 Spring 依赖。
+
+对应 tasks 订正：2.4→5.6、2.5→5.7；2.1/2.2/2.3/2.6/2.7 仍第 2 批完成。
+
+### 11.4 落点与形态
+
+- 复制的 C++ XML 集中在 `common/src/main/resources/legacy/`：避免 all-in-one 打包时多模块同名冲突；
+  由 `ServerConfigXml.loadLegacy(String)` 读取、`ServerConfigXmlTest#scenarioS1` 覆盖，非死资源。
+- `common/src/main/resources/ServerConfig.xml`：一份聚合 **68 个键**（69 去重键减去 C 组
+  `spring.profiles.active`），值取 `@Value` 默认值主值；标签名直接用原 Spring 键名（`.`/`-` 在 XML
+  元素名合法），零二次映射。`scene.server.port` 取独立部署主值 `50001`，all-in-one 的 `51001`
+  由第 3 批 `DeploymentMode` / 第 5 批按形态覆盖。
+- `ServerConfig`(ProcessPojo)：Lombok `@Getter`、`Map<String,String> values` + 构造器（`Map.copyOf`），
+  零手写方法（贫血化规则 4.1.1）。
+- `ServerConfigXml`(ProcessDao)：**实例方法**（四层契约禁 static）`load()` / `loadLegacy(String)` /
+  `textConfig` / `intConfig` / `longConfig` / `boolConfig`，内部复用 `CfgXml` 静态工具方法；
+  显式 `for` 遍历 `NodeList`，SHALL NOT 用 lambda / stream / enum-switch（A10）。
+- `ServerConfigXmlTest`（common/src/test）：`scenarioS1` 覆盖 XML 键加载（`scene.server.port=50001`）、
+  缺省值、C++ 原件可读（`legacy/SSKernelCfg.xml` 的 `<CSPort>=10001`）、缺失资源显式失败；
+  真红 V1：改 `ServerConfig.xml` 端口值或让 `intConfig` 忽略默认值 → 测试 MUST FAIL。
+
+### 11.5 第 2 批验收（调整后）
+
+新增：`common.config.cs.CfgXml`(上移) / `common.config.ServerConfigXml` / `ServerConfig` /
+`common/resources/ServerConfig.xml` / `legacy/`×7 / `ServerConfigXmlTest`；
+改：3 个 `CsXxxCfgManager` 补 import；删：`centralserver.config.cs.CfgXml`。
+不改存量 `@Value`、不删 yml/spring.factories（留 5.6/5.7）。
+验证：定向 `ServerConfigXmlTest` → 全量 `mvn clean test`(1477) → `check_all.py`(8 步) →
+`check_hotswap_shape.py --all` → `openspec validate --changes` → `git diff --check` →
+UTF-8 无 BOM / LF 实测 → 真红 V1 证据 → 单独本地 commit（不 push）。

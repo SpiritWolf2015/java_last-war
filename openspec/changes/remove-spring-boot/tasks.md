@@ -12,17 +12,17 @@
 
 ## 1. 第 1 批：规则与执行点修订（自举，见 design 决策 9）
 
-- [ ] 1.1 修订 `openspec/config.yaml`：`rules.tasks` 第 120-122 行禁令、
+- [x] 1.1 修订 `openspec/config.yaml`：`rules.tasks` 第 120-122 行禁令、
       `rules.design` 第 65-69 行「启动壳注解允许保留」、`context` 的 Stack 描述，
       改为「无 Spring Boot 依赖；配置由 XML、装配由编译期 DI 图」。
-- [ ] 1.2 修订 `openspec/architecture-principles.md` A2（第 138-141 行）与
+- [x] 1.2 修订 `openspec/architecture-principles.md` A2（第 138-141 行）与
       项目级检查表第 9 项（第 229 行），去掉「Spring Boot 保留为启动壳」。
-- [ ] 1.3 修订 `CODEBUDDY.md`（Stack / 启动命令 / Nacos 强制段保留语义、
+- [x] 1.3 修订 `CODEBUDDY.md`（Stack / 启动命令 / Nacos 强制段保留语义、
       去掉 `application*.yml` 与 `--spring.profiles.active` 相关描述）。
-- [ ] 1.4 修订 `.codebuddy/rules/禁止手写进程级单例.md`（第 10、14、64、73 行的
+- [x] 1.4 修订 `.codebuddy/rules/禁止手写进程级单例.md`（第 10、14、64、73 行的
       启动壳例外）、`Java代码格式规范.md` 第 94-95 行、
       `源码与配置文件编码规则.md` 第 31 行的 Spring Boot 表述。
-- [ ] 1.5 修订执行点：`.codebuddy/agents/architecture-reviewer.md` 第 60-62 行、
+- [x] 1.5 修订执行点：`.codebuddy/agents/architecture-reviewer.md` 第 60-62 行、
       `.codebuddy/agents/rule-compliance-reviewer.md` / `java-implementer.md` 中
       A2 与启动壳相关检查项、`.codebuddy/workflows/change-review.js` 的
       architecture-principles 维度。
@@ -74,32 +74,83 @@
 
 ## 2. 第 2 批：配置 XML 化（对应 Scenario S1）
 
-- [ ] 2.1 复制 C++ 服务器级 XML 到各模块 `src/main/resources/`（清单见 design 决策 1）：
-      `SSKernelCfg.xml` → scene-server；`CSKernelCfg.xml` / `DBConfig.xml` → central-server；
-      `GSCfg.xml` → gate-server；`LSCfg.xml` → login-server；`robot.xml` → robot-client；
-      `eloggingSetting.xml` → common。保持原件内容原样，落地 UTF-8 无 BOM + LF。
-- [ ] 2.2 各模块 `src/main/resources/ServerConfig.xml` 新建，承载 design 决策 2
-      的 B 组键（Nacos / netty / 业务参数 / 战斗阶段 / dev DB），标签沿用 C++ 命名风格。
-- [ ] 2.3 在 `common/src/main/java/.../common/config/` 新建
-      `ServerConfigXml.java`（`ProcessDao`，单一顶层类型）、
-      `ServerConfig.java`（`ProcessPojo`，单一顶层类型），复用 `CfgXml` 的
-      DOM + XXE 防护范式；SHALL NOT 新建第二套解析框架。
-- [ ] 2.4 69 个 `@Value`（27 文件）改为构造期从 XML 读取一次后经构造器注入；
-      涉及 `VirtualThreadNettyServer`、`NacosServiceRegistry` /
-      `NacosServiceDiscovery` / `NacosAwareConnector`、`CentralServerConfig`、
-      各 `*NettyServer` / `*Connector` / `*CfgSyncService`、
-      `BattlePhaseDurationConfig`、`SQLiteDataSourceConfig` 等。
-      Nacos 服务发现语义不变（A4）。
-- [ ] 2.5 删除 13 个 `application*.yml` 与
-      `common/src/main/resources/META-INF/spring.factories`；删除 C 组的
-      `spring.profiles.active` 相关代码（`AllInOneConfig` 等由第 3 批处理）。
-- [ ] 2.6 新建 `ServerConfigXmlTest`（`common/src/test/java/.../common/config/`），
-      方法名含 `scenarioS1`，覆盖 XML 键加载、缺省值、缺失键启动失败。
+- [x] 2.1 复制 C++ 服务器级 XML（决策 11.1 实证 7 个全部存在）到
+      `common/src/main/resources/legacy/` 集中存放（避免 all-in-one 同名冲突）：
+      `SSKernelCfg.xml` / `CSKernelCfg.xml` / `DBConfig.xml` / `GSCfg.xml` / `LSCfg.xml` /
+      `robot.xml` / `eloggingSetting.xml`。原件 UTF-8（`eloggingSetting.xml` 带 BOM）+ CRLF，
+      落地去 BOM、转 LF、内容原样；由 2.3 的 `ServerConfigXml.loadLegacy` 读取。
+- [x] 2.2 新建 `common/src/main/resources/ServerConfig.xml`：一份聚合 68 个键
+      （69 去重键减 C 组 `spring.profiles.active`），值取 `@Value` 默认值主值，
+      标签名直接用原 Spring 键名（决策 11.4，零二次映射）；UTF-8 无 BOM + LF。
+- [x] 2.3 在 `common/src/main/java/.../common/config/` 新建
+      `ServerConfigXml.java`（`ProcessDao`，实例方法，单一顶层类型）、
+      `ServerConfig.java`（`ProcessPojo`，Lombok 贫血化，单一顶层类型）；
+      把 `CfgXml` 从 `centralserver.config.cs` 上移到 `common.config.cs`（决策 11.2，
+      唯一一份解析器），3 个 `CsXxxCfgManager` 补 import；SHALL NOT 新建第二套解析框架。
+- [x] 2.4 **已处置：合并到第 5 批 5.6**（决策 11.3）：69 个 `@Value`（27 文件）改构造期
+      XML 读取 + 构造器注入，与 5.2 装配平移一次成型；过渡态 Spring 容器下无法在不新增 Spring
+      注册的前提下提供构造期 `ServerConfig` 对象，且全库 0 个 Spring 上下文测试、验证强度不降低。
+      第 2 批不改存量 `@Value`，删 yml 见 5.7。
+- [x] 2.5 **已处置：合并到第 5 批 5.7**（决策 11.3）：删 11 个 `application*.yml`
+      （实测 11 个，非 13 个）+ `spring.factories` + C 组 `spring.profiles.active` 代码，
+      在 5.6 的 `@Value` 构造器注入完成后一并删除，避免过渡期配置常量意外漂移。
+- [x] 2.6 新建 `ServerConfigXmlTest`（`common/src/test/java/.../common/config/`），
+      方法名含 `scenarioS1`，覆盖 XML 键加载（`scene.server.port=50001`）、缺省值、
+      C++ 原件可读（`legacy/SSKernelCfg.xml` 的 `<CSPort>=10001`）、缺失资源显式失败。
       真红 V1：改掉 `ServerConfig.xml` 里 `scene.server.port` 的值或让
-      `ServerConfigXml` 忽略默认值，该测试 MUST FAIL。
-- [ ] 2.7 验证：`mvn -pl common,scene-server,central-server -am -Dtest=ServerConfigXmlTest test`
-      → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`
-      → `git diff --check`；记录 UTF-8 无 BOM / LF 实测证据。
+      `ServerConfigXml.intConfig` 忽略默认值，该测试 MUST FAIL（证据见本节末）。
+- [x] 2.7 验证：`mvn -pl common -am -Dtest=ServerConfigXmlTest test`
+      → 全量 `mvn clean test`（1477）→ `check_all.py`（8 步）→ `check_hotswap_shape.py --all`
+      → `openspec validate --changes` → `git diff --check` → UTF-8 无 BOM / LF 实测 →
+      真红 V1 证据；记录见本节末「第 2 批执行记录」。
+
+#### 第 2 批执行记录（证据，非仅 "passed"）
+
+- 方案订正：design 决策 11（C++ conf 全量实测 / CfgXml 归属 / 2.4·2.5 合并到第 5 批 /
+  落点与形态 / 验收）。tasks 2.4→5.6、2.5→5.7。
+- 开工前实证订正（压缩上下文恢复后）：全库 87 处 `@Value` / 69 去重键（去掉 C 组
+  `spring.profiles.active` 得 68）；`CfgXml` 实测在 `centralserver.config.cs`、仅 3 个
+  `CsXxxCfgManager` 同包引用；7 个 C++ 服务器级 XML 全部存在（UTF-8 + CRLF，
+  `eloggingSetting.xml` 带 BOM）；存量 Java/XML 工作副本纯 CRLF、`core.autocrlf=true`。
+  恢复点 tasks 勾选状态与真实进度矛盾（2.1-2.7 误标 `[x]` 而产物不存在、1.1-1.5 漏勾），
+  已按代码实证推进并订正。
+- 新增（12 个文件）：`common/config/ServerConfig.java`（ProcessPojo，Lombok `@Getter`）、
+  `common/config/ServerConfigXml.java`（ProcessDao，全实例方法、显式 `for` 遍历 NodeList）、
+  `common/config/cs/CfgXml.java`（由 central-server 上移，唯一一份解析器）、
+  `common/resources/ServerConfig.xml`（68 键，标签名沿用原 Spring 键名）、
+  `common/resources/legacy/` ×7（去 BOM + 转 LF、内容原样）、
+  `common/src/test/.../config/ServerConfigXmlTest.java`（4 例，含 `scenarioS1`）。
+- 改动：`CsCfgManager` / `CsSkillCfgManager` / `CsUserCfgManager` 各补 1 行
+  `import ...common.config.cs.CfgXml;`（ASCII 升序插在本工程组首）。
+- 删除：`central-server/.../config/cs/CfgXml.java`。
+- 编码/行尾：Java 新增文件工作副本 CRLF、XML/md LF、全部 UTF-8 无 BOM（按字节写入 + 自检）。
+
+##### 验证结果（全绿，被测工作树 = 本批全部改动，提交后无源码改动）
+
+- `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
+- 定向：`mvn -pl common -am -Dtest=ServerConfigXmlTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  → `exit 0`，4 例 0 失败 / 0 错误，BUILD SUCCESS。
+- `mvn spotless:apply` → `exit 0`，新 4 个 Java「already clean」、3 个 CsXxx「already clean」，
+  0 文件改动，行尾保持 CRLF。
+- 全量：`mvn clean test` → `exit 0`，10 模块共 **1481 例** 0 失败 / 0 错误，BUILD SUCCESS
+  （common 97 = 原 93 + 新增 4 / scene-server 1148 / gate-server 18 / login-server 14 /
+  central-server 172 / balance-server 14 / robot-client 18）。central-server 的
+  `CsCfgManagerTest` / `CsSkillCfgManagerTest` / `CsUserCfgManagerTest` 全绿，证明 CfgXml 上移生效。
+- `python scripts/ci/check_all.py` → `exit 0`，8 步 `ALL CHECKS PASSED`
+  （encoding 2796 / language 1487 / battle-no-lock 661 allowlist=22 /
+  hotswap --all scanned=1186 violations=0 stale=0 / structural diff changes=0 /
+  spotless:check / checkstyle:check / 契约测试全过）。
+- `python scripts/ci/check_hotswap_shape.py --all` → `mode=all scanned=1186 violations=0 stale=0`。
+- `openspec validate --changes` → 12 passed / 0 failed。
+- `git diff --check` → `DIFF_CHECK_OK`；12 个新文件 UTF-8 无 BOM、Java CRLF / XML LF 实测全对。
+- 真红 V1（`_b2_red.py` 闭环：破坏 → 跑 → 恢复 → 复跑）：
+  * V1a 把 `ServerConfig.xml` 的 `scene.server.port` 改 59999 →
+    `scenarioS1_loadsAggregatedConfigKeys` FAIL（`expected: <50001> but was: <59999>`），`exit 1`。
+  * V1b 让 `ServerConfigXml.intConfig` 忽略 defaultValue 返回 0 →
+    `missingKeysFallBackToExplicitDefaults` FAIL（`expected: <9999> but was: <0>`），`exit 1`。
+  * 恢复后整类 `ServerConfigXmlTest` 4 例全绿 `exit 0`；两个被改文件字节级还原（byte-identical=True）。
+- 第 1 批 1.1-1.5 勾选状态一并订正为 `[x]`（a1f201c6 已提交且执行记录全绿，压缩点漏勾）。
+- 验证与提交之间无 Java 源码改动；临时脚本 `_b2_gen.py` / `_b2_red.py` / `_b2_*.log` 提交前清理。
 
 ## 3. 第 3 批：部署形态显式化（对应 Scenario S2）
 
@@ -164,6 +215,12 @@
 - [ ] 5.5 验证：`mvn -pl scene-server,central-server,gate-server,login-server,balance-server,robot-client,all-in-one -am -Dtest=*ProcessGraphSmokeTest,*AnnotationMigrationTest test`
       → 全量 `mvn clean test` → `check_all.py` → `check_hotswap_shape.py --all`。
       真红 V5：从图移除一个进程级单例绑定，改写后的门禁测试 MUST FAIL。
+- [ ] 5.6（由 2.4 迁入，决策 11.3）69 个 `@Value`（27 文件）改为构造期从
+      `ServerConfig.xml` 读一次、经 `@Inject` 构造器注入 `ServerConfig`；由 Dagger
+      `@Provides ServerConfig` 提供实例；Nacos 语义不变（A4）。删除全部 Spring 容器注解。
+- [ ] 5.7（由 2.5 迁入，决策 11.3）删除 11 个 `application*.yml`、
+      `common/src/main/resources/META-INF/spring.factories`、C 组 `spring.profiles.active` 代码；
+      同步处理 `scripts/python/create_main_classes.py`（第 6 批 6.1 一并）。
 
 ## 6. 第 6 批：启动壳、生命周期、依赖收尾与归档（对应 Scenario S3）
 
