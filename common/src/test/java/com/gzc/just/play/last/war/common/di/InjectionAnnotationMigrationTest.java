@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.common.di;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -16,14 +15,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 第 5 批注入注解切换的静态门禁（决策 14）。
+ * JSR-330 注入形态门禁（去 Spring Boot 第 6 批）。
  *
- * <p>扫描全库 src/main/java，锁定「Spring 专有注入注解已切换为 JSR-330」的成果：
- * 无裸 {@code @Autowired}、无 Spring {@code @Qualifier} import、
- * {@code @Inject} 注入点字段非 private（dagger-compiler 硬约束）、
- * 可选依赖 {@code @Autowired(required = false)} 数量恒为登记值。
+ * <p>锁定「Spring 专有注入注解已清零」与「dagger-compiler 硬约束：{@code @Inject} 字段非 private」；
+ * 全库零 Spring 引用由 {@code ProductionSourcesWithoutSpringTest} 统一承担。
  */
-@DisplayName("第 5 批：注入注解从 Spring 切换到 JSR-330")
+@DisplayName("第 6 批：JSR-330 注入形态门禁")
 class InjectionAnnotationMigrationTest {
 
     private static final String[] MODULES = {
@@ -31,47 +28,27 @@ class InjectionAnnotationMigrationTest {
         "central-server", "balance-server", "robot-client", "all-in-one"
     };
 
-    private static final String SPRING_AUTOWIRED_IMPORT =
-        "import org.springframework.beans.factory.annotation.Autowired;";
-    private static final String SPRING_QUALIFIER_IMPORT =
-        "import org.springframework.beans.factory.annotation.Qualifier;";
     private static final String INJECT_IMPORT = "import javax.inject.Inject;";
     private static final String NAMED_IMPORT = "import javax.inject.Named;";
-    private static final int LOCKED_OPTIONAL_AUTOWIRED = 29;
     private static final int MIN_INJECT_IMPORT_FILES = 100;
     private static final int MIN_NAMED_IMPORT_FILES = 14;
 
-    /** 裸 @Autowired（字段注入）SHALL 全部切换为 @Inject。 */
+    /** Spring 专有 {@code @Autowired} SHALL 全部清零。 */
     @Test
-    void bareSpringAutowiredIsFullyMigrated() {
+    void noSpringAutowiredAnnotationRemains() {
         List<String> offenders = new ArrayList<>();
         for (Path file : productionSources()) {
             for (String line : readLines(file)) {
                 String trimmed = line.trim();
-                if (isComment(trimmed)) {
-                    continue;
-                }
-                if (trimmed.contains("@Autowired") && !trimmed.contains("@Autowired(")) {
+                if (!isComment(trimmed) && trimmed.contains("@Autowired")) {
                     offenders.add(file + " -> " + trimmed);
                 }
             }
         }
-        assertTrue(offenders.isEmpty(), "bare @Autowired remains: " + offenders);
+        assertTrue(offenders.isEmpty(), "@Autowired remains: " + offenders);
     }
 
-    /** Spring @Qualifier import SHALL 全部切换为 javax.inject.Named。 */
-    @Test
-    void springQualifierImportIsRemoved() {
-        List<String> offenders = new ArrayList<>();
-        for (Path file : productionSources()) {
-            if (readLines(file).contains(SPRING_QUALIFIER_IMPORT)) {
-                offenders.add(file.toString());
-            }
-        }
-        assertTrue(offenders.isEmpty(), "Spring @Qualifier import remains: " + offenders);
-    }
-
-    /** JSR-330 @Inject / @Named SHALL 覆盖本批切换规模。 */
+    /** JSR-330 {@code @Inject} / {@code @Named} SHALL 覆盖切换规模。 */
     @Test
     void jsr330AnnotationsArePresent() {
         int injectFiles = 0;
@@ -91,7 +68,7 @@ class InjectionAnnotationMigrationTest {
             "javax.inject.Named import files too few: " + namedFiles);
     }
 
-    /** @Inject 注入点的字段 SHALL NOT 为 private（dagger-compiler 硬约束）。 */
+    /** {@code @Inject} 注入点的字段 SHALL NOT 为 private（dagger-compiler 硬约束）。 */
     @Test
     void injectFieldsAreNotPrivate() {
         List<String> offenders = new ArrayList<>();
@@ -119,47 +96,6 @@ class InjectionAnnotationMigrationTest {
         assertTrue(offenders.isEmpty(), "@Inject private fields remain: " + offenders);
     }
 
-    /** 可选依赖 @Autowired(required = false) 数量 SHALL 锁定，防止新增 Spring 专有注入。 */
-    @Test
-    void optionalAutowiredCountIsLocked() {
-        int count = 0;
-        for (Path file : productionSources()) {
-            for (String line : readLines(file)) {
-                String trimmed = line.trim();
-                if (!isComment(trimmed) && trimmed.contains("@Autowired(required")) {
-                    count++;
-                }
-            }
-        }
-        assertEquals(LOCKED_OPTIONAL_AUTOWIRED, count,
-            "@Autowired(required = false) count changed; update decision 14 when intentionally changed");
-    }
-
-    /** Spring @Autowired import SHALL 只因可选依赖保留，数量与锁定值一致的文件集合一致。 */
-    @Test
-    void springAutowiredImportOnlyInOptionalFiles() {
-        List<String> offenders = new ArrayList<>();
-        for (Path file : productionSources()) {
-            List<String> lines = readLines(file);
-            if (!lines.contains(SPRING_AUTOWIRED_IMPORT)) {
-                continue;
-            }
-            boolean hasOptional = false;
-            for (String line : lines) {
-                String trimmed = line.trim();
-                if (!isComment(trimmed) && trimmed.contains("@Autowired(required")) {
-                    hasOptional = true;
-                    break;
-                }
-            }
-            if (!hasOptional) {
-                offenders.add(file.toString());
-            }
-        }
-        assertTrue(offenders.isEmpty(),
-            "Spring @Autowired import without optional dependency: " + offenders);
-    }
-
     private static boolean isComment(String trimmed) {
         return trimmed.startsWith("*") || trimmed.startsWith("//") || trimmed.startsWith("/*");
     }
@@ -173,7 +109,7 @@ class InjectionAnnotationMigrationTest {
                 continue;
             }
             try (Stream<Path> walk = Files.walk(src)) {
-                walk.filter(p -> p.toString().endsWith(".java")).forEach(result::add);
+                walk.filter(path -> path.toString().endsWith(".java")).forEach(result::add);
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to scan " + src, e);
             }

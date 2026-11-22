@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.robotclient.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -23,7 +22,6 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.layer.process.ProcessController;
@@ -35,7 +33,6 @@ import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionDao;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionPojo;
 import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionService;
 import com.gzc.just.play.last.war.robotclient.bootstrap.RobotProcessGraphEntry;
-import com.gzc.just.play.last.war.robotclient.config.RobotClientDeserializerConfig;
 
 /**
  * RobotClient 进程级 / TCP 会话四层契约静态门禁（与 scene-server 的 ProcessLayerContractTest 同构）。
@@ -187,13 +184,9 @@ class RobotClientLayerContractTest {
     }
 
     @Test
-    @DisplayName("8.2d-2-4c：本服 DeserializerConfig SHALL NOT 带 @Component，entry SHALL 提供 contribution")
+    @DisplayName("8.2d-2-4c：本服 entry SHALL 提供 contribution")
     void deserializerConfigShallBeContributedExplicitly() {
-        assertNull(RobotClientDeserializerConfig.class.getAnnotation(Component.class),
-            "RobotClientDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(RobotProcessGraphEntry.class),
             "RobotProcessGraphEntry must implement DeserializerConfigContribution");
-        assertNull(RobotProcessGraphEntry.class.getAnnotation(Component.class),
-            "RobotProcessGraphEntry still @Component");
     }
 }

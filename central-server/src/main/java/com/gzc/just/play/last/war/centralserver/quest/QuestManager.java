@@ -11,7 +11,6 @@ import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
@@ -45,7 +44,6 @@ public class QuestManager {
      */
     private Executor actorExecutor = new DirectExecutor();
 
-    @Transactional
     public void initializePlayerQuests(Long playerId) {
         if (!isValidPlayerId(playerId)) {
             return;
@@ -97,13 +95,11 @@ public class QuestManager {
         }
     }
 
-    @Transactional
     public CompletableFuture<Boolean> acceptQuest(Long playerId, Long questId) {
         return CompletableFuture.supplyAsync(
             new AcceptQuestSupplier(this, playerId, questId), actorExecutor);
     }
 
-    @Transactional
     public boolean completeQuest(Long playerId, Long questId) {
         if (!isValidPlayerId(playerId) || questId == null || questId <= 0) {
             return false;
@@ -130,13 +126,11 @@ public class QuestManager {
         }
     }
 
-    @Transactional
     public CompletableFuture<Boolean> abandonQuest(Long playerId, Long questId) {
         return CompletableFuture.supplyAsync(
             new AbandonQuestSupplier(this, playerId, questId), actorExecutor);
     }
 
-    @Transactional
     public void updateQuestProgress(Long playerId, String questType, int progressValue) {
         if (!isValidPlayerId(playerId) || questType == null || questType.isBlank() || progressValue <= 0) {
             return;

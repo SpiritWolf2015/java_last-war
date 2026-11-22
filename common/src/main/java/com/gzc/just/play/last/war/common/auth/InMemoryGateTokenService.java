@@ -7,14 +7,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 /**
  * Redis 不可用时的兜底实现，把令牌保存在本地。主要用于单元测试或单进程演示环境。
  * Redis 可用时会优先使用 RedisGateTokenService（标注了 @Primary）。
  */
-@Component("inMemoryGateTokenService")
 public class InMemoryGateTokenService implements GateTokenService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(InMemoryGateTokenService.class);
@@ -30,7 +26,7 @@ public class InMemoryGateTokenService implements GateTokenService {
 
     private static final ConcurrentHashMap<Long, String> USERNAMES_BY_SESSION = new ConcurrentHashMap<>();
 
-    public InMemoryGateTokenService(@Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
+    public InMemoryGateTokenService( long ttlSeconds) {
         this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
         LOGGER.warn("Using in-memory GateTokenService. Use Redis in production deployments.");
     }

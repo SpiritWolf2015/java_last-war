@@ -4,8 +4,6 @@ import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
 /**
  * 进程级共享的 Netty 事件循环组，供所有 {@link ServerConnectionManager} 实例复用。
  *
@@ -16,7 +14,6 @@ import org.springframework.stereotype.Component;
  * 因此这里提供一份共享组（固定 2 个线程），由本 bean 自己负责 {@code shutdownGracefully}；
  * {@code ServerConnectionManager} 只使用、不关闭它（{@code ownsWorkerGroup=false}）。
  */
-@Component("sharedServerConnectionEventLoopGroup")
 public class SharedServerConnectionEventLoopGroup {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SharedServerConnectionEventLoopGroup.class);

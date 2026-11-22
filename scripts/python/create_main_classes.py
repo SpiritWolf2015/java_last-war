@@ -14,38 +14,32 @@ template = """package {package};
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
  * {class_name}
  * {desc}
  */
-@SpringBootApplication
 public class {class_name} {{
-    private static final Logger log = LoggerFactory.getLogger({class_name}.class);
-    
+    private static final Logger LOGGER = LoggerFactory.getLogger({class_name}.class);
+
     public static void main(String[] args) {{
-        log.info("Starting {desc}...");
-        SpringApplication.run({class_name}.class, args);
-        log.info("{desc} started successfully");
+        LOGGER.info("Starting {desc}...");
+        LOGGER.info("{desc} started successfully (manual main)");
     }}
 }}
 """
 
 for module, package, class_name in modules:
-    # 创建目录
     package_path = package.replace(".", "/")
     dir_path = os.path.join(root, module, "src", "main", "java", package_path)
     os.makedirs(dir_path, exist_ok=True)
-    
-    # 创建文件
+
     file_path = os.path.join(dir_path, f"{class_name}.java")
     desc = class_name.replace("Application", " Application")
-    
+
     with open(file_path, 'w', encoding='utf-8') as f:
         f.write(template.format(package=package, class_name=class_name, desc=desc))
-    
-    print(f"✅ 已创建: {file_path}")
 
-print("\n✅ 所有主类创建完成")
+    print(f"created: {file_path}")
+
+print("all main classes created")

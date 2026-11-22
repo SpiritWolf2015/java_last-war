@@ -14,8 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
+import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
 import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;

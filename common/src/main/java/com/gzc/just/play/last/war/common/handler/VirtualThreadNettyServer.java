@@ -17,8 +17,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
@@ -33,32 +31,24 @@ import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 public abstract class VirtualThreadNettyServer {
     protected static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
 
-    @Value("${server.boss-threads:1}")
     protected int bossThreads;
 
-    @Value("${server.worker-threads:4}")
     protected int workerThreads;
 
-    @Value("${server.idle-time:300}")
     protected int idleTime;
 
-    @Value("${server.host:127.0.0.1}")
     protected String serverHost;
 
-    @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
 
-    @Value("${nacos.service.register.ip:127.0.0.1}")
     protected String nacosRegisterIp;
 
     /**
      * 是否在 Spring 容器启动时自动启动 Netty（绑定端口+注册 Nacos）。
      * 单元/集成测试通常不需要启动网络监听，建议在 test profile 下关闭。
      */
-    @Value("${lastwar.netty.auto-start:true}")
     protected boolean nettyAutoStart;
 
-    @Autowired(required = false)
     protected MessageHandlerScanner messageHandlerScanner;
 
     @Inject

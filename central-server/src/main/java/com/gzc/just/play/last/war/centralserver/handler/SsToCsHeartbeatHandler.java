@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
@@ -39,7 +38,6 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
 
     private static final int RESPONSE_ID = CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE;   // 16385
 
-    @Autowired(required = false)
     private SceneServerRegistry sceneServerRegistry;
 
     @Override

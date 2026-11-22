@@ -6,8 +6,6 @@ import java.util.Map;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.context.annotation.Configuration;
 
 import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
 
@@ -15,8 +13,6 @@ import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
  * SDK配置类
  * 管理各SDK平台的配置信息
  */
-@Configuration
-@ConfigurationProperties(prefix = "sdk")
 public class SDKConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger(SDKConfig.class);
 

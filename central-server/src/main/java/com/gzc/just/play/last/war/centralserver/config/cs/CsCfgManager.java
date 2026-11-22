@@ -8,7 +8,6 @@ import java.util.Map;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
 import com.gzc.just.play.last.war.common.config.cs.CfgXml;
@@ -29,7 +28,6 @@ import com.gzc.just.play.last.war.common.config.cs.UpInfo;
  * 加载范式与 MapLogicCfgManager 一致：classpath 资源 + DOM 解析；
  * 资源缺失或字段非法一律抛异常，启动即失败，不做静默兜底。
  */
-@Component("csCfgManager")
 public class CsCfgManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgManager.class);

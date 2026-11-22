@@ -7,7 +7,6 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
@@ -36,7 +35,7 @@ public class HeroOwnershipService {
     public HeroOwnershipService(UserHeroRepository userHeroRepository,
         CsUserCfgManager userCfgManager,
         CsCfgManager csCfgManager,
-        @Value("${central.hero.fallback-hero-ids:}") String fallbackHeroIds) {
+         String fallbackHeroIds) {
         this.userHeroRepository = userHeroRepository;
         this.userCfgManager = userCfgManager;
         this.csCfgManager = csCfgManager;

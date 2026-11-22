@@ -6,8 +6,8 @@ import java.util.Set;
 import dagger.Module;
 import dagger.Provides;
 import dagger.multibindings.ElementsIntoSet;
-import org.springframework.lang.Nullable;
 
+import com.gzc.just.play.last.war.common.annotation.Nullable;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**

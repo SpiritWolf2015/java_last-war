@@ -25,8 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
+import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;

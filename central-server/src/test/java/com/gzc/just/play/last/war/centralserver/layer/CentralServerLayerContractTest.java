@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -23,10 +22,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.bootstrap.CentralProcessGraphEntry;
-import com.gzc.just.play.last.war.centralserver.config.CentralServerDeserializerConfig;
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.layer.process.ProcessController;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
@@ -187,13 +184,9 @@ class CentralServerLayerContractTest {
     }
 
     @Test
-    @DisplayName("8.2d-2-4c：本服 DeserializerConfig SHALL NOT 带 @Component，entry SHALL 提供 contribution")
+    @DisplayName("8.2d-2-4c：本服 entry SHALL 提供 contribution")
     void deserializerConfigShallBeContributedExplicitly() {
-        assertNull(CentralServerDeserializerConfig.class.getAnnotation(Component.class),
-            "CentralServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(CentralProcessGraphEntry.class),
             "CentralProcessGraphEntry must implement DeserializerConfigContribution");
-        assertNull(CentralProcessGraphEntry.class.getAnnotation(Component.class),
-            "CentralProcessGraphEntry still @Component");
     }
 }

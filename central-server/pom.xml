@@ -30,12 +30,6 @@
             <artifactId>scene-server</artifactId>
         </dependency>
 
-        <!-- Spring Boot -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
-        </dependency>
-
         <!-- Netty -->
         <dependency>
             <groupId>io.netty</groupId>
@@ -47,23 +41,10 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-        <!-- Java 8 Date/Time 序列化（RedisConfig 的 JavaTimeModule）；
-             8.2c-8b-web-remove 删除 spring-boot-starter-web 后不再由 starter-json 传递，需显式声明（版本由 BOM 管理） -->
+        <!-- Java 8 Date/Time 序列化（RedisConfig 的 JavaTimeModule）；需显式声明（版本由 BOM 管理） -->
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
-        </dependency>
-
-        <!-- Spring Data JPA -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-
-        <!-- Spring Security -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
         <!-- MySQL Connector -->
@@ -73,10 +54,6 @@
         </dependency>
 
         <!-- Redis -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
 
         <!-- Caffeine -->
         <dependency>
@@ -90,16 +67,11 @@
             <artifactId>sqlite-jdbc</artifactId>
         </dependency>
         
-        <!-- Spring Data JDBC for SQLite/All-in-One mode -->
-        <dependency>
-             <groupId>org.springframework.boot</groupId>
-             <artifactId>spring-boot-starter-data-jdbc</artifactId>
-        </dependency>
 
         <!-- Test dependencies -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
 
@@ -132,10 +104,6 @@
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
 
             <!-- JaCoCo Maven plugin for code coverage - DISABLED due to Java 21 incompatibility -->
             <!--

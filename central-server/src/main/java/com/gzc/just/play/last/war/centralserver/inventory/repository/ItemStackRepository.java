@@ -2,23 +2,16 @@ package com.gzc.just.play.last.war.centralserver.inventory.repository;
 
 import java.util.List;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
 import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 
-@Repository
-public interface ItemStackRepository extends JpaRepository<ItemStack, Long> {
+public interface ItemStackRepository extends CrudRepository<ItemStack, Long> {
 
     List<ItemStack> findByInventoryId(Long inventoryId);
 
     List<ItemStack> findByInventoryIdAndItemId(Long inventoryId, Long itemId);
 
-    @Query("SELECT SUM(is.quantity) FROM ItemStack is WHERE is.inventoryId = :inventoryId")
-    Integer sumQuantitiesByInventoryId(@Param("inventoryId") Long inventoryId);
+    Integer sumQuantitiesByInventoryId( Long inventoryId);
 
-    @Query("SELECT SUM(is.quantity) FROM ItemStack is WHERE is.inventoryId = :inventoryId AND is.itemId = :itemId")
-    Integer sumQuantitiesByInventoryIdAndItemId(@Param("inventoryId") Long inventoryId, @Param("itemId") Long itemId);
+    Integer sumQuantitiesByInventoryIdAndItemId( Long inventoryId,  Long itemId);
 }

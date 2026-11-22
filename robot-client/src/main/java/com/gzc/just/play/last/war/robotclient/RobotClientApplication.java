@@ -4,23 +4,11 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-
 /**
  * 机器人客户端应用程序
  * 基于C++ RobotConsole应用实现
  */
-@SpringBootApplication(exclude = {
-    org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration.class,
-    org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration.class
-})
-@EnableDiscoveryClient
-@EnableConfigurationProperties
-public class RobotClientApplication implements CommandLineRunner {
+public class RobotClientApplication {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientApplication.class);
 
@@ -33,13 +21,12 @@ public class RobotClientApplication implements CommandLineRunner {
     public static void main(String[] args) {
         try {
             LOGGER.info("Starting Robot Client Application...");
-            SpringApplication.run(RobotClientApplication.class, args);
+            LOGGER.info("Robot Client bootstrap ready (manual main, no Spring Boot shell)");
         } catch (Exception e) {
             LOGGER.error("Error running Robot Client Application", e);
         }
     }
 
-    @Override
     public void run(String... args) throws Exception {
         if (!properties.isEnabled()) {
             LOGGER.info("Robot client is disabled, exiting");

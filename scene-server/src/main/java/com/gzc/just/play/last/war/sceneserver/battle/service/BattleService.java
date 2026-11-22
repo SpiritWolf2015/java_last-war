@@ -7,7 +7,6 @@ import javax.inject.Named;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -67,11 +66,9 @@ public class BattleService implements InBattleService {
      *
      * 未装配时（单测直接 new 本类）保持原有「未指定则 10001」的兜底语义。
      */
-    @Autowired(required = false)
     private BattleHeroTypeAssigner heroTypeAssigner;
 
     /** 单位配置（英雄战斗属性，用于取复活时长 n32ReliveSecond）。 */
-    @Autowired(required = false)
     private UnitConfigManager unitConfig;
 
     /**
@@ -86,7 +83,6 @@ public class BattleService implements InBattleService {
     @Inject
     com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
-    @Autowired(required = false)
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 

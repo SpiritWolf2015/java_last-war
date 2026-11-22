@@ -6,19 +6,12 @@ import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.data.redis.core.HashOperations;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Service;
 
+import com.gzc.just.play.last.war.common.compat.HashOperations;
+import com.gzc.just.play.last.war.common.compat.StringRedisTemplate;
 /**
  * 基于 Redis 的实现，让各自独立的微服务通过集中存储共享 Gate 登录令牌。
  */
-@Service("redisGateTokenService")
-@Primary
-@ConditionalOnBean(StringRedisTemplate.class)
 @SuppressWarnings({"null", "unchecked"})
 public class RedisGateTokenService implements GateTokenService {
 
@@ -35,7 +28,7 @@ public class RedisGateTokenService implements GateTokenService {
     private final Duration defaultTtl;
 
     public RedisGateTokenService(StringRedisTemplate redisTemplate,
-        @Value("${gate.token.ttl-seconds:60}") long ttlSeconds) {
+         long ttlSeconds) {
         this.redisTemplate = redisTemplate;
         this.defaultTtl = Duration.ofSeconds(Math.max(ttlSeconds, 10));
     }

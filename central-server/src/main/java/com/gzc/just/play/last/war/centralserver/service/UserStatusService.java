@@ -34,10 +34,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 public class UserStatusService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserStatusService.class);
 
-    @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
 
-    @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager csUserCfgManager;
 
     private final StatusRepository statusRepository;
@@ -46,7 +44,6 @@ public class UserStatusService {
 
     private final AsyncPersistenceManager asyncPersistenceManager;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private QuestManager questManager;
 
     // 用户名索引 (Name -> UserID)

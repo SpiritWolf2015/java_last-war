@@ -5,24 +5,15 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.character.model.Character;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.compat.RedisTemplate;
 
 /**
  * 缓存管理器
  * 集成Redis缓存，替代部分C++的缓存机制
  */
-@Component("central-cacheManager")
-@ConditionalOnClass(RedisConnectionFactory.class)
-@ConditionalOnBean(RedisTemplate.class)
-@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
 

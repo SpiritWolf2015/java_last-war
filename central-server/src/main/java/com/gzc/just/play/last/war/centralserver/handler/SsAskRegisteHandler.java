@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
@@ -25,7 +24,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
     peer = MessagePeer.SS)
 public class SsAskRegisteHandler implements SimpleMessageHandler {
 
-    @Autowired(required = false)
     private SceneServerRegistry sceneServerRegistry;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsAskRegisteHandler.class);

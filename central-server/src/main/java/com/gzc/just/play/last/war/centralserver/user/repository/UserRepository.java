@@ -4,20 +4,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 
 /**
  * 用户数据访问接口
  * 替代C++的用户数据库操作
  */
-@Repository
-public interface UserRepository extends JpaRepository<User, Long> {
+public interface UserRepository extends CrudRepository<User, Long> {
 
     /**
      * 根据用户名查找用户
@@ -42,9 +37,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * 根据排名分数查找排名前N的用户
      */
-    @Query(value = "SELECT * FROM players WHERE rank_score > 0 ORDER BY rank_score DESC LIMIT :limit",
-        nativeQuery = true)
-    List<User> findTopRankedUsers(@Param("limit") int limit);
+    List<User> findTopRankedUsers( int limit);
 
     /**
      * 查找VIP用户
@@ -54,14 +47,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * 查找VIP已过期的用户
      */
-    @Query("SELECT u FROM User u WHERE u.isVip = true AND u.vipExpireTime < :now")
-    List<User> findExpiredVipUsers(@Param("now") LocalDateTime now);
+    List<User> findExpiredVipUsers( LocalDateTime now);
 
     /**
      * 查找需要恢复体力的用户
      */
-    @Query("SELECT u FROM User u WHERE u.power < u.maxPower AND u.lastPowerRecoverTime < :before")
-    List<User> findUsersNeedsPowerRecover(@Param("before") LocalDateTime before);
+    List<User> findUsersNeedsPowerRecover( LocalDateTime before);
 
     /**
      * 查找指定时间范围内创建的用户
@@ -76,13 +67,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * 查找战斗力最高的用户
      */
-    @Query(value = "SELECT * FROM players ORDER BY battle_power DESC LIMIT 1", nativeQuery = true)
     Optional<User> findStrongestUser();
 
     /**
      * 查找排名前N
      */
-    @Query(value = "SELECT * FROM players ORDER BY rank_score DESC LIMIT :limit", nativeQuery = true)
-    List<User> findTopPlayers(@Param("limit") int limit);
+    List<User> findTopPlayers( int limit);
 
 }

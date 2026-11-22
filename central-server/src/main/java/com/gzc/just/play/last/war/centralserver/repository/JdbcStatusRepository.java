@@ -13,16 +13,12 @@ import java.util.Optional;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
-import org.springframework.stereotype.Repository;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.compat.GeneratedKeyHolder;
+import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
+import com.gzc.just.play.last.war.common.compat.KeyHolder;
 
-@Repository
-@Profile({"all-in-one", "dev-all-in-one"})
 public class JdbcStatusRepository implements StatusRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcStatusRepository.class);

@@ -10,7 +10,6 @@ import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -64,7 +63,6 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     /**
      * 等待依赖服务在 Nacos 中出现 tcpReady=true 实例的超时时间（毫秒）
      */
-    @Value("${lastwar.nacos.wait-timeout-ms:60000}")
     private long nacosWaitTimeoutMs;
 
     @Override

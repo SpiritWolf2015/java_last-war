@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.loginserver;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
 import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
@@ -16,10 +15,8 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginNettyServer.class);
 
-    @Value("${login.server.port:31001}")
     private int loginServerPort;
 
-    @Value("${login.server.host:127.0.0.1}")
     private String loginServerHost;
 
     @Override

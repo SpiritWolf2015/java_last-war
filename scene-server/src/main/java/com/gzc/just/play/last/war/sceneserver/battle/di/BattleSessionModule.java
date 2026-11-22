@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 
 import dagger.Module;
 import dagger.Provides;
-import org.springframework.lang.Nullable;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -47,7 +46,7 @@ public final class BattleSessionModule {
         PassiveSkillConfigManager passiveSkillConfig,
         SkillConfigManager skillConfig,
         UnitConfigManager unitConfig,
-        @Nullable MapBaseConfigManager mapBaseConfig,
+         MapBaseConfigManager mapBaseConfig,
         NavMapManager navMapManager) {
         BattleSession session;
         if (seed.getBattleType() == BattleType.GUIDE1) {

@@ -4,15 +4,12 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.repository.NoRepositoryBean;
-
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 /**
  * 可缓存的数据访问接口
  * 为所有 Repository 提供缓存支持
  */
-@NoRepositoryBean
-public interface CacheableRepository<T, ID extends Serializable> extends JpaRepository<T, ID> {
+public interface CacheableRepository<T, ID extends Serializable> extends CrudRepository<T, ID> {
 
     /**
      * 按 ID 查询（带缓存）

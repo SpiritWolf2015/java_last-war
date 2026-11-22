@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.balanceserver.layer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -23,10 +22,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceProcessGraphEntry;
-import com.gzc.just.play.last.war.balanceserver.config.BalanceServerDeserializerConfig;
 import com.gzc.just.play.last.war.common.di.DeserializerConfigContribution;
 import com.gzc.just.play.last.war.common.layer.process.ProcessController;
 import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
@@ -187,13 +184,9 @@ class BalanceServerLayerContractTest {
     }
 
     @Test
-    @DisplayName("8.2d-2-4c：本服 DeserializerConfig SHALL NOT 带 @Component，entry SHALL 提供 contribution")
+    @DisplayName("8.2d-2-4c：本服 entry SHALL 提供 contribution")
     void deserializerConfigShallBeContributedExplicitly() {
-        assertNull(BalanceServerDeserializerConfig.class.getAnnotation(Component.class),
-            "BalanceServerDeserializerConfig still @Component");
         assertTrue(DeserializerConfigContribution.class.isAssignableFrom(BalanceProcessGraphEntry.class),
             "BalanceProcessGraphEntry must implement DeserializerConfigContribution");
-        assertNull(BalanceProcessGraphEntry.class.getAnnotation(Component.class),
-            "BalanceProcessGraphEntry still @Component");
     }
 }

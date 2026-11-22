@@ -8,7 +8,6 @@ import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
 import com.gzc.just.play.last.war.centralserver.guild.model.Guild;
@@ -39,8 +38,6 @@ public class GuildManager {
      */
     private Executor actorExecutor = new DirectExecutor();
 
-    @Transactional
-
     public CompletableFuture<Guild> createGuild(Long playerId, String guildName, String guildDesc) {
 
         return CompletableFuture.supplyAsync(
@@ -48,16 +45,12 @@ public class GuildManager {
 
     }
 
-    @Transactional
-
     public CompletableFuture<Boolean> joinGuild(Long playerId, Long guildId) {
 
         return CompletableFuture.supplyAsync(
             new JoinGuildSupplier(this, playerId, guildId), actorExecutor);
 
     }
-
-    @Transactional
 
     public CompletableFuture<Boolean> leaveGuild(Long playerId) {
 
@@ -95,16 +88,12 @@ public class GuildManager {
 
     }
 
-    @Transactional
-
     public CompletableFuture<Boolean> upgradeGuild(Long playerId) {
 
         return CompletableFuture.supplyAsync(
             new UpgradeGuildSupplier(this, playerId), actorExecutor);
 
     }
-
-    @Transactional
 
     public boolean kickMember(Long operatorId, Long targetPlayerId) {
 
@@ -190,8 +179,6 @@ public class GuildManager {
 
     }
 
-    @Transactional
-
     public boolean promoteMember(Long operatorId, Long targetPlayerId) {
 
         try {
@@ -257,8 +244,6 @@ public class GuildManager {
         }
 
     }
-
-    @Transactional
 
     public boolean demoteMember(Long operatorId, Long targetPlayerId) {
 

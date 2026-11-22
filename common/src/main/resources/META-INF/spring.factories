@@ -1,6 +1,0 @@
-# Spring Boot Auto Configuration
-org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-  com.gzc.just.play.last.war.common.share.config.AutoConfiguration,\
-  com.gzc.just.play.last.war.common.share.config.AllInOneConfig,\
-  com.gzc.just.play.last.war.common.share.config.DataAccessConfig,\
-  com.gzc.just.play.last.war.common.share.config.SQLiteDataSourceConfig

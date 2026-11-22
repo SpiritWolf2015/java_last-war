@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.handler.FrameworkServerType;
@@ -25,10 +24,8 @@ public class CentralGsNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralGsNettyServer.class);
 
-    @Value("${central.server.gs-port:60002}")
     private int gsPort;
 
-    @Value("${central.server.host:127.0.0.1}")
     private String centralServerHost;
 
     @Override

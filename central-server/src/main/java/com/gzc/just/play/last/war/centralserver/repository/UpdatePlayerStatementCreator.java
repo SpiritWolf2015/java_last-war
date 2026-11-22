@@ -4,9 +4,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
-import org.springframework.jdbc.core.PreparedStatementCreator;
-
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.compat.PreparedStatementCreator;
 
 /** 更新玩家的具名 PreparedStatementCreator，替代 update 的 lambda（JVM 热更 H2）。 */
 public class UpdatePlayerStatementCreator implements PreparedStatementCreator {

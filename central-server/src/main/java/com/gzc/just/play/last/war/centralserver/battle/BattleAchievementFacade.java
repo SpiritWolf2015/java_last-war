@@ -5,7 +5,6 @@ import java.util.List;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementConfig;
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementManager;
@@ -30,7 +29,6 @@ public class BattleAchievementFacade {
 
     private final AchievementManager achievementManager = new AchievementManager();
 
-    @Autowired(required = false)
     private PlayerAchievementRepository playerAchievementRepository;
 
     @PostConstruct

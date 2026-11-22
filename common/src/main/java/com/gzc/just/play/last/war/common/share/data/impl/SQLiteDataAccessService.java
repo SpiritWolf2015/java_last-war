@@ -12,20 +12,18 @@ import jakarta.persistence.TypedQuery;
 import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 import com.gzc.just.play.last.war.common.share.data.DatabaseType;
 import com.gzc.just.play.last.war.common.share.data.TransactionalOperation;
+import com.gzc.just.play.last.war.common.share.data.page.Page;
+import com.gzc.just.play.last.war.common.share.data.page.PageImpl;
+import com.gzc.just.play.last.war.common.share.data.page.Pageable;
 
 /**
  * SQLite数据访问服务实现
  * 为All-in-One开发模式提供SQLite数据库支持
  */
-@Service
 @Transactional
 public class SQLiteDataAccessService implements DataAccessService {
 

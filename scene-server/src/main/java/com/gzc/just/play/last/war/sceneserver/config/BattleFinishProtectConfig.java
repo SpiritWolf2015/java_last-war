@@ -4,8 +4,6 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-
 /**
  * 全员离线后结束战斗的保护时长（对齐 C++ {@code m_BattleFinshProtectTimeSpan}）。
  *
@@ -42,8 +40,8 @@ public class BattleFinishProtectConfig {
 
     @Inject
     public BattleFinishProtectConfig(
-        @Value("${lastwar.battle.finish-protect-ms:6000}") long finishProtectMs,
-        @Value("${lastwar.battle.offline-check-interval-ms:10000}") long offlineCheckIntervalMs) {
+         long finishProtectMs,
+         long offlineCheckIntervalMs) {
         this.finishProtectMillis = positiveOr(finishProtectMs, DEFAULT_FINISH_PROTECT_MS, "finish-protect-ms");
         this.offlineCheckIntervalMillis = positiveOr(offlineCheckIntervalMs, DEFAULT_OFFLINE_CHECK_INTERVAL_MS,
             "offline-check-interval-ms");

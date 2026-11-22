@@ -5,10 +5,6 @@ import java.util.concurrent.ExecutorService;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.ApplicationListener;
-import org.springframework.context.annotation.Configuration;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
@@ -18,21 +14,17 @@ import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
  * All-in-One模式机器人客户端配置和集成
  * 通过配置开关控制是否启动机器人客户端
  */
-@Configuration
-public class AllInOneRobotConfig implements ApplicationListener<ApplicationReadyEvent> {
+public class AllInOneRobotConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger(AllInOneRobotConfig.class);
 
-    @Autowired(required = false)
     private RobotClientManager robotManager;
 
-    @Autowired(required = false)
     private RobotClientProperties robotClientProperties;
 
     /** 机器人装配专用 executor：线程名为 vt-allinone-robot-N，可在线程 dump 中归因。 */
     private final ExecutorService robotInitExecutor = VirtualExecutors.newVirtualPerTaskExecutor("allinone-robot");
 
-    @Override
-    public void onApplicationEvent(ApplicationReadyEvent event) {
+    public void onStartup() {
         if (robotClientProperties == null || !robotClientProperties.isEnabled()) {
             LOGGER.info("Robot client is disabled, skipping initialization");
             return;

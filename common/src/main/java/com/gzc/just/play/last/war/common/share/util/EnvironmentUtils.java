@@ -2,7 +2,8 @@ package com.gzc.just.play.last.war.common.share.util;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.env.Environment;
+
+import com.gzc.just.play.last.war.common.compat.Environment;
 
 /**
  * 环境工具类

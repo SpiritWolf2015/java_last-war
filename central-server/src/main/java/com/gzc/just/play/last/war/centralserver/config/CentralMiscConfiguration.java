@@ -3,9 +3,6 @@ package com.gzc.just.play.last.war.centralserver.config;
 import javax.inject.Named;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.character.service.CharacterService;
@@ -41,30 +38,25 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
  * {@code @Qualifier} 与 {@code @Value}），{@code @Autowired} 字段仍由 Spring 对
  * {@code @Bean} 返回对象处理，SHALL NOT 引入双轨入口。
  */
-@Configuration
 public class CentralMiscConfiguration {
 
     /** 构造中心服连接组件，注入角色专属连接管理器。 */
-    @Bean("central-centralServerConnector")
     public CentralServerConnector centralServerConnector(
         @Named(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {
         return new CentralServerConnector(connectionManager);
     }
 
     /** 构造场景服注册表。 */
-    @Bean("central-sceneServerRegistry")
     public SceneServerRegistry sceneServerRegistry() {
         return new SceneServerRegistry();
     }
 
     /** 构造任务启动器，注入任务仓储。 */
-    @Bean
     public QuestBootstrap questBootstrap(QuestRepository questRepository) {
         return new QuestBootstrap(questRepository);
     }
 
     /** 构造任务管理器。 */
-    @Bean("central-questManager")
     public QuestManager questManager(QuestRepository questRepository,
         QuestProgressRepository questProgressRepository, StatusRepository statusRepository,
         StatusCache statusCache) {
@@ -72,47 +64,40 @@ public class CentralMiscConfiguration {
     }
 
     /** 构造角色服务。 */
-    @Bean("central-characterService")
     public CharacterService characterService() {
         return new CharacterService();
     }
 
     /** 构造公会管理器。 */
-    @Bean("central-guildManager")
     public GuildManager guildManager(GuildRepository guildRepository,
         GuildMemberRepository guildMemberRepository, CentralPlayerRepository playerRepository) {
         return new GuildManager(guildRepository, guildMemberRepository, playerRepository);
     }
 
     /** 构造英雄归属服务，含 {@code @Value} 回退英雄 ID 配置。 */
-    @Bean
     public HeroOwnershipService heroOwnershipService(UserHeroRepository userHeroRepository,
         CsUserCfgManager userCfgManager, CsCfgManager csCfgManager,
-        @Value("${central.hero.fallback-hero-ids:}") String fallbackHeroIds) {
+         String fallbackHeroIds) {
         return new HeroOwnershipService(userHeroRepository, userCfgManager, csCfgManager, fallbackHeroIds);
     }
 
     /** 构造背包管理器。 */
-    @Bean("central-inventoryManager")
     public InventoryManager inventoryManager(InventoryRepository inventoryRepository,
         ItemStackRepository itemStackRepository, ItemRepository itemRepository) {
         return new InventoryManager(inventoryRepository, itemStackRepository, itemRepository);
     }
 
     /** 构造匹配管理器，注入地图逻辑配置与 AI 填充等待配置。 */
-    @Bean("matchMgr")
     public MatchMgr matchMgr(MapLogicCfgManager cfgManager, MatchAiFillWaitConfig aiFillWaitConfig) {
         return new MatchMgr(cfgManager, aiFillWaitConfig);
     }
 
     /** 构造公会消息处理器。 */
-    @Bean("central-guildHandler")
     public GuildHandler guildHandler(GuildManager guildManager, ObjectMapper objectMapper) {
         return new GuildHandler(guildManager, objectMapper);
     }
 
     /** 构造异步持久化管理器，注入状态仓储。 */
-    @Bean
     public AsyncPersistenceManager asyncPersistenceManager(StatusRepository statusRepository) {
         return new AsyncPersistenceManager(statusRepository);
     }

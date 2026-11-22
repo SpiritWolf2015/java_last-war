@@ -6,7 +6,6 @@ import java.util.Map;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
 import com.gzc.just.play.last.war.common.config.cs.CfgXml;
@@ -20,7 +19,6 @@ import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
  * 包含 HeroBuyCfg（商品与解锁、免费判定）与 HeroChooseCfg（大厅展示文案），
  * 均只服务 CS 本地，不下发 SceneServer。
  */
-@Component("csUserCfgManager")
 public class CsUserCfgManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsUserCfgManager.class);

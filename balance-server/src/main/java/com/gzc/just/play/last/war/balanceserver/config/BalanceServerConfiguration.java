@@ -1,10 +1,5 @@
 package com.gzc.just.play.last.war.balanceserver.config;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
-
 import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceProcessGraphEntry;
 import com.gzc.just.play.last.war.balanceserver.handler.BalanceLoginHandler;
@@ -28,7 +23,6 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * {@code List<SimpleMessageHandler>}，直接注入会形成 Spring 禁止的循环依赖
  * （8.2c-8b 启动冒烟实证：{@code BeanCurrentlyInCreationException}）。
  */
-@Configuration
 public class BalanceServerConfiguration {
 
     /**
@@ -37,7 +31,6 @@ public class BalanceServerConfiguration {
      * @param graphEntry 平衡服图入口
      * @return 图持有的服务器管理器单例
      */
-    @Bean("balance-serverManager")
     public ServerManager serverManager(BalanceProcessGraphEntry graphEntry) {
         return graphEntry.getServerManager();
     }
@@ -49,10 +42,9 @@ public class BalanceServerConfiguration {
      * @param host 监听地址
      * @return 平衡服 Netty 服务器
      */
-    @Bean("balanceNettyServer")
     public BalanceNettyServer balanceNettyServer(
-        @Value("${balance.server.port:7001}") int port,
-        @Value("${balance.server.host:127.0.0.1}") String host) {
+         int port,
+         String host) {
         return new BalanceNettyServer(port, host);
     }
 
@@ -65,11 +57,10 @@ public class BalanceServerConfiguration {
      * @param nacosWaitTimeoutMs 等待 tcpReady 实例的超时（毫秒）
      * @return 登录处理器
      */
-    @Bean
     public BalanceLoginHandler balanceLoginHandler(GateTokenService gateTokenService,
         ServiceDiscovery serviceDiscovery,
-        @Value("${gate.token.ttl-seconds:60}") long ttlSeconds,
-        @Value("${lastwar.nacos.wait-timeout-ms:60000}") long nacosWaitTimeoutMs) {
+         long ttlSeconds,
+         long nacosWaitTimeoutMs) {
         return new BalanceLoginHandler(gateTokenService, serviceDiscovery, ttlSeconds, nacosWaitTimeoutMs);
     }
 
@@ -79,8 +70,7 @@ public class BalanceServerConfiguration {
      * @param serverManager 服务器管理器
      * @return 健康检查处理器
      */
-    @Bean("balance-healthCheckHandler")
-    public HealthCheckHandler healthCheckHandler(@Lazy ServerManager serverManager) {
+    public HealthCheckHandler healthCheckHandler( ServerManager serverManager) {
         return new HealthCheckHandler(serverManager);
     }
 
@@ -90,8 +80,7 @@ public class BalanceServerConfiguration {
      * @param serverManager 服务器管理器
      * @return 负载均衡处理器
      */
-    @Bean("balance-loadBalanceHandler")
-    public LoadBalanceHandler loadBalanceHandler(@Lazy ServerManager serverManager) {
+    public LoadBalanceHandler loadBalanceHandler( ServerManager serverManager) {
         return new LoadBalanceHandler(serverManager);
     }
 
@@ -101,8 +90,7 @@ public class BalanceServerConfiguration {
      * @param serverManager 服务器管理器
      * @return 服务器列表处理器
      */
-    @Bean("balance-serverListHandler")
-    public ServerListHandler serverListHandler(@Lazy ServerManager serverManager) {
+    public ServerListHandler serverListHandler( ServerManager serverManager) {
         return new ServerListHandler(serverManager);
     }
 
@@ -112,8 +100,7 @@ public class BalanceServerConfiguration {
      * @param serverManager 服务器管理器
      * @return 服务器状态处理器
      */
-    @Bean("balance-serverStatusHandler")
-    public ServerStatusHandler serverStatusHandler(@Lazy ServerManager serverManager) {
+    public ServerStatusHandler serverStatusHandler( ServerManager serverManager) {
         return new ServerStatusHandler(serverManager);
     }
 }

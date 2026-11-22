@@ -5,13 +5,9 @@ import java.util.concurrent.TimeUnit;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 
-@Component
-@Profile({"all-in-one", "dev-all-in-one"})
 public class CaffeineStatusCache implements StatusCache {
 
     private final Cache<Long, User> cache;

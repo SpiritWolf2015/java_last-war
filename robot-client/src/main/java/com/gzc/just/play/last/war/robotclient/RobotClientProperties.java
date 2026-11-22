@@ -1,12 +1,9 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 /**
  * 机器人客户端属性配置
  * 基于C++配置实现
  */
-@ConfigurationProperties(prefix = "robot.client")
 public class RobotClientProperties {
 
     /**

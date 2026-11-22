@@ -11,7 +11,6 @@ import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
@@ -44,7 +43,6 @@ public class MatchmakingService implements BattleMatchedHandler {
      * all-in-one/单 Gate 环境下，CS 需要在 CreateBattle 下发中带上 GSID，
      * Scene 才能用 (gsid, nsid) 解析 guid 并接受 EnterBattle。
      */
-    @Value("${gate.server.id:1}")
     private int defaultGateServerId;
 
     // 等待匹配的玩家队列
@@ -57,7 +55,7 @@ public class MatchmakingService implements BattleMatchedHandler {
     private final Map<Integer, ChannelHandlerContext> nsidToGateCtx = new ConcurrentHashMap<>();
 
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+
     private com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator battleIdGenerator;
 
     /** AI 机器人的 guid 基数与昵称前缀（CreateBattle 中 ifAiRobot=true 的座位） */
@@ -65,16 +63,12 @@ public class MatchmakingService implements BattleMatchedHandler {
 
     private static final String AI_ROBOT_NAME_PREFIX = "AI-";
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private UserStatusService userStatusService;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private MapLogicCfgManager mapLogicCfgManager;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private MatchMgr matchMgr;
 
     /** nsid -> 匹配玩家：需跨请求保留 teamId 等匹配态 */
@@ -424,13 +418,10 @@ public class MatchmakingService implements BattleMatchedHandler {
         }
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector centralServerConnector;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private SceneServerRegistry sceneServerRegistry;
 
-    @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
 
     // 避免 all-in-one 启动初期重复刷屏

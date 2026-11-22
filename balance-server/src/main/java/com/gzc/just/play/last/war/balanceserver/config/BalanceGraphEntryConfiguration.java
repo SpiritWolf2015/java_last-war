@@ -2,9 +2,6 @@ package com.gzc.just.play.last.war.balanceserver.config;
 
 import java.util.List;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceProcessGraphEntry;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
@@ -16,11 +13,9 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * 构造器依赖由 {@code @Bean} 方法参数注入，字段上的 {@code @PostConstruct} / {@code @PreDestroy}
  * 仍由 Spring 对 {@code @Bean} 返回对象处理，SHALL NOT 引入双轨入口。
  */
-@Configuration
 public class BalanceGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
-    @Bean
     public BalanceProcessGraphEntry balanceProcessGraphEntry(
             ServiceDiscovery serviceDiscovery, List<SimpleMessageHandler> springHandlers) {
         return new BalanceProcessGraphEntry(serviceDiscovery, springHandlers);

@@ -3,9 +3,6 @@ package com.gzc.just.play.last.war.centralserver.config;
 import java.util.List;
 import javax.inject.Named;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.bootstrap.CentralProcessGraphEntry;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
@@ -22,11 +19,9 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
  * 构造器依赖由 {@code @Bean} 方法参数注入，字段上的 {@code @PostConstruct} / {@code @PreDestroy}
  * 仍由 Spring 对 {@code @Bean} 返回对象处理，SHALL NOT 引入双轨入口。
  */
-@Configuration
 public class CentralGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
-    @Bean
     public CentralProcessGraphEntry centralProcessGraphEntry(CentralServerConfig config,
             @Named(CentralConnectionManagerConfig.BEAN_NAME) ServerConnectionManager serverConnectionManager,
             MatchmakingService matchmakingService, BattleManager battleManager, GuildManager guildManager,

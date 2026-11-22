@@ -7,7 +7,6 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Lazy;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -27,7 +26,6 @@ public class OrderPostToGCFromSSHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(OrderPostToGCFromSSHandler.class);
 
     @Inject
-    @Lazy
     GateNettyServer gateNettyServer;
 
     @Override

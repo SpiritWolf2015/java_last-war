@@ -1,8 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.gzc.just.play.last.war.sceneserver.ai.AIManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
@@ -23,59 +20,49 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  * {@code SceneCfgSyncService} / {@code SceneServerConnector}）不在本批，
  * 条件语义 SHALL NOT 丢失。
  */
-@Configuration
 public class SceneMiscConfiguration {
 
     /** 构造 AI 管理器（保持原 Spring 默认 bean 名 AIManager）。 */
-    @Bean("AIManager")
     public AIManager aiManager() {
         return new AIManager();
     }
 
     /** 构造战斗会话注册表。 */
-    @Bean
     public BattleSessionRegistry battleSessionRegistry() {
         return new BattleSessionRegistry();
     }
 
     /** 构造玩家网络注册表。 */
-    @Bean
     public UserNetRegistry userNetRegistry() {
         return new UserNetRegistry();
     }
 
     /** 构造默认仇恨策略。 */
-    @Bean
     public DefaultHatePolicy defaultHatePolicy() {
         return new DefaultHatePolicy();
     }
 
     /** 构造重连装配器。 */
-    @Bean
     public BattleReconnectAssembler battleReconnectAssembler() {
         return new BattleReconnectAssembler();
     }
 
     /** 构造特殊动作应用服务。 */
-    @Bean
     public BattleSpecialActionAppUtils battleSpecialActionAppService() {
         return new BattleSpecialActionAppUtils();
     }
 
     /** 构造战斗道具服务。 */
-    @Bean
     public BattleGoodsService battleGoodsService() {
         return new BattleGoodsService();
     }
 
     /** 构造战复应用服务。 */
-    @Bean
     public BattleRecoveryAppUtils battleRecoveryAppService() {
         return new BattleRecoveryAppUtils();
     }
 
     /** 构造被动技能配置管理器。 */
-    @Bean
     public PassiveSkillConfigManager passiveSkillConfigManager() {
         return new PassiveSkillConfigManager();
     }

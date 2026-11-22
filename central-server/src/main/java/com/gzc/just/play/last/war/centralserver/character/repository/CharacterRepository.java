@@ -3,18 +3,13 @@ package com.gzc.just.play.last.war.centralserver.character.repository;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
 import com.gzc.just.play.last.war.centralserver.character.model.Character;
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 
 /**
  * 角色数据访问接口
  */
-@Repository
-public interface CharacterRepository extends JpaRepository<Character, Long> {
+public interface CharacterRepository extends CrudRepository<Character, Long> {
 
     /**
      * 根据用户ID查找所有角色
@@ -39,9 +34,7 @@ public interface CharacterRepository extends JpaRepository<Character, Long> {
     /**
      * 查找战斗力最高的角色
      */
-    @Query(value = "SELECT * FROM characters WHERE user_id = :userId ORDER BY battle_power DESC LIMIT 1",
-        nativeQuery = true)
-    Optional<Character> findStrongestCharacter(@Param("userId") Long userId);
+    Optional<Character> findStrongestCharacter( Long userId);
 
     /**
      * 查找指定等级范围的角色

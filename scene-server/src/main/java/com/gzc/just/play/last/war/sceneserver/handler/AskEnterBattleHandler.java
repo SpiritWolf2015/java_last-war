@@ -22,7 +22,6 @@ public class AskEnterBattleHandler implements SimpleMessageHandler {
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @org.springframework.beans.factory.annotation.Autowired
     private com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     public AskEnterBattleHandler(EnhancedBattleSessionManager enhancedBattleSessionManager) {

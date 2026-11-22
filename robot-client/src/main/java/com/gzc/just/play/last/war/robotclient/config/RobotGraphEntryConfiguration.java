@@ -1,9 +1,5 @@
 package com.gzc.just.play.last.war.robotclient.config;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
-
 import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
@@ -20,14 +16,12 @@ import com.gzc.just.play.last.war.robotclient.bootstrap.RobotProcessGraphEntry;
  * 而后者依赖聚合全部图入口的 {@code explicitHandlerCollection}，直接注入会形成
  * Spring 禁止的循环依赖（8.2c-8b 启动冒烟实证第二轮：{@code BeanCurrentlyInCreationException}）。
  */
-@Configuration
 public class RobotGraphEntryConfiguration {
 
     /** 构造本服图入口。 */
-    @Bean
     public RobotProcessGraphEntry robotProcessGraphEntry(
             RobotClientProperties properties, NacosServiceWatcher nacosServiceWatcher,
-            @Lazy RobotClientManager robotClientManager) {
+             RobotClientManager robotClientManager) {
         return new RobotProcessGraphEntry(properties, nacosServiceWatcher, robotClientManager);
     }
 }

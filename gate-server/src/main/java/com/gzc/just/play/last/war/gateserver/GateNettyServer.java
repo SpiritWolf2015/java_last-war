@@ -9,8 +9,6 @@ import io.netty.channel.ChannelHandlerContext;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
@@ -32,13 +30,10 @@ import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
 public class GateNettyServer extends VirtualThreadNettyServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateNettyServer.class);
 
-    @Value("${gate.server.port:40001}")
     private int gateServerPort;
 
-    @Value("${gate.server.host:127.0.0.1}")
     private String gateServerHost;
 
-    @Autowired(required = false)
     private GateTokenService gateTokenService;
 
     @Inject

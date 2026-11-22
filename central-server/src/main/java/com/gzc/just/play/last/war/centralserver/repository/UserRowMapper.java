@@ -4,10 +4,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 
-import org.springframework.jdbc.core.RowMapper;
-
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
+import com.gzc.just.play.last.war.common.compat.RowMapper;
 
 /** 用户行映射器。 */
 public class UserRowMapper implements RowMapper<User> {

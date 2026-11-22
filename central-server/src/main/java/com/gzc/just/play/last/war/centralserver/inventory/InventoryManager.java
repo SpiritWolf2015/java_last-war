@@ -10,7 +10,6 @@ import java.util.concurrent.Executor;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.global.DirectExecutor;
 import com.gzc.just.play.last.war.centralserver.inventory.model.Inventory;
@@ -41,8 +40,6 @@ public class InventoryManager {
      * 由图入口注入 CentralActorExecutor 后走全局 actor 命令队列。
      */
     private Executor actorExecutor = new DirectExecutor();
-
-    @Transactional
 
     public void initializePlayerInventory(Long playerId) {
 
@@ -110,8 +107,6 @@ public class InventoryManager {
         }
 
     }
-
-    @Transactional
 
     public boolean useItem(Long playerId, Long itemId, int quantity, Long targetId) {
 
@@ -204,8 +199,6 @@ public class InventoryManager {
         }
 
     }
-
-    @Transactional
 
     public boolean addItem(Long playerId, Long itemId, int quantity) {
 
@@ -306,8 +299,6 @@ public class InventoryManager {
         }
 
     }
-
-    @Transactional
 
     public boolean removeItem(Long playerId, Long itemId, int quantity) {
 

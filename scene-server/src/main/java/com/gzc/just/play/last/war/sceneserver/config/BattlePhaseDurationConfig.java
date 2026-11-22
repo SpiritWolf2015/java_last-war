@@ -4,8 +4,6 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-
 /**
  * 战前阶段（选英雄 / 选符文 / 加载）的持续时间，单位秒。
  *
@@ -41,9 +39,9 @@ public class BattlePhaseDurationConfig {
 
     @Inject
     public BattlePhaseDurationConfig(
-        @Value("${lastwar.battle.phase.select-hero-seconds:60}") int selectHeroSeconds,
-        @Value("${lastwar.battle.phase.select-rune-seconds:10}") int selectRuneSeconds,
-        @Value("${lastwar.battle.phase.loading-seconds:10}") int loadingSeconds) {
+         int selectHeroSeconds,
+         int selectRuneSeconds,
+         int loadingSeconds) {
         this.selectHeroMillis = toMillis("select-hero-seconds", selectHeroSeconds, DEFAULT_SELECT_HERO_MS);
         this.selectRuneMillis = toMillis("select-rune-seconds", selectRuneSeconds, DEFAULT_SELECT_RUNE_MS);
         this.loadingMillis = toMillis("loading-seconds", loadingSeconds, DEFAULT_LOADING_MS);

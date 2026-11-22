@@ -1,49 +1,30 @@
 package com.gzc.just.play.last.war.common.share.config;
 
-import java.util.Arrays;
 import java.util.Properties;
 import javax.sql.DataSource;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
-import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.orm.jpa.JpaTransactionManager;
-import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
-import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.transaction.PlatformTransactionManager;
+
+import com.gzc.just.play.last.war.common.compat.DriverManagerDataSource;
 
 /**
  * SQLite数据源配置
  * 为All-in-One开发模式提供SQLite数据库支持
  */
-@Configuration
-@Profile("dev-all-in-one")
-@EnableJpaRepositories(
-    basePackages = "com.gzc.just.play.last.war.centralserver",
-    entityManagerFactoryRef = "entityManagerFactory",
-    transactionManagerRef = "transactionManager")
 public class SQLiteDataSourceConfig {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDataSourceConfig.class);
 
-    @Value("${sqlite.database.path:./data/dev.db}")
     private String databasePath;
 
-    @Value("${sqlite.show-sql:false}")
     private boolean showSql;
 
-    @Value("${sqlite.format-sql:true}")
     private boolean formatSql;
 
     /**
      * SQLite数据源配置
      */
-    @Bean
     public DataSource dataSource() {
         LOGGER.info("init SQLite db,db file path: {}", databasePath);
 
@@ -62,63 +43,9 @@ public class SQLiteDataSourceConfig {
         return dataSource;
     }
 
-    /**
-     * JPA实体管理器工厂配置
-     */
-    @Bean
-    public LocalContainerEntityManagerFactoryBean entityManagerFactory() {
-        LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
-        em.setDataSource(dataSource());
-        String[] packagesToScan = new String[]{
-            "com.gzc.just.play.last.war.centralserver.model",
-            "com.gzc.just.play.last.war.centralserver.user.model",
-            "com.gzc.just.play.last.war.centralserver.guild.model",
-            "com.gzc.just.play.last.war.centralserver.quest.model",
-            "com.gzc.just.play.last.war.centralserver.inventory.model",
-            "com.gzc.just.play.last.war.centralserver.character.model",
-            "com.gzc.just.play.last.war.centralserver.achievement",
-            "com.gzc.just.play.last.war.centralserver.hero"
-        };
-        LOGGER.info("Configuring SQLite EntityManagerFactory with packages: {}", Arrays.toString(packagesToScan));
-        em.setPackagesToScan(packagesToScan);
-
-        HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
-        em.setJpaVendorAdapter(vendorAdapter);
-
-        Properties jpaProperties = new Properties();
-        jpaProperties.setProperty("hibernate.dialect", "org.hibernate.community.dialect.SQLiteDialect");
-        jpaProperties.setProperty("hibernate.hbm2ddl.auto", "update");
-        jpaProperties.setProperty("hibernate.show_sql", String.valueOf(showSql));
-        jpaProperties.setProperty("hibernate.format_sql", String.valueOf(formatSql));
-        jpaProperties.setProperty("hibernate.use_sql_comments", "true");
-        jpaProperties.setProperty("hibernate.jdbc.batch_size", "20");
-        jpaProperties.setProperty("hibernate.order_inserts", "true");
-        jpaProperties.setProperty("hibernate.order_updates", "true");
-
-        // SQLite特定配置
-        jpaProperties.setProperty("hibernate.connection.foreign_keys", "true");
-        jpaProperties.setProperty("hibernate.connection.journal_mode", "WAL");
-        jpaProperties.setProperty("hibernate.connection.synchronous", "NORMAL");
-
-        em.setJpaProperties(jpaProperties);
-
-        return em;
-    }
-
-    /**
-     * 事务管理器配置
-     */
-    @Bean
-    public PlatformTransactionManager transactionManager() {
-        JpaTransactionManager transactionManager = new JpaTransactionManager();
-        transactionManager.setEntityManagerFactory(entityManagerFactory().getObject());
-        return transactionManager;
-    }
-
-    /**
+            /**
      * 初始化数据库
      */
-    @Bean
     public SQLiteDatabaseInitializer databaseInitializer() {
         return new SQLiteDatabaseInitializer();
     }

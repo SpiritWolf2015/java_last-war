@@ -7,8 +7,6 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.msgpack.jackson.dataformat.MessagePackFactory;
-import org.springframework.stereotype.Component;
-
 /**
  * CS→SS 配置下发的 payload 编解码器（msgpack map 模式，即带字段名）。
  *
@@ -23,7 +21,6 @@ import org.springframework.stereotype.Component;
  * 组合会在反序列化时抛 NoSuchMethodError（MessagePackParser._updateToken），因此依赖锁定
  * 0.9.8（见 root pom 的 msgpack.version）。将来升级 jackson 时必须重新实测。
  */
-@Component
 public class ConfigPayloadCodec {
 
     /** 当前 payload 格式版本：msgpack map 模式（带字段名） */

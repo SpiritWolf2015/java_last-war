@@ -143,7 +143,7 @@
 DI 图承担，入口是各模块手写 `main()`，不经过 `SpringApplication.run`。新增/修改代码 SHALL NOT
 引入 Spring 容器注解（`@Value` / `@Autowired` / `@Bean` / `@Configuration` / `@Component` /
 `@Service` / `@PostConstruct` / `@PreDestroy`）或容器反查，SHALL NOT 向图传入 `ApplicationContext`。
-存量 Spring 用法由 change `remove-spring-boot` 分 6 批清理，生命周期改显式 `init()` / `close()`。
+存量 Spring 用法已由 change `remove-spring-boot`（6 批）清理完毕，classpath 零 `org.springframework`；运行时装配接线与生命周期显式 `init()` / `close()` 回调按该 change 决策 15.6 留后续，`jakarta.annotation` 生命周期注解按 Q2 口径保留。
 服务发现仍走原生 `NamingService`、语义不变（见 A4）。
 禁止为"少改调用点"保留 `getInstance()` 过渡桥接或容器反查桥接（两套入口会互相打架）。
 细则：`.codebuddy/rules/禁止手写进程级单例.md`

@@ -3,14 +3,9 @@ package com.gzc.just.play.last.war.centralserver.cache;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.compat.RedisTemplate;
 
-@Component
-@Profile("prod")
 public class RedisStatusCache implements StatusCache {
 
     private final RedisTemplate<String, Object> redisTemplate;

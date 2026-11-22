@@ -2,13 +2,10 @@ package com.gzc.just.play.last.war.centralserver.inventory.repository;
 
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.gzc.just.play.last.war.centralserver.inventory.model.Inventory;
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 
-@Repository
-public interface InventoryRepository extends JpaRepository<Inventory, Long> {
+public interface InventoryRepository extends CrudRepository<Inventory, Long> {
 
     Optional<Inventory> findByPlayerId(Long playerId);
 }

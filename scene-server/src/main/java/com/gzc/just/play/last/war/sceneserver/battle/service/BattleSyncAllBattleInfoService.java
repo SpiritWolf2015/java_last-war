@@ -5,7 +5,6 @@ import javax.inject.Named;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
@@ -33,11 +32,9 @@ public class BattleSyncAllBattleInfoService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSyncAllBattleInfoService.class);
 
-    @Autowired(required = false)
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
 
-    @Autowired(required = false)
     private EnhancedBattleSessionManager enhancedBattleSessionManager;
 
     /**

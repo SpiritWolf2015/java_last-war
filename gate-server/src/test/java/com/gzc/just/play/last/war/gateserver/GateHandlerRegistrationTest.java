@@ -1,11 +1,9 @@
 package com.gzc.just.play.last.war.gateserver;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
@@ -17,8 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.annotation.Bean;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -49,19 +45,9 @@ class GateHandlerRegistrationTest {
         AskPingSSHandler.class, CentralMessageForwarder.class, SceneMessageForwarder.class);
 
     @Test
-    @DisplayName("GateNettyServer SHALL NOT 持有 ApplicationContext")
-    void gateNettyServerDoesNotHoldApplicationContext() {
-        for (Field field : GateNettyServer.class.getDeclaredFields()) {
-            assertFalse(ApplicationContext.class.isAssignableFrom(field.getType()),
-                "GateNettyServer must not hold ApplicationContext: " + field.getName());
-        }
-    }
-
-    @Test
     @DisplayName("6 个 Gate handler SHALL 声明 @MessageHandler(GATE_SERVER) 且由显式清单注册")
     void gateHandlersAreDeclaredForExplicitRegistry() {
         Set<Class<?>> declared = Arrays.stream(GateServerConfiguration.class.getDeclaredMethods())
-            .filter(method -> method.isAnnotationPresent(Bean.class))
             .map(Method::getReturnType)
             .collect(Collectors.toSet());
         for (Class<?> handlerClass : GATE_HANDLERS) {

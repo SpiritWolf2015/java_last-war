@@ -2,11 +2,9 @@ package com.gzc.just.play.last.war.common.di;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -15,9 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
@@ -26,15 +21,16 @@ import com.gzc.just.play.last.war.common.heartbeat.ServerHeartbeatDeserializerCo
 import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
 import com.gzc.just.play.last.war.common.registry.ExplicitHandlerCollection;
 import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
-import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
-import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCollection;
 
 /**
- * 8.2b-2a 静态门禁：两处集合来源 SHALL 收敛到唯一显式装配点，且装配后的注册链路仍可用。
+ * 8.2b-2a 静态门禁：两处集合来源 SHALL 收敛到唯一显式装配点，且装配链路仍可用。
+ *
+ * <p>去 Spring Boot 第 6 批：装配改由 {@link ExplicitCollectionConfig} 显式工厂方法驱动，
+ * SHALL NOT 再依赖任何 Spring 容器。
  */
-@DisplayName("8.2b-2a：显式集合唯一装配点门禁")
+@DisplayName("8.2b-2a：显式集合唯一装配点门禁（零 Spring）")
 class ExplicitCollectionConfigTest {
 
     /** 测试用处理器：只提供注册表分组所需的最小实现。 */
@@ -87,17 +83,6 @@ class ExplicitCollectionConfigTest {
     }
 
     @Test
-    @DisplayName("registry / scanner SHALL NOT 再带 @Component，来源收敛到唯一装配点")
-    void registriesShallNotBeSpringComponents() {
-        assertNull(MessageHandlerRegistry.class.getAnnotation(Component.class));
-        assertNull(MessageDeserializerScanner.class.getAnnotation(Component.class));
-        assertNull(MessageHandlerScanner.class.getAnnotation(Component.class));
-        assertEquals(5, Arrays.stream(ExplicitCollectionConfig.class.getDeclaredMethods())
-            .filter(method -> method.isAnnotationPresent(Bean.class))
-            .count(), "装配点 SHALL 恰好 5 个 @Bean");
-    }
-
-    @Test
     @DisplayName("显式集合 SHALL 不可变且实现进程级 ProcessPojo 契约")
     void explicitCollectionsShallBeImmutableProcessPojos() {
         ExplicitHandlerCollection handlers = new ExplicitHandlerCollection(List.of(new StubHandler()));
@@ -112,45 +97,37 @@ class ExplicitCollectionConfigTest {
     }
 
     @Test
-    @DisplayName("经唯一装配点构造后 registry / scanner SHALL 可用且分组语义不变")
+    @DisplayName("经唯一装配点显式工厂构造后 registry / scanner SHALL 可用且分组语义不变")
     void assembledRegistriesShallWork() {
-        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
-            ctx.registerBean(StubHandler.class, StubHandler::new);
-            ctx.registerBean(StubConfig.class, StubConfig::new);
-            ctx.registerBean(StubContribution.class, StubContribution::new);
-            ctx.registerBean(StubConfigContribution.class, StubConfigContribution::new);
-            ctx.register(ExplicitCollectionConfig.class);
-            ctx.refresh();
-
-            MessageHandlerRegistry registry = ctx.getBean(MessageHandlerRegistry.class);
-            assertNotNull(registry);
-            assertEquals(1, registry.registeredCounts().get(ServerType.BALANCE_SERVER));
-            assertNotNull(ctx.getBean(MessageHandlerScanner.class));
-            assertNotNull(ctx.getBean(MessageDeserializerScanner.class));
-            assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
-            assertEquals(1, ctx.getBean(ExplicitDeserializerConfigCollection.class).configs().size());
-        }
+        ExplicitCollectionConfig factory = new ExplicitCollectionConfig();
+        ExplicitHandlerCollection handlers =
+            factory.explicitHandlerCollection(List.of(new StubContribution()));
+        ExplicitDeserializerConfigCollection configs =
+            factory.explicitDeserializerConfigCollection(List.of(new StubConfigContribution()));
+        MessageHandlerRegistry registry = factory.messageHandlerRegistry(handlers);
+        assertNotNull(registry);
+        assertEquals(1, registry.registeredCounts().get(ServerType.BALANCE_SERVER));
+        assertNotNull(factory.messageDeserializerScanner(configs));
+        assertNotNull(factory.messageHandlerScanner(registry));
+        assertEquals(1, handlers.handlers().size());
+        assertEquals(1, configs.configs().size());
     }
 
     @Test
-    @DisplayName("装配点 SHALL 只按 contribution 聚合，SHALL NOT 回退到容器按类型扫描")
+    @DisplayName("装配点 SHALL 只按 contribution 聚合")
     void assemblyShallOnlyUseContributions() {
-        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
-            ctx.registerBean(StubHandler.class, StubHandler::new);
-            ctx.registerBean(StubConfig.class, StubConfig::new);
-            ctx.registerBean(StubContribution.class, StubContribution::new);
-            ctx.registerBean(StubConfigContribution.class, StubConfigContribution::new);
-            ctx.register(ExplicitCollectionConfig.class);
-            ctx.refresh();
-            assertEquals(1, ctx.getBean(ExplicitHandlerCollection.class).handlers().size());
-            assertEquals(1, ctx.getBean(ExplicitDeserializerConfigCollection.class).configs().size());
-        }
+        ExplicitCollectionConfig factory = new ExplicitCollectionConfig();
+        ExplicitHandlerCollection handlers =
+            factory.explicitHandlerCollection(List.of(new StubContribution()));
+        ExplicitDeserializerConfigCollection configs =
+            factory.explicitDeserializerConfigCollection(List.of(new StubConfigContribution()));
+        assertEquals(1, handlers.handlers().size());
+        assertEquals(1, configs.configs().size());
     }
 
     @Test
-    @DisplayName("8.2d-2-4c：心跳 config 清 @Component 后 SHALL 由 common 贡献点显式提供")
+    @DisplayName("8.2d-2-4c：心跳 config SHALL 由 common 贡献点显式提供")
     void heartbeatConfigShallBeContributedExplicitly() {
-        assertNull(ServerHeartbeatDeserializerConfig.class.getAnnotation(Component.class));
         CommonDeserializerConfigContribution contribution = new CommonDeserializerConfigContribution();
         assertEquals(1, contribution.configs().size());
         assertTrue(contribution.configs().iterator().next() instanceof ServerHeartbeatDeserializerConfig);

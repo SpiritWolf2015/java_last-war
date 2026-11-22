@@ -16,11 +16,8 @@ import com.alibaba.nacos.api.naming.pojo.Instance;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.compat.Environment;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;
@@ -28,7 +25,6 @@ import com.gzc.just.play.last.war.common.share.util.EnvironmentUtils;
 /**
  * Nacos服务发现实现
  */
-@Component("lastWarNacosServiceDiscovery")
 public class NacosServiceDiscovery implements ServiceDiscovery {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceDiscovery.class);
@@ -51,26 +47,20 @@ public class NacosServiceDiscovery implements ServiceDiscovery {
      */
     private final Map<String, EventListener> nacosListeners = new ConcurrentHashMap<>();
 
-    @Autowired(required = false)
     private Environment environment;
 
-    @Value("${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}")
     private String serverAddr;
 
-    @Value("${spring.cloud.nacos.discovery.namespace:}")
     private String namespace;
 
-    @Value("${spring.cloud.nacos.discovery.group:DEFAULT_GROUP}")
     private String group;
 
-    @Value("${spring.cloud.nacos.discovery.enabled:true}")
     private boolean enabled;
 
     /**
      * all-in-one / 单机开发时可使用该 IP 覆盖 Nacos 中实例 IP（用于本机 127.0.0.1 互联）。
      * 生产环境默认不启用覆盖；会直接使用 Nacos 返回的 instance.ip。
      */
-    @Value("${nacos.service.register.ip:127.0.0.1}")
     private String nacosRegisterIp;
 
     /**

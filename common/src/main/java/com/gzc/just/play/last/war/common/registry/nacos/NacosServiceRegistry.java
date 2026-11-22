@@ -9,8 +9,6 @@ import com.alibaba.nacos.api.naming.pojo.Instance;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
@@ -18,23 +16,18 @@ import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 /**
  * Nacos服务注册实现
  */
-@Component("lastWarNacosServiceRegistry")
 public class NacosServiceRegistry implements ServiceRegistry {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceRegistry.class);
 
     private NamingService namingService;
 
-    @Value("${spring.cloud.nacos.discovery.server-addr:127.0.0.1:8848}")
     private String serverAddr;
 
-    @Value("${spring.cloud.nacos.discovery.namespace:}")
     private String namespace;
 
-    @Value("${spring.cloud.nacos.discovery.group:DEFAULT_GROUP}")
     private String group;
 
-    @Value("${spring.cloud.nacos.discovery.enabled:true}")
     private boolean enabled;
 
     /**

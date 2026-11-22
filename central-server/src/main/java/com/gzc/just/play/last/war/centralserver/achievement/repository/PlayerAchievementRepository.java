@@ -3,13 +3,10 @@ package com.gzc.just.play.last.war.centralserver.achievement.repository;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 
-@Repository
-public interface PlayerAchievementRepository extends JpaRepository<PlayerAchievement, Long> {
+public interface PlayerAchievementRepository extends CrudRepository<PlayerAchievement, Long> {
 
     List<PlayerAchievement> findByPlayerId(long playerId);
 

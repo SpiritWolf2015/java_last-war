@@ -10,9 +10,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
@@ -34,8 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * 同时承接 CS 通过这条连接下发的配置消息，按发送方 CS 分发到对应的
  * Notify*CfgList handler。
  */
-@Component
-@Profile("!test")
 public class SceneCfgSyncService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneCfgSyncService.class);
@@ -68,10 +63,10 @@ public class SceneCfgSyncService {
     public SceneCfgSyncService(
         @Named(SceneConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager,
         SceneNettyServer sceneNettyServer,
-        @Value("${scene.server.id:1}") int ssid,
-        @Value("${scene.server.host:127.0.0.1}") String host,
-        @Value("${scene.server.port:51001}") int port,
-        @Value("${scene.server.password:scene_password}") String userpwd) {
+         int ssid,
+         String host,
+         int port,
+         String userpwd) {
         this.connectionManager = connectionManager;
         this.sceneNettyServer = sceneNettyServer;
         this.ssid = ssid;

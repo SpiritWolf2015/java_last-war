@@ -11,7 +11,6 @@ import com.google.protobuf.Message;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -35,7 +34,6 @@ public class EnhancedBattleSessionManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 
-    @Autowired(required = false)
     private GateServerManager gateServerManager;
 
     /** 进程全局 actor：承接销毁回调等跨战斗命令投递（由图入口显式接线）。 */

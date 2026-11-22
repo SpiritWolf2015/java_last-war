@@ -9,7 +9,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
@@ -33,11 +32,9 @@ public class GateServerConnector extends NacosAwareConnector {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerConnector.class);
 
     /** GateServerId（gsid），用于向 Scene 注册并支持 Scene 按GS定向回推 */
-    @Value("${gate.server.id:1}")
     private int gateServerId;
 
     /** Scene<->Gate 注册密码（需与 scene.server.password 一致） */
-    @Value("${scene.server.password:test_password}")
     private String sceneServerPassword;
 
     @PostConstruct

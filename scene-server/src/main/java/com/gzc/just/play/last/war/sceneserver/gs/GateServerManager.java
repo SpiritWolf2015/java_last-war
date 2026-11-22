@@ -11,7 +11,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
@@ -19,10 +18,8 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 public class GateServerManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
 
-    @Value("${scene.server.port:50001}")
     private int sceneServerPort;
 
-    @Value("${scene.server.password:test_password}")
     private String sceneServerPassword;
 
     private final Map<Integer, GateServerInfo> gateServers = new ConcurrentHashMap<>();

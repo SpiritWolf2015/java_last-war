@@ -2,12 +2,9 @@ package com.gzc.just.play.last.war.common.share.data;
 
 import java.io.Serializable;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.repository.NoRepositoryBean;
-
+import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
 /** 支持缓存的 Repository 接口。 */
-@NoRepositoryBean
-public interface CachedRepository<T, I extends Serializable> extends JpaRepository<T, I> {
+public interface CachedRepository<T, I extends Serializable> extends CrudRepository<T, I> {
 
     T findByIdCached(I id);
 

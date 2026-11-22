@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.battle;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
@@ -62,16 +61,12 @@ public class BattleSettlementService {
 
     private static final int LOSE_GOLD_BASE = 30;
 
-    @Autowired(required = false)
     private UserStatusService userStatusService;
 
-    @Autowired(required = false)
     private QuestManager questManager;
 
-    @Autowired(required = false)
     private BattleAchievementFacade battleAchievementFacade;
 
-    @Autowired(required = false)
     private BattleRewardProperties battleRewardProperties;
 
     public int settleBattle(Battle battle, SSToCS.FinishBattle finishBattle) {

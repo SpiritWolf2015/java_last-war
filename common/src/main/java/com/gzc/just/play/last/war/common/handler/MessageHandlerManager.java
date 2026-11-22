@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.annotation.AnnotationUtils;
 
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
@@ -97,7 +96,7 @@ public class MessageHandlerManager implements TcpSessionDao {
      * 用 `AnnotationUtils` 而非 `getClass().getAnnotation()`，以兼容 Spring 代理类。
      */
     private MessagePeer resolvePeer(SimpleMessageHandler handler) {
-        MessageHandler annotation = AnnotationUtils.findAnnotation(handler.getClass(), MessageHandler.class);
+        MessageHandler annotation = handler.getClass().getAnnotation(MessageHandler.class);
         if (annotation != null) {
             return annotation.peer();
         }

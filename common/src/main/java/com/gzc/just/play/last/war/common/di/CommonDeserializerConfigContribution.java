@@ -2,8 +2,6 @@ package com.gzc.just.play.last.war.common.di;
 
 import java.util.Set;
 
-import org.springframework.stereotype.Component;
-
 import com.gzc.just.play.last.war.common.heartbeat.ServerHeartbeatDeserializerConfig;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 
@@ -16,7 +14,6 @@ import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
  * {@code *ProcessGraphEntry} 实现 {@link DeserializerConfigContribution} 贡献本服配置；
  * 唯一装配点 {@link ExplicitCollectionConfig} 按 contribution 聚合，接口不变。
  */
-@Component
 public class CommonDeserializerConfigContribution implements DeserializerConfigContribution {
 
     private final Set<DeserializerConfigSource> configs = Set.of(new ServerHeartbeatDeserializerConfig());

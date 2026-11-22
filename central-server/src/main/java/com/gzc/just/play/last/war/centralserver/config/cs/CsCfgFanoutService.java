@@ -8,7 +8,6 @@ import com.google.protobuf.ByteString;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SGoodsCfg;
@@ -41,7 +40,6 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  *
  * 尚未实现 Codec 的表会记录 warn 并跳过，待 Codec 补齐后自动纳入（扇出顺序已按原件排好）。
  */
-@Service
 public class CsCfgFanoutService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgFanoutService.class);

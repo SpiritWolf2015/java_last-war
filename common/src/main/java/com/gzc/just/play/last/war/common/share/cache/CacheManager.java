@@ -9,20 +9,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.stereotype.Component;
 
+import com.gzc.just.play.last.war.common.compat.RedisTemplate;
 /**
  * 缓存管理器
  * 提供 Redis 缓存操作，支持常用缓存功能
  */
-@Component("redisCacheManager")
-@ConditionalOnClass(RedisConnectionFactory.class)
-@ConditionalOnProperty(name = "allinone.enable-redis", havingValue = "true", matchIfMissing = true)
 public class CacheManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
@@ -34,7 +26,6 @@ public class CacheManager {
     // 默认过期时间（秒）
     private static final long DEFAULT_EXPIRE = 3600; // 1 小时
 
-    @Autowired(required = false)
     public CacheManager(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;

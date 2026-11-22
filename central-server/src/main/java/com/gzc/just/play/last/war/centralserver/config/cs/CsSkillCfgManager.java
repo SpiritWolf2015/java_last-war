@@ -7,7 +7,6 @@ import java.util.Map;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
 
 import com.gzc.just.play.last.war.common.config.cs.CfgXml;
@@ -34,7 +33,6 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
  * SkillCfg_passitive + 三种被动效果（bloodseek / rebound / relive）。
  * 所有表的 info 主键都是属性 un32ID，根元素名与文件名一致。
  */
-@Component("csSkillCfgManager")
 public class CsSkillCfgManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsSkillCfgManager.class);

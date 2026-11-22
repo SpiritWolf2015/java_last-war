@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver.handler;
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -23,7 +22,6 @@ public class FinishBattleHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FinishBattleHandler.class);
 
-    @Autowired(required = false)
     private BattleManager battleManager;
 
     @Override

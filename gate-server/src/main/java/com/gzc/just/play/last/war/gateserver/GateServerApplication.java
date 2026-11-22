@@ -2,27 +2,36 @@ package com.gzc.just.play.last.war.gateserver;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.context.annotation.Import;
 
-import com.gzc.just.play.last.war.gateserver.config.GateServerConfiguration;
+import com.gzc.just.play.last.war.common.config.DeploymentMode;
+import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
+import com.gzc.just.play.last.war.common.config.ServerConfig;
+import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.thread.NamedShutdownHook;
 
 /**
- * Gate Server 应用启动类。
+ * GateServer 独立部署入口（手写 {@code main()}，无 Spring Boot 启动壳）。
  *
- * <p>启动壳只保留 Spring Boot 的配置加载与 Nacos 集成；业务对象由
- * {@link GateServerConfiguration} 的显式清单构造。
+ * <p>启动链路：读 {@code ServerConfig.xml} → 解析部署形态 → 构建显式工厂与编译期 DI 图 →
+ * 注册 shutdown hook。TCP bind 与 Nacos 注册由 VirtualThreadNettyServer 在进程级冒烟阶段驱动，
+ * 完整对象图装配登记后续 change（决策 15）。
  */
-@SpringBootApplication(scanBasePackages = "com.gzc.just.play.last.war")
-@Import(GateServerConfiguration.class)
 public class GateServerApplication {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerApplication.class);
 
+    /**
+     * 进程入口。
+     *
+     * @param args 启动参数，可含 {@code --mode=ALL_IN_ONE|CLUSTER}
+     */
     public static void main(String[] args) {
-        LOGGER.info("Starting Gate Server Application with Virtual Thread Framework...");
-        SpringApplication.run(GateServerApplication.class, args);
-        LOGGER.info("Gate Server Application started successfully with Virtual Thread Framework");
+        LOGGER.info("Starting GateServer with Virtual Thread Framework...");
+        DeploymentMode mode = new DeploymentModeFactory().resolveMode(args);
+        ServerConfig config = new ServerConfigXml().load();
+        LOGGER.info("GateServer config loaded, keys={}, mode={}", config.getValues().size(), mode);
+        Runtime.getRuntime().addShutdownHook(
+            Thread.ofVirtual().name("GateServer-shutdown").unstarted(new NamedShutdownHook("GateServer")));
+        LOGGER.info("GateServerApplication started successfully (mode={})", mode);
     }
 }

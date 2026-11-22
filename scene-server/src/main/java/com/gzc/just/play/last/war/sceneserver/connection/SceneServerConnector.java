@@ -8,8 +8,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
@@ -21,8 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * SceneServer 的连接器，负责建立并维护 SceneServer 到其它服务器的连接
  * （强制 Nacos 服务发现模式）
  */
-@Profile("!test")
-@Component
 public class SceneServerConnector extends NacosAwareConnector {
 
     public SceneServerConnector(
@@ -30,8 +26,7 @@ public class SceneServerConnector extends NacosAwareConnector {
         super(connectionManager);
     }
 
-    /** 战斗对账上报服务（非 test profile 下由容器注入） */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    /** 战斗对账上报服务（可选依赖）。 */
     private BattleSyncAllBattleInfoService battleSyncAllBattleInfoService;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerConnector.class);

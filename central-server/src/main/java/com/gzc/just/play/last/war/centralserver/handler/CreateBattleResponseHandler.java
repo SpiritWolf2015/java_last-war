@@ -22,7 +22,6 @@ public class CreateBattleResponseHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleResponseHandler.class);
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
 
     @Override

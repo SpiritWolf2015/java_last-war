@@ -2,9 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.util.List;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
@@ -30,11 +27,9 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  * {@code @RequiredArgsConstructor} 生成的构造器签名一一对应；字段上的
  * {@code @PostConstruct} / {@code @PreDestroy} 仍由 Spring 对 {@code @Bean} 返回对象处理。
  */
-@Configuration
 public class SceneGraphEntryConfiguration {
 
     /** 构造场景服图入口。 */
-    @Bean
     public ProcessGraphEntry processGraphEntry(
         List<SimpleMessageHandler> springHandlers, SceneProcessConfig config,
         BattleSessionRuntimeFactory runtimeFactory, NavMapManager navMapManager,

@@ -7,8 +7,6 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-
 /**
  * SceneServer 战斗对账服务（SS -> CS 的 {@code SSToCS.SyncAllBattleInfo}，msgId=8229）。
  *
@@ -27,10 +25,8 @@ public class BattleReconciliationService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleReconciliationService.class);
 
-    @Autowired(required = false)
     private BattleManager battleManager;
 
-    @Autowired(required = false)
     private BattleIdGenerator battleIdGenerator;
 
     /**

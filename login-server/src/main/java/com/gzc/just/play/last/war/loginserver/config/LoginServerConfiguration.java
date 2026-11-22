@@ -1,8 +1,5 @@
 package com.gzc.just.play.last.war.loginserver.config;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
 import com.gzc.just.play.last.war.loginserver.handler.LoginMessageHandler;
 import com.gzc.just.play.last.war.loginserver.handler.LogoutMessageHandler;
@@ -19,45 +16,36 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * 字段上的 @Autowired / @Value / @PostConstruct 仍由 Spring 对 @Bean 返回对象处理，
  * 构造器注入收敛留后续子批，SHALL NOT 在本批引入双轨入口。
  */
-@Configuration
 public class LoginServerConfiguration {
 
-    @Bean("loginNettyServer")
     public LoginNettyServer loginNettyServer() {
         return new LoginNettyServer();
     }
 
-    @Bean
     public LoginMessageHandler loginMessageHandler() {
         return new LoginMessageHandler();
     }
 
-    @Bean
     public LogoutMessageHandler logoutMessageHandler() {
         return new LogoutMessageHandler();
     }
 
-    @Bean
     public PasswordResetHandler passwordResetHandler() {
         return new PasswordResetHandler();
     }
 
-    @Bean
     public RegisterMessageHandler registerMessageHandler() {
         return new RegisterMessageHandler();
     }
 
-    @Bean
     public TokenValidationHandler tokenValidationHandler() {
         return new TokenValidationHandler();
     }
 
-    @Bean
     public SDKConnector sdkConnector() {
         return new SDKConnector();
     }
 
-    @Bean
     public AuthService authService() {
         return new AuthService();
     }

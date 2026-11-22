@@ -6,8 +6,6 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 
 import com.gzc.just.play.last.war.allinone.orchestration.ServerDependencyGraph;
 import com.gzc.just.play.last.war.allinone.orchestration.ServerStateManager;
@@ -45,13 +43,8 @@ public class AllInOneStartupListener {
         this.stateManager = stateManager;
     }
 
-    /**
-     * 监听应用启动完成事件，并按键依赖顺序校验核心服务器。
-     *
-     * @param event 应用就绪事件
-     */
-    @EventListener(ApplicationReadyEvent.class)
-    public void onApplicationReady(ApplicationReadyEvent event) {
+    /** 应用启动完成后由手写 main 显式回调，按依赖顺序校验核心服务器就绪。 */
+    public void onApplicationReady() {
         LOGGER.info("============================================================");
         LOGGER.info("All-in-One Server Application is ready");
         LOGGER.info("  - HTTP Server on port 8088");

@@ -4,7 +4,6 @@ import javax.inject.Singleton;
 
 import dagger.Module;
 import dagger.Provides;
-import org.springframework.lang.Nullable;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.action.BattleSpecialActionAppUtils;
@@ -110,14 +109,12 @@ public final class ProcessSingletonModule {
 
     @Provides
     @Singleton
-    @Nullable
     static BattleFinishProtectConfig provideProtectConfig(ProcessSingletonSeed seed) {
         return seed.getProtectConfig();
     }
 
     @Provides
     @Singleton
-    @Nullable
     static MapBaseConfigManager provideMapBaseConfig(ProcessSingletonSeed seed) {
         return seed.getMapBaseConfig();
     }

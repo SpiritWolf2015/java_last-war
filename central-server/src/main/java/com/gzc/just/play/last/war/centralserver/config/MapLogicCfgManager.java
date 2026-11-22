@@ -9,7 +9,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -28,7 +27,6 @@ import org.w3c.dom.NodeList;
  * C++ 用 boost `property_tree::read_xml`，此处以 JDK DOM 等价实现；C++ 的
  * `Assert` 改为抛 `IllegalStateException`（与本项目「配置缺失即启动失败」的取向一致）。
  */
-@Component("mapLogicCfgManager")
 public class MapLogicCfgManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapLogicCfgManager.class);

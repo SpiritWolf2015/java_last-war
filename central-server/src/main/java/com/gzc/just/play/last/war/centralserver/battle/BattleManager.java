@@ -14,7 +14,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
@@ -27,13 +26,10 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 public class BattleManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleManager.class);
 
-    @Autowired(required = false)
     private CentralServerConfig config;
 
-    @Autowired(required = false)
     private UserStatusService userService;
 
-    @Autowired(required = false)
     private BattleSettlementService battleSettlementService;
 
     private final ConcurrentHashMap<Long, Battle> battleMap = new ConcurrentHashMap<>();
@@ -45,15 +41,12 @@ public class BattleManager {
     private final ConcurrentHashMap<Long, Long> userToRoomId = new ConcurrentHashMap<>();
 
     /** battleId 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器 */
-    @Autowired(required = false)
     private BattleIdGenerator battleIdGenerator;
 
     /** SceneServer 实例注册表：战斗销毁时回收该实例的承载计数 */
-    @Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry sceneServerRegistry;
 
     /** 匹配管理器：孤儿清除时尽力回收玩家在匹配队伍中的归属（缺失时只重置状态） */
-    @Autowired(required = false)
     private com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr matchMgr;
 
     private final AtomicLong roomIdGenerator = new AtomicLong(1000);
@@ -64,7 +57,6 @@ public class BattleManager {
     /** Async 态超时阈值（毫秒）；配置值非法时回退默认 */
     private static final long DEFAULT_ASYNC_TIMEOUT_MILLIS = 30_000L;
 
-    @org.springframework.beans.factory.annotation.Value("${lastwar.battle.async-timeout-millis:30000}")
     private long asyncTimeoutMillis = DEFAULT_ASYNC_TIMEOUT_MILLIS;
 
     /** 兜底扫描周期（毫秒） */

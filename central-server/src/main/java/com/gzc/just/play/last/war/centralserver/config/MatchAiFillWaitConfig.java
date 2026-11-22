@@ -4,9 +4,6 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 /**
  * 匹配房间「等待多久后必定用 AI 补足开局」的时间区间（秒）。
  *
@@ -14,7 +11,6 @@ import org.springframework.stereotype.Component;
  * （BattleMatcher/src/CMatchList_Nomal.cpp:76）。缺省值与原件一致（10 / 30）；
  * 显式配置后按配置区间生成房间的 Finish 档时间。
  */
-@Component("matchAiFillWaitConfig")
 public class MatchAiFillWaitConfig {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchAiFillWaitConfig.class);
@@ -31,8 +27,8 @@ public class MatchAiFillWaitConfig {
 
     @Inject
     public MatchAiFillWaitConfig(
-        @Value("${central.match.ai-fill-wait-seconds-min:10}") int minSeconds,
-        @Value("${central.match.ai-fill-wait-seconds-max:30}") int maxSeconds) {
+         int minSeconds,
+         int maxSeconds) {
         if (minSeconds < 1 || maxSeconds < minSeconds) {
             LOGGER.warn("Invalid central.match.ai-fill-wait-seconds min={} max={}, fallback to {}/{}",
                 minSeconds, maxSeconds, DEFAULT_MIN_SECONDS, DEFAULT_MAX_SECONDS);

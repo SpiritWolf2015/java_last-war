@@ -10,7 +10,6 @@ import javax.inject.Inject;
 import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
@@ -38,7 +37,6 @@ public abstract class NacosAwareConnector {
         this.connectionManager = connectionManager;
     }
 
-    @Value("${spring.cloud.nacos.discovery.enabled:true}")
     protected boolean nacosEnabled;
 
     // 已连接的服务实例缓存

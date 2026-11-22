@@ -2,20 +2,10 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.inject.Inject;
 
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.BeansException;
-import org.springframework.beans.factory.NoSuchBeanDefinitionException;
-import org.springframework.context.ApplicationContext;
-
-import com.gzc.just.play.last.war.balanceserver.BalanceNettyServer;
-import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
-import com.gzc.just.play.last.war.gateserver.GateNettyServer;
-import com.gzc.just.play.last.war.loginserver.LoginNettyServer;
-import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 
 /**
  * 服务器状态管理器
@@ -24,9 +14,6 @@ import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 public class ServerStateManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);
-
-    @Inject
-    ApplicationContext applicationContext;
 
     private final Map<ServerType, ServerState> serverStates = new ConcurrentHashMap<>();
 
@@ -49,63 +36,19 @@ public class ServerStateManager {
             stateChangeTimestamps.put(serverType, System.currentTimeMillis());
         }
 
-        // 加载服务器Bean
-        loadServerBeans();
-
         LOGGER.info("Server state manager initialized with {} servers", ServerType.values().length);
     }
 
     /**
-     * 加载服务器Bean
+     * 显式注册服务器实例（替代容器按名反查）。
+     *
+     * @param serverType 服务器类型
+     * @param bean 服务器实例
      */
-    private void loadServerBeans() {
-        // 根据服务器类型加载对应的Bean，缺失时跳过避免put(null)导致NPE
-        putIfPresent(ServerType.LOGIN_SERVER, "loginNettyServer", LoginNettyServer.class);
-        putIfPresent(ServerType.BALANCE_SERVER, "balanceNettyServer", BalanceNettyServer.class);
-        putIfPresent(ServerType.CENTRAL_SERVER, "centralNettyServer", CentralNettyServer.class);
-        putIfPresent(ServerType.GATE_SERVER, "gateNettyServer", GateNettyServer.class);
-        putIfPresent(ServerType.SCENE_SERVER, "sceneNettyServer", SceneNettyServer.class);
-    }
-
-    private void putIfPresent(ServerType type, String beanName, Class<?> beanClass) {
-        Object bean = getServerBean(beanName, beanClass);
+    public void registerServerBean(ServerType serverType, Object bean) {
         if (bean != null) {
-            serverBeans.put(type, bean);
-        } else {
-            LOGGER.warn("Server bean [{}] not found (name or type), skip registering {}", beanName, type);
+            serverBeans.put(serverType, bean);
         }
-    }
-
-    /**
-     * 获取服务器Bean
-     * @param beanName Bean名称
-     * @return 服务器Bean实例
-     */
-    private Object getServerBean(String beanName, Class<?> beanClass) {
-        // 先按Bean名称获取，如果定义存在则直接返回，失败时保留根因
-        if (applicationContext.containsBean(beanName)) {
-            try {
-                return applicationContext.getBean(beanName);
-            } catch (BeansException ex) {
-                LOGGER.error("Failed to initialize server bean '{}' ({})", beanName, beanClass.getSimpleName(), ex);
-                throw new RuntimeException("Failed to initialize server bean '" + beanName + "'", ex);
-            }
-        }
-
-        // 按类型兜底尝试，同时保留失败原因
-        try {
-            Object beanByType = applicationContext.getBean(beanClass);
-            if (beanByType != null) {
-                return beanByType;
-            }
-        } catch (BeansException ex) {
-            LOGGER.error("Failed to initialize server bean of type {} (name={})", beanClass.getSimpleName(), beanName,
-                ex);
-            throw new RuntimeException("Failed to initialize server bean of type " + beanClass.getSimpleName(), ex);
-        }
-
-        LOGGER.error("Server bean missing: name={} type={}", beanName, beanClass.getSimpleName());
-        throw new NoSuchBeanDefinitionException(beanClass, "Server bean missing: " + beanName);
     }
 
     /**

@@ -8,7 +8,6 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.gzc.just.play.last.war.centralserver.character.model.Character;
 import com.gzc.just.play.last.war.centralserver.character.repository.CharacterRepository;
@@ -17,7 +16,6 @@ import com.gzc.just.play.last.war.centralserver.character.repository.CharacterRe
  * 角色管理服务
  * 替代C++的SSCharacterMgr
  */
-@Transactional
 public class CharacterService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CharacterService.class);
 

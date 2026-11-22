@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.bootstrap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,8 +16,6 @@ import java.lang.reflect.Modifier;
 import jakarta.annotation.PreDestroy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import com.gzc.just.play.last.war.common.actor.ProcessGlobalActorRuntime;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
@@ -42,8 +39,6 @@ class SceneProcessGraphAlignmentTest {
     @Test
     @DisplayName("全局 actor SHALL 不再由 Spring 扫描，且仍继承 common 基类、保持无 tick")
     void globalActorShallBeGraphOwnedAndKeepBaseClass() {
-        assertNull(SceneGlobalActorRuntime.class.getAnnotation(Component.class),
-            "SceneGlobalActorRuntime must not be a Spring bean after 8.2c-7");
         assertTrue(ProcessGlobalActorRuntime.class.isAssignableFrom(SceneGlobalActorRuntime.class));
         assertEquals(0L, new SceneGlobalActorRuntime().getTickIntervalMillis());
     }
@@ -74,9 +69,6 @@ class SceneProcessGraphAlignmentTest {
     void managerShallBeWiredBySetter() throws Exception {
         assertNotNull(EnhancedBattleSessionManager.class.getDeclaredMethod(
             "setGlobalActor", SceneGlobalActorRuntime.class));
-        Field field = EnhancedBattleSessionManager.class.getDeclaredField("globalActor");
-        assertNull(field.getAnnotation(Autowired.class),
-            "globalActor must be wired by ProcessGraphEntry, not Spring");
     }
 
     @Test

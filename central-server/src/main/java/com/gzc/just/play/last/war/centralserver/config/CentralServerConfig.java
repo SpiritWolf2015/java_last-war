@@ -6,91 +6,59 @@ import java.util.List;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Component;
-
-@Component("central-centralServerConfig")
-@Configuration
 public class CentralServerConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerConfig.class);
 
-    @Value("${central.server.id:1}")
     private int centralServerId;
 
-    @Value("${central.server.name:CentralServer}")
     private String centralServerName;
 
-    @Value("${central.server.listen.ip:0.0.0.0}")
     private String centralServerListenIp;
 
-    @Value("${central.server.listen.port:30003}")
     private int centralServerListenPort;
 
-    @Value("${central.server.max.msg.size:1024000}")
     private int centralServerMaxMsgSize;
 
-    @Value("${db.host:localhost}")
     private String dbHost;
 
-    @Value("${db.port:3306}")
     private int dbPort;
 
-    @Value("${db.name:lastwar}")
     private String dbName;
 
-    @Value("${redis.host:localhost}")
     private String redisHost;
 
-    @Value("${redis.port:6379}")
     private int redisPort;
 
-    @Value("${match.queue.timeout:30000}")
     private long matchQueueTimeout;
 
-    @Value("${match.team.min.size:1}")
     private int matchTeamMinSize;
 
-    @Value("${match.team.max.size:5}")
     private int matchTeamMaxSize;
 
-    @Value("${match.max.teams.per.game:2}")
     private int matchMaxTeamsPerGame;
 
-    @Value("${battle.max.duration:3600000}")
     private long battleMaxDuration;
 
-    @Value("${battle.min.players:2}")
     private int battleMinPlayers;
 
-    @Value("${battle.max.players:10}")
     private int battleMaxPlayers;
 
-    @Value("${battle.room.ttl:600000}")
     private long battleRoomTTL;
 
-    @Value("${guild.max.members:100}")
     private int guildMaxMembers;
 
-    @Value("${guild.level.max:10}")
     private int guildLevelMax;
 
-    @Value("${quest.max.active:5}")
     private int questMaxActive;
 
-    @Value("${quest.expire.time:86400000}")
     private long questExpireTime;
 
-    @Value("${ranking.update.interval:60000}")
     private long rankingUpdateInterval;
 
-    @Value("${ranking.cache.size:1000}")
     private int rankingCacheSize;
 
-    @Value("${log.server.ip:127.0.0.1}")
     private String logServerIp;
 
-    @Value("${log.server.port:50001}")
     private int logServerPort;
 
     @PostConstruct

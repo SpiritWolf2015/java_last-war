@@ -6,10 +6,10 @@ import javax.inject.Singleton;
 
 import dagger.BindsInstance;
 import dagger.Component;
-import org.springframework.lang.Nullable;
 
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
+import com.gzc.just.play.last.war.common.annotation.Nullable;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 
 /**

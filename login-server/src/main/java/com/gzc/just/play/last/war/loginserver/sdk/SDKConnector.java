@@ -11,7 +11,6 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Async;
 
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.loginserver.config.SDKConfig;
@@ -103,7 +102,6 @@ public class SDKConnector {
     /**
      * 异步检查登录
      */
-    @Async
     public CompletableFuture<LoginResponse> checkLoginAsync(LoginRequest request) {
         int requestId = requestIdGenerator.incrementAndGet();
 

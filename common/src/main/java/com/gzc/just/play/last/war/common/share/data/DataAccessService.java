@@ -4,8 +4,8 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.gzc.just.play.last.war.common.share.data.page.Page;
+import com.gzc.just.play.last.war.common.share.data.page.Pageable;
 
 /**
  * 统一数据访问服务接口

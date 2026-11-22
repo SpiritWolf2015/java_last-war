@@ -4,9 +4,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.registry.ExplicitHandlerCollection;
 import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
@@ -28,7 +25,6 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * 不依赖容器按类型扫描。all-in-one 与各模块启动壳共用本配置（common 包只注册一次），
  * SHALL NOT 出现第二装配点。
  */
-@Configuration
 public class ExplicitCollectionConfig {
 
     /**
@@ -40,7 +36,6 @@ public class ExplicitCollectionConfig {
      * @param contributions 各模块图入口贡献的图集合
      * @return 不可变处理器集合
      */
-    @Bean
     public ExplicitHandlerCollection explicitHandlerCollection(
         List<HandlerCollectionContribution> contributions) {
         Set<SimpleMessageHandler> merged = new HashSet<>();
@@ -60,7 +55,6 @@ public class ExplicitCollectionConfig {
      * @param contributions 各启动壳 / 图入口贡献的配置集合
      * @return 不可变配置集合
      */
-    @Bean
     public ExplicitDeserializerConfigCollection explicitDeserializerConfigCollection(
         List<DeserializerConfigContribution> contributions) {
         Set<DeserializerConfigSource> merged = new HashSet<>();
@@ -76,7 +70,6 @@ public class ExplicitCollectionConfig {
      * @param collection 显式处理器集合
      * @return 处理器注册表
      */
-    @Bean
     public MessageHandlerRegistry messageHandlerRegistry(ExplicitHandlerCollection collection) {
         return new MessageHandlerRegistry(collection.handlers());
     }
@@ -87,7 +80,6 @@ public class ExplicitCollectionConfig {
      * @param collection 显式配置集合
      * @return 反序列化注册表
      */
-    @Bean
     public MessageDeserializerScanner messageDeserializerScanner(
         ExplicitDeserializerConfigCollection collection) {
         return new MessageDeserializerScanner(collection.configs());
@@ -99,7 +91,6 @@ public class ExplicitCollectionConfig {
      * @param registry 处理器注册表
      * @return 处理器注册入口
      */
-    @Bean
     public MessageHandlerScanner messageHandlerScanner(MessageHandlerRegistry registry) {
         return new MessageHandlerScanner(registry);
     }

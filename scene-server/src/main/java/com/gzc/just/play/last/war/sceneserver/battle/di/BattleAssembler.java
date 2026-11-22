@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.di;
 
-import org.springframework.lang.Nullable;
-
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
@@ -128,8 +126,8 @@ public class BattleAssembler {
         RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
         GuideHurtBuildConfigManager guideHurtBuildConfig, MapObjConfigManager mapObjConfig,
         AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
-        GuideBornNpcConfigManager guideBornNpcConfig, @Nullable MapBaseConfigManager mapBaseConfig,
-        @Nullable NavMapManager navMapManager) {
+        GuideBornNpcConfigManager guideBornNpcConfig,  MapBaseConfigManager mapBaseConfig,
+         NavMapManager navMapManager) {
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
         this.robotAiConfig = robotAiConfig;
