@@ -14,32 +14,6 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 public class BalanceNettyServer extends VirtualThreadNettyServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(BalanceNettyServer.class);
 
-    private final int balanceServerPort;
-
-    private final String balanceServerHost;
-
-    /**
-     * 构造平衡服 Netty 服务器。
-     *
-     * @param balanceServerPort 监听端口
-     * @param balanceServerHost 监听地址
-     */
-    public BalanceNettyServer(int balanceServerPort, String balanceServerHost) {
-        this.balanceServerPort = balanceServerPort;
-        this.balanceServerHost = balanceServerHost;
-        LOGGER.info("BalanceNettyServer bean is being constructed");
-    }
-
-    @Override
-    protected int getNettyPort() {
-        return balanceServerPort;
-    }
-
-    @Override
-    protected String getNettyHost() {
-        return balanceServerHost;
-    }
-
     @Override
     protected FrameworkServerType getServerType() {
         return FrameworkServerType.BALANCE_SERVER;

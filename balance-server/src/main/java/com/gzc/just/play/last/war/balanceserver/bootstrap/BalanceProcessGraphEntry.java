@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.balanceserver.bootstrap;
 import java.util.List;
 import java.util.Set;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,12 +19,12 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 
 /**
- * 平衡服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ * 平衡服启动壳的图入口：由 {@code BalanceRuntimeBootstrap} 显式调用，一次性构建编译期 DI 图并启动全局 actor。
  *
  * <p>8.2d-1 起 {@code ServerManager} 由图直接构造，其订阅 / 取消订阅生命周期由图入口显式接管；
  * 启动壳只提供 {@code ServiceDiscovery} 外部客户端。TCP bind 与 Nacos 注册仍由
  * {@code VirtualThreadNettyServer} 既有流程承担，本类不重复拉起；SHALL NOT 向图传入
- * {@code ApplicationContext}，SHALL NOT 容器反查。
+ * 容器上下文，SHALL NOT 容器反查。
  */
 public class BalanceProcessGraphEntry implements HandlerCollectionContribution, DeserializerConfigContribution {
 
@@ -53,8 +51,7 @@ public class BalanceProcessGraphEntry implements HandlerCollectionContribution, 
         this.springHandlers = springHandlers;
     }
 
-    /** 构建根组件、接管服务器管理器生命周期并启动全局 actor。 */
-    @PostConstruct
+    /** 构建根组件、接管服务器管理器生命周期并启动全局 actor，由启动壳显式调用。 */
     public void initializeGraph() {
         BalanceProcessSingletonSeed seed = new BalanceProcessSingletonSeed(serviceDiscovery);
         BalanceRootComponent component = DaggerBalanceRootComponent.builder()
@@ -70,8 +67,7 @@ public class BalanceProcessGraphEntry implements HandlerCollectionContribution, 
             serverManager.getClass().getSimpleName(), globalActor.getClass().getSimpleName());
     }
 
-    /** 停止全局 actor 并取消 Nacos 订阅。 */
-    @PreDestroy
+    /** 停止全局 actor 并取消 Nacos 订阅，由启动壳关闭时显式调用。 */
     public void shutdownGraph() {
         if (globalActor != null) {
             globalActor.shutdown();

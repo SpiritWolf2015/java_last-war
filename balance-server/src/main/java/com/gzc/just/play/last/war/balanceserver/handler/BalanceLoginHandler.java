@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -101,9 +100,8 @@ public class BalanceLoginHandler implements SimpleMessageHandler {
     }
 
     /**
-     * 容器销毁时关闭 executor，避免回包线程滞留。
+     * 关闭下发 Gate 地址专用 executor，由启动壳关闭时显式调用。
      */
-    @PreDestroy
     public void shutdownGateAddrExecutor() {
         gateAddrExecutor.shutdownNow();
     }

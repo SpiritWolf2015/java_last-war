@@ -12,16 +12,12 @@ import com.gzc.just.play.last.war.common.auth.GateTokenService;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
- * 平衡服启动壳的显式 bean 清单：替代业务类上的构造型注解扫描。
+ * 平衡服启动壳的显式工厂清单：替代业务类上的构造型注解扫描。
  *
- * <p>{@code ServerManager} 由编译期 DI 图构造，这里只把图持有的实例登记给 Spring，
- * 供 handler 与框架注册链路注入；SHALL NOT 在壳内另行 {@code new} 业务对象。
- * bean 名沿用历史显式名，避免启动壳按名反查失效。
- *
- * <p>4 个依赖 {@code ServerManager} 的 handler 参数 SHALL 带 {@code @Lazy}：
- * {@code ServerManager} 由图入口持有，而图入口构造又需要收集包含这些 handler 的
- * {@code List<SimpleMessageHandler>}，直接注入会形成 Spring 禁止的循环依赖
- * （8.2c-8b 启动冒烟实证：{@code BeanCurrentlyInCreationException}）。
+ * <p>{@code ServerManager} 由编译期 DI 图构造；装配器先显式调用图入口初始化、取回图持有的
+ * {@code ServerManager}，再构造 4 个依赖它的 handler，从而打破「图入口需要 handler 集合、
+ * handler 又需要图里的 ServerManager」的循环（原 Spring 用 {@code @Lazy} 绕行，现已不需要）。
+ * SHALL NOT 在壳内另行 {@code new} 第二个 ServerManager。
  */
 public class BalanceServerConfiguration {
 
@@ -36,16 +32,12 @@ public class BalanceServerConfiguration {
     }
 
     /**
-     * 构造 Netty 服务器，端口配置由启动壳注入。
+     * 构造 Netty 服务器，端口与地址由启动壳经 {@code configure} 显式注入。
      *
-     * @param port 监听端口
-     * @param host 监听地址
      * @return 平衡服 Netty 服务器
      */
-    public BalanceNettyServer balanceNettyServer(
-         int port,
-         String host) {
-        return new BalanceNettyServer(port, host);
+    public BalanceNettyServer balanceNettyServer() {
+        return new BalanceNettyServer();
     }
 
     /**

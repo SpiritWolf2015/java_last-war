@@ -97,12 +97,42 @@
   change 保持活动（不归档、不同步主 spec）。
   纯 Java 工程化改造、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节不派 doc-syncer。
 
-## 子批 2：推广到其余五服（后续，登记用）
+## 子批 2：逐服推广（本轮 balance-server，其余四服后续）
 
-- [ ] 2.1 按子批 1 模板为 balance / gate / central / scene / robot 各建唯一显式装配入口，
-  `main()` 接线；`CentralNettyServer` / `CentralGsNettyServer` 双端口按角色显式注入。
-- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（约 40 处）为显式 init/close。
-- [ ] 2.3 定向 + 全量验证、真红、单独 commit。
+- [x] 2.1a balance-server 纵向试点（本轮，见下方执行记录）。
+- [ ] 2.1b gate-server：按子批 1 / 2a 模板建 `GateRuntimeBootstrap` + `GateShutdownTask`，
+      收敛 5 处生命周期注解，`main()` 接线；`GateTokenService` 按 ALL_IN_ONE 用内存实现。
+- [ ] 2.1c central-server：双端口 `CentralNettyServer` / `CentralGsNettyServer` 按角色显式注入，
+      收敛 17 处生命周期注解，装配入口 + `main()` 接线。
+- [ ] 2.1d scene-server：收敛 9 处生命周期注解，装配入口 + `main()` 接线。
+- [ ] 2.1e robot-client：收敛 2 处生命周期注解，装配入口 + `main()` 接线。
+- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（balance 已收敛 3 处，其余约 37 处）
+      为显式 init/close，与各自的装配入口成对落地。
+- [ ] 2.3 每服独立跑定向 + 全量验证 + 真红，单独 commit（不 push）；全部完成后再进入子批 3。
+
+### 子批 2a（balance-server）执行记录（2026-11-23）
+
+- 落地范围：按决策 7 完成 balance-server 纵向试点；收敛 3 处容器生命周期注解；
+  新建 `BalanceRuntimeBootstrap`（ProcessController）/ `BalanceShutdownTask` / `BalanceRuntimeWiringTest`；
+  `BalanceNettyServer` 改用基类 `configure` 注入，`BalanceServerApplication.main()` 接线。
+- 循环依赖破环：先建图取回图持有的 `ServerManager` → 再构造 4 个依赖它的 handler →
+  `ExplicitHandlerCollection` 显式集合注册；未改 seed / Dagger module / 4 个 handler 业务类。
+- 定向：`mvn -pl balance-server -am "-Dtest=BalanceRuntimeWiringTest,BalanceProcessGraphSmokeTest,BalanceServerLayerContractTest,BalanceLoginHandlerExecutorTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，Tests run: 13，Failures: 0，Errors: 0。
+- 真红 V1~V5 逐条实测（破坏 → 跑门禁 → 恢复 → 复跑 GREEN）：
+  - V1 跳过 `initializeGraph()`：`scenarioS4` FAIL（global actor must be provided by the graph）✓
+  - V2 给 `BalanceProcessGraphEntry.initializeGraph()` 恢复 `@PostConstruct`：`scenarioS5` FAIL ✓
+  - V3 `VirtualThreadNettyServer.start()` 忽略开关：`scenarioS6` FAIL（TCP channel 已绑定 7001）✓
+  - V4 balance main 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - V5 装配入口把 port 置 0：`scenarioS6` FAIL（expected 7001 but was 0）✓
+  - 恢复后 `BalanceRuntimeWiringTest` 3 例 GREEN、`ProductionSourcesWithoutSpringTest` 3 例 GREEN。
+- 全量验证：定向 13 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1465（较子批 1 +3），
+  Failures/Errors/Skipped 均 0；`mvn clean install -DskipTests` → exit 0，10 模块 SUCCESS；
+  `python scripts/ci/check_all.py` → exit 0，8 步全通过（第 5 步报告 3 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1218，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0；
+  11 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、UTF-8 无 BOM）。
+  被验证树基线 HEAD=ad0b4f61；本批 commit hash 见最终提交。
 
 ## 子批 3：all-in-one 编排（后续，登记用）
 

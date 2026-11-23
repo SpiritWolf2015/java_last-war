@@ -31,8 +31,8 @@ change 保持活动直到全部子批完成才同步主 spec 并归档；每个�
 
 | 子批 | 范围 | 状态 |
 |---|---|---|
-| 1 | login-server 纵向试点（本轮） | 本轮实施 |
-| 2 | 推广到 balance / gate / central / scene / robot 五服 | 后续 |
+| 1 | login-server 纵向试点 | 已完成（commit `ad0b4f61`） |
+| 2 | 逐服推广（本轮 balance-server，其余四服后续） | 子批 2a 本轮实施 |
 | 3 | all-in-one 编排（`ServerDependencyGraph` 启动顺序 + `ServerStateManager` 状态流转 + 健康检查） | 后续 |
 | 4 | common 层剩余生命周期注解全量收敛 + 各服显式装配收口 | 后续 |
 | 5 | 可执行 jar 打包（maven-shade / assembly）+ 启动脚本修订 | 后续 |
@@ -187,6 +187,29 @@ SHALL NOT 静默降级到 SQLite / 返回 null（A4）。MySQL + Redis 实现另
 | 16 | A9 只读外部源码 | Satisfied — 未触碰 `cpp_lastwar` / `unity_lastwar`。 |
 | 17 | A10 一文件一主体 / 禁 lambda | Satisfied — 2 个新类均为单一顶层类型，无嵌套类 / 匿名类 / lambda / 方法引用 / enum-switch；`LoginShutdownTask` 正是为替代 lambda 而建；`check_hotswap_shape.py --all` 硬门禁校验。 |
 | 18 | A10 P1/P5/P6 结构变更 | Touched & Disclosed — 本 change 新增方法（`configure` / `start` / `close` / 装配器方法）、新增字段（`VirtualThreadNettyServer.port`）、删除 `LoginNettyServer` 两个 private 字段与重写方法，属 P1 结构变更。按 `JVM热更友好编码规范.md` §3.2，日常停服更新允许；**本 change 明确属停服更新范围（15.6 原注）**，SHALL NOT 作为热更 patch 发布；patch 前须由 `check_hotswap_structural_diff.py --patch-mode` 阻断并改为停服更新。 |
+
+## 决策 7：balance-server 纵向试点的三处差异（子批 2a）
+
+balance-server 与 login 模板有三处差异，开工前实证后按下述方式处理：
+
+1. **ServerManager 循环依赖**：`ServerManager` 由 `BalanceSingletonModule.provideServerManager` 构造，
+   4 个 handler（`HealthCheckHandler` / `LoadBalanceHandler` / `ServerListHandler` / `ServerStatusHandler`）
+   依赖它，而 `BalanceProcessGraphEntry` 构造又需要 `List<SimpleMessageHandler>`。原 Spring 用
+   `@Lazy` 绕行（8.2c-8b 冒烟实证 `BeanCurrentlyInCreationException`）。去容器后改装配顺序破环：
+   先以空 handler 集合构建图 → `initializeGraph()` 取回图持有的 `ServerManager`
+   → 再构造 4 个 handler → 用 `new ExplicitHandlerCollection(handlers)` 显式集合注册
+   （`ExplicitCollectionConfig` 注释允许「只替换该装配点的元素来源」）。
+   SHALL NOT 改 seed / Dagger module，SHALL NOT 在壳内 `new` 第二个 `ServerManager`。
+2. **Netty 端口注入**：`BalanceNettyServer` 原为带参构造 + 重写 `getNettyPort()` / `getNettyHost()`，
+   与基类 `configure` 注入冲突；按子批 1 同法删除子类字段与重写，
+   `BalanceServerConfiguration.balanceNettyServer(...)` 改为无参工厂方法。
+3. **可控门禁的 Nacos 隔离**：`ServerManager.init()` 会订阅 Nacos，balance 装配入口提供
+   包级构造器显式传入 `ServiceDiscovery` / `ServiceRegistry`，测试传 Mockito mock，
+   SHALL NOT 真连 Nacos；公共构造器由 XML 配置构造真实 Nacos 客户端。
+
+`BalanceProcessGraphEntry` 的 2 处、`BalanceLoginHandler` 的 1 处生命周期注解收敛为显式
+init/close，由 `BalanceRuntimeBootstrap` 按启动顺序/逆序调用；`BalanceShutdownTask` 为具名顶层
+关闭钩子类（A10）。`BalanceRuntimeWiringTest` 与 login 门禁同构（S4 / S5 / S6 + 真红 V1~V5）。
 
 ## 验收口径与提交
 
