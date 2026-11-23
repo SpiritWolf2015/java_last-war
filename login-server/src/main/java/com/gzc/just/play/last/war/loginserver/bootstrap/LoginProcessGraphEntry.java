@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.loginserver.bootstrap;
 import java.util.List;
 import java.util.Set;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,8 +68,7 @@ public class LoginProcessGraphEntry implements HandlerCollectionContribution, De
         this.springHandlers = springHandlers;
     }
 
-    /** 构建根组件并启动全局 actor。 */
-    @PostConstruct
+    /** 构建根组件并启动全局 actor，由启动壳显式调用。 */
     public void initializeGraph() {
         LoginProcessSingletonSeed seed = new LoginProcessSingletonSeed(sdkConfig, serviceDiscovery, authService);
         LoginRootComponent component = DaggerLoginRootComponent.builder()
@@ -86,8 +83,7 @@ public class LoginProcessGraphEntry implements HandlerCollectionContribution, De
             handlers.size());
     }
 
-    /** 停止全局 actor。 */
-    @PreDestroy
+    /** 停止全局 actor，由启动壳关闭时显式调用。 */
     public void shutdownGraph() {
         if (globalActor != null) {
             globalActor.shutdown();

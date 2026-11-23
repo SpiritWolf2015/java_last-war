@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.loginserver.config;
 import java.util.HashMap;
 import java.util.Map;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,7 +25,7 @@ public class SDKConfig {
     // 平台配置
     private Map<String, PlatformConfig> platforms = new HashMap<>();
 
-    @PostConstruct
+    /** 初始化默认平台配置，由启动壳显式调用。 */
     public void init() {
         // 初始化默认配置
         if (!platforms.containsKey("PC")) {

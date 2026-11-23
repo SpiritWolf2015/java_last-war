@@ -6,10 +6,11 @@ import com.alibaba.nacos.api.exception.NacosException;
 import com.alibaba.nacos.api.naming.NamingFactory;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.config.ServerConfig;
+import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 
@@ -29,6 +30,19 @@ public class NacosServiceRegistry implements ServiceRegistry {
     private String group;
 
     private boolean enabled;
+
+    /**
+     * 显式注入 Nacos 连接配置，替代容器对字段的隐式注入。
+     *
+     * @param config 启动配置快照
+     */
+    public void configure(ServerConfig config) {
+        ServerConfigXml xml = new ServerConfigXml();
+        this.serverAddr = xml.textConfig(config, "spring.cloud.nacos.discovery.server-addr", "127.0.0.1:8848");
+        this.namespace = xml.textConfig(config, "spring.cloud.nacos.discovery.namespace", "");
+        this.group = xml.textConfig(config, "spring.cloud.nacos.discovery.group", "DEFAULT_GROUP");
+        this.enabled = xml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
+    }
 
     /**
      * 初始化Nacos命名服务
@@ -92,7 +106,9 @@ public class NacosServiceRegistry implements ServiceRegistry {
             serviceName, instance.getInstanceId(), healthy);
     }
 
-    @PreDestroy
+    /**
+     * 关闭 Nacos 命名服务，由启动壳关闭时显式调用。
+     */
     @Override
     public void close() {
         if (namingService != null) {

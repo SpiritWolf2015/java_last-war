@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.common.scanner;
 import java.util.Map;
 import java.util.Objects;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,8 +30,7 @@ public class MessageHandlerScanner {
         this.registry = Objects.requireNonNull(registry, "registry");
     }
 
-    /** 启动期自检：确认显式集合已按服务器类型分组就绪。 */
-    @PostConstruct
+    /** 启动期自检：确认显式集合已按服务器类型分组就绪，由启动壳显式调用。 */
     public void scanAndRegister() {
         LOGGER.info("Message handler registry ready: {}", registry.registeredCounts());
     }

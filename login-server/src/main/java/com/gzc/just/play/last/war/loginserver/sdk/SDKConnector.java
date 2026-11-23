@@ -7,8 +7,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.inject.Inject;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -40,7 +38,16 @@ public class SDKConnector {
     // 请求状态映射
     private final Map<Integer, CompletableFuture<LoginResponse>> pendingRequests = new ConcurrentHashMap<>();
 
-    @PostConstruct
+    /**
+     * 显式注入 SDK 平台配置，替代容器对字段的隐式注入。
+     *
+     * @param config SDK 平台配置值对象
+     */
+    public void configure(SDKConfig config) {
+        this.sdkConfig = config;
+    }
+
+    /** 初始化虚拟线程执行器与各平台连接器，由启动壳显式调用。 */
     public void init() {
         LOGGER.info("Initializing SDKConnector");
 
@@ -53,7 +60,7 @@ public class SDKConnector {
         LOGGER.info("SDKConnector initialized with {} platforms", platformConnectors.size());
     }
 
-    @PreDestroy
+    /** 关闭各平台连接器与执行器，由启动壳关闭时显式调用。 */
     public void destroy() {
         // 关闭所有平台连接器
         for (PlatformConnector connector : platformConnectors.values()) {

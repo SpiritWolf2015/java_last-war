@@ -7,7 +7,6 @@ import java.util.concurrent.ExecutorService;
 import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,6 +64,19 @@ public class LoginMessageHandler implements SimpleMessageHandler {
      */
     private long nacosWaitTimeoutMs;
 
+    /**
+     * 显式注入业务依赖与配置值，替代容器对字段的隐式注入。
+     *
+     * @param authService 认证服务
+     * @param serviceDiscovery Nacos 服务发现客户端
+     * @param waitTimeoutMs 等待 tcpReady 实例的超时毫秒数
+     */
+    public void configure(AuthService authService, ServiceDiscovery serviceDiscovery, long waitTimeoutMs) {
+        this.authService = authService;
+        this.serviceDiscovery = serviceDiscovery;
+        this.nacosWaitTimeoutMs = waitTimeoutMs;
+    }
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         GCToLS.AskLogin askLogin;
@@ -117,9 +129,8 @@ public class LoginMessageHandler implements SimpleMessageHandler {
     }
 
     /**
-     * 容器销毁时关闭 executor，避免登录回包线程滞留。
+     * 关闭下发 BS 地址专用 executor，由启动壳关闭时显式调用。
      */
-    @PreDestroy
     public void shutdownBsAddrExecutor() {
         bsAddrExecutor.shutdownNow();
     }

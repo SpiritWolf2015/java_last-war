@@ -50,7 +50,7 @@ class LoginProcessGraphSmokeTest {
     }
 
     @Test
-    @DisplayName("图入口 SHALL 在 @PostConstruct 启动、@PreDestroy 停止全局 actor")
+    @DisplayName("图入口 SHALL 由显式 init / close 启动与停止全局 actor")
     void graphEntryShallStartAndStopActor() {
         LoginProcessGraphEntry entry = new LoginProcessGraphEntry(
             mock(SDKConfig.class), mock(ServiceDiscovery.class), mock(AuthService.class), List.of());

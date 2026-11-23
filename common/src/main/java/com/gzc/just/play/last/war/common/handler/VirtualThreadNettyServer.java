@@ -13,11 +13,11 @@ import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.config.ServerConfig;
+import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
@@ -30,6 +30,9 @@ import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
  */
 public abstract class VirtualThreadNettyServer {
     protected static final Logger LOGGER = LoggerFactory.getLogger(VirtualThreadNettyServer.class);
+
+    /** 本服监听端口，由启动壳经 configure 显式注入。 */
+    protected int port;
 
     protected int bossThreads;
 
@@ -80,18 +83,47 @@ public abstract class VirtualThreadNettyServer {
     private final Object startLock = new Object();
 
     /**
+     * 显式注入启动配置与进程级依赖，替代容器对字段的隐式注入。
+     *
+     * @param config 启动配置快照
+     * @param listeningPort 本服监听端口
+     * @param host 本服监听地址
+     * @param handlerScanner 处理器注册入口
+     * @param deserializerScanner 反序列化注册表
+     * @param registry 服务注册客户端
+     */
+    public void configure(ServerConfig config, int listeningPort, String host,
+        MessageHandlerScanner handlerScanner, MessageDeserializerScanner deserializerScanner,
+        ServiceRegistry registry) {
+        ServerConfigXml xml = new ServerConfigXml();
+        this.port = listeningPort;
+        this.serverHost = host;
+        this.bossThreads = xml.intConfig(config, "server.boss-threads", 1);
+        this.workerThreads = xml.intConfig(config, "server.worker-threads", 4);
+        this.idleTime = xml.intConfig(config, "server.idle-time", 300);
+        this.nacosEnabled = xml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
+        this.nacosRegisterIp = xml.textConfig(config, "nacos.service.register.ip", "127.0.0.1");
+        this.nettyAutoStart = xml.boolConfig(config, "lastwar.netty.auto-start", true);
+        this.messageHandlerScanner = handlerScanner;
+        this.messageDeserializerScanner = deserializerScanner;
+        this.serviceRegistry = registry;
+    }
+
+    /**
      * 获取服务器类型，由子类实现
      */
     protected abstract FrameworkServerType getServerType();
 
     /**
-     * 获取 Netty 服务器端口，由子类实现
-     * 子类应该读取各自的端口配置，例如：
-     * - LoginServer: ${login.server.port:31001}
-     * - CentralServer: ${central.server.port:60001}
-     * - SceneServer: ${scene.server.port:50001}
+     * 获取 Netty 服务器端口。
+     *
+     * <p>端口由启动壳经 {@code configure} 显式注入到 {@code port} 字段；子类可重写以按角色提供不同端口。
+     *
+     * @return 监听端口
      */
-    protected abstract int getNettyPort();
+    protected int getNettyPort() {
+        return port;
+    }
 
     /**
      * 获取 Netty 服务器主机地址，由子类实现
@@ -205,7 +237,9 @@ public abstract class VirtualThreadNettyServer {
         ctx.close();
     }
 
-    @PostConstruct
+    /**
+     * 启动 Netty 监听并注册服务发现，由启动壳显式调用。
+     */
     public void start() {
         if (!nettyAutoStart) {
             LOGGER.info("Netty auto-start disabled for {}, skipping bind/register", getServerType().getName());
@@ -308,7 +342,9 @@ public abstract class VirtualThreadNettyServer {
         }
     }
 
-    @PreDestroy
+    /**
+     * 停止 Netty 监听并注销服务发现，由启动壳关闭时显式调用。
+     */
     public void stop() {
         LOGGER.info("Stopping {}...", getServerType().getName());
 

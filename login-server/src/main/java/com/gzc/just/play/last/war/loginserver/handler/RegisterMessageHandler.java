@@ -20,6 +20,15 @@ public class RegisterMessageHandler implements SimpleMessageHandler {
     @Inject
     AuthService authService;
 
+    /**
+     * 显式注入认证服务，替代容器对字段的隐式注入。
+     *
+     * @param authService 认证服务
+     */
+    public void configure(AuthService authService) {
+        this.authService = authService;
+    }
+
     private static final int REGISTER = 4003;
 
     @Override

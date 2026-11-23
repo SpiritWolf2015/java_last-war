@@ -1,0 +1,170 @@
+# 运行时装配接线（承接 remove-spring-boot §15.6）
+
+> 本 change 承接归档 change `2026-11-22-remove-spring-boot` `design.md §15.6`，分 6 个子批。
+> 用户裁定（2026-11-22）：本轮只做子批 1（login-server 纵向试点）；可控门禁验收（不真连 Nacos / 不真 bind）；
+> 可执行 jar 打包纳入子批 5、`CLUSTER` 不纳入。change 保持活动直到 6 个子批全部完成才同步主 spec 并归档。
+> 每个子批独立验证 + 单独本地 commit（不 push）。
+
+## 子批 1：login-server 纵向试点（本轮实施）
+
+- [x] 1.1 common 层补显式配置注入点（决策 3）。
+  - 文件（均 `common/src/main/java/.../`）：
+    - `common/handler/VirtualThreadNettyServer.java`：新增 `configure(ServerConfig, int port, String host, MessageHandlerScanner, MessageDeserializerScanner, ServiceRegistry)`；
+      新增 `protected int port` 字段；`getNettyPort()` 由 abstract 改为返回 `port`；删 `start()` / `stop()` 的 `@PostConstruct` / `@PreDestroy`。
+    - `common/registry/nacos/NacosServiceRegistry.java`：新增 `configure(ServerConfig)`；删 `close()` 的 `@PreDestroy`。
+    - `common/registry/nacos/NacosServiceDiscovery.java`：新增 `configure(ServerConfig)`；删 `close()` 的 `@PreDestroy`。
+    - `common/scanner/MessageHandlerScanner.java`：删 `scanAndRegister()` 的 `@PostConstruct`，方法保留。
+  - 配置键从 `ServerConfig.xml` 读：`server.boss-threads`、`server.worker-threads`、`server.idle-time`、
+    `spring.cloud.nacos.discovery.enabled` / `server-addr` / `namespace` / `group`、
+    `nacos.service.register.ip`、`lastwar.netty.auto-start`；一律用 `ServerConfigXml` 的显式默认值，SHALL NOT 静默兜底。
+  - 落点：common 是进程级基础设施（`common/handler` / `common/registry/nacos` / `common/scanner`），
+    不改包结构。四个文件各声明单一顶层类型（`VirtualThreadNettyServer` / `NacosServiceRegistry` /
+    `NacosServiceDiscovery` / `MessageHandlerScanner`），A10 合规：无新增嵌套类型 / lambda / 方法引用 / enum-switch。
+  - Nacos-only 语义、tcpReady 等待、命名空间不变（A4、决策 8）；`CLUSTER` 仍显式失败（决策 6）。
+
+- [x] 1.2 login-server 生命周期注解收敛与字段注入点（决策 4）。
+  - 文件（均 `login-server/src/main/java/.../loginserver/`）：
+    - `config/SDKConfig.java`、`service/AuthService.java`、`sdk/SDKConnector.java`、
+      `handler/LoginMessageHandler.java`、`bootstrap/LoginProcessGraphEntry.java`：
+      删除 7 处 `@PostConstruct` / `@PreDestroy`，方法（`init` / `destroy` / `shutdownBsAddrExecutor` /
+      `initializeGraph` / `shutdownGraph`）全部保留，改由 `LoginRuntimeBootstrap` 显式调用。
+    - `sdk/SDKConnector.java` 新增 `configure(SDKConfig)`；`handler/LoginMessageHandler.java` 新增
+      `configure(AuthService, ServiceDiscovery, long nacosWaitTimeoutMs)`；
+      `handler/LogoutMessageHandler.java` / `PasswordResetHandler.java` / `RegisterMessageHandler.java` /
+      `TokenValidationHandler.java` 各新增 `configure(AuthService)`。
+      保留无参构造（兼容 `LoginMessageHandlerExecutorTest` 的 `new LoginMessageHandler()`）。
+    - `LoginNettyServer.java`：删除 private `loginServerPort` / `loginServerHost` 与
+      `getNettyPort()` / `getNettyHost()` 重写，改用基类 `port` / `serverHost`（决策 3）。
+    - `config/LoginServerConfiguration.java` / `config/LoginGraphEntryConfiguration.java`：保留既有显式工厂方法，
+      由 `LoginRuntimeBootstrap` 复用；仅订正类注释中「仍由 Spring 对 @Bean 返回对象处理」等已过时描述
+      （`Java代码格式规范.md` 规则 29）。
+  - 落点：login-server 现有各包，不新增包。每个文件声明单一顶层类型，A10 合规。
+  - 构造器化（把 `configure` 升级为构造器注入）按归档 change 决策 14.2 留后续子批，本轮不做。
+
+- [x] 1.3 新建 login-server 唯一显式装配入口（决策 2）。
+  - 新文件 `login-server/src/main/java/.../loginserver/bootstrap/LoginRuntimeBootstrap.java`：
+    声明唯一顶层类型 `LoginRuntimeBootstrap`，实现 `common.layer.process.ProcessController`；
+    `start(ServerConfig, DeploymentMode)` 按 design 决策 2 的固定 6 步顺序装配，`close()` 严格逆序；
+    提供包级查询方法供 `LoginRuntimeWiringTest` 断言装配状态。
+  - 新文件 `login-server/src/main/java/.../loginserver/bootstrap/LoginShutdownTask.java`：
+    声明唯一顶层类型 `LoginShutdownTask`（implements `Runnable`），持有 bootstrap，`run()` 调 `close()`；
+    替代 lambda（A10），不声明四层契约。
+  - 落点：`loginserver/bootstrap/`（进程级 controller，与既有 `LoginProcessGraphEntry` 同包）；
+    依赖单向向下（引用 service / dao 实现类，SHALL NOT 引用上层契约实现类型，满足 `LoginServerLayerContractTest#dependenciesAreOneWay`）。
+  - A10：两个文件各单一顶层类型，无嵌套类 / 匿名类 / lambda / 方法引用 / enum-switch。
+
+- [x] 1.4 `LoginServerApplication.main()` 接线（决策 2）。
+  - 文件 `login-server/src/main/java/.../loginserver/LoginServerApplication.java`：
+    「读 `ServerConfig.xml` → `DeploymentModeFactory.resolveMode(args)` → `new LoginRuntimeBootstrap().start(config, mode)`
+    → 注册 `Thread.ofVirtual().name("LoginServer-shutdown").unstarted(new LoginShutdownTask(bootstrap))`」。
+    删除现有 `NamedShutdownHook` 打日志空壳；失败时 `LOGGER.error` + `System.exit(1)` 保持不变。
+  - 落点：`loginserver/` 启动壳；单一顶层类型 `LoginServerApplication`，A10 合规。
+  - SHALL NOT 引入 `SpringApplication.run` / 容器反查（真红 V4 沿用归档 change 的 classpath 门禁）。
+
+- [x] 1.5 新建验收门禁并订正既有测试描述（决策 5，scenario → test 追溯）。
+  - 新文件 `login-server/src/test/java/.../loginserver/bootstrap/LoginRuntimeWiringTest.java`，三个测试方法名带 scenario 引用：
+    - `scenarioS4_startAndCloseBuildsFullGraph`（→ spec delta S4）：断言 `start()` 后图入口全局 actor 非空且 running，
+      `close()` 后不再 running；真红 V1：让 `LoginRuntimeBootstrap.start()` 跳过 `initializeGraph()`，该测试 MUST FAIL。
+    - `scenarioS5_noContainerLifecycleAnnotations`（→ spec delta S5）：静态扫描子批 1 触及的 11 个类源码，
+      断言 `@PostConstruct` / `@PreDestroy` 计数为 0；真红 V2：给 `SDKConfig.init()` 恢复 `@PostConstruct`，该测试 MUST FAIL。
+    - `scenarioS6_autoStartDisabledDoesNotBind`（→ spec delta S6）：以 `lastwar.netty.auto-start=false` 的
+      `ServerConfig` 快照跑完整 `start()` + `close()`，断言无异常且 `VirtualThreadNettyServer.serverChannel` 仍为 null；
+      真红 V3：让 `VirtualThreadNettyServer.start()` 忽略 `nettyAutoStart` 直接 bind，该测试 MUST FAIL。
+  - 既有 `login-server/src/test/java/.../loginserver/bootstrap/LoginProcessGraphSmokeTest.java`：
+    `@DisplayName("图入口 SHALL 在 @PostConstruct 启动、@PreDestroy 停止全局 actor")` 改为
+    「显式 init / close」（规则 29）；断言逻辑不变（本来就是显式调用 `initializeGraph()` / `shutdownGraph()`）。
+  - 落点：`loginserver/bootstrap/` 测试包；单一顶层类型，A10 对 `src/test` 默认豁免但本轮仍按形态编写。
+  - 每个 scenario 均有具名测试方法，测试方法名带同一 scenario 引用（config.yaml rules.tasks 第 106-110 行）。
+
+- [x] 1.6 真红实测（语义锁，config.yaml rules.tasks 第 112-115 行）。
+  - 逐条实测并记录：V1（跳过 `initializeGraph`）、V2（恢复 `@PostConstruct`）、
+    V3（忽略 `nettyAutoStart`）、V4（`main()` 重新引入 `SpringApplication.run` → classpath 门禁 FAIL）、
+    V5（`configure` 只读配置不赋值字段 → 装配断言 FAIL）。
+  - 每条记录：破坏的生产行、复现命令、测试 FAIL 输出摘要、恢复后的 GREEN 结果。
+  - 只写「通过」不算完成；真红未逐条实测 SHALL NOT 勾选本项。
+
+- [x] 1.7 子批 1 验证（记录证据，不写「通过」了事）。
+  - 前置：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"`。
+  - 定向：`mvn -pl login-server -am "-Dtest=LoginRuntimeWiringTest,LoginProcessGraphSmokeTest,LoginServerLayerContractTest,LoginMessageHandlerExecutorTest" test`。
+  - 全量：`mvn clean test`（与定向同一 commit）、`mvn clean install -DskipTests`。
+  - 门禁：`python scripts/ci/check_all.py`（8 步，含 `check_hotswap_shape.py --all`）、
+    `python scripts/ci/check_hotswap_shape.py --all`、`openspec validate --changes`、
+    `openspec validate --specs`、`git diff --check`、编码/行尾终检（UTF-8 无 BOM、Java CRLF、XML·md LF）。
+  - 勾选时逐条记录：完整命令、退出码、用例数、被验证树的 commit hash。
+
+- [x] 1.8 勾齐子批 1 全部 tasks、`openspec validate --changes` 通过；
+  单独本地 commit（不 push），commit message 注明 `wire-runtime-assembly` 子批 1；
+  change 保持活动（不归档、不同步主 spec）。
+  纯 Java 工程化改造、无 C++ 语义变更，按 `移植文档沉淀规则.md` 第 4 节不派 doc-syncer。
+
+## 子批 2：推广到其余五服（后续，登记用）
+
+- [ ] 2.1 按子批 1 模板为 balance / gate / central / scene / robot 各建唯一显式装配入口，
+  `main()` 接线；`CentralNettyServer` / `CentralGsNettyServer` 双端口按角色显式注入。
+- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（约 40 处）为显式 init/close。
+- [ ] 2.3 定向 + 全量验证、真红、单独 commit。
+
+## 子批 3：all-in-one 编排（后续，登记用）
+
+- [ ] 3.1 用 `ServerDependencyGraph.getStartupOrder()` 驱动 5 个子服显式装配入口，
+  `ServerStateManager` 状态流转与 `registerServerBean`，`ServerHealthChecker` 显式 init/close。
+- [ ] 3.2 `AllInOneApplication.main()` 接线；按 `--mode` 显式选择，CLUSTER 维持显式失败。
+- [ ] 3.3 全量验证、单独 commit。
+
+## 子批 4：common 层生命周期全量收敛（后续，登记用）
+
+- [ ] 4.1 全库剩余 `@PostConstruct` / `@PreDestroy` 清零，统一为显式 init/close；
+  与子批 2/3 的装配入口对齐，SHALL NOT 残留容器回调依赖。
+- [ ] 4.2 静态门禁升级为「声明 `@PostConstruct` / `@PreDestroy` 即失败」并配真红验证。
+- [ ] 4.3 全量验证、单独 commit。
+
+## 子批 5：可执行 jar 打包（后续，登记用）
+
+- [ ] 5.1 用 maven-shade-plugin / assembly 补回可执行 jar，替代已删的 `spring-boot-maven-plugin`；
+  核对 `scripts/cmd/start-*.bat`、`scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、
+  `docker-compose.yml` 的 `-exec.jar` 命名陷阱（CODEBUDDY.md 已知陷阱 3）。
+- [ ] 5.2 `mvn clean install -DskipTests` 产物冒烟（`java -jar ... --mode=ALL_IN_ONE`，Nacos 依赖留人工）。
+- [ ] 5.3 全量验证、单独 commit。
+
+## 子批 6：验收升级与归档（后续，登记用）
+
+- [ ] 6.1 `all-in-one` 的 `StartupWithoutSpringTest` 由 classpath 断言升级为
+  「读配置 → 构建装配图 → 启动 → 关闭」全链路可控门禁，保留 `scenarioS3` 引用并补 S4/S5/S6 追溯。
+- [ ] 6.2 全部 tasks 勾齐、`openspec validate --changes` / `--specs` 通过；
+  delta spec 同步到主 spec `openspec/specs/startup-configuration/`；总索引进度更新；
+  归档到 `openspec/changes/archive/2026-11-22-wire-runtime-assembly/`；最终本地 commit（不 push）。
+- [ ] 6.3 归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」。
+
+## 子批 1 执行记录（2026-11-23）
+
+- 落地范围：按决策 2~5 完成 login-server 纵向试点；common 层补 4 个显式配置注入点；
+  login-server 收敛 7 处生命周期注解、补 6 个 `configure` 注入方法、新建 2 个装配类与 1 个门禁测试。
+- 新建/修改 Java 文件均声明单一顶层类型，A10 合规（`check_hotswap_shape.py --all` 0 违规）；
+  新增 Java 文件 CRLF、md/XML LF、UTF-8 无 BOM（22 个改动文件终检 0 问题）。
+- 定向：`mvn -pl login-server -am "-Dtest=LoginRuntimeWiringTest,LoginProcessGraphSmokeTest,LoginServerLayerContractTest,LoginMessageHandlerExecutorTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，Tests run: 15，Failures: 0，Errors: 0。
+- 全量：`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1462，Failures: 0，Errors: 0，Skipped: 0
+  （balance 10 / central 168 / common 105 / gate 15 / login 15 / robot 12 / scene 1137）。
+- `mvn clean install -DskipTests` → exit 0，BUILD SUCCESS（10 模块）。
+- `python scripts/ci/check_all.py` → exit 0，8 步全通过；第 5 步按预期报告 11 项 P1 结构变更
+  （mode=report，本 change 属停服更新范围，SHALL NOT 作为热更 patch 发布）。
+- `python scripts/ci/check_hotswap_shape.py --all` → exit 0，scanned=1216，violations=0，stale=0。
+- `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0。
+- 真红 V1~V5 逐条实测（破坏生产行 → 跑门禁 → 恢复 → 复跑 GREEN）：
+  - V1 跳过 `initializeGraph()`：`scenarioS4` FAIL（global actor must be provided by the graph）✓
+  - V2 给 `SDKConfig.init()` 恢复 `@PostConstruct`：`scenarioS5` FAIL（must not depend on @PostConstruct）✓
+  - V3 `start()` 忽略 `nettyAutoStart`：2 errors（真实 bind / Nacos 路径）→ FAIL ✓
+  - V4 login main 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - V5 `configure` 不赋值 `port`：`scenarioS6` FAIL（expected 31001 but was 0）✓
+  - 恢复后 `LoginRuntimeWiringTest` 3 例 GREEN、`ProductionSourcesWithoutSpringTest` 3 例 GREEN。
+- 订正：`scenarioS5` 由 design 的「源码静态扫描」改为反射检查方法上的生命周期注解
+  （语义等价、不依赖 surefire 工作目录）；`scenarioS6` 增补 `port` 装配断言以覆盖 V5。
+- 验证与提交之间无 Java 源码改动；被验证树基线 HEAD=603f67e7fcd18c99ab748ce2c3eab3911ed609a2；本批 commit hash 见最终提交。
+
+
+## 后续待办（本 change 不实施，登记用）
+
+- 集群形态 `MySQLDataAccessService`（原生 JDBC）+ `RedisCacheService`（Jedis）实现，另开 change；
+  当前 `CLUSTER` 分支按决策 3 显式失败。
+- `BattleMessageContext` / `BattlePlayer` 构造器时间源参数化（归档 change 另一后续项）。
+- 构造器注入化（`configure` 升级为构造器参数），按归档 change 决策 14.2 留后续子批。

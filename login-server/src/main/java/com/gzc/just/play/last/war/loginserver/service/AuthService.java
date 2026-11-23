@@ -6,7 +6,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,7 +31,7 @@ public class AuthService {
     // 用户ID生成器
     private final AtomicLong userIdGenerator = new AtomicLong(100000);
 
-    @PostConstruct
+    /** 初始化示例用户，由启动壳显式调用。 */
     public void init() {
         // 初始化一些示例用户
         initSampleUsers();

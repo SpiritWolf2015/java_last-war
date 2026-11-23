@@ -15,20 +15,6 @@ public class LoginNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginNettyServer.class);
 
-    private int loginServerPort;
-
-    private String loginServerHost;
-
-    @Override
-    protected int getNettyPort() {
-        return loginServerPort;
-    }
-
-    @Override
-    protected String getNettyHost() {
-        return loginServerHost;
-    }
-
     @Override
     protected FrameworkServerType getServerType() {
         return FrameworkServerType.LOGIN_SERVER;
