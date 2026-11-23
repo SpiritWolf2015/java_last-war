@@ -104,10 +104,10 @@
       收敛 5 处生命周期注解，`main()` 接线；`GateTokenService` 按 ALL_IN_ONE 用内存实现。
 - [x] 2.1c central-server：双端口 `CentralNettyServer` / `CentralGsNettyServer` 按角色显式注入，
       收敛 17 处生命周期注解，装配入口 + `main()` 接线（见下方执行记录）。
-- [ ] 2.1d scene-server：收敛 9 处生命周期注解，装配入口 + `main()` 接线。
+- [x] 2.1d scene-server：收敛 9 处生命周期注解，装配入口 + `main()` 接线（见下方执行记录）。
 - [ ] 2.1e robot-client：收敛 2 处生命周期注解，装配入口 + `main()` 接线。
-- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（balance 3 + gate 5 + central 17 已收敛，
-      其余 scene 9 + robot 2 共 11 处）为显式 init/close，与各自的装配入口成对落地。
+- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（balance 3 + gate 5 + central 17 + scene 9 已收敛，
+      其余 robot 2 处）为显式 init/close，与各自的装配入口成对落地。
 - [ ] 2.3 每服独立跑定向 + 全量验证 + 真红，单独 commit（不 push）；全部完成后再进入子批 3。
 
 ### 子批 2a（balance-server）执行记录（2026-11-23）
@@ -192,6 +192,56 @@
   实证复核：central-server `src/main` 的 `@PostConstruct` / `@PreDestroy` 计数由 17 → 0。
   被验证树基线 HEAD=2a6fff14；本批 commit hash 见最终提交。
 
+### 子批 2d（scene-server）执行记录（2026-11-23）
+
+- 落地范围：按决策 10 以「骨架 + 登记缺口」完成 scene-server 纵向试点（全库实测后用户裁定）；
+  9 处容器生命周期注解全部收敛（实证：`git diff` 删除 9 处注解行 + 9 处 import，新增注解 0，
+  `scene-server/src/main` 残留 `@PostConstruct` / `@PreDestroy` / `jakarta.annotation` 计数 0），
+  分布在 `ProcessGraphEntry` / `SceneServerConnector` / `SceneCfgSyncService` /
+  `SsLocalCfgManager` / `GateServerManager` 5 个文件；另有 4 处 Javadoc 过时措辞
+  （「仍由 Spring 对 @Bean 返回对象处理」）按规则 29 订正为「登记后续 change」。
+- 新建 `SceneRuntimeBootstrap`（ProcessController）/ `SceneShutdownTask` / `SceneRuntimeWiringTest`；
+  `SceneServerApplication.main()` 由空壳接线；`SceneNettyServer` 删除 private port/host 与
+  `getNettyPort()` / `getNettyHost()` 重写，改用基类 `configure` 注入。
+- 装配链：复用 7 个 `Scene*Configuration` 显式工厂构造 `ProcessGraphEntry` 的 24 个构造参数，
+  `List<SimpleMessageHandler>` 由 34 个 handler 工厂 + `GateServerHandler` 组成；
+  9 处 init/close（`SsLocalCfgManager` / `GateServerManager` / `SceneServerConnector` /
+  `SceneCfgSyncService` / `ProcessGraphEntry`）由装配入口按启动顺序 / 逆序显式调用。
+  装配链必需的注入点补 `configure(...)`：`GateServerManager(port, password)`、
+  `SceneServerConnector(nacosEnabled, ServiceDiscovery)`、`SceneNettyServer(GateServerManager)`；
+  `SceneCfgSyncService` 的 6 参（ssid/host/port/userpwd）与 Netty 端口/host 从 `ServerConfig.xml`
+  的 `scene.server.*` 显式读取。
+- 缺口登记（决策 10）：约 90 个类、100+ 处 `@Inject` 字段无注入来源、
+  `SceneProcessConfig.miniBattleObjNum` 保持默认 0，登记后续 change 补构造注入与配置值精确化，
+  运行期触发相关业务可能 NPE，如实标注不作静默兜底。
+- 可控门禁：`NacosAwareConnector` 在 `nacosEnabled=false` 时抛异常（非跳过），故门禁保持
+  `spring.cloud.nacos.discovery.enabled=true` + mock `ServiceDiscovery` 隔离，
+  `lastwar.netty.auto-start=false` 避免 bind。
+- 定向：`mvn -pl scene-server -am "-Dtest=SceneRuntimeWiringTest,ProcessLayerContractTest,BattleDiSmokeTest,BattleLayerContractTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，Tests run: 51，Failures/Errors 0。
+- 真红 V1~V5 逐条实测（自检脚本：破坏生产行 → 跑单方法门禁 → 立即恢复 → 自检，
+  每条 changed / restored / testFail 均真）：
+  - V1 跳过 `graphEntry.initializeGraph()`：`scenarioS4` FAIL（global actor must be provided by the graph）✓
+  - V2 给 `ProcessGraphEntry.initializeGraph()` 恢复 `@PostConstruct`：`scenarioS5` FAIL ✓
+  - V3 `VirtualThreadNettyServer.start()` 忽略开关：`scenarioS6` FAIL（Errors: 1，真 bind 路径异常）✓
+  - V4 scene main 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - V5 装配入口把 port 置 0：`scenarioS6` FAIL（expected 50001 but was 0）✓
+  - 恢复后 GREEN：`SceneRuntimeWiringTest` 3 例 + `SceneProcessGraphAlignmentTest` 6 例 +
+    `ProductionSourcesWithoutSpringTest` 3 例全绿。
+- 返工记录：首次 `mvn clean test` 暴露既有 `SceneProcessGraphAlignmentTest.
+  graphEntryShallNotConstructorInjectGlobalActor` 仍断言 `shutdownGraph()` 带 `@PreDestroy`
+  （`assertNotNull` 失败，scene 1140 例 1 Failure）。按规则 29 把该过时期望订正为
+  `assertNull`（由启动壳显式调用），同步订正 DisplayName 与类 Javadoc（「23 参」→「24 参」），
+  复跑全量后 1140 例全绿。
+- 全量验证：定向 51 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1474（较子批 2c +3），
+  Failures/Errors/Skipped 均 0；`mvn clean install -DskipTests` → exit 0，BUILD SUCCESS；
+  `python scripts/ci/check_all.py` → exit 0，8 步全通过（encoding 2824 / language 1521 /
+  battle-no-lock 662 / hotswap-shape 1224 均 0 违规；第 5 步报告 4 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1224，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0；
+  20 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、UTF-8 无 BOM）。
+  被验证树基线 HEAD=e5215e67；本批 commit hash 见最终提交。
+
 ## 子批 3：all-in-one 编排（后续，登记用）
 
 - [ ] 3.1 用 `ServerDependencyGraph.getStartupOrder()` 驱动 5 个子服显式装配入口，
@@ -256,3 +306,6 @@
   当前 `CLUSTER` 分支按决策 3 显式失败。
 - `BattleMessageContext` / `BattlePlayer` 构造器时间源参数化（归档 change 另一后续项）。
 - 构造器注入化（`configure` 升级为构造器参数），按归档 change 决策 14.2 留后续子批。
+- central-server 9 个 `CrudRepository` 子接口的原生 JDBC 实现（决策 9 登记的缺口，另开 change）。
+- scene-server 约 90 个类、100+ 处 `@Inject` 字段补构造注入，以及 `SceneProcessConfig.miniBattleObjNum`
+  等配置值精确化（决策 10 登记的骨架缺口，另开 change，运行期触发相关业务可能 NPE）。

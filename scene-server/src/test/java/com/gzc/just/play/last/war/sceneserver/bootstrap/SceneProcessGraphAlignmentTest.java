@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.bootstrap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,10 +28,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
 
 /**
- * 批次 8.2c-7 骨架对齐守卫：全局 actor 由图构造、图入口自管启停、业务对象显式接线，
+ * 批次 8.2c-7 骨架对齐守卫：全局 actor 由图构造、启动壳显式启停、业务对象显式接线，
  * 且 D7.3 判定 4 的「每场战斗一个 BattleActorRuntime」有意差异保持不变。
  *
- * <p>只做结构与反射断言，SHALL NOT 实例化 23 参的图入口；命令边界由
+ * <p>只做结构与反射断言，SHALL NOT 实例化 24 参的图入口；命令边界由
  * {@code SceneGlobalActorRuntimeTest} 与全量回归覆盖。
  */
 @DisplayName("scene 骨架对齐：全局 actor 由图构造 / 图入口启停 / 每战斗 actor 不变")
@@ -72,7 +73,7 @@ class SceneProcessGraphAlignmentTest {
     }
 
     @Test
-    @DisplayName("图入口 SHALL 不构造注入全局 actor，SHALL 自管 @PreDestroy 停止")
+    @DisplayName("图入口 SHALL 不构造注入全局 actor，SHALL 由启动壳显式停止")
     void graphEntryShallNotConstructorInjectGlobalActor() throws Exception {
         for (Constructor<?> ctor : ProcessGraphEntry.class.getDeclaredConstructors()) {
             for (Class<?> parameter : ctor.getParameterTypes()) {
@@ -82,9 +83,10 @@ class SceneProcessGraphAlignmentTest {
         }
         Field field = ProcessGraphEntry.class.getDeclaredField("globalActor");
         assertFalse(Modifier.isFinal(field.getModifiers()),
-            "globalActor must be assigned from the graph in @PostConstruct");
+            "globalActor must be assigned from the graph in initializeGraph()");
         Method shutdown = ProcessGraphEntry.class.getDeclaredMethod("shutdownGraph");
-        assertNotNull(shutdown.getAnnotation(PreDestroy.class));
+        assertNull(shutdown.getAnnotation(PreDestroy.class),
+            "shutdownGraph must be invoked explicitly by SceneRuntimeBootstrap, not by @PreDestroy");
     }
 
     @Test

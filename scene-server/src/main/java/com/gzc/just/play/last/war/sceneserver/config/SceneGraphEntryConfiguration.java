@@ -25,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
  * <p>原 {@code @Component} 由本配置类的 {@code @Bean} 替代，SHALL NOT 再依赖组件扫描注册图入口；
  * 24 个构造参数按 {@code ProcessGraphEntry} 的 final 字段声明顺序逐项注入，与 Lombok
  * {@code @RequiredArgsConstructor} 生成的构造器签名一一对应；字段上的
- * {@code @PostConstruct} / {@code @PreDestroy} 仍由 Spring 对 {@code @Bean} 返回对象处理。
+ * {@code initializeGraph()} / {@code shutdownGraph()} 由 {@code SceneRuntimeBootstrap} 显式调用，SHALL NOT 依赖容器回调。
  */
 public class SceneGraphEntryConfiguration {
 

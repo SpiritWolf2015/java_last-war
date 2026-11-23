@@ -58,7 +58,7 @@ public class EnhancedBattleSessionManager {
     /**
      * 注入由图构造的进程全局 actor。
      *
-     * <p>由 {@code ProcessGraphEntry} 在 @PostConstruct 建图后调用，替代 Spring 字段注入；
+     * <p>由 {@code ProcessGraphEntry} 在显式建图后调用，替代 Spring 字段注入；
      * 未接线时 {@code submitBattleUnregister} 退回就地清理（仅测试 / 异常路径）。
      *
      * @param globalActor 由图持有的进程全局 actor

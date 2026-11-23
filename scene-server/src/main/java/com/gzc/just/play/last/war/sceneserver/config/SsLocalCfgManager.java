@@ -9,7 +9,6 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Element;
@@ -33,7 +32,6 @@ public class SsLocalCfgManager {
 
     private final Map<String, List<Map<String, String>>> tables = new LinkedHashMap<>();
 
-    @PostConstruct
     public void init() {
         load("MapObjCfg", DIR + "MapObjCfg.xml");
         load("SS_HeroBirthConfig", DIR + "MapConfig/SS_HeroBirthConfig.xml");

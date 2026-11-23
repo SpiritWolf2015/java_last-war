@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
  *
  * <p>8 个类均无 {@code @Conditional} / {@code @Profile}；带参构造器的依赖由
  * {@code @Bean} 方法参数注入（含同配置类内的 bean 与 2-3f-1 已提供的注册表），
- * {@code @Value} 字段仍由 Spring 对 {@code @Bean} 返回对象处理，
+ * 去 Spring 后 {@code @Value} 字段无注入来源，登记后续 change 补构造注入（见决策 10），
  * SHALL NOT 引入双轨入口。
  */
 public class SceneRuntimeConfiguration {
@@ -62,7 +62,7 @@ public class SceneRuntimeConfiguration {
         return new BattleMessageParser(enhancedBattleSessionManager);
     }
 
-    /** 构造 GS 连接管理器（{@code @Value} 端口/密码字段由容器处理）。 */
+    /** 构造 GS 连接管理器（端口/密码由装配入口经 {@code configure(...)} 显式注入）。 */
     public GateServerManager gateServerManager() {
         return new GateServerManager();
     }

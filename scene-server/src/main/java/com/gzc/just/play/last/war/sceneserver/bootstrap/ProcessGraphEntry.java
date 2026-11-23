@@ -3,8 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.bootstrap;
 import java.util.List;
 import java.util.Set;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,12 +41,12 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
 import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 
 /**
- * 场景服务器启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并接线到战斗工厂。
+ * 场景服务器启动壳的图入口：由 {@code SceneRuntimeBootstrap} 显式调用，一次性构建编译期 DI 图并接线到战斗工厂。
  *
  * <p>启动顺序由壳承担：进程级单例集合 → 根组件 → 每场战斗组件工厂 → 战斗工厂接线
  * → 全局 actor 显式接线 → 启动全局 actor（延迟 start，所有接线完成后才拉起）；
  * TCP bind 与 Nacos 注册仍由 {@code VirtualThreadNettyServer} 既有启动流程承担。
- * 批次 8.2c-7 骨架对齐：全局 actor 由图构造、由本类 @PostConstruct 启动 / @PreDestroy 停止，
+ * 批次 8.2c-7 骨架对齐：全局 actor 由图构造、由启动壳显式调用 initializeGraph / shutdownGraph 启停，
  * {@code SceneNettyServer} 不再持有或启停它；SHALL NOT 向图传入 {@code ApplicationContext}，
  * SHALL NOT 容器反查。
  */
@@ -110,7 +108,6 @@ public class ProcessGraphEntry implements HandlerCollectionContribution, Deseria
     private final GateServerManager gateServerManager;
 
     /** 构建根组件、接线战斗工厂、接线并启动全局 actor。 */
-    @PostConstruct
     public void initializeGraph() {
         ProcessSingletonSeed seed = new ProcessSingletonSeed(navMapManager, guideHurtBuildConfig, mapObjConfig,
             altarBornNpcConfig, commonWildMonsterConfig, guideBornNpcConfig, robotAiConfig, passiveSkillConfig,
@@ -135,7 +132,6 @@ public class ProcessGraphEntry implements HandlerCollectionContribution, Deseria
     }
 
     /** 停止由图持有的全局 actor。 */
-    @PreDestroy
     public void shutdownGraph() {
         if (globalActor != null) {
             globalActor.shutdown();

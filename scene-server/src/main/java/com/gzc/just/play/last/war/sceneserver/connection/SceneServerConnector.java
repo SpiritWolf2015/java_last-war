@@ -4,14 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Named;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleSyncAllBattleInfoService;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 
@@ -31,7 +30,13 @@ public class SceneServerConnector extends NacosAwareConnector {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerConnector.class);
 
-    @PostConstruct
+    /** 显式注入 Nacos 开关与服务发现客户端，由装配入口调用。 */
+    public void configure(boolean nacosEnabled, ServiceDiscovery serviceDiscovery) {
+        this.nacosEnabled = nacosEnabled;
+        this.serviceDiscovery = serviceDiscovery;
+    }
+
+    /** 初始化连接并订阅依赖服务，由装配入口显式调用。 */
     public void init() {
         LOGGER.info("Initializing SceneServer connections...");
         initializeConnections();
@@ -67,7 +72,6 @@ public class SceneServerConnector extends NacosAwareConnector {
         return dependencies;
     }
 
-    @PreDestroy
     public void shutdown() {
         LOGGER.info("Shutting down SceneServer connections...");
         shutdownConnections();

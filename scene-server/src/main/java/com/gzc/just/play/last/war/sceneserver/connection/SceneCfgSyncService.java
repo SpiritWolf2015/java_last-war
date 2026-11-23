@@ -6,8 +6,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -75,7 +73,6 @@ public class SceneCfgSyncService {
         this.userpwd = userpwd;
     }
 
-    @PostConstruct
     public void init() {
         // all-in-one 下 ServerConnectionManager 是进程级单例，必须以本地身份注册，
         // 否则会顶掉 GateServer 的注册（登录回包 24581 被丢弃）。
@@ -86,7 +83,6 @@ public class SceneCfgSyncService {
         LOGGER.info("[SceneCfgSync] started, ssid={}, host={}, port={}", ssid, host, port);
     }
 
-    @PreDestroy
     public void destroy() {
         scheduler.shutdownNow();
     }

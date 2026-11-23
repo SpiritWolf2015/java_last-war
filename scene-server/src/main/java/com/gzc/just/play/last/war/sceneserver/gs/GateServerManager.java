@@ -7,8 +7,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import io.netty.channel.Channel;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,13 +33,18 @@ public class GateServerManager {
         return scheduler;
     }
 
-    @PostConstruct
+    /** 显式注入监听端口与注册密码，由装配入口调用。 */
+    public void configure(int sceneServerPort, String sceneServerPassword) {
+        this.sceneServerPort = sceneServerPort;
+        this.sceneServerPassword = sceneServerPassword;
+    }
+
+    /** 启动连接巡检，由装配入口显式调用。 */
     public void init() {
         LOGGER.info("Initializing GateServer manager, listenPort={}, password=***", sceneServerPort);
         scheduler.scheduleAtFixedRate(new ConnectionCheckTask(this), 30, 30, TimeUnit.SECONDS);
     }
 
-    @PreDestroy
     public void destroy() {
         LOGGER.info("Shutting down GateServer manager");
         scheduler.shutdownNow();

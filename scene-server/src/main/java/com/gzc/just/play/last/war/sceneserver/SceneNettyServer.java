@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver;
 
-import javax.inject.Inject;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,37 +9,29 @@ import com.gzc.just.play.last.war.common.handler.VirtualThreadNettyServer;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 /**
- * Scene Server的Netty服务器实现（重构版）
- * 使用虚拟线程处理场景相关请求
+ * Scene Server 的 Netty 服务器实现，使用虚拟线程处理场景相关请求。
+ *
+ * <p>端口与 host 由基类 {@code configure(...)} 从启动配置注入，
+ * {@link GateServerManager} 由装配入口经 {@code configure(GateServerManager)} 显式注入。
  */
 public class SceneNettyServer extends VirtualThreadNettyServer {
 
-    /** 供配置同步服务按发送方分发 CS 下发的配置消息 */
-    public com.gzc.just.play.last.war.common.handler.MessageHandlerManager getHandlerManager() {
-        return framework != null ? framework.getHandlerManager() : null;
-    }
-
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneNettyServer.class);
 
-    private int sceneServerPort;
-
-    private String sceneServerHost;
-
-    @Inject
-    GateServerManager gateServerManager;
+    private GateServerManager gateServerManager;
 
     public SceneNettyServer() {
         LOGGER.info("SceneNettyServer bean is being constructed");
     }
 
-    @Override
-    protected int getNettyPort() {
-        return sceneServerPort;
+    /** 显式注入 GS 连接管理器，由装配入口调用。 */
+    public void configure(GateServerManager gateServerManager) {
+        this.gateServerManager = gateServerManager;
     }
 
-    @Override
-    protected String getNettyHost() {
-        return sceneServerHost;
+    /** 供配置同步服务按发送方分发 CS 下发的配置消息。 */
+    public com.gzc.just.play.last.war.common.handler.MessageHandlerManager getHandlerManager() {
+        return framework != null ? framework.getHandlerManager() : null;
     }
 
     @Override
@@ -52,7 +42,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
     @Override
     protected void onConnectionActive(ChannelHandlerContext ctx) {
         super.onConnectionActive(ctx);
-        // Scene Server特有的连接处理逻辑
+        // Scene Server 特有的连接处理逻辑
         LOGGER.debug("New scene connection from: {}", ctx.channel().remoteAddress());
     }
 
@@ -64,7 +54,7 @@ public class SceneNettyServer extends VirtualThreadNettyServer {
         }
 
         super.onConnectionInactive(ctx);
-        // Scene Server特有的连接关闭处理逻辑
+        // Scene Server 特有的连接关闭处理逻辑
         LOGGER.debug("Scene connection closed from: {}", ctx.channel().remoteAddress());
     }
 }

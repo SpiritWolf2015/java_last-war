@@ -4,8 +4,8 @@ package com.gzc.just.play.last.war.sceneserver.config;
  * 场景服配置管理器的显式 bean 清单（8.2c-8b-1c-B-2）。
  *
  * <p>14 个 {@code config} 包配置管理器的 {@code @Component} 已清除，改由本配置类显式构造；
- * 字段上的 {@code @Value} / {@code @Autowired} / {@code @PostConstruct} 仍由 Spring 对
- * {@code @Bean} 返回对象处理，SHALL NOT 引入双轨入口。两个带历史显式 bean 名的类沿用原名，
+ * 去 Spring 后字段上的 {@code @Value} / {@code @Autowired} 无注入来源，登记后续 change
+ * 补构造注入（见决策 10）；生命周期回调已收敛为装配入口显式调用。两个带历史显式 bean 名的类沿用原名，
  * 避免按名查找失效；14 个类均无 {@code @Conditional} / {@code @Profile}。
  */
 public class SceneConfigManagerConfiguration {

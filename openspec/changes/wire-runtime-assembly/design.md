@@ -270,6 +270,46 @@ central-server 与前三服的三处差异：
 `scenarioS6` 额外断言双端口均注入且 `auto-start=false` 时两端口都不 bind。
 可控门禁的 SQLite 走 `target/` 下临时文件库（`:memory:` 会因 `JdbcTemplate` 每操作新开连接而丢表）。
 
+## 决策 10：scene-server 骨架接线与 @Inject 地基缺口登记（子批 2d）
+
+用户裁定（2026-11-23）：沿用决策 9 的「骨架 + 登记缺口」——9 处生命周期注解收敛、
+建立 `SceneRuntimeBootstrap` 装配入口与 `main()` 接线、可控门禁测试；
+约 90 个类、100+ 处 `@Inject` 字段与配置值精确化登记后续 change，
+运行期触发相关业务可能 NPE，如实登记，SHALL NOT 静默兜底。
+
+scene-server 与前三服的差异：
+
+1. **最大的装配面**：`main()` 原为空壳；`ProcessGraphEntry`（图入口，类名无 Scene 前缀）用
+   Lombok `@RequiredArgsConstructor` 吃 24 个进程级对象，由 7 个显式工厂配置类
+   （`SceneConfigManagerConfiguration` / `SceneRuntimeConfiguration` / `SceneMiscConfiguration` /
+   `SceneServiceConfiguration` / `SceneHandlerConfiguration` / `SceneGraphEntryConfiguration` /
+   `SceneConnectionManagerConfig`）逐项构造；`List<SimpleMessageHandler>` 由 34 个 handler 工厂方法
+   + `GateServerHandler` 组成。`SceneRuntimeBootstrap` 复用这些工厂，SHALL NOT 另造全局结构。
+2. **9 处显式 init/close**：`SsLocalCfgManager.init()`、`GateServerManager.init()/destroy()`、
+   `SceneServerConnector.init()/shutdown()`、`SceneCfgSyncService.init()/destroy()`、
+   `ProcessGraphEntry.initializeGraph()/shutdownGraph()`，由装配入口按启动顺序 / 逆序显式调用。
+   9 处注解分布在 5 个文件，另有 4 处 Javadoc「仍由 Spring 处理」过时措辞按规则 29 订正。
+3. **装配链必需的配置值注入**：`GateServerManager.configure(port, password)`、
+   `SceneServerConnector.configure(nacosEnabled, ServiceDiscovery)`、
+   `SceneNettyServer.configure(GateServerManager)`；`SceneCfgSyncService` 的 6 个构造参数
+   （ssid/host/port/userpwd）与 Netty 端口/host 从 `ServerConfig.xml` 的 `scene.server.*` 显式读取。
+   `SceneNettyServer` 删除 private port/host 与 `getNettyPort()/getNettyHost()` 重写，改用基类 `configure`。
+
+**关键地基缺口（登记，不本轮实施）**：去 Spring 后约 90 个类、100+ 处 `@Inject` 字段
+由显式工厂 `new` 出来的对象持有，无注入来源（各 `Scene*Configuration` 类注释仍写
+「@Autowired 字段由 Spring 对 @Bean 返回对象处理」，已按规则 29 订正为「登记后续 change」）；
+`SceneProcessConfig.miniBattleObjNum` 无注入点、保持默认 0。二者属归档 change 遗留的
+运行期功能完整性问题，SHALL 另开 change 补构造注入与配置值精确化；本轮只保证可控门禁下
+装配链路可达。
+
+**可控门禁的 Nacos 隔离**：`NacosAwareConnector.initializeConnections()` 在
+`nacosEnabled=false` 时抛 `IllegalStateException`（非跳过），故门禁配置保持
+`spring.cloud.nacos.discovery.enabled=true` 并注入 mock `ServiceDiscovery`，
+`subscribe` / `getHealthyInstances` 走 mock（返回 null 走 else 分支、不 NPE），
+不真连 Nacos；`lastwar.netty.auto-start=false` 避免 bind。
+`SceneRuntimeWiringTest` 与前三服门禁同构（S4 / S5 / S6 + 真红 V1~V5），
+S4 断言全局 actor 启停、S6 断言 port 50001 注入且不 bind。
+
 ## 验收口径与提交
 
 - 定向：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"` 后
