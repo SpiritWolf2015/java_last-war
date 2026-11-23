@@ -10,10 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import javax.inject.Inject;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,10 +24,8 @@ public class ServerHealthChecker {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerHealthChecker.class);
 
-    @Inject
     ServerStateManager stateManager;
 
-    @Inject
     ServerDependencyGraph dependencyGraph;
 
     private final ExecutorService executorService = VirtualExecutors.newVirtualPerTaskExecutor("server-health-check");
@@ -43,7 +38,13 @@ public class ServerHealthChecker {
 
     private boolean isRunning = false;
 
-    @PostConstruct
+    /** 显式注入状态管理器与依赖图，由装配入口调用。 */
+    public void configure(ServerStateManager stateManager, ServerDependencyGraph dependencyGraph) {
+        this.stateManager = stateManager;
+        this.dependencyGraph = dependencyGraph;
+    }
+
+    /** 启动健康检查器，由装配入口显式调用。 */
     public void init() {
         start();
     }
@@ -90,7 +91,7 @@ public class ServerHealthChecker {
         LOGGER.info("Server health checker stopped");
     }
 
-    @PreDestroy
+    /** 停止健康检查器，由装配入口关闭时显式调用。 */
     public void destroy() {
         stop();
     }

@@ -5,18 +5,19 @@ import java.io.File;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneRuntimeBootstrap;
+import com.gzc.just.play.last.war.allinone.bootstrap.AllInOneShutdownTask;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
-import com.gzc.just.play.last.war.common.thread.NamedShutdownHook;
 
 /**
- * Last War 一体化服务入口（单进程拉起全部子服务，手写 {@code main()}，无 Spring Boot 启动壳）。
+ * Last War 一体化服务入口（单进程编排全部子服务，手写 {@code main()}，无 Spring Boot 启动壳）。
  *
- * <p>启动链路：读 {@code ServerConfig.xml} → 解析部署形态 → 构建显式工厂与编译期 DI 图 →
- * 注册 shutdown hook。各子服务的 TCP bind 与 Nacos 注册由 VirtualThreadNettyServer 驱动，
- * 完整对象图装配登记后续 change（决策 15）。
+ * <p>启动链路：读 {@code ServerConfig.xml} → 解析部署形态 → {@link AllInOneRuntimeBootstrap}
+ * 按依赖图拓扑序编排 5 个子服装配入口与状态流转 → 注册 shutdown hook 逆序关闭。
+ * CLUSTER 形态按决策 3 显式失败。
  */
 public class AllInOneApplication {
 
@@ -36,8 +37,10 @@ public class AllInOneApplication {
             DeploymentMode mode = new DeploymentModeFactory().resolveMode(args);
             ServerConfig config = new ServerConfigXml().load();
             LOGGER.info("All-in-One config loaded, keys={}, mode={}", config.getValues().size(), mode);
+            AllInOneRuntimeBootstrap bootstrap = new AllInOneRuntimeBootstrap();
+            bootstrap.start(config, mode);
             Runtime.getRuntime().addShutdownHook(
-                Thread.ofVirtual().name("all-in-one-shutdown").unstarted(new NamedShutdownHook("All-In-One")));
+                Thread.ofVirtual().name("all-in-one-shutdown").unstarted(new AllInOneShutdownTask(bootstrap)));
             LOGGER.info("All-in-One Server Application started successfully (mode={})", mode);
         } catch (Exception e) {
             LOGGER.error("Failed to start All-in-One Server Application", e);

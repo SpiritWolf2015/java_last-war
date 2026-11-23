@@ -36,8 +36,7 @@ import com.gzc.just.play.last.war.common.layer.tcpsession.TcpSessionService;
  * AllInOne 进程级 / TCP 会话四层契约静态门禁（与 scene-server 的 ProcessLayerContractTest 同构）。
  *
  * <p>扫描 common 与 allinone 包，声明契约即自动纳入，SHALL NOT 手工登记；校验形态、唯一、互斥、单向四项。
- * <p>all-in-one 的 surefire 硬编码 skipTests=true，本门禁只作编译期 / 文档约束，
- * 运行期断言由 8.2c-8b 启动冒烟承担。
+ * <p>子批 3 去掉 all-in-one surefire 的 {@code skipTests=true} 后，本门禁随全量 surefire 执行。
  */
 @DisplayName("AllInOne：进程级 / TCP 会话四层契约静态门禁")
 class AllInOneLayerContractTest {

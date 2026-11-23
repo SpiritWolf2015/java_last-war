@@ -298,10 +298,68 @@
 
 ## 子批 3：all-in-one 编排（后续，登记用）
 
-- [ ] 3.1 用 `ServerDependencyGraph.getStartupOrder()` 驱动 5 个子服显式装配入口，
-  `ServerStateManager` 状态流转与 `registerServerBean`，`ServerHealthChecker` 显式 init/close。
-- [ ] 3.2 `AllInOneApplication.main()` 接线；按 `--mode` 显式选择，CLUSTER 维持显式失败。
-- [ ] 3.3 全量验证、单独 commit。
+- [x] 3.1 用 `ServerDependencyGraph.getStartupOrder()` 驱动 5 个子服显式装配入口，
+  `ServerStateManager` 状态流转与 `registerServerBean`，`ServerHealthChecker` 显式 init/close
+  （见下方执行记录）。
+- [x] 3.2 `AllInOneApplication.main()` 接线；按 `--mode` 显式选择，CLUSTER 维持显式失败。
+- [x] 3.3 全量验证、单独 commit。
+
+### 子批 3（all-in-one 编排）执行记录（2026-11-23）
+
+- 落地范围：按决策 12 以「骨架 + 登记缺口」完成编排层接线（全库实测后用户裁定）；
+  4 处容器生命周期注解全部收敛（实证：`git diff` 删除 4 处注解行 + 4 处 import，新增注解 0，
+  `all-in-one/src/main` 残留 `@PostConstruct` / `@PreDestroy` / `jakarta.annotation` 计数 0），
+  分布在 `ServerStateManager.initialize()`、`ServerHealthChecker.init()/destroy()`、
+  `AllInOneRobotConfig.shutdownRobotInitExecutor()`；4 处 Javadoc / 日志过时措辞
+  （`@ComponentScan`、`ApplicationContext` 按名查找、去 Web 后仍打印「HTTP Server on port 8088」）
+  按规则 29 订正。
+- 新建 `AllInOneRuntimeBootstrap`（`bootstrap/` 包，ProcessController）/ `AllInOneShutdownTask` /
+  `AllInOneRuntimeWiringTest`；`AllInOneApplication.main()` 由空壳接线，`--mode` 显式选择、
+  CLUSTER 显式失败。
+- 编排链：复用 `AllInOneConfiguration` 4 个显式工厂构造依赖图 / 状态管理器 / 健康检查器 /
+  启动监听器；按 `ServerDependencyGraph.getStartupOrder()` 拓扑序构造 5 个 `XxxRuntimeBootstrap`
+  （各服 public 构造器，可控门禁只构造不 start）、`ServerStateManager.registerServerBean(...)`
+  注册、按状态机合法转换推进到 RUNNING，最后 `AllInOneStartupListener.onApplicationReady()`
+  校验「拓扑序完整 + 依赖先就绪 + 五服 bean 已注册」。`ServerType` 分派用 `if-else` 链（A10）。
+  装配链必需的 `ServerHealthChecker` 2 处 `@Inject` 与 `AllInOneRobotConfig` 2 个字段
+  由 `configure(...)` 显式注入。
+- **skipTests 门禁（关键）**：`all-in-one/pom.xml` surefire 硬编码 `skipTests=true`，实测连
+  `-Dtest` 定向都显示 `Tests are skipped.`。本轮去掉该配置，3 个既有测试 + 新门禁首次纳入
+  全量 surefire；`AllInOneLayerContractTest` / `AllInOneStartupListenerTest` 的「默认跳过」
+  Javadoc 按规则 29 订正。
+- 可控门禁：`lastwar.netty.auto-start=false` 时只构造并注册装配入口，不 bind / 不订阅 Nacos /
+  不起健康巡检；S4 断言 5 服状态 RUNNING + bean 已注册，S6 断言 autoStart=false +
+  `ServerHealthChecker.isRunning()==false` + 5 个 bean 已注册。
+- 缺口登记（决策 12）：5 个子服 public 构造器创建真实 Nacos 客户端、包级 mock 构造器跨模块
+  不可见；all-in-one 端口映射（central 6001 等）、真实多服启动链路、robot 集成、
+  `AllInOneImportConfiguration` 空壳清理登记后续 change。
+- 定向：`mvn -pl all-in-one -am "-Dtest=AllInOneRuntimeWiringTest,AllInOneStartupListenerTest,AllInOneLayerContractTest,StartupWithoutSpringTest,ProductionSourcesWithoutSpringTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，Tests run: 16（3 common + 13 all-in-one），Failures/Errors 0。
+- 真红 V1~V5 逐条实测（自检脚本：破坏生产行 → 跑单方法门禁 → 立即恢复 → 自检，
+  每条 changed / restored / testFail 均真）：
+  - V1 跳过 `stateManager.initialize()`：`scenarioS4` FAIL（login must reach RUNNING，was null）✓
+  - V2 给 `ServerStateManager.initialize()` 恢复 `@PostConstruct`：`scenarioS5` FAIL ✓
+  - V3 忽略 `autoStart` 开关无条件 `healthChecker.init()`：`scenarioS6` FAIL
+    （health checker must not run，was true）✓
+  - V4 all-in-one main 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - V5 跳过 `advanceToRunning(type)`：`scenarioS4` FAIL（login 停在 UNINITIALIZED）✓
+- 返工记录：
+  - 首次定向 GREEN 暴露 `AllInOneStartupListenerTest.dependencyNotReadyFirstShallFail`
+    （去掉 skipTests 后既有测试首次执行）mock `ServerStateManager` 缺 `getServerBean` 桩，
+    先抛 "Server bean missing for login" 而非预期的依赖顺序失败；补桩后 5 例全绿。
+  - 真红首轮 V2 因自检脚本 `build()` 对含 `{eol}` 占位的新串做了两次换行替换、
+    写入多余 CR 字符导致编译期 BUILD FAILURE（非断言失败）；修正为「`{eol}` 占位先转普通换行、
+    再统一按目标文件行尾转换」并单独重跑 V2，
+    `ServerStateManager#initialize must not depend on @PostConstruct` FAIL，5 条全 PASS。
+- 全量验证：定向 16 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1490（较子批 2e +13，
+  all-in-one 13 例首次纳入），Failures/Errors/Skipped 均 0；`mvn clean install -DskipTests` → exit 0；
+  `mvn spotless:apply` → exit 0；`python scripts/ci/check_all.py` → exit 0，8 步全通过
+  （encoding 2829 / language 1526 / battle-no-lock 662 / hotswap-shape 1227 均 0 违规；
+  第 5 步报告 1 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1227，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0；
+  10 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、pom.xml 存量 CRLF 按规则 3 保持）。
+  被验证树基线 HEAD=7cfe4c54；本批 commit hash 见最终提交。
 
 ## 子批 4：common 层生命周期全量收敛（后续，登记用）
 
@@ -365,3 +423,6 @@
   等配置值精确化（决策 10 登记的骨架缺口，另开 change，运行期触发相关业务可能 NPE）。
 - robot-client 完整 `robot.client.*` 配置值（初始机器人数量、登录/网关地址、默认账号等）
   从 XML 精确注入（决策 11 登记的缺口，另开 change）。
+- all-in-one 真实多服启动链路（调各 `RuntimeBootstrap.start`）、端口映射精确化
+  （central 6001 等）、robot 集成精确化与 `AllInOneImportConfiguration` 空壳清理
+  （决策 12 登记的骨架缺口，另开 change）。

@@ -21,8 +21,8 @@ import com.gzc.just.play.last.war.allinone.orchestration.ServerType;
  * 与 ApplicationReadyEvent 语义一致）；{@code isServerReady()} 依赖尚未被驱动的状态机，
  * 初值恒为 UNINITIALIZED，SHALL NOT 作为本校验的判据。
  *
- * <p>本类不改动 {@code @ComponentScan} / {@code @Import} / Nacos 注册时序；
- * 收窄扫描、显式构造五个图入口与冒烟留 8.2c-8b（硬依赖 8.2d 完成后推进）。
+ * <p>去 Spring 后由 {@code AllInOneRuntimeBootstrap} 显式回调；收窄扫描与
+ * 显式构造五个图入口已完成，Nacos 注册时序不变。
  */
 public class AllInOneStartupListener {
 
@@ -43,11 +43,10 @@ public class AllInOneStartupListener {
         this.stateManager = stateManager;
     }
 
-    /** 应用启动完成后由手写 main 显式回调，按依赖顺序校验核心服务器就绪。 */
+    /** 应用启动完成后由装配入口显式回调，按依赖顺序校验核心服务器就绪。 */
     public void onApplicationReady() {
         LOGGER.info("============================================================");
         LOGGER.info("All-in-One Server Application is ready");
-        LOGGER.info("  - HTTP Server on port 8088");
         LOGGER.info("============================================================");
         verifyServersInStartupOrder();
     }

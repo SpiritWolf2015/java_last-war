@@ -23,9 +23,8 @@ import com.gzc.just.play.last.war.allinone.orchestration.ServerType;
 /**
  * 批次 8.2c-8a 启动壳编排顺序回归：拓扑序覆盖五服、依赖先就绪、bean 缺失显式失败。
  *
- * <p>注意 {@code all-in-one/pom.xml} 的 surefire 硬编码 {@code skipTests=true}，
- * 本测试默认不随全量 {@code mvn test} 执行；由 8.2c-8b 冒烟阶段或显式
- * {@code -Dtest} 触发。SHALL NOT 因默认跳过而声称「全量测试覆盖本类」。
+ * <p>子批 3 去掉 all-in-one surefire 的 {@code skipTests=true} 后，本测试随全量
+ * {@code mvn test} 执行，SHALL NOT 再声称「默认跳过」。
  */
 @DisplayName("All-in-One 启动壳：按拓扑顺序校验五服就绪")
 class AllInOneStartupListenerTest {
@@ -76,7 +75,9 @@ class AllInOneStartupListenerTest {
             ServerType.CENTRAL_SERVER, ServerType.SCENE_SERVER));
         when(graph.getDependencies(ServerType.GATE_SERVER))
             .thenReturn(Set.of(ServerType.CENTRAL_SERVER));
-        AllInOneStartupListener listener = new AllInOneStartupListener(graph, mock(ServerStateManager.class));
+        ServerStateManager stateManager = mock(ServerStateManager.class);
+        when(stateManager.getServerBean(any(ServerType.class))).thenReturn(new Object());
+        AllInOneStartupListener listener = new AllInOneStartupListener(graph, stateManager);
         IllegalStateException ex = assertThrows(IllegalStateException.class,
             listener::verifyServersInStartupOrder);
         assertTrue(ex.getMessage().contains("Dependency not ready before gate"));

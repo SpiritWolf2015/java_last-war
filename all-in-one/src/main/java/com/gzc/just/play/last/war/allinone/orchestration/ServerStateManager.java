@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.allinone.orchestration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,10 +22,7 @@ public class ServerStateManager {
 
     private StateChangeListener stateChangeListener;
 
-    /**
-     * 初始化状态管理器
-     */
-    @PostConstruct
+    /** 初始化状态管理器，由装配入口显式调用。 */
     public void initialize() {
         LOGGER.info("Initializing server state manager...");
 

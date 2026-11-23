@@ -350,6 +350,42 @@ robot-client 与前 5 服的**形态差异**：它是连 Gate 的客户端，`Ne
 默认机器人账号等）暂沿用 `RobotClientProperties` 默认值，SHALL 另开 change 从 XML 精确注入，
 本轮只保证可控门禁下装配链路可达。CLUSTER 形态按决策 3 显式失败。
 
+## 决策 12：all-in-one 编排骨架与 skipTests 门禁（子批 3）
+
+用户裁定（2026-11-23）：全库实测后沿用「骨架 + 登记缺口」。all-in-one 与前六服是**编排层**而非
+单服：没有自己的 Netty 端口，`ServerDependencyGraph.getStartupOrder()` 覆盖 5 个核心服
+（LOGIN / BALANCE / CENTRAL / GATE / SCENE，不含独立客户端 robot），由单进程按拓扑序编排。
+
+1. **4 处生命周期注解收敛**：`ServerStateManager.initialize()` 的 `@PostConstruct`、
+   `ServerHealthChecker.init()` 的 `@PostConstruct` / `destroy()` 的 `@PreDestroy`、
+   `AllInOneRobotConfig.shutdownRobotInitExecutor()` 的 `@PreDestroy`，删除后由
+   `AllInOneRuntimeBootstrap` 按启动顺序 / 逆序显式调用；`ServerHealthChecker` 的 2 处
+   `@Inject` 与 `AllInOneRobotConfig` 的 2 个无注入字段经 `configure(...)` 显式注入。
+   4 处 Javadoc / 日志过时措辞（`@ComponentScan`、`ApplicationContext` 按名查找、
+   去 Web 后仍打印「HTTP Server on port 8088」）按规则 29 订正。
+2. **编排入口**：新建 `AllInOneRuntimeBootstrap`（`bootstrap/` 包，ProcessController）、
+   `AllInOneShutdownTask`、`AllInOneRuntimeWiringTest`；`AllInOneApplication.main()` 由空壳接线。
+   复用 `AllInOneConfiguration` 的 4 个显式工厂构造依赖图 / 状态管理器 / 健康检查器 / 启动监听器；
+   按 `getStartupOrder()` 构造 5 个 `XxxRuntimeBootstrap`（各服 public 构造器，只构造不 start）、
+   `ServerStateManager.registerServerBean(...)` 注册、按状态机合法转换推进到 RUNNING，
+   最后 `AllInOneStartupListener.onApplicationReady()` 校验「拓扑序完整 + 依赖先就绪 + 五服 bean
+   已注册」（复用既有断言，SHALL NOT 另造校验）。`ServerType` 分派用 `if-else` 链、
+   SHALL NOT 用 enum-switch / lambda（A10）。
+3. **skipTests 门禁（关键）**：`all-in-one/pom.xml` 的 surefire 硬编码 `skipTests=true`，
+   实测连 `-Dtest` 定向都显示 `Tests are skipped.`，3 个既有测试 + 新门禁都不执行。
+   本轮去掉该配置使门禁可执行；`AllInOneLayerContractTest` 与 `AllInOneStartupListenerTest`
+   的「默认跳过」Javadoc 按规则 29 订正为随全量 surefire 执行。
+4. **可控门禁的 auto-start 开关**：`lastwar.netty.auto-start` 默认 true 时按原链路调各
+   `RuntimeBootstrap.start(config, mode)`（bind 端口 + 订阅 Nacos）、拉起健康巡检与 robot 集成；
+   false 时只构造并注册装配入口、不发起任何 TCP bind / Nacos 订阅 / 健康巡检。
+   S6 以「autoStart=false + `ServerHealthChecker.isRunning()==false` + 5 个 bean 已注册」
+   替代前几服「不 bind」；S4 断言 5 服状态推进到 RUNNING。
+
+**已知缺口（登记，不本轮实施）**：5 个子服 public 构造器创建真实 Nacos 客户端、包级 mock
+构造器跨模块不可见；all-in-one 端口映射（central 6001 等）与独立部署不同；真实多服启动链路、
+robot 集成、`AllInOneImportConfiguration` 空壳清理 SHALL 另开 change。本轮只保证可控门禁下
+编排链路可达。CLUSTER 形态按决策 3 显式失败。
+
 ## 验收口径与提交
 
 - 定向：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"` 后

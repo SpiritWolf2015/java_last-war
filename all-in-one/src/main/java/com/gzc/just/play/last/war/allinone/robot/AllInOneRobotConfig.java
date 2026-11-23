@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.allinone.robot;
 
 import java.util.concurrent.ExecutorService;
 
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,6 +23,14 @@ public class AllInOneRobotConfig {
     /** 机器人装配专用 executor：线程名为 vt-allinone-robot-N，可在线程 dump 中归因。 */
     private final ExecutorService robotInitExecutor = VirtualExecutors.newVirtualPerTaskExecutor("allinone-robot");
 
+    /** 显式注入机器人管理器与配置值对象，由装配入口调用。 */
+    public void configure(RobotClientManager robotManager,
+        RobotClientProperties robotClientProperties) {
+        this.robotManager = robotManager;
+        this.robotClientProperties = robotClientProperties;
+    }
+
+    /** 机器人装配入口，由 all-in-one 编排在真实启动时显式调用。 */
     public void onStartup() {
         if (robotClientProperties == null || !robotClientProperties.isEnabled()) {
             LOGGER.info("Robot client is disabled, skipping initialization");
@@ -63,10 +70,7 @@ public class AllInOneRobotConfig {
         }
     }
 
-    /**
-     * 容器销毁时关闭 executor。
-     */
-    @PreDestroy
+    /** 关闭 executor，由装配入口关闭时显式调用。 */
     public void shutdownRobotInitExecutor() {
         robotInitExecutor.shutdownNow();
     }

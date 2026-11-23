@@ -8,10 +8,9 @@ import com.gzc.just.play.last.war.allinone.orchestration.ServerStateManager;
 /**
  * all-in-one 编排层 4 个业务类的显式 bean 清单（8.2d-2-4b 子批）。
  *
- * <p>4 个类均无 {@code @Conditional} / {@code @Profile}；带参构造器由
- * {@code @Bean} 方法参数注入，{@code @Autowired} 字段（含
- * {@code ServerStateManager} 的 {@code ApplicationContext} 按名查找）仍由 Spring 对
- * {@code @Bean} 返回对象处理，SHALL NOT 引入双轨入口。
+ * <p>4 个类均无 {@code @Conditional} / {@code @Profile}；由
+ * {@code AllInOneRuntimeBootstrap} 显式构造并按拓扑序接线，
+ * 生命周期回调收敛为装配入口显式调用，SHALL NOT 引入双轨入口。
  */
 public class AllInOneConfiguration {
 
@@ -20,7 +19,7 @@ public class AllInOneConfiguration {
         return new ServerDependencyGraph();
     }
 
-    /** 构造服务状态管理器（{@code ApplicationContext} 由容器注入）。 */
+    /** 构造服务状态管理器。 */
     public ServerStateManager serverStateManager() {
         return new ServerStateManager();
     }
