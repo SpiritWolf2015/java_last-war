@@ -45,6 +45,11 @@ public class NacosServiceWatcher {
     /** 启动标志：启动线程与 Nacos 订阅回调线程均可能读写，属跨线程发布，保留 volatile。 */
     private volatile boolean started = false;
 
+    /** 显式注入服务发现客户端，由装配入口调用。 */
+    public void configure(ServiceDiscovery serviceDiscovery) {
+        this.serviceDiscovery = serviceDiscovery;
+    }
+
     public void start() {
         if (started) {
             LOGGER.warn("NacosServiceWatcher is already started");

@@ -49,7 +49,7 @@ class RobotProcessGraphSmokeTest {
     }
 
     @Test
-    @DisplayName("图入口 SHALL 在 @PostConstruct 启动、@PreDestroy 停止带 tick 的全局 actor")
+    @DisplayName("图入口 SHALL 由启动壳显式启动 / 停止带 tick 的全局 actor")
     void graphEntryShallStartAndStopActor() {
         RobotClientProperties properties = mock(RobotClientProperties.class);
         when(properties.isEnabled()).thenReturn(true);

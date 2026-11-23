@@ -58,6 +58,16 @@ public class RobotClientManager {
     /**
      * 初始化
      */
+    /** 显式注入进程级依赖，由装配入口调用。 */
+    public void configure(RobotClientProperties properties, NacosServiceWatcher nacosServiceWatcher,
+        MessageHandlerScanner messageHandlerScanner,
+        MessageDeserializerScanner messageDeserializerScanner) {
+        this.properties = properties;
+        this.nacosServiceWatcher = nacosServiceWatcher;
+        this.messageHandlerScanner = messageHandlerScanner;
+        this.messageDeserializerScanner = messageDeserializerScanner;
+    }
+
     public void initialize() {
         if (!properties.isEnabled()) {
             LOGGER.info("Robot client is disabled, skipping initialization");

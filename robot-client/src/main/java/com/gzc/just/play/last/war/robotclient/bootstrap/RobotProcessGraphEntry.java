@@ -2,8 +2,6 @@ package com.gzc.just.play.last.war.robotclient.bootstrap;
 
 import java.util.Set;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,7 +19,7 @@ import com.gzc.just.play.last.war.robotclient.di.RobotRootComponent;
 import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
 
 /**
- * 机器人客户端启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ * 机器人客户端启动壳的图入口：由 {@code RobotRuntimeBootstrap} 显式调用，一次性构建编译期 DI 图并启动全局 actor。
  *
  * <p>沿用批次 7 的 seed 过渡态：由启动壳把配置值、外部客户端对象与现有进程级对象一次性传入图，
  * 业务类注解清除留 8.2d。SHALL NOT 向图传入 {@code ApplicationContext}，SHALL NOT 容器反查。
@@ -67,8 +65,7 @@ public class RobotProcessGraphEntry implements HandlerCollectionContribution, De
         this.robotClientManager = robotClientManager;
     }
 
-    /** 构建根组件并启动全局 actor（禁用时跳过）。 */
-    @PostConstruct
+    /** 构建根组件并启动全局 actor（禁用时跳过），由启动壳显式调用。 */
     public void initializeGraph() {
         if (!properties.isEnabled()) {
             LOGGER.info("Robot client is disabled, skipping graph initialization");
@@ -87,8 +84,7 @@ public class RobotProcessGraphEntry implements HandlerCollectionContribution, De
             handlers.size());
     }
 
-    /** 停止全局 actor。 */
-    @PreDestroy
+    /** 停止全局 actor，由启动壳关闭时显式调用。 */
     public void shutdownGraph() {
         if (globalActor != null) {
             globalActor.shutdown();

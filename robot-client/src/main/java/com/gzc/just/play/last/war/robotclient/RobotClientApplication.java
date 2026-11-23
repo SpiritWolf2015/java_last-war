@@ -1,71 +1,44 @@
 package com.gzc.just.play.last.war.robotclient;
 
-import javax.inject.Inject;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.common.config.DeploymentMode;
+import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
+import com.gzc.just.play.last.war.common.config.ServerConfig;
+import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.robotclient.bootstrap.RobotRuntimeBootstrap;
+
 /**
- * 机器人客户端应用程序
- * 基于C++ RobotConsole应用实现
+ * RobotClient 独立部署入口（手写 {@code main()}，无 Spring Boot 启动壳）。
+ *
+ * <p>启动链路：读 {@code ServerConfig.xml} → 解析部署形态 → {@link RobotRuntimeBootstrap}
+ * 完成完整对象图装配与消息注册 → 按 {@code auto-connect} 开关决定是否真连外部服务 →
+ * 注册 shutdown hook 逆序关闭。
  */
 public class RobotClientApplication {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientApplication.class);
 
-    @Inject
-    RobotClientManager robotManager;
-
-    @Inject
-    RobotClientProperties properties;
-
+    /**
+     * 进程入口。
+     *
+     * @param args 启动参数，可含 {@code --mode=ALL_IN_ONE|CLUSTER}
+     */
     public static void main(String[] args) {
+        LOGGER.info("Starting Robot Client Application...");
         try {
-            LOGGER.info("Starting Robot Client Application...");
-            LOGGER.info("Robot Client bootstrap ready (manual main, no Spring Boot shell)");
+            DeploymentMode mode = new DeploymentModeFactory().resolveMode(args);
+            ServerConfig config = new ServerConfigXml().load();
+            LOGGER.info("RobotClient config loaded, keys={}, mode={}", config.getValues().size(), mode);
+            RobotRuntimeBootstrap bootstrap = new RobotRuntimeBootstrap(config);
+            bootstrap.start(config, mode);
+            Runtime.getRuntime().addShutdownHook(
+                Thread.ofVirtual().name("robot-client-shutdown").unstarted(new RobotShutdownHook(bootstrap)));
+            LOGGER.info("RobotClientApplication started successfully (mode={})", mode);
         } catch (Exception e) {
-            LOGGER.error("Error running Robot Client Application", e);
+            LOGGER.error("Failed to start Robot Client Application", e);
+            System.exit(1);
         }
-    }
-
-    public void run(String... args) throws Exception {
-        if (!properties.isEnabled()) {
-            LOGGER.info("Robot client is disabled, exiting");
-            return;
-        }
-
-        LOGGER.info("Robot client application started with properties: {}", properties);
-
-        // 初始化机器人管理器
-        robotManager.initialize();
-
-        // 创建初始机器人
-        if (properties.getInitialCount() > 0) {
-            RobotClientConfig templateConfig = new RobotClientConfig();
-            templateConfig.setRobotId(properties.getInitialRobotId());
-            templateConfig.setUsername(properties.getRobotDefault().getUsernamePrefix());
-            templateConfig.setPassword(properties.getRobotDefault().getPassword());
-            templateConfig.setNickname(properties.getRobotDefault().getNicknamePrefix());
-            templateConfig.setSex(properties.getRobotDefault().getSex());
-            templateConfig.setHeaderId(properties.getRobotDefault().getHeaderId());
-            templateConfig.setPlatformId(properties.getRobotDefault().getPlatformId());
-            templateConfig.setLoginServerHost(properties.getLoginServer().getHost());
-            templateConfig.setLoginServerPort(properties.getLoginServer().getPort());
-            templateConfig.setGateServerHost(properties.getGateServer().getHost());
-            templateConfig.setGateServerPort(properties.getGateServer().getPort());
-            templateConfig.setEnableAI(true);
-            templateConfig.setAiType(1);
-
-            robotManager.createRobots(properties.getInitialCount(), templateConfig);
-
-            LOGGER.info("{} initial robots created successfully", properties.getInitialCount());
-        }
-
-        // 添加关闭钩子。
-        // 已知例外（见 .codebuddy/rules/虚拟线程使用规则.md）：JVM 关闭钩子不走 VirtualExecutors ——
-        // ExecutorService 无 shutdown 时机可控的载体，容器也不会为它调用 @PreDestroy；此处仅要求显式命名。
-        Runtime.getRuntime().addShutdownHook(
-            Thread.ofVirtual().name("robot-client-shutdown").unstarted(new RobotShutdownHook(robotManager)));
-
-        LOGGER.info("Robot client application initialization completed");
     }
 }

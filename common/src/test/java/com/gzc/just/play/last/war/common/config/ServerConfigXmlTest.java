@@ -16,14 +16,14 @@ class ServerConfigXmlTest {
     private final ServerConfigXml reader = new ServerConfigXml();
 
     /**
-     * Scenario S1：聚合配置键按默认值固化，scene.server.port 主值为 50001。
+     * Scenario S1：聚合配置键按默认值固化（含 robot 子批 2e 新增 3 键共 71 个），scene.server.port 主值为 50001。
      * 真红 V1：改掉 ServerConfig.xml 里 scene.server.port 的值，本断言 MUST FAIL。
      */
     @Test
     void scenarioS1_loadsAggregatedConfigKeys() {
         ServerConfig config = reader.load();
         assertNotNull(config);
-        assertEquals(68, config.getValues().size());
+        assertEquals(71, config.getValues().size());
         assertEquals(50001, reader.intConfig(config, "scene.server.port", 0));
         assertEquals("127.0.0.1", reader.textConfig(config, "scene.server.host", ""));
         assertEquals(40001, reader.intConfig(config, "gate.server.port", 0));

@@ -310,6 +310,46 @@ scene-server 与前三服的差异：
 `SceneRuntimeWiringTest` 与前三服门禁同构（S4 / S5 / S6 + 真红 V1~V5），
 S4 断言全局 actor 启停、S6 断言 port 50001 注入且不 bind。
 
+## 决策 11：robot-client 客户端形态的装配与可控门禁（子批 2e）
+
+用户裁定（2026-11-23）：逐服推广最后一服，本轮只做 2.1e；前 5 服模板按客户端形态适配。
+
+robot-client 与前 5 服的**形态差异**：它是连 Gate 的客户端，`NettyRobotClient` 主动外连，
+**没有 Netty 监听端口、没有 bind、没有 port/host 注入**；因此前 5 服 S6 的「auto-start=false
+不 bind + port 注入」不可直接套用，需换成客户端可观测口径。
+
+1. **2 处注解收敛**：`RobotProcessGraphEntry.initializeGraph()` 的 `@PostConstruct` 与
+   `shutdownGraph()` 的 `@PreDestroy` 删除，方法与包级 `getGlobalActor()` 保留；
+   4 处 Javadoc / DisplayName 过时措辞（「在 Spring 容器装配完成后」「@PostConstruct 启动」等）
+   按规则 29 订正。既有 `RobotProcessGraphSmokeTest` / `RobotHandlerCollectionTest` 本就显式
+   调用 `initializeGraph()` / `shutdownGraph()`，删除注解不影响断言。
+2. **main 与关闭钩子**：`RobotClientApplication.main()` 原为空壳（只打日志），
+   旧 `run(String...)`（CommandLineRunner 风格，带 2 个 `@Inject` 字段）全库零调用点，
+   按死代码删除并把启动链路收进 `RobotRuntimeBootstrap`；已有顶层 `RobotShutdownHook`
+   复用改造为持有 `RobotRuntimeBootstrap`、调 `close()`（避免新建重复概念、避免删文件）。
+3. **装配链**：复用 `RobotServerConfiguration`（3 个无参工厂）与
+   `RobotGraphEntryConfiguration.robotProcessGraphEntry(properties, watcher, manager)`（3 参），
+   经 `ExplicitCollectionConfig` 注册 `MessageHandlerScanner` / `MessageDeserializerScanner`；
+   `initializeGraph()` 在 `RobotClientProperties.enabled=true` 时构建 Dagger 图并启动全局 actor。
+   装配链必需的 5 处 `@Inject` 字段（`RobotClientManager` 4 + `NacosServiceWatcher` 1）
+   由装配入口经 `configure(...)` 显式注入；`RobotClientApplication` 的 2 处随 `run()` 删除消除，
+   不额外登记大缺口。
+4. **auto-connect 开关（关键）**：`RobotClientManager.initialize()` 会 `watcher.start()` 订阅
+   Nacos 3 个服务 + `awaitTcpReady("login-server", 60s)` 阻塞等待 + 启动 3 个定时任务，
+   可控门禁绝不能调用。新增 `lastwar.robot.auto-connect`（默认 true）：true 时按原启动链路
+   执行 `manager.initialize()` 并按 `initialCount` 创建初始机器人；false 时只构建装配图、
+   不发起任何 Nacos 订阅 / TCP 连接。`robot.client.enabled` / `service-wait-timeout-ms` 等键
+   从 `ServerConfig.xml` 显式读取（新增 3 个键）。
+5. **可控门禁的 S6**：以 `auto-connect=false` 下 `RobotClientManager.isRunning()==false`、
+   `getRobotCount()==0`、`RobotClientProperties.isEnabled()==true` 作为「未真连」的可观测断言，
+   替代「不 bind」；mock `ServiceDiscovery` 隔离 Nacos，且把 `service-wait-timeout-ms` 置 0，
+   使真红 V3（忽略开关误触 `initialize()`）经 `awaitTcpReady` 的 `timeoutMs<=0` 快速失败、
+   不阻塞 60s。`RobotRuntimeWiringTest` 与前三服门禁同构（S4 / S5 / S6 + 真红 V1~V5）。
+
+**已知缺口（登记）**：完整 `robot.client.*` 配置值（初始机器人数量、登录/网关地址、
+默认机器人账号等）暂沿用 `RobotClientProperties` 默认值，SHALL 另开 change 从 XML 精确注入，
+本轮只保证可控门禁下装配链路可达。CLUSTER 形态按决策 3 显式失败。
+
 ## 验收口径与提交
 
 - 定向：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"` 后

@@ -105,10 +105,10 @@
 - [x] 2.1c central-server：双端口 `CentralNettyServer` / `CentralGsNettyServer` 按角色显式注入，
       收敛 17 处生命周期注解，装配入口 + `main()` 接线（见下方执行记录）。
 - [x] 2.1d scene-server：收敛 9 处生命周期注解，装配入口 + `main()` 接线（见下方执行记录）。
-- [ ] 2.1e robot-client：收敛 2 处生命周期注解，装配入口 + `main()` 接线。
-- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（balance 3 + gate 5 + central 17 + scene 9 已收敛，
-      其余 robot 2 处）为显式 init/close，与各自的装配入口成对落地。
-- [ ] 2.3 每服独立跑定向 + 全量验证 + 真红，单独 commit（不 push）；全部完成后再进入子批 3。
+- [x] 2.1e robot-client：收敛 2 处生命周期注解，装配入口 + `main()` 接线（见下方执行记录）。
+- [x] 2.2 收敛六服各自的 `@PostConstruct` / `@PreDestroy`（login 7 + balance 3 + gate 5 +
+      central 17 + scene 9 + robot 2 共 43 处）为显式 init/close，与各自的装配入口成对落地。
+- [x] 2.3 每服独立跑定向 + 全量验证 + 真红，单独 commit（不 push）；六服全部完成，可进入子批 3。
 
 ### 子批 2a（balance-server）执行记录（2026-11-23）
 
@@ -242,6 +242,60 @@
   20 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、UTF-8 无 BOM）。
   被验证树基线 HEAD=e5215e67；本批 commit hash 见最终提交。
 
+### 子批 2e（robot-client）执行记录（2026-11-23）
+
+- 落地范围：按决策 11 完成逐服推广最后一服（客户端形态，用户裁定本轮只做这一块）；
+  2 处容器生命周期注解全部收敛（实证：`git diff` 删除 2 处注解行 + 2 处 import，新增注解 0，
+  `robot-client/src/main` 残留 `@PostConstruct` / `@PreDestroy` / `jakarta.annotation` 计数 0），
+  集中在 `RobotProcessGraphEntry.initializeGraph()` / `shutdownGraph()`；
+  4 处 Javadoc / DisplayName 过时措辞（「在 Spring 容器装配完成后」「@PostConstruct 启动」等）
+  按规则 29 订正。
+- 新建 `RobotRuntimeBootstrap`（ProcessController）/ `RobotRuntimeWiringTest`；
+  `RobotClientApplication.main()` 由纯空壳接线，旧 `run(String...)`（零调用点、带 2 个 `@Inject`
+  字段）按死代码删除；已有顶层 `RobotShutdownHook` 复用改造为持有装配入口、调 `close()`。
+- 装配链：复用 `RobotServerConfiguration`（3 个无参工厂）与
+  `RobotGraphEntryConfiguration.robotProcessGraphEntry(...)`（3 参），
+  经 `ExplicitCollectionConfig` 注册 `MessageHandlerScanner` / `MessageDeserializerScanner`；
+  装配链必需的 5 处 `@Inject` 字段（`RobotClientManager` 4 + `NacosServiceWatcher` 1）
+  由 `configure(...)` 显式注入，另 2 处随 `run()` 删除消除，不额外登记大缺口。
+- **auto-connect 开关（客户端形态关键）**：`RobotClientManager.initialize()` 会订阅 Nacos 并
+  `awaitTcpReady(..., 60s)` 阻塞，可控门禁不能调用。新增 `lastwar.robot.auto-connect`、
+  `robot.client.enabled`、`robot.client.service-wait-timeout-ms` 3 个 XML 键；
+  开关 true 时按原启动链路 `manager.initialize()` + 创建初始机器人，false 时只构建装配图、
+  不发起任何 Nacos 订阅 / TCP 连接。
+- 可控门禁 S6：以 `auto-connect=false` 下 `RobotClientManager.isRunning()==false`、
+  `getRobotCount()==0`、`RobotClientProperties.isEnabled()==true` 替代前几服「不 bind」断言；
+  mock `ServiceDiscovery` 隔离 Nacos，`service-wait-timeout-ms=0` 使真红 V3 误触真连时
+  经 `awaitTcpReady` 的 `timeoutMs<=0` 快速失败（不阻塞 60s）。
+- 缺口登记（决策 11）：完整 `robot.client.*` 配置值（初始机器人数量、登录/网关地址、
+  默认账号等）暂沿用 `RobotClientProperties` 默认值，登记后续 change 从 XML 精确注入。
+- 定向：`mvn -pl robot-client -am "-Dtest=RobotRuntimeWiringTest,RobotProcessGraphSmokeTest,RobotHandlerCollectionTest,RobotClientLayerContractTest,ProductionSourcesWithoutSpringTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，Tests run: 15，Failures/Errors 0。
+- 真红 V1~V5 逐条实测（自检脚本：破坏生产行 → 跑单方法门禁 → 立即恢复 → 自检，
+  每条 changed / restored / testFail 均真）：
+  - V1 跳过 `graphEntry.initializeGraph()`：`scenarioS4` FAIL（global actor must be provided by the graph）✓
+  - V2 给 `RobotProcessGraphEntry.initializeGraph()` 恢复 `@PostConstruct`：`scenarioS5` FAIL ✓
+  - V3 忽略 `auto-connect` 开关无条件 `manager.initialize()`：`scenarioS6` FAIL
+    （Errors: 1，`IllegalStateException` → `timeoutMs must be > 0`，快速失败）✓
+  - V4 robot main 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - V5 `properties.setEnabled` 不赋值：`scenarioS6` FAIL（expected true but was false）✓
+  - 恢复后 GREEN：`RobotRuntimeWiringTest` 3 例 + 既有 SmokeTest / HandlerCollection /
+    LayerContract / `ServerConfigXmlTest` / `ProductionSourcesWithoutSpringTest` 全绿。
+- 返工记录：首次 `mvn clean test` 暴露既有 `ServerConfigXmlTest.scenarioS1_loadsAggregatedConfigKeys`
+  硬编码键数 68，新增 3 个 XML 键后变 71（`expected: <68> but was: <71>`）。按规则 29 把期望
+  订正为 71 并同步注释，复跑全量后 common 105 例全绿。
+- 全量验证：定向 15 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1477（较子批 2d +3），
+  Failures/Errors/Skipped 均 0；`mvn clean install -DskipTests` → exit 0，BUILD SUCCESS；
+  `mvn spotless:apply` → exit 0；`python scripts/ci/check_all.py` → exit 0，8 步全通过
+  （encoding 2826 / language 1523 / battle-no-lock 662 / hotswap-shape 1225 均 0 违规；
+  第 5 步报告 4 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1225，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0；
+  14 个改动文件编码/行尾终检 0 问题（Java CRLF、XML·md LF、UTF-8 无 BOM）。
+- 逐服推广收尾：2.1e / 2.2 / 2.3 勾齐——六服（login 7 + balance 3 + gate 5 + central 17 +
+  scene 9 + robot 2 共 43 处）生命周期注解全部收敛、各自独立验证 + 单独 commit，可进入子批 3。
+  被验证树基线 HEAD=432ee9cf；本批 commit hash 见最终提交。
+
 ## 子批 3：all-in-one 编排（后续，登记用）
 
 - [ ] 3.1 用 `ServerDependencyGraph.getStartupOrder()` 驱动 5 个子服显式装配入口，
@@ -309,3 +363,5 @@
 - central-server 9 个 `CrudRepository` 子接口的原生 JDBC 实现（决策 9 登记的缺口，另开 change）。
 - scene-server 约 90 个类、100+ 处 `@Inject` 字段补构造注入，以及 `SceneProcessConfig.miniBattleObjNum`
   等配置值精确化（决策 10 登记的骨架缺口，另开 change，运行期触发相关业务可能 NPE）。
+- robot-client 完整 `robot.client.*` 配置值（初始机器人数量、登录/网关地址、默认账号等）
+  从 XML 精确注入（决策 11 登记的缺口，另开 change）。

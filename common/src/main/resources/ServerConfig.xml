@@ -35,6 +35,7 @@
     <lastwar.battle.phase.select-rune-seconds>10</lastwar.battle.phase.select-rune-seconds>
     <lastwar.nacos.wait-timeout-ms>60000</lastwar.nacos.wait-timeout-ms>
     <lastwar.netty.auto-start>true</lastwar.netty.auto-start>
+    <lastwar.robot.auto-connect>true</lastwar.robot.auto-connect>
     <log.server.ip>127.0.0.1</log.server.ip>
     <log.server.port>50001</log.server.port>
     <login.server.host>127.0.0.1</login.server.host>
@@ -50,6 +51,8 @@
     <ranking.update.interval>60000</ranking.update.interval>
     <redis.host>localhost</redis.host>
     <redis.port>6379</redis.port>
+    <robot.client.enabled>true</robot.client.enabled>
+    <robot.client.service-wait-timeout-ms>60000</robot.client.service-wait-timeout-ms>
     <scene.server.host>127.0.0.1</scene.server.host>
     <scene.server.id>1</scene.server.id>
     <scene.server.password>scene_password</scene.server.password>

@@ -8,13 +8,12 @@ import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
  * 机器人客户端进程级管理器的显式 bean 清单（8.2d-2-2c 子批）。
  *
  * <p>3 个类的 {@code @Component} 已清除，改由本配置类显式构造；
- * {@code @Autowired} 字段仍由 Spring 对 {@code @Bean} 返回对象处理，
+ * 去 Spring 后 {@code @Autowired} 字段由装配入口经 {@code configure(...)} 显式注入，
  * SHALL NOT 引入双轨入口。
  *
- * <p>{@code RobotClientProperties} 类上的
- * {@code @ConfigurationProperties(prefix = "robot.client")} 保留，
- * 由 {@code ConfigurationPropertiesBindingPostProcessor} 对 @Bean 返回对象绑定；
- * 绑定生效情况留 8.2c-8b 启动冒烟确认，SHALL NOT 在本批额外加方法级注解造成重复绑定。
+ * <p>{@code RobotClientProperties} 的配置值由 {@code RobotRuntimeBootstrap} 从
+ * {@code ServerConfig.xml} 显式读取并注入；完整 {@code robot.client.*} 配置值精确化
+ * 登记后续 change（见决策 11）。
  */
 public class RobotServerConfiguration {
 
