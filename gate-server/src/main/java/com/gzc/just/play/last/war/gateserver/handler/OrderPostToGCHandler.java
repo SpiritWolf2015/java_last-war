@@ -23,6 +23,15 @@ public class OrderPostToGCHandler implements SimpleMessageHandler {
     @Inject
     GateNettyServer gateNettyServer;
 
+    /**
+     * 显式注入网关 Netty 服务器，替代容器对字段的隐式注入。
+     *
+     * @param gateNettyServer 网关 Netty 服务器
+     */
+    public void configure(GateNettyServer gateNettyServer) {
+        this.gateNettyServer = gateNettyServer;
+    }
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         CSToGS.OrderPostToGC orderFromCS = null;

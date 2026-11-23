@@ -5,8 +5,6 @@ import java.util.Map;
 import javax.inject.Named;
 
 import io.netty.channel.Channel;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,6 +12,7 @@ import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
 
@@ -37,7 +36,23 @@ public class GateServerConnector extends NacosAwareConnector {
     /** Scene<->Gate 注册密码（需与 scene.server.password 一致） */
     private String sceneServerPassword;
 
-    @PostConstruct
+    /**
+     * 显式注入 Nacos 依赖与配置值，替代容器对字段的隐式注入。
+     *
+     * @param nacosEnabled Nacos 是否启用
+     * @param serviceDiscovery 服务发现客户端
+     * @param gateServerId 网关服 ID
+     * @param scenePassword 向 Scene 注册的密码
+     */
+    public void configure(boolean nacosEnabled, ServiceDiscovery serviceDiscovery,
+        int gateServerId, String scenePassword) {
+        this.nacosEnabled = nacosEnabled;
+        this.serviceDiscovery = serviceDiscovery;
+        this.gateServerId = gateServerId;
+        this.sceneServerPassword = scenePassword;
+    }
+
+    /** 初始化服务器间连接，由启动壳显式调用。 */
     public void init() {
         LOGGER.info("Initializing GateServer connections...");
         initializeConnections();
@@ -79,7 +94,7 @@ public class GateServerConnector extends NacosAwareConnector {
         }
     }
 
-    @PreDestroy
+    /** 关闭服务器间连接，由启动壳关闭时显式调用。 */
     public void shutdown() {
         LOGGER.info("Shutting down GateServer connections...");
         shutdownConnections();

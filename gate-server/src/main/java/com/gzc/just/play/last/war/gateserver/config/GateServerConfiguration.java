@@ -14,11 +14,11 @@ import com.gzc.just.play.last.war.gateserver.handler.SceneMessageForwarder;
 import com.gzc.just.play.last.war.gateserver.handler.SimpleLoginHandler;
 
 /**
- * 网关服启动壳的显式 bean 清单：替代业务类上的构造型注解扫描（8.2d-2-2 试点）。
+ * 网关服启动壳的显式工厂清单：替代业务类上的构造型注解扫描（8.2d-2-2 试点）。
  *
- * <p>8 个业务类的 {@code @Component} 已清除，改由本配置类显式构造；字段上的
- * {@code @Autowired} / {@code @Value} / {@code @PostConstruct} 仍由 Spring 对
- * {@code @Bean} 返回对象处理，构造器注入收敛留后续子批，SHALL NOT 引入双轨入口。
+ * <p>8 个业务类由本类显式构造；字段依赖与配置值由 {@code GateRuntimeBootstrap}
+ * 经各类的 {@code configure} 方法显式注入，生命周期由启动壳显式 init/close 调用，
+ * SHALL NOT 依赖容器回调。构造器化收敛留后续子批。
  */
 public class GateServerConfiguration {
 

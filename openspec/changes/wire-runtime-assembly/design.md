@@ -32,7 +32,7 @@ change 保持活动直到全部子批完成才同步主 spec 并归档；每个�
 | 子批 | 范围 | 状态 |
 |---|---|---|
 | 1 | login-server 纵向试点 | 已完成（commit `ad0b4f61`） |
-| 2 | 逐服推广（本轮 balance-server，其余四服后续） | 子批 2a 本轮实施 |
+| 2 | 逐服推广（balance 已完成，本轮 gate-server，其余三服后续） | 2a 完成（`9f216d23`）、2b 本轮实施 |
 | 3 | all-in-one 编排（`ServerDependencyGraph` 启动顺序 + `ServerStateManager` 状态流转 + 健康检查） | 后续 |
 | 4 | common 层剩余生命周期注解全量收敛 + 各服显式装配收口 | 后续 |
 | 5 | 可执行 jar 打包（maven-shade / assembly）+ 启动脚本修订 | 后续 |
@@ -210,6 +210,30 @@ balance-server 与 login 模板有三处差异，开工前实证后按下述方�
 `BalanceProcessGraphEntry` 的 2 处、`BalanceLoginHandler` 的 1 处生命周期注解收敛为显式
 init/close，由 `BalanceRuntimeBootstrap` 按启动顺序/逆序调用；`BalanceShutdownTask` 为具名顶层
 关闭钩子类（A10）。`BalanceRuntimeWiringTest` 与 login 门禁同构（S4 / S5 / S6 + 真红 V1~V5）。
+
+## 决策 8：gate-server 纵向试点的三处差异（子批 2b）
+
+gate-server 无 balance 式的循环依赖（handler 都在图之前构造完毕），但有三处装配差异：
+
+1. **共享连接管理器**：`ServerConnectionManager` 由 `GateConnectionManagerConfig` 经
+   `SharedServerConnectionEventLoopGroup` 显式构造，同一实例供 `GateServerConnector`、
+   `GateNettyServer` 与图入口三者使用；事件循环组在 `close()` 里显式 `destroy()`。
+   该 common 类仍带 `@jakarta.annotation.PreDestroy` 全限定名注解（不在 gate-server 五处之内），
+   留子批 4 全库收敛，本轮仅显式调用其销毁逻辑。
+2. **两处自定义 init**：`GateNettyServer.init()`（注册服务器间消息处理器）与
+   `GateServerConnector.init()`（订阅 Nacos 依赖服务、启动心跳）原为 `@PostConstruct`，
+   由 `GateRuntimeBootstrap` 显式调用；`GateServerConnector.shutdown()` 同理。
+   `GateServerConnector.configure(...)` 显式注入 `nacosEnabled` / `serviceDiscovery`
+   （基类 protected 字段）与 gsid / 注册密码，SHALL NOT 改 common 基类。
+3. **可控门禁的 Nacos 隔离**：与 balance 同构，装配入口提供包级构造器注入客户端，
+   测试用 Mockito mock；`GateServerConnector.init()` 的 `subscribe` / `getHealthyInstances`
+   走 mock，不真连 Nacos；`startHeartbeat()` / `stopHeartbeat()` 成对执行。
+
+`GateNettyServer` 删除 private port/host 字段与 `getNettyPort()` / `getNettyHost()` 重写，
+改用基类 `configure` 注入；2 个带 `@Inject GateNettyServer` 的 handler 补 `configure(...)`
+显式注入。用户指明的 gate-server 5 处 `@PostConstruct` / `@PreDestroy`
+（`GateProcessGraphEntry` 2 / `GateServerConnector` 2 / `GateNettyServer` 1）全部收敛。
+`GateRuntimeWiringTest` 与 login / balance 门禁同构（S4 / S5 / S6 + 真红 V1~V5）。
 
 ## 验收口径与提交
 

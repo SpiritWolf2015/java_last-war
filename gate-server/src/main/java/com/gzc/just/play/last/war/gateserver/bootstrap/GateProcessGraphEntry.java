@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Set;
 import javax.inject.Named;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,12 +21,11 @@ import com.gzc.just.play.last.war.gateserver.di.GateRootComponent;
 import com.gzc.just.play.last.war.gateserver.global.GateGlobalActorRuntime;
 
 /**
- * 网关服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ * 网关服启动壳的图入口：由 {@code GateRuntimeBootstrap} 显式调用，一次性构建编译期 DI 图并启动全局 actor。
  *
  * <p>沿用批次 7 的 seed 过渡态：由启动壳把连接基础设施对象与现有连接组件一次性传入图，
  * 业务类注解清除留 8.2d。TCP bind 与 Nacos 注册仍由 {@code VirtualThreadNettyServer}
- * 既有流程承担，本类不重复拉起；SHALL NOT 向图传入 {@code ApplicationContext}，
- * SHALL NOT 容器反查。
+ * 既有流程承担，本类不重复拉起；SHALL NOT 向图传入容器上下文，SHALL NOT 容器反查。
  *
  * <p><b>线程归属裁定（批次 8.2c-5）</b>：C++ GateServer 是单主线程
  * {@code CGSKernel::MainLoop()}，每 100ms 触发全局 {@code OnHeartBeat}；
@@ -70,8 +67,7 @@ public class GateProcessGraphEntry implements HandlerCollectionContribution, Des
         this.springHandlers = springHandlers;
     }
 
-    /** 构建根组件并启动带 100ms 全局心跳的全局 actor。 */
-    @PostConstruct
+    /** 构建根组件并启动带 100ms 全局心跳的全局 actor，由启动壳显式调用。 */
     public void initializeGraph() {
         GateProcessSingletonSeed seed = new GateProcessSingletonSeed(serverConnectionManager, gateServerConnector);
         GateRootComponent component = DaggerGateRootComponent.builder()
@@ -85,8 +81,7 @@ public class GateProcessGraphEntry implements HandlerCollectionContribution, Des
             GateGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
     }
 
-    /** 停止全局 actor。 */
-    @PreDestroy
+    /** 停止全局 actor，由启动壳关闭时显式调用。 */
     public void shutdownGraph() {
         if (globalActor != null) {
             globalActor.shutdown();

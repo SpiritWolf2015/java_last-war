@@ -6,7 +6,6 @@ import javax.inject.Inject;
 import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,36 +29,29 @@ import com.gzc.just.play.last.war.gateserver.handler.ClientAttributes;
 public class GateNettyServer extends VirtualThreadNettyServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateNettyServer.class);
 
-    private int gateServerPort;
-
-    private String gateServerHost;
-
     private GateTokenService gateTokenService;
 
     @Inject
     @Named(GateConnectionManagerConfig.BEAN_NAME)
     ServerConnectionManager serverConnectionManager;
 
-    public GateNettyServer() {
-        LOGGER.info("GateNettyServer bean is being constructed");
+    /**
+     * 显式注入令牌服务与连接管理器，替代容器对字段的隐式注入。
+     *
+     * @param gateTokenService Gate 令牌服务
+     * @param serverConnectionManager 服务器间连接管理器
+     */
+    public void configure(GateTokenService gateTokenService, ServerConnectionManager serverConnectionManager) {
+        this.gateTokenService = gateTokenService;
+        this.serverConnectionManager = serverConnectionManager;
     }
 
-    @PostConstruct
+    /** 初始化服务器间消息处理，由启动壳显式调用。 */
     public void init() {
-        LOGGER.info("GateNettyServer post-construct initialization");
+        LOGGER.info("GateNettyServer explicit initialization");
 
         // 设置服务器间消息处理
         setupServerMessageHandling();
-    }
-
-    @Override
-    protected int getNettyPort() {
-        return gateServerPort;
-    }
-
-    @Override
-    protected String getNettyHost() {
-        return gateServerHost;
     }
 
     @Override
