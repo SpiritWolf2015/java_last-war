@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,7 +28,7 @@ public class JdbcStatusRepository implements StatusRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         enableForeignKeys();
         migratePasswordField();

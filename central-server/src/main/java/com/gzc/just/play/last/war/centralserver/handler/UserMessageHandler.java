@@ -22,8 +22,16 @@ public class UserMessageHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserMessageHandler.class);
 
     @Inject
-
     UserStatusService userService;
+
+    /**
+     * 显式注入用户状态服务，替代容器对字段的隐式注入。
+     *
+     * @param userService 用户状态服务
+     */
+    public void configure(UserStatusService userService) {
+        this.userService = userService;
+    }
 
     private static final int USER_MESSAGE = 3002;
 

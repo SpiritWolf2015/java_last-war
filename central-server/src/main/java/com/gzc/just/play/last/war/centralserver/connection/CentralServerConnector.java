@@ -4,14 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Named;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 @Slf4j
 public class CentralServerConnector extends NacosAwareConnector {
@@ -21,7 +20,18 @@ public class CentralServerConnector extends NacosAwareConnector {
         super(connectionManager);
     }
 
-    @PostConstruct
+    /**
+     * 显式注入 Nacos 依赖，替代容器对基类 protected 字段的隐式注入。
+     *
+     * @param nacosEnabled Nacos 是否启用
+     * @param serviceDiscovery 服务发现客户端
+     */
+    public void configure(boolean nacosEnabled, ServiceDiscovery serviceDiscovery) {
+        this.nacosEnabled = nacosEnabled;
+        this.serviceDiscovery = serviceDiscovery;
+    }
+
+    /** 由启动壳显式调用。 */
     public void init() {
         log.info("Initializing CentralServer connections...");
         initializeConnections();
@@ -45,7 +55,7 @@ public class CentralServerConnector extends NacosAwareConnector {
         return connectionManager;
     }
 
-    @PreDestroy
+    /** 由启动壳关闭时显式调用。 */
     public void shutdown() {
         log.info("Shutting down CentralServer connections...");
         shutdownConnections();

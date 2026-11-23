@@ -4,11 +4,10 @@ import com.gzc.just.play.last.war.centralserver.CentralGsNettyServer;
 import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 
 /**
- * 中心服两个 Netty 服务器的显式 bean 清单（8.2d-2-3 第五子批）。
+ * 中心服两个 Netty 服务器的显式工厂清单（8.2d-2-3 第五子批）。
  *
- * <p>bean 名沿用原 {@code @Component("centralNettyServer")} /
- * {@code @Component("centralGsNettyServer")}，供 all-in-one 按名查找，SHALL NOT 改名；
- * {@code @Value} 端口/主机字段仍由 Spring 对 {@code @Bean} 返回对象处理。
+ * <p>bean 名沿用原显式名，SHALL NOT 改名；主端口与 GS 专用端口由
+ * {@code CentralRuntimeBootstrap} 分别经基类 {@code configure} 显式注入。
  */
 public class CentralNettyConfiguration {
 

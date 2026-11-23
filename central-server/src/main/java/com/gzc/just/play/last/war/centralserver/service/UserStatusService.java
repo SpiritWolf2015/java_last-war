@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,7 +69,7 @@ public class UserStatusService {
         this.asyncPersistenceManager = asyncPersistenceManager;
     }
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         // 是否从数据库初始化用户名索引？还是懒加载？
         // 一体化部署下，若数据为空是否要预加载初始数据？

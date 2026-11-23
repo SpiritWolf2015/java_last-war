@@ -20,6 +20,15 @@ public class ServerStatusHandler implements SimpleMessageHandler {
     @Inject
     ServerStatusService serverStatusService;
 
+    /**
+     * 显式注入服务器状态服务，替代容器对字段的隐式注入。
+     *
+     * @param serverStatusService 服务器状态服务
+     */
+    public void configure(ServerStatusService serverStatusService) {
+        this.serverStatusService = serverStatusService;
+    }
+
     private static final int SERVER_STATUS = 3001;
 
     @Override

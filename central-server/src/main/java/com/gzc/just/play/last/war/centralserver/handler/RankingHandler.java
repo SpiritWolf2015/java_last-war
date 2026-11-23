@@ -21,6 +21,15 @@ public class RankingHandler implements SimpleMessageHandler {
     @Inject
     RankingService rankingService;
 
+    /**
+     * 显式注入排行榜服务，替代容器对字段的隐式注入。
+     *
+     * @param rankingService 排行榜服务
+     */
+    public void configure(RankingService rankingService) {
+        this.rankingService = rankingService;
+    }
+
     private static final int RANKING = 3004;
 
     @Override

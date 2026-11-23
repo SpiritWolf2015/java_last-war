@@ -235,6 +235,41 @@ gate-server 无 balance 式的循环依赖（handler 都在图之前构造完毕
 （`GateProcessGraphEntry` 2 / `GateServerConnector` 2 / `GateNettyServer` 1）全部收敛。
 `GateRuntimeWiringTest` 与 login / balance 门禁同构（S4 / S5 / S6 + 真红 V1~V5）。
 
+## 决策 9：central-server 骨架接线与 Repository 缺口登记（子批 2c）
+
+用户裁定（2026-11-23）：本轮采用「骨架 + 登记缺口」——17 处生命周期注解收敛、
+建立 `CentralRuntimeBootstrap` 双端口接线与 `main()` 接线、可控门禁测试；
+9 个 `CrudRepository` 子接口以 null 占位并登记后续 change 补原生 JDBC 实现，
+运行期触发相关业务可能 NPE，需如实登记，SHALL NOT 在本轮静默兜底或把「未实现」记成「已对齐」。
+
+central-server 与前三服的三处差异：
+
+1. **双端口 Netty**：`CentralNettyServer`（主端口 60001，接 SceneServer）与
+   `CentralGsNettyServer`（GS 端口 60002，接 GateServer）分别经基类 `configure`
+   注入各自 port；`getServiceName()` / `getFixedInboundPeer()` 保留各自角色语义，
+   SHALL NOT 共用端口；两者都在 `close()` 里显式 `stop()`。
+2. **17 处显式 init/close**：配置管理器（`CentralServerConfig` / `MapLogicCfgManager` /
+   `Cs*CfgManager`）、`JdbcStatusRepository.init()`、`AsyncPersistenceManager.start()` / `stop()`、
+   `UserStatusService` / `MatchmakingService` / `BattleAchievementFacade` 的 init、
+   `QuestBootstrap.ensureDefaultBattleQuests()`、`CentralServerConnector.init()` / `shutdown()`、
+   `CentralProcessGraphEntry.initializeGraph()` / `shutdownGraph()`、`BattleManager.destroy()`，
+   全部由 `CentralRuntimeBootstrap` 按启动顺序 / 逆序显式调用，SHALL NOT 依赖容器回调。
+3. **持久层地基缺口（关键）**：去 JPA 后 9 个 `extends CrudRepository` 子接口
+   （`QuestRepository` / `GuildRepository` / `InventoryRepository` 等）无实现类，
+   原由 Spring Data 动态代理生成；`GuildManager` / `InventoryManager` / `QuestManager` /
+   `QuestBootstrap` 依赖它们。本轮以 null 占位保证装配链路在可控门禁下可达，
+   `CentralMiscConfiguration` 与 `CentralRuntimeBootstrap` 的类 Javadoc 显式登记缺口，
+   SHALL 另开 change 补原生 JDBC 实现并去掉占位（不放进本 change）。
+
+`SharedServerConnectionEventLoopGroup` → `ServerConnectionManager` 单实例供连接器与图入口共用，
+`close()` 显式 `destroy()`（common 类的 `@PreDestroy` 全限定名注解留子批 4 收敛）。
+5 个 handler（`MatchmakingHandler` / `RankingHandler` / `ServerStatusHandler` /
+`UserMessageHandler` / `ReportGCMsgHandler`）补 `configure(...)` 显式注入 service；
+`CentralServerConnector.configure(boolean, ServiceDiscovery)` 显式注入 Nacos 开关与发现客户端。
+`CentralRuntimeWiringTest` 与前三服门禁同构（S4 / S5 / S6 + 真红 V1~V5），
+`scenarioS6` 额外断言双端口均注入且 `auto-start=false` 时两端口都不 bind。
+可控门禁的 SQLite 走 `target/` 下临时文件库（`:memory:` 会因 `JdbcTemplate` 每操作新开连接而丢表）。
+
 ## 验收口径与提交
 
 - 定向：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"` 后

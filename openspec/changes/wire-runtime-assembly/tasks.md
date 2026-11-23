@@ -102,12 +102,12 @@
 - [x] 2.1a balance-server 纵向试点（本轮，见下方执行记录）。
 - [x] 2.1b gate-server：按子批 1 / 2a 模板建 `GateRuntimeBootstrap` + `GateShutdownTask`，
       收敛 5 处生命周期注解，`main()` 接线；`GateTokenService` 按 ALL_IN_ONE 用内存实现。
-- [ ] 2.1c central-server：双端口 `CentralNettyServer` / `CentralGsNettyServer` 按角色显式注入，
-      收敛 17 处生命周期注解，装配入口 + `main()` 接线。
+- [x] 2.1c central-server：双端口 `CentralNettyServer` / `CentralGsNettyServer` 按角色显式注入，
+      收敛 17 处生命周期注解，装配入口 + `main()` 接线（见下方执行记录）。
 - [ ] 2.1d scene-server：收敛 9 处生命周期注解，装配入口 + `main()` 接线。
 - [ ] 2.1e robot-client：收敛 2 处生命周期注解，装配入口 + `main()` 接线。
-- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（balance 3 + gate 5 已收敛，其余约 32 处）
-      为显式 init/close，与各自的装配入口成对落地。
+- [ ] 2.2 收敛五服各自的 `@PostConstruct` / `@PreDestroy`（balance 3 + gate 5 + central 17 已收敛，
+      其余 scene 9 + robot 2 共 11 处）为显式 init/close，与各自的装配入口成对落地。
 - [ ] 2.3 每服独立跑定向 + 全量验证 + 真红，单独 commit（不 push）；全部完成后再进入子批 3。
 
 ### 子批 2a（balance-server）执行记录（2026-11-23）
@@ -158,6 +158,39 @@
   14 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、UTF-8 无 BOM）。
   实证复核：gate-server `src/main` 的 `@PostConstruct` / `@PreDestroy` 计数由 5 → 0。
   被验证树基线 HEAD=9f216d23；本批 commit hash 见最终提交。
+
+### 子批 2c（central-server）执行记录（2026-11-23）
+
+- 落地范围：按决策 9 以「骨架 + 登记缺口」完成 central-server 纵向试点；
+  17 处容器生命周期注解全部收敛（实证：`@PostConstruct` 13 + `@PreDestroy` 4 + 17 处 import 删除，
+  4 处 Javadoc 措辞由「@PostConstruct 触发」订正为「显式调用」，新增注解 0）；
+  新建 `CentralRuntimeBootstrap`（ProcessController）/ `CentralShutdownTask` / `CentralRuntimeWiringTest`；
+  双端口 `CentralNettyServer`（60001）/ `CentralGsNettyServer`（60002）改用基类 `configure` 注入，
+  `CentralServerApplication.main()` 接线；5 个 handler 与 `CentralServerConnector` 补 `configure(...)`。
+- 持久层缺口登记：9 个 `CrudRepository` 子接口去 JPA 后无实现，按用户裁定以 null 占位；
+  `CentralMiscConfiguration` / `CentralRuntimeBootstrap` 类 Javadoc 显式登记，
+  SHALL 另开 change 补原生 JDBC 实现；运行期触发相关业务可能 NPE，如实登记不作静默兜底。
+- 可控门禁：装配入口提供包级构造器注入 mock 客户端；SQLite 走 `target/central-runtime-wiring.db`
+  临时文件库（`:memory:` 会因 `JdbcTemplate` 每操作新开连接而丢表，已订正）。
+- 定向：`mvn -pl central-server -am "-Dtest=CentralRuntimeWiringTest,CentralProcessGraphSmokeTest,CentralServerLayerContractTest,ReportGCMsgHandlerMatchTeamListTest,CentralHeartbeatHandlersTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，Tests run: 22，Failures: 0，Errors: 0。
+- 真红 V1~V5 逐条实测（自检脚本：破坏生产行 → 跑单方法门禁 → 立即恢复 → 复跑校验；
+  每条 changed / restored / testFail 均真，均为 `AssertionFailedError` 而非编译失败）：
+  - V1 跳过 `graphEntry.initializeGraph()`：`scenarioS4` FAIL（global actor must be provided by the graph）✓
+  - V2 给 `CentralProcessGraphEntry.initializeGraph()` 恢复 `@PostConstruct`：`scenarioS5` FAIL ✓
+  - V3 `VirtualThreadNettyServer.start()` 忽略开关：`scenarioS6` FAIL（TCP channel 已绑定 60001）✓
+  - V4 central main 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - V5 装配入口把 `mainPort` 置 0：`scenarioS6` FAIL（expected 60001 but was 0）✓
+  - 恢复后 GREEN：`CentralRuntimeWiringTest` 3 例 + `ProductionSourcesWithoutSpringTest` 3 例全绿。
+- 全量验证：定向 22 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1471（较子批 2b +3），
+  Failures/Errors/Skipped 均 0；`mvn clean install -DskipTests` → exit 0，BUILD SUCCESS；
+  `python scripts/ci/check_all.py` → exit 0，8 步全通过（encoding 2821 / language 1518 /
+  battle-no-lock 660 / hotswap-shape 1222 均 0 违规；第 5 步报告 10 项 P1 结构变更，停服更新范围，
+  非热更 patch）；`python scripts/ci/check_hotswap_shape.py --all` → scanned=1222，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed（2 个既有 Purpose 占位 WARNING 非本轮引入）；
+  `git diff --check` exit 0；33 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、UTF-8 无 BOM）。
+  实证复核：central-server `src/main` 的 `@PostConstruct` / `@PreDestroy` 计数由 17 → 0。
+  被验证树基线 HEAD=2a6fff14；本批 commit hash 见最终提交。
 
 ## 子批 3：all-in-one 编排（后续，登记用）
 

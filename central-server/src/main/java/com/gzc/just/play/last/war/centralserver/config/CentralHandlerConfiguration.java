@@ -15,12 +15,11 @@ import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 
 /**
- * 中心服 handler 的显式 bean 清单：替代业务类上的构造型注解扫描（8.2d-2-3 试点）。
+ * 中心服 handler 的显式工厂清单：替代业务类上的构造型注解扫描（8.2d-2-3 试点）。
  *
- * <p>bean 名沿用原 {@code @Component("central-...")} 显式名，与 scene / balance 的
- * 同名类在 all-in-one 中错开，SHALL NOT 改名；{@code @Autowired} / {@code @Value} /
- * {@code @PostConstruct} 仍由 Spring 对 {@code @Bean} 返回对象处理，
- * 构造器注入收敛留后续子批，SHALL NOT 引入双轨入口。
+ * <p>bean 名沿用原显式名，与 scene / balance 的同名类在 all-in-one 中错开，SHALL NOT 改名；
+ * handler 的字段依赖由 {@code CentralRuntimeBootstrap} 显式注入，
+ * SHALL NOT 依赖容器回调。构造器化收敛留后续子批。
  */
 public class CentralHandlerConfiguration {
 

@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Element;
@@ -65,7 +64,7 @@ public class CsCfgManager {
 
     private final Map<Integer, SRobotAIPathCfg> robotAIPathCfgMap = new LinkedHashMap<>();
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         loadHeroCfg();
         loadNpcCfg();

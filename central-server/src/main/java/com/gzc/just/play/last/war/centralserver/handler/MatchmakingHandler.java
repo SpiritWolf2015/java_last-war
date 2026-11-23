@@ -22,6 +22,15 @@ public class MatchmakingHandler implements SimpleMessageHandler {
     @Inject
     MatchmakingService matchmakingService;
 
+    /**
+     * 显式注入匹配服务，替代容器对字段的隐式注入。
+     *
+     * @param matchmakingService 匹配服务
+     */
+    public void configure(MatchmakingService matchmakingService) {
+        this.matchmakingService = matchmakingService;
+    }
+
     private static final int MATCHMAKING = 3003;
 
     @Override

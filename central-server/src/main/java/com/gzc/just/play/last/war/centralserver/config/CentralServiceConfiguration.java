@@ -9,11 +9,10 @@ import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
 
 /**
- * 中心服 service 层的显式 bean 清单：替代业务类上的构造型注解扫描（8.2d-2-3 第二子批）。
+ * 中心服 service 层的显式工厂清单：替代业务类上的构造型注解扫描（8.2d-2-3 第二子批）。
  *
- * <p>bean 名沿用原 {@code @Service("central-...")} 显式名，SHALL NOT 改名；
- * {@code @Value} / {@code @PostConstruct} 仍由 Spring 对 {@code @Bean} 返回对象处理，
- * 构造器注入收敛留后续子批，SHALL NOT 引入双轨入口。
+ * <p>bean 名沿用原显式名，SHALL NOT 改名；构造参数由 {@code CentralRuntimeBootstrap}
+ * 显式传入，生命周期由启动壳显式 init/close 调用，SHALL NOT 依赖容器回调。
  */
 public class CentralServiceConfiguration {
 

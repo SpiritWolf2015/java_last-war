@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Set;
 import javax.inject.Named;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,12 +27,12 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
 
 /**
- * 中心服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ * 中心服启动壳的图入口：由 {@code CentralRuntimeBootstrap} 显式调用，一次性构建编译期 DI 图并启动全局 actor。
  *
  * <p>沿用批次 7 的 seed 过渡态：由启动壳把配置值、外部连接基础设施对象与现有进程级
  * 业务单例一次性传入图，业务类注解清除留 8.2d。TCP bind 与 Nacos 注册仍由
  * {@code VirtualThreadNettyServer} 既有流程承担，本类不重复拉起；
- * SHALL NOT 向图传入 {@code ApplicationContext}，SHALL NOT 容器反查。
+ * SHALL NOT 向图传入容器上下文，SHALL NOT 容器反查。
  *
  * <p><b>批次 8.2c-6b 定时调度器收敛</b>：把 {@code MatchmakingService} 的
  * {@code processMatching}（2000ms）与 {@code matchMgr.update()}（1000ms）、
@@ -116,8 +114,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         this.springHandlers = springHandlers;
     }
 
-    /** 构建根组件、注册 3 个定时任务、注入桥接执行器并启动带 50ms 驱动时钟的全局 actor。 */
-    @PostConstruct
+    /** 构建根组件、注册 3 个定时任务、注入桥接执行器并启动全局 actor，由启动壳显式调用。 */
     public void initializeGraph() {
         CentralProcessSingletonSeed seed = new CentralProcessSingletonSeed(config, serverConnectionManager,
             matchmakingService, battleManager);
@@ -142,8 +139,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
             globalActor.getClass().getSimpleName());
     }
 
-    /** 停止全局 actor。 */
-    @PreDestroy
+    /** 停止全局 actor，由启动壳关闭时显式调用。 */
     public void shutdownGraph() {
         if (globalActor != null) {
             globalActor.shutdown();

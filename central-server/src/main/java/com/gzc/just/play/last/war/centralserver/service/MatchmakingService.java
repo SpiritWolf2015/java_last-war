@@ -8,7 +8,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -74,7 +73,7 @@ public class MatchmakingService implements BattleMatchedHandler {
     /** nsid -> 匹配玩家：需跨请求保留 teamId 等匹配态 */
     private final Map<Integer, CsMatchPlayer> matchPlayers = new ConcurrentHashMap<>();
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         // 注册匹配达成回调：CCSMatchMgr::OnBattleMached 的移植实现在本类。
         // 定时任务已按批次 8.2c-6b 收敛到全局 actor 的 tick 驱动，本方法只保留回调注册。

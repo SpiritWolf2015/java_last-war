@@ -24,20 +24,6 @@ public class CentralGsNettyServer extends VirtualThreadNettyServer {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralGsNettyServer.class);
 
-    private int gsPort;
-
-    private String centralServerHost;
-
-    @Override
-    protected int getNettyPort() {
-        return gsPort;
-    }
-
-    @Override
-    protected String getNettyHost() {
-        return centralServerHost;
-    }
-
     @Override
     protected FrameworkServerType getServerType() {
         return FrameworkServerType.CENTRAL_SERVER;

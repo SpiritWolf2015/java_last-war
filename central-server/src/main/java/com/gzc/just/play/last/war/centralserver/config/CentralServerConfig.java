@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.centralserver.config;
 import java.util.ArrayList;
 import java.util.List;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 public class CentralServerConfig {
@@ -61,7 +60,7 @@ public class CentralServerConfig {
 
     private int logServerPort;
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         LOGGER.info("CentralServerConfig initialized:");
         LOGGER.info("- CentralServer ID: {}, Name: {}", centralServerId, centralServerName);

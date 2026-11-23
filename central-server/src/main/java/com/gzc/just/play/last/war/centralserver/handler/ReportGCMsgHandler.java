@@ -39,6 +39,17 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     @Inject
     MatchmakingService matchmakingService;
 
+    /**
+     * 显式注入业务依赖，替代容器对字段的隐式注入。
+     *
+     * @param userStatusService 用户状态服务
+     * @param matchmakingService 匹配服务
+     */
+    public void configure(UserStatusService userStatusService, MatchmakingService matchmakingService) {
+        this.userStatusService = userStatusService;
+        this.matchmakingService = matchmakingService;
+    }
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         GSToCS.ReportGCMsg reportMsg = null;

@@ -1,0 +1,309 @@
+package com.gzc.just.play.last.war.centralserver.bootstrap;
+
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.centralserver.CentralGsNettyServer;
+import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
+import com.gzc.just.play.last.war.centralserver.battle.BattleAchievementFacade;
+import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache;
+import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
+import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
+import com.gzc.just.play.last.war.centralserver.config.CentralGraphEntryConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.CentralHandlerConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.CentralNettyConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
+import com.gzc.just.play.last.war.centralserver.config.CentralServiceConfiguration;
+import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
+import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
+import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
+import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
+import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
+import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
+import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
+import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
+import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
+import com.gzc.just.play.last.war.centralserver.handler.ReportGCMsgHandler;
+import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
+import com.gzc.just.play.last.war.centralserver.handler.SsAskAllCfgListHandler;
+import com.gzc.just.play.last.war.centralserver.handler.SsAskRegisteHandler;
+import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
+import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler;
+import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
+import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
+import com.gzc.just.play.last.war.centralserver.quest.QuestBootstrap;
+import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
+import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
+import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
+import com.gzc.just.play.last.war.centralserver.service.RankingService;
+import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
+import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
+import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
+import com.gzc.just.play.last.war.common.compat.DriverManagerDataSource;
+import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
+import com.gzc.just.play.last.war.common.config.DeploymentMode;
+import com.gzc.just.play.last.war.common.config.ServerConfig;
+import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
+import com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution;
+import com.gzc.just.play.last.war.common.di.ExplicitCollectionConfig;
+import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
+import com.gzc.just.play.last.war.common.layer.process.ProcessController;
+import com.gzc.just.play.last.war.common.registry.MessageHandlerRegistry;
+import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
+import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
+import com.gzc.just.play.last.war.common.registry.nacos.NacosServiceDiscovery;
+import com.gzc.just.play.last.war.common.registry.nacos.NacosServiceRegistry;
+import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
+import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
+import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCollection;
+
+/**
+ * 中心服进程级显式装配入口：把配置、进程级单例、编译期 DI 图与双端口 Netty 按确定顺序接线。
+ *
+ * <p>中心服持有两个 Netty 监听：主端口（SSPort，接 SceneServer）与 GS 专用端口（GSPort，
+ * 接 GateServer），分别经基类 {@code configure} 注入端口与角色，SHALL NOT 共用同一端口。
+ * 17 处 init / close 由本类按启动顺序与逆序显式调用，SHALL NOT 依赖容器生命周期事件。
+ *
+ * <p><b>已知缺口（决策 9）</b>：9 个 {@code CrudRepository} 子接口在去 JPA 后尚无实现类，
+ * 因此 {@code GuildManager} / {@code InventoryManager} / {@code QuestManager} /
+ * {@code QuestBootstrap} 的依赖以 null 占位；{@code CentralServerConfig} 的配置值字段亦
+ * 保持默认。SHALL 另开 change 补原生 JDBC 实现并去掉占位，本轮只保证可控门禁下装配链路可达。
+ * CLUSTER 形态按决策 3 显式失败。
+ */
+public class CentralRuntimeBootstrap implements ProcessController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CentralRuntimeBootstrap.class);
+
+    private final CentralHandlerConfiguration handlerFactory = new CentralHandlerConfiguration();
+
+    private final CentralServiceConfiguration serviceFactory = new CentralServiceConfiguration();
+
+    private final CentralGraphEntryConfiguration graphEntryFactory = new CentralGraphEntryConfiguration();
+
+    private final CentralNettyConfiguration nettyFactory = new CentralNettyConfiguration();
+
+    private final CentralConnectionManagerConfig connectionManagerFactory = new CentralConnectionManagerConfig();
+
+    private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
+
+    private final ServerConfigXml configXml = new ServerConfigXml();
+
+    private final ServiceDiscovery serviceDiscovery;
+
+    private final ServiceRegistry serviceRegistry;
+
+    private SharedServerConnectionEventLoopGroup sharedEventLoopGroup;
+
+    private CentralServerConnector connector;
+
+    private BattleManager battleManager;
+
+    private AsyncPersistenceManager asyncPersistenceManager;
+
+    private CentralProcessGraphEntry graphEntry;
+
+    private CentralNettyServer centralNettyServer;
+
+    private CentralGsNettyServer centralGsNettyServer;
+
+    /**
+     * 构造装配入口，Nacos 客户端由 XML 配置显式构造。
+     *
+     * @param config 启动配置快照
+     */
+    public CentralRuntimeBootstrap(ServerConfig config) {
+        NacosServiceDiscovery discovery = new NacosServiceDiscovery();
+        discovery.configure(config);
+        NacosServiceRegistry registry = new NacosServiceRegistry();
+        registry.configure(config);
+        this.serviceDiscovery = discovery;
+        this.serviceRegistry = registry;
+    }
+
+    /**
+     * 构造装配入口，由调用方显式提供客户端，供可控门禁测试使用。
+     *
+     * @param serviceDiscovery 服务发现客户端
+     * @param serviceRegistry 服务注册客户端
+     */
+    CentralRuntimeBootstrap(ServiceDiscovery serviceDiscovery, ServiceRegistry serviceRegistry) {
+        this.serviceDiscovery = serviceDiscovery;
+        this.serviceRegistry = serviceRegistry;
+    }
+
+    /**
+     * 按固定顺序完成运行时装配并拉起双端口网络监听。
+     *
+     * @param config 启动配置快照
+     * @param mode 部署形态
+     */
+    public void start(ServerConfig config, DeploymentMode mode) {
+        if (mode != DeploymentMode.ALL_IN_ONE) {
+            throw new UnsupportedOperationException(
+                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
+                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
+        }
+        LOGGER.info("Starting CentralServer runtime assembly, mode={}", mode);
+
+        CentralServerConfig centralConfig = new CentralServerConfig();
+        centralConfig.init();
+
+        MapLogicCfgManager mapLogicCfgManager = new MapLogicCfgManager();
+        mapLogicCfgManager.init();
+        CsCfgManager csCfgManager = new CsCfgManager();
+        csCfgManager.init();
+        CsSkillCfgManager csSkillCfgManager = new CsSkillCfgManager();
+        csSkillCfgManager.init();
+        CsUserCfgManager csUserCfgManager = new CsUserCfgManager();
+        csUserCfgManager.init();
+
+        JdbcStatusRepository statusRepository = new JdbcStatusRepository(jdbcTemplate(config));
+        statusRepository.init();
+        StatusCache statusCache = new CaffeineStatusCache();
+
+        asyncPersistenceManager = new AsyncPersistenceManager(statusRepository);
+        asyncPersistenceManager.start();
+        UserStatusService userStatusService = serviceFactory.userStatusService(
+            statusRepository, statusCache, asyncPersistenceManager);
+        userStatusService.init();
+
+        RankingService rankingService = serviceFactory.rankingService();
+        ServerStatusService serverStatusService = serviceFactory.serverStatusService();
+        MatchmakingService matchmakingService = serviceFactory.matchmakingService();
+        matchmakingService.init();
+
+        BattleAchievementFacade battleAchievementFacade = new BattleAchievementFacade();
+        battleAchievementFacade.init();
+        battleManager = new BattleManager();
+        QuestBootstrap questBootstrap = new QuestBootstrap(null);
+        questBootstrap.ensureDefaultBattleQuests();
+
+        sharedEventLoopGroup = new SharedServerConnectionEventLoopGroup();
+        ServerConnectionManager connectionManager =
+            connectionManagerFactory.centralConnectionManager(sharedEventLoopGroup);
+        connector = new CentralServerConnector(connectionManager);
+        connector.configure(configXml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true),
+            serviceDiscovery);
+        connector.init();
+
+        // 9 个 Repository 接口去 JPA 后无实现，按决策 9 以 null 占位
+        GuildManager guildManager = new GuildManager(null, null, null);
+        InventoryManager inventoryManager = new InventoryManager(null, null, null);
+        QuestManager questManager = new QuestManager(null, null, statusRepository, statusCache);
+
+        CsCfgFanoutService fanoutService = new CsCfgFanoutService(
+            csCfgManager, csSkillCfgManager, new ConfigPayloadCodec());
+        CreateBattleResponseHandler createBattleHandler = handlerFactory.createBattleResponseHandler();
+        FinishBattleHandler finishBattleHandler = handlerFactory.finishBattleHandler();
+        MatchmakingHandler matchmakingHandler = handlerFactory.matchmakingHandler();
+        matchmakingHandler.configure(matchmakingService);
+        RankingHandler rankingHandler = handlerFactory.rankingHandler();
+        rankingHandler.configure(rankingService);
+        ReportGCMsgHandler reportGcHandler = handlerFactory.reportGCMsgHandler();
+        reportGcHandler.configure(userStatusService, matchmakingService);
+        ServerStatusHandler statusHandler = handlerFactory.serverStatusHandler();
+        statusHandler.configure(serverStatusService);
+        SsAskAllCfgListHandler askCfgHandler = handlerFactory.ssAskAllCfgListHandler(fanoutService);
+        SsAskRegisteHandler registeHandler = handlerFactory.ssAskRegisteHandler();
+        SyncAllBattleInfoHandler syncBattleHandler = handlerFactory.syncAllBattleInfoHandler();
+        UserMessageHandler userHandler = handlerFactory.userMessageHandler();
+        userHandler.configure(userStatusService);
+        GsToCsHeartbeatHandler gsHeartbeatHandler = handlerFactory.gsToCsHeartbeatHandler();
+        SsToCsHeartbeatHandler ssHeartbeatHandler = handlerFactory.ssToCsHeartbeatHandler();
+
+        List<SimpleMessageHandler> handlers = List.of(
+            createBattleHandler, finishBattleHandler, matchmakingHandler, rankingHandler,
+            reportGcHandler, statusHandler, askCfgHandler, registeHandler,
+            syncBattleHandler, userHandler, gsHeartbeatHandler, ssHeartbeatHandler);
+
+        graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
+            matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
+        graphEntry.initializeGraph();
+
+        MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
+            collectionConfig.explicitHandlerCollection(List.of(graphEntry)));
+        MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);
+        handlerScanner.scanAndRegister();
+
+        ExplicitDeserializerConfigCollection deserializerCollection =
+            collectionConfig.explicitDeserializerConfigCollection(
+                List.of(new CommonDeserializerConfigContribution(), graphEntry));
+        MessageDeserializerScanner deserializerScanner =
+            collectionConfig.messageDeserializerScanner(deserializerCollection);
+
+        String host = configXml.textConfig(config, "central.server.host", "127.0.0.1");
+        int mainPort = configXml.intConfig(config, "central.server.port", 60001);
+        int gsPort = configXml.intConfig(config, "central.server.gs-port", 60002);
+        centralNettyServer = nettyFactory.centralNettyServer();
+        centralNettyServer.configure(config, mainPort, host, handlerScanner, deserializerScanner, serviceRegistry);
+        centralNettyServer.start();
+        centralGsNettyServer = nettyFactory.centralGsNettyServer();
+        centralGsNettyServer.configure(config, gsPort, host, handlerScanner, deserializerScanner, serviceRegistry);
+        centralGsNettyServer.start();
+
+        LOGGER.info("CentralServer runtime assembly completed, mainPort={}, gsPort={}, host={}",
+            mainPort, gsPort, host);
+    }
+
+    /** 按启动的逆序显式关闭全部已接线组件。 */
+    public void close() {
+        LOGGER.info("Stopping CentralServer runtime assembly");
+        if (centralGsNettyServer != null) {
+            centralGsNettyServer.stop();
+        }
+        if (centralNettyServer != null) {
+            centralNettyServer.stop();
+        }
+        if (graphEntry != null) {
+            graphEntry.shutdownGraph();
+        }
+        if (connector != null) {
+            connector.shutdown();
+        }
+        if (asyncPersistenceManager != null) {
+            asyncPersistenceManager.stop();
+        }
+        if (battleManager != null) {
+            battleManager.destroy();
+        }
+        if (sharedEventLoopGroup != null) {
+            sharedEventLoopGroup.destroy();
+        }
+        serviceDiscovery.close();
+        serviceRegistry.close();
+        LOGGER.info("CentralServer runtime assembly stopped");
+    }
+
+    /** 由 XML 的 sqlite 路径构造轻量 JDBC 模板，测试可用 :memory: 避免文件副作用。 */
+    private JdbcTemplate jdbcTemplate(ServerConfig config) {
+        String path = configXml.textConfig(config, "sqlite.database.path", "./data/dev.db");
+        DriverManagerDataSource dataSource = new DriverManagerDataSource();
+        dataSource.setDriverClassName("org.sqlite.JDBC");
+        dataSource.setUrl("jdbc:sqlite:" + path);
+        return new JdbcTemplate(dataSource);
+    }
+
+    /** 查询图入口，供装配门禁断言使用。 */
+    CentralProcessGraphEntry getGraphEntry() {
+        return graphEntry;
+    }
+
+    /** 查询主端口 Netty 服务器，供装配门禁断言使用。 */
+    CentralNettyServer getCentralNettyServer() {
+        return centralNettyServer;
+    }
+
+    /** 查询 GS 专用端口 Netty 服务器，供装配门禁断言使用。 */
+    CentralGsNettyServer getCentralGsNettyServer() {
+        return centralGsNettyServer;
+    }
+}

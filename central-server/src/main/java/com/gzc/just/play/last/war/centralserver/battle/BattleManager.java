@@ -11,7 +11,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicLong;
 
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -62,7 +61,7 @@ public class BattleManager {
     /** 兜底扫描周期（毫秒） */
     private static final long ASYNC_GUARD_INTERVAL_MILLIS = 5_000L;
 
-    @PreDestroy
+    /** 由启动壳关闭时显式调用。 */
     public void destroy() {
         // asyncGuardTask 为裁定③登记的死字段（零注册/零赋值），本轮不删、另开 change 清理
         if (asyncGuardTask != null) {

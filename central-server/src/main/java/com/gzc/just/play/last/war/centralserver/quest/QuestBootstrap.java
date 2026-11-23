@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.quest;
 
 import java.util.List;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,7 +23,7 @@ public class QuestBootstrap {
         this.questRepository = questRepository;
     }
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void ensureDefaultBattleQuests() {
         try {
             createIfMissing(new Quest(

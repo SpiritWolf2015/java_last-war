@@ -31,12 +31,11 @@ import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersist
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
 /**
- * 中心服 connection / quest 及散类的显式 bean 清单（8.2d-2-3 第四子批）。
+ * 中心服 connection / quest 及散类的显式工厂清单（8.2d-2-3 第四子批）。
  *
- * <p>bean 名沿用原 {@code @Component("central-...")} / {@code @Service("...")} 显式名，
- * SHALL NOT 改名；带参构造器的依赖由 {@code @Bean} 方法参数注入（含
- * {@code @Qualifier} 与 {@code @Value}），{@code @Autowired} 字段仍由 Spring 对
- * {@code @Bean} 返回对象处理，SHALL NOT 引入双轨入口。
+ * <p>bean 名沿用原显式名，SHALL NOT 改名；带参构造器的依赖由
+ * {@code CentralRuntimeBootstrap} 显式传入。9 个 {@code CrudRepository} 接口在去 JPA 后
+ * 尚无实现类，装配时以 null 占位，SHALL 另开 change 补原生 JDBC 实现（见 change 决策 9）。
  */
 public class CentralMiscConfiguration {
 

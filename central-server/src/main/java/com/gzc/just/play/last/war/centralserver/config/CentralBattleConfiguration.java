@@ -8,11 +8,11 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleRewardProperties;
 import com.gzc.just.play.last.war.centralserver.battle.BattleSettlementService;
 
 /**
- * 中心服 battle 层的显式 bean 清单：替代业务类上的构造型注解扫描（8.2d-2-3 第三子批）。
+ * 中心服 battle 层的显式工厂清单：替代业务类上的构造型注解扫描（8.2d-2-3 第三子批）。
  *
- * <p>bean 名沿用原 {@code @Component("central-...")} / {@code @Service("central-...")}
- * 显式名，SHALL NOT 改名；6 个类均无参构造，13 处 {@code @Autowired} 仍由 Spring 对
- * {@code @Bean} 返回对象处理，构造器注入收敛留后续子批，SHALL NOT 引入双轨入口。
+ * <p>bean 名沿用原显式名，SHALL NOT 改名；6 个类由本类显式构造，
+ * 字段依赖由 {@code CentralRuntimeBootstrap} 显式注入，生命周期由启动壳显式 init/close 调用，
+ * SHALL NOT 依赖容器回调。构造器化收敛留后续子批。
  */
 public class CentralBattleConfiguration {
 

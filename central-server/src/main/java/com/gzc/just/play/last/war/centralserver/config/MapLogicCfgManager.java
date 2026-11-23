@@ -6,7 +6,6 @@ import java.util.Map;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
@@ -39,7 +38,7 @@ public class MapLogicCfgManager {
 
     private final Map<Integer, SMapLogicCfg> mapLogicCfgMap = new LinkedHashMap<>();
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         loadMapLogicCfg();
     }

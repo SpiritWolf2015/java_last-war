@@ -5,8 +5,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,14 +27,14 @@ public class AsyncPersistenceManager {
     private final ExecutorService executorService =
         VirtualExecutors.newVirtualPerTaskExecutor("central-async-persistence");
 
-    /** 消费循环标志：@PreDestroy 线程置 false、10 个消费线程读循环条件，保留 volatile。 */
+    /** 消费循环标志：关闭回调置 false、10 个消费线程读循环条件，保留 volatile。 */
     private volatile boolean running = true;
 
     public AsyncPersistenceManager(StatusRepository statusRepository) {
         this.statusRepository = statusRepository;
     }
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void start() {
         // 启动 10 个消费线程
         for (int i = 0; i < 10; i++) {
@@ -45,7 +43,7 @@ public class AsyncPersistenceManager {
         LOGGER.info("AsyncPersistenceManager started with 10 virtual thread consumers.");
     }
 
-    @PreDestroy
+    /** 由启动壳关闭时显式调用。 */
     public void stop() {
         running = false;
         executorService.shutdown();

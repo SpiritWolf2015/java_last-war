@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.centralserver.battle;
 
 import java.util.List;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,7 +30,7 @@ public class BattleAchievementFacade {
 
     private PlayerAchievementRepository playerAchievementRepository;
 
-    @PostConstruct
+    /** 由启动壳显式调用。 */
     public void init() {
         registerDefaults();
     }
