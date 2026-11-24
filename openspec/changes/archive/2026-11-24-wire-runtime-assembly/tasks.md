@@ -486,12 +486,51 @@
 
 ## 子批 6：验收升级与归档（后续，登记用）
 
-- [ ] 6.1 `all-in-one` 的 `StartupWithoutSpringTest` 由 classpath 断言升级为
+- [x] 6.1 `all-in-one` 的 `StartupWithoutSpringTest` 由 classpath 断言升级为
   「读配置 → 构建装配图 → 启动 → 关闭」全链路可控门禁，保留 `scenarioS3` 引用并补 S4/S5/S6 追溯。
-- [ ] 6.2 全部 tasks 勾齐、`openspec validate --changes` / `--specs` 通过；
+- [x] 6.2 全部 tasks 勾齐、`openspec validate --changes` / `--specs` 通过；
   delta spec 同步到主 spec `openspec/specs/startup-configuration/`；总索引进度更新；
-  归档到 `openspec/changes/archive/2026-11-22-wire-runtime-assembly/`；最终本地 commit（不 push）。
-- [ ] 6.3 归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」。
+  归档到 `openspec/changes/archive/2026-11-24-wire-runtime-assembly/`；最终本地 commit（不 push）。
+- [x] 6.3 归档说明注明「无 C++ 语义变更，不同步对应服务器知识库」。
+
+### 子批 6（验收升级与归档）执行记录（2026-11-24）
+
+- 落地范围：把 `all-in-one` 的 `StartupWithoutSpringTest` 由 classpath 断言升级为
+  「读配置 → 构建装配图 → 启动 → 关闭」全链路可控门禁：保留 `scenarioS3` 引用，
+  以 `lastwar.netty.auto-start=false` 的可控快照真正调用
+  `AllInOneRuntimeBootstrap.start(config, mode)` / `close()`，
+  断言 XML 配置已加载、5 个子服 runtime 已注册到装配图、classpath 零 Spring、显式关闭完成。
+  类 Javadoc 补 S4 / S5 / S6 的门禁追溯（分别指向
+  `AllInOneRuntimeWiringTest#scenarioS4`、`NoContainerLifecycleAnnotationsTest#scenarioS5_*`、
+  `AllInOneRuntimeWiringTest#scenarioS6` 与 `ExecutableJarPackagingTest#scenarioS4_*`），
+  SHALL NOT 重复造断言。
+- 真红 V1~V5 逐条实测（自检脚本：破坏生产行 → 跑单方法门禁 → 立即恢复 → 自检，
+  每条 changed / restored / testFail / hasAssertion 均真）：
+  - V1 删除 `runtimeBootstraps.put(...)`：`StartupWithoutSpringTest#scenarioS3` FAIL ✓
+  - V2 跳过 `advanceToRunning(type)`：`AllInOneRuntimeWiringTest#scenarioS4` FAIL ✓
+  - V3 忽略 `autoStart` 无条件 `healthChecker.init()`：`AllInOneRuntimeWiringTest#scenarioS6` FAIL ✓
+  - V4 恢复 `ServerStateManager.initialize()` 的 `@PostConstruct`：
+    `NoContainerLifecycleAnnotationsTest#scenarioS5` FAIL ✓
+  - V5 注入 `org.springframework` 字样：`ProductionSourcesWithoutSpringTest` FAIL ✓
+  - 恢复后 common / all-in-one 两组门禁 GREEN。
+- 全量验证：定向 4 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1495
+  （common 110 / scene 1140 / gate 18 / login 15 / central 171 / balance 13 /
+  robot 15 / all-in-one 13），Failures/Errors/Skipped 均 0；
+  `mvn clean install -DskipTests` → exit 0；`python scripts/ci/check_all.py` → exit 0，
+  8 步 ALL PASSED（encoding 2831 / language 1528 / battle-no-lock 662 / hotswap-shape 1227
+  均 0 违规；第 5 步报告 2 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1227，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0；
+  新增行 0 trailing-ws、改动文件编码/行尾 0 问题。
+- 收尾动作：勾齐全部 6 个子批 tasks；delta spec（S4 / S5 / S6）同步到主 spec
+  `openspec/specs/startup-configuration/`；`CODEBUDDY.md` 开头「去 Spring Boot 目标态」
+  总索引进度更新（补 `wire-runtime-assembly` 已归档、全链路与 `-exec.jar` 表述）；
+  归档到 `openspec/changes/archive/2026-11-24-wire-runtime-assembly/`；最终本地 commit（不 push）。
+- 归档目录命名：`openspec archive` 按归档日生成 `2026-11-24-wire-runtime-assembly/`，
+  与子批 1 计划中写的 `2026-11-22-` 前缀不同；CODEBUDDY.md 与本 tasks 的引用已同步订正，
+  SHALL NOT 留悬空路径。
+- 归档说明：本 change 为纯 Java 工程化改造、无 C++ 语义变更，按 `移植文档沉淀规则.md`
+  第 4 节不派 doc-syncer、不同步对应服务器知识库。
 
 ## 子批 1 执行记录（2026-11-23）
 

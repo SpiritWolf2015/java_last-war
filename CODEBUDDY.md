@@ -4,12 +4,16 @@ This file provides guidance to CodeBuddy Code when working with code in this rep
 
 Last War 游戏服务器（Java 21 + Netty 4.1.115 + Dagger 编译期 DI 图 + 原生 JDBC，多模块 Maven，根包 `com.gzc.just.play.last.war`）。
 
-> **去 Spring Boot 目标态（change `remove-spring-boot` 已归档，6 批完成）**：本工程不以 Spring Boot
-> 为启动壳。启动配置来自 XML（复制自 C++ `conf/` 的服务器级 XML + 各模块 `ServerConfig.xml`），
+> **去 Spring Boot 目标态（change `remove-spring-boot` 已归档，6 批完成；后续
+> `wire-runtime-assembly` 已归档，6 子批完成）**：本工程不以 Spring Boot 为启动壳。
+> 启动配置来自 XML（复制自 C++ `conf/` 的服务器级 XML + 各模块 `ServerConfig.xml`），
 > 由 `common/config/CfgXml` 读取；进程级 / 会话级装配由编译期 Dagger 图承担；每个模块由手写
-> `main()` 启动。服务发现仍走原生 `NamingService`（Nacos-only，见下）。规则先行、代码分批对齐完成，
-> 详见 `openspec/changes/archive/2026-11-22-remove-spring-boot/`。新增 / 修改代码 SHALL 按目标态编写，不得新增
-> Spring 容器注解或 `application*.yml`。
+> `main()` 完成「读配置 → 显式装配 → 启动 → 关闭」全链路，容器生命周期回调已全库清零，
+> 可执行产物为 `xxx-1.0.0-exec.jar`（maven-shade-plugin）。服务发现仍走原生 `NamingService`
+> （Nacos-only，见下）。规则先行、代码分批对齐完成，详见
+> `openspec/changes/archive/2026-11-22-remove-spring-boot/` 与
+> `openspec/changes/archive/2026-11-24-wire-runtime-assembly/`。
+> 新增 / 修改代码 SHALL 按目标态编写，不得新增 Spring 容器注解或 `application*.yml`。
 
 ## 环境前提：必须先切 JDK 21
 
