@@ -226,3 +226,140 @@ CREATE TABLE IF NOT EXISTS game_logs (
   FOREIGN KEY (player_id) REFERENCES players(player_id) ON DELETE SET NULL,
   INDEX idx_game_logs_player (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ============================================================
+-- central 12 个 CrudRepository 子接口的实体表（列名对齐 @Column）。
+-- 11 张表：User 与 Player 共用 players；player_achievements 已在上方定义。
+-- ============================================================
+
+-- 玩家英雄表
+CREATE TABLE IF NOT EXISTS gameuser_hero (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT,
+  hero_id INT,
+  hero_end_time BIGINT,
+  hero_buy_time BIGINT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 背包表
+CREATE TABLE IF NOT EXISTS inventory (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  player_id BIGINT,
+  max_slots INT,
+  used_slots INT,
+  create_time BIGINT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 背包物品堆表
+CREATE TABLE IF NOT EXISTS item_stack (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  inventory_id BIGINT,
+  item_id BIGINT,
+  quantity INT,
+  create_time BIGINT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 任务进度表
+CREATE TABLE IF NOT EXISTS quest_progress (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  player_id BIGINT,
+  quest_id BIGINT,
+  status VARCHAR(32),
+  progress INT,
+  accept_time BIGINT,
+  finish_time BIGINT,
+  complete_time BIGINT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 物品定义表
+CREATE TABLE IF NOT EXISTS item (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(128),
+  description VARCHAR(512),
+  type VARCHAR(64),
+  max_stack INT,
+  stackable BOOLEAN DEFAULT FALSE,
+  usable BOOLEAN DEFAULT FALSE,
+  tradable BOOLEAN DEFAULT FALSE,
+  sell_price INT,
+  icon_id INT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 公会表
+CREATE TABLE IF NOT EXISTS guild (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(64),
+  description VARCHAR(512),
+  leader_id BIGINT,
+  level INT,
+  exp INT,
+  member_count INT,
+  max_members INT,
+  create_time BIGINT,
+  announcement VARCHAR(512),
+  icon_id INT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 角色表
+CREATE TABLE IF NOT EXISTS characters (
+  character_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT,
+  character_name VARCHAR(64),
+  character_class INT,
+  level INT,
+  exp BIGINT,
+  attack INT,
+  defense INT,
+  health INT,
+  max_health INT,
+  speed INT,
+  intelligence INT,
+  stamina INT,
+  battle_power INT,
+  equip_ids VARCHAR(512),
+  skill_ids VARCHAR(512),
+  create_time DATETIME,
+  update_time DATETIME,
+  is_main BOOLEAN DEFAULT FALSE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 任务定义表
+CREATE TABLE IF NOT EXISTS quests (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  name VARCHAR(128),
+  description VARCHAR(512),
+  type VARCHAR(64),
+  level_required INT,
+  target_value INT,
+  gold_reward INT,
+  diamond_reward INT,
+  exp_reward INT,
+  prerequisites TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 公会成员表
+CREATE TABLE IF NOT EXISTS guild_member (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  guild_id BIGINT,
+  player_id BIGINT,
+  player_name VARCHAR(64),
+  level INT,
+  role VARCHAR(32),
+  contribution INT,
+  join_time BIGINT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- players 表按 User / Player 字段并集补列（既有定义保持不变，已存在的列可跳过）。
+ALTER TABLE players ADD COLUMN total_battle_count INT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_kills INT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_deaths INT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_assists INT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_destroy_buildings INT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_last_hits INT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_diamond_used BIGINT DEFAULT 0;
+ALTER TABLE players ADD COLUMN total_gold_used BIGINT DEFAULT 0;
+ALTER TABLE players ADD COLUMN password VARCHAR(255);
+ALTER TABLE players ADD COLUMN email VARCHAR(255);
+ALTER TABLE players ADD COLUMN nick_name VARCHAR(50);
+ALTER TABLE players ADD COLUMN avatar_url VARCHAR(255);

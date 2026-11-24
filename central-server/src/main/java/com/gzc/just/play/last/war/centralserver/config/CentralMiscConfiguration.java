@@ -34,8 +34,8 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
  * 中心服 connection / quest 及散类的显式工厂清单（8.2d-2-3 第四子批）。
  *
  * <p>bean 名沿用原显式名，SHALL NOT 改名；带参构造器的依赖由
- * {@code CentralRuntimeBootstrap} 显式传入。9 个 {@code CrudRepository} 接口在去 JPA 后
- * 尚无实现类，装配时以 null 占位，SHALL 另开 change 补原生 JDBC 实现（见 change 决策 9）。
+ * {@code CentralRuntimeBootstrap} 显式传入。{@code CrudRepository} 子接口的实现由对应的
+ * {@code Jdbc*Repository} 提供，SHALL NOT 以 null 占位装配。
  */
 public class CentralMiscConfiguration {
 

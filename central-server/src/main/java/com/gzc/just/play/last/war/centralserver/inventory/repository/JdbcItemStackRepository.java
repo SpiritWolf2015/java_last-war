@@ -1,0 +1,48 @@
+package com.gzc.just.play.last.war.centralserver.inventory.repository;
+
+import java.util.List;
+
+import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
+import com.gzc.just.play.last.war.centralserver.repository.AbstractJdbcRepository;
+import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
+
+/**
+ * ItemStackRepository 的原生 JDBC 实现：标准 CRUD 由 {@link AbstractJdbcRepository} 提供，
+ * 本类只实现该接口声明的派生查询方法（原生 SQL，参数一律占位符绑定）。
+ */
+public class JdbcItemStackRepository extends AbstractJdbcRepository<ItemStack, Long>
+    implements ItemStackRepository {
+
+    /**
+     * 构造仓储实现。
+     *
+     * @param jdbcTemplate JDBC 模板
+     */
+    public JdbcItemStackRepository(JdbcTemplate jdbcTemplate) {
+        super(jdbcTemplate, ItemStack.class);
+    }
+
+    @Override
+    public List<ItemStack> findByInventoryId(Long inventoryId) {
+        return query("SELECT * FROM `item_stack` WHERE `inventory_id` = ?", inventoryId);
+    }
+
+    @Override
+    public List<ItemStack> findByInventoryIdAndItemId(Long inventoryId, Long itemId) {
+        return query("SELECT * FROM `item_stack` WHERE `inventory_id` = ? AND `item_id` = ?", inventoryId, itemId);
+    }
+
+    @Override
+    public Integer sumQuantitiesByInventoryId(Long inventoryId) {
+        return queryScalar(
+            "SELECT COALESCE(SUM(`quantity`), 0) FROM `item_stack` WHERE `inventory_id` = ?",
+            Integer.class, inventoryId);
+    }
+
+    @Override
+    public Integer sumQuantitiesByInventoryIdAndItemId(Long inventoryId, Long itemId) {
+        return queryScalar(
+            "SELECT COALESCE(SUM(`quantity`), 0) FROM `item_stack` WHERE `inventory_id` = ? AND `item_id` = ?",
+            Integer.class, inventoryId, itemId);
+    }
+}

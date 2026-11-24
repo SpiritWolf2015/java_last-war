@@ -24,6 +24,10 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
+import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
+import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
+import com.gzc.just.play.last.war.centralserver.guild.repository.JdbcGuildMemberRepository;
+import com.gzc.just.play.last.war.centralserver.guild.repository.JdbcGuildRepository;
 import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
 import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
 import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
@@ -37,8 +41,20 @@ import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler;
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
 import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcInventoryRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcItemRepository;
+import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcItemStackRepository;
 import com.gzc.just.play.last.war.centralserver.quest.QuestBootstrap;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
+import com.gzc.just.play.last.war.centralserver.quest.repository.JdbcQuestProgressRepository;
+import com.gzc.just.play.last.war.centralserver.quest.repository.JdbcQuestRepository;
+import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRepository;
+import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
+import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
+import com.gzc.just.play.last.war.centralserver.repository.JdbcCentralPlayerRepository;
 import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
@@ -73,10 +89,11 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * 接 GateServer），分别经基类 {@code configure} 注入端口与角色，SHALL NOT 共用同一端口。
  * 17 处 init / close 由本类按启动顺序与逆序显式调用，SHALL NOT 依赖容器生命周期事件。
  *
- * <p><b>已知缺口（决策 9）</b>：9 个 {@code CrudRepository} 子接口在去 JPA 后尚无实现类，
- * 因此 {@code GuildManager} / {@code InventoryManager} / {@code QuestManager} /
- * {@code QuestBootstrap} 的依赖以 null 占位；{@code CentralServerConfig} 的配置值字段亦
- * 保持默认。SHALL 另开 change 补原生 JDBC 实现并去掉占位，本轮只保证可控门禁下装配链路可达。
+ * <p>12 个 {@code CrudRepository} 子接口均由 {@code Jdbc*Repository} 原生实现：其中 8 个由本类
+ * 用 {@code jdbcTemplate(config)} 构造后注入 {@code GuildManager} / {@code InventoryManager} /
+ * {@code QuestManager} / {@code QuestBootstrap}，SHALL NOT 以 null 占位装配；另 4 个
+ * （{@code UserRepository} / {@code UserHeroRepository} / {@code PlayerAchievementRepository} /
+ * {@code CharacterRepository}）由各自 Service 消费，其 Service 接线属独立缺口。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class CentralRuntimeBootstrap implements ProcessController {
@@ -163,8 +180,18 @@ public class CentralRuntimeBootstrap implements ProcessController {
         CsUserCfgManager csUserCfgManager = new CsUserCfgManager();
         csUserCfgManager.init();
 
-        JdbcStatusRepository statusRepository = new JdbcStatusRepository(jdbcTemplate(config));
+        JdbcTemplate jdbcTemplate = jdbcTemplate(config);
+        JdbcStatusRepository statusRepository = new JdbcStatusRepository(jdbcTemplate);
         statusRepository.init();
+
+        QuestRepository questRepository = new JdbcQuestRepository(jdbcTemplate);
+        QuestProgressRepository questProgressRepository = new JdbcQuestProgressRepository(jdbcTemplate);
+        GuildRepository guildRepository = new JdbcGuildRepository(jdbcTemplate);
+        GuildMemberRepository guildMemberRepository = new JdbcGuildMemberRepository(jdbcTemplate);
+        CentralPlayerRepository playerRepository = new JdbcCentralPlayerRepository(jdbcTemplate);
+        InventoryRepository inventoryRepository = new JdbcInventoryRepository(jdbcTemplate);
+        ItemStackRepository itemStackRepository = new JdbcItemStackRepository(jdbcTemplate);
+        ItemRepository itemRepository = new JdbcItemRepository(jdbcTemplate);
         StatusCache statusCache = new CaffeineStatusCache();
 
         asyncPersistenceManager = new AsyncPersistenceManager(statusRepository);
@@ -181,7 +208,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         BattleAchievementFacade battleAchievementFacade = new BattleAchievementFacade();
         battleAchievementFacade.init();
         battleManager = new BattleManager();
-        QuestBootstrap questBootstrap = new QuestBootstrap(null);
+        QuestBootstrap questBootstrap = new QuestBootstrap(questRepository);
         questBootstrap.ensureDefaultBattleQuests();
 
         sharedEventLoopGroup = new SharedServerConnectionEventLoopGroup();
@@ -191,10 +218,12 @@ public class CentralRuntimeBootstrap implements ProcessController {
             serviceDiscovery);
         connector.init();
 
-        // 9 个 Repository 接口去 JPA 后无实现，按决策 9 以 null 占位
-        GuildManager guildManager = new GuildManager(null, null, null);
-        InventoryManager inventoryManager = new InventoryManager(null, null, null);
-        QuestManager questManager = new QuestManager(null, null, statusRepository, statusCache);
+        GuildManager guildManager = new GuildManager(
+            guildRepository, guildMemberRepository, playerRepository);
+        InventoryManager inventoryManager = new InventoryManager(
+            inventoryRepository, itemStackRepository, itemRepository);
+        QuestManager questManager = new QuestManager(
+            questRepository, questProgressRepository, statusRepository, statusCache);
 
         CsCfgFanoutService fanoutService = new CsCfgFanoutService(
             csCfgManager, csSkillCfgManager, new ConfigPayloadCodec());
