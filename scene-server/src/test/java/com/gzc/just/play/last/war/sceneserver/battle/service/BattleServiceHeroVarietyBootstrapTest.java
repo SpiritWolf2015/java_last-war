@@ -179,7 +179,7 @@ class BattleServiceHeroVarietyBootstrapTest {
     /**
      * 装配 BattleService：真人挂到 gsid=1 的 Gate 上，AI 没有真实连接。
      *
-     * @param assigner null 表示模拟 @Autowired(required=false) 未命中（原有 10001 兜底语义）
+     * @param assigner null 表示模拟可选依赖未注入（原有 10001 兜底语义）
      * @param session  null 表示模拟该战斗还没有 BattleSession
      */
     private static BattleService buildService(BattleInfo battle, EnhancedBattleSessionManager mgr,

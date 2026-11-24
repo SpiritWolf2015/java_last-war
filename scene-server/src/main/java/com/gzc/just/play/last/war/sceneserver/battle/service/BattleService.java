@@ -46,8 +46,8 @@ public class BattleService implements InBattleService {
     /**
      * 战前阶段（选英雄 / 选符文 / 加载）时长，默认值与 C++ 一致（60 / 10 / 10 秒）。
      *
-     * 由 Spring 容器注入（`BattlePhaseDurationConfig` 是 `@Component`）；无容器场景（单测）
-     * SHALL 由调用方显式构造后注入，SHALL NOT 依赖字段初始化兜底。
+     * 由装配入口显式注入；单测直接 new 本类时 SHALL 由调用方显式注入，
+     * SHALL NOT 依赖字段初始化兜底。
      */
     @Inject
     BattlePhaseDurationConfig battlePhaseDurations;
@@ -55,8 +55,8 @@ public class BattleService implements InBattleService {
     /**
      * 英雄出生点配置（对齐 C++ {@code CSSCfgMgr::getHeroBornCfg}）。
      *
-     * 由 Spring 容器注入（`HeroBirthConfigManager` 是 `@Component`，构造阶段完成 load()）；
-     * 无容器场景（单测）SHALL 由调用方显式构造后注入。
+     * 由装配入口显式注入（构造阶段完成 load()）；单测直接 new 本类时
+     * SHALL 由调用方显式构造后注入。
      */
     @Inject
     HeroBirthConfigManager heroBirthConfig;

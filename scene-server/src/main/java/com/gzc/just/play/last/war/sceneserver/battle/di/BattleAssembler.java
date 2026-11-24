@@ -110,7 +110,7 @@ public class BattleAssembler {
     public BattleLifecycleCoordinator lifecycleCoordinator;
 
     /**
-     * 无 Spring 容器场景（单测直接 new BattleSession）的默认装配：进程级配置用未加载的默认实例。
+     * 单测直接 new BattleSession 时的默认装配：进程级配置用未加载的默认实例。
      *
      * <p>{@code NavMapManager} 未提供时，{@code BattleMapNpcManager.loadMapData()} 回退默认地图。
      */

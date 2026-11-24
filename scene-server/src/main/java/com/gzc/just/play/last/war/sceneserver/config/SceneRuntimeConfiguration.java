@@ -16,10 +16,9 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 /**
  * 场景服运行时散类的显式 bean 清单（8.2d-2-3f 第三子批）。
  *
- * <p>8 个类均无 {@code @Conditional} / {@code @Profile}；带参构造器的依赖由
- * {@code @Bean} 方法参数注入（含同配置类内的 bean 与 2-3f-1 已提供的注册表），
- * 去 Spring 后 {@code @Value} 字段无注入来源，登记后续 change 补构造注入（见决策 10），
- * SHALL NOT 引入双轨入口。
+ * <p>8 个类均无参构造或带参构造，依赖由显式工厂方法参数传入（含同配置类内的方法与
+ * 2-3f-1 已提供的注册表）；字段上的 {@code @Inject} 无注入来源，登记后续 change
+ * 补构造注入（见决策 10），SHALL NOT 引入双轨入口。
  */
 public class SceneRuntimeConfiguration {
 

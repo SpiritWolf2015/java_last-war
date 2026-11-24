@@ -4,8 +4,8 @@ import java.time.Duration;
 
 /**
  * Gate 登录临时令牌的共享服务抽象：balance-server 负责签发令牌，
- * gate-server 在客户端连入时校验令牌。因为每个服务器都是独立的
- * Spring Boot 应用，实现必须是多进程安全的。
+ * gate-server 在客户端连入时校验令牌。因为每个服务器都是独立进程，
+ * 实现必须是多进程安全的。
  */
 public interface GateTokenService {
 

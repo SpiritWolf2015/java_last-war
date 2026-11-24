@@ -20,7 +20,7 @@ import com.gzc.just.play.last.war.loginserver.global.LoginGlobalActorRuntime;
 import com.gzc.just.play.last.war.loginserver.service.AuthService;
 
 /**
- * 登录服启动壳的图入口：在 Spring 容器装配完成后一次性构建编译期 DI 图并启动全局 actor。
+ * 登录服启动壳的图入口：由手写 {@code main()} 在启动期一次性构建编译期 DI 图并启动全局 actor。
  *
  * <p>沿用批次 7 的 seed 过渡态：由启动壳把配置值、外部客户端对象与现有进程级对象一次性传入图，
  * 业务类注解清除留 8.2d。TCP bind 与 Nacos 注册仍由 {@code VirtualThreadNettyServer}

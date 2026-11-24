@@ -13,10 +13,9 @@ import com.gzc.just.play.last.war.sceneserver.service.BattleMessageService;
 /**
  * 场景服业务服务的显式 bean 清单（8.2d-2-3f 第二子批）。
  *
- * <p>9 个类均无参构造、无 {@code @Conditional} / {@code @Profile} / {@code @Value}；
- * 去 Spring 后 27 处 {@code @Autowired} 无注入来源，登记后续 change 补构造注入（见决策 10），
- * SHALL NOT 引入双轨入口。`GateServerHandler` 是 {@code @MessageHandler}，
- * 由清单注册后仍被 {@code List<SimpleMessageHandler>} 收集，注册链不断。
+ * <p>9 个类均为无参构造；字段上的 {@code @Inject} 目前无注入来源，登记后续 change
+ * 补构造注入（见决策 10），SHALL NOT 引入双轨入口。`GateServerHandler` 是
+ * {@code @MessageHandler}，由清单注册后仍被 {@code List<SimpleMessageHandler>} 收集，注册链不断。
  */
 public class SceneServiceConfiguration {
 

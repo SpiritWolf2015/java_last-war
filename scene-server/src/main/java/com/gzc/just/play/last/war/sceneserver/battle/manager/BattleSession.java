@@ -301,10 +301,10 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private BattleUnitEventBridgeService unitEventBridgeService;
 
     /**
-     * 进程级单例（Guide 建筑可受击配置）：由 BattleSessionRuntimeFactory 注入容器里的 bean。
+     * 进程级单例（Guide 建筑可受击配置）：由 BattleSessionRuntimeFactory 注入进程级实例。
      *
-     * 缺省值是 new，只用于无 Spring 上下文的场景（单测直接 new BattleSession）；
-     * 容器场景一定是 factory 通过 setGuideHurtBuildConfig 覆盖进来的那一份。
+     * 缺省值是 new，只用于单测直接 new BattleSession 的场景；
+     * 正式装配一定是 factory 通过 setGuideHurtBuildConfig 覆盖进来的那一份。
      */
     private GuideHurtBuildConfigManager guideHurtBuildConfig;
 

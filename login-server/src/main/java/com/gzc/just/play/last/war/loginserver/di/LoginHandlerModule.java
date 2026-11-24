@@ -13,9 +13,9 @@ import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
 /**
  * 登录服处理器集合的编译期接入（8.2b-2b 过渡态）。
  *
- * <p>handler 仍由 Spring 构造并带 {@code @Autowired} 依赖，故由启动壳以 {@code @BindsInstance}
- * 把集合传入图，再以 {@code @ElementsIntoSet} 贡献；8.2d-2 清注解后 SHALL 改为由图逐条
- * {@code @IntoSet} 构造。
+ * <p>handler 由启动壳以显式集合构造，经 {@code @BindsInstance} 把集合传入图，再以
+ * {@code @ElementsIntoSet} 贡献；SHALL NOT 依赖运行时容器扫描，SHALL NOT 在模块内
+ * 用 {@code new} 硬构造带依赖的 handler。
  */
 @Module
 public final class LoginHandlerModule {

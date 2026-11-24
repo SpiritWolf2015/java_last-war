@@ -39,9 +39,8 @@ import com.gzc.just.play.last.war.sceneserver.handler.ReportGCMsgHandler;
 /**
  * 场景服 handler 包的显式 bean 清单（8.2d-2-3f 第四子批）。
  *
- * <p>33 个类均无 {@code @Conditional} / {@code @Profile}；2 个带参构造器由
- * 装配入口显式传参，去 Spring 后其余 39 处 {@code @Autowired} 无注入来源，
- * 登记后续 change 补构造注入（见决策 10）。contribution 的
+ * <p>33 个类均无构造型注解；2 个带参构造器由装配入口显式传参，其余字段上的
+ * {@code @Inject} 无注入来源，登记后续 change 补构造注入（见决策 10）。contribution 的
  * {@code List<SimpleMessageHandler>} 收集不变，注册链不断；{@code ReportGCMsgHandler}
  * 沿用 {@code sceneReportGCMsgHandler} 显式 bean 名与 central 侧错开，SHALL NOT 改名。
  */

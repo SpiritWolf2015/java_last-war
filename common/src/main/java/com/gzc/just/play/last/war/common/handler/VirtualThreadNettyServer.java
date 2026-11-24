@@ -47,8 +47,8 @@ public abstract class VirtualThreadNettyServer {
     protected String nacosRegisterIp;
 
     /**
-     * 是否在 Spring 容器启动时自动启动 Netty（绑定端口+注册 Nacos）。
-     * 单元/集成测试通常不需要启动网络监听，建议在 test profile 下关闭。
+     * 是否由启动壳自动启动 Netty（绑定端口+注册 Nacos）。
+     * 单元/集成测试通常不需要启动网络监听，由启动壳按 XML 配置关闭。
      */
     protected boolean nettyAutoStart;
 

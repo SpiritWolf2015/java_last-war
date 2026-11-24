@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 /**
  * Redis 不可用时的兜底实现，把令牌保存在本地。主要用于单元测试或单进程演示环境。
- * Redis 可用时会优先使用 RedisGateTokenService（标注了 @Primary）。
+ * 令牌服务实现由装配入口按部署形态注入，多进程部署 SHALL 使用共享存储实现。
  */
 public class InMemoryGateTokenService implements GateTokenService {
 
@@ -18,9 +18,9 @@ public class InMemoryGateTokenService implements GateTokenService {
     private final Duration defaultTtl;
 
     /**
-     * all-in-one/单测环境可能会启动多个 Spring ApplicationContext（不同模块各自一套 Bean）。
+     * all-in-one/单测环境可能在同一个 JVM 内启动多个服务实例（各自持有本类实例）。
      * 为了保证 Balance 生成的 token 能被 Gate 校验，这里用 JVM 级静态存储共享。
-     * 生产/多进程请使用 RedisGateTokenService（@Primary）。
+     * 生产/多进程部署 SHALL 使用共享存储的令牌服务实现。
      */
     private static final ConcurrentHashMap<String, TokenEntry> TOKENS_BY_USER = new ConcurrentHashMap<>();
 

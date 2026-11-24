@@ -17,7 +17,7 @@ COPY scripts/shell/start-all.sh .
 COPY scripts/shell/stop-all.sh .
 
 # 暴露端口
-EXPOSE 8081 8082 8083 8084 8085
+EXPOSE 31001 40001 50001 60001 70001
 
 # 设置权限
 RUN chmod +x start-all.sh

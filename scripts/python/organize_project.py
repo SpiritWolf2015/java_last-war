@@ -217,7 +217,7 @@ COPY central-server/target/central-server-1.0.0-exec.jar .
 COPY balance-server/target/balance-server-1.0.0-exec.jar .
 
 # 暴露端口
-EXPOSE 8081 8082 8083 8084 8085
+EXPOSE 31001 40001 50001 60001 70001
 
 # 启动脚本
 CMD ["./start-all.sh"]
@@ -232,7 +232,7 @@ services:
   gate-server:
     build: .
     ports:
-      - "8081:8081"
+      - "40001:40001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -240,7 +240,7 @@ services:
   scene-server:
     build: .
     ports:
-      - "8082:8082"
+      - "50001:50001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -248,7 +248,7 @@ services:
   login-server:
     build: .
     ports:
-      - "8083:8083"
+      - "31001:31001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -256,7 +256,7 @@ services:
   central-server:
     build: .
     ports:
-      - "8084:8084"
+      - "60001:60001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -264,7 +264,7 @@ services:
   balance-server:
     build: .
     ports:
-      - "8085:8085"
+      - "70001:70001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]

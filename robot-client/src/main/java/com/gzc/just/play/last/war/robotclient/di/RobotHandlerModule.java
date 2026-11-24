@@ -30,7 +30,7 @@ import com.gzc.just.play.last.war.robotclient.handler.UserBaseInfoHandler;
 /**
  * robot-client 21 个 {@code @MessageHandler} 的编译期显式集合。
  *
- * <p>8.2b-2b 试点：这 21 个 handler 均为无参构造、零 {@code @Autowired} 依赖，故可直接由
+ * <p>8.2b-2b 试点：这 21 个 handler 均为无参构造、无字段依赖，故可直接由
  * Dagger 以 {@code @IntoSet} 构造，SHALL NOT 依赖运行时容器扫描。后续模块按此模板接入；
  * 带依赖的 handler SHALL 先经 seed 或 8.2d-2 把依赖接进图，SHALL NOT 用 {@code new} 硬构造。
  */

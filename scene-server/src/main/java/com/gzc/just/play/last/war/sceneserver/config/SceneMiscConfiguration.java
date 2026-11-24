@@ -13,16 +13,14 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 /**
  * 场景服最小散类的显式 bean 清单（8.2d-2-3f 首个子批）。
  *
- * <p>9 个类均无 {@code @Conditional} / {@code @Profile}、无参构造，按显式清单注册；
- * 去 Spring 后 {@code @Autowired} 字段无注入来源，登记后续 change 补构造注入（见决策 10），
- * SHALL NOT 引入双轨入口。
- * 带 {@code @Profile("!test")} 的 3 个类（{@code SceneNettyServer} /
- * {@code SceneCfgSyncService} / {@code SceneServerConnector}）不在本批，
- * 条件语义 SHALL NOT 丢失。
+ * <p>9 个类均为无参构造，按显式清单注册；字段上的 {@code @Inject} 无注入来源，
+ * 登记后续 change 补构造注入（见决策 10），SHALL NOT 引入双轨入口。
+ * 另有 3 个类（{@code SceneNettyServer} / {@code SceneCfgSyncService} /
+ * {@code SceneServerConnector}）不在本批，条件语义 SHALL NOT 丢失。
  */
 public class SceneMiscConfiguration {
 
-    /** 构造 AI 管理器（保持原 Spring 默认 bean 名 AIManager）。 */
+    /** 构造 AI 管理器（沿用既有显式 bean 名 AIManager）。 */
     public AIManager aiManager() {
         return new AIManager();
     }

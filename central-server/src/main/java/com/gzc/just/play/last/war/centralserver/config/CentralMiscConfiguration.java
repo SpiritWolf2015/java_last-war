@@ -73,7 +73,7 @@ public class CentralMiscConfiguration {
         return new GuildManager(guildRepository, guildMemberRepository, playerRepository);
     }
 
-    /** 构造英雄归属服务，含 {@code @Value} 回退英雄 ID 配置。 */
+    /** 构造英雄归属服务，含回退英雄 ID 配置。 */
     public HeroOwnershipService heroOwnershipService(UserHeroRepository userHeroRepository,
         CsUserCfgManager userCfgManager, CsCfgManager csCfgManager,
          String fallbackHeroIds) {

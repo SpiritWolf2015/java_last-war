@@ -1,9 +1,9 @@
 package com.gzc.just.play.last.war.sceneserver.bootstrap;
 
 /**
- * 场景服务器启动壳配置：承载进程级构造参数，SHALL NOT 由业务类直接读 Spring 配置。
+ * 场景服务器启动壳配置：承载进程级构造参数，SHALL NOT 由业务类直接读启动配置。
  *
- * <p>{@code @Value} 从 {@code BattleSessionRuntimeFactory} 上移到启动壳配置类，
+ * <p>进程级配置值从 {@code BattleSessionRuntimeFactory} 上移到启动壳配置类，
  * 由图入口以普通配置对象传给战斗装配流程。
  */
 public class SceneProcessConfig {

@@ -22,7 +22,7 @@ COPY scripts/shell/start-all.sh .
 COPY scripts/shell/stop-all.sh .
 
 # 暴露端口
-EXPOSE 8081 8082 8083 8084 8085
+EXPOSE 31001 40001 50001 60001 70001
 
 # 设置权限
 RUN chmod +x start-all.sh
@@ -41,7 +41,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8081:8081"
+      - "40001:40001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -51,7 +51,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8082:8082"
+      - "50001:50001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -61,7 +61,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8083:8083"
+      - "31001:31001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -71,7 +71,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8084:8084"
+      - "60001:60001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
@@ -81,7 +81,7 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8085:8085"
+      - "70001:70001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]

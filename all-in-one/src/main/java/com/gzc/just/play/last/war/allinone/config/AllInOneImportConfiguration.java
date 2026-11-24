@@ -1,47 +1,12 @@
 package com.gzc.just.play.last.war.allinone.config;
 
 /**
- * all-in-one 各模块显式 bean 清单配置类的唯一 {@code @Import} 装配点（8.2c-8b-1c-A）。
+ * all-in-one 各模块显式装配清单的历史登记类。
  *
- * <p>把 8.2d 以来各模块新建的显式 bean 清单 / 图入口配置类集中显式导入，
- * 为 8.2c-8b-1d 收窄 {@code @ComponentScan} 做准备：收窄后这些配置类不再依赖组件扫描即可注册。
- * 8.2c-8b-1d-2 起 {@code @ComponentScan} 已收窄为只扫 {@code allinone} 启动壳包，本清单成为各模块配置类的唯一显式注册来源；SHALL NOT 出现双轨入口。
- *
- * <p>8.2c-8b-1c-A 先收录 29 个类级别无条件的显式 bean 清单 / 图入口配置类；
- * 8.2c-8b-1c-B-1 再收口 9 个带条件 / 自动配置类（common.share.* 、
- * {@code RedisConfig} / {@code DataSourceConfig} 等），1c-B-2 追加
- * {@code SceneConfigManagerConfiguration}，1c-B-3 再按类显式导入 common.share 11 个组件类，
- * 共 50 项。
- *
- * <p>8.2c-8b-1d-1 按用户裁定「补齐后严格收窄」再按类显式导入 27 个仍只靠
- * {@code @ComponentScan} 注册的类（central 9 / common 15 / scene 3），共 77 项；
- * SHALL NOT 清除其构造型注解（条件 bean 永久例外不变）、SHALL NOT 删除（疑似死代码另开 change）。
- * {@code BattleRewardProperties} / {@code RobotClientProperties} 已有显式 {@code @Bean} 落点、
- * {@code SceneNettyServer} 由启动类直接 {@code @Import}，三者不重复导入以免双 bean；
- * 14 个 JPA {@code @Repository} 接口由 {@code @EnableJpaRepositories} 独立扫描、
- * 3 个 allinone 启动壳类在收窄后的扫描范围内，均无需导入。
- * 条件语义仍由类级 {@code @ConditionalOn*} / {@code @Profile} 保留；1d-2 收窄后这 27 个 import 已作为唯一注册来源生效（启动实证通过）。
- *
- * <p>8.2c-8b-1d-2 收窄前再补 2 个 {@code @Repository} + {@code @Profile} 互斥的
- * {@code StatusRepository} 实现类（{@code JdbcStatusRepository} / {@code JpaStatusRepository}）：它们是实现类而非
- * JPA 接口，{@code @EnableJpaRepositories} 不覆盖；与 1d-1 已导入的两个 {@code StatusCache}（同样
- * {@code @Profile} 互斥）对称，按类 {@code @Import}、SHALL NOT 清注解；
- * 77 项 + 2 = 79，1d-2 启动实证再移除 1 个不该显式导入的 {@code AutoConfiguration}（见下文），
- * **最终 78 项**。收窄后全部构造型注解类均有落点。
- *
- * <p>1c-B-3 的 11 个类是 {@code @Component} / {@code @Service} / {@code @Aspect} 而非 {@code @Configuration}：
- * 按类 {@code @Import} SHALL NOT 清除其构造型注解、SHALL NOT 删除（条件 bean 永久例外、
- * 疑似死代码另开 change 的既有裁定不变）；1d-2 收窄后这些 import 已成为唯一注册来源，SHALL NOT 出现双 bean。
- * {@code @Import} 不绕过 {@code @Profile} / {@code @ConditionalOn*}，条件语义仍由类级注解保留。
- *
- * <p><b>1d-2 收窄实证修正</b>：{@code AutoConfiguration} 原本登记在本清单首位，但它是
- * {@code META-INF/spring.factories} 的 {@code EnableAutoConfiguration}（DeferredImport，本应在用户配置类之后处理）。
- * 显式 {@code @Import} 让它提前为 user 配置处理，其嵌套
- * {@code DevelopmentAutoConfiguration#developmentConfig()} 带 {@code @ConditionalOnMissingBean}，
- * 判断时 {@code AllInOneConfig#developmentConfig()} 尚未注册 → 兜底被激活，随后两者同名 bean
- * 冲突（{@code BeanDefinitionOverrideException: developmentConfig}）。收窄前靠扫描时序未暴露。
- * 故 SHALL NOT 显式导入 {@code AutoConfiguration}；它由 spring.factories 自动装配，
- * 其 {@code @Import} 链内 3 个类已在本清单单独列出、也仍在 spring.factories，Spring 按类名去重。
+ * <p>去 Spring Boot 后各模块由手写 {@code main()} 读 XML 配置、由编译期 DI 图装配，
+ * 组件扫描、自动配置与按名查找等容器机制已全部移除，本类不再承担注册职责。
+ * 当前保留为空壳，待 all-in-one 真实多服启动链路 change 统一清理；
+ * SHALL NOT 在本类重新引入容器扫描或第二套装配入口。
  */
 public class AllInOneImportConfiguration {
 }
