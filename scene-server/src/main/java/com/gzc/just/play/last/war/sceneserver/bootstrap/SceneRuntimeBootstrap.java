@@ -255,6 +255,9 @@ public class SceneRuntimeBootstrap implements ProcessController {
         if (graphEntry != null) {
             graphEntry.shutdownGraph();
         }
+        if (connectionManager != null) {
+            connectionManager.destroy();
+        }
         if (sharedEventLoopGroup != null) {
             sharedEventLoopGroup.destroy();
         }

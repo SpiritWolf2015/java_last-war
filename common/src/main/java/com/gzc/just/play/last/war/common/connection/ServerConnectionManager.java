@@ -38,11 +38,10 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
 /**
  * 服务器间连接管理器：负责管理服务器之间的 TCP 连接，提供连接池、心跳检测与断线重连功能。
  *
- * 不再声明为 {@code @Component} 单例：一个实例只服务**一个本地服务器角色**。
- * all-in-one 下多个角色共用同一个 Spring 上下文，若共用同一份实例，
+ * 一个实例只服务**一个本地服务器角色**。all-in-one 下若多个角色共用同一份实例，
  * 连接池（按远端 ConnectionServerType 聚合）会让 gate 与 scene 复用同一条到 central 的连接，
- * 于是"这条连接属于谁"无从表达（连带导致心跳目标、消息处理器归属都要打补丁）。
- * 现在由各服务器模块用 {@code @Bean} 产出带名字的实例，按角色注入。
+ * 于是「这条连接属于谁」无从表达（连带导致心跳目标、消息处理器归属都要打补丁）。
+ * 现在由各服务器模块的显式工厂产出带名字的实例，经装配入口按角色注入。
  *
  * 资源约束：{@code NioEventLoopGroup} 默认是 {@code 2 × CPU} 线程，多实例会成倍膨胀；
  * 因此构造时优先复用进程级共享组 {@link SharedServerConnectionEventLoopGroup}，
@@ -58,7 +57,7 @@ public class ServerConnectionManager {
     /**
      * 服务器间消息处理器表：本地服务器身份 -> 处理器。
      *
-     * all-in-one 下所有服务器共用一个 Spring 上下文，因而共用一个 ServerConnectionManager，
+     * all-in-one 下所有服务器位于同一进程，因而共用一个 ServerConnectionManager，
      * 到 CentralServer 的物理连接也只有一条：GateServer 的 CSToGS 登录/配置回包与
      * SceneServer 的 CSToSS 配置下发会走同一条连接抵达，入站时无法按 channel 区分归属。
      *
@@ -173,8 +172,7 @@ public class ServerConnectionManager {
         return roleName;
     }
 
-    /** 容器关闭时释放自己的连接与调度器（共享 EventLoopGroup 由持有它的 bean 关闭） */
-    @jakarta.annotation.PreDestroy
+    /** 显式关闭时释放连接与调度器（共享组由持有它的类关闭），由装配入口 {@code close()} 调用。 */
     public void destroy() {
         shutdown();
     }

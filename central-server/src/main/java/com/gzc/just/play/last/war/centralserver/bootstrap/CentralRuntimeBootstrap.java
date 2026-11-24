@@ -103,6 +103,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
 
     private SharedServerConnectionEventLoopGroup sharedEventLoopGroup;
 
+    private ServerConnectionManager connectionManager;
+
     private CentralServerConnector connector;
 
     private BattleManager battleManager;
@@ -188,8 +190,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         questBootstrap.ensureDefaultBattleQuests();
 
         sharedEventLoopGroup = new SharedServerConnectionEventLoopGroup();
-        ServerConnectionManager connectionManager =
-            connectionManagerFactory.centralConnectionManager(sharedEventLoopGroup);
+        connectionManager = connectionManagerFactory.centralConnectionManager(sharedEventLoopGroup);
         connector = new CentralServerConnector(connectionManager);
         connector.configure(configXml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true),
             serviceDiscovery);
@@ -274,6 +275,9 @@ public class CentralRuntimeBootstrap implements ProcessController {
         }
         if (battleManager != null) {
             battleManager.destroy();
+        }
+        if (connectionManager != null) {
+            connectionManager.destroy();
         }
         if (sharedEventLoopGroup != null) {
             sharedEventLoopGroup.destroy();

@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
  * gate / scene / central 各持一份 {@code ServerConnectionManager}，若各自建组，
  * 线程数会翻几倍（8 核机器 16 → 48），而服务器间连接上的流量极小（30s 一次心跳 + 少量业务包）。
  *
- * 因此这里提供一份共享组（固定 2 个线程），由本 bean 自己负责 {@code shutdownGracefully}；
+ * 因此这里提供一份共享组（固定 2 个线程），由本类自己负责 {@code shutdownGracefully}；
  * {@code ServerConnectionManager} 只使用、不关闭它（{@code ownsWorkerGroup=false}）。
  */
 public class SharedServerConnectionEventLoopGroup {
@@ -27,7 +27,7 @@ public class SharedServerConnectionEventLoopGroup {
         return group;
     }
 
-    @jakarta.annotation.PreDestroy
+    /** 关闭共享事件循环组，由各装配入口的 {@code close()} 逆序显式调用。 */
     public void destroy() {
         LOGGER.info("Shutting down shared server connection event loop group...");
         group.shutdownGracefully();

@@ -65,6 +65,8 @@ public class GateRuntimeBootstrap implements ProcessController {
 
     private SharedServerConnectionEventLoopGroup sharedEventLoopGroup;
 
+    private ServerConnectionManager connectionManager;
+
     private GateServerConnector gateServerConnector;
 
     private GateProcessGraphEntry graphEntry;
@@ -117,8 +119,7 @@ public class GateRuntimeBootstrap implements ProcessController {
         String scenePassword = configXml.textConfig(config, "scene.server.password", "scene_password");
 
         sharedEventLoopGroup = new SharedServerConnectionEventLoopGroup();
-        ServerConnectionManager connectionManager =
-            connectionManagerFactory.gateConnectionManager(sharedEventLoopGroup);
+        connectionManager = connectionManagerFactory.gateConnectionManager(sharedEventLoopGroup);
 
         gateServerConnector = beanFactory.gateServerConnector(connectionManager);
         gateServerConnector.configure(nacosEnabled, serviceDiscovery, gateServerId, scenePassword);
@@ -173,6 +174,9 @@ public class GateRuntimeBootstrap implements ProcessController {
         }
         if (graphEntry != null) {
             graphEntry.shutdownGraph();
+        }
+        if (connectionManager != null) {
+            connectionManager.destroy();
         }
         if (sharedEventLoopGroup != null) {
             sharedEventLoopGroup.destroy();

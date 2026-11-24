@@ -16,7 +16,7 @@ import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersist
  */
 public class CentralServiceConfiguration {
 
-    /** 构造匹配服务（{@code @Value} 与 {@code @PostConstruct} 由容器处理）。 */
+    /** 构造匹配服务，初始化由装配入口显式调用。 */
     public MatchmakingService matchmakingService() {
         return new MatchmakingService();
     }

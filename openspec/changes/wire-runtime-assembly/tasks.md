@@ -363,10 +363,63 @@
 
 ## 子批 4：common 层生命周期全量收敛（后续，登记用）
 
-- [ ] 4.1 全库剩余 `@PostConstruct` / `@PreDestroy` 清零，统一为显式 init/close；
+- [x] 4.1 全库剩余 `@PostConstruct` / `@PreDestroy` 清零，统一为显式 init/close；
   与子批 2/3 的装配入口对齐，SHALL NOT 残留容器回调依赖。
-- [ ] 4.2 静态门禁升级为「声明 `@PostConstruct` / `@PreDestroy` 即失败」并配真红验证。
-- [ ] 4.3 全量验证、单独 commit。
+- [x] 4.2 静态门禁升级为「声明 `@PostConstruct` / `@PreDestroy` 即失败」并配真红验证。
+- [x] 4.3 全量验证、单独 commit。
+
+### 子批 4（common 层生命周期全量收敛）执行记录（2026-11-24）
+
+- 落地范围：按用户裁定本轮只做子批 4。开工前全库实测 `src/main` 的生命周期注解只剩
+  2 处真实注解（`SharedServerConnectionEventLoopGroup.destroy()` /
+  `ServerConnectionManager.destroy()` 的全限定名 `@jakarta.annotation.PreDestroy`）与
+  4 处 central-server Javadoc 过时措辞；六服 43 处在子批 1/2、all-in-one 4 处在子批 3 已收敛。
+- 2 处注解清零：`destroy()` 方法名与行为保留，删注解后由装配入口显式调用。实证
+  `NacosAwareConnector.shutdownConnections()` 只做 Nacos 退订、不覆盖
+  `ServerConnectionManager.shutdown()`（停心跳 / 关调度器 / 关连接池），故必须补显式调用，
+  否则运行期资源泄漏。
+- 显式关闭收口：`GateRuntimeBootstrap` / `CentralRuntimeBootstrap` 把 `start()` 里的
+  `connectionManager` 局部变量提升为字段（scene 已有字段），3 个 `close()` 在
+  `sharedEventLoopGroup.destroy()` 之前按逆序显式调用 `connectionManager.destroy()`；
+  login / balance / robot / all-in-one 编排层不持有连接管理器，无需改动。
+- Javadoc 订正（规则 29）：4 处 central 的「`@PostConstruct` 建图后调用 / `@Value` 与
+  `@PostConstruct` 由容器处理」改为「显式调用」；另订正本轮触及的
+  `ServerConnectionManager` 类 Javadoc（`@Component` / Spring 上下文 / `@Bean`）与
+  `SharedServerConnectionEventLoopGroup` 的「本 bean」措辞。改后全库 `src/main` 的
+  `PostConstruct|PreDestroy|jakarta.annotation` 实测 0 命中。
+- 静态门禁升级（4.2）：新建 `common/.../di/NoContainerLifecycleAnnotationsTest`，按
+  `ProductionSourcesWithoutSpringTest.repoRoot()` 全库扫描模式，两个 scenarioS5 方法：
+  `scenarioS5_productionSourcesDeclareNoLifecycleAnnotations`（9 模块 `src/main/java`，
+  注解行含全限定名与生命周期注解 import 一律判失败，不限各服 `RuntimeWiringTest` 的局部类清单）；
+  `scenarioS5_connectionManagersAreClosedExplicitly`（扫描所有 `*RuntimeBootstrap.java`，
+  引用 `ServerConnectionManager` 却未显式 `connectionManager.destroy()` 即失败）。
+  A10：单一顶层类型、显式迭代器循环，无 lambda / 匿名类 / 嵌套类型 / enum-switch。
+- 定向：`mvn -pl common,gate-server,central-server,scene-server -am "-Dtest=NoContainerLifecycleAnnotationsTest,ProductionSourcesWithoutSpringTest,GateRuntimeWiringTest,CentralRuntimeWiringTest,SceneRuntimeWiringTest,SceneProcessGraphAlignmentTest" -Dsurefire.failIfNoSpecifiedTests=false test`
+  → exit 0，common 5 / scene 9 / gate 3 / central 3，Failures/Errors 0。
+- 真红 V1~V5 逐条实测（自检脚本：破坏生产行 → 跑单方法门禁 → 立即恢复 → 自检，
+  每条 changed / restored / testFail / hasAssertion 均真，均为 `AssertionFailedError` 而非编译失败）：
+  - V1 恢复 `SharedServerConnectionEventLoopGroup` 的 `@PreDestroy`：`scenarioS5` 注解门禁 FAIL ✓
+  - V2 恢复 `ServerConnectionManager` 的 `@PreDestroy`：`scenarioS5` 注解门禁 FAIL ✓
+  - V3 在 `CentralServiceConfiguration.matchmakingService()` 新增 `@PostConstruct` 注解行：`scenarioS5` 注解门禁 FAIL ✓
+  - V4 删除 gate `connectionManager.destroy()`：`scenarioS5` 显式关闭门禁 FAIL ✓
+  - V5 删除 scene `connectionManager.destroy()`：`scenarioS5` 显式关闭门禁 FAIL ✓
+  - 恢复后 `NoContainerLifecycleAnnotationsTest` 2 例 GREEN。
+- 全量验证：定向 20 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1492
+  （较子批 3 +2，新门禁 2 例；common 107 / scene 1140 / gate 18 / login 15 /
+  central 171 / balance 13 / robot 15 / all-in-one 13），Failures/Errors/Skipped 均 0；
+  `mvn clean install -DskipTests` → exit 0，BUILD SUCCESS；
+  `mvn spotless:apply` → exit 0；`python scripts/ci/check_all.py` → exit 0，8 步全通过
+  （encoding 2830 / language 1527 / battle-no-lock 662 / hotswap-shape 1227 均 0 违规；
+  第 5 步报告 2 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1227，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed（既有 Purpose 占位 WARNING 非本轮引入）；
+  `git diff --check` exit 0；10 个改动文件编码/行尾终检 0 问题（Java CRLF、md LF、UTF-8 无 BOM）。
+- 登记缺口（本 change 不实施）：全库另有 20+ 处 Spring 相关 Javadoc 过时措辞
+  （`@ComponentScan` / `@Autowired` / `@Value` / `ApplicationContext` /「Spring 上下文」等），
+  分散在 all-in-one / gate / login / robot / common / scene 各模块，属「去 Spring 措辞清理」
+  独立主题，SHALL 另开 change 或随子批 6 处理，本轮不扩散。
+  静态门禁只覆盖 `src/main`，`src/test` 里的 `jakarta.annotation` import 属测试反射断言、
+  按 A10 豁免保留。被验证树基线 HEAD=1279062e；本批 commit hash 见最终提交。
 
 ## 子批 5：可执行 jar 打包（后续，登记用）
 
@@ -426,3 +479,5 @@
 - all-in-one 真实多服启动链路（调各 `RuntimeBootstrap.start`）、端口映射精确化
   （central 6001 等）、robot 集成精确化与 `AllInOneImportConfiguration` 空壳清理
   （决策 12 登记的骨架缺口，另开 change）。
+- 全库 20+ 处 Spring 相关 Javadoc 过时措辞清理（`@ComponentScan` / `@Autowired` /
+  `@Value` / `ApplicationContext` /「Spring 上下文」等，决策 13 登记的独立主题，另开 change）。

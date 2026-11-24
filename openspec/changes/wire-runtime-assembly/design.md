@@ -386,6 +386,42 @@ robot-client 与前 5 服的**形态差异**：它是连 Gate 的客户端，`Ne
 robot 集成、`AllInOneImportConfiguration` 空壳清理 SHALL 另开 change。本轮只保证可控门禁下
 编排链路可达。CLUSTER 形态按决策 3 显式失败。
 
+## 决策 13：common 层生命周期全量收敛与静态门禁升级（子批 4）
+
+用户裁定（2026-11-24）：本轮只做子批 4。开工前全库实测 `src/main` 的生命周期注解只剩
+2 处真实注解（`SharedServerConnectionEventLoopGroup.destroy()` 与
+`ServerConnectionManager.destroy()` 的全限定名 `@jakarta.annotation.PreDestroy`）与 4 处
+central-server Javadoc 过时措辞；六服 43 处已在子批 1/2 收敛、all-in-one 4 处在子批 3 收敛。
+
+1. **2 处注解清零**：删除两处 `@jakarta.annotation.PreDestroy`，`destroy()` 方法名与行为保留。
+   实证 `NacosAwareConnector.shutdownConnections()` 只做 Nacos 退订，并不覆盖
+   `ServerConnectionManager.shutdown()`（停心跳 / 关调度器 / 关连接池），因此删注解后
+   SHALL 补显式调用，否则运行期资源泄漏，不能靠删注解了事。
+2. **显式关闭收口**：`GateRuntimeBootstrap` / `CentralRuntimeBootstrap` 把原 `start()` 内的
+   `connectionManager` 局部变量提升为字段（scene 已有字段），3 个 `close()` 在
+   `sharedEventLoopGroup.destroy()` 之前按逆序显式调用 `connectionManager.destroy()`；
+   login / balance / robot / all-in-one 编排层不持有连接管理器，无需改动。
+3. **Javadoc 订正（规则 29）**：4 处 central 的「`@PostConstruct` 建图后调用 / `@Value` 与
+   `@PostConstruct` 由容器处理」改为「显式调用」；另订正本轮直接触及的
+   `ServerConnectionManager` 类 Javadoc（`@Component` / Spring 上下文 / `@Bean`）与
+   `SharedServerConnectionEventLoopGroup` 的「本 bean」措辞。改后全库 `src/main` 的
+   `PostConstruct|PreDestroy|jakarta.annotation` 实测 0 命中。
+4. **静态门禁升级（4.2）**：新建 `common/.../di/NoContainerLifecycleAnnotationsTest`，沿用
+   `ProductionSourcesWithoutSpringTest.repoRoot()` 的全库扫描模式，两个 scenarioS5 方法：
+   - `scenarioS5_productionSourcesDeclareNoLifecycleAnnotations`：扫描 9 个模块 `src/main/java`，
+     注解行（含全限定名）与生命周期注解 import 一律判失败，不限于各服 `RuntimeWiringTest`
+     的局部类清单；
+   - `scenarioS5_connectionManagersAreClosedExplicitly`：扫描所有 `*RuntimeBootstrap.java`，
+     引用了 `ServerConnectionManager` 却未显式调用 `connectionManager.destroy()` 即失败。
+   A10：单一顶层类型、显式迭代器循环，无 lambda / 匿名类 / 嵌套类型 / enum-switch。
+
+**已知缺口（登记，不本轮实施）**：全库另有 20+ 处 Spring 相关 Javadoc 过时措辞
+（`@ComponentScan` / `@Autowired` / `@Value` / `ApplicationContext` /「Spring 上下文」等），
+分散在 all-in-one / gate / login / robot / common / scene 各模块，属「去 Spring 措辞清理」
+独立主题，SHALL 另开 change 或随子批 6 处理，本轮不扩散。静态门禁只覆盖 `src/main`，
+`src/test` 里的 `jakarta.annotation` import 属测试反射断言、按 A10 豁免保留。
+本轮无 C++ 语义变更。CLUSTER 形态按决策 3 显式失败。
+
 ## 验收口径与提交
 
 - 定向：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"` 后

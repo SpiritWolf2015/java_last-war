@@ -312,7 +312,7 @@ public class GuildManager {
     }
 
     /**
-     * 注入全局 actor 桥接执行器（由 CentralProcessGraphEntry 在 @PostConstruct 建图后调用）。
+     * 注入全局 actor 桥接执行器（由 CentralProcessGraphEntry 建图后显式调用）。
      *
      * @param actorExecutor 全局 actor 命令队列桥接执行器
      */
