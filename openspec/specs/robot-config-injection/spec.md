@@ -1,4 +1,9 @@
-## ADDED Requirements
+# robot-config-injection Specification
+
+## Purpose
+定义 robot.client.* 配置值从 ServerConfig.xml 精确注入的可观察契约：机器人客户端全部配置字段与缺键回退行为可验证，且配置装配由独立服务单行委托承担。
+
+## Requirements
 
 ### Requirement: robot.client 配置值 SHALL 从 ServerConfig.xml 精确注入到 RobotClientProperties 全部字段
 

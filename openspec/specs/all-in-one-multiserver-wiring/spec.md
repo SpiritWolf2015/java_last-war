@@ -1,4 +1,9 @@
-## ADDED Requirements
+# all-in-one-multiserver-wiring Specification
+
+## Purpose
+定义 all-in-one 真实多服编排的可观察契约：端口以 ServerConfig.xml 的 Xxx.server.port 键为单一来源、robot 配置从同一快照精确注入、5 服启停链完整，且零引用空壳与过时缺口措辞清零。
+
+## Requirements
 
 ### Requirement: all-in-one SHALL 以 ServerConfig.xml 的端口键为单一来源、精确注入 robot 配置，并保持真实多服启停链完整
 

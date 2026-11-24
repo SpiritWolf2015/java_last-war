@@ -1,3 +1,9 @@
+# Spec Delta
+
+## Purpose
+
+定义去 Spring Boot 终态下历史残留的可观察验收口径：生产源码过时注释措辞、失效历史测试脚本与 Docker 端口映射三类残留的收敛状态，供 CI 门禁追溯。
+
 ## ADDED Requirements
 
 ### Requirement: 生产源码注释 SHALL NOT 把已移除的 Spring 容器机制描述为仍在生效

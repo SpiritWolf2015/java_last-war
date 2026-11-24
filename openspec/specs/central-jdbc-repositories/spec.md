@@ -1,4 +1,9 @@
-## ADDED Requirements
+# central-jdbc-repositories Specification
+
+## Purpose
+定义 central 侧 CrudRepository 子接口的原生 JDBC 行为契约：12 个实现可实例化、代表性 CRUD 往返一致、DDL 表结构齐全，且装配链路 SHALL NOT 残留 null 占位或 abstract 方法。
+
+## Requirements
 
 ### Requirement: central 12 个 CrudRepository 子接口 SHALL 有原生 JDBC 实现，SHALL NOT 以 null 占位装配
 

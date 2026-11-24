@@ -1,4 +1,9 @@
-## ADDED Requirements
+# cluster-deployment Specification
+
+## Purpose
+定义 CLUSTER（MySQL + Redis）部署形态的可观察契约：数据访问与缓存由真实实现承担、连接参数构造期从 XML 读取、失败显式抛错，且各启动装配入口允许该形态启动，SHALL NOT 占位或静默降级。
+
+## Requirements
 
 ### Requirement: CLUSTER 形态 SHALL 构造完整的数据访问与缓存实现，SHALL NOT 显式失败或返回 null
 

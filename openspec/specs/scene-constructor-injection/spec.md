@@ -1,4 +1,9 @@
-## ADDED Requirements
+# scene-constructor-injection Specification
+
+## Purpose
+定义 scene 进程级对象由显式工厂构造注入的可观察契约：字段上无注入来源的 @Inject 清零、配置值从 XML 精确注入，且工厂产出对象持有真实依赖实例。
+
+## Requirements
 
 ### Requirement: scene 进程级对象 SHALL 由显式工厂按依赖构造注入，字段上 SHALL NOT 残留无注入来源的 @Inject
 
