@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.robotclient.NacosServiceWatcher;
 import com.gzc.just.play.last.war.robotclient.RobotClientConfig;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.config.RobotConfigApplier;
 import com.gzc.just.play.last.war.robotclient.config.RobotGraphEntryConfiguration;
 import com.gzc.just.play.last.war.robotclient.config.RobotServerConfiguration;
 
@@ -38,9 +39,8 @@ import com.gzc.just.play.last.war.robotclient.config.RobotServerConfiguration;
  * 执行 {@code manager.initialize()}（订阅 Nacos、等待 tcpReady、启动定时任务）并创建初始机器人；
  * 可控门禁置 false 时只构建装配图、不发起任何 Nacos 订阅 / TCP 连接。
  *
- * <p><b>已知缺口（决策 11）</b>：完整 {@code robot.client.*} 配置值（初始机器人数量、
- * 登录/网关地址、默认机器人账号等）暂沿用 {@link RobotClientProperties} 默认值，
- * SHALL 另开 change 从 XML 精确注入，本轮只保证可控门禁下装配链路可达。
+ * <p>{@link RobotClientProperties} 的全部配置值由 {@link RobotConfigApplier} 从
+ * {@code ServerConfig.xml} 快照精确注入，本类只做一行委托，SHALL NOT 引入第二套配置入口。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class RobotRuntimeBootstrap implements ProcessController {
@@ -54,6 +54,8 @@ public class RobotRuntimeBootstrap implements ProcessController {
     private final ExplicitCollectionConfig collectionConfig = new ExplicitCollectionConfig();
 
     private final ServerConfigXml configXml = new ServerConfigXml();
+
+    private final RobotConfigApplier configApplier = new RobotConfigApplier();
 
     private final ServiceDiscovery serviceDiscovery;
 
@@ -101,13 +103,10 @@ public class RobotRuntimeBootstrap implements ProcessController {
     public void start(ServerConfig config, DeploymentMode mode) {
         LOGGER.info("Starting RobotClient runtime assembly, mode={}", mode);
 
-        boolean enabled = configXml.boolConfig(config, "robot.client.enabled", true);
-        int waitTimeoutMs = configXml.intConfig(config, "robot.client.service-wait-timeout-ms", 60000);
         boolean autoConnect = configXml.boolConfig(config, "lastwar.robot.auto-connect", true);
 
         properties = serverConfig.robotClientProperties();
-        properties.setEnabled(enabled);
-        properties.setServiceWaitTimeoutMs(waitTimeoutMs);
+        configApplier.apply(config, properties);
 
         watcher = serverConfig.nacosServiceWatcher();
         watcher.configure(serviceDiscovery);
@@ -138,7 +137,8 @@ public class RobotRuntimeBootstrap implements ProcessController {
             LOGGER.info("Robot auto-connect disabled, skipping Nacos subscribe and robot connections");
         }
 
-        LOGGER.info("RobotClient runtime assembly completed, enabled={}, autoConnect={}", enabled, autoConnect);
+        LOGGER.info("RobotClient runtime assembly completed, enabled={}, autoConnect={}",
+            properties.isEnabled(), autoConnect);
     }
 
     /** 按启动的逆序显式关闭全部已接线组件。 */
@@ -158,7 +158,7 @@ public class RobotRuntimeBootstrap implements ProcessController {
         LOGGER.info("RobotClient runtime assembly stopped");
     }
 
-    /** 由配置值对象拼装初始机器人模板，完整配置值精确化登记后续 change。 */
+    /** 由已精确注入的配置值对象拼装初始机器人模板。 */
     private RobotClientConfig initialRobotConfig() {
         RobotClientConfig template = new RobotClientConfig();
         template.setRobotId(properties.getInitialRobotId());

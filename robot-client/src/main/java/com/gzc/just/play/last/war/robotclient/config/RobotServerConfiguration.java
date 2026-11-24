@@ -10,9 +10,8 @@ import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
  * <p>3 个类由本配置类显式构造；字段上的 {@code @Inject} 由装配入口经
  * {@code configure(...)} 显式注入，SHALL NOT 引入双轨入口。
  *
- * <p>{@code RobotClientProperties} 的配置值由 {@code RobotRuntimeBootstrap} 从
- * {@code ServerConfig.xml} 显式读取并注入；完整 {@code robot.client.*} 配置值精确化
- * 登记后续 change（见决策 11）。
+ * <p>{@code RobotClientProperties} 的全部配置值由 {@code RobotConfigApplier} 从
+ * {@code ServerConfig.xml} 快照精确注入，{@code RobotRuntimeBootstrap.start()} 只做单行委托。
  */
 public class RobotServerConfiguration {
 

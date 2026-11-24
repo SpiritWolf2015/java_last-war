@@ -51,7 +51,22 @@
     <ranking.update.interval>60000</ranking.update.interval>
     <redis.host>localhost</redis.host>
     <redis.port>6379</redis.port>
+    <robot.client.default.header-id>1</robot.client.default.header-id>
+    <robot.client.default.nickname-prefix>TestRobot</robot.client.default.nickname-prefix>
+    <robot.client.default.password>123456</robot.client.default.password>
+    <robot.client.default.platform-id>0</robot.client.default.platform-id>
+    <robot.client.default.sex>1</robot.client.default.sex>
+    <robot.client.default.username-prefix>test_robot</robot.client.default.username-prefix>
     <robot.client.enabled>true</robot.client.enabled>
+    <robot.client.gate-server-host>127.0.0.1</robot.client.gate-server-host>
+    <robot.client.gate-server-port>40001</robot.client.gate-server-port>
+    <robot.client.heartbeat-interval-ms>10000</robot.client.heartbeat-interval-ms>
+    <robot.client.initial-count>0</robot.client.initial-count>
+    <robot.client.initial-robot-id>10000</robot.client.initial-robot-id>
+    <robot.client.login-server-host>127.0.0.1</robot.client.login-server-host>
+    <robot.client.login-server-port>31001</robot.client.login-server-port>
+    <robot.client.max-robots>50</robot.client.max-robots>
+    <robot.client.reconnect-interval-ms>5000</robot.client.reconnect-interval-ms>
     <robot.client.service-wait-timeout-ms>60000</robot.client.service-wait-timeout-ms>
     <scene.server.host>127.0.0.1</scene.server.host>
     <scene.server.id>1</scene.server.id>
