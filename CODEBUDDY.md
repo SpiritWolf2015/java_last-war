@@ -172,7 +172,10 @@ robot-client / Unity  ──TCP 40001──▶  gate-server
 （`gate-server/.../connection/GateServerConnector.java`）。
 `balance-server` 向客户端下发服务器列表，数据源只有 Nacos。
 
-`all-in-one` 端口与独立部署**不同**：scene 51001、gate 40001、login 31001、central 6001、balance 7001。
+`all-in-one` 各服监听端口与独立部署共用 `common/src/main/resources/ServerConfig.xml` 的
+`Xxx.server.port` 键（login 31001 / gate 40001 / scene 50001 / central 60001 / balance 7001，五值两两互异）；
+`ServerType.getPort()` 是该键集合的镜像，由 `AllInOneMultiServerWiringTest` 锁定一致，供健康巡检 TCP 连接
+与启动日志使用。历史文档里的 51001 / 6001 等数字已废弃，Docker 部署脚本另做宿主→容器端口映射。
 
 ### Nacos 是强制的
 

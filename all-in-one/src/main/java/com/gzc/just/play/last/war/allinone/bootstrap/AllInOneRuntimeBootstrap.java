@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.gateserver.bootstrap.GateRuntimeBootstrap;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeBootstrap;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
 import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
+import com.gzc.just.play.last.war.robotclient.config.RobotConfigApplier;
 import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
 
 /**
@@ -44,12 +45,15 @@ import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
  * 状态流转到 RUNNING，最后 {@link AllInOneStartupListener#onApplicationReady()} 校验
  * 「拓扑序完整 + 依赖先就绪 + 五服 bean 已注册」。
  *
- * <p><b>可控门禁与已知缺口（决策 12，骨架 + 登记缺口）</b>：{@code lastwar.netty.auto-start}
- * 默认 true 时按原链路调用各 {@code RuntimeBootstrap.start(config, mode)}（bind 端口 +
- * 订阅 Nacos）、拉起健康巡检与 robot 集成；false 时只构造并注册装配入口、不发起任何
- * TCP bind / Nacos 订阅 / 健康巡检。5 个子服的 public 构造器创建真实 Nacos 客户端，
- * 包级 mock 构造器跨模块不可见；all-in-one 端口映射（central 6001 等）、真实多服启动链路
- * 与 robot 集成的精确化 SHALL 另开 change，本轮只保证可控门禁下编排链路可达。
+ * <p><b>可控门禁与真实启动链路</b>：{@code lastwar.netty.auto-start} 默认 true 时按
+ * {@link ServerDependencyGraph#getStartupOrder()} 拓扑序调用各
+ * {@code RuntimeBootstrap.start(config, mode)}（bind {@code ServerConfig.xml} 的
+ * {@code Xxx.server.port} 端口 + 订阅 Nacos）、拉起健康巡检与 robot 集成；false 时只构造
+ * 并注册装配入口、不发起任何 TCP bind / Nacos 订阅 / 健康巡检。5 个子服的监听端口由
+ * {@code ServerConfig.xml} 的 {@code Xxx.server.port} 键单一来源提供，
+ * {@link ServerType#getPort()} 是其镜像，供健康巡检 TCP 连接使用；
+ * {@link AllInOneRobotConfig} 的 {@link RobotClientProperties} 由 {@code RobotConfigApplier}
+ * 从同一配置快照精确注入，SHALL NOT 沿用默认值。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class AllInOneRuntimeBootstrap implements ProcessController {
@@ -69,6 +73,8 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
 
     private final DeploymentModeFactory deploymentModeFactory = new DeploymentModeFactory();
 
+    private final RobotConfigApplier configApplier = new RobotConfigApplier();
+
     private DataAccessService dataAccessService;
 
     private UnifiedCacheService unifiedCacheService;
@@ -82,6 +88,8 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
     private AllInOneStartupListener startupListener;
 
     private AllInOneRobotConfig robotConfig;
+
+    private RobotClientProperties robotProperties;
 
     private boolean autoStart;
 
@@ -106,7 +114,9 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
         startupListener = factory.allInOneStartupListener(dependencyGraph, stateManager);
 
         robotConfig = new AllInOneRobotConfig();
-        robotConfig.configure(new RobotClientManager(), new RobotClientProperties());
+        robotProperties = new RobotClientProperties();
+        configApplier.apply(config, robotProperties);
+        robotConfig.configure(new RobotClientManager(), robotProperties);
 
         List<ServerType> startupOrder = dependencyGraph.getStartupOrder();
         for (ServerType type : startupOrder) {
@@ -225,5 +235,10 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
     /** 查询网络自动启动开关，供装配门禁断言使用。 */
     boolean isAutoStartEnabled() {
         return autoStart;
+    }
+
+    /** 查询已精确注入的机器人配置值对象，供装配门禁断言使用。 */
+    RobotClientProperties getRobotProperties() {
+        return robotProperties;
     }
 }
