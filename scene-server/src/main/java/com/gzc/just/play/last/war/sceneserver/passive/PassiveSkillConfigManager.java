@@ -210,6 +210,8 @@ public class PassiveSkillConfigManager implements InBattleService {
 
         PassiveSkillConfig cfg = new PassiveSkillConfig();
         cfg.setPassiveSkillId(src.passiveSkillID);
+        // 射程类型（XML 键 eEffectiveAttackWay）：SS 侧承接后供挂载过滤使用，缺省 0=ALL。
+        cfg.setRangeType(src.rangeType);
         PassiveSkillConfigUtils.setConsumeCp(cfg, Math.max(0, src.useCP));
         PassiveSkillConfigUtils.setConsumeMp(cfg, Math.max(0, src.useMP));
         PassiveSkillConfigUtils.setConsumeHp(cfg, Math.max(0, src.useHP));

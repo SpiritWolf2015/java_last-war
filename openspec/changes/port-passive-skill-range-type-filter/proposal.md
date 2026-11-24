@@ -1,12 +1,12 @@
 ## Why
 
 C++ 在给单位挂载被动技能前会先按「射程类型」过滤：CSSPassiveSkillMgr::AddPassiveSkill
-（SceneServer/SSBattleMgr/SSPassiveSkillMgr.cpp:111-112）用单位的攻击方式与被动配置的
+（SceneServer/SSBattleMgr/SSPassiveSkillMgr.cpp:117-118）用单位的攻击方式与被动配置的
 eRangeType 比对，不匹配就直接 return，不挂载。Java 侧 PassiveSkillManager.addPassiveSkill
 缺少这一步。
 
 配置字段本身已经打通：SPassiveSkillCfg.rangeType（XML 键 eEffectiveAttackWay）在共享 POJO 里存在，
-CS 侧 CsSkillCfgManager:432 已加载，msgpack 切换后也已真实下发到 SS；但 SS 侧 PassiveSkillConfig
+CS 侧 CsSkillCfgManager:455 已加载，msgpack 切换后也已真实下发到 SS；但 SS 侧 PassiveSkillConfig
 没有承接它，PassiveSkillManager 也没有过滤。结果是近战专属 / 远程专属被动会被挂到攻击方式不匹配
 的单位上，属于移植缺口。
 

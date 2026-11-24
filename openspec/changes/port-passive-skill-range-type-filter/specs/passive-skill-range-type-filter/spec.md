@@ -1,3 +1,9 @@
+# Spec Delta
+
+## Purpose
+
+定义被动技能挂载前的射程类型过滤契约：SS 侧承接 SPassiveSkillCfg.rangeType，并在创建被动实例前按持有者攻击方式过滤，严格对齐 C++ CSSPassiveSkillMgr::AddPassiveSkill（SSPassiveSkillMgr.cpp:117-118）与 EAttackWay / EPassiveRangeType 数值。
+
 ## ADDED Requirements
 
 ### Requirement: SS 侧 SHALL 承接被动配置的射程类型
@@ -17,7 +23,7 @@ SceneServer 解码 NotifyPassitiveSkillCfgList 时 SHALL 将 SPassiveSkillCfg.ra
 
 ### Requirement: 挂载被动技能前 SHALL 按射程类型过滤
 
-PassiveSkillManager.addPassiveSkill SHALL 在创建被动实例之前校验射程类型（对齐 C++ CSSPassiveSkillMgr::AddPassiveSkill，SSPassiveSkillMgr.cpp:111-112）：当被动配置的 rangeType 为 NEAR(1) 或 RANGE(2) 且持有者的攻击方式与之不一致时，SHALL 拒绝挂载并返回 0，SHALL NOT 注册触发索引，SHALL NOT 调用 onAdd。
+PassiveSkillManager.addPassiveSkill SHALL 在创建被动实例之前校验射程类型（对齐 C++ CSSPassiveSkillMgr::AddPassiveSkill，SSPassiveSkillMgr.cpp:117-118）：当被动配置的 rangeType 为 NEAR(1) 或 RANGE(2) 且持有者的攻击方式与之不一致时（含 attackWay=0 的 Building），SHALL 拒绝挂载并返回 0，SHALL NOT 注册触发索引，SHALL NOT 调用 onAdd。
 
 #### Scenario: 射程类型与持有者攻击方式一致时放行
 
@@ -34,14 +40,19 @@ PassiveSkillManager.addPassiveSkill SHALL 在创建被动实例之前校验射�
 - **WHEN** 被动配置 rangeType=ALL(0)，持有者 attackWay 为任意值（含 0）
 - **THEN** SHALL 正常挂载，SHALL NOT 因射程类型拒绝
 
-### Requirement: 攻击方式未知时 SHALL NOT 误伤
+#### Scenario: 持有者攻击方式为 Building(0) 时拒绝
 
-当持有者取不到单位配置、或配置中 attackWay 未下发（值为 0）时，addPassiveSkill SHALL 按「无法判定不匹配」处理并放行，SHALL NOT 判为不匹配而拒绝挂载（对齐 C++ EAttackWay_Building = 0，建筑类单位的攻击方式本身就是 0，FBAll_Const.h:2066-2068）。
+- **WHEN** 被动配置 rangeType=NEAR(1) 或 RANGE(2)，持有者 attackWay=0（SSGameUnit.h:162-165 的 EAttackWay_Building）
+- **THEN** SHALL 返回 0，与 C++ SSPassiveSkillMgr.cpp:117-118 一致
 
-#### Scenario: 持有者攻击方式未下发时放行
+### Requirement: 持有者单位配置缺失时 SHALL NOT 误伤
 
-- **WHEN** 被动配置 rangeType=RANGE(2)，持有者单位配置中 attackWay=0（未下发/建筑）
-- **THEN** SHALL 正常挂载，SHALL NOT 以 attackWay 缺失为由拒绝
+当持有者取不到单位配置、或配置查询入口不可用时，addPassiveSkill SHALL 按「无法判定不匹配」处理并放行，SHALL NOT 判为不匹配而拒绝挂载，SHALL NOT 抛异常；这是 Java 侧特有的兜底（C++ pTarget->GetAttackWay() 恒有值），SHALL NOT 放宽到「attackWay=0」——后者按 C++ EAttackWay_Building=0 属于确知不匹配（FBAll_Const.h:2066-2068）。
+
+#### Scenario: 配置查询入口不可用时放行
+
+- **WHEN** configLookup 为 null 或 getUnitConfig() 返回 null
+- **THEN** SHALL 正常挂载，SHALL NOT 抛异常
 
 #### Scenario: 持有者单位配置缺失时放行
 

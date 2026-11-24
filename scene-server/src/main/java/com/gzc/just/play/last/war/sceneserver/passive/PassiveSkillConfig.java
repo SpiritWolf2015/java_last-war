@@ -22,6 +22,9 @@ public class PassiveSkillConfig implements InBattlePojo {
 
     private int passiveSkillId;
 
+    /** 射程类型（对齐 C++ eRangeType，XML 键 eEffectiveAttackWay；0=ALL 不限制）。 */
+    private int rangeType;
+
     /** 触发条件列表（对齐 lePassiveSkillTriggerType[]）。 */
     private final List<PassiveSkillTriggerType> triggerTypes = new ArrayList<>();
 
@@ -80,6 +83,7 @@ public class PassiveSkillConfig implements InBattlePojo {
     private boolean hasStartEffect;
 
     public PassiveSkillConfig() {
+        this.rangeType = PassiveSkillRangeType.ALL.getValue();
         this.cooldownMs = 0;
         this.triggerRatePermille = 0;
         this.triggerInterval = 1;

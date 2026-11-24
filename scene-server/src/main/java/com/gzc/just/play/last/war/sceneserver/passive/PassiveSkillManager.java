@@ -16,6 +16,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
@@ -30,6 +32,9 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 public class PassiveSkillManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
+
+    /** 攻击方式无法判定（配置入口或单位配置缺失）时的哨兵值，合法攻击方式为 0/1/2。 */
+    private static final int ATTACK_WAY_UNKNOWN = -1;
 
     private final BattleIdentityAccess identity;
 
@@ -94,6 +99,15 @@ public class PassiveSkillManager implements InBattleService {
         PassiveSkillConfig cfg = cfgMgr.getConfig(passiveSkillId);
         if (cfg == null) {
             LOGGER.debug("passiveSkillCfg not found: id={}", passiveSkillId);
+            return 0;
+        }
+
+        // 挂载前按射程类型过滤（对齐 C++ CSSPassiveSkillMgr::AddPassiveSkill，SSPassiveSkillMgr.cpp:117-118）。
+        int rangeType = cfg.getRangeType();
+        int ownerAttackWay = resolveOwnerAttackWay(owner);
+        if (!isRangeTypeAllowed(rangeType, ownerAttackWay)) {
+            LOGGER.debug("passiveSkill blocked by rangeType: id={} rangeType={} ownerAttackWay={}",
+                passiveSkillId, rangeType, ownerAttackWay);
             return 0;
         }
 
@@ -288,6 +302,42 @@ public class PassiveSkillManager implements InBattleService {
     public void trigger(GameUnit owner, PassiveSkillTriggerType type, GameUnit target, int para1) {
         long nowMillis = resolveBattleTime(owner, System.currentTimeMillis());
         trigger(owner, type, target, para1, 0, 0, nowMillis);
+    }
+
+    /**
+     * 取持有者攻击方式；配置入口或单位配置缺失时返回 {@link #ATTACK_WAY_UNKNOWN}。
+     * C++ 的 GetAttackWay() 恒有值，这里是 Java 侧特有的兜底，SHALL NOT 新增静态获取入口。
+     */
+    private int resolveOwnerAttackWay(GameUnit owner) {
+        if (configLookup == null) {
+            return ATTACK_WAY_UNKNOWN;
+        }
+        UnitConfigManager unitConfigManager = configLookup.getUnitConfig();
+        if (unitConfigManager == null) {
+            return ATTACK_WAY_UNKNOWN;
+        }
+        UnitConfig unitConfig = unitConfigManager.getConfig(owner);
+        if (unitConfig == null) {
+            return ATTACK_WAY_UNKNOWN;
+        }
+        return unitConfig.attackWay;
+    }
+
+    /**
+     * 按 C++ SSPassiveSkillMgr.cpp:117-118 判定是否允许挂载：
+     * rangeType 非 NEAR/RANGE（含非法值）或攻击方式无法判定时放行，其余按双条件过滤。
+     */
+    private boolean isRangeTypeAllowed(int rangeType, int ownerAttackWay) {
+        int near = PassiveSkillRangeType.NEAR.getValue();
+        int range = PassiveSkillRangeType.RANGE.getValue();
+        if (rangeType != near && rangeType != range) {
+            return true;
+        }
+        if (ownerAttackWay == ATTACK_WAY_UNKNOWN) {
+            return true;
+        }
+        return !((ownerAttackWay != near && rangeType == near)
+            || (ownerAttackWay != range && rangeType == range));
     }
 
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {

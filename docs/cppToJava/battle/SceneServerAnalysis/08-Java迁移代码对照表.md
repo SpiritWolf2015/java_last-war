@@ -2381,3 +2381,32 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
   `01-C++消息与线程模型.md §6`；C++ 原件只读 `C:/lastWar/Server_2015021/cpp_lastwar/`。
 - **SHALL NOT 扩白名单**：新增越界写入走 command 通道收口（§10.4）；delta spec 归档与
   主 spec 同步由主 agent 单点执行，本文不涉。
+
+## 29. 被动技能射程类型（eRangeType）挂载前过滤对齐（2026-11-24，change `port-passive-skill-range-type-filter`，已实施、活动待归档）
+
+> 兑现 §12.3(:952-954) 与 :1621 的旧待办：`SPassiveSkillCfg.rangeType（offset 28，eRangeType）`
+> 「C++ 有使用点、Java 未实现，需另开 change / SS 侧至今未读」。本轮补齐 SS 侧承接 + 挂载前过滤。
+> C++ 过滤条件行号按 2026-11-24 全库实测为 `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/SSPassiveSkillMgr.cpp:117-118`，
+> 早期文档写的 `:111-112` 已订正；旧【待确认】按只增不改保留原文，以本节为生效口径。
+
+### 29.1 本轮涉及项对齐状态
+
+| 项 | C++ 事实 | Java 落点 | 状态 |
+| --- | --- | --- | --- |
+| eRangeType 承接 | `SSPassiveSkilllCfg.eRangeType`，`EPassiveRangeType{All=0,Near=1,Range=2}`（`FBAll_Const.h:2545-2548`，注释 :2560）；`SPassiveSkillCfg.rangeType`（offset 28，XML 键 `eEffectiveAttackWay`）已随 msgpack 下发 | `PassiveSkillRangeType` 枚举（ALL/NEAR/RANGE，`implements InBattlePojo`）；`PassiveSkillConfig.rangeType`（默认 0）；`PassiveSkillConfigManager.toPassiveSkillConfig:214` 承接 `src.rangeType` | ✅ 已对齐（不改 proto / 共享 POJO / `ConfigPayloadCodec`） |
+| 挂载前过滤 | `CSSPassiveSkillMgr::AddPassiveSkill`（`SSPassiveSkillMgr.cpp:109-137`）在 `CreatePassiveSkill`(:111) 之后、注册触发索引(:131) / `OnAdd`(:134) 之前按 `:117-118` 原式双条件 `return eNormal`；生产调用点 `SSSkillEffect_Buf.cpp:169`；触发阶段 `CSSPassiveSkill::Trigger` / `SSPassitiveEffect*` 零同类过滤 | `PassiveSkillManager.addPassiveSkill:95-141` 在 `createPassiveSkillInstance` / 注册 `ownerTriggerIndex` / `onAdd` 之前过滤；`isRangeTypeAllowed:330-341` 按原式双条件（非法 rangeType 如 3 放行）；拒绝返回 0 + debug（passiveSkillId/rangeType/ownerAttackWay） | ✅ 已对齐（时机与 C++ 一致） |
+| attackWay 首例消费 | `GetAttackWay()`：基类 `EAttackWay_Building(0)`（`SSGameUnit.h:162-165`）；英雄 override 返回 `m_cpsHeroCfg->eAttackWay`（`SSHero.h:517-520`）；NPC override 被注释（`SSNPC.h:199`）⇒ 0 是确知 Building；`EAttackWay{Building=0,Near=1,Range=2}`（`FBAll_Const.h:2066-2069`） | `UnitConfig.attackWay`（`UnitConfig.java:50`，`UnitConfigManager.java:473/:561` 从 Hero/NPC 配置解析填充）此前零消费点，本轮 `resolveOwnerAttackWay:311-324` 首例；经 `configLookup.getUnitConfig()`（`BattleConfigLookup.java:19` / `BattleSession.java:522`）取 `UnitConfigManager`，构造器已持有、无需新增注入 | ✅ 已对齐（首例） |
+
+### 29.2 严格 C++ 口径（用户 2026-11-24 裁定；全库实证确定结论，无【待确认】）
+
+- **attackWay=0 是确知值而非「未下发」**：对 NEAR/RANGE 被动一律拒绝；Java SHALL NOT 把 0 当作未知而放行（早期 spec/design 在此点自相矛盾，已订正）。
+- **唯一兜底是「配置入口 / 单位配置取不到」**（`configLookup==null`、`getUnitConfig()==null`、`getConfig(owner)==null`）——C++ `pTarget->GetAttackWay()` 恒有值，这是 Java 特有兜底而非 C++ 语义放宽。
+- **哨兵 `ATTACK_WAY_UNKNOWN=-1` SHALL NOT 取 0**（0 是合法 `EAttackWay_Building`；真红验证实证：取 0 会把 Building 误判为「未知」而放行）。
+- **实现按 C++ 原式双条件书写**，SHALL NOT 简化为 `rangeType!=0 && attackWay!=rangeType`（仅当 rangeType ∈ {0,1,2} 等价），使非法 rangeType（如 3）按 C++ 一样放行。
+- 回归 `PassiveSkillRangeTypeFilterTest`（S1 配置承接 / S2 过滤分支含 attackWay=0 拒绝 / S3 配置缺失兜底不抛异常 / S4 拒绝日志三字段与过滤时机）。
+
+### 29.3 交叉引用与生效口径
+
+- 细节沉淀：`details/05-被动技能-射程类型过滤与挂载前门禁.md`；索引 `details/00-索引与写作约定.md`「05 - 技能系统」章节；主文档 `05-C++技能与效果系统.md` §9。
+- §12.3(:952-954) 与 :1621 的旧 `rangeType` 登记按只增不改保留原文，本节为生效口径（该待办已兑现、行号已订正）。
+- delta spec 归档与主 spec 同步由主 agent 单点执行，本文不涉。
