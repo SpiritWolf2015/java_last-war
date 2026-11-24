@@ -8,11 +8,11 @@ WORKDIR /app
 RUN mkdir -p /app/logs
 
 # 复制所有jar包
-COPY gate-server/target/gate-server-1.0.0.jar .
-COPY scene-server/target/scene-server-1.0.0.jar .
-COPY login-server/target/login-server-1.0.0.jar .
-COPY central-server/target/central-server-1.0.0.jar .
-COPY balance-server/target/balance-server-1.0.0.jar .
+COPY gate-server/target/gate-server-1.0.0-exec.jar .
+COPY scene-server/target/scene-server-1.0.0-exec.jar .
+COPY login-server/target/login-server-1.0.0-exec.jar .
+COPY central-server/target/central-server-1.0.0-exec.jar .
+COPY balance-server/target/balance-server-1.0.0-exec.jar .
 COPY scripts/shell/start-all.sh .
 COPY scripts/shell/stop-all.sh .
 

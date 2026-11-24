@@ -12,6 +12,11 @@
 
     <artifactId>gate-server</artifactId>
 
+
+    <properties>
+        <exec.mainClass>com.gzc.just.play.last.war.gateserver.GateServerApplication</exec.mainClass>
+    </properties>
+
     <dependencies>
         <!-- Common Module -->
         <dependency>
@@ -68,6 +73,11 @@
                 <configuration>
                     <mainClass>com.gzc.just.play.last.war.gateserver.GateServerApplication</mainClass>
                 </configuration>
+            </plugin>
+            <!-- 可执行 fat jar 配置由 root pom 的 pluginManagement 提供 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

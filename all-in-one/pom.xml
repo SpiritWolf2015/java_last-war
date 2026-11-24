@@ -10,10 +10,15 @@
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>all-in-one</artifactId>
+
     <packaging>jar</packaging>
 
     <name>Last War All-in-One Server</name>
     <description>All-in-one server module that combines all server components into a single JAR</description>
+
+    <properties>
+        <exec.mainClass>com.gzc.just.play.last.war.allinone.AllInOneApplication</exec.mainClass>
+    </properties>
 
     <dependencies>
         <!-- 依赖所有服务器模块 -->
@@ -136,6 +141,11 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
+            </plugin>
+            <!-- 可执行 fat jar 配置由 root pom 的 pluginManagement 提供 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

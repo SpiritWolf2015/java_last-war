@@ -422,6 +422,43 @@ central-server Javadoc 过时措辞；六服 43 处已在子批 1/2 收敛、all
 `src/test` 里的 `jakarta.annotation` import 属测试反射断言、按 A10 豁免保留。
 本轮无 C++ 语义变更。CLUSTER 形态按决策 3 显式失败。
 
+## 决策 14：可执行 jar 打包与启动脚本全量同步（子批 5）
+
+用户裁定（2026-11-24）：`maven-shade-plugin` + `-exec.jar`，7 个带 `main()` 的模块都打；
+脚本与生成器全量同步（含两个历史 Python 生成器，避免重新生成时写回旧命名）。
+实测起点：`spring-boot-maven-plugin` 与 `<classifier>exec</classifier>` 已在归档 change 删除，
+等于从零补可执行 jar；5 个 `start-*.bat` 仍是 `mvn spring-boot:run`，
+shell / Docker / 两个生成器约 50 处写 `xxx-server-1.0.0.jar` +
+`--spring.profiles.active=dev`。
+
+1. **root `pluginManagement` 统一 shade 配置**：`maven-shade-plugin` 3.6.0，
+   `shadedArtifactAttached=true` + `shadedClassifierName=exec` + `createDependencyReducedPom=false`，
+   `ManifestResourceTransformer` 的 `mainClass` 取 `${exec.mainClass}` 属性，
+   `ServicesResourceTransformer` 合并 `META-INF/services`，filter 排除签名文件与
+   `module-info.class`。产物 `xxx-1.0.0-exec.jar`，SHALL NOT 覆盖普通 jar。
+2. **7 个模块各加 `<exec.mainClass>` 属性 + shade 插件声明**（login / balance / gate /
+   central / scene / robot / all-in-one），属性与真实 main 类 FQN 一一对应；
+   顺带修正 `scene-server/pom.xml` 里 `exec-maven-plugin` 的旧包名
+   `...scene.server.SceneServerApplication`（CODEBUDDY.md 已知陷阱 4）。
+3. **脚本/生成器全量同步**：`scripts/cmd/start-*.bat`（含 simple / test-client）由
+   `mvn spring-boot:run` 改为 `java -jar target\xxx-1.0.0-exec.jar --mode=ALL_IN_ONE`，
+   去掉 `e:/learn/...` 硬编码路径与不存在的 `com.lastwar.*` 旧类；
+   `start-all.sh` / `stop-all.sh` / `Dockerfile` / `docker-compose.yml` /
+   `organize_project.py` / `update_docker.py` 的 jar 命名改 `-exec.jar`、
+   `--spring.profiles.active=dev` 改 `--mode=ALL_IN_ONE`，生成器内嵌 compose 模板补显式 mode。
+   `stop-all.sh` 的 `pkill -f` 精确匹配字符串同步为 `-exec.jar`（否则匹配不到新进程名）。
+4. **可控验收**：新建 `ExecutableJarPackagingTest`（3 个 scenarioS4 方法）检查
+   root/7 模块打包配置、13 个脚本的旧命名与 Spring 残留、启动命令的显式 mode；
+   产物冒烟用 `java -jar ... --mode=CLUSTER`（决策 3 显式失败、不连 Nacos / 不 bind），
+   `--mode=ALL_IN_ONE` 的真实 Nacos/TCP 冒烟留人工。7 个 jar 均验证 MANIFEST 的
+   `Main-Class` 正确、classpath 完整、显式 CLUSTER 失败、输出无 Spring 字样。
+
+**已知缺口（登记，不本轮实施）**：`scripts/run_test.bat` / `scripts/shell/run_test.sh` 仍用
+`mvn spring-boot:run` 与不存在的 `com.lastwar.*` / `robot.client.*` 旧类，属历史测试脚本、
+不在用户裁定的全量清单内；`Dockerfile` / `docker-compose.yml` 的 8081-8085 端口映射与
+真实端口（31001 / 40001 / 50001 / 60001 / 70001）不符，属决策 12 登记的端口映射缺口。
+SHALL 另开 change 处理。本轮无 C++ 语义变更。
+
 ## 验收口径与提交
 
 - 定向：`export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"` 后

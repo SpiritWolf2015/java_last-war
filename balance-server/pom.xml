@@ -11,11 +11,16 @@
     </parent>
 
     <artifactId>balance-server</artifactId>
+
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <name>balance-server</name>
     <description>Balance Server for Last War Game</description>
+
+    <properties>
+        <exec.mainClass>com.gzc.just.play.last.war.balanceserver.BalanceServerApplication</exec.mainClass>
+    </properties>
 
     <dependencies>
         <!-- Common Module -->
@@ -109,6 +114,11 @@
                 </executions>
             </plugin>
             -->
+            <!-- 可执行 fat jar 配置由 root pom 的 pluginManagement 提供 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+            </plugin>
         </plugins>
     </build>
 </project>

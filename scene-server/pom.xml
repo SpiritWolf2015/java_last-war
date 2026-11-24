@@ -12,6 +12,11 @@
 
     <artifactId>scene-server</artifactId>
 
+
+    <properties>
+        <exec.mainClass>com.gzc.just.play.last.war.sceneserver.SceneServerApplication</exec.mainClass>
+    </properties>
+
     <dependencies>
         <!-- Common Module -->
         <dependency>
@@ -166,7 +171,7 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>com.gzc.just.play.last.war.scene.server.SceneServerApplication</mainClass>
+                    <mainClass>com.gzc.just.play.last.war.sceneserver.SceneServerApplication</mainClass>
                 </configuration>
             </plugin>
 
@@ -187,6 +192,11 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- 可执行 fat jar 配置由 root pom 的 pluginManagement 提供 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
             </plugin>
         </plugins>
     </build>

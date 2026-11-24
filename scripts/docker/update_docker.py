@@ -13,11 +13,11 @@ WORKDIR /app
 RUN mkdir -p /app/logs
 
 # 复制所有jar包
-COPY gate-server/target/gate-server-1.0.0.jar .
-COPY scene-server/target/scene-server-1.0.0.jar .
-COPY login-server/target/login-server-1.0.0.jar .
-COPY central-server/target/central-server-1.0.0.jar .
-COPY balance-server/target/balance-server-1.0.0.jar .
+COPY gate-server/target/gate-server-1.0.0-exec.jar .
+COPY scene-server/target/scene-server-1.0.0-exec.jar .
+COPY login-server/target/login-server-1.0.0-exec.jar .
+COPY central-server/target/central-server-1.0.0-exec.jar .
+COPY balance-server/target/balance-server-1.0.0-exec.jar .
 COPY scripts/shell/start-all.sh .
 COPY scripts/shell/stop-all.sh .
 
@@ -44,7 +44,7 @@ services:
       - "8081:8081"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "gate-server-1.0.0.jar", "--spring.profiles.active=dev"]
+    command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
   
   scene-server:
     build:
@@ -54,7 +54,7 @@ services:
       - "8082:8082"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "scene-server-1.0.0.jar", "--spring.profiles.active=dev"]
+    command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
   
   login-server:
     build:
@@ -64,7 +64,7 @@ services:
       - "8083:8083"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "login-server-1.0.0.jar", "--spring.profiles.active=dev"]
+    command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
   
   central-server:
     build:
@@ -74,7 +74,7 @@ services:
       - "8084:8084"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "central-server-1.0.0.jar", "--spring.profiles.active=dev"]
+    command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
   
   balance-server:
     build:
@@ -84,7 +84,7 @@ services:
       - "8085:8085"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "balance-server-1.0.0.jar", "--spring.profiles.active=dev"]
+    command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 """
 
 # 写入Dockerfile

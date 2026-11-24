@@ -423,11 +423,66 @@
 
 ## 子批 5：可执行 jar 打包（后续，登记用）
 
-- [ ] 5.1 用 maven-shade-plugin / assembly 补回可执行 jar，替代已删的 `spring-boot-maven-plugin`；
+- [x] 5.1 用 maven-shade-plugin / assembly 补回可执行 jar，替代已删的 `spring-boot-maven-plugin`；
   核对 `scripts/cmd/start-*.bat`、`scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、
   `docker-compose.yml` 的 `-exec.jar` 命名陷阱（CODEBUDDY.md 已知陷阱 3）。
-- [ ] 5.2 `mvn clean install -DskipTests` 产物冒烟（`java -jar ... --mode=ALL_IN_ONE`，Nacos 依赖留人工）。
-- [ ] 5.3 全量验证、单独 commit。
+- [x] 5.2 `mvn clean install -DskipTests` 产物冒烟（`java -jar ... --mode=ALL_IN_ONE`，Nacos 依赖留人工）。
+- [x] 5.3 全量验证、单独 commit。
+
+### 子批 5（可执行 jar 打包）执行记录（2026-11-24）
+
+- 落地范围：按用户裁定「shade + `-exec.jar`」+「脚本/生成器全量同步」。开工前实测
+  `spring-boot-maven-plugin` / `<classifier>exec</classifier>` 已不存在，等于从零补可执行 jar；
+  7 个 `*Application.java` 均有 `main()`；5 个 `start-*.bat` 仍是 `mvn spring-boot:run`，
+  shell / Docker / 两个 Python 生成器约 50 处写旧 jar 命名与 `--spring.profiles.active=dev`。
+- root `pom.xml` 的 `pluginManagement` 加 `maven-shade-plugin` 3.6.0：`shadedArtifactAttached` +
+  `shadedClassifierName=exec` + `createDependencyReducedPom=false`，
+  `ManifestResourceTransformer` 用 `${exec.mainClass}`、`ServicesResourceTransformer` 合并
+  `META-INF/services`、filter 排除签名文件与 `module-info.class`；产物 `-exec.jar` 不覆盖普通 jar。
+- 7 个模块（login / balance / gate / central / scene / robot / all-in-one）各加
+  `<exec.mainClass>` 属性与 shade 插件声明；修正 `scene-server/pom.xml` 的
+  `exec-maven-plugin` 旧包名 `...scene.server.SceneServerApplication`（已知陷阱 4）。
+  properties 块统一置于 `<dependencies>` 之前，保持 POM 元素顺序。
+- 脚本全量同步：7 个 `scripts/cmd/start-*.bat` 改为
+  `java -jar target\xxx-1.0.0-exec.jar --mode=ALL_IN_ONE`（去掉 `e:/learn/...` 硬编码路径与
+  `com.lastwar.*` 旧类）；`start-all.sh` / `stop-all.sh` / `Dockerfile` / `docker-compose.yml` /
+  `organize_project.py` / `update_docker.py` 的 jar 命名改 `-exec.jar`、
+  `--spring.profiles.active=dev` 改 `--mode=ALL_IN_ONE`，生成器内嵌 compose 模板补显式 mode。
+  `stop-all.sh` 的 `pkill -f` 精确匹配同步为 `-exec.jar`。
+- 打包契约门禁：新建 `common/.../di/ExecutableJarPackagingTest`（3 个 scenarioS4 方法），
+  检查 root/7 模块打包配置、13 个脚本的旧命名与 Spring 残留、启动命令的显式 mode。
+- 产物实证：`mvn clean install -DskipTests` → exit 0，生成 7 个 `-exec.jar`；
+  逐个读 MANIFEST（按 72 字节续行拼接）确认 `Main-Class` 与 7 个 FQN 一致，
+  `java -jar ... --mode=CLUSTER` 7/7 均 rc=1、显式抛
+  `CLUSTER deployment mode (MySQL + Redis) is not implemented yet`、输出无 Spring 字样
+  （证明 Main-Class 可加载、fat jar classpath 完整、决策 3 显式失败、不连 Nacos / 不 bind）。
+  `--mode=ALL_IN_ONE` 的真实 Nacos/TCP 冒烟留人工。
+- 定向：`mvn -pl common "-Dtest=ExecutableJarPackagingTest,NoContainerLifecycleAnnotationsTest,ProductionSourcesWithoutSpringTest" test`
+  → exit 0，Tests run: 8，Failures/Errors 0。
+- 真红 V1~V5 逐条实测（自检脚本：破坏 → 跑单方法门禁 → 立即恢复 → 自检，
+  每条 changed / restored / testFail / hasAssertion 均真，均为 `AssertionFailedError`）：
+  - V1 删除 root `<shadedClassifierName>exec</shadedClassifierName>`：`scenarioS4` 配置门禁 FAIL ✓
+  - V2 改错 login `<exec.mainClass>`：`scenarioS4` 配置门禁 FAIL ✓
+  - V3 `start-all.sh` 恢复旧 jar 命名：`scenarioS4` 脚本门禁 FAIL ✓
+  - V4 bat 去掉 `--mode=ALL_IN_ONE`：`scenarioS4` 启动命令门禁 FAIL ✓
+  - V5 bat 恢复 `mvn spring-boot:run`：`scenarioS4` 脚本门禁 FAIL ✓
+  - 恢复后 `ExecutableJarPackagingTest` 3 例 GREEN。
+- 全量验证：定向 8 例；`mvn clean test` → exit 0，BUILD SUCCESS，Tests run: 1495
+  （较子批 4 +3，新门禁 3 例；common 110 / scene 1140 / gate 18 / login 15 /
+  central 171 / balance 13 / robot 15 / all-in-one 13），Failures/Errors/Skipped 均 0；
+  `mvn clean install -DskipTests` → exit 0，7 个 `-exec.jar`；`mvn spotless:apply` → exit 0；
+  `python scripts/ci/check_all.py` → exit 0，8 步 ALL PASSED（encoding 2831 / language 1528 /
+  battle-no-lock 662 / hotswap-shape 1227 均 0 违规；第 5 步报告 2 项 P1 结构变更，停服更新范围）；
+  `python scripts/ci/check_hotswap_shape.py --all` → scanned=1227，violations=0，stale=0；
+  `openspec validate --changes` 12 passed / `--specs` 110 passed；`git diff --check` exit 0；
+  新增行 168 条 trailing-ws 0、新 Java 文件 CRLF/UTF-8 无 BOM/末尾换行均合规。
+  全文件扫描报 153 处 trailing-ws / 无末尾换行均为**未改动的存量行**，本轮未新增
+  （`git diff --check` 与新增行扫描均可证），按增量门禁不清理。
+  被验证树基线 HEAD=123e6327；本批 commit hash 见最终提交。
+- 登记缺口（本 change 不实施）：`scripts/run_test.bat` / `scripts/shell/run_test.sh` 仍用
+  `mvn spring-boot:run` 与不存在的 `com.lastwar.*` / `robot.client.*` 旧类（历史测试脚本，
+  不在用户裁定的全量清单）；`Dockerfile` / `docker-compose.yml` 的 8081-8085 端口映射与
+  真实端口不符（决策 12 登记的端口映射缺口）。SHALL 另开 change。
 
 ## 子批 6：验收升级与归档（后续，登记用）
 
@@ -481,3 +536,7 @@
   （决策 12 登记的骨架缺口，另开 change）。
 - 全库 20+ 处 Spring 相关 Javadoc 过时措辞清理（`@ComponentScan` / `@Autowired` /
   `@Value` / `ApplicationContext` /「Spring 上下文」等，决策 13 登记的独立主题，另开 change）。
+- `scripts/run_test.bat` / `scripts/shell/run_test.sh` 的历史测试脚本清理（`mvn spring-boot:run`
+  与不存在的 `com.lastwar.*` / `robot.client.*` 旧类，决策 14 登记，另开 change）。
+- `Dockerfile` / `docker-compose.yml` 的 8081-8085 端口映射改为真实端口
+  （31001 / 40001 / 50001 / 60001 / 70001），与决策 12 的 all-in-one 端口映射缺口同源，另开 change。

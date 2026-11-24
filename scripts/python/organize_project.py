@@ -157,11 +157,11 @@ fi
 echo "启动所有服务器..."
 
 # 后台启动各个服务器
-nohup java -jar gate-server/target/gate-server-1.0.0.jar --spring.profiles.active=dev > logs/gate-server.log 2>&1 &
-nohup java -jar scene-server/target/scene-server-1.0.0.jar --spring.profiles.active=dev > logs/scene-server.log 2>&1 &
-nohup java -jar login-server/target/login-server-1.0.0.jar --spring.profiles.active=dev > logs/login-server.log 2>&1 &
-nohup java -jar central-server/target/central-server-1.0.0.jar --spring.profiles.active=dev > logs/central-server.log 2>&1 &
-nohup java -jar balance-server/target/balance-server-1.0.0.jar --spring.profiles.active=dev > logs/balance-server.log 2>&1 &
+nohup java -jar gate-server/target/gate-server-1.0.0-exec.jar --mode=ALL_IN_ONE > logs/gate-server.log 2>&1 &
+nohup java -jar scene-server/target/scene-server-1.0.0-exec.jar --mode=ALL_IN_ONE > logs/scene-server.log 2>&1 &
+nohup java -jar login-server/target/login-server-1.0.0-exec.jar --mode=ALL_IN_ONE > logs/login-server.log 2>&1 &
+nohup java -jar central-server/target/central-server-1.0.0-exec.jar --mode=ALL_IN_ONE > logs/central-server.log 2>&1 &
+nohup java -jar balance-server/target/balance-server-1.0.0-exec.jar --mode=ALL_IN_ONE > logs/balance-server.log 2>&1 &
 
 echo "所有服务器已启动，使用以下命令查看状态："
 echo "ps -ef | grep java"
@@ -176,11 +176,11 @@ echo "ps -ef | grep java"
 echo "停止所有服务器..."
 
 # 查找并终止Java进程
-pkill -f "gate-server-1.0.0.jar"
-pkill -f "scene-server-1.0.0.jar"
-pkill -f "login-server-1.0.0.jar"
-pkill -f "central-server-1.0.0.jar"
-pkill -f "balance-server-1.0.0.jar"
+pkill -f "gate-server-1.0.0-exec.jar"
+pkill -f "scene-server-1.0.0-exec.jar"
+pkill -f "login-server-1.0.0-exec.jar"
+pkill -f "central-server-1.0.0-exec.jar"
+pkill -f "balance-server-1.0.0-exec.jar"
 
 echo "所有服务器已停止"
 """
@@ -210,11 +210,11 @@ WORKDIR /app
 RUN mkdir -p /app/logs
 
 # 复制所有jar包
-COPY gate-server/target/gate-server-1.0.0.jar .
-COPY scene-server/target/scene-server-1.0.0.jar .
-COPY login-server/target/login-server-1.0.0.jar .
-COPY central-server/target/central-server-1.0.0.jar .
-COPY balance-server/target/balance-server-1.0.0.jar .
+COPY gate-server/target/gate-server-1.0.0-exec.jar .
+COPY scene-server/target/scene-server-1.0.0-exec.jar .
+COPY login-server/target/login-server-1.0.0-exec.jar .
+COPY central-server/target/central-server-1.0.0-exec.jar .
+COPY balance-server/target/balance-server-1.0.0-exec.jar .
 
 # 暴露端口
 EXPOSE 8081 8082 8083 8084 8085
@@ -235,7 +235,7 @@ services:
       - "8081:8081"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "gate-server-1.0.0.jar"]
+    command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
     
   scene-server:
     build: .
@@ -243,7 +243,7 @@ services:
       - "8082:8082"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "scene-server-1.0.0.jar"]
+    command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
     
   login-server:
     build: .
@@ -251,7 +251,7 @@ services:
       - "8083:8083"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "login-server-1.0.0.jar"]
+    command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
     
   central-server:
     build: .
@@ -259,7 +259,7 @@ services:
       - "8084:8084"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "central-server-1.0.0.jar"]
+    command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
     
   balance-server:
     build: .
@@ -267,7 +267,7 @@ services:
       - "8085:8085"
     volumes:
       - ./logs:/app/logs
-    command: ["java", "-jar", "balance-server-1.0.0.jar"]
+    command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 """
     
     with open(os.path.join(docker_dir, "docker-compose.yml"), "w") as f:
