@@ -30,7 +30,8 @@ class InjectionAnnotationMigrationTest {
 
     private static final String INJECT_IMPORT = "import javax.inject.Inject;";
     private static final String NAMED_IMPORT = "import javax.inject.Named;";
-    private static final int MIN_INJECT_IMPORT_FILES = 100;
+    /** change scene-constructor-injection 删除 45 处字段 @Inject 后规模下降，实测 57 个文件；下限 50 保留余量。 */
+    private static final int MIN_INJECT_IMPORT_FILES = 50;
     private static final int MIN_NAMED_IMPORT_FILES = 14;
 
     /** Spring 专有 {@code @Autowired} SHALL 全部清零。 */
