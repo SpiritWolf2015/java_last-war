@@ -1,11 +1,13 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
+
 /**
  * 场景服配置管理器的显式 bean 清单（8.2c-8b-1c-B-2）。
  *
- * <p>14 个 {@code config} 包配置管理器由本配置类显式构造；字段上的 {@code @Inject}
- * 无注入来源，登记后续 change 补构造注入（见决策 10）；生命周期回调已收敛为装配入口
- * 显式调用。两个带历史显式 bean 名的类沿用原名；14 个类均无构造型注解。
+ * <p>14 个 {@code config} 包配置管理器由本配置类显式构造；其中 3 个依赖
+ * {@code ConfigPayloadCodec} 的类由工厂方法按参数构造注入，字段上 SHALL NOT 残留
+ * {@code @Inject}。生命周期回调已收敛为装配入口显式调用，两个历史显式 bean 名沿用原名。
  */
 public class SceneConfigManagerConfiguration {
 
@@ -55,13 +57,13 @@ public class SceneConfigManagerConfiguration {
     }
 
     /** 构造 ShopConfigManager。 */
-    public ShopConfigManager shopConfigManager() {
-        return new ShopConfigManager();
+    public ShopConfigManager shopConfigManager(ConfigPayloadCodec configPayloadCodec) {
+        return new ShopConfigManager(configPayloadCodec);
     }
 
     /** 构造 SkillConfigManager。 */
-    public SkillConfigManager skillConfigManager() {
-        return new SkillConfigManager();
+    public SkillConfigManager skillConfigManager(ConfigPayloadCodec configPayloadCodec) {
+        return new SkillConfigManager(configPayloadCodec);
     }
 
     /** 构造 SsLocalCfgManager。 */
@@ -70,8 +72,8 @@ public class SceneConfigManagerConfiguration {
     }
 
     /** 构造 UnitConfigManager。 */
-    public UnitConfigManager unitConfigManager() {
-        return new UnitConfigManager();
+    public UnitConfigManager unitConfigManager(ConfigPayloadCodec configPayloadCodec) {
+        return new UnitConfigManager(configPayloadCodec);
     }
 
     /** 构造 UserHeroConfigManager。 */

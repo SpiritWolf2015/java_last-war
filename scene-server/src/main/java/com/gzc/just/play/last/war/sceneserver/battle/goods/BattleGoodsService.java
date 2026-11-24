@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
-import javax.inject.Inject;
-
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -13,8 +11,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
  */
 public class BattleGoodsService implements InBattleService {
 
-    @Inject
     BattleCommandExecutor battleCommandExecutor;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleGoodsService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleGoodsService(BattleCommandExecutor battleCommandExecutor) {
+        this.battleCommandExecutor = battleCommandExecutor;
+    }
 
     public void buyGoods(long userId, int typeId) {
         battleCommandExecutor.executeInBattle(userId, new BuyGoodsAction(this, userId, typeId));

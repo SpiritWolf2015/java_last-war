@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.entry;
 
-import javax.inject.Inject;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,17 +28,29 @@ public class BattleEntryAppService implements InBattleService {
 
     private static final int ERR_JOIN_FAILED = 3;
 
-    @Inject
     BattleService battleService;
 
-    @Inject
     BattlePhaseDurationConfig battlePhaseDurations;
 
-    @Inject
     EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Inject
     BattleReconnectAssembler battleReconnectAssembler;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleEntryAppService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleEntryAppService(
+        BattleService battleService,
+        BattlePhaseDurationConfig battlePhaseDurations,
+        EnhancedBattleSessionManager enhancedBattleSessionManager,
+        BattleReconnectAssembler battleReconnectAssembler) {
+        this.battleService = battleService;
+        this.battlePhaseDurations = battlePhaseDurations;
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        this.battleReconnectAssembler = battleReconnectAssembler;
+    }
 
     public EnterBattleResult enterBattle(Long userId,
         Long battleId,

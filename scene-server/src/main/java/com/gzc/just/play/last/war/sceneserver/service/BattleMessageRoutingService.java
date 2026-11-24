@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.service;
 
-import javax.inject.Inject;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,11 +13,21 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 public class BattleMessageRoutingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageRoutingService.class);
 
-    @Inject
     BattleMessageParser battleMessageParser;
 
-    @Inject
     BattleMessageService battleMessageService;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleMessageRoutingService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleMessageRoutingService(
+        BattleMessageParser battleMessageParser,
+        BattleMessageService battleMessageService) {
+        this.battleMessageParser = battleMessageParser;
+        this.battleMessageService = battleMessageService;
+    }
 
     /**
      * 处理创建战斗的特殊消息

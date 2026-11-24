@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.battle.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import javax.inject.Inject;
 import javax.inject.Named;
 
 import org.slf4j.Logger;
@@ -49,7 +48,6 @@ public class BattleService implements InBattleService {
      * 由装配入口显式注入；单测直接 new 本类时 SHALL 由调用方显式注入，
      * SHALL NOT 依赖字段初始化兜底。
      */
-    @Inject
     BattlePhaseDurationConfig battlePhaseDurations;
 
     /**
@@ -58,7 +56,6 @@ public class BattleService implements InBattleService {
      * 由装配入口显式注入（构造阶段完成 load()）；单测直接 new 本类时
      * SHALL 由调用方显式构造后注入。
      */
-    @Inject
     HeroBirthConfigManager heroBirthConfig;
 
     /**
@@ -77,14 +74,28 @@ public class BattleService implements InBattleService {
      * C++ 普通战场的结束条件只有三类：推掉基地 / 全员离线超保护窗 / GM·客户端主动结束，
      * 既没有全灭即结束，也没有打满固定时长结束。
      */
-    @Inject
     EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Inject
     com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
 
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     private ServerConnectionManager serverConnectionManager;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleService(
+        BattlePhaseDurationConfig battlePhaseDurations,
+        HeroBirthConfigManager heroBirthConfig,
+        EnhancedBattleSessionManager enhancedBattleSessionManager,
+        com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager) {
+        this.battlePhaseDurations = battlePhaseDurations;
+        this.heroBirthConfig = heroBirthConfig;
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        this.gateServerManager = gateServerManager;
+    }
 
     /**
      * 玩家加入战斗

@@ -2,7 +2,6 @@ package com.gzc.just.play.last.war.sceneserver.config;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,12 +23,20 @@ public class ShopConfigManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(ShopConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
-    @Inject
     ConfigPayloadCodec codec;
 
     private static final int MAX_GOODS_CHILD_NUM = 512;
 
     private final Map<Integer, ShopCfg> shopMap = new LinkedHashMap<>();
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public ShopConfigManager() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public ShopConfigManager(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
 
     public void loadShopCfgList(CSToSS.NotifyShopCfgList msg) {
         if (msg == null) {

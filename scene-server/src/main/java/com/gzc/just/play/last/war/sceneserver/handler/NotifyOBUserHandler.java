@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import java.util.HashSet;
-import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -26,8 +25,16 @@ public class NotifyOBUserHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyOBUserHandler.class);
 
-    @Inject
     EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public NotifyOBUserHandler() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public NotifyOBUserHandler(EnhancedBattleSessionManager enhancedBattleSessionManager) {
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+    }
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

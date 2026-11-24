@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.phase;
 
-import javax.inject.Inject;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,11 +20,19 @@ public class BattlePhaseAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseAppService.class);
 
-    @Inject
     BattleService battleService;
 
-    @Inject
     BattleCommandExecutor battleCommandExecutor;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattlePhaseAppService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattlePhaseAppService(BattleService battleService, BattleCommandExecutor battleCommandExecutor) {
+        this.battleService = battleService;
+        this.battleCommandExecutor = battleCommandExecutor;
+    }
 
     public void selectCharacter(Long userId, Long characterId, Integer heroTypeId) {
         if (userId == null || userId <= 0) {

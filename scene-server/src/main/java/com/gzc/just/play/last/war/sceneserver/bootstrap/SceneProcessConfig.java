@@ -11,6 +11,19 @@ public class SceneProcessConfig {
     /** 动态单位 objguid 起点（对齐 C++ SSKernelCfg.xml 的 MiniBattleObjNum）。 */
     private long miniBattleObjNum;
 
+    /** 兼容历史测试：单测直接 new 本类时保持默认 0。 */
+    public SceneProcessConfig() {
+    }
+
+    /**
+     * 由启动壳从 {@code ServerConfig.xml} 精确注入。
+     *
+     * @param miniBattleObjNum 动态单位 objguid 起点
+     */
+    public SceneProcessConfig(long miniBattleObjNum) {
+        this.miniBattleObjNum = miniBattleObjNum;
+    }
+
     /**
      * 查询动态单位 objguid 起点。
      *

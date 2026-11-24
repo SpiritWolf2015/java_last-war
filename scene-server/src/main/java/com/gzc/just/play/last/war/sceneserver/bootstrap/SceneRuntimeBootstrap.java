@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.connection.SharedServerConnectionEventLoopGroup;
 import com.gzc.just.play.last.war.common.di.CommonDeserializerConfigContribution;
@@ -34,7 +35,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneHandlerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneMiscConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneRuntimeConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneServiceConfiguration;
-import com.gzc.just.play.last.war.sceneserver.config.ShopConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SsLocalCfgManager;
 import com.gzc.just.play.last.war.sceneserver.connection.SceneCfgSyncService;
 import com.gzc.just.play.last.war.sceneserver.connection.SceneServerConnector;
@@ -49,11 +49,11 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * {@link SceneServerConnector} / {@link SceneCfgSyncService} / {@link GateServerManager}
  * 经各自 {@code configure(...)} 注入配置值与 Nacos 客户端。
  *
- * <p><b>已知缺口（决策 10，骨架 + 登记缺口）</b>：去 Spring 后约 90 个类、100+ 处
- * {@code @Inject} 字段由显式工厂 {@code new} 出来的对象持有，无注入来源；
- * {@link SceneProcessConfig} 的 {@code miniBattleObjNum} 亦无注入点、保持默认 0。
- * 本轮只保证可控门禁下装配链路可达，运行期触发相关业务可能 NPE，
- * SHALL 另开 change 补构造注入与配置值精确化，SHALL NOT 静默兜底。
+ * <p>构造注入已收口：45 个进程级对象由 6 个 {@code Scene*Configuration}
+ * 显式工厂按依赖传参构造，字段上 SHALL NOT 残留 {@code @Inject}；无参构造仅供历史测试
+ * 反射注入使用。{@link SceneProcessConfig} 的 {@code miniBattleObjNum} 由本类从
+ * {@code ServerConfig.xml} 的 {@code lastwar.battle.mini-battle-obj-num} 精确注入。
+ * 另 35 处构造器 {@code @Inject} 属于 Dagger 图管理的战斗级对象，保持不变。
  * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class SceneRuntimeBootstrap implements ProcessController {
@@ -136,7 +136,8 @@ public class SceneRuntimeBootstrap implements ProcessController {
         String password = configXml.textConfig(config, "scene.server.password", "scene_password");
         boolean nacosEnabled = configXml.boolConfig(config, "spring.cloud.nacos.discovery.enabled", true);
 
-        SceneProcessConfig processConfig = new SceneProcessConfig();
+        long miniBattleObjNum = configXml.longConfig(config, "lastwar.battle.mini-battle-obj-num", 112L);
+        SceneProcessConfig processConfig = new SceneProcessConfig(miniBattleObjNum);
         SsLocalCfgManager ssLocalCfgManager = configManagerFactory.ssLocalCfgManager();
         ssLocalCfgManager.init();
 
@@ -162,57 +163,88 @@ public class SceneRuntimeBootstrap implements ProcessController {
         cfgSyncService = new SceneCfgSyncService(connectionManager, nettyServer, ssid, host, port, password);
         cfgSyncService.init();
 
-        ShopConfigManager shopConfigManager = configManagerFactory.shopConfigManager();
+        // 进程级依赖按拓扑顺序一次性构造；handlers 与图入口 SHALL 复用同一实例。
+        var configPayloadCodec = new ConfigPayloadCodec();
+        var shopConfigManager = configManagerFactory.shopConfigManager(configPayloadCodec);
+        var skillConfigManager = configManagerFactory.skillConfigManager(configPayloadCodec);
+        var unitConfigManager = configManagerFactory.unitConfigManager(configPayloadCodec);
+        var robotAiConfigManager = runtimeConfig.robotAiConfigManager(configPayloadCodec);
+        var passiveSkillConfigManager = miscFactory.passiveSkillConfigManager(configPayloadCodec);
+        var battlePhaseDurations = configManagerFactory.battlePhaseDurationConfig();
+        var heroBirthConfig = configManagerFactory.heroBirthConfigManager();
+        var hatePolicy = miscFactory.defaultHatePolicy();
+        var targetSelectionService = runtimeConfig.targetSelectionService(hatePolicy);
+        var battleReconnectAssembler = miscFactory.battleReconnectAssembler();
+        var battleMessageParser = runtimeConfig.battleMessageParser(enhancedBattleSessionManager);
+        var battleService = serviceFactory.battleService(
+            battlePhaseDurations, heroBirthConfig, enhancedBattleSessionManager, gateServerManager);
+        var battleCommandExecutor = serviceFactory.battleCommandExecutor(
+            battleService, enhancedBattleSessionManager);
+        var battleMessageService = serviceFactory.battleMessageService(
+            enhancedBattleSessionManager, gateServerManager, battlePhaseDurations, connectionManager);
+        var battleMessageRoutingService = serviceFactory.battleMessageRoutingService(
+            battleMessageParser, battleMessageService);
+        var battleCombatAppService = serviceFactory.battleCombatAppService(
+            battleService, battleCommandExecutor, targetSelectionService);
+        var battleEntryAppService = serviceFactory.battleEntryAppService(
+            battleService, battlePhaseDurations, enhancedBattleSessionManager, battleReconnectAssembler);
+        var battlePhaseAppService = serviceFactory.battlePhaseAppService(
+            battleService, battleCommandExecutor);
+        var battleGoodsService = miscFactory.battleGoodsService(battleCommandExecutor);
+        var battleRecoveryAppService = miscFactory.battleRecoveryAppService(battleCommandExecutor);
+        var battleSpecialActionAppService = miscFactory.battleSpecialActionAppService(battleCommandExecutor);
+        var gateServerHandler = serviceFactory.gateServerHandler(gateServerManager);
         List<SimpleMessageHandler> handlers = List.of(
             handlerFactory.askEnterBattleHandler(enhancedBattleSessionManager),
-            handlerFactory.askSelectHeroHandler(),
-            handlerFactory.askTrySelectHeroHandler(),
-            handlerFactory.createBattleHandler(),
+            handlerFactory.askSelectHeroHandler(enhancedBattleSessionManager),
+            handlerFactory.askTrySelectHeroHandler(enhancedBattleSessionManager),
+            handlerFactory.createBattleHandler(battleMessageRoutingService),
             handlerFactory.finishBattleResponseHandler(),
-            handlerFactory.gsUserOfflineHandler(),
-            handlerFactory.notifyGoodsCfgListHandler(),
-            handlerFactory.notifyHeroCfgListHandler(),
-            handlerFactory.notifyNpcCfgListHandler(),
-            handlerFactory.notifyNewSkillCfgListHandler(),
-            handlerFactory.notifyObUserHandler(),
-            handlerFactory.notifyPassitiveEffectBloodSeekCfgListHandler(),
-            handlerFactory.notifyPassitiveEffectReboundCfgListHandler(),
-            handlerFactory.notifyPassitiveEffectReliveCfgListHandler(),
-            handlerFactory.notifyPassitiveSkillCfgListHandler(),
-            handlerFactory.notifyRobotAiCfgListHandler(),
-            handlerFactory.notifyRobotAiPathCfgListHandler(),
+            handlerFactory.gsUserOfflineHandler(enhancedBattleSessionManager, gateServerManager),
+            handlerFactory.notifyGoodsCfgListHandler(unitConfigManager, skillConfigManager),
+            handlerFactory.notifyHeroCfgListHandler(unitConfigManager, skillConfigManager),
+            handlerFactory.notifyNpcCfgListHandler(unitConfigManager, skillConfigManager),
+            handlerFactory.notifyNewSkillCfgListHandler(skillConfigManager),
+            handlerFactory.notifyObUserHandler(enhancedBattleSessionManager),
+            handlerFactory.notifyPassitiveEffectBloodSeekCfgListHandler(
+                skillConfigManager, passiveSkillConfigManager),
+            handlerFactory.notifyPassitiveEffectReboundCfgListHandler(skillConfigManager, passiveSkillConfigManager),
+            handlerFactory.notifyPassitiveEffectReliveCfgListHandler(skillConfigManager, passiveSkillConfigManager),
+            handlerFactory.notifyPassitiveSkillCfgListHandler(skillConfigManager, passiveSkillConfigManager),
+            handlerFactory.notifyRobotAiCfgListHandler(skillConfigManager, robotAiConfigManager),
+            handlerFactory.notifyRobotAiPathCfgListHandler(skillConfigManager, robotAiConfigManager),
             handlerFactory.notifySsGameSwitchHandler(),
             handlerFactory.notifyShopCfgListHandler(shopConfigManager),
-            handlerFactory.notifySkillModelAccountCfgCfgListHandler(),
-            handlerFactory.notifySkillModelBufCfgListHandler(),
-            handlerFactory.notifySkillModelEmitCfgListHandler(),
-            handlerFactory.notifySkillModelLeadingCfgListHandler(),
-            handlerFactory.notifySkillModelLinkCfgListHandler(),
-            handlerFactory.notifySkillModelMoveCfgListHandler(),
-            handlerFactory.notifySkillModelPurificationCfgListHandler(),
-            handlerFactory.notifySkillModelRangeCfgListHandler(),
-            handlerFactory.notifySkillModelSummonCfgListHandler(),
-            handlerFactory.notifySkillModelSwitchCfgListHandler(),
-            handlerFactory.notifyUserNetInfoChangeHandler(),
-            handlerFactory.notifyUserOfflineHandler(),
-            handlerFactory.notifyUserOnlineHandler(),
-            handlerFactory.reportGCMsgHandler(),
+            handlerFactory.notifySkillModelAccountCfgCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelBufCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelEmitCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelLeadingCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelLinkCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelMoveCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelPurificationCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelRangeCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelSummonCfgListHandler(skillConfigManager),
+            handlerFactory.notifySkillModelSwitchCfgListHandler(skillConfigManager),
+            handlerFactory.notifyUserNetInfoChangeHandler(enhancedBattleSessionManager),
+            handlerFactory.notifyUserOfflineHandler(enhancedBattleSessionManager),
+            handlerFactory.notifyUserOnlineHandler(enhancedBattleSessionManager),
+            handlerFactory.reportGCMsgHandler(enhancedBattleSessionManager, gateServerManager),
             handlerFactory.gsToSsHeartbeatHandler(),
-            serviceFactory.gateServerHandler());
+            gateServerHandler);
 
         graphEntry = graphEntryFactory.processGraphEntry(
             handlers, processConfig, battleSessionRuntimeFactory, runtimeConfig.navMapManager(),
             configManagerFactory.guideHurtBuildConfigManager(), configManagerFactory.mapObjConfigManager(),
             configManagerFactory.altarBornNpcConfigManager(),
             configManagerFactory.commonWildMonsterConfigManager(),
-            configManagerFactory.guideBornNpcConfigManager(), runtimeConfig.robotAiConfigManager(),
-            miscFactory.passiveSkillConfigManager(), configManagerFactory.skillConfigManager(),
-            configManagerFactory.unitConfigManager(), enhancedBattleSessionManager,
+            configManagerFactory.guideBornNpcConfigManager(), robotAiConfigManager,
+            passiveSkillConfigManager, skillConfigManager,
+            unitConfigManager, enhancedBattleSessionManager,
             configManagerFactory.battleFinishProtectConfig(), configManagerFactory.mapBaseConfigManager(),
-            serviceFactory.battleService(), miscFactory.battleGoodsService(),
-            miscFactory.battleRecoveryAppService(), miscFactory.battleSpecialActionAppService(),
-            serviceFactory.battleCombatAppService(), serviceFactory.battleEntryAppService(),
-            serviceFactory.battlePhaseAppService(), gateServerManager);
+            battleService, battleGoodsService,
+            battleRecoveryAppService, battleSpecialActionAppService,
+            battleCombatAppService, battleEntryAppService,
+            battlePhaseAppService, gateServerManager);
         graphEntry.initializeGraph();
 
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(

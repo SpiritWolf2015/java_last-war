@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.util;
 
 import java.util.function.Consumer;
-import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -15,11 +14,21 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
  */
 public class BattleCommandExecutor {
 
-    @Inject
     BattleService battleService;
 
-    @Inject
     EnhancedBattleSessionManager enhancedBattleSessionManager;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleCommandExecutor() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleCommandExecutor(
+        BattleService battleService,
+        EnhancedBattleSessionManager enhancedBattleSessionManager) {
+        this.battleService = battleService;
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+    }
 
     public boolean executeInBattle(long userId, Consumer<BattleSession> action) {
         if (userId <= 0 || action == null) {

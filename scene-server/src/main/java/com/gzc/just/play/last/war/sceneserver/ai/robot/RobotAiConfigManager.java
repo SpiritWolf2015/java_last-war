@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,10 +39,15 @@ public final class RobotAiConfigManager implements InBattleService {
     public static final int AI_TYPE_MATCH = 2;
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
-    @Inject
     ConfigPayloadCodec codec;
 
     public RobotAiConfigManager() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public RobotAiConfigManager(ConfigPayloadCodec codec) {
+        this();
+        this.codec = codec;
     }
 
     private final Map<Integer, List<RobotAICfg>> cfgByAiType = new ConcurrentHashMap<>();

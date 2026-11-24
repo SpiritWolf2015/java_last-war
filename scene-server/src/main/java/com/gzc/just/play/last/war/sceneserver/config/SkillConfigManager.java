@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +40,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 public class SkillConfigManager {
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
-    @Inject
     ConfigPayloadCodec codec;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SkillConfigManager.class);
@@ -59,6 +57,12 @@ public class SkillConfigManager {
 
     public SkillConfigManager() {
         initializeDefaultConfigs();
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public SkillConfigManager(ConfigPayloadCodec codec) {
+        this();
+        this.codec = codec;
     }
 
     /**

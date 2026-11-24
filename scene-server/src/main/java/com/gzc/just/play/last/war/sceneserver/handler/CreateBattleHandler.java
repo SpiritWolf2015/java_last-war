@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
-import javax.inject.Inject;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,8 +20,16 @@ public class CreateBattleHandler implements SimpleMessageHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateBattleHandler.class);
 
-    @Inject
     BattleMessageRoutingService battleMessageRoutingService;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public CreateBattleHandler() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public CreateBattleHandler(BattleMessageRoutingService battleMessageRoutingService) {
+        this.battleMessageRoutingService = battleMessageRoutingService;
+    }
 
     private static final int CREATE_BATTLE =
         com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE;

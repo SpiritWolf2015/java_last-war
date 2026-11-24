@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
-import javax.inject.Inject;
-
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,11 +22,21 @@ public class NotifyPassitiveEffectBloodSeekCfgListHandler implements SimpleMessa
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NotifyPassitiveEffectBloodSeekCfgListHandler.class);
 
-    @Inject
     SkillConfigManager skillConfigManager;
 
-    @Inject
     PassiveSkillConfigManager passiveSkillConfigManager;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public NotifyPassitiveEffectBloodSeekCfgListHandler() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public NotifyPassitiveEffectBloodSeekCfgListHandler(
+        SkillConfigManager skillConfigManager,
+        PassiveSkillConfigManager passiveSkillConfigManager) {
+        this.skillConfigManager = skillConfigManager;
+        this.passiveSkillConfigManager = passiveSkillConfigManager;
+    }
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

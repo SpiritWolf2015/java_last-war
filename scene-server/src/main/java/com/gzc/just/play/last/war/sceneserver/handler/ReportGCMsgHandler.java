@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.handler;
 
 import java.nio.charset.StandardCharsets;
-import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
@@ -71,11 +70,21 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     /** GM / 客户端快速结束（对齐 C++ OnMsgFromGC_AskQuickBattleEnd，SSBattleMgr_GCMsg.cpp:285-295） */
     private static final int MSG_ID_ASK_QUICK_BATTLE_END = 16412;
 
-    @Inject
     EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Inject
     com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public ReportGCMsgHandler() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public ReportGCMsgHandler(
+        EnhancedBattleSessionManager enhancedBattleSessionManager,
+        com.gzc.just.play.last.war.sceneserver.gs.GateServerManager gateServerManager) {
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        this.gateServerManager = gateServerManager;
+    }
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {

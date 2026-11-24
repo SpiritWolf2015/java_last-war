@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.recovery;
 
-import javax.inject.Inject;
-
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -18,8 +16,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
  */
 public class BattleRecoveryAppUtils {
 
-    @Inject
     BattleCommandExecutor battleCommandExecutor;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleRecoveryAppUtils() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleRecoveryAppUtils(BattleCommandExecutor battleCommandExecutor) {
+        this.battleCommandExecutor = battleCommandExecutor;
+    }
 
     public void buyRebornHero(long userId, FreeStateSyncBridge freeStateSyncBridge) {
         battleCommandExecutor.executeInBattle(userId,

@@ -3,7 +3,6 @@ package com.gzc.just.play.last.war.sceneserver.service;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import javax.inject.Inject;
 import javax.inject.Named;
 
 import io.netty.channel.ChannelHandlerContext;
@@ -35,18 +34,30 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 public class BattleMessageService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
-    @Inject
     EnhancedBattleSessionManager enhancedBattleSessionManager;
 
-    @Inject
     GateServerManager gateServerManager;
 
-    @Inject
     BattlePhaseDurationConfig battlePhaseDurations;
 
-    @Inject
     @Named(SceneConnectionManagerConfig.BEAN_NAME)
     ServerConnectionManager serverConnectionManager;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleMessageService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleMessageService(
+        EnhancedBattleSessionManager enhancedBattleSessionManager,
+        GateServerManager gateServerManager,
+        BattlePhaseDurationConfig battlePhaseDurations,
+        ServerConnectionManager serverConnectionManager) {
+        this.enhancedBattleSessionManager = enhancedBattleSessionManager;
+        this.gateServerManager = gateServerManager;
+        this.battlePhaseDurations = battlePhaseDurations;
+        this.serverConnectionManager = serverConnectionManager;
+    }
 
     /**
      * 处理创建战斗消息

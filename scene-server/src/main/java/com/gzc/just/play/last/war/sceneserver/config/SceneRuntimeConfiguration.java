@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.config;
 
+import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessionRegistry;
@@ -16,15 +17,15 @@ import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 /**
  * 场景服运行时散类的显式 bean 清单（8.2d-2-3f 第三子批）。
  *
- * <p>8 个类均无参构造或带参构造，依赖由显式工厂方法参数传入（含同配置类内的方法与
- * 2-3f-1 已提供的注册表）；字段上的 {@code @Inject} 无注入来源，登记后续 change
- * 补构造注入（见决策 10），SHALL NOT 引入双轨入口。
+ * <p>8 个类均由工厂方法按依赖参数构造注入（含同配置类内的方法与 2-3f-1 已提供的
+ * 注册表）；字段上 SHALL NOT 残留 {@code @Inject}，无参构造仅兼容历史测试反射注入，
+ * SHALL NOT 作为第二套装配入口。
  */
 public class SceneRuntimeConfiguration {
 
     /** 构造机器人 AI 配置管理器。 */
-    public RobotAiConfigManager robotAiConfigManager() {
-        return new RobotAiConfigManager();
+    public RobotAiConfigManager robotAiConfigManager(ConfigPayloadCodec configPayloadCodec) {
+        return new RobotAiConfigManager(configPayloadCodec);
     }
 
     /** 构造英雄兵种分配器，注入单位/英雄配置管理器。 */

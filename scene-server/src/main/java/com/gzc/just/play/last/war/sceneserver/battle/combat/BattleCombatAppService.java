@@ -1,7 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
-import javax.inject.Inject;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,14 +32,25 @@ public class BattleCombatAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleCombatAppService.class);
 
-    @Inject
     BattleService battleService;
 
-    @Inject
     BattleCommandExecutor battleCommandExecutor;
 
-    @Inject
     TargetSelectionService targetSelectionService;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleCombatAppService() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleCombatAppService(
+        BattleService battleService,
+        BattleCommandExecutor battleCommandExecutor,
+        TargetSelectionService targetSelectionService) {
+        this.battleService = battleService;
+        this.battleCommandExecutor = battleCommandExecutor;
+        this.targetSelectionService = targetSelectionService;
+    }
 
     public void attack(long userId, int skillId) {
         final int sid = skillId;

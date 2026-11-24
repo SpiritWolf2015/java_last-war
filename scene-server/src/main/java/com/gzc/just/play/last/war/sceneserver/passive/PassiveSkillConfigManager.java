@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +31,6 @@ public class PassiveSkillConfigManager implements InBattleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillConfigManager.class);
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
-    @Inject
     ConfigPayloadCodec codec;
 
     private final Map<Integer, PassiveSkillConfig> configs = new ConcurrentHashMap<>();
@@ -42,6 +40,15 @@ public class PassiveSkillConfigManager implements InBattleService {
 
     // C++ 常量：n_cPassiveSkillTriggerNum（lePassiveSkillTriggerType 的容量）
     private static final int C_MAX_TRIGGER = 64;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public PassiveSkillConfigManager() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public PassiveSkillConfigManager(ConfigPayloadCodec codec) {
+        this.codec = codec;
+    }
 
     public PassiveSkillConfig getConfig(int passiveSkillId) {
         if (passiveSkillId <= 0) {

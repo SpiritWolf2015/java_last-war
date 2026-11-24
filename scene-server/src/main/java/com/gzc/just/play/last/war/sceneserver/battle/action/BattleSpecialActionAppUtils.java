@@ -1,7 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.action;
 
 import java.util.List;
-import javax.inject.Inject;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -21,8 +20,16 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  */
 public class BattleSpecialActionAppUtils {
 
-    @Inject
     BattleCommandExecutor battleCommandExecutor;
+
+    /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
+    public BattleSpecialActionAppUtils() {
+    }
+
+    /** 由显式装配入口构造注入，SHALL NOT 由 Dagger 图构造。 */
+    public BattleSpecialActionAppUtils(BattleCommandExecutor battleCommandExecutor) {
+        this.battleCommandExecutor = battleCommandExecutor;
+    }
 
     public void absorbMonster(long userId, int removeSlot) {
         final int slot = Math.max(0, Math.min(removeSlot, 1));
