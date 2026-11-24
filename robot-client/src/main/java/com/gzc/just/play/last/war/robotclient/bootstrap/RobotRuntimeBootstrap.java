@@ -41,7 +41,7 @@ import com.gzc.just.play.last.war.robotclient.config.RobotServerConfiguration;
  * <p><b>已知缺口（决策 11）</b>：完整 {@code robot.client.*} 配置值（初始机器人数量、
  * 登录/网关地址、默认机器人账号等）暂沿用 {@link RobotClientProperties} 默认值，
  * SHALL 另开 change 从 XML 精确注入，本轮只保证可控门禁下装配链路可达。
- * CLUSTER 形态按决策 3 显式失败。
+ * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class RobotRuntimeBootstrap implements ProcessController {
 
@@ -99,11 +99,6 @@ public class RobotRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
-        if (mode != DeploymentMode.ALL_IN_ONE) {
-            throw new UnsupportedOperationException(
-                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
-                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
-        }
         LOGGER.info("Starting RobotClient runtime assembly, mode={}", mode);
 
         boolean enabled = configXml.boolConfig(config, "robot.client.enabled", true);

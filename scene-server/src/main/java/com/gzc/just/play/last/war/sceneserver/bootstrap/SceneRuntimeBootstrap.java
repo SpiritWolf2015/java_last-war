@@ -54,7 +54,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * {@link SceneProcessConfig} 的 {@code miniBattleObjNum} 亦无注入点、保持默认 0。
  * 本轮只保证可控门禁下装配链路可达，运行期触发相关业务可能 NPE，
  * SHALL 另开 change 补构造注入与配置值精确化，SHALL NOT 静默兜底。
- * CLUSTER 形态按决策 3 显式失败。
+ * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class SceneRuntimeBootstrap implements ProcessController {
 
@@ -128,11 +128,6 @@ public class SceneRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
-        if (mode != DeploymentMode.ALL_IN_ONE) {
-            throw new UnsupportedOperationException(
-                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
-                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
-        }
         LOGGER.info("Starting SceneServer runtime assembly, mode={}", mode);
 
         int port = configXml.intConfig(config, "scene.server.port", 50001);

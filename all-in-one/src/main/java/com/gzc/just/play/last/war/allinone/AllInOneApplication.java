@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.common.config.ServerConfigXml;
  *
  * <p>启动链路：读 {@code ServerConfig.xml} → 解析部署形态 → {@link AllInOneRuntimeBootstrap}
  * 按依赖图拓扑序编排 5 个子服装配入口与状态流转 → 注册 shutdown hook 逆序关闭。
- * CLUSTER 形态按决策 3 显式失败。
+ * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class AllInOneApplication {
 

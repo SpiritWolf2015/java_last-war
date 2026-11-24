@@ -18,9 +18,12 @@ import com.gzc.just.play.last.war.allinone.robot.AllInOneRobotConfig;
 import com.gzc.just.play.last.war.balanceserver.bootstrap.BalanceRuntimeBootstrap;
 import com.gzc.just.play.last.war.centralserver.bootstrap.CentralRuntimeBootstrap;
 import com.gzc.just.play.last.war.common.config.DeploymentMode;
+import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.layer.process.ProcessController;
+import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
+import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 import com.gzc.just.play.last.war.gateserver.bootstrap.GateRuntimeBootstrap;
 import com.gzc.just.play.last.war.loginserver.bootstrap.LoginRuntimeBootstrap;
 import com.gzc.just.play.last.war.robotclient.RobotClientManager;
@@ -47,7 +50,7 @@ import com.gzc.just.play.last.war.sceneserver.bootstrap.SceneRuntimeBootstrap;
  * TCP bind / Nacos 订阅 / 健康巡检。5 个子服的 public 构造器创建真实 Nacos 客户端，
  * 包级 mock 构造器跨模块不可见；all-in-one 端口映射（central 6001 等）、真实多服启动链路
  * 与 robot 集成的精确化 SHALL 另开 change，本轮只保证可控门禁下编排链路可达。
- * CLUSTER 形态按决策 3 显式失败。
+ * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class AllInOneRuntimeBootstrap implements ProcessController {
 
@@ -63,6 +66,12 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
     private final ServerConfigXml configXml = new ServerConfigXml();
 
     private final Map<ServerType, Object> runtimeBootstraps = new LinkedHashMap<>();
+
+    private final DeploymentModeFactory deploymentModeFactory = new DeploymentModeFactory();
+
+    private DataAccessService dataAccessService;
+
+    private UnifiedCacheService unifiedCacheService;
 
     private ServerDependencyGraph dependencyGraph;
 
@@ -83,13 +92,10 @@ public class AllInOneRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
-        if (mode != DeploymentMode.ALL_IN_ONE) {
-            throw new UnsupportedOperationException(
-                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
-                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
-        }
         autoStart = configXml.boolConfig(config, "lastwar.netty.auto-start", true);
-        LOGGER.info("Starting All-in-One runtime orchestration, autoStart={}", autoStart);
+        dataAccessService = deploymentModeFactory.createDataAccess(mode, config);
+        unifiedCacheService = deploymentModeFactory.createCache(mode, config);
+        LOGGER.info("Starting All-in-One runtime orchestration, autoStart={}, mode={}", autoStart, mode);
 
         dependencyGraph = factory.serverDependencyGraph();
         stateManager = factory.serverStateManager();

@@ -8,10 +8,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService;
+import com.gzc.just.play.last.war.common.share.cache.impl.RedisCacheService;
+import com.gzc.just.play.last.war.common.share.data.impl.MySQLDataAccessService;
 import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService;
 
 /** DeploymentModeFactory 的语义锁定测试（Scenario S2 / 真红 V2）。 */
-@DisplayName("DeploymentModeFactory：部署形态显式选择与显式失败")
+@DisplayName("DeploymentModeFactory：部署形态显式选择与完整实现")
 class DeploymentModeTest {
 
     private final DeploymentModeFactory factory = new DeploymentModeFactory();
@@ -32,15 +34,15 @@ class DeploymentModeTest {
             factory.createCache(DeploymentMode.ALL_IN_ONE).getClass());
     }
 
-    /** CLUSTER 形态 SHALL 显式失败，不返回 null、不静默降级。真红 V2 反例。 */
+    /** CLUSTER 形态 SHALL 构造完整 MySQL + Redis 实现，SHALL NOT 抛异常或返回 null（A4）。 */
     @Test
-    void clusterFailsExplicitlyWithoutSilentFallback() {
+    void clusterConstructsFullImplementations() {
         assertEquals(DeploymentMode.CLUSTER,
             factory.resolveMode(new String[]{"--mode=CLUSTER"}));
-        assertThrows(UnsupportedOperationException.class,
-            () -> factory.createDataAccess(DeploymentMode.CLUSTER));
-        assertThrows(UnsupportedOperationException.class,
-            () -> factory.createCache(DeploymentMode.CLUSTER));
+        assertEquals(MySQLDataAccessService.class,
+            factory.createDataAccess(DeploymentMode.CLUSTER).getClass());
+        assertEquals(RedisCacheService.class,
+            factory.createCache(DeploymentMode.CLUSTER).getClass());
     }
 
     /** 非法形态 SHALL 显式失败（A4：不静默降级到默认）。 */

@@ -103,6 +103,17 @@
             <artifactId>caffeine</artifactId>
         </dependency>
 
+        <!-- CLUSTER 形态：MySQL 原生 JDBC 与 Redis(Jedis) 实现 -->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+        </dependency>
+
         <!-- Log4j2依赖 -->
         
         <!-- Test dependencies -->

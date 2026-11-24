@@ -5,54 +5,41 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
 import com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService;
+import com.gzc.just.play.last.war.common.share.cache.impl.RedisCacheService;
 import com.gzc.just.play.last.war.common.share.data.DataAccessService;
+import com.gzc.just.play.last.war.common.share.data.impl.MySQLDataAccessService;
 import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService;
 
 /**
- * 数据访问配置类
- * 根据环境自动选择数据访问服务实现
+ * 数据访问与缓存的显式工厂清单：ALL_IN_ONE 用 SQLite + Caffeine，CLUSTER 用 MySQL + Redis。
+ *
+ * <p>SHALL NOT 返回 null 占位或静默降级（A4）；构造期 SHALL NOT 连接中间件。
  */
 public class DataAccessConfig {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DataAccessConfig.class);
 
-    /**
-     * 开发环境数据访问服务
-     */
+    /** 构造 ALL_IN_ONE 形态的数据访问服务。 */
     public DataAccessService sqliteDataAccessService() {
-        LOGGER.info("Initializing SQLite data access service (development environment)");
+        LOGGER.info("Initializing SQLite data access service (ALL_IN_ONE)");
         return new SQLiteDataAccessService();
     }
 
-    /**
-     * 开发环境缓存服务
-     */
+    /** 构造 ALL_IN_ONE 形态的缓存服务。 */
     public UnifiedCacheService caffeineCacheService() {
-        LOGGER.info("Initializing Caffeine cache service (development environment)");
+        LOGGER.info("Initializing Caffeine cache service (ALL_IN_ONE)");
         return new CaffeineCacheService();
     }
 
-    /**
-     * 生产环境数据访问服务（需要实现MySQL版本）
-     * 这里暂时返回null，需要后续实现MySQLDataAccessService
-     */
+    /** 构造 CLUSTER 形态的数据访问服务（原生 JDBC）。 */
     public DataAccessService mysqlDataAccessService() {
-        LOGGER.info("Initializing MySQL data access service (production environment)");
-        // TODO: 实现 MySQLDataAccessService
-        // return new MySQLDataAccessService();
-        LOGGER.warn("MySQL data access service not yet implemented, using default implementation");
-        return null;
+        LOGGER.info("Initializing MySQL data access service (CLUSTER)");
+        return new MySQLDataAccessService();
     }
 
-    /**
-     * 生产环境缓存服务（需要实现Redis版本）
-     * 这里暂时返回null，需要后续实现RedisCacheService
-     */
+    /** 构造 CLUSTER 形态的缓存服务（Jedis）。 */
     public UnifiedCacheService redisCacheService() {
-        LOGGER.info("Initializing Redis cache service (production environment)");
-        // TODO: 实现 RedisCacheService
-        // return new RedisCacheService();
-        LOGGER.warn("Redis cache service not yet implemented, using default implementation");
-        return null;
+        LOGGER.info("Initializing Redis cache service (CLUSTER)");
+        return new RedisCacheService();
     }
 }

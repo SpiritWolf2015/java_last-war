@@ -39,7 +39,7 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * <p>平衡服特有循环：handler 依赖图里的 {@code ServerManager}，而图入口构造需要 handler 集合。
  * 装配顺序 SHALL 为「先构建图并取回 ServerManager → 再构造 handler → 显式集合注册」，
  * 原 Spring 的 {@code @Lazy} 绕行不再需要。所有 init / close 由本类显式调用，
- * SHALL NOT 依赖容器生命周期事件。CLUSTER 形态按决策 3 显式失败。
+ * SHALL NOT 依赖容器生命周期事件。CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class BalanceRuntimeBootstrap implements ProcessController {
 
@@ -95,11 +95,6 @@ public class BalanceRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
-        if (mode != DeploymentMode.ALL_IN_ONE) {
-            throw new UnsupportedOperationException(
-                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
-                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
-        }
         LOGGER.info("Starting BalanceServer runtime assembly, mode={}", mode);
 
         long ttlSeconds = configXml.longConfig(config, "gate.token.ttl-seconds", 60L);

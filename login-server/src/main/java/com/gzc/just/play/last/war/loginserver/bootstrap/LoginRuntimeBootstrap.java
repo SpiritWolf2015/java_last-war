@@ -35,7 +35,7 @@ import com.gzc.just.play.last.war.loginserver.service.AuthService;
  * 登录服进程级显式装配入口：把配置、进程级单例、编译期 DI 图与网络监听按确定顺序接线。
  *
  * <p>启动壳 SHALL 只调用本类的 {@code start} 并注册关闭钩子；所有 init / close
- * 由本类按固定顺序显式调用，SHALL NOT 依赖容器生命周期事件。CLUSTER 形态按决策 3 显式失败。
+ * 由本类按固定顺序显式调用，SHALL NOT 依赖容器生命周期事件。CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class LoginRuntimeBootstrap implements ProcessController {
 
@@ -70,11 +70,6 @@ public class LoginRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
-        if (mode != DeploymentMode.ALL_IN_ONE) {
-            throw new UnsupportedOperationException(
-                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
-                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
-        }
         LOGGER.info("Starting LoginServer runtime assembly, mode={}", mode);
 
         SDKConfig sdkConfig = new SDKConfig();

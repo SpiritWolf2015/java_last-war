@@ -77,7 +77,7 @@ import com.gzc.just.play.last.war.common.serializer.ExplicitDeserializerConfigCo
  * 因此 {@code GuildManager} / {@code InventoryManager} / {@code QuestManager} /
  * {@code QuestBootstrap} 的依赖以 null 占位；{@code CentralServerConfig} 的配置值字段亦
  * 保持默认。SHALL 另开 change 补原生 JDBC 实现并去掉占位，本轮只保证可控门禁下装配链路可达。
- * CLUSTER 形态按决策 3 显式失败。
+ * CLUSTER 形态由 {@code DeploymentModeFactory} 构造 MySQL / Redis 实现。
  */
 public class CentralRuntimeBootstrap implements ProcessController {
 
@@ -149,11 +149,6 @@ public class CentralRuntimeBootstrap implements ProcessController {
      * @param mode 部署形态
      */
     public void start(ServerConfig config, DeploymentMode mode) {
-        if (mode != DeploymentMode.ALL_IN_ONE) {
-            throw new UnsupportedOperationException(
-                "CLUSTER deployment mode (MySQL + Redis) is not implemented yet; "
-                    + "it is registered as a follow-up change. Only ALL_IN_ONE is runnable.");
-        }
         LOGGER.info("Starting CentralServer runtime assembly, mode={}", mode);
 
         CentralServerConfig centralConfig = new CentralServerConfig();
