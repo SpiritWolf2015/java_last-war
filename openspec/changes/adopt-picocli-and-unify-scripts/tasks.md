@@ -8,63 +8,63 @@
 
 ## 1. 批次 1：Maven 引入 Picocli + common CLI 改造
 
-- [ ] 1.1 `pom.xml`：`<properties>` 新增 `<picocli.version>4.7.7</picocli.version>`；`dependencyManagement` 新增 `info.picocli:picocli:${picocli.version}`。保持文件 CRLF。
-- [ ] 1.2 `common/pom.xml`：声明 `info.picocli:picocli`（不带 version），与现有依赖写法一致。保持文件 CRLF。
-- [ ] 1.3 新增 `common/src/main/java/com/gzc/just/play/last/war/common/config/StartupArgs.java`：单个顶层类型 `StartupArgs implements ProcessPojo`，`@Command` + 3 个显式 `@Option`（`--mode`/`-m`、`--help`/`-h` usageHelp、`--version`/`-V` versionHelp），Lombok `@Getter`，零手写方法、零 lambda / 方法引用 / enum-switch（A10）。**A10 声明：该文件恰好一个顶层类型，无嵌套/匿名类型、无 lambda、无方法引用、无 enum-switch。**
-- [ ] 1.4 新增 `common/src/main/java/com/gzc/just/play/last/war/common/config/ServerStartup.java`：单个顶层类型 `ServerStartup implements ProcessController`，`handleHelpAndVersion(String[])` 打印 usage/version 并返回是否短路；不含 lambda / 方法引用 / enum-switch（A10）。**A10 声明：恰好一个顶层类型。**
-- [ ] 1.5 改 `common/.../config/DeploymentModeFactory.java`：`resolveMode(String[])` 内部改用 Picocli 解析，删除 `MODE_PREFIX` 前缀扫描，保留 if/else 三分支与 `IllegalArgumentException`（A10 禁 enum-switch）。保持 CRLF。
-- [ ] 1.6 7 个 `main()`（login/gate/scene/central/balance/robot/all-in-one）统一在解析形态前插入 `ServerStartup.handleHelpAndVersion(args)` 短路；Javadoc `@param args` 同步补 help/version 说明（规则 29）。保持 CRLF。
-- [ ] 1.7 新增 `common/src/test/java/.../config/StartupArgsTest.java`（S1-S4，方法名带 scenario 编号）：S1 等号形式与默认、S2 空格形式与短选项、S3 非法值、S4 help/version 短路。
-- [ ] 1.8 新增 `common/src/test/java/.../di/StartupCliWiringTest.java`（S5）：静态门禁，逐个断言 7 个 `main()` 均调用入口门面。
-- [ ] 1.9 定向验证 + 真红：`mvn -pl common -am -Dtest=StartupArgsTest,StartupCliWiringTest,DeploymentModeTest,StartupWithoutSpringTest,ClusterModeServicesTest,CommonLayerContractTest -Dsurefire.failIfNoSpecifiedTests=false test`（先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）；`python scripts/ci/check_hotswap_shape.py` 覆盖新增 Java 文件。
+- [x] 1.1 `pom.xml`：`<properties>` 新增 `<picocli.version>4.7.7</picocli.version>`；`dependencyManagement` 新增 `info.picocli:picocli:${picocli.version}`。保持文件 CRLF。
+- [x] 1.2 `common/pom.xml`：声明 `info.picocli:picocli`（不带 version），与现有依赖写法一致。保持文件 CRLF。
+- [x] 1.3 新增 `common/src/main/java/com/gzc/just/play/last/war/common/config/StartupArgs.java`：单个顶层类型 `StartupArgs implements ProcessPojo`，`@Command` + 3 个显式 `@Option`（`--mode`/`-m`、`--help`/`-h` usageHelp、`--version`/`-V` versionHelp），Lombok `@Getter`，零手写方法、零 lambda / 方法引用 / enum-switch（A10）。**A10 声明：该文件恰好一个顶层类型，无嵌套/匿名类型、无 lambda、无方法引用、无 enum-switch。**
+- [x] 1.4 新增 `common/src/main/java/com/gzc/just/play/last/war/common/config/ServerStartup.java`：单个顶层类型 `ServerStartup implements ProcessController`，`handleHelpAndVersion(String[])` 打印 usage/version 并返回是否短路；不含 lambda / 方法引用 / enum-switch（A10）。**A10 声明：恰好一个顶层类型。**
+- [x] 1.5 改 `common/.../config/DeploymentModeFactory.java`：`resolveMode(String[])` 内部改用 Picocli 解析，删除 `MODE_PREFIX` 前缀扫描，保留 if/else 三分支与 `IllegalArgumentException`（A10 禁 enum-switch）。保持 CRLF。
+- [x] 1.6 7 个 `main()`（login/gate/scene/central/balance/robot/all-in-one）统一在解析形态前插入 `ServerStartup.handleHelpAndVersion(args)` 短路；Javadoc `@param args` 同步补 help/version 说明（规则 29）。保持 CRLF。
+- [x] 1.7 新增 `common/src/test/java/.../config/StartupArgsTest.java`（S1-S4，方法名带 scenario 编号）：S1 等号形式与默认、S2 空格形式与短选项、S3 非法值、S4 help/version 短路。
+- [x] 1.8 新增 `common/src/test/java/.../di/StartupCliWiringTest.java`（S5）：静态门禁，逐个断言 7 个 `main()` 均调用入口门面。
+- [x] 1.9 定向验证 + 真红：`mvn -pl common -am -Dtest=StartupArgsTest,StartupCliWiringTest,DeploymentModeTest,StartupWithoutSpringTest,ClusterModeServicesTest,CommonLayerContractTest -Dsurefire.failIfNoSpecifiedTests=false test`（先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）；`python scripts/ci/check_hotswap_shape.py` 覆盖新增 Java 文件。
   - 真红 S1/S2：删掉 `StartupArgs` 的 `--mode` `@Option` 或把 `defaultValue` 改成 CLUSTER，S1/S2 SHALL FAIL。
   - 真红 S3：把 `resolveMode` 的非法分支改为返回 ALL_IN_ONE，`scenarioS3` 与既有 `DeploymentModeTest.invalidModeFailsExplicitly` SHALL FAIL。
   - 真红 S4：让 `handleHelpAndVersion` 恒返回 false，S4 SHALL FAIL。
   - 真红 S5：删掉任一 `main()` 的门面调用，`StartupCliWiringTest` SHALL FAIL。
   - 恢复后全部 GREEN，删除临时破坏脚本。
-- [ ] 1.10 本批单独本地 commit（不 push）。
+- [x] 1.10 本批单独本地 commit（不 push）。
 
 ## 2. 批次 2：新建 `scripts/lastwar.py` 单一入口
 
-- [ ] 2.1 新增 `scripts/lastwar.py`：UTF-8 无 BOM + LF；argparse 子命令完整集（S7）：build / clean / clean-db / clean-logs / run / run-cluster / start / stop / restart / status / logs / test / check / format / docker / doctor / env-check / bench / version / help；中文 docstring、英文运行时输出。
-- [ ] 2.2 清理分级 + `--dry-run`（S11/S12）：`clean-db` 同时覆盖 `dev.db` 与 `lastwar_dev.db` 及 `-wal`/`-shm`；`clean-logs` 只作用 `./logs`；`clean` 管 target；三者 dry-run 只列清单不删文件。
-- [ ] 2.3 精确停服（S13）：`start`/`run-cluster` 在 `./data/pids/` 写 pid；`stop`/`restart` 逐 pid 停止（POSIX `os.kill` / Windows `taskkill /PID`）；源码 SHALL NOT 出现 `pkill -f` 或 `taskkill /IM`。
-- [ ] 2.4 跨平台（S8）：外部命令一律 `subprocess` 列表形式、`shutil.which` 解析、`sys.executable` 调其它 Python 脚本；JDK 21 由 `resolve_java_home()` 校验并给显式修正提示，SHALL NOT 静默用 JDK 11。
-- [ ] 2.5 自测：`python scripts/lastwar.py --help`（列全子命令）、`version`、`env-check`、`doctor`、`clean-db --dry-run`、`clean-logs --dry-run`、`check`（转 `check_all.py`）均 exit 0；确认 dry-run 后目标文件仍存在。
-- [ ] 2.6 本批单独本地 commit（不 push）。
+- [x] 2.1 新增 `scripts/lastwar.py`：UTF-8 无 BOM + LF；argparse 子命令完整集（S7）：build / clean / clean-db / clean-logs / run / run-cluster / start / stop / restart / status / logs / test / check / format / docker / doctor / env-check / bench / version / help；中文 docstring、英文运行时输出。
+- [x] 2.2 清理分级 + `--dry-run`（S11/S12）：`clean-db` 同时覆盖 `dev.db` 与 `lastwar_dev.db` 及 `-wal`/`-shm`；`clean-logs` 只作用 `./logs`；`clean` 管 target；三者 dry-run 只列清单不删文件。
+- [x] 2.3 精确停服（S13）：`start`/`run-cluster` 在 `./data/pids/` 写 pid；`stop`/`restart` 逐 pid 停止（POSIX `os.kill` / Windows `taskkill /PID`）；源码 SHALL NOT 出现 `pkill -f` 或 `taskkill /IM`。
+- [x] 2.4 跨平台（S8）：外部命令一律 `subprocess` 列表形式、`shutil.which` 解析、`sys.executable` 调其它 Python 脚本；JDK 21 由 `resolve_java_home()` 校验并给显式修正提示，SHALL NOT 静默用 JDK 11。
+- [x] 2.5 自测：`python scripts/lastwar.py --help`（列全子命令）、`version`、`env-check`、`doctor`、`clean-db --dry-run`、`clean-logs --dry-run`、`check`（转 `check_all.py`）均 exit 0；确认 dry-run 后目标文件仍存在。
+- [x] 2.6 本批单独本地 commit（不 push）。
 
 ## 3. 批次 3：删除旧脚本 + 同步 Dockerfile 与两个契约测试
 
-- [ ] 3.1 `git rm` 25 个 `.bat`/`.ps1`/`.sh`（含 `docs/thread/sceneVirtualThread/test_virtual_threads.sh`）与 24 个 `scripts/python/*.py`，共 49 个文件；用 `git status --short` 复核清单（S9）。
-- [ ] 3.2 `scripts/docker/Dockerfile`：删除 `.sh` 的 COPY / chmod，CMD 改为显式 `java -jar ...-1.0.0-exec.jar --mode=ALL_IN_ONE`；`EXPOSE` 五个真实端口不变。保持 CRLF（S9/S10）。
-- [ ] 3.3 `scripts/docker/update_docker.py`：同步其生成的 Dockerfile / compose 内容，去掉 `.sh` 引用并保留 5 个端口与 `-exec.jar`；顺手对齐 build context。保持 CRLF（S9/S10）。
-- [ ] 3.4 `common/.../di/ExecutableJarPackagingTest.java`：`SCRIPTS` / `START_SCRIPTS` 改指向 `scripts/lastwar.py` + 3 个 Docker 部署文件；保持 `-exec.jar` / `--mode=ALL_IN_ONE` / 无 Spring 残留断言（S10）。保持 CRLF。
-- [ ] 3.5 `common/.../di/SpringResidualHygieneTest.java`：`DEPLOY_FILES` 去掉 `organize_project.py`；S2 增强为「零 `.bat`/`.ps1`/`.sh` 残留 + `scripts/python/` 一次性脚本清零」；S3 端口与 `-exec.jar` 校验不变（S9/S10）。保持 CRLF。
-- [ ] 3.6 新增 `common/src/test/java/.../di/UnifiedDevScriptsContractTest.java`（S7/S8/S9/S11/S12/S13）：静态门禁读 `scripts/lastwar.py` 断言子命令全集、`--dry-run`、两种 db 文件名与 `-wal`/`-shm`、逐 pid 停服、无批量杀进程写法、零跨平台脚本残留；另真实执行 `--help` / `version` / `clean-db --dry-run` 断言退出码与 dry-run 不删文件。方法名带 scenario 编号。
+- [x] 3.1 `git rm` 25 个 `.bat`/`.ps1`/`.sh`（含 `docs/thread/sceneVirtualThread/test_virtual_threads.sh`）与 24 个 `scripts/python/*.py`，共 49 个文件；用 `git status --short` 复核清单（S9）。
+- [x] 3.2 `scripts/docker/Dockerfile`：删除 `.sh` 的 COPY / chmod，CMD 改为显式 `java -jar ...-1.0.0-exec.jar --mode=ALL_IN_ONE`；`EXPOSE` 五个真实端口不变。保持 CRLF（S9/S10）。
+- [x] 3.3 `scripts/docker/update_docker.py`：同步其生成的 Dockerfile / compose 内容，去掉 `.sh` 引用并保留 5 个端口与 `-exec.jar`；顺手对齐 build context。保持 CRLF（S9/S10）。
+- [x] 3.4 `common/.../di/ExecutableJarPackagingTest.java`：`SCRIPTS` / `START_SCRIPTS` 改指向 `scripts/lastwar.py` + 3 个 Docker 部署文件；保持 `-exec.jar` / `--mode=ALL_IN_ONE` / 无 Spring 残留断言（S10）。保持 CRLF。
+- [x] 3.5 `common/.../di/SpringResidualHygieneTest.java`：`DEPLOY_FILES` 去掉 `organize_project.py`；S2 增强为「零 `.bat`/`.ps1`/`.sh` 残留 + `scripts/python/` 一次性脚本清零」；S3 端口与 `-exec.jar` 校验不变（S9/S10）。保持 CRLF。
+- [x] 3.6 新增 `common/src/test/java/.../di/UnifiedDevScriptsContractTest.java`（S7/S8/S9/S11/S12/S13）：静态门禁读 `scripts/lastwar.py` 断言子命令全集、`--dry-run`、两种 db 文件名与 `-wal`/`-shm`、逐 pid 停服、无批量杀进程写法、零跨平台脚本残留；另真实执行 `--help` / `version` / `clean-db --dry-run` 断言退出码与 dry-run 不删文件。方法名带 scenario 编号。
   - 真红 S7：从 `--help` 输出里删掉一个子命令名 → FAIL。
   - 真红 S9：造一个 `.bat` 残留或把 `DEPLOY_FILES` 指回已删文件 → FAIL。
   - 真红 S11：让 `clean-db --dry-run` 真的删文件 → FAIL。
   - 真红 S12：去掉 `lastwar_dev.db` 口径 → FAIL。
   - 真红 S13：加入 `pkill -f` 字面量 → FAIL。
-- [ ] 3.7 定向验证：`mvn -pl common -am -Dtest=UnifiedDevScriptsContractTest,ExecutableJarPackagingTest,SpringResidualHygieneTest -Dsurefire.failIfNoSpecifiedTests=false test`；`git status --short` 复核 49 个删除。
-- [ ] 3.8 本批单独本地 commit（不 push）。
+- [x] 3.7 定向验证：`mvn -pl common -am -Dtest=UnifiedDevScriptsContractTest,ExecutableJarPackagingTest,SpringResidualHygieneTest -Dsurefire.failIfNoSpecifiedTests=false test`；`git status --short` 复核 49 个删除。
+- [x] 3.8 本批单独本地 commit（不 push）。
 
 ## 4. 批次 4：刷新文档
 
-- [ ] 4.1 `README.md`：去掉 `run_mvn_*.bat` / `start-*.bat` / `start-all.sh` / `run-all-in-one.bat` 等失效引用，改为 `python scripts/lastwar.py <cmd>` 单一入口与技术栈加 Picocli 4.7.7；更新「已知问题」（根脚本失效条目删除、balance 端口差异如实保留）。保持 CRLF。
-- [ ] 4.2 `CODEBUDDY.md`：同步「常用命令」/「脚本选型」/「启动」章节的脚本口径，登记 Picocli 与单一入口。保持 LF。
-- [ ] 4.3 受影响历史 docs（`DEPLOYMENT.md`、`PROJECT_REORGANIZATION_SUMMARY.md`、`docs/fileEncode/*`、`docs/libVersion/VERSION_COMPATIBILITY.md` 等引用旧脚本的文档）按「只增不改留档」追加 2026-11-25 现状说明，不重写正文、保持各文件原行尾。
-- [ ] 4.4 `git diff --check` 与行尾复核（Python 实测 CR/LF 计数）。
-- [ ] 4.5 本批单独本地 commit（不 push）。
+- [x] 4.1 `README.md`：去掉 `run_mvn_*.bat` / `start-*.bat` / `start-all.sh` / `run-all-in-one.bat` 等失效引用，改为 `python scripts/lastwar.py <cmd>` 单一入口与技术栈加 Picocli 4.7.7；更新「已知问题」（根脚本失效条目删除、balance 端口差异如实保留）。保持 CRLF。
+- [x] 4.2 `CODEBUDDY.md`：同步「常用命令」/「脚本选型」/「启动」章节的脚本口径，登记 Picocli 与单一入口。保持 LF。
+- [x] 4.3 受影响历史 docs（`DEPLOYMENT.md`、`PROJECT_REORGANIZATION_SUMMARY.md`、`docs/fileEncode/*`、`docs/libVersion/VERSION_COMPATIBILITY.md` 等引用旧脚本的文档）按「只增不改留档」追加 2026-11-25 现状说明，不重写正文、保持各文件原行尾。
+- [x] 4.4 `git diff --check` 与行尾复核（Python 实测 CR/LF 计数）。
+- [x] 4.5 本批单独本地 commit（不 push）。
 
 ## 5. 批次 5：全套回归与证据
 
-- [ ] 5.1 勾选全部 tasks 并在本文末尾「验证证据」段记录：每条定向命令、exit code、用例数、被验证树的 commit hash。
-- [ ] 5.2 `python scripts/ci/check_all.py`（8 步全绿，含 `check_hotswap_shape.py` 全量、`CommonLayerContractTest`）。
-- [ ] 5.3 `mvn clean test` 全量（基线 1518 用例 + 本批新增，0 failures / 0 errors）。
-- [ ] 5.4 `openspec validate --changes` 与 `openspec validate --specs` 通过；`git diff --check` CLEAN。
-- [ ] 5.5 本地 commit（不 push）；change 保持活动，按用户节奏留待 push 后归档。
-- [ ] 5.6 按 `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明「无 C++ 语义变更，不同步对应服务器知识库」。
+- [x] 5.1 勾选全部 tasks 并在本文末尾「验证证据」段记录：每条定向命令、exit code、用例数、被验证树的 commit hash。
+- [x] 5.2 `python scripts/ci/check_all.py`（8 步全绿，含 `check_hotswap_shape.py` 全量、`CommonLayerContractTest`）。
+- [x] 5.3 `mvn clean test` 全量（基线 1518 用例 + 本批新增，0 failures / 0 errors）。
+- [x] 5.4 `openspec validate --changes` 与 `openspec validate --specs` 通过；`git diff --check` CLEAN。
+- [x] 5.5 本地 commit（不 push）；change 保持活动，按用户节奏留待 push 后归档。
+- [x] 5.6 按 `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明「无 C++ 语义变更，不同步对应服务器知识库」。
 
 ## Scenario → 验收项 / 测试映射
 
@@ -84,6 +84,84 @@
 | S12 两种 DB 口径与伴随文件 | 2.2 / 3.6 | `UnifiedDevScriptsContractTest#scenarioS12` |
 | S13 精确停服 / 无批量杀 | 2.3 / 3.6 | `UnifiedDevScriptsContractTest#scenarioS13` |
 
-## 验证证据
+## 验证证据（2026-11-25，Java 21 / Python 3.14.7）
 
-（待实施后填写，格式沿用前批：命令 / exit code / 用例数 / 被验证树 commit hash / 行尾与编码终检。）
+被验证树基线 `origin/main == 2ee47aba`（归档 remove-integration-test-module-and-refresh-docs，用户已 push）；
+本 change 分 4 个本地 commit 实施，最终验证树 HEAD=`1e9fb80b`：
+
+| commit | 内容 |
+| --- | --- |
+| `57c83987` | Picocli 4.7.7 引入 + StartupArgs / ServerStartup + 7 个 main 接入 + S1-S5 测试 |
+| `5d4ce09e` | 新增 scripts/lastwar.py 单一入口（完整集） |
+| `60c23b8b` | 删除 49 个旧脚本 + Dockerfile / 生成器 / 两个契约测试同步 + S7-S13 门禁 |
+| `1e9fb80b` | README / CODEBUDDY / 5 个历史 docs / 主 spec 勘误 |
+
+### 开工前实证
+
+- Picocli：官方 GitHub `Releases` 段 `Latest: 4.7.7`、`Download` 段坐标 `info.picocli:picocli:4.7.7`、
+  Apache-2.0、单文件、零运行时依赖、最低 Java 5；全库 `picocli` 开工前零命中。
+- 脚本：tracked 19 `.bat` / 2 `.ps1` / 4 `.sh` / 39 `.py`；`scripts/ci/`（8）、`format-utils-*.py`（4）、
+  `.codebuddy/**/*.py`（3）为在用工具；`scripts/python/`（24）为一次性历史脚本。
+- 删脚本命中点：`ExecutableJarPackagingTest.SCRIPTS/START_SCRIPTS`（13/11 路径）、
+  `SpringResidualHygieneTest.DEPLOY_FILES`（含 organize_project.py）、Dockerfile 的 .sh COPY/CMD。
+- 启动契约：`--mode=ALL_IN_ONE` 等号形式、无参默认、非法值 `IllegalArgumentException`，
+  被 4 个既有测试类锁定；7 个 `main()` 同构。
+- 两个 DB 口径：`ServerConfig.xml:87` 的 `dev.db` 与 README 的 `lastwar_dev.db`。
+
+### 定向测试（每个场景真实执行，非静默跳过）
+
+- 批次 1：`mvn -pl common -am -Dtest=StartupArgsTest,StartupCliWiringTest,DeploymentModeTest,StartupWithoutSpringTest,ClusterModeServicesTest,CommonLayerContractTest,ExecutableJarPackagingTest,SpringResidualHygieneTest -Dsurefire.failIfNoSpecifiedTests=false test` → exit 0。
+  surefire 报告：`StartupArgsTest` 5 / `StartupCliWiringTest` 1 / `DeploymentModeTest` 3，均 0 failures。
+- 批次 3：`mvn -pl common -am -Dtest=UnifiedDevScriptsContractTest,ExecutableJarPackagingTest,SpringResidualHygieneTest -Dsurefire.failIfNoSpecifiedTests=false test` → exit 0。
+  surefire 报告：`UnifiedDevScriptsContractTest` 7 / `ExecutableJarPackagingTest` 3 / `SpringResidualHygieneTest` 3，均 0 failures。
+- 批次 3 恢复后：`mvn -pl common -am -Dtest=UnifiedDevScriptsContractTest,ExecutableJarPackagingTest,SpringResidualHygieneTest,StartupArgsTest,StartupCliWiringTest,CommonLayerContractTest -Dsurefire.failIfNoSpecifiedTests=false test` → exit 0。
+
+### 真红验证（全部 11 个破坏点均 FAIL，恢复后 GREEN）
+
+批次 1（5 点，临时脚本 `scripts/_batch1_red.py` 用后即删）：
+- S1 把 `defaultValue` 改成 CLUSTER → `scenarioS1` FAIL（expected ALL_IN_ONE but was CLUSTER）。
+- S2 删掉 `-m` 短选项 → `scenarioS2` FAIL（1 error）。
+- S3 把非法分支改成返回 ALL_IN_ONE → `scenarioS3` FAIL（Expected IllegalArgumentException）。
+- S4 让 `handleHelpAndVersion` 恒返回 false → `scenarioS4_helpAndVersionShortCircuit` FAIL。
+- S5 改掉 LoginServerApplication 的门面调用 → `scenarioS5` FAIL（wiring incomplete）。
+
+批次 3（6 点，临时脚本 `scripts/_batch3_red.py` 用后即删）：
+- S7 把 doctor 子命令改名 → `--help` 输出缺 doctor，FAIL。
+- S9 造一个 `.bat` 残留 → `scenarioS9` FAIL（OS-split scripts remain）。
+- S10 把 Dockerfile 的 `--mode=ALL_IN_ONE` 改掉 → `scenarioS10` FAIL。
+- S11 让 `clean-db --dry-run` 真删文件 → `scenarioS11` FAIL（dry-run must keep dev.db）。
+- S12 去掉 `lastwar_dev.db` 口径 → `scenarioS12` FAIL（DB_BASENAMES 断言）。
+- S13 加入 `pkill -f` 字面量 → `scenarioS13` FAIL（batch kill forbidden）。
+
+恢复后两批定向套件均 exit 0；临时脚本与备份目录均已删除（`ls scripts/_*.py` → NO_TEMP）。
+
+### 全套门禁与全量回归（HEAD=`1e9fb80b`）
+
+- `python scripts/ci/check_all.py` → exit 0，8 步 `ALL CHECKS PASSED`：
+  encoding 2854 / language 1556 / battle-no-lock 663（allowlist 22 used 22）/
+  hotswap-shape mode=all 1245 均 0 违规；第 5 步 structural diff mode=report
+  `STRUCT P1 DeploymentModeFactory.java -field String MODE_PREFIX`（预期的 P1 结构变更，
+  本 change 按停服更新发布，SHALL NOT 作为热更 patch）——见 design 检查项 18；
+  spotless:check、checkstyle:check、四层契约门禁测试全过。
+- `mvn clean test -q` → exit 0，surefire 汇总 **303 报告 / 1531 tests / 0 failures / 0 errors / 0 skipped**
+  （基线 1518，新增 13 = StartupArgsTest 5 + StartupCliWiringTest 1 + UnifiedDevScriptsContractTest 7）。
+- `openspec validate --changes` → **9 passed / 0 failed**；`openspec validate --specs` → **118 passed / 0 failed**。
+- `git diff --check` → CLEAN；`git diff --cached --check` 各批次提交前均 CLEAN。
+
+### 脚本自测与终检
+
+- `python -m py_compile scripts/lastwar.py` → OK；`python scripts/lastwar.py --help` 列出全部 20 个子命令。
+- `version` / `env-check` / `doctor` / `bench` / `status` / `logs` / `help` / `clean --dry-run` → 全部 exit 0。
+- `clean-db --dry-run` / `clean-logs --dry-run` 在隔离临时目录验证：列出 6 / 2 个待删项，目标文件全部仍存在。
+- 零 `.bat` / `.ps1` / `.sh` 残留（tracked count=0）；`scripts/python/` tracked count=0。
+- 编码终检：`lastwar.py` / `update_docker.py` / `Dockerfile` / `docker-compose.yml` 均 UTF-8 无 BOM；
+  `scripts/lastwar.py` 仓库内纯 LF（与 `check_all.py` 一致），新增 Java 文件与修改的 Java 文件保持 CRLF。
+- 文档行尾：README.md 纯 CRLF、CODEBUDDY.md 纯 LF、5 个历史 docs 纯 CRLF、主 spec 纯 LF，均与原状一致。
+
+### 文档沉淀
+
+- 本轮为纯工程化改动（依赖 / CLI / 脚本 / 文档），**无 C++ 语义变更**，按
+  `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明：不同步对应服务器知识库，不派 doc-syncer。
+- 历史报告与归档产物按「只增不改留档」处理；`spring-boot-residual-hygiene` 主 spec 以文首勘误同步
+  `organize_project.py` 删除事实，未改 Requirement / Scenario 正文。
+- change 保持活动，按用户节奏留待 push 后指示归档。
