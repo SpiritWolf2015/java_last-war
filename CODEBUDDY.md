@@ -100,7 +100,8 @@ mvn -pl scene-server -am clean compile -DskipTests
 注意：`-DskipTests` 会激活 root pom 的 `skip-tests-fully` profile，它连带设置 `maven.test.skip=true`，
 即**连测试代码都不编译**。想跑测试就不要带这个参数。
 
-模块固定 9 个，无 profile 增减：`common, scene-server, gate-server, login-server, central-server, balance-server, robot-client, integration-test, all-in-one`。
+模块固定 8 个，无 profile 增减：`common, scene-server, gate-server, login-server, central-server, balance-server, robot-client, all-in-one`。
+`integration-test` 空壳模块（只有 pom、无源文件）与其 `scripts/cmd/run-integration-tests.bat` 已于 2026-11-25 删除。
 
 ### 测试
 
@@ -114,15 +115,16 @@ mvn test -pl scene-server -Dtest=GameObjectTest#someMethod   # 单个方法
 mvn test -pl common -Dtest=ByteOrderTest
 ```
 
-- 测试分布（实测）：`scene-server` 163 个、`central-server` 9 个、`common` 3 个。
-  `gate-server` / `login-server` / `balance-server` / `robot-client` / `integration-test` / `all-in-one` **均为 0 个**。
+- 测试分布（实测，用例数 / 测试类数）：`scene-server` 1147 / 210、`central-server` 174 / 41、
+  `common` 117 / 26、`gate-server` 18 / 5、`login-server` 15 / 4、`balance-server` 13 / 4、
+  `robot-client` 18 / 5、`all-in-one` 16 / 5；全量合计 1518 个用例（300 个测试类）。
 - `all-in-one/pom.xml` 的 surefire 硬编码 `<skipTests>true</skipTests>`，`-DskipTests=false` 无法覆盖。
 - `scene-server/pom.xml` 自建 surefire（3.2.5），`argLine=-Djdk.net.URLClassPath.disableClassPathURLCheck=true`
   + `systemPropertyVariables/LOG_PATH`，是 Windows+JDK21 的必要兜底——**不要覆盖 argLine**，否则 Windows 下报
   URLClassPath / Log4j2 `InvalidPathException`。它还把 `../common/target/classes` 和
   `../common/target/generated-sources/protobuf/java` 追加到 classpath。
 - `scene-server/src/test` 下的 `*Benchmark.java` 是 JMH，命名不匹配默认 include，**不会被 surefire 执行**。
-- `integration-test` 是空壳模块（只有 pom，无源文件）；`scripts/cmd/run-integration-tests.bat` 实际上无测试可跑。
+- 端到端验证请用 `robot-client` 或 `all-in-one`；无独立集成测试模块。
 
 ### Lint / 静态分析
 
@@ -145,7 +147,7 @@ mvn test -pl common -Dtest=ByteOrderTest
 | gate-server | `...gateserver.GateServerApplication` | 40001 |
 | scene-server | `...sceneserver.SceneServerApplication` | 50001 |
 | central-server | `...centralserver.CentralServerApplication` | 60001 |
-| balance-server | `...balanceserver.BalanceServerApplication` | 70001 |
+| balance-server | `...balanceserver.BalanceServerApplication` | 7001 |
 | robot-client | `...robotclient.RobotClientApplication` | — |
 | all-in-one | `...allinone.AllInOneApplication` | 见下 |
 
@@ -236,10 +238,11 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 
 ## 已知陷阱
 
-1. **README.md 已过时**，别照抄：写的 `application.properties` / `application.yml`（目标态配置改为 XML，见 `ServerConfig.xml`）、
-   Spring Boot 3.2.0 / Netty 4.1.100（目标态无 Spring Boot、Netty 4.1.115）、端口 8081/8001-8005（错）、
-   `test-client` 模块（不存在，实际是 `robot-client`）、`start-login-server.bat` 在根目录（实际在 `scripts/cmd/`）。
-   以代码和 `docs/nacos/` 为准。
+1. **README.md 已于 2026-11-25 按目标态重写**，可作为启动 / 配置 / 端口 / 模块的生效口径；
+   `docs/` 下的历史指南（尤其 `docs/cppToJava/phase*`、`docs/all-in-one/` 早期文档）仍保留早期
+   Spring Boot 形态的描述，已统一在文首追加「2026-11-25 现状说明」，按只增不改留档，
+   SHALL NOT 照抄其中的 `application*.yml` / `spring-boot:run` / Spring 容器注解 / 8081–8085 端口。
+   `test-client` 模块不存在（实际是 `robot-client`）；启动脚本在 `scripts/cmd/` 而非仓库根目录。
 2. **同名类泛滥**，导错包是高频错误：**2026-10-31 已收敛**，权威实现清单见
    `.codebuddy/rules/Java代码格式规范.md` 的「同名类：权威实现清单」。要点：
    - 消息处理器**注解**是 `common.annotation.MessageHandler`；处理器基类是
@@ -255,25 +258,28 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
      已于 2026-11-18 连同 `PositionTest` 一并删除。
    - 判定某个同名类是否能删，**只统计 import 引用会漏**：同包引用不要 import、跨模块同包引用也查不到，
      必须再查全限定名字符串与反射（见 openspec 归档 `2026-10-31-resolve-duplicate-class-names`）。
-3. `gate-server` / `scene-server` / `robot-client` 的 spring-boot-maven-plugin 用了 `<classifier>exec</classifier>`，
-   可执行 jar 是 `*-1.0.0-exec.jar`；而 `scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、`docker-compose.yml`
-   仍写 `gate-server-1.0.0.jar` / `scene-server-1.0.0.jar` → **这些脚本已失效**。
+3. 可执行 fat jar 由 root pom 的 `maven-shade-plugin`（`shadedClassifierName=exec`）生成，
+   产物为 `<模块>-1.0.0-exec.jar`；`scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、
+   `scripts/docker/docker-compose.yml` 已同步为 `-exec.jar` + `--mode=ALL_IN_ONE` + 真实端口，不再失效。
+   根目录 `run-all-in-one.bat` 仍带旧 `--spring.profiles.active` 参数与旧 jar 名，是唯一失效的启动脚本。
 4. `scene-server/pom.xml` 里 exec-maven-plugin 的 mainClass 写成旧包名
    `...last.war.scene.server.SceneServerApplication`（实际是 `...sceneserver...`），`mvn exec:java` 会失败。
-5. `ServerConnectionManager.ServerType` 中的 defaultPort（8001–8005）是历史残留，真实端口来自 Nacos。
+5. 真实端口来自 `common/src/main/resources/ServerConfig.xml` 的 `Xxx.server.port` 键，`ServerType.getPort()`
+   是其镜像（由 `AllInOneMultiServerWiringTest` 锁定一致）；8001–8005 / 8081–8085 等历史端口口径已废弃。
 6. `common` 用 protobuf-maven-plugin + os-maven-plugin extension + build-helper 加源码根；
    `scene-server` 额外把 `../common/target/generated-sources/protobuf/java` 加为源码根。
    改 proto 后要先 `mvn install -pl common` 才能被其它模块看到。
 
 ## 设计原则
 
-`openspec/architecture-principles.md` 是本仓库的设计与评审依据（SOLID 七原则 + 项目级约束 A1-A9），
+`openspec/architecture-principles.md` 是本仓库的设计与评审依据（SOLID 七原则 + 项目级约束 A1-A10），
 新增代码和重构必须逐条对照。它已在三处**强制执行**：`openspec/config.yaml` 的 `context`/`rules`
 （注入 propose / apply 的产物生成）、`.codebuddy/workflows/change-review.js` 的
 `architecture-principles` 评审维度、`.codebuddy/agents/architecture-reviewer.md`
 （按检查表逐条核对的只读评审员）。原则层与细则分开：`.codebuddy/rules/` 是可执行细则
 （冲突时以它为准），架构原则文档是评审判定依据。
-`openspec/specs/` 有 19 个 spec（多为 sight / 广播），`openspec/changes/archive/` 有约 30 个带日期的变更记录。
+`openspec/specs/` 现有 118 个 spec，`openspec/changes/archive/` 有 158 个带日期的归档变更记录；
+活动 change 数随迭代变化，用 `openspec list` 查看。
 
 ## 值得读的文档
 

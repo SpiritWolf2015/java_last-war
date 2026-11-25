@@ -66,8 +66,7 @@ def move_scripts():
         "start-login-server-simple.bat",
         "start-gate-server.bat",
         "start-central-server.bat",
-        "start-balance-server.bat",
-        "run-integration-tests.bat"
+        "start-balance-server.bat"
     ]
     
     # 移动Python脚本

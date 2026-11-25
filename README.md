@@ -1,88 +1,94 @@
 # Last War Java Server
 
-基于 Java 实现的 Last War 游戏服务器，包含 LoginServer（登录）、GateServer（网关）、SceneServer（场景/战斗）、CentralServer（中心）、BalanceServer（负载均衡）以及 RobotClient（机器人客户端）。
+C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个**不含 Spring Boot** 的游戏服务器工程，
+由手写 `main()` 完成启动、XML 提供配置、编译期 Dagger 图承担装配、服务发现走原生 Nacos SDK。
 
-- Java 21（大量使用虚拟线程）
-- Spring Boot 3.2.8 / Spring Cloud 2023.0.6 / Spring Cloud Alibaba 2023.0.1.2
-- Netty 4.1.115.Final（所有服务器间通信均为 Netty TCP + protobuf）
-- Nacos 2.5.2（服务发现，**强制依赖**）
-- Maven 3.9.9（无 mvnw）
+## 技术栈
+
+| 项 | 版本 / 说明 |
+| --- | --- |
+| JDK | 21（大量使用虚拟线程；`pom.xml` 固定 `source/target=21`） |
+| Netty | 4.1.115.Final（服务器间通信均为 Netty TCP + protobuf） |
+| DI | Dagger 2.51.1（编译期 DI 图）+ `javax.inject` |
+| protobuf | 3.6.1（proto2，26 个 `.proto`） |
+| 服务发现 | Nacos 2.5.2，**原生 `NamingService`**（Nacos-only，无静态 host/port 兜底） |
+| 构建 | Maven 3.9.9（无 mvnw、无 `.mvn/maven.config`） |
+| 数据 / 缓存 | ALL_IN_ONE：SQLite + Caffeine；CLUSTER：MySQL（原生 JDBC）+ Redis（Jedis） |
+
+> 去 Spring Boot 目标态已落地（change `remove-spring-boot`、`wire-runtime-assembly` 已归档）：
+> 不启用 Servlet / Tomcat、不开放 HTTP 端口、不使用 `application*.yml` / `application*.properties`、
+> 不新增 Spring 容器注解或容器生命周期回调。
 
 ## 模块结构
 
 | 模块 | 说明 |
 | --- | --- |
-| **common** | 公共模块：proto 协议定义、Netty 编解码、消息分发框架、虚拟线程网络基类、Nacos 注册/发现 |
-| **login-server** | 登录服务器，处理用户认证与令牌管理 |
-| **gate-server** | 网关服务器，客户端唯一入口，负责连接管理与消息路由 |
-| **scene-server** | 场景服务器，游戏战斗核心（最大的模块） |
-| **central-server** | 中心服务器，持久化、排行榜、匹配与战斗结算 |
-| **balance-server** | 负载均衡服务器，向客户端下发可用服务器列表 |
-| **robot-client** | 机器人客户端，模拟 Unity 客户端发送各类游戏操作消息 |
-| **all-in-one** | 聚合模块，单 JVM 启动所有服务；用 SQLite + Caffeine 替代 MySQL + Redis，便于开发调试 |
-| **integration-test** | 集成测试模块（当前为空壳，只有 pom，无测试代码） |
+| **common** | proto 协议定义、Netty 编解码、消息分发框架、虚拟线程网络基类、XML 配置读取（`ServerConfigXml`）、原生 Nacos 注册/发现 |
+| **login-server** | 登录服务器，认证与令牌 |
+| **gate-server** | 网关服务器，客户端唯一入口，连接管理与消息路由 |
+| **scene-server** | 场景/战斗服务器，战斗核心（最大模块） |
+| **central-server** | 中心服务器，持久化、排行榜、匹配、战斗结算、battleId 单点发号 |
+| **balance-server** | 负载均衡服务器，向客户端下发可用服务器列表（数据源只有 Nacos） |
+| **robot-client** | 机器人客户端，模拟 Unity 客户端完整消息链路 |
+| **all-in-one** | 单进程起全部服务（开发调试首选），由 `ServerDependencyGraph` / `ServerStateManager` / `ServerHealthChecker` 编排 |
+
+模块固定 **8 个**，无 profile 增减。历史文档里出现的 `test-client` 不存在（实际为 `robot-client`），
+`integration-test` 空壳模块已删除。
 
 ## 环境要求
 
-1. **JDK 21**。代码使用虚拟线程（`Thread.ofVirtual()`），`pom.xml` 固定 `source/target=21`。
-   若本机默认 `JAVA_HOME` 指向 Java 8/11/17，构建会直接失败，需先切换：
+1. **JDK 21**。默认 `JAVA_HOME` 指向 Java 11 会编译失败，先切换：
 
    ```bash
    # Windows (Git Bash)
    export JAVA_HOME=/d/soft/green/jdk/konaJdk/21 && export PATH="$JAVA_HOME/bin:$PATH"
    ```
 
-2. **Nacos 服务运行中**。所有服务器之间的寻址全部通过 Nacos 完成，已无静态 host/port 兜底；
-   `spring.cloud.nacos.discovery.enabled=false` 时启动会直接抛 `IllegalStateException`。
-   默认地址 `127.0.0.1:8848`、命名空间 `lastwar`，可用环境变量覆盖：
-   `NACOS_SERVER_ADDR` / `NACOS_NAMESPACE` / `NACOS_GROUP` / `NACOS_REGISTER_ENABLED` / `NACOS_IP`。
+2. **Nacos 服务运行中**。服务器寻址全部通过原生 `NamingService` 完成，关掉 Nacos 或直接启动会
+   抛 `IllegalStateException`（无静态兜底）。默认地址 `127.0.0.1:8848`、命名空间 `lastwar`，
+   可用 `NACOS_SERVER_ADDR` / `NACOS_NAMESPACE` / `NACOS_REGISTER_ENABLED` 环境变量覆盖。
+   约定时序：TCP bind **成功后**才注册，携带元数据 `tcpReady=true`；连接方只连 `tcpReady=true` 的实例。
 
 ## 快速开始
 
-### 1. 编译
+### 编译
 
 ```bash
-# 全量构建并安装到本地仓库（跳测试）
-mvn clean install -DskipTests
-
-# 只编译单个模块及其依赖
-mvn -pl scene-server -am clean compile -DskipTests
+mvn clean install -DskipTests                          # 全量构建安装（输出 mvn_build_all_install.log）
+mvn -pl scene-server -am clean compile -DskipTests      # 单模块（含依赖）
 ```
 
-仓库根目录提供了 `run_mvn_all_install.bat`（全量）与 `run_mvn_scene_compile.bat`（仅 scene-server）。
+仓库根目录提供 `run_mvn_all_install.bat` 与 `run_mvn_scene_compile.bat`。
 
-> 注意：`-DskipTests` 会激活 root pom 的 `skip-tests-fully` profile，连带设置 `maven.test.skip=true`，
-> 测试代码也不会编译。若要跑测试，不要带该参数。
+> `-DskipTests` 会激活 root pom 的 `skip-tests-fully` profile，连带 `maven.test.skip=true`，
+> **连测试代码都不编译**；要跑测试就不要带这个参数。
 
-### 2. 启动（推荐：all-in-one）
-
-开发调试只需一个 Java 进程，无需外部 MySQL / Redis：
+### 启动（推荐：all-in-one）
 
 ```bash
-java -jar all-in-one/target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one --spring.main.allow-bean-definition-overriding=false
+java -jar all-in-one/target/all-in-one-1.0.0-exec.jar --mode=ALL_IN_ONE
 ```
 
-Windows 下可直接双击根目录的 `run-all-in-one.bat`。
+`--mode` 显式选择部署形态（也读 `ServerConfig.xml` 的 `<DeploymentMode>`）：
+`ALL_IN_ONE` 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine；
+`CLUSTER` 用 MySQL + Redis，无静默降级。各服监听端口与独立部署共用同一套 `Xxx.server.port` 键。
 
-### 3. 启动（独立部署）
+### 启动（独立部署）
 
-启动脚本位于 **`scripts/cmd/`**（不在仓库根目录）：
+可执行 fat jar 由 maven-shade-plugin 生成，产物名为 `<模块>-1.0.0-exec.jar`（classifier=exec）：
 
 ```bash
-# Windows，在仓库根目录执行
-scripts/cmd/start-login-server.bat
-scripts/cmd/start-gate-server.bat
-scripts/cmd/start-scene-server.bat
-scripts/cmd/start-central-server.bat
-scripts/cmd/start-balance-server.bat
-scripts/cmd/start-test-client.bat      # 实际启动的是 robot-client
-scripts/cmd/start-all.bat              # 一次性启动全部
-
-# Linux/Mac，进入各模块目录
-cd scene-server && mvn spring-boot:run
+java -jar login-server/target/login-server-1.0.0-exec.jar --mode=ALL_IN_ONE
+java -jar gate-server/target/gate-server-1.0.0-exec.jar --mode=ALL_IN_ONE
+java -jar scene-server/target/scene-server-1.0.0-exec.jar --mode=ALL_IN_ONE
+java -jar central-server/target/central-server-1.0.0-exec.jar --mode=ALL_IN_ONE
+java -jar balance-server/target/balance-server-1.0.0-exec.jar --mode=ALL_IN_ONE
 ```
 
-各模块主类：
+Windows 可用 `scripts/cmd/start-*.bat`，Linux/macOS 可用 `scripts/shell/start-all.sh`；
+容器见 `scripts/docker/Dockerfile` 与 `scripts/docker/docker-compose.yml`。
+
+各模块主类与端口：
 
 | 模块 | 主类 | Netty TCP |
 | --- | --- | --- |
@@ -90,125 +96,42 @@ cd scene-server && mvn spring-boot:run
 | gate-server | `com.gzc.just.play.last.war.gateserver.GateServerApplication` | 40001 |
 | scene-server | `com.gzc.just.play.last.war.sceneserver.SceneServerApplication` | 50001 |
 | central-server | `com.gzc.just.play.last.war.centralserver.CentralServerApplication` | 60001 |
-| balance-server | `com.gzc.just.play.last.war.balanceserver.BalanceServerApplication` | 70001 |
+| balance-server | `com.gzc.just.play.last.war.balanceserver.BalanceServerApplication` | 7001 |
 | robot-client | `com.gzc.just.play.last.war.robotclient.RobotClientApplication` | — |
-| all-in-one | `com.gzc.just.play.last.war.allinone.AllInOneApplication` | 见下 |
+| all-in-one | `com.gzc.just.play.last.war.allinone.AllInOneApplication` | 见上 |
 
-> 各模块为 Spring Boot 非 Web 应用，不启用 Servlet / Tomcat、无 HTTP 端口；游戏通信全部走 Netty TCP 端口。
-> all-in-one 内端口与独立部署**不同**：scene 51001、gate 40001、login 31001、central 6001、balance 7001。
+> 端口来自 `common/src/main/resources/ServerConfig.xml` 的 `Xxx.server.port` 键，
+> `ServerType.getPort()` 是其镜像（由 `AllInOneMultiServerWiringTest` 锁定一致）。
+> 历史文档里的 51001 / 6001 / 8081–8085 等数字已废弃；Docker 部署脚本的宿主映射端口
+> 另见 `scripts/docker/`，与进程实际监听端口不是同一口径。
 
-### 4. 启动机器人客户端
+### 机器人客户端
 
-robot-client 会模拟 Unity 客户端走完整链路：
-登录(40961) → Balance 取服(32770) → 连 Gate(8193) → 补全信息(8195) → 组队(8280) → 匹配(8284) →
-进入战斗(16386) → 选英雄(16505/16506) → 加载完成(16520) → 移动(16409) / 技能(16395)。
+`robot-client` 走完整链路：登录(40961) → Balance 取服(32770) → 连 Gate(8193) → 补全(8195) →
+组队(8280) → 匹配(8284) → 进战斗(16386) → 选英雄(16505/16506) → 加载完成(16520) →
+移动(16409) / 技能(16395)。
 
 ## 配置说明
 
-配置文件为各模块 `src/main/resources/application.yml`（**不是** `.properties`）。
+配置主体是 **XML**（复制自 C++ `conf/` 的服务器级 XML + 各模块 `ServerConfig.xml`），
+由 `common/config/CfgXml` 的 JDK DOM 解析器按 UTF-8 读取：
 
-### 公共：Nacos
+- `common/src/main/resources/ServerConfig.xml` — 全局键（端口、Nacos、战斗参数、robot 配置等）。
+- all-in-one 的部署形态由 `--mode` 或 `<DeploymentMode>` 显式选择，SHALL NOT 静默降级。
 
-```yaml
-spring:
-  cloud:
-    nacos:
-      discovery:
-        enabled: true
-        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
-        namespace: ${NACOS_NAMESPACE:lastwar}
-        group: ${NACOS_GROUP:DEFAULT_GROUP}
-        register-enabled: ${NACOS_REGISTER_ENABLED:true}
-        # 注册到 Nacos 的端口 = 各自的 Netty TCP 端口
+关键键示例：
+
+```xml
+<login.server.port>31001</login.server.port>
+<gate.server.port>40001</gate.server.port>
+<scene.server.port>50001</scene.server.port>
+<central.server.port>60001</central.server.port>
+<balance.server.port>7001</balance.server.port>
+<lastwar.netty.auto-start>true</lastwar.netty.auto-start>
 ```
 
-### LoginServer（`login-server/src/main/resources/application.yml`）
-
-```yaml
-server:
-  port: 8080
-login:
-  server:
-    port: 31001        # Netty 端口（GateServer 连接）
-    boss-threads: 1
-    worker-threads: 4
-    idle-time: 300
-    id: 1
-    password: login_password
-sdk:                   # SDK 连接配置
-  server:
-    host: 127.0.0.1
-    port: 9001
-session:
-  timeout: 1800
-  cleanup:
-    interval: 60
-auth:
-  token:
-    expire: 3600
-    secret: last_war_token_secret
-  max:
-    retry: 5
-  lock:
-    time: 300
-```
-
-### GateServer（`gate-server/src/main/resources/application.yml`）
-
-```yaml
-gate:
-  server:
-    port: 40001        # Netty 端口（客户端连接）
-    boss-threads: 1
-    worker-threads: 4
-    idle-time: 300
-    id: 1
-    password: test_password
-  token:
-    ttl-seconds: 120
-```
-
-### SceneServer（`scene-server/src/main/resources/application.yml`）
-
-```yaml
-lastwar:
-  server:
-    max-players: 1000
-    tick-interval: 50     # 主循环间隔(ms)
-  battle:
-    max-duration: 1800    # 最大战斗时长(秒)
-    tick-interval: 50     # 战斗 tick 间隔(ms)，20Hz
-    max-participants: 20
-  npc:
-    respawn-time: 300
-    update-interval: 100
-    max-instances: 500
-```
-
-### all-in-one（`all-in-one/src/main/resources/application-dev-all-in-one.yml`）
-
-以 SQLite + Caffeine 替代 MySQL + Redis：
-
-```yaml
-spring:
-  datasource:
-    driver-class-name: org.sqlite.JDBC
-    url: jdbc:sqlite:./data/lastwar_dev.db
-    hikari:
-      connection-timeout: 30000
-      maximum-pool-size: 10
-  jpa:
-    database-platform: org.hibernate.community.dialect.SQLiteDialect
-    hibernate:
-      ddl-auto: update
-    properties:
-      hibernate:
-        connection.journal_mode: WAL
-  cache:
-    type: caffeine
-    caffeine:
-      spec: maximumSize=10000,expireAfterWrite=300s,expireAfterAccess=180s
-```
+> 标签名沿用历史 Spring 配置键名，但读取方是 XML 解析器，与 Spring Boot 无关；
+> SHALL NOT 新增 `application*.yml`、`@Value`、`@ConfigurationProperties` 等 Spring 配置入口。
 
 ## 架构概览
 
@@ -220,56 +143,34 @@ robot-client / Unity ──TCP 40001──▶ gate-server
                                       └──▶ scene-server    (战斗核心)
 ```
 
-- SceneServer 通过 `GSToSS.AskRegiste`(gsid + password) 主动连 GateServer 建立回推路由。
-- BalanceServer 订阅 Nacos 上各服务的实例，只保留 `tcpReady=true` 的实例作为可用列表来源。
-- 服务注册时序：TCP bind **成功后**才注册 Nacos，并携带元数据 `tcpReady=true`，连接方只连已就绪实例。
+- 反向链路：scene-server 通过 `GSToSS.AskRegiste`(gsid + password) 主动连 gate-server 建立回推路由。
+- balance-server 的服务器列表数据源只有 Nacos。
+- 服务注册：TCP bind 成功后注册，元数据 `tcpReady=true`，连接方只连已就绪实例。
 
-### 协议与编解码
+### 协议与线格式
 
-- 协议定义在 `common/src/main/proto/*.proto`（proto2，26 个），生成的类位于
-  `com.gzc.just.play.last.war.protobuf.<对端>.<类>`（如 `GCToSS`、`GSToGC`）。**消息 ID 即 proto 枚举值**。
-- 客户端↔服务器：小端 4 字节长度前缀，帧体为 `[int32LE msgId][protobuf payload]`，发送用 `NetUtils.sendByteMsg`。
-- 服务器↔服务器：`ServerMessage(msgId, payload)` 对象编解码，发送用 `NetUtils.sendServerMessage`。
+- 协议在 `common/src/main/proto/*.proto`（proto2，26 个），生成类位于
+  `com.gzc.just.play.last.war.protobuf.<对端>.<类>`；**消息 ID 即 proto 枚举值**。
+- 客户端↔服务器：`NetUtils.addNettyCodec()` = 小端 4 字节长度前缀，帧体 `[int32LE msgId][protobuf payload]`，
+  发送用 `NetUtils.sendByteMsg`。
+- 服务器↔服务器：`ServerMessage(msgId, payload)` 对象编解码，发送用 `sendServerMessage`。
   两种线格式不可混用。
 
 ### 线程模型
 
-Netty 的 boss/worker 只负责拆帧；每条连接在 `ServerSession` 中由一条**虚拟线程**承载，
-循环消费消息队列，业务逻辑在该虚拟线程上串行执行。战斗侧每场战斗一个 actor 虚拟线程，
-`TICK_INTERVAL_MS=50`（20Hz），写操作经 `BattleThreadGateHelper` 入队。
+boss/worker 只拆帧；`ServerSession` 构造时由 `Thread.ofVirtual()` 起一条每连接虚拟线程，
+循环 poll `ConcurrentLinkedQueue`，业务在该虚拟线程串行执行。战斗侧每场战斗一个
+`BattleActorRuntime`（单虚拟线程 actor + `BattleInbox`），`TICK_INTERVAL_MS=50`（20Hz），
+写操作经 `BattleThreadGateHelper` 入队。异步统一走 `VirtualExecutors`（线程名 `vt-<业务名>-N`）。
 
 ### 消息分发
 
-采用注解 + 注册表，无 `switch`：实现 `SimpleMessageHandler` 并标注
-`@MessageHandler(name=..., serverTypes={...})`，由 `MessageHandlerScanner` 扫描进
-`MessageHandlerManager` 的 `Map<Integer, SimpleMessageHandler>`；反序列化由
-`@MessageDeserializer` + `*DeserializerConfig` 声明。启动时缺失反序列化器会打印 `[CONFIG ERROR]`。
+注解 + 注册表，无 `switch`：实现 `SimpleMessageHandler` 并标 `@MessageHandler(name=..., serverTypes={...})`，
+`MessageHandlerScanner` 按 serverType 扫入 `MessageHandlerManager`；反序列化由
+`@MessageDeserializer` + `*DeserializerConfig` 声明，启动时缺失会打印 `[CONFIG ERROR]`。
+心跳是应用层的（`8193 → 24577`），`IdleStateHandler` 在源码里被注释掉了。
 
-## 功能说明
-
-### LoginServer
-用户注册/登录/登出、令牌生成与校验、密码重置、会话管理、登录失败锁定、心跳检测。
-
-### GateServer
-客户端连接管理、消息路由与转发、会话管理、心跳检测；经 Nacos 连接 LoginServer / SceneServer / CentralServer。
-
-### SceneServer
-战斗逻辑（`battle/system/` 下的 tick 系统）、游戏对象管理、技能系统、Buff 系统、野怪刷新、
-AOI 视野（`sight/`）、广播（`network/broadcast/MessageBroadcaster`）。
-
-### CentralServer
-用户/角色/公会/背包/任务/成就/排行榜/匹配的持久化与查询，以及战斗结算（`FinishBattleHandler`）。
-
-### BalanceServer
-维护服务器列表与负载状态，向客户端下发可用服务器，健康检查与负载均衡（round-robin）。
-
-### RobotClient
-模拟客户端连接与游戏操作（移动、技能、攻击），状态机位于
-`robotclient/statemachine/RobotStateMachine.java`，可用于压测与联调。
-
-## 测试
-
-### 单元测试
+## 测试与质量门禁
 
 ```bash
 mvn test                                          # 全量
@@ -278,39 +179,41 @@ mvn test -pl scene-server -Dtest=GameObjectTest     # 单个测试类
 mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
 ```
 
-当前测试分布：`scene-server` 163 个、`central-server` 9 个、`common` 3 个；
-`gate-server` / `login-server` / `balance-server` / `robot-client` 暂无单元测试。
+测试分布（用例数，实测）：`scene-server` 1147、`central-server` 174、`common` 117、
+`gate-server` 18、`login-server` 15、`balance-server` 13、`robot-client` 18、`all-in-one` 16，
+合计 1518。
 
-注意：
-- `all-in-one` 的 surefire 硬编码 `<skipTests>true</skipTests>`，不执行测试。
-- `scene-server/src/test` 下的 `*Benchmark.java` 为 JMH 基准测试，命名不匹配 surefire 默认
-  include 模式，不会被 `mvn test` 执行。
-- Windows + JDK 21 下 `scene-server` 依赖 surefire 的 `argLine`
-  （`-Djdk.net.URLClassPath.disableClassPathURLCheck=true`）与 `LOG_PATH` 系统属性，不要覆盖。
-
-### 集成测试
-
-`integration-test` 模块目前**没有任何测试代码**，只有 pom；`scripts/cmd/run-integration-tests.bat`
-（执行 `mvn test -pl integration-test`）当前无测试可跑。端到端验证请使用 `robot-client` 或 `all-in-one`。
+- `all-in-one/pom.xml` 的 surefire 硬编码 `<skipTests>true</skipTests>`，`-DskipTests=false` 无法覆盖。
+- `scene-server` 自建 surefire（3.2.5），`argLine=-Djdk.net.URLClassPath.disableClassPathURLCheck=true`
+  + `LOG_PATH` 是 Windows + JDK 21 的必要兜底，不要覆盖；它还把 `../common/target/classes` 与
+  `../common/target/generated-sources/protobuf/java` 追加到 classpath。
+- `scene-server/src/test` 下的 `*Benchmark.java` 是 JMH，命名不匹配 surefire 默认 include，不会执行。
+- 全库静态门禁：`python scripts/ci/check_all.py`（8 步：编码 / 中文注释·英文日志双向扫描 /
+  战斗内零并发保护 API / 热更形态 / 结构 diff / spotless / checkstyle / 契约测试），
+  CI 由 `.github/workflows/ci.yml` 承载，本地同一命令即可复现。
 
 ## 已知问题
 
-- `scripts/cmd/start-login-server-simple.bat` 已失效：硬编码了不存在的路径 `e:/learn/projects/...`，
-  且引用的 `com.lastwar.loginserver.SimpleLoginServerApplication` 类不存在。请使用 `start-login-server.bat`。
-- `scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、`docker-compose.yml` 引用
-  `gate-server-1.0.0.jar` / `scene-server-1.0.0.jar`，但这两个模块的可执行 jar 是 `*-1.0.0-exec.jar`
-  （spring-boot-maven-plugin 配置了 `<classifier>exec</classifier>`），脚本需相应修正。
-- `scene-server/pom.xml` 中 exec-maven-plugin 的 `mainClass` 仍为旧包名
+- 根目录 `run-all-in-one.bat` 仍带 `--spring.profiles.active=dev-all-in-one` 与旧 jar 名
+  `all-in-one-1.0.0.jar`，已失效；请用上面的 `java -jar ...-exec.jar --mode=ALL_IN_ONE` 命令。
+- `scripts/cmd/start-login-server-simple.bat` 已失效：硬编码不存在的路径与类，请用 `start-login-server.bat`。
+- `scripts/cmd/start-test-client.bat` 实际启动的是 `robot-client`（名字沿用历史）。
+- `scene-server/pom.xml` 里 exec-maven-plugin 的 mainClass 仍是旧包名
   `...last.war.scene.server.SceneServerApplication`，`mvn exec:java` 会失败。
+- balance-server 进程实际监听 7001；`scripts/docker/docker-compose.yml` 的 `70001:70001` 映射
+  为历史遗留，部署时须按实际监听端口调整。
+- 历史文档（`docs/cppToJava/phase*`、`MIGRATION_*` 报告、openspec 归档 change 等）记录的是当时形态，
+  按只增不改留档；**生效口径以本文件、`CODEBUDDY.md` 与代码为准**。
 
 ## 相关文档
 
-- `docs/nacos/NACOS_INTEGRATION.md` — 启动时序与服务发现（最权威）
+- `docs/nacos/NACOS_INTEGRATION.md` — 启动时序与服务发现
 - `docs/network/` — 网络协议、连接架构、战斗与机器人链路分析
-- `docs/thread/VIRTUAL_THREAD_*.md` — 虚拟线程模型
-- `docs/cppToJava/battle/SceneServerAnalysis/` — C++ → Java 移植资料
+- `docs/thread/` — 虚拟线程模型与 battle 线程归属审计
+- `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` — 按服务器分类的 C++→Java 知识库总索引
+- `docs/cppToJava/battle/SceneServerAnalysis/` — 场景服移植一手资料
 - `docs/all-in-one/`、`docs/cacheAndDB/ER_Diagram.md`
-- `openspec/architecture-principles.md` — 设计原则与评审依据（SOLID 七原则 + 项目级约束 A1-A9）；
-  已在 `openspec/config.yaml` 的 context/rules、`change-review` 的 architecture-principles 维度、
-  `.codebuddy/agents/architecture-reviewer.md` 三处强制执行；`openspec/specs/` 为各特性规格
-- `CODEBUDDY.md` — 供 AI 编码助手使用的项目指引
+- `openspec/architecture-principles.md` — 设计原则与评审依据（SOLID 七原则 + 约束 A1–A10），
+  在 `openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、
+  `.codebuddy/agents/architecture-reviewer.md` 三处强制执行
+- `CODEBUDDY.md` — 供 AI 编码助手使用的项目指引（含 JDK 21、只读外部源码、Git 边界等约定）

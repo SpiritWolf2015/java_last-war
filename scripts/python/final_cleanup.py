@@ -5,7 +5,7 @@ root = os.path.dirname(os.path.abspath(__file__))
 
 # 1. 清理所有test目录中的旧包名文件
 print("🧹 清理test目录中的旧包名文件...")
-modules = ["gate-server", "login-server", "central-server", "scene-server", "balance-server", "test-client", "integration-test"]
+modules = ["gate-server", "login-server", "central-server", "scene-server", "balance-server", "test-client"]
 
 for module in modules:
     old_test_path = os.path.join(root, module, "src", "test", "java", "com", "lastwar")

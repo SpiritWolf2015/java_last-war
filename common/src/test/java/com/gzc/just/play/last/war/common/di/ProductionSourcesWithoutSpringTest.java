@@ -26,7 +26,7 @@ class ProductionSourcesWithoutSpringTest {
 
     private static final String[] MODULES = {
         "common", "scene-server", "gate-server", "login-server",
-        "central-server", "balance-server", "robot-client", "all-in-one", "integration-test"
+        "central-server", "balance-server", "robot-client", "all-in-one"
     };
 
     /** 生产源码 SHALL 不含任何 {@code org.springframework} 字样。 */

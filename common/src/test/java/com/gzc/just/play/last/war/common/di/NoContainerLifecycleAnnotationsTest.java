@@ -27,7 +27,7 @@ class NoContainerLifecycleAnnotationsTest {
 
     private static final String[] MODULES = {
         "common", "scene-server", "gate-server", "login-server",
-        "central-server", "balance-server", "robot-client", "all-in-one", "integration-test"
+        "central-server", "balance-server", "robot-client", "all-in-one"
     };
 
     /** 生产源码 SHALL 不声明生命周期注解（含全限定名与 import），声明即失败。 */

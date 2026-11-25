@@ -10,8 +10,7 @@ modules = [
     "central-server",
     "scene-server",
     "balance-server",
-    "test-client",
-    "integration-test"
+    "test-client"
 ]
 
 for module in modules:

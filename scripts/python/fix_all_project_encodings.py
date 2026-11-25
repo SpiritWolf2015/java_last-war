@@ -68,7 +68,7 @@ if __name__ == "__main__":
     print("Checking and fixing file encodings for all modules...")
     
     # 修复所有模块
-    modules = ["common", "gate-server", "scene-server", "login-server", "central-server", "balance-server", "test-client", "integration-test"]
+    modules = ["common", "gate-server", "scene-server", "login-server", "central-server", "balance-server", "test-client"]
     
     for module in modules:
         module_dir = os.path.join(root, module)

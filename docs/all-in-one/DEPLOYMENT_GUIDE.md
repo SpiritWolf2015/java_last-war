@@ -1,5 +1,22 @@
 # All-in-One 开发模式部署指南
 
+> **2026-11-25 现状说明（生效口径以本段为准，本文其余内容为早期形态记录，按只增不改保留）**
+> 本工程已去除 Spring Boot（含 Spring Cloud / Spring Cloud Alibaba）依赖，改为「Java 21 + Netty 4.1.115.Final
+> + 编译期 Dagger 2.51.1 DI 图 + 原生 Nacos `NamingService`（Nacos-only，无静态兜底）」的目标态；
+> 无 Servlet / Tomcat / HTTP 端口。启动配置由 XML 提供：`common/src/main/resources/ServerConfig.xml`
+> （由 `common/config/ServerConfigXml` 读取），SHALL NOT 使用 `application*.yml` / `application*.properties`。
+> 每个模块由手写 `main()` 完成「读配置 → 显式装配 → 启动 → 关闭」，容器生命周期回调已全库清零。
+> 可执行产物为 `<模块>-1.0.0-exec.jar`（maven-shade-plugin，classifier=exec），启动形如
+> `java -jar <模块>/target/<模块>-1.0.0-exec.jar --mode=ALL_IN_ONE`；all-in-one 另支持 `--mode=CLUSTER`。
+> 端口（`Xxx.server.port` 键）：login 31001 / gate 40001 / scene 50001 / central 60001 / balance 7001。
+> 模块固定 8 个：common / scene-server / gate-server / login-server / central-server / balance-server /
+> robot-client / all-in-one；`integration-test` 空壳模块已删除，`test-client` 不存在（实际为 robot-client）。
+> 换算：`application*.yml` → `ServerConfig.xml`；`mvn spring-boot:run` / `--spring.profiles.active=...`
+> → `java -jar <模块>-1.0.0-exec.jar --mode=ALL_IN_ONE`；Spring 容器注解 → 显式工厂 / Dagger 图；
+> 8081–8085 → 31001 / 40001 / 50001 / 60001 / 7001。
+> 本文早期基于 Spring Boot 的描述已不适用于当前代码；完整生效口径见 `README.md`、`CODEBUDDY.md` 与代码。
+
+
 ## 部署概述
 
 All-in-One 开发模式支持多种部署方式，从本地开发到生产环境部署，提供灵活的配置选项。
@@ -51,12 +68,12 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev-all-in-one \
 mvn clean package -DskipTests
 
 # 启动应用
-java -jar target/lastwar-all-in-one-1.0.0.jar \
-  --spring.profiles.active=dev-all-in-one
+java -jar target/lastwar-all-in-one-1.0.0-exec.jar \
+  --mode=ALL_IN_ONE
 
 # 带JVM参数启动
-java -Xmx2g -Xms1g -jar target/lastwar-all-in-one-1.0.0.jar \
-  --spring.profiles.active=dev-all-in-one \
+java -Xmx2g -Xms1g -jar target/lastwar-all-in-one-1.0.0-exec.jar \
+  --mode=ALL_IN_ONE \
   --server.port=8080
 ```
 
@@ -66,7 +83,7 @@ java -Xmx2g -Xms1g -jar target/lastwar-all-in-one-1.0.0.jar \
 1. 打开 "Run/Debug Configurations"
 2. 添加 "Spring Boot" 配置
 3. 设置主类：`com.gzc.just.play.last.war.AllInOneApplication`
-4. VM参数：`-Dspring.profiles.active=dev-all-in-one`
+4. VM参数：`--mode=ALL_IN_ONE`
 5. 启动配置
 
 **Eclipse配置：**
@@ -99,7 +116,7 @@ FROM openjdk:21-jdk-slim
 WORKDIR /app
 
 # 复制JAR文件
-COPY target/lastwar-all-in-one-1.0.0.jar app.jar
+COPY target/lastwar-all-in-one-1.0.0-exec.jar app.jar
 
 # 创建数据目录
 RUN mkdir -p /app/data
@@ -237,8 +254,8 @@ export JAVA_OPTS="-Xmx4g -Xms2g -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
 
 ```bash
 # 使用环境变量启动
-java $JAVA_OPTS -jar lastwar-all-in-one-1.0.0.jar \
-  --spring.profiles.active=prod \
+java $JAVA_OPTS -jar lastwar-all-in-one-1.0.0-exec.jar \
+  --mode=CLUSTER \
   --server.port=8080
 
 # 使用Docker生产环境

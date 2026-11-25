@@ -1,5 +1,22 @@
 # Java游戏服务器All-in-One开发模式实现指南
 
+> **2026-11-25 现状说明（生效口径以本段为准，本文其余内容为早期形态记录，按只增不改保留）**
+> 本工程已去除 Spring Boot（含 Spring Cloud / Spring Cloud Alibaba）依赖，改为「Java 21 + Netty 4.1.115.Final
+> + 编译期 Dagger 2.51.1 DI 图 + 原生 Nacos `NamingService`（Nacos-only，无静态兜底）」的目标态；
+> 无 Servlet / Tomcat / HTTP 端口。启动配置由 XML 提供：`common/src/main/resources/ServerConfig.xml`
+> （由 `common/config/ServerConfigXml` 读取），SHALL NOT 使用 `application*.yml` / `application*.properties`。
+> 每个模块由手写 `main()` 完成「读配置 → 显式装配 → 启动 → 关闭」，容器生命周期回调已全库清零。
+> 可执行产物为 `<模块>-1.0.0-exec.jar`（maven-shade-plugin，classifier=exec），启动形如
+> `java -jar <模块>/target/<模块>-1.0.0-exec.jar --mode=ALL_IN_ONE`；all-in-one 另支持 `--mode=CLUSTER`。
+> 端口（`Xxx.server.port` 键）：login 31001 / gate 40001 / scene 50001 / central 60001 / balance 7001。
+> 模块固定 8 个：common / scene-server / gate-server / login-server / central-server / balance-server /
+> robot-client / all-in-one；`integration-test` 空壳模块已删除，`test-client` 不存在（实际为 robot-client）。
+> 换算：`application*.yml` → `ServerConfig.xml`；`mvn spring-boot:run` / `--spring.profiles.active=...`
+> → `java -jar <模块>-1.0.0-exec.jar --mode=ALL_IN_ONE`；Spring 容器注解 → 显式工厂 / Dagger 图；
+> 8081–8085 → 31001 / 40001 / 50001 / 60001 / 7001。
+> 本文早期基于 Spring Boot 的描述已不适用于当前代码；完整生效口径见 `README.md`、`CODEBUDDY.md` 与代码。
+
+
 ## 概述
 
 本指南详细介绍了如何实现Java游戏服务器的All-in-One开发模式，该模式通过在开发阶段使用SQLite代替MySQL、Caffeine代替Redis，实现只需启动一个Java进程即可调试所有游戏逻辑代码的目标。
@@ -149,7 +166,7 @@ public class EnvironmentDetector {
 在启动参数中指定Profile：
 
 ```bash
-java -jar your-app.jar --spring.profiles.active=dev-all-in-one
+java -jar your-app.jar --mode=ALL_IN_ONE
 ```
 
 ### 2. 业务代码使用
@@ -179,8 +196,8 @@ public class GameService {
 
 切换环境只需修改启动参数：
 
-- **开发环境**: `--spring.profiles.active=dev-all-in-one`
-- **生产环境**: `--spring.profiles.active=prod`
+- **开发环境**: `--mode=ALL_IN_ONE`
+- **生产环境**: `--mode=CLUSTER`
 
 ## 技术细节
 
@@ -259,13 +276,13 @@ public class ProductionIntegrationTest {
 
 1. 确保Java 17+环境
 2. 无需安装MySQL/Redis
-3. 直接运行：`java -jar app.jar --spring.profiles.active=dev-all-in-one`
+3. 直接运行：`java -jar app.jar --mode=ALL_IN_ONE`
 
 ### 生产环境部署
 
 1. 安装MySQL和Redis
 2. 配置数据库连接
-3. 运行：`java -jar app.jar --spring.profiles.active=prod`
+3. 运行：`java -jar app.jar --mode=CLUSTER`
 
 ## 监控与调试
 

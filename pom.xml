@@ -45,7 +45,6 @@
         <module>central-server</module>
         <module>balance-server</module>
         <module>robot-client</module>
-        <module>integration-test</module>
         <module>all-in-one</module>
     </modules>
 

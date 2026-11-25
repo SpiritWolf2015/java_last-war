@@ -5,10 +5,10 @@
 
 ## 1. 目标与适用范围
 
-- **目标**：让 `java_last-war` 的 863 个 Java 源文件在排版与命名上收敛到同一套风格，
+- **目标**：让 `java_last-war` 的 1555 个 Java 源文件（src/main 1246 + src/test 309，2026-11-25 实测）在排版与命名上收敛到同一套风格，
   使 code review 只关注业务逻辑，不再讨论「空行几行」「logger 大写还是小写」这类机械问题。
 - **适用范围**：`common / scene-server / gate-server / login-server / central-server /
-  balance-server / robot-client / integration-test / all-in-one` 中所有 `.java` 源文件，
+  balance-server / robot-client / all-in-one` 中所有 `.java` 源文件，
   含 `src/main` 与 `src/test`。
 - **不适用**：`target/`、`generated-sources/` 下的生成产物；
   只读的外部源码 `cpp_lastwar`（GBK）、`unity_lastwar`（UTF-16）；第三方库源码。

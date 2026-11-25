@@ -25,7 +25,7 @@ class SpringResidualHygieneTest {
 
     private static final String[] MODULES = {
         "common", "scene-server", "gate-server", "login-server", "central-server",
-        "balance-server", "robot-client", "integration-test", "all-in-one"
+        "balance-server", "robot-client", "all-in-one"
     };
 
     private static final String[] STALE_CLAIMS = {

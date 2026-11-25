@@ -14,4 +14,3 @@ timeout /t 3 > nul
 start "Robot Client" start-test-client.bat
 
 echo All servers started.
-echo Use 'run-integration-tests.bat' to run integration tests.
