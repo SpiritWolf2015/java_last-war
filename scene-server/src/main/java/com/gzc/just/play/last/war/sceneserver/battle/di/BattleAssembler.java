@@ -190,7 +190,7 @@ public class BattleAssembler {
         lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
             unitRegistry, lifecycleState);
         tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
-        tickDispatcher.bindHeartbeatDelegate(new HeartbeatTickDelegate(session));
+        tickDispatcher.bindHeartbeatDelegate(new SessionHeartbeatDelegate(session));
         session.attachServices(this);
 
     }

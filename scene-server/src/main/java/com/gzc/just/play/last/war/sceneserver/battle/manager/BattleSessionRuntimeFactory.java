@@ -190,7 +190,7 @@ public class BattleSessionRuntimeFactory {
         var battleService = seed.getBattleService();
         if (battleService != null) {
             battleSession.setHeartbeatTickDelegate(
-                new HeartbeatTickDelegate(new BattleHeartbeatTickSystem(battleService, battleInfo)));
+                new BattlePhaseHeartbeatDelegate(new BattleHeartbeatTickSystem(battleService, battleInfo)));
         }
     }
 

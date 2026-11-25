@@ -2525,6 +2525,13 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 - **同名类辨析（坑点，导包须按全限定名）**：`battle/manager/HeartbeatTickDelegate`（`accept` → `system.tick`，
   本节所指、装配 `BattleSessionRuntimeFactory` 实际使用）与 `battle/di/HeartbeatTickDelegate`
   （`accept` → `session.processHeartbeatTick`，旁支同名类）并存，勿混用。
+- **2026-11-25 勘误（同名类已消除，生效口径以本条为准）**：上条为改名前的历史登记，按只增不改保留。
+  本轮 change `resolve-heartbeat-delegate-name-collision` 已把 `battle/di/HeartbeatTickDelegate` 改名为
+  `SessionHeartbeatDelegate`（委托到 `BattleSession.processHeartbeatTick`）、把 `battle/manager/HeartbeatTickDelegate`
+  改名为 `BattlePhaseHeartbeatDelegate`（委托到 `BattleHeartbeatTickSystem.tick`）；两处装配点
+  `BattleAssembler` / `BattleSessionRuntimeFactory` 同步改用新类名，`setHeartbeatTickDelegate` 方法名与
+  `heartbeatTickDelegate` 字段名不变，串联链与 owner 线程 100ms 节拍均不变。当前全库不存在同名 delegate 类，
+  导包歧义已消除；本节 31.2 落点表与 `details/01` §12.2 里的旧类名同样按只增不改保留，以本条为准。
 - 既有文档里的 `processBattlePhaseTick` / `processBattleHeartbeat` / `handleSelectHeroPhase` 被心跳线程调用等
   **旧方法名与旧行号均为历史中间形态**，按只增不改保留原文，以本节为生效口径。
 
