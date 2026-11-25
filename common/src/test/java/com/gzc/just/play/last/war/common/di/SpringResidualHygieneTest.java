@@ -43,9 +43,10 @@ class SpringResidualHygieneTest {
 
     private static final String[] REAL_PORTS = {"31001", "40001", "50001", "60001", "70001"};
 
+    // 2026-11-25：organize_project.py 已删除，清单同步为现存部署文件。
     private static final String[] DEPLOY_FILES = {
         "scripts/docker/Dockerfile", "scripts/docker/docker-compose.yml",
-        "scripts/python/organize_project.py", "scripts/docker/update_docker.py"
+        "scripts/docker/update_docker.py"
     };
 
     /**
@@ -77,28 +78,43 @@ class SpringResidualHygieneTest {
     }
 
     /**
-     * Scenario S2：失效历史测试脚本 SHALL 清零，且现存脚本 SHALL NOT 引用旧启动命令或旧类。
+     * Scenario S2：失效历史测试脚本 SHALL 清零，且运维脚本已收敛为单一 Python 入口。
+     *
+     * <p>2026-11-25 增强：OS 分裂的 .bat / .ps1 / .sh 与 scripts/python/ 下一次性脚本
+     * SHALL 全部清零；单一入口 scripts/lastwar.py SHALL 存在且不引用旧启动命令或旧类。
      *
      * @throws IOException 读取脚本失败时抛出
      */
     @Test
-    @DisplayName("S2 历史脚本不存在且无残留引用")
+    @DisplayName("S2 历史脚本清零且单一入口存在")
     void scenarioS2_legacyTestScriptsAreRemoved() throws IOException {
         assertFalse(Files.exists(repoRoot().resolve("scripts/run_test.bat")),
             "scripts/run_test.bat must be removed");
         assertFalse(Files.exists(repoRoot().resolve("scripts/shell/run_test.sh")),
             "scripts/shell/run_test.sh must be removed");
+        assertTrue(Files.isRegularFile(repoRoot().resolve("scripts/lastwar.py")),
+            "unified entry scripts/lastwar.py must exist");
         List<String> offenders = new ArrayList<>();
-        List<Path> scripts = new ArrayList<>();
+        List<Path> legacy = new ArrayList<>();
         Path scriptsDir = repoRoot().resolve("scripts");
-        collectFiles(scriptsDir, ".bat", scripts);
-        collectFiles(scriptsDir, ".sh", scripts);
-        for (Path file : scripts) {
-            String content = Files.readString(file, StandardCharsets.UTF_8);
-            if (content.contains("spring-boot:run")
-                || content.contains("com.gzc.just.play.last.war.robot.client.RobotProtocolClient")) {
-                offenders.add(repoRoot().relativize(file).toString());
+        collectFiles(scriptsDir, ".bat", legacy);
+        collectFiles(scriptsDir, ".sh", legacy);
+        collectFiles(scriptsDir, ".ps1", legacy);
+        for (Path file : legacy) {
+            offenders.add("OS-split script remains: " + repoRoot().relativize(file));
+        }
+        Path pythonDir = repoRoot().resolve("scripts/python");
+        if (Files.isDirectory(pythonDir)) {
+            List<Path> oneOff = new ArrayList<>();
+            collectFiles(pythonDir, ".py", oneOff);
+            for (Path file : oneOff) {
+                offenders.add("legacy one-off script remains: " + repoRoot().relativize(file));
             }
+        }
+        String entry = Files.readString(repoRoot().resolve("scripts/lastwar.py"), StandardCharsets.UTF_8);
+        if (entry.contains("spring-boot:run")
+            || entry.contains("com.gzc.just.play.last.war.robot.client.RobotProtocolClient")) {
+            offenders.add("unified entry still references legacy startup command or class");
         }
         assertTrue(offenders.isEmpty(), "legacy script references remain: " + offenders);
     }

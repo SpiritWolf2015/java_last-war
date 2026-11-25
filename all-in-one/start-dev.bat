@@ -1,3 +1,0 @@
-@echo off
-echo Starting All-in-One Server in dev-all-in-one mode...
-java -jar target/all-in-one-1.0.0.jar --spring.profiles.active=dev-all-in-one

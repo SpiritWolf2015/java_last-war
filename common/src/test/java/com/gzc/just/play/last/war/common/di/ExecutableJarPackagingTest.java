@@ -39,33 +39,18 @@ class ExecutableJarPackagingTest {
         "com.gzc.just.play.last.war.allinone.AllInOneApplication"
     };
 
+    // 2026-11-25：OS 分裂脚本已统一收敛到 scripts/lastwar.py，清单同步为现存部署文件。
     private static final String[] SCRIPTS = {
-        "scripts/cmd/start-gate-server.bat",
-        "scripts/cmd/start-scene-server.bat",
-        "scripts/cmd/start-login-server.bat",
-        "scripts/cmd/start-central-server.bat",
-        "scripts/cmd/start-balance-server.bat",
-        "scripts/cmd/start-test-client.bat",
-        "scripts/cmd/start-login-server-simple.bat",
-        "scripts/shell/start-all.sh",
-        "scripts/shell/stop-all.sh",
+        "scripts/lastwar.py",
         "scripts/docker/Dockerfile",
         "scripts/docker/docker-compose.yml",
-        "scripts/python/organize_project.py",
         "scripts/docker/update_docker.py"
     };
 
     private static final String[] START_SCRIPTS = {
-        "scripts/cmd/start-gate-server.bat",
-        "scripts/cmd/start-scene-server.bat",
-        "scripts/cmd/start-login-server.bat",
-        "scripts/cmd/start-central-server.bat",
-        "scripts/cmd/start-balance-server.bat",
-        "scripts/cmd/start-test-client.bat",
-        "scripts/cmd/start-login-server-simple.bat",
-        "scripts/shell/start-all.sh",
+        "scripts/lastwar.py",
+        "scripts/docker/Dockerfile",
         "scripts/docker/docker-compose.yml",
-        "scripts/python/organize_project.py",
         "scripts/docker/update_docker.py"
     };
 

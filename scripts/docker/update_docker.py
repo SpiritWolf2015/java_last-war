@@ -1,9 +1,15 @@
+"""重新生成 Docker 部署文件（与 scripts/lastwar.py 的 docker 子命令配套）。
+
+生成器只做一件事：把 Dockerfile 与 docker-compose.yml 写成当前目标态内容。
+五个服务各自用 -exec.jar 与显式 --mode=ALL_IN_ONE 启动，SHALL NOT 引用
+已删除的 shell 脚本；端口映射与 ServerConfig.xml / 现有 compose 保持一致。
+"""
+
 import os
 
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# 更新Dockerfile以正确引用jar文件
-dockerfile_content = """# 使用Java 21作为基础镜像
+dockerfile_content = """# 使用 Java 21 作为基础镜像
 FROM openjdk:21-jre-slim
 
 # 设置工作目录
@@ -12,74 +18,67 @@ WORKDIR /app
 # 创建日志目录
 RUN mkdir -p /app/logs
 
-# 复制所有jar包
+# 复制所有可执行 jar（maven-shade-plugin 产物）
 COPY gate-server/target/gate-server-1.0.0-exec.jar .
 COPY scene-server/target/scene-server-1.0.0-exec.jar .
 COPY login-server/target/login-server-1.0.0-exec.jar .
 COPY central-server/target/central-server-1.0.0-exec.jar .
 COPY balance-server/target/balance-server-1.0.0-exec.jar .
-COPY scripts/shell/start-all.sh .
-COPY scripts/shell/stop-all.sh .
 
-# 暴露端口
+# 暴露端口（与 ServerConfig.xml 的真实 TCP 端口一致）
 EXPOSE 31001 40001 50001 60001 70001
 
-# 设置权限
-RUN chmod +x start-all.sh
-RUN chmod +x stop-all.sh
-
-# 启动脚本
-CMD ["./start-all.sh"]
+# 默认启动命令；docker-compose.yml 的 command 会按服务覆盖
+CMD ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 """
 
-# 更新docker-compose.yml以正确引用jar文件
 docker_compose_content = """version: '3'
 
 services:
   gate-server:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: scripts/docker/Dockerfile
     ports:
       - "40001:40001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   scene-server:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: scripts/docker/Dockerfile
     ports:
       - "50001:50001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "scene-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   login-server:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: scripts/docker/Dockerfile
     ports:
       - "31001:31001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "login-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   central-server:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: scripts/docker/Dockerfile
     ports:
       - "60001:60001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "central-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
-  
+
   balance-server:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: scripts/docker/Dockerfile
     ports:
       - "70001:70001"
     volumes:
@@ -87,16 +86,14 @@ services:
     command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
 """
 
-# 写入Dockerfile
 dockerfile_path = os.path.join(root, "scripts", "docker", "Dockerfile")
-with open(dockerfile_path, "w", encoding="utf-8") as f:
+with open(dockerfile_path, "w", encoding="utf-8", newline="\n") as f:
     f.write(dockerfile_content)
-print(f"更新: {dockerfile_path}")
+print("updated: " + dockerfile_path)
 
-# 写入docker-compose.yml
 docker_compose_path = os.path.join(root, "scripts", "docker", "docker-compose.yml")
-with open(docker_compose_path, "w", encoding="utf-8") as f:
+with open(docker_compose_path, "w", encoding="utf-8", newline="\n") as f:
     f.write(docker_compose_content)
-print(f"更新: {docker_compose_path}")
+print("updated: " + docker_compose_path)
 
-print("✅ Docker配置已更新")
+print("Docker deployment files regenerated")

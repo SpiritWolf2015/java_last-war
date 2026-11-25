@@ -1,4 +1,4 @@
-# 使用Java 21作为基础镜像
+# 使用 Java 21 作为基础镜像
 FROM openjdk:21-jre-slim
 
 # 设置工作目录
@@ -7,21 +7,15 @@ WORKDIR /app
 # 创建日志目录
 RUN mkdir -p /app/logs
 
-# 复制所有jar包
+# 复制所有可执行 jar（maven-shade-plugin 产物）
 COPY gate-server/target/gate-server-1.0.0-exec.jar .
 COPY scene-server/target/scene-server-1.0.0-exec.jar .
 COPY login-server/target/login-server-1.0.0-exec.jar .
 COPY central-server/target/central-server-1.0.0-exec.jar .
 COPY balance-server/target/balance-server-1.0.0-exec.jar .
-COPY scripts/shell/start-all.sh .
-COPY scripts/shell/stop-all.sh .
 
-# 暴露端口
+# 暴露端口（与 ServerConfig.xml 的真实 TCP 端口一致）
 EXPOSE 31001 40001 50001 60001 70001
 
-# 设置权限
-RUN chmod +x start-all.sh
-RUN chmod +x stop-all.sh
-
-# 启动脚本
-CMD ["./start-all.sh"]
+# 默认启动命令；docker-compose.yml 的 command 会按服务覆盖
+CMD ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]
