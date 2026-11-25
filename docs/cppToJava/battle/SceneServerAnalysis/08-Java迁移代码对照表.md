@@ -2475,3 +2475,91 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 > 5.1 → `2026-10-31-remove-dead-battle-id-generator`；5.2 / 5.3 / 5.4 → `2026-10-31-align-cpp-reject-duplicate-create-battle`；
 > 阶段 2 增强 → `2026-10-31-align-cpp-reconcile-ss-ownership`、`2026-10-31-fix-server-connection-manager-ambiguity`（均**已归档**）。
 > 细节沉淀见 `details/02-Battle主循环-battleId来源与CS-SS对账.md` §14；索引见 `details/00-索引与写作约定.md`「02」条目 2026-11-25 补充。
+
+## 31. 战斗状态线程归属收尾对齐与形态演化勘误（2026-11-25，change `align-cpp-battle-thread-ownership`）
+
+> 本节为**收尾回写**：openspec 活动 change `align-cpp-battle-thread-ownership` 的代码 1-6 组任务
+> 已于 2026-11-01~11-16 全部落地；本轮 2026-11-25 只做「产物订正 + 全套回归 + 文档勘误 + 归档」，
+> **无新增任何 Java 改动**。归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+> 上文 §15（1687 行起）/ §16（1724 行）/ §29 / §30、`details/01` §5.4（189-196 行）与
+> `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 第 8 节的既有原文**一律只增不改、保留原文**；
+> 本节只补「最终形态」勘误（31.2），并作为 2026-11-25 生效口径。
+
+### 31.1 对齐状态表（2026-11-25 生效口径）
+
+| 关注点 | C++ 原件语义 | Java 落点（2026-11-25 实测） | 状态 |
+|---|---|---|---|
+| 阶段推进越界写入（心跳线程直接改 `BattleInfo`） | 每 actor 100ms 定时器在 actor 线程内 `CSSBattle::OnHeartBeat`；无进程级调度线程 | `BattleHeartbeatTickSystem.tick` → `BattleService.advanceBattlePhase`，由 owner 线程 100ms 心跳 tick 驱动（详见 31.2） | ✅ 已收口 |
+| 状态切换 / `endBattle` 越界写入（CS/GS 连接线程） | `Finish` / `SetBattleState` 全在 actor 线程，内联 `BroadMsgToGC` | `BattlePlayerStateMessageService` 的 `trySelectHero` / `selectHero` / `selectRunePage` / `selectCharacter` / `loadBattleComplete` / `handleQuickBattleEnd` 等 phase 入口均走 `session.submitCommand(...)`；`EnhancedBattleSessionManager.java:402` 用 `FinishBattleCommand` 收口 `endBattle` | ✅ 已收口 |
+| 装配期 `processingThread` null 窗口 | 建 actor 先于注册 100ms 定时器，无「已启动但字段仍 null」窗口 | `BattleActorRuntime.java:54-58` `Thread.ofVirtual().name(...).unstarted(...)` 先持有句柄、赋值后再 `start()`（`:58`） | ✅ 已消除 |
+| battle 域 23 个 `volatile` | 战斗逻辑层零锁零原子零 `volatile` | §16 已登记 `navMap` / `mapId` / `battleInfo` 三个；本轮确认 battle 域 23 个字段、battle 包内其余 13 处及 `GameUnit` / `Hero` / `RobotSkillMemory` / `NotifySSGameSwitchHandler` 等均已删除 | ✅ 已删 |
+| 阶段推进最终形态 | `CSSBattleMgr::OnBattleHeartBeat`（`SSBattleMgr.cpp:98`）在 actor 线程内遍历/`OnHeartBeat` | owner 线程 100ms 心跳 tick + `BattleHeartbeatTickSystem` + `BattleService.advanceBattlePhase`；**无**进程级心跳调度线程、**无**「遍历全部战斗代为判定 / 投递 command」（勘误见 31.2） | ✅ 已对齐 |
+| 剩余 `volatile` 白名单 | 唯一 `volatile` 为 `SSCfgMgr.h:160 m_IfInitAll`（读写同主线程、实际冗余） | `scene-server/src/main/java` 全库仅剩 2 处：`BattleThreadContext.java:28/30`（`processingThread` / `commandExecutor`），属 `.codebuddy/rules/战斗内线程安全与零额外加锁规则.md` §10.3 白名单（框架 command 通道 / 生命周期跨线程边界）；battle 域外模块按审计报告第 9 节「保留 34 处」口径保留并注明读写线程 | ✅ 按口径保留 |
+
+### 31.2 形态演化勘误（既有文档为中间形态，不是最终代码）
+
+既有 §15 / §16、`details/01` §5.4（189-196 行）与 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md` 第 8 节
+记录的是 **2026-11-01 收口批次的中间形态**：「心跳调度线程仍每 1s 遍历战斗、对每场战斗只投递 command，
+判定移入 `BattleService.processBattlePhaseTick` 由 owner 线程执行」「`BattleHeartbeatManager` 保留周期触发、
+保留巡检与统计日志」。**当前代码已再次演化**，最终形态（2026-11-25 实证）：阶段推进由 **owner 线程
+100ms 心跳 tick** 驱动，不存在进程级心跳调度线程，也不存在「遍历全部战斗代为判定 / 投递 command」形态。
+
+| 落点（绝对路径均相对 `scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/`） | 行 | 语义 |
+|---|---|---|
+| `battle/manager/BattleActorRuntime.java` | `:25` | `static final long HEARTBEAT_INTERVAL_MS = 100L` |
+| 同上 | `:160` / `:169` | 由 50ms tick 累计到 100ms 触发一次心跳分发（对齐 C++ 每 actor 100ms 定时器） |
+| `battle/manager/BattleSession.java` | `:2341` | `heartbeatTickDelegate.accept(nowMillis)`（`:2340` `processHeartbeatTick`） |
+| 同上 | `:216` | 字段默认 `NoopLongConsumer`，避免装配前 NPE |
+| 同上 | `:1297-1298` | `setHeartbeatTickDelegate` |
+| `battle/manager/HeartbeatTickDelegate.java` | `:16-19` | `implements LongConsumer`，`accept` → `system.tick(nowMillis)` |
+| `battle/system/BattleHeartbeatTickSystem.java` | `:36-38` | `tick` → `battleService.advanceBattlePhase(battleInfo, nowMillis)` 单行委托；类 Javadoc（`:9-16`）明确「由 owner 线程按 100ms 节拍驱动」「SHALL NOT 由进程级调度线程遍历所有战斗」，实现 `InBattleService` |
+| `battle/service/BattleService.java` | `:393` | `public void advanceBattlePhase(BattleInfo, long)` 按 `SELECTING_HERO` / `SELECTING_RUNE` / `LOADING` / `IN_PROGRESS` 分发到 `handleSelectHeroPhase` / `handleSelectRunePhase` / `handleLoadingPhase` / `handleInProgressPhase`，**判定逻辑逐句保留**（design 决策 3 形态） |
+| `battle/manager/BattleSessionRuntimeFactory.java` | `:189-193` | `battleSession.setHeartbeatTickDelegate(new HeartbeatTickDelegate(new BattleHeartbeatTickSystem(battleService, battleInfo)))` |
+
+- **已删除**（全库 `scene-server/src/main/java` 生产残留零命中）：`battle/heartbeat/BattleHeartbeatManager.java`、
+  `BattleService.processBattleHeartbeat`、`EnhancedBattleSessionManager.onHeartbeat` / `checkTimeoutBattles`、
+  `scene-battle-heartbeat` 调度器。
+- **演化归属**：已归档 change `2026-11-16-scene-global-actor-and-di-migration` tasks 3.1（新增
+  `BattleHeartbeatTickSystem`）/ 3.2（50ms tick 累计 100ms 触发）/ 3.3（删除上述组件）/
+  3.4（新增 `BattleHeartbeatTickSystemTest`）/ 3.5（回归）。
+- **同名类辨析（坑点，导包须按全限定名）**：`battle/manager/HeartbeatTickDelegate`（`accept` → `system.tick`，
+  本节所指、装配 `BattleSessionRuntimeFactory` 实际使用）与 `battle/di/HeartbeatTickDelegate`
+  （`accept` → `session.processHeartbeatTick`，旁支同名类）并存，勿混用。
+- 既有文档里的 `processBattlePhaseTick` / `processBattleHeartbeat` / `handleSelectHeroPhase` 被心跳线程调用等
+  **旧方法名与旧行号均为历史中间形态**，按只增不改保留原文，以本节为生效口径。
+
+### 31.3 C++ 对照（既有考古结论，只引用不改写）
+
+- **N+1 线程拓扑**：每场战斗经 `m_BattleID2ActorIDMap` 固定归属一条 actor 线程；
+  `C:/lastWar/Server_2015021/cpp_lastwar/SceneServer/SSBattleMgr/BattleLogicThreadActor.cpp:13` 每 actor
+  100ms 定时器；同目录 `SSBattle.cpp:162` `CSSBattle::OnHeartBeat` 在 actor 线程内完成 `SetBattleState`
+  （`:145`，内联 `BroadMsgToGC`）与状态下发。
+- **网络线程只按 battleId / (gsid,gcnid) 路由**，把字节写进 `Buffer` 后 `Send`，拿不到 `CSSBattle` 指针
+  （`BattleLogicThreadActor.cpp:155/165`）——这是 C++ 不需要可见性补丁的结构性根因。
+- **同步原语实测**（261 个 `SceneServer` 文件，排除 `CommonCPlus/` 与 `ThirdFunc/`）：实际加锁 0、
+  `boost::atomic` 1（`SSBattle_Script.h:27`，Lua 配置 once-flag）、`volatile` 1
+  （`SSCfgMgr.h:160 m_IfInitAll`，读写同主线程、实际冗余）。战斗逻辑层零锁零原子零 `volatile`。
+
+### 31.4 验证证据（2026-11-25，Java 21）
+
+| 验证项 | 结果 |
+|---|---|
+| 定向基线 | 10 个测试类全绿 |
+| 模块 / 全量回归 | `mvn -pl scene-server test` / `mvn clean test` 全绿；全量 surefire **1518 tests / 0 failures / 0 errors / 0 skipped**（300 报告文件） |
+| CI 门禁 | `python scripts/ci/check_all.py` 8 步 ALL CHECKS PASSED |
+| openspec / 工作区 | `openspec validate --changes` 9 passed / `--specs` 118 passed；`git diff --check` CLEAN |
+| 代码实证 | 31.2 落点逐行核对（`BattleActorRuntime` / `BattleSession` / `BattleHeartbeatTickSystem` / `BattleService` / `BattleSessionRuntimeFactory`）；已删除组件全库零命中；`scene-server/src/main/java` 仅剩 2 处 `volatile` |
+
+### 31.5 【待确认】真机联调遗留风险（不得写成已通过）
+
+1. **【待确认】本轮未跑 robot-client 真机全流程联调**：change tasks 5.2 要求的「选英雄 → 选符文 →
+   加载 → 开打的阶段推进时序与广播正常（重点看 `GOAppear` 与状态广播的首帧时序）」**未复验**。
+   用户已裁定以「定向测试 + 全量回归 + 现有阶段推进单元测试」替代并走「完整收尾归档」路径；
+   该项**留待人工联调**，**SHALL NOT** 写成「联调已通过 / 首帧时序已验证 / 已验证无超时」。
+2. **【待确认】无运行日志实证**：scene-server 历史运行日志中 `GOAppear` / `broadcastBattleStateChange` /
+   `advanceBattlePhase` / `SELECTING_HERO` / `SELECTING_RUNE` / `IN_PROGRESS` / `BattleHeartbeat` 等
+   marker 全部 0 命中；本节结论来自代码结构与回归测试，**不得外推为真机时序已验证**。
+
+> 交叉引用：`details/01` §12、`details/00-索引与写作约定.md`「01 - 消息与线程模型」条目
+> 2026-11-25 补充；第 8/9 节 volatile 审计详见 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md`。
+> 归档 change / delta spec 同步由主 agent 单点执行，本节不涉。

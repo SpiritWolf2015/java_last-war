@@ -1,3 +1,5 @@
+> 2026-11-25 收尾说明：本文件 Why / What Changes / Impact 是 2026-10-30~11-01 的考古与设计快照。其中描述的「1s 全局心跳调度线程遍历战斗直改状态」是收口前的形态；「心跳调度线程只负责投递 command」是 2026-11-01 收口批次的中间形态。当前（2026-11-25）最终形态为：阶段推进由 owner 线程 100ms 心跳 tick 驱动 `battle/system/BattleHeartbeatTickSystem.java` → `BattleService.advanceBattlePhase`（装配见 `BattleSessionRuntimeFactory.java:189-193`），进程级 `BattleHeartbeatManager` 与 `scene-battle-heartbeat` 调度器已由归档 change `2026-11-16-scene-global-actor-and-di-migration` 删除。本轮为收尾（产物订正 / 回归 / 文档勘误 / 归档），逐项实证见 tasks.md。
+
 ## Why
 
 battle 域线程归属审计报告（docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md，基准 commit 1cca8d55）已经把
@@ -29,7 +31,9 @@ BroadMsgToGC；网络线程只持有 Buffer，拿不到 CSSBattle 指针；全�
 ## What Changes
 
 - 阶段推进（选英雄 / 选符文 / 加载的超时与推进、allOffline 判定、超时清理）SHALL 在 owner 线程执行：
-  battle actor 自带阶段推进定时器，心跳调度线程 SHALL NOT 再遍历战斗并判定阶段，只负责投递 command。
+  由 owner 线程 100ms 心跳 tick（`BattleActorRuntime.HEARTBEAT_INTERVAL_MS=100L`）驱动
+  `BattleHeartbeatTickSystem` → `BattleService.advanceBattlePhase`（`BattleSessionRuntimeFactory.java:189-193` 装配）；
+  进程级心跳调度线程与「遍历全部战斗代为判定」SHALL NOT 存在（最终形态见顶部 2026-11-25 收尾说明）。
 - BattleService 的 trySelectHero / selectRunePage / loadComplete 中对 BattleInfo 的写入
   SHALL 走 command 通道（或由 owner 线程内既有逻辑承接），连接线程 SHALL NOT 就地改状态。
 - EnhancedBattleSessionManager 的 startBattle(battleId) / endBattle / removePlayerFromBattle

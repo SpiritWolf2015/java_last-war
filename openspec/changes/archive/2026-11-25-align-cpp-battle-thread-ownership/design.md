@@ -1,3 +1,5 @@
+> 2026-11-25 收尾说明：本文件 Context / Decisions / Risks / Open Questions 是 2026-10-30~11-01 的设计快照。决策 1 / 2 描述的「心跳线程只投递 command」「BattleHeartbeatManager 保留周期触发」是 2026-11-01 收口批次的中间形态；最终形态由归档 change `2026-11-16-scene-global-actor-and-di-migration`（tasks 3.1-3.4）演进为「owner 线程 100ms 心跳 tick + `BattleHeartbeatTickSystem` + 删除 `BattleHeartbeatManager` / `processBattleHeartbeat` / `onHeartbeat` / `checkTimeoutBattles`」，判定逻辑逐句保留在 `BattleService.advanceBattlePhase`。本轮按 2026-11-25 代码实证订正生效口径，历史快照保留原文，逐项实证见 tasks.md。
+
 ## Context
 
 审计报告（docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md，基准 commit 1cca8d55）给出的事实基线：
@@ -52,9 +54,21 @@
 （session 与 BattleService 之间存在依赖方向约束，需要新增注入通道），改动面与回归风险显著更大，
 因此降级为后续优化，登记在 Open Questions。
 
+> 2026-11-25 实证订正：最终实现**已**并入 owner 线程心跳节拍，本条「并入 tick 列为后续优化」已不再是开放项——
+> `BattleActorRuntime.java:25` `HEARTBEAT_INTERVAL_MS=100L`（`:160`/`:169` 累计触发）→
+> `BattleSession.java:2341` `heartbeatTickDelegate.accept(nowMillis)` → `HeartbeatTickDelegate` →
+> `BattleHeartbeatTickSystem.tick` → `BattleService.advanceBattlePhase`（判定逻辑逐句保留）；
+> 由归档 change `2026-11-16-scene-global-actor-and-di-migration` tasks 3.1-3.4 落地。当前不存在
+> 「心跳调度线程遍历战斗投递 command」形态，阶段推进为 owner 线程直调 tick 委托。
+
 **决策 2（修订）：BattleHeartbeatManager 保留周期触发，但不再直改战斗状态。**
 心跳线程仍每 1s 遍历战斗，但对每场战斗只 submitCommand；判定与写入全部在 owner 线程完成。
 组件不删除（保留巡检与统计日志，避免影响配置与监控入口）。
+
+> 2026-11-25 实证订正：`BattleHeartbeatManager.java`、`BattleService.processBattleHeartbeat`、
+> `EnhancedBattleSessionManager.onHeartbeat` / `checkTimeoutBattles` 与 `scene-battle-heartbeat` 调度器
+> 已由归档 change `2026-11-16-scene-global-actor-and-di-migration` tasks 3.3 全部删除；
+> 当前不存在「保留周期触发但只投递 command」的组件，本条描述仅为 2026-11-01 中间形态留档。
 
 **决策 3：BattleService 的阶段判定逻辑拆为「纯逻辑 + 线程入口」两层。**
 handleSelectHeroPhase / handleSelectRunePhase / handleLoadingPhase / handleInProgressPhase
@@ -94,7 +108,7 @@ C++ 不存在这个中间态；本次把结构补回来，再按清单删补丁�
 
 ## Risks / Trade-offs
 
-- **[风险] 阶段推进时序变化**：由 1s 定时判定改为 50ms tick 判定，推进更早发生
+- **[风险] 阶段推进时序变化**：由 1s 全局调度判定改为 owner 线程 100ms 心跳 tick 判定，推进更早发生
   （allChosen / allSelected / allLoaded / deadline 都是「到点即推进」，语义不变但时刻更贴近真实时刻）。
   → 缓解：判定规则与 broadcastBattleStateChange 的内容不变；用 scene-server 全量测试 +
   联调（选英雄 → 选符文 → 加载 → 开打）确认。
@@ -144,6 +158,9 @@ C++ 不存在这个中间态；本次把结构补回来，再按清单删补丁�
 
 - 阶段推进并入现有 50ms tick 后，BattleHeartbeatManager 是否还有剩余职责？
   若没有，是保留空壳（监控/配置兼容）还是删除？倾向先保留，联调后另议。
+  （2026-11-25 已解答：由归档 change `2026-11-16-scene-global-actor-and-di-migration` tasks 3.3
+  直接删除该组件与 `scene-battle-heartbeat` 调度器，未保留空壳；阶段推进改由 owner 线程
+  100ms 心跳 tick 驱动，非 50ms tick。本条按只增不改保留原文，以本节订正为准。）
 - sessionRegistry（BattleSessionRegistry）被多条线程直接读写，是否按同一口径单线程化？
   本次不覆盖，登记为后续议题（审计报告第 7 节）。
 - BattleInfo.playerInfos 的 ConcurrentHashMap 在收口后是否降级为普通 Map？
