@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.common.config.DeploymentMode;
 import com.gzc.just.play.last.war.common.config.DeploymentModeFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.config.ServerStartup;
 
 /**
  * BalanceServer 独立部署入口（手写 {@code main()}，无 Spring Boot 启动壳）。
@@ -23,9 +24,13 @@ public class BalanceServerApplication {
     /**
      * 进程入口。
      *
-     * @param args 启动参数，可含 {@code --mode=ALL_IN_ONE|CLUSTER}
+     * @param args 启动参数，可含 {@code --mode=ALL_IN_ONE|CLUSTER} 或 {@code --help} / {@code --version}
      */
     public static void main(String[] args) {
+        ServerStartup startup = new ServerStartup();
+        if (startup.handleHelpAndVersion(args)) {
+            return;
+        }
         LOGGER.info("Starting BalanceServer with Virtual Thread Framework...");
         try {
             DeploymentMode mode = new DeploymentModeFactory().resolveMode(args);

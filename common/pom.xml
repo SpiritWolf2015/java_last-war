@@ -143,6 +143,11 @@
             <artifactId>dagger-compiler</artifactId>
             <scope>provided</scope>
         </dependency>
+        <!-- 进程启动参数解析：StartupArgs 的 @Command / @Option（版本由 root pom 管理） -->
+        <dependency>
+            <groupId>info.picocli</groupId>
+            <artifactId>picocli</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

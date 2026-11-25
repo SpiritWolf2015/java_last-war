@@ -35,6 +35,8 @@
         <caffeine.version>3.1.8</caffeine.version>
         <hibernate.community.dialects.version>6.3.1.Final</hibernate.community.dialects.version>
         <stateless4j.version>2.6.0</stateless4j.version>
+        <!-- Picocli：进程启动参数解析（@Command / @Option），单文件、零运行时依赖 -->
+        <picocli.version>4.7.7</picocli.version>
     </properties>
 
     <modules>
@@ -370,6 +372,12 @@
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-slf4j2-impl</artifactId>
                 <version>2.23.1</version>
+            </dependency>
+            <!-- 进程启动参数解析：7 个手写 main() 的部署形态、帮助与版本选项 -->
+            <dependency>
+                <groupId>info.picocli</groupId>
+                <artifactId>picocli</artifactId>
+                <version>${picocli.version}</version>
             </dependency>
 </dependencies>
     </dependencyManagement>

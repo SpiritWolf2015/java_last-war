@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.common.config;
 
 import java.util.Collections;
 
+import picocli.CommandLine;
+
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
 import com.gzc.just.play.last.war.common.share.cache.impl.CaffeineCacheService;
@@ -19,25 +21,25 @@ import com.gzc.just.play.last.war.common.share.data.impl.SQLiteDataAccessService
  */
 public class DeploymentModeFactory implements ProcessService {
 
-    /** --mode= 启动参数前缀。 */
-    private static final String MODE_PREFIX = "--mode=";
-
     /**
      * 从启动参数解析部署形态，无参数时默认 ALL_IN_ONE。
+     *
+     * <p>参数由 {@link StartupArgs} 声明、Picocli 解析；形态合法性仍用 if/else 显式校验
+     * （SHALL NOT 用 switch(enum)，A10），非法值 SHALL 显式失败、SHALL NOT 静默降级（A4）。
      *
      * @param args 启动参数
      * @return 显式解析出的部署形态
      */
     public DeploymentMode resolveMode(String[] args) {
-        String modeText = null;
-        if (args != null) {
-            for (int i = 0; i < args.length; i++) {
-                String arg = args[i];
-                if (arg != null && arg.startsWith(MODE_PREFIX)) {
-                    modeText = arg.substring(MODE_PREFIX.length());
-                }
-            }
+        StartupArgs startupArgs = new StartupArgs();
+        CommandLine commandLine = new CommandLine(startupArgs);
+        String[] safeArgs = args == null ? new String[0] : args;
+        try {
+            commandLine.parseArgs(safeArgs);
+        } catch (CommandLine.ParameterException e) {
+            throw new IllegalArgumentException("Invalid startup arguments: " + e.getMessage(), e);
         }
+        String modeText = startupArgs.getMode();
         if (modeText == null || modeText.isEmpty()) {
             return DeploymentMode.ALL_IN_ONE;
         }
