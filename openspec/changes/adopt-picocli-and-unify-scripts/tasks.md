@@ -71,23 +71,23 @@
 用户裁定：balance 端口统一到 **7001**（以 ServerConfig.xml / ServerType / 进程实际监听为准），
 SQLite 库文件名统一到 **dev.db**，生效口径改正文 + 历史 docs 只增不改留档。
 
-- [ ] 6.1 `scripts/docker/Dockerfile`：`EXPOSE` 的 `70001` → `7001`。保持 CRLF。
-- [ ] 6.2 `scripts/docker/docker-compose.yml`：balance 的 `70001:70001` → `7001:7001`。保持 CRLF。
-- [ ] 6.3 `scripts/docker/update_docker.py`：生成内容里的 `EXPOSE` 与 balance 端口映射同步到 7001。保持 CRLF。
-- [ ] 6.4 `common/.../di/SpringResidualHygieneTest.java`：`REAL_PORTS` 第 5 项 `70001` → `7001`；`STALE_PORTS` 增加 `70001` 与 `lastwar_dev.db`；S3 标题/注释「四个部署文件」→「三个部署文件」。保持 CRLF。**A10：测试类不新增生产形态违规。**
-- [ ] 6.5 `openspec/specs/spring-boot-residual-hygiene/spec.md`：S3 Requirement 与 Scenario 正文里的 `70001` → `7001`，保留并追加文首勘误段说明本批次统一口径。保持 LF。
-- [ ] 6.6 `scripts/lastwar.py`：删除 `DOCKER_HOST_PORTS` 重复映射（宿主=容器=7001），`DB_BASENAMES` 收敛为单值 `dev.db`，注释改为单一来源说明；保留 `-wal` / `-shm`。保持 LF。
-- [ ] 6.7 `README.md`：`jdbc:sqlite:./data/lastwar_dev.db` → `dev.db`；「已知问题」里 balance `70001:70001` 历史映射条目改为「已统一到 7001」；端口表本就是 7001。保持 CRLF。
-- [ ] 6.8 `CODEBUDDY.md`：`jdbc:sqlite:./data/lastwar_dev.db` → `dev.db`；架构章节端口说明复核为 7001。保持 LF。
-- [ ] 6.9 `all-in-one/README.md` 与 `docs/nacos/NACOS_INTEGRATION.md` 表格：`70001` → `7001`（生效口径文档正文）。保持各自 CRLF。
-- [ ] 6.10 历史 docs 与 openspec 归档产物按只增不改留档，正文不改；`docs/cppToJava/servers/balance/00-索引.md` 与 phase4 归档报告里的 70001 属 C++ 原件/历史形态记录，明确不改（交付说明如实标注）。
-- [ ] 6.11 新增 `common/.../di/ConfigSingleSourceTest.java`（S14-S17）：静态核对 ServerConfig.xml / ServerType / Docker 三件套 / `scripts/lastwar.py` / README / CODEBUDDY 的端口与 DB 值一致，生效口径中 `70001` / `lastwar_dev.db` 零命中；扫生效口径文件 SHALL NOT 纳入历史正文。保持 CRLF。**A10：一文件一主体、无 lambda / 方法引用 / enum-switch。**
-- [ ] 6.12 定向验证 + 真红：`mvn -pl common -am -Dtest=ConfigSingleSourceTest,UnifiedDevScriptsContractTest,SpringResidualHygieneTest,ExecutableJarPackagingTest -Dsurefire.failIfNoSpecifiedTests=false test`（先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）。
+- [x] 6.1 `scripts/docker/Dockerfile`：`EXPOSE` 的 `70001` → `7001`。保持 CRLF。
+- [x] 6.2 `scripts/docker/docker-compose.yml`：balance 的 `70001:70001` → `7001:7001`。保持 CRLF。
+- [x] 6.3 `scripts/docker/update_docker.py`：生成内容里的 `EXPOSE` 与 balance 端口映射同步到 7001。保持 CRLF。
+- [x] 6.4 `common/.../di/SpringResidualHygieneTest.java`：`REAL_PORTS` 第 5 项 `70001` → `7001`；`STALE_PORTS` 增加 `70001` 与 `lastwar_dev.db`；S3 标题/注释「四个部署文件」→「三个部署文件」。保持 CRLF。**A10：测试类不新增生产形态违规。**
+- [x] 6.5 `openspec/specs/spring-boot-residual-hygiene/spec.md`：S3 Requirement 与 Scenario 正文里的 `70001` → `7001`，保留并追加文首勘误段说明本批次统一口径。保持 LF。
+- [x] 6.6 `scripts/lastwar.py`：删除 `DOCKER_HOST_PORTS` 重复映射（宿主=容器=7001），`DB_BASENAMES` 收敛为单值 `dev.db`，注释改为单一来源说明；保留 `-wal` / `-shm`。保持 LF。
+- [x] 6.7 `README.md`：`jdbc:sqlite:./data/lastwar_dev.db` → `dev.db`；「已知问题」里 balance `70001:70001` 历史映射条目改为「已统一到 7001」；端口表本就是 7001。保持 CRLF。
+- [x] 6.8 `CODEBUDDY.md`：`jdbc:sqlite:./data/lastwar_dev.db` → `dev.db`；架构章节端口说明复核为 7001。保持 LF。
+- [x] 6.9 `all-in-one/README.md` 与 `docs/nacos/NACOS_INTEGRATION.md` 表格：`70001` → `7001`（生效口径文档正文）。保持各自 CRLF。
+- [x] 6.10 历史 docs 与 openspec 归档产物按只增不改留档，正文不改；`docs/cppToJava/servers/balance/00-索引.md` 与 phase4 归档报告里的 70001 属 C++ 原件/历史形态记录，明确不改（交付说明如实标注）。
+- [x] 6.11 新增 `common/.../di/ConfigSingleSourceTest.java`（S14-S17）：静态核对 ServerConfig.xml / ServerType / Docker 三件套 / `scripts/lastwar.py` / README / CODEBUDDY 的端口与 DB 值一致，生效口径中 `70001` / `lastwar_dev.db` 零命中；扫生效口径文件 SHALL NOT 纳入历史正文。保持 CRLF。**A10：一文件一主体、无 lambda / 方法引用 / enum-switch。**
+- [x] 6.12 定向验证 + 真红：`mvn -pl common -am -Dtest=ConfigSingleSourceTest,UnifiedDevScriptsContractTest,SpringResidualHygieneTest,ExecutableJarPackagingTest -Dsurefire.failIfNoSpecifiedTests=false test`（先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）。
   - 真红 S14/S15：把任一生效口径文件的 7001 改回 70001 或删掉 7001 → `ConfigSingleSourceTest` 与 S3 SHALL FAIL。
   - 真红 S16/S17：把任一生效口径文件的 `dev.db` 改回 `lastwar_dev.db` → `ConfigSingleSourceTest` SHALL FAIL；`UnifiedDevScriptsContractTest` 的 S12 断言同步更新为「单值 dev.db」。
   - 恢复后全部 GREEN，删除临时破坏脚本。
-- [ ] 6.13 全套回归：`mvn clean test`、`python scripts/ci/check_all.py`、`openspec validate --changes/--specs`、`git diff --check`；回填「验证证据」段。
-- [ ] 6.14 单独本地 commit（不 push）；change 保持活动待用户 push 后归档。
+- [x] 6.13 全套回归：`mvn clean test`、`python scripts/ci/check_all.py`、`openspec validate --changes/--specs`、`git diff --check`；回填「验证证据」段。
+- [x] 6.14 单独本地 commit（不 push）；change 保持活动待用户 push 后归档。
 
 ## Scenario → 验收项 / 测试映射
 
@@ -187,4 +187,76 @@ SQLite 库文件名统一到 **dev.db**，生效口径改正文 + 历史 docs �
   `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明：不同步对应服务器知识库，不派 doc-syncer。
 - 历史报告与归档产物按「只增不改留档」处理；`spring-boot-residual-hygiene` 主 spec 以文首勘误同步
   `organize_project.py` 删除事实，未改 Requirement / Scenario 正文。
+- change 保持活动，按用户节奏留待 push 后指示归档。
+
+## 批次 6 验证证据（2026-11-25，Java 21 / Python 3.14.7）
+
+被验证树基线：批次 5 结束 HEAD=`c5f3df12`（用户未 push，5 个 commit 仍在本地），
+批次 6 追加 `d65b14c3`（实质改动）与本文所属证据 commit。
+
+### 开工前实证（不照抄上轮结论）
+
+- 全库实测：`dev.db` 命中 ServerConfig.xml:87 / CentralRuntimeBootstrap:316；
+  `lastwar_dev.db` 命中 README:76 / CODEBUDDY:246 / 6 个历史 docs。
+- `7001` 命中 ServerConfig.xml:5 / ServerType.java:34 / BalanceRuntimeBootstrap:128 /
+  BalanceRuntimeWiringTest:92 / README / CODEBUDDY / 13 个 docs 现状说明；
+  `70001` 命中 Docker 三件套 / SpringResidualHygieneTest.REAL_PORTS / 主 spec S3 /
+  all-in-one/README.md / NACOS_INTEGRATION.md / 2 个 cppToJava 历史文档。
+- C++ 原件 `cpp_lastwar/BalanceServer/` 全目录 grep `7001|70001` 零命中（只读核查，
+  未写外部源码）；balance 知识库索引的 70001 属历史形态记录，按裁定留档。
+- 行尾实测：Java / Docker / README / all-in-one README / nacos / phase4 为 CRLF；
+  CODEBUDDY / change md / 主 spec / lastwar.py / balance 索引 / config-single-source spec 为 LF。
+
+### 用户裁定（一次 AskUserQuestion 问完三项边界）
+
+1. 端口 → **7001**（以 ServerConfig.xml / ServerType / 进程监听为准，不改运行时行为）。
+2. DB 文件名 → **dev.db**（以 ServerConfig.xml / CentralRuntimeBootstrap 默认值为准）。
+3. 范围 → 生效口径改正文 + 历史 docs/归档产物只增不改留档。
+
+### 定向测试（场景真实执行）
+
+- `mvn -pl common -am -Dtest=ConfigSingleSourceTest,UnifiedDevScriptsContractTest,SpringResidualHygieneTest,ExecutableJarPackagingTest -Dsurefire.failIfNoSpecifiedTests=false test` → exit 0。
+  surefire：`ConfigSingleSourceTest` 4 / `UnifiedDevScriptsContractTest` 7 /
+  `SpringResidualHygieneTest` 3，均 0 failures。
+- 恢复后完整定向：`mvn -pl common -am -Dtest=ConfigSingleSourceTest,UnifiedDevScriptsContractTest,SpringResidualHygieneTest,ExecutableJarPackagingTest,StartupArgsTest,StartupCliWiringTest,CommonLayerContractTest -Dsurefire.failIfNoSpecifiedTests=false test` → exit 0。
+
+### 真红验证（8 个破坏点全部 FAIL，恢复后 GREEN）
+
+临时脚本 `scripts/_batch6_red.py` 用后即删、备份目录已清理：
+- S14 Dockerfile EXPOSE 7001→70001 → `ConfigSingleSourceTest`(3 失败) + S3(1 失败)。
+- S14 ServerType 7001→70001 → `ConfigSingleSourceTest` FAIL。
+- S15 compose / 生成器回退 70001 → `ConfigSingleSourceTest` + S3 FAIL。
+- S16 ServerConfig.xml / lastwar.py DB 回退 → `ConfigSingleSourceTest` FAIL；
+  lastwar.py 回退还使 `UnifiedDevScriptsContractTest` S12 FAIL。
+- S17 README / CODEBUDDY 回退 `lastwar_dev.db` → `ConfigSingleSourceTest` FAIL。
+- 恢复后定向套件 exit 0，12 个生效口径文件重新扫描零脏值。
+
+### 全套门禁与全量回归
+
+- `python scripts/ci/check_all.py` → exit 0，8 步 `ALL CHECKS PASSED`：
+  encoding 2856 / language 1557 / battle-no-lock 663（allowlist 22 used 22）/
+  hotswap-shape mode=all 1245 均 0 违规；第 5 步 structural diff 仍为批次 1 的
+  P1 `-field String MODE_PREFIX`（report 模式，停服更新范围）；spotless / checkstyle /
+  契约门禁全过。
+- `mvn clean test -q` → exit 0，surefire 汇总 **304 报告 / 1535 tests /
+  0 failures / 0 errors / 0 skipped**（批次 5 的 1531 + 本批 ConfigSingleSourceTest 4）。
+- `openspec validate --changes` → 9 passed / 0 failed；
+  `openspec validate --specs` → 118 passed / 0 failed（主 spec S3 正文订正后结构完好）。
+- `git diff --check` → CLEAN；各批次 `git diff --cached --check` 提交前均 CLEAN。
+
+### 生效口径 / 历史留档分层复核
+
+- 12 个生效口径文件（ServerConfig.xml / ServerType / 2 个 Bootstrap / Docker 三件套 /
+  lastwar.py / README / CODEBUDDY / all-in-one README / NACOS_INTEGRATION）扫描
+  `70001` 与 `lastwar_dev.db` → **零命中**。
+- 历史 docs 与 openspec 归档产物按裁定只增不改：`docs/cppToJava/servers/balance/00-索引.md`
+  （1 处 70001，C++ 原件形态）、phase4 归档报告（4 处）、`docs/all-in-one/*`
+  （6 处 lastwar_dev.db）均保留原文，未触碰。全库 grep 仍会命中这些历史正文，
+  属预期留档，不是遗漏。
+- 行尾终检：所有改动文件保持各自原行尾（CRLF/LF 分组与开工前实测一致），UTF-8 无 BOM。
+
+### 文档沉淀
+
+- 纯工程化配置/文档改动，**无 C++ 语义变更**，按
+  `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明不同步服务器知识库、不派 doc-syncer。
 - change 保持活动，按用户节奏留待 push 后指示归档。
