@@ -66,6 +66,29 @@
 - [x] 5.5 本地 commit（不 push）；change 保持活动，按用户节奏留待 push 后归档。
 - [x] 5.6 按 `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明「无 C++ 语义变更，不同步对应服务器知识库」。
 
+## 6. 批次 6：配置单一来源统一（2026-11-25 用户裁定）
+
+用户裁定：balance 端口统一到 **7001**（以 ServerConfig.xml / ServerType / 进程实际监听为准），
+SQLite 库文件名统一到 **dev.db**，生效口径改正文 + 历史 docs 只增不改留档。
+
+- [ ] 6.1 `scripts/docker/Dockerfile`：`EXPOSE` 的 `70001` → `7001`。保持 CRLF。
+- [ ] 6.2 `scripts/docker/docker-compose.yml`：balance 的 `70001:70001` → `7001:7001`。保持 CRLF。
+- [ ] 6.3 `scripts/docker/update_docker.py`：生成内容里的 `EXPOSE` 与 balance 端口映射同步到 7001。保持 CRLF。
+- [ ] 6.4 `common/.../di/SpringResidualHygieneTest.java`：`REAL_PORTS` 第 5 项 `70001` → `7001`；`STALE_PORTS` 增加 `70001` 与 `lastwar_dev.db`；S3 标题/注释「四个部署文件」→「三个部署文件」。保持 CRLF。**A10：测试类不新增生产形态违规。**
+- [ ] 6.5 `openspec/specs/spring-boot-residual-hygiene/spec.md`：S3 Requirement 与 Scenario 正文里的 `70001` → `7001`，保留并追加文首勘误段说明本批次统一口径。保持 LF。
+- [ ] 6.6 `scripts/lastwar.py`：删除 `DOCKER_HOST_PORTS` 重复映射（宿主=容器=7001），`DB_BASENAMES` 收敛为单值 `dev.db`，注释改为单一来源说明；保留 `-wal` / `-shm`。保持 LF。
+- [ ] 6.7 `README.md`：`jdbc:sqlite:./data/lastwar_dev.db` → `dev.db`；「已知问题」里 balance `70001:70001` 历史映射条目改为「已统一到 7001」；端口表本就是 7001。保持 CRLF。
+- [ ] 6.8 `CODEBUDDY.md`：`jdbc:sqlite:./data/lastwar_dev.db` → `dev.db`；架构章节端口说明复核为 7001。保持 LF。
+- [ ] 6.9 `all-in-one/README.md` 与 `docs/nacos/NACOS_INTEGRATION.md` 表格：`70001` → `7001`（生效口径文档正文）。保持各自 CRLF。
+- [ ] 6.10 历史 docs 与 openspec 归档产物按只增不改留档，正文不改；`docs/cppToJava/servers/balance/00-索引.md` 与 phase4 归档报告里的 70001 属 C++ 原件/历史形态记录，明确不改（交付说明如实标注）。
+- [ ] 6.11 新增 `common/.../di/ConfigSingleSourceTest.java`（S14-S17）：静态核对 ServerConfig.xml / ServerType / Docker 三件套 / `scripts/lastwar.py` / README / CODEBUDDY 的端口与 DB 值一致，生效口径中 `70001` / `lastwar_dev.db` 零命中；扫生效口径文件 SHALL NOT 纳入历史正文。保持 CRLF。**A10：一文件一主体、无 lambda / 方法引用 / enum-switch。**
+- [ ] 6.12 定向验证 + 真红：`mvn -pl common -am -Dtest=ConfigSingleSourceTest,UnifiedDevScriptsContractTest,SpringResidualHygieneTest,ExecutableJarPackagingTest -Dsurefire.failIfNoSpecifiedTests=false test`（先 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）。
+  - 真红 S14/S15：把任一生效口径文件的 7001 改回 70001 或删掉 7001 → `ConfigSingleSourceTest` 与 S3 SHALL FAIL。
+  - 真红 S16/S17：把任一生效口径文件的 `dev.db` 改回 `lastwar_dev.db` → `ConfigSingleSourceTest` SHALL FAIL；`UnifiedDevScriptsContractTest` 的 S12 断言同步更新为「单值 dev.db」。
+  - 恢复后全部 GREEN，删除临时破坏脚本。
+- [ ] 6.13 全套回归：`mvn clean test`、`python scripts/ci/check_all.py`、`openspec validate --changes/--specs`、`git diff --check`；回填「验证证据」段。
+- [ ] 6.14 单独本地 commit（不 push）；change 保持活动待用户 push 后归档。
+
 ## Scenario → 验收项 / 测试映射
 
 | Scenario | 验收项 | 测试类 / 命令 |

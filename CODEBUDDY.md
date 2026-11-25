@@ -243,7 +243,7 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 ### all-in-one
 
 `AllInOneApplication` 由手写 `main()` 显式读 XML → 构造显式工厂 → 构建 Dagger 图 → 启动各服务 → 注册 shutdown hook；各模块实例由图根组件与 `ServerDependencyGraph` 编排，不再有 `AllInOneImportConfiguration` 的 `@Import` 清单。
-部署形态由 `--mode` 或 `ServerConfig.xml` 的 `<DeploymentMode>` 显式选择：ALL_IN_ONE 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine，CLUSTER 用 MySQL + Redis（集群实现登记后续 change，当前显式报错不静默降级）。Nacos 仍由 TCP bind 成功后手动注册。
+部署形态由 `--mode` 或 `ServerConfig.xml` 的 `<DeploymentMode>` 显式选择：ALL_IN_ONE 用 SQLite（`jdbc:sqlite:./data/dev.db`，WAL）+ Caffeine，CLUSTER 用 MySQL + Redis（集群实现登记后续 change，当前显式报错不静默降级）。Nacos 仍由 TCP bind 成功后手动注册。
 编排逻辑在 `allinone/orchestration/{ServerDependencyGraph,ServerStateManager,ServerHealthChecker}.java`。
 （8.2c-8b-web-remove 已删除未接线的 `orchestration-dashboard.html` 与 HTTP 运维层。）
 

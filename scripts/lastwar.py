@@ -28,7 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 VERSION = "Last War dev CLI 1.0.0"
 
 # 真实 TCP 端口，来自 common/src/main/resources/ServerConfig.xml 的 Xxx.server.port 键。
-# docker-compose.yml 的宿主映射 70001 是历史遗留，与进程实际监听的 7001 不是同一口径。
+# 2026-11-25 批次 6：balance 统一为 7001，Docker 宿主映射与进程监听是同一口径，
+# SHALL NOT 再维护第二套历史宿主端口表。
 PORTS = {
     "login-server": 31001,
     "gate-server": 40001,
@@ -36,19 +37,13 @@ PORTS = {
     "central-server": 60001,
     "balance-server": 7001,
 }
-DOCKER_HOST_PORTS = {
-    "login-server": 31001,
-    "gate-server": 40001,
-    "scene-server": 50001,
-    "central-server": 60001,
-    "balance-server": 70001,
-}
 CLUSTER_MODULES = [
     "login-server", "balance-server", "central-server", "scene-server", "gate-server",
 ]
 
-# 两种历史口径都要覆盖：ServerConfig.xml 用 dev.db，README / CODEBUDDY 用 lastwar_dev.db。
-DB_BASENAMES = ("dev.db", "lastwar_dev.db")
+# SQLite 库文件名以 ServerConfig.xml 的 sqlite.database.path=./data/dev.db 为单一来源；
+# -wal / -shm 是 SQLite WAL 模式的伴随文件，clean-db SHALL 一并覆盖。
+DB_BASENAMES = ("dev.db",)
 DB_SUFFIXES = ("", "-wal", "-shm")
 DB_CANDIDATES = tuple(
     name + suffix for name in DB_BASENAMES for suffix in DB_SUFFIXES

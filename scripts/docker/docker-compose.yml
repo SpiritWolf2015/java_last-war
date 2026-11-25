@@ -46,7 +46,7 @@ services:
       context: ..
       dockerfile: scripts/docker/Dockerfile
     ports:
-      - "70001:70001"
+      - "7001:7001"
     volumes:
       - ./logs:/app/logs
     command: ["java", "-jar", "balance-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]

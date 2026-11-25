@@ -3,8 +3,10 @@
 > **2026-11-25 现状勘误（生效口径以本段为准，下方 Requirement 正文按只增不改留档）**
 > change `adopt-picocli-and-unify-scripts` 已删除 `scripts/python/organize_project.py` 与全部
 > `.bat` / `.ps1` / `.sh` 脚本；S3 的部署文件清单现为 `Dockerfile` / `docker-compose.yml` /
-> `update_docker.py` 三个，另由 `scripts/lastwar.py` 统一承接运维编排。端口与 `-exec.jar` 契约不变，
+> `update_docker.py` 三个，另由 `scripts/lastwar.py` 统一承接运维编排。`-exec.jar` 契约不变，
 > 由 `SpringResidualHygieneTest`（DEPLOY_FILES）与 `UnifiedDevScriptsContractTest` 门禁锁定。
+> 2026-11-25 批次 6：balance 端口以 `ServerConfig.xml` 的 7001 为单一来源，
+> 70001 列为历史脏值；SQLite 库文件名统一为 `dev.db`（`lastwar_dev.db` 为历史脏值）。
 
 
 ## Purpose
@@ -34,10 +36,10 @@
 
 ### Requirement: Docker 端口映射 SHALL 与 ServerConfig.xml 声明的真实 TCP 端口一致
 
-`scripts/docker/Dockerfile` 的 `EXPOSE` 与 `scripts/docker/docker-compose.yml` 的 `ports` SHALL 使用 31001 / 40001 / 50001 / 60001 / 70001，SHALL NOT 出现 8081-8085；生成器 `scripts/python/organize_project.py` 与 `scripts/docker/update_docker.py` SHALL 同步该映射，避免重新生成写回旧端口。
+`scripts/docker/Dockerfile` 的 `EXPOSE` 与 `scripts/docker/docker-compose.yml` 的 `ports` SHALL 使用 31001 / 40001 / 50001 / 60001 / 7001，SHALL NOT 出现 8081-8085 或历史脏值 70001；生成器 `scripts/docker/update_docker.py` SHALL 同步该映射，避免重新生成写回旧端口。
 
-#### Scenario: S3 四个部署文件端口一致
+#### Scenario: S3 三个部署文件端口一致
 
-- **WHEN** 检查 `Dockerfile` / `docker-compose.yml` / `organize_project.py` / `update_docker.py`
-- **THEN** 四个文件 SHALL 均使用真实端口映射且 SHALL NOT 含 `8081` 至 `8085`
+- **WHEN** 检查 `Dockerfile` / `docker-compose.yml` / `update_docker.py`
+- **THEN** 三个文件 SHALL 均使用真实端口映射且 SHALL NOT 含 `8081` 至 `8085` 或 `70001`
 - **AND** SHALL 保留 `-1.0.0-exec.jar` 与 `--mode=ALL_IN_ONE` 等既有可执行 jar 打包契约

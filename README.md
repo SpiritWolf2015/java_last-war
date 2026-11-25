@@ -73,7 +73,7 @@ java -jar all-in-one/target/all-in-one-1.0.0-exec.jar --mode=ALL_IN_ONE
 
 `--mode` 显式选择部署形态（由 Picocli 解析，也读 `ServerConfig.xml` 的 `<DeploymentMode>`）；
 另支持 `--mode ALL_IN_ONE` 空格形式、`-m` 短选项，以及 `--help` / `--version` 自描述。
-`ALL_IN_ONE` 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine；
+`ALL_IN_ONE` 用 SQLite（`jdbc:sqlite:./data/dev.db`，WAL）+ Caffeine；
 `CLUSTER` 用 MySQL + Redis，无静默降级。各服监听端口与独立部署共用同一套 `Xxx.server.port` 键。
 
 ### 启动（独立部署）
@@ -228,8 +228,8 @@ mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
   其中失效的 Spring profile 参数与硬编码路径不再存在。
 - `scene-server/pom.xml` 里 exec-maven-plugin 的 mainClass 仍是旧包名
   `...last.war.scene.server.SceneServerApplication`，`mvn exec:java` 会失败。
-- balance-server 进程实际监听 7001；`scripts/docker/docker-compose.yml` 的 `70001:70001` 映射
-  为历史遗留，部署时须按实际监听端口调整。
+- balance-server 端口与 Docker 宿主映射已于 2026-11-25 统一为 7001（`ServerConfig.xml` 单一来源）；
+  SQLite 库文件名统一为 `dev.db`。历史文档正文按只增不改留档，可能仍见旧值。
 - 历史文档（`docs/cppToJava/phase*`、`MIGRATION_*` 报告、openspec 归档 change 等）记录的是当时形态，
   按只增不改留档；**生效口径以本文件、`CODEBUDDY.md` 与代码为准**。
 

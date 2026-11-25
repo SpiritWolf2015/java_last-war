@@ -126,7 +126,7 @@ spring:
 | GateServer | gate-server | 40001 |
 | SceneServer | scene-server | 50001 |
 | CentralServer | central-server | 60001 |
-| BalanceServer | balance-server | 70001 |
+| BalanceServer | balance-server | 7001 |
 
 ## 使用指南
 

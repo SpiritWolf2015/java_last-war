@@ -39,9 +39,10 @@ class SpringResidualHygieneTest {
         "无容器场景（单测）", "带 {@code @Profile(\"!test\")}"
     };
 
-    private static final String[] STALE_PORTS = {"8081", "8082", "8083", "8084", "8085"};
+    // 2026-11-25 批次 6：balance 端口统一到进程实际监听的 7001，70001 列为历史脏值拒收。
+    private static final String[] STALE_PORTS = {"8081", "8082", "8083", "8084", "8085", "70001"};
 
-    private static final String[] REAL_PORTS = {"31001", "40001", "50001", "60001", "70001"};
+    private static final String[] REAL_PORTS = {"31001", "40001", "50001", "60001", "7001"};
 
     // 2026-11-25：organize_project.py 已删除，清单同步为现存部署文件。
     private static final String[] DEPLOY_FILES = {
@@ -120,10 +121,13 @@ class SpringResidualHygieneTest {
     }
 
     /**
-     * Scenario S3：四个部署文件 SHALL 使用真实 TCP 端口映射且保留可执行 jar 打包契约。
+     * Scenario S3：三个部署文件 SHALL 使用真实 TCP 端口映射且保留可执行 jar 打包契约。
+     *
+     * <p>2026-11-25 批次 6：balance 端口统一到 ServerConfig.xml 的 7001，
+     * 历史脏值 70001 由 STALE_PORTS 拒收。
      */
     @Test
-    @DisplayName("S3 四个部署文件端口一致")
+    @DisplayName("S3 三个部署文件端口一致")
     void scenarioS3_dockerPortsMatchConfiguredTcpPorts() {
         List<String> offenders = new ArrayList<>();
         for (String rel : DEPLOY_FILES) {

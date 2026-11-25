@@ -15,7 +15,7 @@ COPY central-server/target/central-server-1.0.0-exec.jar .
 COPY balance-server/target/balance-server-1.0.0-exec.jar .
 
 # 暴露端口（与 ServerConfig.xml 的真实 TCP 端口一致）
-EXPOSE 31001 40001 50001 60001 70001
+EXPOSE 31001 40001 50001 60001 7001
 
 # 默认启动命令；docker-compose.yml 的 command 会按服务覆盖
 CMD ["java", "-jar", "gate-server-1.0.0-exec.jar", "--mode=ALL_IN_ONE"]

@@ -107,14 +107,14 @@ class UnifiedDevScriptsContractTest {
         assertTrue(Files.exists(log), "dry-run must keep app.log");
     }
 
-    /** S12：clean-db SHALL 同时覆盖两种 .db 口径与 -wal / -shm 伴随文件。 */
+    /** S12 / S16：clean-db SHALL 以 dev.db 为单一来源并覆盖 -wal / -shm 伴随文件。 */
     @Test
-    void scenarioS12_cleanDbCoversBothNamesAndCompanions() {
+    void scenarioS12_cleanDbUsesSingleNameWithCompanions() {
         String source = read(ENTRY);
-        assertTrue(source.contains("dev.db"), "must cover ServerConfig.xml dev.db");
-        assertTrue(source.contains("lastwar_dev.db"), "must cover README lastwar_dev.db");
-        assertTrue(source.contains("DB_BASENAMES = (\"dev.db\", \"lastwar_dev.db\")"),
-            "both names must stay in the explicit DB_BASENAMES constant");
+        assertTrue(source.contains("DB_BASENAMES = (\"dev.db\",)"),
+            "DB_BASENAMES must be the single ServerConfig.xml name dev.db");
+        assertFalse(source.contains("lastwar_dev.db"),
+            "legacy lastwar_dev.db must not reappear in the unified entry");
         assertTrue(source.contains("-wal"), "must cover -wal companion");
         assertTrue(source.contains("-shm"), "must cover -shm companion");
     }

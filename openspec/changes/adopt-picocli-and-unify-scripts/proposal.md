@@ -49,6 +49,14 @@ Nacos `bin/startup.sh`、Gradle/Maven wrapper、现代 `just` / `Taskfile`）的
   无参默认、非法值显式失败、`--help` / `--version` 自描述、7 个 main 统一接入。
 - `unified-dev-scripts`: 单一跨平台 Python 运维入口契约——功能集、清理分级与 `--dry-run`、
   PID 文件精确停服、零 `.bat`/`.ps1`/`.sh` 残留、可执行文件打包契约不回退。
+- `config-single-source`（批次 6，2026-11-25 用户裁定补充）：balance 端口以
+  `ServerConfig.xml` 的 7001、SQLite 库文件名以 `dev.db` 为单一来源，Docker、门禁、
+  运维脚本与生效口径文档 SHALL 一致，历史文档按只增不改留档。
+
+> 批次 6 说明：上一轮交付登记了两处既有不一致（DB 两个文件名、balance 7001 vs 70001），
+> 用户本轮要求统一，并裁定「端口→7001 / DB→dev.db / 生效口径改正文 + 历史 docs 只增不改留档」。
+> 该批次只订正配置值与文档，不改运行时监听行为、不改 proto / 线格式 / 战斗逻辑，
+> 仍属纯工程化改动，无 C++ 语义变更，不同步服务器知识库。
 
 ### Modified Capabilities
 

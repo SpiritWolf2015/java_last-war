@@ -21,7 +21,7 @@ Last War All-in-One Server 是一个集成所有服务器模块的单一JAR包�
 | Gate Server | 40001 | 网关和客户端连接 |
 | Scene Server | 50001 | 游戏场景和逻辑 |
 | Central Server | 60001 | 中央服务和数据管理 |
-| Balance Server | 70001 | 负载均衡 |
+| Balance Server | 7001 | 负载均衡 |
 
 ## 🛠️ 快速开始
 
@@ -80,7 +80,7 @@ java -jar target/all-in-one-1.0.0.jar --spring.profiles.active=all
    • Gate Server:     127.0.0.1:40001 (Netty)
    • Scene Server:    127.0.0.1:50001 (Netty)
    • Central Server:  127.0.0.1:60001 (Netty)
-   • Balance Server:  127.0.0.1:70001 (Netty)
+   • Balance Server:  127.0.0.1:7001 (Netty)
 ```
 
 ## 📊 启动参数

@@ -204,3 +204,56 @@ SHALL NOT 把 `scripts/lastwar.py` 之外易变的脚本清单写进长期 spec�
 三套四层契约：`StartupArgs` → `ProcessPojo`（进程级 pojo，common/layer/process）；
 `ServerStartup` → `ProcessController`（进程级 controller）；二者恰好一个契约、不混用
 `InBattle*` / `TcpSession*`、依赖沿 controller → pojo 单向；由 `CommonLayerContractTest` 门禁覆盖。
+
+## 批次 6 补充决策：配置单一来源统一（2026-11-25，用户裁定）
+
+上一轮的交付说明登记了两处既有不一致，用户本轮要求「改成统一的」，并用一次
+`AskUserQuestion` 裁定三项边界：端口统一到 **7001**、DB 文件名统一到 **dev.db**、
+生效口径改正文 + 历史 docs 只增不改留档。以下为补充决策。
+
+**D10：以 `ServerConfig.xml` 为唯一真值，统一到 7001 与 dev.db，不改运行时监听行为。**
+实证：`ServerConfig.xml:5` 的 `balance.server.port=7001` 与 `ServerType.BALANCE_SERVER(7001)`
+（`AllInOneMultiServerWiringTest` 锁定）、`BalanceRuntimeBootstrap:128` 默认值、
+`BalanceRuntimeWiringTest:92` 断言共同构成进程实际监听口径；`ServerConfig.xml:87` 的
+`sqlite.database.path=./data/dev.db` 与 `CentralRuntimeBootstrap:316` 默认值构成 DB 真值。
+`70001` 只存在于 Docker 三件套、`SpringResidualHygieneTest.REAL_PORTS`、主 spec S3 与 4 个历史 docs；
+`lastwar_dev.db` 只存在于 README / CODEBUDDY 与 6 个历史 docs。
+*备选*：统一到 70001（否决：需改运行时配置、端口锁定测试与 14 个 docs 的现状说明，
+且 `70001` 只是历史 Docker 宿主映射，不是监听端口）；统一到 `lastwar_dev.db`
+（否决：需改配置与代码默认值，会让已有 `data/dev.db` 变成孤儿文件）。
+统一后 `scripts/lastwar.py` 的 `DOCKER_HOST_PORTS` 重复映射删除（宿主端口=容器端口=7001），
+`DB_BASENAMES` 收敛为单值 `dev.db`（保留 `-wal` / `-shm` 伴随文件覆盖）。
+
+**D11：门禁强度不降低，新增 `ConfigSingleSourceTest` 锁定单一来源。**
+`SpringResidualHygieneTest.REAL_PORTS` 的第 5 项由 `70001` 改为 `7001`；
+`STALE_PORTS` 增加 `70001` 与 `lastwar_dev.db`，使门禁能拦截回退。
+新增 `ConfigSingleSourceTest`（S14-S17）静态核对 ServerConfig.xml / ServerType /
+Docker 三件套 / `scripts/lastwar.py` / README / CODEBUDDY 的端口与 DB 值一致，
+并要求 `70001` / `lastwar_dev.db` 在生效口径中零命中；每个 Scenario 有真红破坏点。
+`UnifiedDevScriptsContractTest` 的 S12 从「双口径」改为「单值 dev.db + 伴随文件」，
+S11 的 dry-run 断言不变。
+
+**D12：文档分层处理，严格按各文件原行尾。**
+- 生效口径改正文：`README.md`、`CODEBUDDY.md`、主 spec `spring-boot-residual-hygiene/spec.md`
+  的 S3 正文与勘误段、`all-in-one/README.md`、`docs/nacos/NACOS_INTEGRATION.md` 的表格、
+  Docker 三件套、两个门禁测试、`scripts/lastwar.py`。
+- 历史 docs 与归档产物（含 `docs/cppToJava/servers/balance/00-索引.md` 与 phase4 归档报告、
+  openspec archive 目录）按只增不改留档，正文不改；已在文首有「2026-11-25 现状说明」的
+  13 个文档，其现状说明里的端口本就是 7001，无需改动。
+- 主 spec S3 的 Requirement 正文属生效口径，SHALL 同步改为 7001（历史 spec 勘误段保留，
+  追加本批次口径说明），避免 spec 与门禁矛盾。
+
+**Risks 补充**：
+- **[`70001` / `lastwar_dev.db` 仍会出现在历史 docs 与归档正文]** → 属用户裁定的只增不改留档，
+  不是遗漏；`ConfigSingleSourceTest` SHALL 只扫描生效口径文件，SHALL NOT 把历史正文纳入断言，
+  否则会与留档约定冲突。全库 grep 仍会命中历史正文，交付说明里 SHALL 如实标注两类命中。
+- **[主 spec 正文被改]** → 属既有 Requirement 的数值订正，不是新增/删除 Requirement；
+  `openspec validate --specs` 与归档同步 SHALL 复核无结构损伤。
+- **[`7001` 是 `70001` 的子串]** → 门禁断言 SHALL 用 `contains("70001")` 判脏值、
+  用显式端口表判真值，SHALL NOT 用 `contains("7001")` 反推，避免子串误判。
+
+**批次 6 架构合规**：本批次为配置值与文档订正，不涉及新战斗逻辑 / 线程 / 消息路由 /
+线格式 / 外部源码写入；检查清单 1-18 的结论与上文一致，新增的
+`ConfigSingleSourceTest` 为测试类（src/test，不在 A10 生产形态门禁范围），
+且仍按一文件一主体、无 lambda / 方法引用编写。无 C++ 语义变更，按
+`.codebuddy/rules/移植文档沉淀规则.md` 第 4 节注明不同步服务器知识库。
