@@ -1,3 +1,5 @@
+> 2026-11-25 收尾说明：本文件 Why / Java 现状段落是 2026-10-30 的考古快照；其中描述的「两个 AtomicLong 发号器」「对账通道零命中」「两处本地兜底建战」均已由本 change 阶段 1-3 与归档 change `2026-10-31-remove-dead-battle-id-generator` / `2026-10-31-align-cpp-reject-duplicate-create-battle` 收敛删除。本轮为收尾（回归 / 文档 / 归档），逐项实证与归属见 tasks.md。
+
 ## Why
 
 C++ 的 `battleId` 是**跨进程主键**：CS 用它索引 `m_cAllBattleMap`、SS 用它做 actor 路由与战斗表键、
@@ -25,8 +27,9 @@ Java 现状与之偏离，且已经产出实际风险：
 
 ## What Changes
 
-- **新增 CS 侧唯一 battleId 发号器**：一个进程级 Spring bean（对齐 `CCSBattleMgr::GenerateBattleID()` 的
-  单计数器语义），替代 `BattleManager` 与 `MatchmakingService` 里各自的那一个 `AtomicLong`。
+- **新增 CS 侧唯一 battleId 发号器**：由 `CentralBattleConfiguration` 显式工厂构造、编译期 DI 图持有的进程级单例
+  （对齐 `CCSBattleMgr::GenerateBattleID()` 的单计数器语义；去 Spring Boot 目标态，SHALL NOT 引入
+  `@Component` / `@Autowired`），替代 `BattleManager` 与 `MatchmakingService` 里各自的那一个 `AtomicLong`。
 - **匹配 / 房间 / 引导三条建战入口统一走该发号器**（对齐 C++ `CSBattleMgr_AskHandler.cpp:33/:280` 与
   `CSUserMgr_GCGuideMsg.cpp:87` 三入口共用一计数器的语义）。
 - **补齐 `SSToCS::SyncAllBattleInfo` 对账**：SS 在（重）连后上报 `{playbattle[], maxbattleid}`
@@ -59,7 +62,7 @@ Java 现状与之偏离，且已经产出实际风险：
 - **代码**：`central-server`（新增发号器与 `SyncAllBattleInfo` 处理，改 `BattleManager` /
   `MatchmakingService` 两处产号点）、`scene-server`（删除 `battleIdGenerator` 与两处兜底建战，
   新增 SS 侧对账上报）、`common`（反序列化器注册与 handler 注册，复用既有 proto 消息）。
-- **架构原则**：触及 **A2**（发号器必须是 Spring 容器持有的进程级单例，禁止 `getInstance()` 桥接）、
+- **架构原则**：触及 **A2**（发号器由显式工厂 / 编译期 DI 图构造并持有，SHALL NOT 引入 Spring 容器注解或 `getInstance()` 桥接）、
   **A6**（完整复刻 C++ 语义，且**不**移植 `SceneServer/SSBattleMgr.cpp:25` 的 `m_un64MaxBattleID`
   死字段）、**A8**（沿用既有 `SSToCS::SyncAllBattleInfo` 契约，不自行改字段/改线格式）、
   **A5**（新增 8229 这条 CS↔SS 消息的路由必须按 `(namespace, msgId)` 唯一归属，不得与既有 handler 抢）。

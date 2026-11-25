@@ -1,3 +1,5 @@
+> 2026-11-25 收尾说明：本文件 Context / Decisions / Risks 是 2026-10-30 的设计快照。D1 与架构原则表第 9 行的「Spring bean / @Component」口径已按去 Spring Boot 目标态订正为「显式工厂 + 编译期 DI 图」；D7 的「联调通过后才删兜底」时序已被归档 change 提前完成（兜底已删），本轮以定向测试 + 全量回归 + 运行日志实证承接，真机复验留待人工联调。逐项实证见 tasks.md。
+
 ## Context
 
 C++ 里 `battleId` 是跨进程主键：CS 用它索引 `m_cAllBattleMap`、SS 用它做 actor 路由与战斗表键
@@ -45,19 +47,19 @@ Java 现状（2026-10-30 考古，见 `docs/cppToJava/battle/SceneServerAnalysis
 
 ### D1 · 新增唯一发号器 Bean，删除两个 AtomicLong
 
-**选择**：`central-server` 新增进程级 Spring bean 发号器，`BattleManager` 与
-`MatchmakingService` 注入使用，各自删除 `AtomicLong` 字段。
+**选择**：`central-server` 新增由 `CentralBattleConfiguration` 显式工厂构造、编译期 DI 图持有的进程级单例发号器（SHALL NOT 引入 Spring 容器注解），`BattleManager` 与
+`MatchmakingService` 持有同一实例，各自删除 `AtomicLong` 字段。
 
 **备选**：(a) 保留两个 `AtomicLong` 但共享同一个 `AtomicLong` 引用；(b) 把发号塞进
 `MatchmakingService` 再让 `BattleManager` 调它。
 
 **理由**：(a) 仍留下「两个入口各自持有」的误解空间；(b) 让房战依赖匹配服务，违反 SRP 且形成
 不必要的跨模块耦合（`BattleManager` 是 `CCSBattleMgr` 的对位，房战/匹配/引导都该向它要号）。
-单一 bean 同时满足 A2（Spring 持有进程级单例）与 A6（一一对应 C++ 的 `GenerateBattleID()`）。
+单一实例同时满足 A2（由图 / 显式工厂持有进程级单例、SHALL NOT 静态反查）与 A6（一一对应 C++ 的 `GenerateBattleID()`）。
 
 ### D2 · 计数器初值 0、首个 battleId = 1，不新增配置项
 
-**选择**：硬编码初值 0，前自增，首个发出值为 1；不新增 `application.yml` 配置项。
+**选择**：硬编码初值 0，前自增，首个发出值为 1；不新增任何配置项（去 Spring Boot 目标态下配置由 XML 提供，本发号器无需配置）。
 
 **备选**：沿用 Java 现有的 1000 起点，或做成可配置。
 
@@ -105,6 +107,8 @@ SS→CS 走服务器间 `ServerMessage(msgId, payload)`（`sendServerMessage`）
 `EnhancedBattleSessionManager` 的占位 session 创建。
 
 **理由**：兜底是对账缺失的止血，提前删会把「建战消息乱序」从「静默降级」变成「流程挂死」。
+
+> 2026-11-25 实证：本条「先联调、后删兜底」时序已被后续 change 倒置——`2026-10-31-align-cpp-reject-duplicate-create-battle` 已删除两处兜底并归档、`2026-10-31-remove-dead-battle-id-generator` 已删除 SS 侧水位。本轮不再恢复兜底，改以「定向测试 + 全量回归 + 8229 对账运行日志实证」承接；真机全链路复验留待人工联调（见 tasks.md 4.1/4.2）。
 
 ## Risks / Trade-offs
 
@@ -158,7 +162,7 @@ SS→CS 走服务器间 `ServerMessage(msgId, payload)`（`sendServerMessage`）
 | 6 | 不必要的跨层访问（LoD） | 满足：handler 只依赖对账服务；对账服务只依赖战斗表持有者与发号器 |
 | 7 | 继承 vs 组合（CARP） | 不涉及继承 |
 | 8 | `BattleSession` 只做门禁 + 单行委托（A1） | 不涉及 `BattleSession` 新增逻辑；本轮只删除 `EnhancedBattleSessionManager` 里的自造兜底，`BattleSession` 本身不改 |
-| 9 | 无 `static INSTANCE` / `getInstance()`（A2） | 满足：发号器是 `@Component`，注入获取；不新增任何静态单例 |
+| 9 | 无 `static INSTANCE` / `getInstance()`（A2） | 满足：发号器由 `CentralBattleConfiguration` 显式工厂构造并注入，SHALL NOT 引入 Spring 容器注解；不新增任何静态单例 |
 | 10 | 虚拟线程走 `VirtualExecutors`（A3） | 不涉及新起线程；对账上报在既有建链回调线程内同步发送（与 `GateServerConnector.onConnected` 既有做法一致） |
 | 11 | 不为服务发现/配置缺失加兜底（A4） | 满足：不新增配置项；对账拿不到高位号时不做「猜一个更大值」的兜底，与 C++ 同行为 |
 | 12 | 路由唯一归属 `(namespace, msgId)`（A5） | 满足：8229 只在 `central-server` 注册一次；实施前 SHALL 校验无同 msgId 既有注册，冲突则报错 |

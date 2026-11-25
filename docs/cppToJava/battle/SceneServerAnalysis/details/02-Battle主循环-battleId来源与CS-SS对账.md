@@ -1036,3 +1036,82 @@ Java 侧没有这一步：
 
 
 
+## 14. 本 change 收尾对齐与归档（2026-11-25，change `port-cpp-battle-id-single-source`）
+
+> 本节为**收尾回写**：对应 openspec 活动 change `port-cpp-battle-id-single-source`（归档与 delta spec 同步主 spec
+> 由主 agent 单点执行，本节不涉）。上文 §1-§13（含 §11、§12、§13 各追加记录、2026-10-31「已被代码推翻」更正、
+> 全部【待确认】与旧行号）**一律只增不改、保留原文**。本节登记的是「代码阶段 1-5 组已全部落地」的
+> **收尾对齐结论与生产代码落点**，**不是**「本轮新改了哪些 Java 文件」——2026-11-25 本轮只做
+> 「产物订正 + 全量回归 + 文档回写 + 归档」，**没有新增任何 Java 改动**。行号以 2026-11-25 实测为准；
+> 旧行号（如 `:41`、`:69`、`:517-520`、`:168-175`）已因后续 change 漂移，仅在旧章节留档、不作为生效口径。
+
+#### 14.1 C++ 语义收口（只读原件，绝对路径 + 2026-11-25 实测行号）
+
+| 事实 | C++ 原件（绝对路径） | 结论 |
+|---|---|---|
+| 唯一发号器 | `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr.h:41` `CCSBattleMgr::GenerateBattleID()` = `++m_un64MaxBattleID`；初值 0 见 `CSBattleMgr.cpp:21` | battleId 由 CentralServer **单点发号**，首个 battleId = 1；匹配 / 房间 / 引导三个建战入口共用同一计数器 |
+| SS 只消费、不产号 | `SceneServer/SSBattleMgr/SSBattleMgr_CSMsg.cpp:26` `OnMsgFromCS_CreateBattle`；`:38-40/46-52` 取 `CSToSS.CreateBattle.battleid()` | battleId 作为 SS 战斗表键与 actor 路由键，SS 侧 SHALL NOT 产号 |
+| 对账上报（触发一次） | `SceneServer/SSBattleMgr/SSBattleMgr_MsgPoster.cpp:17-36` 组装 `SSToCS::SyncAllBattleInfo`（`playbattle` 只放进行中、`maxbattleid` 取见过的最大值）；由 `SSBattleMgr.cpp:121-122` 的 `EVT_SS2CS_SyncAllGameInfo` 在（重）连后触发一次 | **SHALL NOT 周期重发**；对账是 SS→CS 单向、建链 / 重连各一次 |
+| CS 续号与孤儿清理 | `CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:14-50`；`:42-45` 用 `maxbattleid` 续号；`:31-40` 用 `OnFinish(NULL)` + `erase` + `delete` 清理差集孤儿 | 孤儿清理**不**触发奖励 / 成就 / 战绩结算 |
+| 未知 battleId 丢弃 | `SceneServer/SSBattleMgr/BattleLogicThreadActor.cpp:84` 直接 `break` 丢弃 | Java 只补一条含 battleId 的 warn，不改变「不凭空建战」 |
+| 死字段（勿移植） | `SceneServer/SSBattleMgr/SSBattleMgr.cpp:25` `m_un64MaxBattleID`（初值 1） | C++ 全库仅初始化、无更新点 ⇒ 死字段，**SHALL NOT 照抄移植** |
+
+#### 14.2 Java 落点与生产调用点表（2026-11-25 实测，去 Spring Boot 目标态口径）
+
+| 关注点 | Java 生产落点（实测行号，全限定名以仓库为准） | 结论 |
+|---|---|---|
+| 发号器构造 | `central-server/.../config/CentralBattleConfiguration.java:25-26` `public BattleIdGenerator battleIdGenerator() { return new BattleIdGenerator(); }` | **显式工厂构造 + 编译期 DI 图持有的进程级单例**；无 `@Component` / `@Autowired`，SHALL NOT `getInstance()` 桥接，不新增任何配置项（配置由 XML 提供） |
+| 发号器实现 | `central-server/.../battle/BattleIdGenerator.java` | 进程内单一 `AtomicLong maxBattleId(0)`；`long next()` 前自增首个返回 1；`void raiseTo(long)` 只升不降（CAS 循环 `Math.max`）；`long current()`；无 `@Component`、无静态单例 |
+| 两个建战入口共用 | `central-server/.../battle/BattleManager.java:84`、`central-server/.../service/MatchmakingService.java:500` 均调 `battleIdGenerator.next()` | 原先各自 `AtomicLong` + `incrementAndGet()` 已删 |
+| 8229 handler 装配 | `central-server/.../bootstrap/CentralRuntimeBootstrap.java:242` `handlerFactory.syncAllBattleInfoHandler()` 显式构造；`SyncAllBattleInfoHandler` 只做反序列化 + 单行委托；`CentralServerDeserializerConfig` 注册 8229 → `SSToCS.SyncAllBattleInfo` | 复用 `common/src/main/proto/SSToCS.proto:257` 既有消息，**不改 proto** |
+| CS 对账（续号 + 孤儿） | `central-server/.../battle/BattleReconciliationService.java:44` `battleIdGenerator.raiseTo(maxBattleId)` + 差集孤儿清理；后续归档 change `2026-10-31-align-cpp-reconcile-ss-ownership` 补 C++ `GetSSID()` 归属过滤口径 | 孤儿清理 SHALL NOT 触发结算 |
+| SS 对账上报 | `scene-server/.../battle/service/BattleSyncAllBattleInfoService.reportToCentral()`：`playbattle` 只放 `BattleState.IN_PROGRESS`，`maxbattleid` 取全部战斗最大值；`ServerConnectionManager.trySendMsg(CENTRAL_SERVER, 8229, payload)` | 走服务器间线格式（A8），不碰客户端线格式 |
+| 上报触发点 | `scene-server/.../connection/SceneServerConnector.java:61` 把 `reportToCentral()` 挂到建链 / 重连回调 | 等价 C++ `EVT_SS2CS_SyncAllGameInfo`，SHALL NOT 周期重发 |
+| 未知 battleId 不建占位 | `scene-server/.../battle/service/BattleService.java:165-177` `findBattleForEnter(...)` 战斗缺失返回 null + warn（生产调用点 `battle/entry/BattleEntryAppService.java:71`） | **不创建占位战斗**（原 `ensureBattleForEnter` 已删） |
+| 消息投递不建占位 | `scene-server/.../battle/manager/EnhancedBattleSessionManager.java:478-485` `submitBattleMessage(...)`：session 不存在 → warn + `return false`；`:41` 已是 `globalActor` | `BATTLE_ID_GENERATOR` 字段与 `updateAndGet` 已删 |
+
+全库 `battleIdGenerator` / `updateAndGet` / `ensureBattleForEnter` / `BATTLE_ID_GENERATOR` 均零命中；
+`BattleIdGenerator.java` 无 `@Component`（2026-11-25 实证，生产调用点存在）。
+
+#### 14.3 代码归属（谁完成的，避免归错）
+
+| 阶段 | 内容 | 完成方 |
+|---|---|---|
+| 阶段 1-3 | 唯一发号器、CS 侧 8229 消费、SS 侧对账上报 | 本 change `port-cpp-battle-id-single-source` **早期批次** |
+| 5.1 | 删除 SS 侧死发号字段 `BATTLE_ID_GENERATOR` / `updateAndGet` | 已归档 change `2026-10-31-remove-dead-battle-id-generator` |
+| 5.2 / 5.3 / 5.4 | 拒绝重复建战、删除两处本地兜底占位建战、补 `BattleServiceEnterBattleMissingTest` | 已归档 change `2026-10-31-align-cpp-reject-duplicate-create-battle` |
+| 阶段 2 增强 | 孤儿对账按 SS 归属过滤（`GetSSID()` 口径）、连接管理器注入限定 | 已归档 change `2026-10-31-align-cpp-reconcile-ss-ownership`、`2026-10-31-fix-server-connection-manager-ambiguity` |
+
+#### 14.4 验证证据（2026-11-25，Java 21）
+
+| 验证项 | 结果 |
+|---|---|
+| 定向基线 | 14 tests / 0 failures（`BattleIdGeneratorTest` 3 + `BattleReconciliationServiceTest` 7 + `BattleSyncAllBattleInfoServiceTest` 2 + `BattleServiceEnterBattleMissingTest` 2） |
+| 模块 / 全量回归 | `mvn -pl central-server test`、`mvn -pl scene-server test`、`mvn clean test` 全绿；全量 surefire 汇总 **1518 tests / 0 failures / 0 errors / 0 skipped**（300 个报告文件） |
+| CI 门禁 | `python scripts/ci/check_all.py` 8 步 `ALL CHECKS PASSED`（编码 0 / 语言 0 / 战斗零锁 0 / 热更形态 0 / spotless / checkstyle / 契约测试全过） |
+| openspec 校验 | `openspec validate --changes` 10 passed / 0 failed；`openspec validate --specs` 117 passed / 0 failed |
+| 工作区 | `git diff --check` CLEAN |
+| 运行日志实证（8229 通道生产触发） | `logs/scene-server-2026-11-16-1.log` 8 次 `[BATTLE_SYNC] reported SyncAllBattleInfo`；`logs/central-server-2026-11-16-1.log` 8 次 `SyncAllBattleInfoHandler - Received SyncAllBattleInfo`；`EnterBattle rejected` 0 次 |
+
+#### 14.5 【待确认】遗留风险（不得写成真机通过）
+
+1. **【待确认】本轮未跑 robot-client 真机全流程联调**：「登录 → 匹配 → 建战 → 选英雄 → 加载完成 →
+   移动 / 技能，且日志无 `TrySelectHero` 超时」**未复验**。用户已明确裁定以「定向测试 + 全量回归 +
+   运行日志实证」替代、走「收尾归档」路径；该项**留待人工联调**，SHALL NOT 写成「联调已通过 / 已验证无超时」。
+2. **【待确认】删兜底风险未由真机解除**：归档 change `align-cpp-reject-duplicate-create-battle` 留下的
+   【待确认】「删除兜底的风险评估依赖联调复验」（见 `08-Java迁移代码对照表.md` §16.3 第 1 条与 §16.5）
+   **仍未由真机解除**；§16.5 的日志实证口径仅为「留存日志内未触发」，不可外推为线上永不触发。
+
+> 上述两点是**验证覆盖边界**，不是代码缺陷；14.4 的测试 / 回归 / 日志实证均**不覆盖** robot-client 真机全流程。
+
+#### 14.6 与本文 §11-§13 的关系（只增不改）
+
+- §11 / §12 / §13 的既有追加记录、**2026-10-31「已被代码推翻」更正**、各【待确认】、旧行号与
+  「`BattleIdGenerator` bean / `@Component` / `@Autowired` / `application.yml` / 进程级 Spring 单例」等
+  **2026-10-30 考古快照的过时措辞**，一律**保留原文、不删不改、不重编号**。
+- 口径订正（去 Spring Boot 目标态）：本节 14.2 一律采用**「显式工厂 + 编译期 DI 图构造并持有进程级单例」**，
+  **SHALL NOT 引入 Spring 容器注解或 `getInstance()` 桥接，不新增任何配置项**；历史措辞只在旧章节留档。
+- 行号口径：以 14.2 的 2026-11-25 实测为准；旧行号（`:41`、`:69`、`:517-520`、`:168-175` 等）已漂移，
+  其中 `EnhancedBattleSessionManager.java:41` 现已是 `globalActor`。
+- 本节为**生效口径**；§11-§13 与本节冲突处，以本节为准，但旧文不删。
+- 细节与对照表状态见 `08-Java迁移代码对照表.md` §30；索引登记见 `details/00-索引与写作约定.md`「02」条目 2026-11-25 补充。
