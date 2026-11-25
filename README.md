@@ -13,6 +13,7 @@ C++ 老服（`cpp_lastwar`，同机只读参考）的 Java 移植目标：一个
 | protobuf | 3.6.1（proto2，26 个 `.proto`） |
 | 服务发现 | Nacos 2.5.2，**原生 `NamingService`**（Nacos-only，无静态 host/port 兜底） |
 | 构建 | Maven 3.9.9（无 mvnw、无 `.mvn/maven.config`） |
+| 启动参数 | Picocli 4.7.7（`info.picocli:picocli`，`@Command` / `@Option`） |
 | 数据 / 缓存 | ALL_IN_ONE：SQLite + Caffeine；CLUSTER：MySQL（原生 JDBC）+ Redis（Jedis） |
 
 > 去 Spring Boot 目标态已落地（change `remove-spring-boot`、`wire-runtime-assembly` 已归档）：
@@ -58,7 +59,8 @@ mvn clean install -DskipTests                          # 全量构建安装（�
 mvn -pl scene-server -am clean compile -DskipTests      # 单模块（含依赖）
 ```
 
-仓库根目录提供 `run_mvn_all_install.bat` 与 `run_mvn_scene_compile.bat`。
+等价的统一入口命令见下方「统一运维入口」（`python scripts/lastwar.py build`）；
+单模块编译用 `python scripts/lastwar.py build --module scene-server`。
 
 > `-DskipTests` 会激活 root pom 的 `skip-tests-fully` profile，连带 `maven.test.skip=true`，
 > **连测试代码都不编译**；要跑测试就不要带这个参数。
@@ -69,7 +71,8 @@ mvn -pl scene-server -am clean compile -DskipTests      # 单模块（含依赖�
 java -jar all-in-one/target/all-in-one-1.0.0-exec.jar --mode=ALL_IN_ONE
 ```
 
-`--mode` 显式选择部署形态（也读 `ServerConfig.xml` 的 `<DeploymentMode>`）：
+`--mode` 显式选择部署形态（由 Picocli 解析，也读 `ServerConfig.xml` 的 `<DeploymentMode>`）；
+另支持 `--mode ALL_IN_ONE` 空格形式、`-m` 短选项，以及 `--help` / `--version` 自描述。
 `ALL_IN_ONE` 用 SQLite（`jdbc:sqlite:./data/lastwar_dev.db`，WAL）+ Caffeine；
 `CLUSTER` 用 MySQL + Redis，无静默降级。各服监听端口与独立部署共用同一套 `Xxx.server.port` 键。
 
@@ -85,7 +88,7 @@ java -jar central-server/target/central-server-1.0.0-exec.jar --mode=ALL_IN_ONE
 java -jar balance-server/target/balance-server-1.0.0-exec.jar --mode=ALL_IN_ONE
 ```
 
-Windows 可用 `scripts/cmd/start-*.bat`，Linux/macOS 可用 `scripts/shell/start-all.sh`；
+单服务 / 集群的启动、停止、状态查询统一走 `python scripts/lastwar.py`（Win / Linux / macOS 同一套）；
 容器见 `scripts/docker/Dockerfile` 与 `scripts/docker/docker-compose.yml`。
 
 各模块主类与端口：
@@ -104,6 +107,32 @@ Windows 可用 `scripts/cmd/start-*.bat`，Linux/macOS 可用 `scripts/shell/sta
 > `ServerType.getPort()` 是其镜像（由 `AllInOneMultiServerWiringTest` 锁定一致）。
 > 历史文档里的 51001 / 6001 / 8081–8085 等数字已废弃；Docker 部署脚本的宿主映射端口
 > 另见 `scripts/docker/`，与进程实际监听端口不是同一口径。
+
+## 统一运维入口
+
+全部运维动作收敛到单一跨平台脚本 `scripts/lastwar.py`（Python 3，无第三方依赖）。
+仓库已删除所有 `.bat` / `.ps1` / `.sh` 与 `scripts/python/` 下的历史一次性脚本。
+
+```bash
+python scripts/lastwar.py --help            # 列出全部子命令
+python scripts/lastwar.py build            # mvn clean install -DskipTests
+python scripts/lastwar.py clean --dry-run  # 预览 target 清理，不实际删除
+python scripts/lastwar.py clean-db --dry-run    # SQLite 库与 -wal/-shm（两种文件名口径）
+python scripts/lastwar.py clean-logs --dry-run  # 日志目录
+python scripts/lastwar.py run              # 前台运行 all-in-one 单进程
+python scripts/lastwar.py run-cluster      # 后台启动 5 个独立服务并写 pid
+python scripts/lastwar.py status          # pid + 端口状态
+python scripts/lastwar.py stop            # 按 pid 文件精确停止
+python scripts/lastwar.py test --module scene-server
+python scripts/lastwar.py check           # scripts/ci/check_all.py 全套门禁
+python scripts/lastwar.py doctor          # JDK / Maven / 端口 / 产物自检
+```
+
+完整子命令集：build / clean / clean-db / clean-logs / run / run-cluster / start / stop /
+restart / status / logs / test / check / format / docker / doctor / env-check / bench /
+version / help。清理类命令带 `--dry-run`（只列清单不删文件）；`stop` 只按 pid 文件逐进程
+停止，SHALL NOT 批量 pkill / 按进程名终止，以免误杀同机 Nacos。`build` / `test` 等需要
+JDK 21 的命令会显式校验并给出修正提示，SHALL NOT 静默沿用默认的 JDK 11。
 
 ### 机器人客户端
 
@@ -194,10 +223,9 @@ mvn test -pl scene-server -Dtest=GameObjectTest#someMethod
 
 ## 已知问题
 
-- 根目录 `run-all-in-one.bat` 仍带 `--spring.profiles.active=dev-all-in-one` 与旧 jar 名
-  `all-in-one-1.0.0.jar`，已失效；请用上面的 `java -jar ...-exec.jar --mode=ALL_IN_ONE` 命令。
-- `scripts/cmd/start-login-server-simple.bat` 已失效：硬编码不存在的路径与类，请用 `start-login-server.bat`。
-- `scripts/cmd/start-test-client.bat` 实际启动的是 `robot-client`（名字沿用历史）。
+- 历史 OS 分裂脚本（`run-all-in-one.bat`、`scripts/cmd/start-*.bat`、`scripts/shell/*.sh` 等）
+  已于 2026-11-25 全部删除，功能统一由 `python scripts/lastwar.py` 提供；
+  其中失效的 Spring profile 参数与硬编码路径不再存在。
 - `scene-server/pom.xml` 里 exec-maven-plugin 的 mainClass 仍是旧包名
   `...last.war.scene.server.SceneServerApplication`，`mvn exec:java` 会失败。
 - balance-server 进程实际监听 7001；`scripts/docker/docker-compose.yml` 的 `70001:70001` 映射

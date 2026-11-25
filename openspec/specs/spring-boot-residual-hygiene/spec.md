@@ -1,5 +1,12 @@
 # spring-boot-residual-hygiene Specification
 
+> **2026-11-25 现状勘误（生效口径以本段为准，下方 Requirement 正文按只增不改留档）**
+> change `adopt-picocli-and-unify-scripts` 已删除 `scripts/python/organize_project.py` 与全部
+> `.bat` / `.ps1` / `.sh` 脚本；S3 的部署文件清单现为 `Dockerfile` / `docker-compose.yml` /
+> `update_docker.py` 三个，另由 `scripts/lastwar.py` 统一承接运维编排。端口与 `-exec.jar` 契约不变，
+> 由 `SpringResidualHygieneTest`（DEPLOY_FILES）与 `UnifiedDevScriptsContractTest` 门禁锁定。
+
+
 ## Purpose
 定义去 Spring Boot 终态下历史残留的可观察验收口径：生产源码过时注释措辞、失效历史测试脚本与 Docker 端口映射三类残留的收敛状态，供 CI 门禁追溯。
 

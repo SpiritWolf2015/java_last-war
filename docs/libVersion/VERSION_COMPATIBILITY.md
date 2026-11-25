@@ -1,5 +1,15 @@
 # Java项目版本兼容性说明
 
+> **2026-11-25 现状说明（生效口径以本段为准，本文其余内容为早期形态记录，按只增不改保留）**
+> 本工程已把运维脚本收敛为单一跨平台入口 `python scripts/lastwar.py <子命令>`，
+> 覆盖 build / clean / clean-db / clean-logs / run / run-cluster / start / stop / restart /
+> status / logs / test / check / format / docker / doctor / env-check / bench / version / help。
+> 全部 `.bat` / `.ps1` / `.sh` 脚本与 `scripts/python/` 下历史一次性修复脚本已删除；
+> 进程启动参数由 Picocli 4.7.7 解析（`--mode=ALL_IN_ONE|CLUSTER`、`--help`、`--version`）。
+> 本文早期出现的 `scripts/cmd/start-*.bat`、`scripts/shell/start-all.sh`、`run_mvn_*.bat`
+> 等命令均已失效；完整生效口径见 `README.md`、`CODEBUDDY.md` 与 `python scripts/lastwar.py --help`。
+
+
 ## 问题分析
 
 在升级过程中遇到了以下主要问题：

@@ -75,6 +75,13 @@ CI 由 `.github/workflows/ci.yml` 承载（GitHub Actions，GitCode → GitHub �
 SHALL 优先用 **Python / Node.js** 这类跨平台实现；只有确实无法用它们实现时才退到
 平台专用 shell（PowerShell / bash），并在注释里说明原因。CI workflow 的 `run` 步骤同样适用。
 
+**统一运维入口**：`scripts/lastwar.py`（2026-11-25 起唯一入口），子命令覆盖
+build / clean / clean-db / clean-logs / run / run-cluster / start / stop / restart /
+status / logs / test / check / format / docker / doctor / env-check / bench / version / help；
+全部 `.bat` / `.ps1` / `.sh` 与 `scripts/python/` 历史一次性脚本已删除。进程启动参数
+由 Picocli 4.7.7（`info.picocli:picocli`，版本在 root pom 管理）解析：
+`--mode=ALL_IN_ONE|CLUSTER`、`--help` / `--version`、`@Command` / `@Option` 声明式定义。
+
 现有落点：`scripts/ci/check_all.py`（项目规则门禁总入口，共 6 步：编码 / 中文注释·
 英文 log 双向扫描 / 战斗内零并发保护 API / spotless / checkstyle 硬门禁 / 契约测试）、
 `check_encoding.py`、`check_language.py`、`check_battle_no_lock.py` 均为 Python；
@@ -90,11 +97,14 @@ Python 脚本；外部命令一律用列表形式、不经过 shell，避免 `-D
 ### 构建
 
 ```bash
-# 全量构建安装（仓库自带 run_mvn_all_install.bat，等价命令；会输出 mvn_build_all_install.log）
+# 全量构建安装（等价统一入口命令见下方「脚本选型」）
 mvn clean install -DskipTests
 
-# 单模块（含依赖模块），仓库自带 run_mvn_scene_compile.bat
+# 单模块（含依赖模块）
 mvn -pl scene-server -am clean compile -DskipTests
+
+# 统一跨平台入口（Win / Linux / macOS 同一套，详见 README「统一运维入口」）
+python scripts/lastwar.py --help
 ```
 
 注意：`-DskipTests` 会激活 root pom 的 `skip-tests-fully` profile，它连带设置 `maven.test.skip=true`，
@@ -139,7 +149,8 @@ mvn test -pl common -Dtest=ByteOrderTest
 
 ### 启动
 
-各模块启动类（手写 `main()`，或用 `scripts/cmd/start-*.bat`；目标态不再有 `mvn spring-boot:run`）：
+各模块启动类（手写 `main()`；启动 / 停止统一走 `python scripts/lastwar.py`，目标态不再有
+`mvn spring-boot:run` 或 `scripts/cmd/start-*.bat`）：
 
 | 模块 | 主类 | Netty TCP |
 |---|---|---|
@@ -242,7 +253,8 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
    `docs/` 下的历史指南（尤其 `docs/cppToJava/phase*`、`docs/all-in-one/` 早期文档）仍保留早期
    Spring Boot 形态的描述，已统一在文首追加「2026-11-25 现状说明」，按只增不改留档，
    SHALL NOT 照抄其中的 `application*.yml` / `spring-boot:run` / Spring 容器注解 / 8081–8085 端口。
-   `test-client` 模块不存在（实际是 `robot-client`）；启动脚本在 `scripts/cmd/` 而非仓库根目录。
+   `test-client` 模块不存在（实际是 `robot-client`）；运维脚本只有 `scripts/lastwar.py` 一个入口，
+   `scripts/cmd/` 与 `scripts/shell/` 已删除。
 2. **同名类泛滥**，导错包是高频错误：**2026-10-31 已收敛**，权威实现清单见
    `.codebuddy/rules/Java代码格式规范.md` 的「同名类：权威实现清单」。要点：
    - 消息处理器**注解**是 `common.annotation.MessageHandler`；处理器基类是
@@ -259,9 +271,10 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
    - 判定某个同名类是否能删，**只统计 import 引用会漏**：同包引用不要 import、跨模块同包引用也查不到，
      必须再查全限定名字符串与反射（见 openspec 归档 `2026-10-31-resolve-duplicate-class-names`）。
 3. 可执行 fat jar 由 root pom 的 `maven-shade-plugin`（`shadedClassifierName=exec`）生成，
-   产物为 `<模块>-1.0.0-exec.jar`；`scripts/shell/start-all.sh`、`scripts/docker/Dockerfile`、
-   `scripts/docker/docker-compose.yml` 已同步为 `-exec.jar` + `--mode=ALL_IN_ONE` + 真实端口，不再失效。
-   根目录 `run-all-in-one.bat` 仍带旧 `--spring.profiles.active` 参数与旧 jar 名，是唯一失效的启动脚本。
+   产物为 `<模块>-1.0.0-exec.jar`；`scripts/docker/Dockerfile`、
+   `scripts/docker/docker-compose.yml` 已同步为 `-exec.jar` + `--mode=ALL_IN_ONE` + 真实端口，
+   且 Dockerfile 不再 COPY / CMD 引用已删除的 `.sh`。历史 OS 分裂脚本（含
+   `run-all-in-one.bat` 的旧 Spring profile 参数与旧 jar 名）已于 2026-11-25 全部删除。
 4. `scene-server/pom.xml` 里 exec-maven-plugin 的 mainClass 写成旧包名
    `...last.war.scene.server.SceneServerApplication`（实际是 `...sceneserver...`），`mvn exec:java` 会失败。
 5. 真实端口来自 `common/src/main/resources/ServerConfig.xml` 的 `Xxx.server.port` 键，`ServerType.getPort()`
