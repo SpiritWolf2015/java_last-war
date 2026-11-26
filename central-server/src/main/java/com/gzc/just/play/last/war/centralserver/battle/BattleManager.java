@@ -2,14 +2,13 @@ package com.gzc.just.play.last.war.centralserver.battle;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,9 +19,10 @@ import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
-public class BattleManager {
+public class BattleManager implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleManager.class);
 
     private CentralServerConfig config;
@@ -31,13 +31,13 @@ public class BattleManager {
 
     private BattleSettlementService battleSettlementService;
 
-    private final ConcurrentHashMap<Long, Battle> battleMap = new ConcurrentHashMap<>();
+    private final HashMap<Long, Battle> battleMap = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, BattleRoom> battleRoomMap = new ConcurrentHashMap<>();
+    private final HashMap<Long, BattleRoom> battleRoomMap = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, Long> userToBattleId = new ConcurrentHashMap<>();
+    private final HashMap<Long, Long> userToBattleId = new HashMap<>();
 
-    private final ConcurrentHashMap<Long, Long> userToRoomId = new ConcurrentHashMap<>();
+    private final HashMap<Long, Long> userToRoomId = new HashMap<>();
 
     /** battleId 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器 */
     private BattleIdGenerator battleIdGenerator;
@@ -48,7 +48,7 @@ public class BattleManager {
     /** 匹配管理器：孤儿清除时尽力回收玩家在匹配队伍中的归属（缺失时只重置状态） */
     private com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr matchMgr;
 
-    private final AtomicLong roomIdGenerator = new AtomicLong(1000);
+    private long roomIdGenerator = 1000L;
 
     /** Async 态超时兜底任务（C++ 无此兜底，属刻意补齐；批次 8.2c-6 裁定③登记的死字段，本轮不删） */
     private ScheduledFuture<?> asyncGuardTask;
@@ -554,7 +554,7 @@ public class BattleManager {
     }
 
     public BattleRoom createRoom(long creatorId, String roomName) {
-        long roomId = roomIdGenerator.incrementAndGet();
+        long roomId = ++roomIdGenerator;
 
         BattleRoom room = new BattleRoom();
         room.setRoomId(roomId);
@@ -570,7 +570,7 @@ public class BattleManager {
     }
 
     public BattleRoom createBattleRoom(List<Long> playerIds, String roomName, int mapId) {
-        long roomId = roomIdGenerator.incrementAndGet();
+        long roomId = ++roomIdGenerator;
 
         BattleRoom room = new BattleRoom();
         room.setRoomId(roomId);

@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""DI 构造对象三层契约覆盖率门禁。
+
+编译期 Dagger 图构造出来的业务对象，SHALL 恰好实现且只实现三套作用域契约之一：
+进程级 Process* / TCP 会话级 TcpSession* / 单场战斗内级 InBattle*。
+门禁以「DI 构造点」为锚点静态解析源码，弥补 *LayerContractTest 只做
+「声明即纳入」形态校验、检不出漏声明的缺口。
+
+增量口径与 spotless 的 ratchetFrom=origin/main 一致：相对基线无变更的文件里
+存量构造点由 allowlist 放行；一旦文件被改动，其中未合规的构造点一律阻断，
+不给「改到这个文件却仍靠 allowlist 蒙混」留后门。allowlist 支持 STALE 销项。
+
+用法：
+    python scripts/ci/check_di_contract_coverage.py --root <仓库根>
+    python scripts/ci/check_di_contract_coverage.py --root <仓库根> --report
+    python scripts/ci/check_di_contract_coverage.py --root <仓库根> --generate-allowlist
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+EXCLUDE_DIRS = {".git", "target", "generated-sources", "__pycache__", "build"}
+
+# 三套作用域契约，共 12 个空标记接口。
+CONTRACT_RE = re.compile(r"\b(Process|TcpSession|InBattle)(Controller|Service|Dao|Pojo)\b")
+SCOPE_OF_FAMILY = {"Process": "process", "TcpSession": "tcpsession", "InBattle": "battle"}
+
+# @Provides 方法：允许注解与方法签名之间夹 @Singleton / @Named 等注解。
+PROVIDES_RE = re.compile(
+    r"@Provides\s*(?:\n\s*@\w+(?:\([^)]*\))?\s*)*\s*"
+    r"(?:(?:public|static|protected|private|final)\s+)*"
+    r"([\w.]+(?:<[^>]*>)?)\s+\w+\s*\(")
+BINDS_INSTANCE_RE = re.compile(
+    r"@BindsInstance[\s\S]{0,200}?\(\s*([\w.]+(?:<[^>]*>)?)\s+\w+\s*\)")
+SEED_FIELD_RE = re.compile(r"private\s+final\s+([\w.]+(?:<[^>]*>)?)\s+\w+\s*;")
+INJECT_CTOR_RE = re.compile(
+    r"@Inject\s*(?:\n\s*@\w+(?:\([^)]*\))?\s*)*\s*"
+    r"(?:(?:public|protected|private)\s+)?(\w+)\s*\(")
+CLASS_DECL_RE = re.compile(
+    r"\b(?:public\s+|final\s+|abstract\s+)*(class|enum|record|interface)\s+(\w+)")
+IMPLEMENTS_RE = re.compile(r"\bimplements\s+([^{;]+)")
+
+# 图装配类豁免：它们是图的构造点而非业务对象（见 禁止手写进程级单例.md 第 5 节）。
+ASSEMBLY_NAME_MARKERS = (
+    "Seed", "Module", "RootComponent", "Configuration", "GraphEntry", "Factory",
+    "Component", "Assembler", "Wiring", "Bootstrap")
+ASSEMBLY_ANNOTATIONS = ("@Module", "@Component", "@Subcomponent", "@Component.Builder",
+    "@Subcomponent.Factory")
+
+# 需要登记 allowlist 的构造点理由前缀，写入清单便于追溯。
+ALLOWLIST_HEADER = (
+    "# DI 构造对象契约覆盖率存量豁免清单。\n"
+    "# 每行一个相对路径（POSIX 分隔符）；首个 # 之后是理由。\n"
+    "# 仅对相对 origin/main 无变更的文件生效；改动过的文件里未合规构造点一律阻断。\n"
+    "# 条目对应对象已实现契约或已从 DI 图移除时，脚本报 STALE 并失败，SHALL 销项。\n")
+
+
+def strip_comments(source: str) -> str:
+    """剔除块注释与行注释，避免 Javadoc 里的注解字样造成误判。"""
+    source = re.sub(r"/\*[\s\S]*?\*/", "", source)
+    return re.sub(r"//[^\n]*", "", source)
+
+
+def simple_name(type_text: str) -> str:
+    return type_text.strip().split("<")[0].split("[")[0].split(".")[-1]
+
+
+def read(path: Path) -> str:
+    return io.open(str(path), encoding="utf-8", errors="ignore").read()
+
+
+def java_main_files(root: Path) -> list[Path]:
+    result = []
+    for dirpath, dirnames, filenames in os.walk(str(root)):
+        dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS]
+        rel = os.path.relpath(dirpath, str(root)).replace(os.sep, "/")
+        parts = rel.split("/")
+        if not (len(parts) > 3 and parts[1] == "src" and parts[2] == "main"):
+            continue
+        for name in filenames:
+            if name.endswith(".java"):
+                result.append(Path(dirpath) / name)
+    return result
+
+
+def to_posix(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
+
+
+def collect_points(root: Path) -> dict[str, dict]:
+    """返回 类型名 -> {files, sources, scope} 的 DI 构造点并集。"""
+    files = java_main_files(root)
+    by_type: dict[str, Path] = {}
+    for path in files:
+        by_type.setdefault(path.stem, path)
+
+    points: dict[str, dict] = {}
+
+    def add(type_name: str, origin: str, scope: str) -> None:
+        if not type_name or type_name in ("void", "Set", "List", "Map", "String", "Object"):
+            return
+        entry = points.setdefault(type_name, {"sources": set(), "scope": scope})
+        entry["sources"].add(origin)
+        # 战斗级优先：同一个类若既被进程图又被战斗图构造，按更严格的战斗级判定。
+        if scope == "battle":
+            entry["scope"] = "battle"
+
+    for path in files:
+        raw = read(path)
+        code = strip_comments(raw)
+        rel = to_posix(root, path)
+        name = path.stem
+        battle = "/battle/" in "/" + rel
+        scope = "battle" if battle else "process"
+
+        for match in PROVIDES_RE.finditer(code):
+            add(simple_name(match.group(1)), "provides@" + rel, scope)
+        for match in BINDS_INSTANCE_RE.finditer(code):
+            add(simple_name(match.group(1)), "binds@" + rel, "process")
+        if name.endswith("Seed") or name.endswith("SingletonSeed"):
+            for match in SEED_FIELD_RE.finditer(code):
+                add(simple_name(match.group(1)), "seed@" + rel, "process")
+        for match in INJECT_CTOR_RE.finditer(code):
+            ctor = match.group(1)
+            if ctor == name:
+                add(ctor, "inject@" + rel, scope)
+
+    # 补齐每个构造点类型对应的源文件（可能不存在，即外部/生成类）。
+    for type_name, entry in points.items():
+        entry["file"] = by_type.get(type_name)
+    return points
+
+
+def contract_families(path: Path) -> set[str]:
+    match = IMPLEMENTS_RE.search(read(path))
+    if not match:
+        return set()
+    return {SCOPE_OF_FAMILY[m.group(1)] for m in CONTRACT_RE.finditer(match.group(1))}
+
+
+def is_interface(path: Path) -> bool:
+    match = CLASS_DECL_RE.search(read(path))
+    return bool(match and match.group(1) == "interface")
+
+
+def is_assembly(path: Path) -> bool:
+    name = path.stem
+    if any(marker in name for marker in ASSEMBLY_NAME_MARKERS):
+        return True
+    return any(annotation in read(path) for annotation in ASSEMBLY_ANNOTATIONS)
+
+
+def classify(root: Path, points: dict[str, dict]) -> dict[str, list[dict]]:
+    """把构造点分成 compliant / exempt / violating 三类。"""
+    buckets: dict[str, list[dict]] = {"compliant": [], "exempt": [], "violating": []}
+    for type_name, entry in sorted(points.items()):
+        path = entry["file"]
+        item = {"type": type_name, "scope": entry["scope"],
+            "sources": sorted(entry["sources"]),
+            "file": to_posix(root, path) if path else None}
+        if path is None:
+            item["reason"] = "external-or-generated"
+            buckets["exempt"].append(item)
+            continue
+        families = contract_families(path)
+        if families:
+            if families == {entry["scope"]}:
+                buckets["compliant"].append(item)
+            else:
+                item["reason"] = "scope-mismatch: declared %s, expected %s" % (
+                    sorted(families), entry["scope"])
+                buckets["violating"].append(item)
+            continue
+        if is_interface(path):
+            item["reason"] = "interface"
+            buckets["exempt"].append(item)
+            continue
+        if is_assembly(path):
+            item["reason"] = "di-assembly"
+            buckets["exempt"].append(item)
+            continue
+        item["reason"] = "no-layer-contract"
+        buckets["violating"].append(item)
+    return buckets
+
+
+def changed_java_files(root: Path) -> set[str]:
+    try:
+        result = subprocess.run(
+            ["git", "diff", "--name-only", "origin/main", "--", "*.java"],
+            cwd=str(root), capture_output=True, text=True, check=False)
+    except OSError:
+        return set()
+    if result.returncode != 0:
+        return set()
+    return {line.strip() for line in result.stdout.splitlines() if line.strip()}
+
+
+def load_allowlist(path: Path) -> dict[str, str]:
+    result = {}
+    if not path.is_file():
+        return result
+    for line in read(path).splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, _, comment = line.partition("#")
+        result[key.strip()] = comment.strip()
+    return result
+
+
+def write_allowlist(path: Path, items: list[dict]) -> None:
+    lines = [ALLOWLIST_HEADER]
+    for item in sorted(items, key=lambda x: x["file"] or ""):
+        lines.append("%s # %s: %s\n" % (item["file"], item["type"], item["reason"]))
+    io.open(str(path), "w", encoding="utf-8", newline="\n").write("".join(lines))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Check DI-constructed objects declare one layer contract.")
+    parser.add_argument("--root", default=".", help="Repository root.")
+    parser.add_argument("--report", action="store_true", help="Print classification only.")
+    parser.add_argument("--generate-allowlist", action="store_true",
+        help="Write the current violating set into the allowlist file.")
+    args = parser.parse_args(argv)
+
+    root = Path(args.root).resolve()
+    # allowlist 是仓库内容，随 --root 定位：迷你仓库（测试用）不带存量清单，
+    # 其未合规构造点直接判 MISSING，不会被真实仓库的条目误判为 STALE。
+    allowlist_path = root / "scripts" / "ci" / "di_contract_allowlist.txt"
+    points = collect_points(root)
+    buckets = classify(root, points)
+    violators = buckets["violating"]
+
+    if args.generate_allowlist:
+        write_allowlist(allowlist_path, violators)
+        print("di-contract: allowlist written with %d entries" % len(violators))
+        return 0
+
+    allowlist = load_allowlist(allowlist_path)
+    changed = changed_java_files(root)
+    violations = []
+    for item in violators:
+        rel = item["file"]
+        if rel is None:
+            continue
+        if rel in changed:
+            violations.append("CHANGED %s (%s): %s" % (rel, item["type"], item["reason"]))
+        elif rel not in allowlist:
+            violations.append("MISSING %s (%s): %s" % (rel, item["type"], item["reason"]))
+
+    stale = []
+    compliant_or_exempt = {i["file"] for i in buckets["compliant"] + buckets["exempt"]
+        if i["file"]}
+    all_violating = {i["file"] for i in violators if i["file"]}
+    for rel in allowlist:
+        if rel not in all_violating:
+            stale.append("STALE %s (no longer a violating DI point)" % rel)
+        elif rel in compliant_or_exempt:
+            stale.append("STALE %s (already compliant)" % rel)
+
+    if args.report:
+        print("di-contract REPORT: points=%d compliant=%d exempt=%d violating=%d" % (
+            len(points), len(buckets["compliant"]), len(buckets["exempt"]), len(violators)))
+        for item in violators:
+            print("  VIOLATING %-40s %s" % (item["type"], item["file"]))
+        return 0
+
+    for line in violations:
+        print("VIOLATION " + line, file=sys.stderr)
+    for line in stale:
+        print(line, file=sys.stderr)
+    print("di-contract: points=%d compliant=%d exempt=%d allowlisted=%d "
+        "changed=%d violations=%d stale=%d" % (
+            len(points), len(buckets["compliant"]), len(buckets["exempt"]),
+            len(allowlist), len(changed), len(violations), len(stale)))
+    return 1 if (violations or stale) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
