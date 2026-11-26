@@ -87,8 +87,15 @@
 - 依赖 SHALL 沿 controller → service → dao → pojo 单向，下层 SHALL NOT 反向引用上层实现类型。
 - 每个模块 SHALL 提供静态门禁测试（参见 `ProcessLayerContractTest`），扫描本模块与 common 包，
   声明契约即自动纳入，SHALL NOT 手工登记；门禁 SHALL 校验形态、唯一、互斥、单向四项。
+- **覆盖率是独立判据**：上述门禁按「声明即纳入」只覆盖已声明契约的类，SHALL NOT 用它判定
+  「按职责应声明却未声明」的类。DI 图构造对象（`*SingletonModule` / Seed / `@BindsInstance` /
+  `@Inject` 构造器）SHALL 由 `scripts/ci/check_di_contract_coverage.py` 以构造点为锚点静态解析，
+  恰好实现且只实现 `Process*` / `TcpSession*` / `InBattle*` 三套作用域契约之一，作用域 SHALL
+  与 DI 作用域匹配；装配类 / 第三方 / JDK / 集合 / protobuf 生成类 / 纯接口按脚本豁免，
+  存量由 `di_contract_allowlist.txt` 以 `origin/main` ratchet + STALE 销项逐批收缩。
 - 执行点同 4.1：`openspec/config.yaml` 的 design rules、`change-review.js` 的
-  architecture-principles 维度、`architecture-reviewer.md` 检查表。
+  architecture-principles 维度、`architecture-reviewer.md` 检查表；覆盖率门禁由
+  `scripts/ci/check_all.py` 第 4 步强制（新写代码即合规，改动过的文件不放行）。
 
 ---
 
