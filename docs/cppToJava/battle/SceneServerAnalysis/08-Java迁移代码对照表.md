@@ -2570,3 +2570,42 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 > 交叉引用：`details/01` §12、`details/00-索引与写作约定.md`「01 - 消息与线程模型」条目
 > 2026-11-25 补充；第 8/9 节 volatile 审计详见 `docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md`。
 > 归档 change / delta spec 同步由主 agent 单点执行，本节不涉。
+
+## 32. AI 座位英雄类型回写与重连一致性（2026-11-26，change `fix-ai-seat-heroid-reconnect`，已实施、活动待归档）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§31 原文一律不动、不重编号。
+> C++ 行号 2026-11-26 经 ss 专用检索脚本实测（SCANNED FILES 非空；`set_heroid` 9 处 / `set_ifselected` 1 处 / `bIfHeroChoosed` 11 处读写点，均非死代码）；
+> C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`。细节沉淀见 `details/02-Battle主循环-AI座位英雄类型回写与重连一致性.md`；
+> 索引 `details/00-索引与写作约定.md`「02 - Battle主循环」章节。
+
+### 32.1 本轮涉及项对齐状态
+
+| 项 | C++ 原件（绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`） | Java 落点（2026-11-26 实测） | 状态 |
+| --- | --- | --- | --- |
+| 出场 / 重连共用英雄类型字段 | `SceneServer/SSBattleMgr/SSBattle_MsgPoster.cpp:235` `set_heroid(m_asBattleUserInfo[i].un32HeroTypeID)`；初值 `SSBattle.h:94` `un32HeroTypeID(0)`；hero panel 同源 `SSBattle_AskHandler.cpp:339` | `BattleUserInfo.characterTypeId`；`BattleService.java:1003` `GOAppear.AppearInfo.setObjTypeId(...)` 与 `BattleReconnectAssembler.java:87` `setHeroid(characterTypeId)` 均取之 | ✅ 已对齐（本轮回写后同源） |
+| 自动分配结果回写 | C++ 无「临时分配数组」概念，选人阶段直接写座位字段（`SSBattle.cpp:232` / `:278`） | `BattleService.bootstrapBattleWorldIfNeeded:884` → `assign(...):943-947` → 新增 `applyAssignedHeroTypeIds(...)`（`:951` 调用 / `:1164-1180` 方法体），在 GOAppear 之前回写 `characterTypeId`；真人 >0 不覆盖、分配 0 不写 | ✅ 已对齐（数据侧修复，读取侧 `BattleReconnectAssembler` 未改） |
+| 重连 ifselected | `SSBattle_MsgPoster.cpp:236` `set_ifselected(bIfHeroChoosed)`；AI 座位 `SSBattle.cpp:232`（到时随机挑选）/ `:278`（超时强制指派）均置 TRUE | `BattleReconnectAssembler.java:79-82` `getHeroChoosed(info)` 或 `IN_PROGRESS && characterTypeId > 0`，回写后 AI 座位自然为 true；**SHALL NOT 额外 `setHeroChoosed(true)`**（其余 4 个读取点在 SELECTING_HERO 阶段 / 日志） | ✅ 已对齐（对抗验证通过） |
+| proto 契约 | `ThirdFunc/ProtoFile/GSToGC.proto`（`heroid=4; ifselected=5;`） | `common/src/main/proto/GSToGC.proto:1682-1688`（字段号一致，未改 proto） | ✅ 已对齐 |
+| 结算路径 / HeroList 连带 | 同源单字段，C++ 无割裂 | `BattleService.java:779-781` 由退化 `characterId` 变真实 heroTypeId；`BattleReconnectAssembler.java:39-44` HeroList 回退分支读到 AI 新值 | ✅ 连带修正（不改协议形态） |
+
+### 32.2 修复口径（数据侧，非读取侧）
+
+- `BattleHeroTypeAssigner.assign(...)` 保持**纯分配**（返回 `int[]`、不碰 `BattleUserInfo`），回写由 bootstrap 调用方承担（design 决策 1/2/3）。
+- **SHALL NOT 改 `BattleReconnectAssembler` 读取侧**：它读 `characterTypeId` 与 C++ 读 `un32HeroTypeID` 同源同理，问题在数据没写回；改读取侧会造成两处语义分叉。
+- **SHALL NOT 额外 `setHeroChoosed(true)`**（tasks 1.5 裁定）：5 个 `getHeroChoosed` 读取点中 4 个在 SELECTING_HERO 阶段 / 日志，bootstrap 在 IN_PROGRESS 之后执行；重连判定自身有 `IN_PROGRESS && characterTypeId > 0` 兜底。
+
+### 32.3 回归证据
+
+- 4 个定向测试 `BattleServiceHeroAppearNotifyTest`：`:332` S1/S2（AI 回写 + 真人不覆盖）、`:353` S3（分配 0 不写）、`:370` S4（重连 heroid == GOAppear.obj_type_id）、`:402` S5（ifselected=true）；覆盖 delta spec `specs/battle-reconnect-hero-info/spec.md` 的 5 个 Scenario。
+- 真红验证（回写调用传 null → 4 例 FAIL）、全量 `mvn test` / `check_all.py` / `openspec validate` 见 change `tasks.md` 批次 4 收尾。
+
+### 32.4 【待确认】（规则 5，不写成确定结论）
+
+1. **本轮未跑 Unity 真机联调（AI 座位断线重连）**：以定向测试 + 全量回归替代；`tasks.md` 3.4 标注留待人工。SHALL NOT 写成「客户端英雄与重连前一致已验证 / 真机 heroid 一致已确认」。
+2. `ifselected` 客户端语义边界（AI 座位 true 是否触发任何选人态分支）真机未验证；design §5 前瞻风险留待 AI 开放客户端选人时重评。
+
+### 32.5 交叉引用与生效口径
+
+- 细节沉淀 `details/02-Battle主循环-AI座位英雄类型回写与重连一致性.md`；索引 `details/00-索引与写作约定.md`「02 - Battle主循环」；主文档 `02-C++战斗状态机与Battle生命周期.md` §14。
+- 与 §18（地图默认英雄按 mapId 配置，同一 `BattleHeroTypeAssigner` 分配链）互补：§18 讲分配算法，本节讲分配结果的回写与重连消费。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。

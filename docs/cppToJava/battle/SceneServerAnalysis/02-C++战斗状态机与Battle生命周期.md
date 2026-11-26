@@ -355,3 +355,20 @@ Java 因为 `UnitRegistry.UNIT_TO_SESSION` 是进程级全局表而改成双轨�
 - **行号勘误**：§9 表中「全员离线超保护窗 `SSBattle.cpp:485`（`CheckPlayTimeout`）」实测应为
   `SSBattle.cpp:426-472`（`CheckPlayTimeout` 函数体），其中触发结束的那处 `Finish(eBattleEnd_Normal, 0)` 在
   `SSBattle.cpp:467`；常量 `MaxBattleTimeout` 在 `SSBattle.cpp:424`。仅行号偏差，语义结论不变。
+
+## 14. 补充（2026-11-26）：AI 座位英雄类型回写与重连一致性
+
+> openspec change `fix-ai-seat-heroid-reconnect`（已实施、活动待归档；tasks 全勾）。
+> 本节只登记与 §4「选人阶段」/ §7「广播与同步（MsgPoster）」相关的一条数据同源结论；
+> 上文 §1~§13 原文一律不动、不重编号。C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`。
+> 细节沉淀 `details/02-Battle主循环-AI座位英雄类型回写与重连一致性.md`；对照表 `08-Java迁移代码对照表.md` §32。
+
+- **C++ 侧的事实**：`m_asBattleUserInfo[i].un32HeroTypeID` 是**出场与重连共用的同一座位字段**——§4 选人阶段（`SSBattle.cpp:226-232` AI 到时随机挑选、`:269-278` 超时强制指派）把它写定，§7 `SSBattle_MsgPoster.cpp:235` `set_heroid(m_asBattleUserInfo[i].un32HeroTypeID)` 直接读它，`:236` `set_ifselected(bIfHeroChoosed)` 读同一结构的「已定英雄」标记（AI 座位在 `:232/278` 置 TRUE）。初值 `SSBattle.h:94` `un32HeroTypeID(0), bIfHeroChoosed(FALSE)`；hero panel 同源 `SSBattle_AskHandler.cpp:339`。⇒ C++ 不存在「出场是真实 heroTypeId、重连却是 0」的割裂。
+- **Java 侧此前的偏差**：`BattleHeroTypeAssigner` 的自动分配结果只接到 `GOAppear.setObjTypeId`，没有回写 `BattleUserInfo.characterTypeId`；而重连 `BattleReconnectAssembler` 读该字段，⇒ AI 座位（未主动选英雄）断线重连时 `heroid` 恒 0、`ifselected` 恒 false。
+- **本轮改动（回写数据侧，不改读取侧）**：`BattleService.bootstrapBattleWorldIfNeeded`（`:884`）在 `assign(...)`（`:943-947`）之后、GOAppear（`:1003`）之前调用新增 `applyAssignedHeroTypeIds(...)`（`:951` / 方法体 `:1164-1180`）：真人 `characterTypeId > 0` 不覆盖、分配结果 0 不写、其余 `setCharacterTypeId(heroTypeId)`。`BattleReconnectAssembler` 读取侧零改动。
+- **ifselected 对抗验证**：判定式 `BattleUserInfoUtils.getHeroChoosed(info)` 或 `IN_PROGRESS && characterTypeId > 0`（`BattleReconnectAssembler.java:79-82`），回写后 AI 座位自然为 true，与 C++ AI 座位 `bIfHeroChoosed = TRUE` 一致；**SHALL NOT 额外 `setHeroChoosed(true)`**（tasks 1.5 裁定，其余 4 个读取点在 SELECTING_HERO 阶段 / 日志）。
+- **连带修正**：结算路径 `BattleService.java:779-781` 由退化的 `characterId` 变为真实 heroTypeId；`BattleReconnectAssembler.java:39-44` HeroList 回退分支读到 AI 新值。两者同源、不改协议形态。
+- **proto 契约**：`common/src/main/proto/GSToGC.proto:1682-1688`（`ReconnectInfo.heroid=4; ifselected=5;`），未改。
+- **回归**：4 个定向测试（`BattleServiceHeroAppearNotifyTest` S1/S2、S3、S4、S5）+ 真红验证 + 全量回归。
+- **【待确认】（规则 5）**：本轮未跑 Unity 真机联调（AI 座位断线重连），以定向测试 + 全量回归替代，真机复验留待人工；SHALL NOT 写成「联调已通过 / 真机 heroid 一致已验证」。
+- change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
