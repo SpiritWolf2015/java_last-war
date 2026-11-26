@@ -11,6 +11,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
@@ -23,6 +24,7 @@ import com.gzc.just.play.last.war.centralserver.match.team.MatchPlayer;
 import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
@@ -33,7 +35,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 匹配服务
  * 负责处理玩家匹配逻辑
  */
-public class MatchmakingService implements BattleMatchedHandler {
+public class MatchmakingService implements BattleMatchedHandler, ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingService.class);
 
     private static final int DEFAULT_MAP_ID = 1002;
@@ -72,6 +74,18 @@ public class MatchmakingService implements BattleMatchedHandler {
 
     /** nsid -> 匹配玩家：需跨请求保留 teamId 等匹配态 */
     private final Map<Integer, CsMatchPlayer> matchPlayers = new ConcurrentHashMap<>();
+
+    /**
+     * 由启动壳显式注入进程级战斗状态中心。
+     *
+     * <p>本服务的 createBattle 写入已跑在全局 actor 的 periodicTask owner 线程上，
+     * 注入即可，SHALL NOT 再包一层 command。</p>
+     *
+     * @param battleManager 进程级战斗状态中心
+     */
+    public void configure(BattleManager battleManager) {
+        this.battleManager = battleManager;
+    }
 
     /** 由启动壳显式调用。 */
     public void init() {

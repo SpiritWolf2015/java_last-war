@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import java.util.function.Consumer;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +22,8 @@ import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
  * {@code playbattle}（仅进行中的战斗）与 {@code maxbattleid}（见过的最大 battleId），
  * 由 CS 续号并清理孤儿战斗。</p>
  *
- * <p>本类只做反序列化与单行委托，业务由 {@link BattleReconciliationService} 承接。</p>
+ * <p>本类只做反序列化与上报方身份解析，再投递 {@link SyncAllBattleInfoCommand}；
+ * 对账写入由 {@link BattleReconciliationService} 在全局 actor 线程内完成。</p>
  */
 @MessageHandler(name = "SyncAllBattleInfoHandler", serverTypes = ServerType.CENTRAL_SERVER,
     peer = MessagePeer.SS)
@@ -29,6 +32,20 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(SyncAllBattleInfoHandler.class);
 
     private BattleReconciliationService battleReconciliationService;
+
+    private Consumer<Runnable> commandSink;
+
+    /**
+     * 由启动壳在图初始化后显式注入依赖。
+     *
+     * @param battleReconciliationService 对账业务服务
+     * @param commandSink 把命令送入全局 actor 队列的窄回调
+     */
+    public void configure(BattleReconciliationService battleReconciliationService,
+        Consumer<Runnable> commandSink) {
+        this.battleReconciliationService = battleReconciliationService;
+        this.commandSink = commandSink;
+    }
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -47,7 +64,9 @@ public class SyncAllBattleInfoHandler implements SimpleMessageHandler {
             reporterSsid,
             ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
 
-        battleReconciliationService.reconcile(msg.getPlaybattleList(), maxBattleId, reporterSsid);
+        // 续号与孤儿清理 SHALL 在 owner 线程内完成
+        commandSink.accept(new SyncAllBattleInfoCommand(battleReconciliationService,
+            msg.getPlaybattleList(), maxBattleId, reporterSsid));
     }
 
     @Override

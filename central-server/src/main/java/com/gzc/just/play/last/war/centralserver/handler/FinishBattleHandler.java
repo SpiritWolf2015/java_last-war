@@ -1,5 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import java.util.function.Consumer;
+
 import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,12 +11,14 @@ import com.gzc.just.play.last.war.common.annotation.MessageHandler;
 import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.annotation.ServerType;
 import com.gzc.just.play.last.war.common.handler.SimpleMessageHandler;
-import com.gzc.just.play.last.war.common.net.NetUtils;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 /**
  * 处理 Scene(SS) -> Central(CS) 的 FinishBattle (SSToCS, msgId=8310)。
+ *
+ * <p>本类只做反序列化与命令投递：结算写入与下行响应 SHALL 由
+ * {@link FinishBattleCommand} 在全局 actor 线程内完成，消除连接虚拟线程对
+ * {@link BattleManager} 的越界写入。
  */
 @MessageHandler(name = "FinishBattleHandler", serverTypes = ServerType.CENTRAL_SERVER,
     peer = MessagePeer.SS)
@@ -23,6 +27,19 @@ public class FinishBattleHandler implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(FinishBattleHandler.class);
 
     private BattleManager battleManager;
+
+    private Consumer<Runnable> commandSink;
+
+    /**
+     * 由启动壳在图初始化后显式注入依赖。
+     *
+     * @param battleManager 进程级战斗状态中心
+     * @param commandSink 把命令送入全局 actor 队列的窄回调
+     */
+    public void configure(BattleManager battleManager, Consumer<Runnable> commandSink) {
+        this.battleManager = battleManager;
+        this.commandSink = commandSink;
+    }
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -36,43 +53,8 @@ public class FinishBattleHandler implements SimpleMessageHandler {
             return;
         }
 
-        long battleId = finishBattle.hasBattleid() ? finishBattle.getBattleid() : -1L;
-        int winGrpId = finishBattle.hasWinGrpID() ? finishBattle.getWinGrpID() : 0;
-        boolean ok = battleManager != null && battleManager.completeBattleFromSceneResult(finishBattle);
-
-        LOGGER.info(
-            "[BATTLE_FINISH] Received FinishBattle from Scene: battleId={}, winGrpId={}, userResults={}, ok={}, remote={}",
-            battleId,
-            winGrpId,
-            finishBattle.getBattelUserDataListCount(),
-            ok,
-            ctx != null && ctx.channel() != null ? ctx.channel().remoteAddress() : null);
-
-        sendFinishBattleResponse(ctx, battleId, ok);
-    }
-
-    private void sendFinishBattleResponse(ChannelHandlerContext ctx, long battleId, boolean ok) {
-        if (ctx == null || ctx.channel() == null || !ctx.channel().isActive()) {
-            LOGGER.warn("[BATTLE_FINISH] Skip FinishBattleResponse because channel is unavailable: battleId={}, ok={}",
-                battleId, ok);
-            return;
-        }
-
-        CSToSS.FinishBattleResponse response = CSToSS.FinishBattleResponse.newBuilder()
-            .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse)
-            .setBattleid(Math.max(0L, battleId))
-            .setRst(ok)
-            .build();
-        try {
-            // ctx.channel() 是 acceptor 侧连接，pipeline 只有 addNettyCodec，
-            // SHALL 走写 ByteBuf 的 sendMsg，否则消息被静默丢弃。
-            NetUtils.sendMsg(
-                ctx.channel(),
-                CSToSS.MsgId.eMsgToSSFromCS_FinishBattleResponse_VALUE,
-                response);
-        } catch (Exception e) {
-            LOGGER.error("[BATTLE_FINISH] Failed to send FinishBattleResponse: battleId={}, ok={}", battleId, ok, e);
-        }
+        // 写入与响应 SHALL 在 owner 线程内完成，保持协议时序
+        commandSink.accept(new FinishBattleCommand(battleManager, finishBattle, ctx));
     }
 
     @Override

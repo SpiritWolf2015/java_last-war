@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.centralserver.bootstrap;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,7 +9,9 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.centralserver.CentralGsNettyServer;
 import com.gzc.just.play.last.war.centralserver.CentralNettyServer;
 import com.gzc.just.play.last.war.centralserver.battle.BattleAchievementFacade;
+import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
 import com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
@@ -208,6 +211,9 @@ public class CentralRuntimeBootstrap implements ProcessController {
         BattleAchievementFacade battleAchievementFacade = new BattleAchievementFacade();
         battleAchievementFacade.init();
         battleManager = new BattleManager();
+        BattleIdGenerator battleIdGenerator = new BattleIdGenerator();
+        BattleReconciliationService battleReconciliationService = new BattleReconciliationService();
+        battleReconciliationService.configure(battleManager, battleIdGenerator);
         QuestBootstrap questBootstrap = new QuestBootstrap(questRepository);
         questBootstrap.ensureDefaultBattleQuests();
 
@@ -253,6 +259,14 @@ public class CentralRuntimeBootstrap implements ProcessController {
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
         graphEntry.initializeGraph();
+
+        // 依赖接线：图初始化后取出命令通道，显式注入给三个 battle handler 与匹配服务；
+        // SHALL NOT 用容器反查 / getInstance() / 反射字段注入。
+        Consumer<Runnable> commandSink = graphEntry.getActorCommandSink();
+        createBattleHandler.configure(battleManager, commandSink);
+        finishBattleHandler.configure(battleManager, commandSink);
+        syncBattleHandler.configure(battleReconciliationService, commandSink);
+        matchmakingService.configure(battleManager);
 
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
             collectionConfig.explicitHandlerCollection(List.of(graphEntry)));

@@ -30,6 +30,17 @@ public class BattleReconciliationService {
     private BattleIdGenerator battleIdGenerator;
 
     /**
+     * 由启动壳显式注入依赖。
+     *
+     * @param battleManager 进程级战斗状态中心
+     * @param battleIdGenerator 全局唯一 battleId 发号器
+     */
+    public void configure(BattleManager battleManager, BattleIdGenerator battleIdGenerator) {
+        this.battleManager = battleManager;
+        this.battleIdGenerator = battleIdGenerator;
+    }
+
+    /**
      * 处理一次 SS 对账上报。
      *
      * <p>孤儿清理 SHALL 只处理上报方 SS 名下的战斗（对齐 C++ {@code CSBattleMgr_SSMsg.cpp:19-26} 的
@@ -83,9 +94,6 @@ public class BattleReconciliationService {
      * @return 归属 ssid；战斗不存在或未登记时返回 null
      */
     private Integer resolveOwnerSsid(long battleId) {
-        if (battleManager == null) {
-            return null;
-        }
         com.gzc.just.play.last.war.centralserver.battle.model.Battle battle = battleManager.getBattle(battleId);
         return battle == null ? null : battle.getSsId();
     }

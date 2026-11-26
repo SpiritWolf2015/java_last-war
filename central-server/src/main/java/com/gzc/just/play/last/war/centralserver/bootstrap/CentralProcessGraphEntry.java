@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.centralserver.bootstrap;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.inject.Named;
 
 import org.slf4j.Logger;
@@ -88,6 +89,9 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
 
     private CentralGlobalActorRuntime globalActor;
 
+    /** 全局 actor 命令通道：图初始化后由启动壳取出，显式注入给需要收口的消息处理器。 */
+    private Consumer<Runnable> commandSink;
+
     /**
      * 构造图入口。
      *
@@ -129,7 +133,10 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, new UpdateMatchMgrTask(matchmakingService));
         globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, new BattleCleanupTask(battleManager));
         // 8.2c-6c：8 处 supplyAsync 改走全局 actor 命令队列，注入 SHALL 在 start() 之前完成
-        CentralActorExecutor actorExecutor = new CentralActorExecutor(new ActorCommandSink(globalActor));
+        // 命令通道由图入口持有并暴露，供启动壳注入给三个 battle handler（依赖接线收口）
+        ActorCommandSink actorCommandSink = new ActorCommandSink(globalActor);
+        commandSink = actorCommandSink;
+        CentralActorExecutor actorExecutor = new CentralActorExecutor(actorCommandSink);
         guildManager.setActorExecutor(actorExecutor);
         inventoryManager.setActorExecutor(actorExecutor);
         questManager.setActorExecutor(actorExecutor);
@@ -153,6 +160,15 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
      */
     CentralGlobalActorRuntime getGlobalActor() {
         return globalActor;
+    }
+
+    /**
+     * 查询全局 actor 命令通道，供启动壳显式注入给需要收口的消息处理器。
+     *
+     * @return 命令通道，图未初始化时返回 null
+     */
+    Consumer<Runnable> getActorCommandSink() {
+        return commandSink;
     }
 
     @Override

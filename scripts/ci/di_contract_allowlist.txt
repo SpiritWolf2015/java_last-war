@@ -8,7 +8,6 @@ central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/Cen
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/MatchAiFillWaitConfig.java # MatchAiFillWaitConfig: no-layer-contract
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/CentralGlobalActorRuntime.java # CentralGlobalActorRuntime: no-layer-contract
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/match/mgr/MatchMgr.java # MatchMgr: no-layer-contract
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/MatchmakingService.java # MatchmakingService: no-layer-contract
 central-server/src/main/java/com/gzc/just/play/last/war/centralserver/user/BattleType.java # BattleType: no-layer-contract
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java # ServerConnectionManager: no-layer-contract
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/connection/GateServerConnector.java # GateServerConnector: no-layer-contract
