@@ -69,8 +69,11 @@ C++ 原件根：`C:/lastWar/Server_2015021/cpp_lastwar/`（只读）。
   `ALTAR_BORN ← altarSwitch`、`SOLDIER_BORN ← solderSwitch`；`GUIDE_BORN` 保持无条件。
   开关经 `BattleSessionModule.provideBattleSession` → `BattleAssembler` 构造器注入
   （战斗级对象依赖进程级单例，方向单向）。
-- `BattleSession.processSpawnTick` 增加 `battleRushNpcUnlocked` 门控（未开闸不 dispatch
-  spawn tick），对齐 C++ `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`；既有
+- 总闸落在 `BattleSpawnSystem#tick`：`spawnWindowUnlockAtMillis > 0 && nowMillis <
+  spawnWindowUnlockAtMillis` 时四路 stage 一并不执行，对齐 C++
+  `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`；解锁时刻由既有 `initSolderBorn` 复用首兵延迟写入。
+  实证订正：`BattleSession.battleRushNpcUnlocked` 仅在 startBattle / 重连快照刷新（直接判定会
+  永久关死出兵），且 `BattleSession.java` 是 DI 构造点、改动会触发增量契约门禁，故本轮零改动；
   `refreshBattleRushTimingState` 与 `setBattleRushDelayMillis` 调用方不改。
 - **【待确认 3.3 裁定】**：Java 全库无 `GetUICInitSpanTime()` 等价配置；C++ 该量是进程级
   UI 初始化补偿，`BattleSpanTime` 已下发 `battleRushNpcTimeMillis`（= 解锁时刻）作为客户端

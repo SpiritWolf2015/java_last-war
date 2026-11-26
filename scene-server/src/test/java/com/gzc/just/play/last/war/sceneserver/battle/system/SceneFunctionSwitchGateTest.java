@@ -1,0 +1,171 @@
+package com.gzc.just.play.last.war.sceneserver.battle.system;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
+
+/**
+ * SSFuncSwitch 三路门控与首兵总闸的验收测试。
+ *
+ * <p>对齐 C++ {@code SSBattle.cpp:585-600} 三路独立 if 与 {@code :548-562} 的
+ * {@code m_bIsCanRushNpc} 总闸；用 RecordingSpawnSystem 记录 tick 实际分发的 stage，
+ * 避免依赖真实出兵配置与 NPC 结果。
+ */
+@DisplayName("SSFuncSwitch 三路门控与首兵总闸")
+class SceneFunctionSwitchGateTest {
+
+    private static final int MAP_ID = 1001;
+
+    @Test
+    @DisplayName("默认全关：六字段清零，三路与 log/gm 均关闭")
+    void defaultSwitchesAreAllOff() {
+        SceneFunctionSwitchManager manager = new SceneFunctionSwitchManager();
+        assertFalse(manager.isMonsterEnabled(), "monster switch SHALL default off");
+        assertFalse(manager.isAltarEnabled(), "altar switch SHALL default off");
+        assertFalse(manager.isSolderEnabled(), "solder switch SHALL default off");
+        assertFalse(manager.isLogEnabled(), "log switch SHALL default off");
+        assertFalse(manager.isGmEnabled(), "gm switch SHALL default off");
+        assertEquals(0, manager.getLogRefreshTime(), "refreshTime SHALL default zero");
+    }
+
+    @Test
+    @DisplayName("六字段全 1：逐字段 >0 转 bool，三路与 log/gm 均打开")
+    void allOneMessageEnablesAllRoutes() {
+        SceneFunctionSwitchManager manager = new SceneFunctionSwitchManager();
+        manager.update(switchMsg(1, 1, 1, 1, 1, 120000));
+        assertTrue(manager.isMonsterEnabled());
+        assertTrue(manager.isAltarEnabled());
+        assertTrue(manager.isSolderEnabled());
+        assertTrue(manager.isLogEnabled());
+        assertTrue(manager.isGmEnabled());
+        assertEquals(120000, manager.getLogRefreshTime());
+    }
+
+    @Test
+    @DisplayName("单独关一路不影响其它：monster=0 时仅野怪路关闭")
+    void disablingOneRouteDoesNotAffectOthers() {
+        SceneFunctionSwitchManager manager = new SceneFunctionSwitchManager();
+        manager.update(switchMsg(1, 1, 1, 0, 1, 120000));
+        assertFalse(manager.isMonsterEnabled());
+        assertTrue(manager.isAltarEnabled());
+        assertTrue(manager.isSolderEnabled());
+    }
+
+    @Test
+    @DisplayName("null 消息不改写当前状态")
+    void nullMessageKeepsCurrentState() {
+        SceneFunctionSwitchManager manager = SceneFunctionSwitchManager.allEnabled();
+        manager.update(null);
+        assertTrue(manager.isSolderEnabled());
+        assertTrue(manager.isMonsterEnabled());
+    }
+
+    @Test
+    @DisplayName("默认全关时 tick 只跑无条件 GUIDE_BORN")
+    void tickWithAllOffRunsOnlyGuideBorn() {
+        RecordingSpawnSystem system = new RecordingSpawnSystem(newSession(9301L),
+            new SceneFunctionSwitchManager());
+        system.tick(1000L);
+        assertEquals(List.of("guide"), system.getCalls());
+    }
+
+    @Test
+    @DisplayName("全开时 tick 按 WILD/GUIDE/ALTAR/SOLDER 顺序执行四路")
+    void tickWithAllOnRunsAllFourStages() {
+        RecordingSpawnSystem system = new RecordingSpawnSystem(newSession(9302L),
+            SceneFunctionSwitchManager.allEnabled());
+        system.tick(1000L);
+        assertEquals(List.of("wild", "guide", "altar", "solder"), system.getCalls());
+    }
+
+    @Test
+    @DisplayName("单独关一路不影响其它 stage：monster=0 时少跑 WILD_BORN")
+    void tickWithOneRouteOffStillRunsOthers() {
+        SceneFunctionSwitchManager manager = new SceneFunctionSwitchManager();
+        manager.update(switchMsg(1, 1, 1, 0, 1, 120000));
+        RecordingSpawnSystem system = new RecordingSpawnSystem(newSession(9303L), manager);
+        system.tick(1000L);
+        assertEquals(List.of("guide", "altar", "solder"), system.getCalls());
+    }
+
+    @Test
+    @DisplayName("未到首兵解锁时刻四路都不执行；到点后按开关执行")
+    void tickBeforeUnlockIsFullyGated() {
+        RecordingSpawnSystem system = new RecordingSpawnSystem(newSession(9304L),
+            SceneFunctionSwitchManager.allEnabled());
+        system.initSolderBorn(MAP_ID);
+        long unlockAt = system.getSolderNextBornCdMillis();
+        system.tick(unlockAt - 1);
+        assertTrue(system.getCalls().isEmpty(), "before unlock SHALL NOT run any spawn stage");
+        system.tick(unlockAt);
+        assertEquals(List.of("wild", "guide", "altar", "solder"), system.getCalls());
+    }
+
+    private static BattleSession newSession(long battleId) {
+        BattleSession session = BattleSessions.create(battleId, "func-switch-gate-test");
+        session.setMapId(MAP_ID);
+        session.setMapBaseConfig(new MapBaseConfigManager());
+        session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
+        return session;
+    }
+
+    private static CSToSS.SSGameFuncSwitch switchMsg(int log, int gm, int solder,
+        int monster, int altar, int refreshTime) {
+        return CSToSS.SSGameFuncSwitch.newBuilder()
+            .setLogWitch(log)
+            .setGmWitch(gm)
+            .setSolderwitch(solder)
+            .setMonsterwitch(monster)
+            .setAltarsolderwitch(altar)
+            .setLogrefshtime(refreshTime)
+            .build();
+    }
+
+    /** 记录 tick 实际分发的 stage；四个 processXxx 由 TickAction 经虚方法分派调用。 */
+    private static final class RecordingSpawnSystem extends BattleSpawnSystem {
+
+        private final List<String> calls = new ArrayList<>();
+
+        private RecordingSpawnSystem(BattleSession session, SceneFunctionSwitchManager manager) {
+            super(session, session, session, session, session, session,
+                session.getPlayerRegistry(), session.getUnitRegistry(), manager);
+        }
+
+        @Override
+        public void processCommonWildMonsterBorn(long nowMillis) {
+            calls.add("wild");
+        }
+
+        @Override
+        public void processGuideBornSoldier(long nowMillis) {
+            calls.add("guide");
+        }
+
+        @Override
+        public void processAltarBornSoldier(long nowMillis) {
+            calls.add("altar");
+        }
+
+        @Override
+        public void processSolderBorn(long nowMillis) {
+            calls.add("solder");
+        }
+
+        private List<String> getCalls() {
+            return calls;
+        }
+    }
+}

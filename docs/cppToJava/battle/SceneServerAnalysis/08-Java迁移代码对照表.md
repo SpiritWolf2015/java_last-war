@@ -2609,3 +2609,49 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 - 细节沉淀 `details/02-Battle主循环-AI座位英雄类型回写与重连一致性.md`；索引 `details/00-索引与写作约定.md`「02 - Battle主循环」；主文档 `02-C++战斗状态机与Battle生命周期.md` §14。
 - 与 §18（地图默认英雄按 mapId 配置，同一 `BattleHeroTypeAssigner` 分配链）互补：§18 讲分配算法，本节讲分配结果的回写与重连消费。
 - change 归档与 delta spec 同步主 spec 由主 agent 单点执行，本节不涉。
+
+## 33. SSFuncSwitch 三路开关与出生门控对齐（2026-11-26，change `port-ss-func-switch-gate`，已实施、活动待归档）
+
+> 本节为文末追加小节，遵守只增不改：上文 §1~§32 原文一律不动、不重编号。
+> C++ 行号 2026-11-26 经 ss 专用检索脚本 `search_scene_server.py` 实测（SCANNED FILES 非空）；C++ 只读绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`。
+> doc-syncer 回写前以 `git status --short` + 全库 `grep -rn` 实证生产调用点齐全（manager / handler / DI 链 / tick gate / CS 六字段 / 测试构造点），未重跑 mvn。
+> 细节沉淀 `details/09-出兵系统-SS功能开关与出生Tick门控.md`；索引 `details/00-索引与写作约定.md`「09 - 出兵系统」；主文档 `02-C++战斗状态机与Battle生命周期.md` §15（并销项 §10.4）。
+
+### 33.1 本轮涉及项对齐状态
+
+| 项 | C++ 原件（绝对路径根 `C:/lastWar/Server_2015021/cpp_lastwar/`） | Java 落点（2026-11-26 实测） | 状态 |
+| --- | --- | --- | --- |
+| 六字段开关载体 / 默认全关 | `SceneServer/SSBattleMgr/SSCfgMgr.h:38-55` `SSFuncSwitch`（`clear()` memset 全 0）；接收 `SSCfgMgr.cpp:1676-1693` 逐字段 `>0` 转 bool | 新增 `scene-server/.../config/SceneFunctionSwitchManager.java`（`implements InBattleDao`，6 字段默认全关、`update(SSGameFuncSwitch)` 逐字段 `>0`、getter、静态 `allEnabled()` 仅供测试） | ✅ 已对齐 |
+| 三路独立 gate | `SSBattle.cpp:588-604` `OnAllNPCFunc` 三个独立 if（无 else / 无短路）：solder→`OnBornNPCFunc`、altar→`DoAltarBornMonster`、monster→`CheckWildMonsterBorn` | `BattleSpawnSystem#tick:152-161` 三段独立 `if(isMonster/Altar/SolderEnabled())` 包 `WILD_BORN` / `ALTAR_BORN` / `SOLDIER_BORN` | ✅ 已对齐 |
+| `GUIDE_BORN` 无条件 | 引导战 `CSSGuideBattle` 覆盖基类 / `AddGuideNpc` 独立路径，不在 `SSFuncSwitch` 门控内 | `tick:155` `runTickStage("GUIDE_BORN", …)` 无 gate | ✅ 已对齐（2.1 裁定） |
+| 出生总闸 | `SSBattle.cpp:553-568` `m_bIsCanRushNpc` 时间判据（`t - m_tBattleStateTime >= eDelay_Solder`）+ `if(m_bIsCanRushNpc) OnAllNPCFunc(t)` | `tick:149-151` `if (spawnWindowUnlockAtMillis > 0 && nowMillis < spawnWindowUnlockAtMillis) return;` 四路一并不执行 | ✅ 已对齐（落点见 33.2） |
+| 解锁时刻 / UI 补偿量 | 置位时 `m_BattleRushNpcTime = t + GetUICInitSpanTime()`（`SSWorkThreadMgr.h:87`） | `initSolderBorn:323-334` 复用首兵延迟写 `spawnWindowUnlockAtMillis = solderNextBornCdMillis`（`now + solderFirstBornDelayMillis`） | ⚠️ 有意偏差（3.3，【待确认】） |
+| CS 发送端六字段 | `CentralServer/CSBattleMgr/CSBattleMgr.cpp:688-699` 逐字段 `set_*`；值 `conf/CSConfig/CSGlobalCfg.cfg:8-14`（三路=1 / log=1 / gm=1 / refresh=120000） | `CsCfgFanoutService.java:273-281` 补齐六字段 + `SS_FUNC_SWITCH_ON=1` / `SS_LOG_REFRESH_TIME_MILLIS=120000`（`:48/:51`）；SHALL NOT 新增 `ServerConfig.xml` 键 | ✅ 已对齐（同批） |
+| 装配方式 | `CSSCfgMgr` 进程级单例 `GetSSFuncSwitch()` | 编译期 DI 图：`SceneRuntimeBootstrap:168` 显式 new → `ProcessSingletonSeed:82` → `ProcessSingletonModule:183-184 @Provides @Singleton` → `BattleSessionModule:51/:60` → `BattleAssembler:132/:165-166` → `BattleSpawnSystem`；`NotifySSGameSwitchHandler:26-53` 薄转发 | ✅ 已对齐（SHALL NOT `@Component`） |
+| proto 契约 | `ThirdFunc/ProtoFile/CSToSS.proto:65-74` `message SSGameFuncSwitch`（16426，六字段 `log_witch`/`gm_witch`/`solderwitch`/`monsterwitch`/`altarsolderwitch`/`logrefshtime`） | `common/src/main/proto/CSToSS.proto`（字段一致，未改 proto / msgpack） | ✅ 未改动（契约保持） |
+
+### 33.2 两条裁定与关键实证订正
+
+- **裁定 2.1**：`solderSwitch → SOLDIER_BORN`。依据 `SSBattle_Func.cpp:74-76` `OnBornNPCFunc = m_SolderSev->CheckBornSolder(...)`（常规兵线，非引导战）与已落地 `port-ss-solder-wave` 的独立兵线系统（`SolderBornTickAction` / `initSolderBorn` / `solderFirstBornDelayMillis`）；`GUIDE_BORN` 保持无条件。
+- **裁定 3.3【待确认】**：Java 全库无 `GetUICInitSpanTime()`（`SSWorkThreadMgr.h:87` 返回 `m_InitSpanTime`）等价量；`BattleSpanTime` 已下发 `battleRushNpcTimeMillis`（= 解锁时刻）作为客户端「战斗已进行时长」起点，登记为**有意偏差 +【待确认】**，SHALL NOT 硬造配置或常量。
+- **关键实证订正（本轮最容易复用错的事实）**：原设计把总闸放在 `BattleSession.processSpawnTick` 并直接判 `battleRushNpcUnlocked`。实证推翻：该字段仅在 `startBattle()`（`BattleSession.java:763`）与重连快照 `sendReconnectBattleTimingSnapshots`（`:1414`，`refreshBattleRushTimingState:1419`）里刷新，**正常 tick 不刷新** ⇒ 直接判定会永久关死出兵；且 `BattleSession.java` 是 DI 构造点、已被 `scripts/ci/check_di_contract_coverage.py` 登记为存量 `no-layer-contract`，一经改动增量门禁即要求补齐层次契约（牵连 `BattleLayerContractTest` 形态校验），超出本 change 范围。⇒ **`BattleSession.java` 本轮零改动**，总闸落到非 DI 构造点的 `BattleSpawnSystem`，复用其自身首兵延迟状态；`battleRushNpcUnlocked` 仍只驱动 BattleDelayTime / BattleSpanTime 下行快照。
+- **三层节奏 SHALL NOT 合并**：`processSolderBorn:354-365` 的 `solderRushNpcArmed` + `solderNextBornCdMillis`（兵线 CD，对齐 `CheckBornSolder` 第二层节奏）与总闸 `spawnWindowUnlockAtMillis` 是两层不同语义。
+- **默认全关不是兜底**：对齐 C++ `SSFuncSwitch::clear()` 全 0；**只改 SS 不改 CS 会把线上出兵全关死**（D5），故两侧必须同批。
+
+### 33.3 回归证据（据 change 收尾记录）
+
+- 定向回归：spawn 相关 **20 用例** + 形态测试 **40 用例** + 新增 **10 用例**（`SceneFunctionSwitchGateTest` 8 + `CsFuncSwitchFanoutTest` 2）全绿。
+- 真红：3 个破坏点（去掉 monster gate / 清空 CS `setSolderwitch` / 去掉总闸）均 `RED_EXIT=1`、恢复 `GREEN_EXIT=0`，恢复后字节校验通过。
+- 历史 spawn 测试（`SolderWaveSpawnTest` / `SolderBornHpAndMoveTest` / `BattleSpawnSystemDependencyTest` / `BattleSpawnSystemTickTest`）构造点同步传入 `SceneFunctionSwitchManager.allEnabled()`。
+
+### 33.4 【待确认】（规则 5，不写成确定结论）
+
+1. **3.3 有意偏差**：Java 无 `GetUICInitSpanTime()` 等价量，`BattleSpanTime` 用解锁时刻替代；若 Unity 真机联调发现客户端倒计时偏差另开 change 重评。SHALL NOT 写成「UI 补偿量已对齐」。
+2. **5.5 真机联调**：本轮未跑 Unity 真机三路开关复测，以定向测试 + 全量回归替代，留待人工复验；SHALL NOT 写成「联调已通过」。
+3. **行号口径**：change 口径 `SSBattle.cpp:585-600`/`:548-562`、`SSCfgMgr.cpp:1678-1688`、`CSToSS.proto:70-79` 与 2026-11-26 实测 `:588-604`/`:553-568`、`:1676-1693`、`:65-74` 存在整段位移（非语义变更），以 change 口径为准、回看源码以实测为准。
+
+### 33.5 交叉引用与生效口径
+
+- 细节 `details/09-出兵系统-SS功能开关与出生Tick门控.md`；索引 `details/00-索引与写作约定.md`「09 - 出兵系统」；主文档 `02-C++战斗状态机与Battle生命周期.md` §15。
+- 销项：`08` §157-160 与 `02` §10.4 登记的「`SSGameFuncSwitch(16426)` 三路门控与外门 `m_bIsCanRushNpc` 未落地」遗留项，本节生效后已落地（按只增不改，原文不回改）。
+- 与 §30/§31/§32 同为 2026-11-25/26 收尾批次；change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。

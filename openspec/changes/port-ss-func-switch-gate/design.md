@@ -62,7 +62,7 @@ handler 侧同一实例：`SceneHandlerConfiguration.notifySsGameSwitchHandler(m
 `monsterSwitch → WILD_BORN`；`GUIDE_BORN` 保持无条件。三路独立 gate，关闭一路
 SHALL NOT 影响其它两路（对齐 C++ 无 else、无短路）。
 
-## 5. 决策 4：总闸放在 processSpawnTick，复用既有时间判据
+## 5. 决策 4：总闸放在 BattleSpawnSystem.tick，复用首兵延迟
 
 C++ 是 `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`：总闸 gate 住整个三路调用。
 Java 在 `BattleSpawnSystem.tick(nowMillis)` 开头增加总闸：
@@ -132,7 +132,7 @@ SHALL NOT 静默降级为 0。
 ## 10. Migration Plan
 
 1. 批次 A：开关载体 + handler 薄转发 + DI 装配链，单独本地 commit。
-2. 批次 B：SS 三路 gate + `processSpawnTick` 总闸门控，单独本地 commit。
+2. 批次 B：SS 三路 gate + `BattleSpawnSystem#tick` 总闸门控，单独本地 commit。
 3. 批次 C：CS 发送端六字段（与 SS 同批语义），单独本地 commit。
 4. 批次 D：单测、真红、全量回归、doc-syncer 回写 ss 知识库、勾选 tasks，
    change 保持 ACTIVE 待 push 后归档。
