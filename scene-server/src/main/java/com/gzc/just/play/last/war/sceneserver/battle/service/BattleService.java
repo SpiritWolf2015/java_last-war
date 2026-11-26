@@ -946,6 +946,10 @@ public class BattleService implements InBattleService {
                     battle.getMapId())
                 : null;
 
+            // 对齐 C++：m_asBattleUserInfo[i].un32HeroTypeID 是出场与重连共用的同一字段
+            // （SSBattle_MsgPoster.cpp:235）。自动分配结果 SHALL 回写，避免重连 heroid 恒为 0。
+            applyAssignedHeroTypeIds(sortedUsers, assignedHeroTypeIds);
+
             int idx = 0;
             for (BattleUserInfo u : sortedUsers) {
                 int heroIndex = idx++;
@@ -1147,6 +1151,33 @@ public class BattleService implements InBattleService {
     private static final int DEFAULT_HERO_MOVE_SPEED = 720;
 
     /**
+
+    /**
+     * 把自动分配出的 heroTypeId 回写到座位信息，使出场与重连读取同一来源。
+     *
+     * <p>真人自选（{@code characterTypeId > 0}）SHALL NOT 被覆盖；分配结果为 0
+     * （OB 位或异常）SHALL NOT 写入。回写发生在 GOAppear 之前，保证两者同源。</p>
+     *
+     * @param sortedUsers         按座位顺序排列的用户信息，与分配数组下标一一对应
+     * @param assignedHeroTypeIds {@link BattleHeroTypeAssigner#assign} 的返回数组，可为 null
+     */
+    private void applyAssignedHeroTypeIds(List<BattleUserInfo> sortedUsers, int[] assignedHeroTypeIds) {
+        if (assignedHeroTypeIds == null) {
+            return;
+        }
+        for (int i = 0; i < sortedUsers.size() && i < assignedHeroTypeIds.length; i++) {
+            BattleUserInfo user = sortedUsers.get(i);
+            int heroTypeId = assignedHeroTypeIds[i];
+            if (user == null || heroTypeId <= 0) {
+                continue;
+            }
+            Integer chosen = user.getCharacterTypeId();
+            if (chosen != null && chosen > 0) {
+                continue;
+            }
+            user.setCharacterTypeId(heroTypeId);
+        }
+    }
 
     /**
      * 取当前座位的 heroTypeId：优先用分配器结果，分配器未装配/未覆盖时回退原有语义。

@@ -3,9 +3,11 @@ package com.gzc.just.play.last.war.sceneserver.battle.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -29,11 +31,14 @@ import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleReconnectAssembler;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.config.HeroBirthConfigManager;
@@ -304,6 +309,113 @@ class BattleServiceHeroAppearNotifyTest {
                 assertTrue(Math.abs(info.getDir().getAngle()) > 10000,
                     "朝向量纲 SHALL 是 *10000，不应是 180 这类角度值");
             }
+        }
+    }
+
+    /** 注入分配器：返回固定数组，使回写与 GOAppear 的 obj_type_id 一一对应。 */
+    private static BattleService buildServiceWithAssigner(BattleInfo battle, EnhancedBattleSessionManager mgr,
+        GateServerManager gateServerManager, int[] assigned) {
+        BattleService svc = buildService(battle, mgr, gateServerManager);
+        BattleHeroTypeAssigner assigner = mock(BattleHeroTypeAssigner.class);
+        lenient().when(assigner.assign(anyLong(), anyList(), any())).thenReturn(assigned);
+        setField(svc, "heroTypeAssigner", assigner);
+        return svc;
+    }
+
+    /** 按 userId 取座位信息。 */
+    private static BattleUserInfo findUser(BattleInfo battle, long userId) {
+        return battle.getPlayerInfos().get(userId);
+    }
+
+    @Test
+    @DisplayName("S1/S2 AI 座位 SHALL 回写分配结果，真人自选 SHALL NOT 被覆盖")
+    void aiSeatShouldBeWrittenBackAfterAssign() {
+        BattleInfo battle = buildBattle();
+        findUser(battle, REAL_USER_ID).setCharacterTypeId(12345);
+        int[] assigned = {12345, 20002, 20003, 20004, 20005, 20006};
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gate = mock(GateServerManager.class);
+        BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
+
+        invokeBootstrap(svc, battle);
+
+        assertEquals(Integer.valueOf(12345), findUser(battle, REAL_USER_ID).getCharacterTypeId(),
+            "真人自选 12345 SHALL NOT 被自动分配结果覆盖");
+        for (int seat = 2; seat <= 6; seat++) {
+            assertEquals(Integer.valueOf(assigned[seat - 1]),
+                findUser(battle, AI_GUID_BASE + seat).getCharacterTypeId(),
+                "AI 座位 " + seat + " SHALL 被写回自动分配结果");
+        }
+    }
+
+    @Test
+    @DisplayName("S3 分配结果为 0 SHALL NOT 写入（OB 位 / 异常）")
+    void zeroAssignmentShouldNotWrite() {
+        BattleInfo battle = buildBattle();
+        int[] assigned = {10001, 0, 20003, 20004, 20005, 20006};
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gate = mock(GateServerManager.class);
+        BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
+
+        invokeBootstrap(svc, battle);
+
+        assertNull(findUser(battle, AI_GUID_BASE + 2).getCharacterTypeId(),
+            "分配结果为 0 的座位 SHALL 保持原值不被写入");
+        assertEquals(Integer.valueOf(20003), findUser(battle, AI_GUID_BASE + 3).getCharacterTypeId(),
+            "非 0 座位 SHALL 正常回写");
+    }
+
+    @Test
+    @DisplayName("S4 重连 heroid SHALL 等于出场 GOAppear.obj_type_id")
+    void reconnectHeroidShouldMatchGoAppearObjTypeId() {
+        BattleInfo battle = buildBattle();
+        findUser(battle, REAL_USER_ID).setCharacterTypeId(12345);
+        int[] assigned = {12345, 20002, 20003, 20004, 20005, 20006};
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gate = mock(GateServerManager.class);
+        BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
+
+        invokeBootstrap(svc, battle);
+        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
+
+        GSToGC.GOAppear appear = captureGoAppear(gate);
+        assertNotNull(appear, "bootstrap SHALL 下发 GOAppear");
+        java.util.Map<Long, Integer> objTypeByGuid = new java.util.HashMap<>();
+        for (GSToGC.GOAppear.AppearInfo info : appear.getInfoList()) {
+            objTypeByGuid.put(info.getMasterguid(), info.getObjTypeId());
+        }
+
+        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler()
+            .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));
+        assertEquals(6, reconnect.getReconnectinfoCount(), "六人 SHALL 各有一条重连信息");
+        for (GSToGC.NotifyReconnectInfo.ReconnectInfo info : reconnect.getReconnectinfoList()) {
+            Integer objTypeId = objTypeByGuid.get(info.getGuid());
+            assertNotNull(objTypeId, "每个座位 SHALL 有对应 GOAppear");
+            assertEquals(objTypeId.intValue(), info.getHeroid(),
+                "重连 heroid SHALL 与出场 obj_type_id 同源");
+            assertTrue(info.getHeroid() > 0, "AI 座位 heroid SHALL NOT 为 0");
+        }
+    }
+
+    @Test
+    @DisplayName("S5 AI 座位重连 ifselected SHALL 为 true（对齐 C++ bIfHeroChoosed）")
+    void aiSeatIfSelectedShouldBeTrue() {
+        BattleInfo battle = buildBattle();
+        findUser(battle, REAL_USER_ID).setCharacterTypeId(12345);
+        int[] assigned = {12345, 20002, 20003, 20004, 20005, 20006};
+        EnhancedBattleSessionManager mgr = mock(EnhancedBattleSessionManager.class);
+        GateServerManager gate = mock(GateServerManager.class);
+        BattleService svc = buildServiceWithAssigner(battle, mgr, gate, assigned);
+
+        invokeBootstrap(svc, battle);
+        BattleInfoUtils.setStatus(battle, BattleState.IN_PROGRESS);
+
+        GSToGC.NotifyReconnectInfo reconnect = new BattleReconnectAssembler()
+            .buildReconnectInfo(battle, findUser(battle, REAL_USER_ID));
+        assertEquals(6, reconnect.getReconnectinfoCount(), "六人 SHALL 各有一条重连信息");
+        for (GSToGC.NotifyReconnectInfo.ReconnectInfo info : reconnect.getReconnectinfoList()) {
+            assertTrue(info.getIfselected(),
+                "AI 入场即已确定英雄，ifselected SHALL 为 true（C++ SSBattle.cpp:232/278）");
         }
     }
 }
