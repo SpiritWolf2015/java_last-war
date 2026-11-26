@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.global.SceneGlobalActorRuntime;
@@ -176,5 +177,11 @@ public final class ProcessSingletonModule {
     @Singleton
     static SceneGlobalActorRuntime provideGlobalActor() {
         return new SceneGlobalActorRuntime();
+    }
+
+    @Provides
+    @Singleton
+    static SceneFunctionSwitchManager provideFunctionSwitch(ProcessSingletonSeed seed) {
+        return seed.getFunctionSwitch();
     }
 }

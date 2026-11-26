@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -78,7 +79,7 @@ class BattleDiSmokeTest {
             new MapBaseConfigManager(), mock(BattleService.class), mock(BattleGoodsService.class),
             mock(BattleRecoveryAppUtils.class), mock(BattleSpecialActionAppUtils.class),
             mock(BattleCombatAppService.class), mock(BattleEntryAppService.class),
-            mock(BattlePhaseAppService.class), mock(GateServerManager.class));
+            mock(BattlePhaseAppService.class), mock(GateServerManager.class), new SceneFunctionSwitchManager());
     }
 
     private static BattleRootComponent newRoot() {

@@ -32,6 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneServerDeserializerConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
@@ -107,13 +108,15 @@ public class ProcessGraphEntry implements HandlerCollectionContribution, Deseria
 
     private final GateServerManager gateServerManager;
 
+    private final SceneFunctionSwitchManager functionSwitch;
+
     /** 构建根组件、接线战斗工厂、接线并启动全局 actor。 */
     public void initializeGraph() {
         ProcessSingletonSeed seed = new ProcessSingletonSeed(navMapManager, guideHurtBuildConfig, mapObjConfig,
             altarBornNpcConfig, commonWildMonsterConfig, guideBornNpcConfig, robotAiConfig, passiveSkillConfig,
             skillConfig, unitConfig, enhancedBattleSessionManager, protectConfig, mapBaseConfig, battleService,
             battleGoodsService, battleRecoveryAppService, battleSpecialActionAppService, battleCombatAppService,
-            battleEntryAppService, battlePhaseAppService, gateServerManager);
+            battleEntryAppService, battlePhaseAppService, gateServerManager, functionSwitch);
 
         BattleRootComponent component = DaggerBattleRootComponent.builder()
             .singletonSeed(seed)

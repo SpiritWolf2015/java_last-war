@@ -157,8 +157,8 @@ public class SceneHandlerConfiguration {
     }
 
     /** 构造场景服开关下发处理器。 */
-    public NotifySSGameSwitchHandler notifySsGameSwitchHandler() {
-        return new NotifySSGameSwitchHandler();
+    public NotifySSGameSwitchHandler notifySsGameSwitchHandler(SceneFunctionSwitchManager functionSwitch) {
+        return new NotifySSGameSwitchHandler(functionSwitch);
     }
 
     /** 构造商店配置下发处理器（注入商店配置管理器）。 */

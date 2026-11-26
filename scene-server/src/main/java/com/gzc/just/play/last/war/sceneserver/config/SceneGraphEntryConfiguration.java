@@ -45,13 +45,14 @@ public class SceneGraphEntryConfiguration {
         BattleSpecialActionAppUtils battleSpecialActionAppService,
         BattleCombatAppService battleCombatAppService,
         BattleEntryAppService battleEntryAppService,
-        BattlePhaseAppService battlePhaseAppService, GateServerManager gateServerManager) {
+        BattlePhaseAppService battlePhaseAppService, GateServerManager gateServerManager,
+        SceneFunctionSwitchManager functionSwitch) {
         return new ProcessGraphEntry(springHandlers, config, runtimeFactory, navMapManager,
             guideHurtBuildConfig, mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig,
             guideBornNpcConfig, robotAiConfig, passiveSkillConfig, skillConfig, unitConfig,
             enhancedBattleSessionManager, protectConfig, mapBaseConfig, battleService,
             battleGoodsService, battleRecoveryAppService, battleSpecialActionAppService,
             battleCombatAppService, battleEntryAppService, battlePhaseAppService,
-            gateServerManager);
+            gateServerManager, functionSwitch);
     }
 }

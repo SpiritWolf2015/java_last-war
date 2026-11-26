@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.manager.UserNetRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConfigManagerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SceneGraphEntryConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneHandlerConfiguration;
 import com.gzc.just.play.last.war.sceneserver.config.SceneMiscConfiguration;
@@ -164,6 +165,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
         cfgSyncService.init();
 
         // 进程级依赖按拓扑顺序一次性构造；handlers 与图入口 SHALL 复用同一实例。
+        var functionSwitch = new SceneFunctionSwitchManager();
         var configPayloadCodec = new ConfigPayloadCodec();
         var shopConfigManager = configManagerFactory.shopConfigManager(configPayloadCodec);
         var skillConfigManager = configManagerFactory.skillConfigManager(configPayloadCodec);
@@ -213,7 +215,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
             handlerFactory.notifyPassitiveSkillCfgListHandler(skillConfigManager, passiveSkillConfigManager),
             handlerFactory.notifyRobotAiCfgListHandler(skillConfigManager, robotAiConfigManager),
             handlerFactory.notifyRobotAiPathCfgListHandler(skillConfigManager, robotAiConfigManager),
-            handlerFactory.notifySsGameSwitchHandler(),
+            handlerFactory.notifySsGameSwitchHandler(functionSwitch),
             handlerFactory.notifyShopCfgListHandler(shopConfigManager),
             handlerFactory.notifySkillModelAccountCfgCfgListHandler(skillConfigManager),
             handlerFactory.notifySkillModelBufCfgListHandler(skillConfigManager),
@@ -244,7 +246,7 @@ public class SceneRuntimeBootstrap implements ProcessController {
             battleService, battleGoodsService,
             battleRecoveryAppService, battleSpecialActionAppService,
             battleCombatAppService, battleEntryAppService,
-            battlePhaseAppService, gateServerManager);
+            battlePhaseAppService, gateServerManager, functionSwitch);
         graphEntry.initializeGraph();
 
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
