@@ -1,73 +1,106 @@
 ## Why
 
-静态建筑与祭坛兵接入生产流程（`port-ss-static-building-spawn`）后，出兵会变成**无条件**：
-`BattleSpawnSystem#tick`（:63-67）三路 stage 全部直接跑，没有任何开关。
+静态建筑与祭坛兵接入生产流程后，SS 侧出生逻辑变成**无条件**：
+`BattleSpawnSystem.tick`（`:127-131`）四路 stage 全部直接跑，没有开关；
+`BattleSession.processSpawnTick`（`:2356`）也只是薄转发，没有总闸门控。
+C++ 原件是有门控的。
 
-C++ 原件是有门控的。`CSSBattle::OnAllNPCFunc`（`SSBattle.cpp:571-587`）三路各自独立判断：
+C++ 原件根：`C:/lastWar/Server_2015021/cpp_lastwar/`（只读）。
 
-```cpp
-if (GetSSFuncSwitch().solderSwitch)  OnBornNPCFunc(t);        // :573-575
-if (GetSSFuncSwitch().altarSwitch)   DoAltarBornMonster(t);   // :577-579
-if (GetSSFuncSwitch().monsterSwitch) CheckWildMonsterBorn(t); // :581-583
-```
+- `SceneServer/SSBattleMgr/SSBattle.cpp:585-600` 的 `CSSBattle::OnAllNPCFunc`：
+  三路独立 if、无 else、无短路 —— `solderSwitch → OnBornNPCFunc`、
+  `altarSwitch → DoAltarBornMonster`、`monsterSwitch → CheckWildMonsterBorn`。
+- `SceneServer/SSBattleMgr/SSBattle.cpp:548-562` 总闸 `m_bIsCanRushNpc`：
+  进入 Playing 后 `t - m_tBattleStateTime >= GetSSMapFuncDelayTimeCfg(eDelay_Solder, mapId)`
+  才置位，置位前 `OnAllNPCFunc` 整个不被调用；置位同时
+  `m_BattleRushNpcTime = t + GetUICInitSpanTime()`（`SSWorkThreadMgr.h:87`）。
+- `SceneServer/SSBattleMgr/SSCfgMgr.h:38-57` 的 `SSFuncSwitch`：6 字段，
+  构造 `clear()` 全 0（默认全关），必须等 CS 推 `CSToSS.SSGameFuncSwitch`
+  （16426，`common/src/main/proto/CSToSS.proto:70-79`）才打开。
+  SS 接收 `SceneServer/SSBattleMgr/SSCfgMgr.cpp:1678-1688`（逐字段 >0 转 bool）；
+  CS 发送 `CentralServer/CSBattleMgr/CSBattleMgr.cpp:688-698`
+  （值取自 `conf/CSConfig/CSGlobalCfg.cfg`：线上实测 `SS_log_switch=1`、
+  `SS_log_refshtime=120000`、`SS_GM_switch=1`、三路 born switch 全 1）。
+- `SceneServer/SSBattleMgr/SSBattle_Func.cpp:74` 的 `OnBornNPCFunc` =
+  `m_SolderSev->CheckBornSolder(...)`，即**常规兵线小兵**，不是引导战出兵。
 
-外层还有一道总闸 `m_bIsCanRushNpc`（`SSBattle.cpp:537-551`）：进入 Playing 后，
-当 `t - m_tBattleStateTime >= GetSSMapFuncDelayTimeCfg(eDelay_Solder, mapId)` 才置位，
-置位前 `OnAllNPCFunc` 整个不被调用；置位同时 `m_BattleRushNpcTime = t + GetUICInitSpanTime()`。
+### 2026-11-26 重定性（开工前全库实测）
 
-开关结构 `SSFuncSwitch`（`SSCfgMgr.h:36-57`）：`logSwitch / gmSwitch / solderSwitch / monsterSwitch /
-altarSwitch / logRefreshTime`，构造 `clear()` **全 0**，即 SS 进程内默认**全关**，
-必须等 CS 推 `CSToSS.SSGameFuncSwitch`（16426，`CSToSS.proto:65-74`）才打开
-（SS 接收：`SSCfgMgr.cpp:1347-1361`，逐字段 >0 转 bool；CS 发送：`CSBattleMgr.cpp:561-573`，
-值取自 `./CSConfig/CSGlobalCfg.cfg`，线上实测三路全 1）。
+本 change 原产物是 2026-10-27 的旧快照，与当前代码有三处不符，SHALL 按实测订正：
 
-Java 现状与差距：
+1. `setBattleRushDelayMillis` **已有调用方**：
+   `CommonWildMonsterConfigManager.java:63` 用 `WildMonsterDelayCfg.batmanDelayMillis()` 写入；
+   `BattleSession.refreshBattleRushTimingState`（`:1419-1433`）已实现时间判据，
+   并在 `:1460-1471` 下发 `BattleSpanTime`。原 tasks 3.1/3.2「零调用方 / 恒 0」不成立。
+2. `BattleSpawnSystem.tick` 由三路变为**四路**：`port-ss-solder-wave` 新增
+   `SOLDIER_BORN` stage（`SolderBornTickAction` / `initSolderBorn` / `SolderBornCfg` /
+   `solderFirstBornDelayMillis`），Java 已有独立于引导战的常规兵线小兵系统。
+   **【待确认 2.1 裁定】**：`solderSwitch → SOLDIER_BORN`；`GUIDE_BORN`
+   （引导战按 step 出兵，对齐 C++ `AddGuideNpc`）保持无条件，不受三路开关 gate。
+3. 原 What Changes 写「新增 `SceneFunctionSwitchManager`（`@Component`）」**违反去 Spring Boot
+   目标态**（CODEBUDDY.md：SHALL NOT 新增 Spring 容器注解），改为编译期 DI 图装配
+   （`ProcessSingletonSeed` → `ProcessSingletonModule` → `BattleSessionModule` →
+   `BattleAssembler` → `BattleSpawnSystem`）。
 
-| 项 | C++ | Java |
+真实剩余缺口：
+
+| 项 | C++ | Java 现状（实测） |
 |---|---|---|
-| 三路开关 | gate 住三路出兵函数 | `NotifySSGameSwitchHandler` 只存 6 个 volatile int，**三路无 getter、零消费方** |
-| 总闸 | `m_bIsCanRushNpc` + 首兵延迟 | `BattleSpawnSystem#tick` 无条件；`battleRushNpcUnlocked` 只服务于 `BattleDelayTime`/`BattleSpanTime` 下发 |
-| 首兵延迟 | `eDelay_Solder` 配置 | `setBattleRushDelayMillis` 无调用方 → `battleRushDelayMillis` 恒 0 → 开局即 unlocked |
-| 开关载体 | `CSSCfgMgr` 单例 | 字段活在 handler 实例上，无 manager、无默认全关语义 |
-| CS 侧发送 | 六字段来自配置文件 | `CsCfgFanoutService#sendGameLogSwitch`（:229-234）**只 setMsgid，其余全空** |
+| 三路开关 | gate 住三路出生函数 | `NotifySSGameSwitchHandler` 自持 6 个 int，三路无 getter、零消费方 |
+| 总闸 | `m_bIsCanRushNpc` gate 住整个 `OnAllNPCFunc` | `processSpawnTick`（`:2356`）无门控 |
+| 首兵延迟 | `eDelay_Solder` | `refreshBattleRushTimingState` 已实现；`BattleSpawnSystem` 另有 `solderFirstBornDelayMillis` 兵线 CD |
+| 开关载体 | `CSSCfgMgr` 进程级单例 | 字段活在 handler 实例上，无 manager、无默认全关语义 |
+| CS 发送 | 六字段来自 `CSGlobalCfg.cfg` | `CsCfgFanoutService#sendGameLogSwitch`（`:260-265`）**只 setMsgid，其余全空** |
 
 **D5 是本次最容易踩的坑**：若只改 SS 侧门控而不动 CS 发送端，下发的三路开关恒为 0，
 按 C++ 语义等于**线上出兵全关死**——正好与本 change 想解决的问题相反。两侧必须同批改。
 
 ## What Changes
 
-- 新增 `SceneFunctionSwitchManager`（`@Component`，`scene-server/.../config/`）：字段对齐 `SSFuncSwitch`，
-  **默认全 0（关）**，提供 `update(SSGameFuncSwitch)` 与 `isSolderEnabled()/isAltarEnabled()/isMonsterEnabled()`
-  （及 log/gm/refreshTime），作为唯一来源（遵循「禁止手写进程级单例」：进程级配置走容器 bean）
-- `NotifySSGameSwitchHandler` 薄转发：注入该 manager，`handle()` 只做写入 + 日志，字段下沉，不再自持状态
-- `BattleSpawnSystem#tick` 三路分别 gate：`solderSwitch → GUIDE_BORN`、`altarSwitch → ALTAR_BORN`、
-  `monsterSwitch → WILD_BORN`（映射依据 `BattleMapNpcManager.java:31-36`）；开关经 `BattleSession` 注入
-- 同批补齐总闸：`BattleSession#processSpawnTick` 增加 `battleRushNpcUnlocked` 门控，
-  并把 `battleRushDelayMillis` 接到已加载的 `CSBattleMgr/MapConfig/SS_DelayConfig.xml`（对应 `eDelay_Solder`）
-- `central-server#CsCfgFanoutService#sendGameLogSwitch` 补齐六个字段（至少三路 = 1，
-  对齐 `CSGlobalCfg.cfg` 的线上取值；Java 无该配置源，新增配置属性默认 1）
-- **【待确认】** Java 是否存在独立于引导战的兵线小兵系统：`BattleMapNpcManager.java:31` / `:519-527` 把
-  C++ `OnBornNPCFunc` 直接映射为 `processGuideBornSoldier`，疑似缺 `SSSolderSev` 兵线系统。
-  这决定 `solderSwitch` 该 gate 哪一路；实施前先确认，避免 gate 错对象
+- 新增 `SceneFunctionSwitchManager`（`implements InBattleDao`，`scene-server/.../config/`）：
+  字段对齐 `SSFuncSwitch`，**默认全 0（关）**，提供 `update(SSGameFuncSwitch)` 与
+  `isSolderEnabled()/isAltarEnabled()/isMonsterEnabled()`（及 log/gm/refreshTime），
+  作为唯一来源；由 `SceneRuntimeBootstrap` 显式构造一次，经 `ProcessSingletonSeed` 进编译期
+  DI 图，`ProcessSingletonModule` 以 `@Provides @Singleton` 提供，SHALL NOT 用 `@Component`
+  / `getInstance()` / 容器反查。
+- `NotifySSGameSwitchHandler` 薄转发：注入该 manager，`handle()` 只做 `update(msg)` + 日志，
+  6 个字段下沉，不再自持状态。
+- `BattleSpawnSystem#tick` 三路按开关分别 gate：`WILD_BORN ← monsterSwitch`、
+  `ALTAR_BORN ← altarSwitch`、`SOLDIER_BORN ← solderSwitch`；`GUIDE_BORN` 保持无条件。
+  开关经 `BattleSessionModule.provideBattleSession` → `BattleAssembler` 构造器注入
+  （战斗级对象依赖进程级单例，方向单向）。
+- `BattleSession.processSpawnTick` 增加 `battleRushNpcUnlocked` 门控（未开闸不 dispatch
+  spawn tick），对齐 C++ `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`；既有
+  `refreshBattleRushTimingState` 与 `setBattleRushDelayMillis` 调用方不改。
+- **【待确认 3.3 裁定】**：Java 全库无 `GetUICInitSpanTime()` 等价配置；C++ 该量是进程级
+  UI 初始化补偿，`BattleSpanTime` 已下发 `battleRushNpcTimeMillis`（= 解锁时刻）作为客户端
+  「战斗已进行时长」起点。登记为**有意偏差 +【待确认】**，SHALL NOT 硬造配置或常量。
+- 同批补齐 CS 发送端：`CsCfgFanoutService#sendGameLogSwitch` 补齐六字段，值对齐
+  `CSGlobalCfg.cfg` 线上取值（三路=1、log=1、gm=1、refreshTime=120000）。
+- 补门控单测与 CS 契约测试，锁定「默认全关不出兵 / 单独关一路不影响其它 / 六字段齐备」。
 
 ## Capabilities
 
 ### New Capabilities
 
-- `battle-spawn-func-switch`：战斗出生（兵线/祭坛兵/野怪）的三路功能开关与总闸，
-  默认全关、由 CS 下发打开，对齐 C++ `SSFuncSwitch` + `m_bIsCanRushNpc`
+- `battle-spawn-func-switch`：SS 侧出生三路开关、进程级唯一载体、总闸门控与 CS 下发端的
+  跨模块一致性契约。
 
 ### Modified Capabilities
 
-（无）
+（无。既有 `battle-spawn-solder-wave` / 静态建筑 spawn 相关 spec 只描述出生逻辑本身，
+不约束开关门控。）
 
 ## Impact
 
-- 新增 `scene-server/.../config/SceneFunctionSwitchManager.java`；
-  改 `handler/NotifySSGameSwitchHandler.java`、`battle/system/BattleSpawnSystem.java`、`battle/manager/BattleSession.java`；
-  改 `central-server/.../config/cs/CsCfgFanoutService.java`
-- **行为风险（最高）**：CS 侧未同步补齐字段时，门控一旦生效会把出兵全关。
-  因此实施顺序必须是「CS 发送端 + SS manager + 三路 gate」同批，并在联调前用日志确认三路收到 1
-- 回归：`mvn -pl scene-server "-Dtest=GuideBornSoldierSpawnTest,CommonWildMonsterConfigApplyTest,AltarBornSoldierSpawnTest" test`
-  + `BattleSessionRuntimeTest`、`BattleLifecycleCoordinatorTest`，再全量 `mvn test`
-- 联调验收：默认（CS 下发三路 1）出兵正常；把某路置 0 后该路不出、其余两路不受影响
+- `scene-server`：`SceneFunctionSwitchManager`（新增）、`NotifySSGameSwitchHandler`、
+  `BattleSpawnSystem`、`BattleAssembler`、`BattleSessionModule`、`ProcessSingletonSeed`、
+  `ProcessSingletonModule`、`SceneRuntimeBootstrap`、`SceneHandlerConfiguration`。
+- `central-server`：`CsCfgFanoutService#sendGameLogSwitch`。
+- 新增门禁测试与 CS 契约测试；不改 proto、不改 C++/Unity 原件。
+- 行为影响：SS 未收到 16426 时三路默认全关（对齐 C++ `SSFuncSwitch::clear()`）；
+  CS 同批下发全 1 后线上行为不变。若只改 SS 不改 CS 会把出兵全关死，故两侧同批。
+- 不涉及 Spring 容器注解；新增 `SceneFunctionSwitchManager implements InBattleDao`，
+  由 `check_di_contract_coverage.py` 覆盖率门禁与 `SceneServerLayerContractTest` 双重校验。
+- 回归：`mvn -pl scene-server test`、全量 `mvn clean test`、`check_all.py`、
+  `openspec validate --changes`。
