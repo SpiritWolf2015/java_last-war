@@ -28,6 +28,24 @@ public class SceneFunctionSwitchManager implements InBattleDao {
 
     private int logRefreshTime;
 
+    /**
+     * 构造一个六字段全开的实例，等价于 CS 下发一条六字段全 1 的 {@code SSGameFuncSwitch}。
+     *
+     * <p>仅供 {@code BattleAssembler.forStandalone} 的单测默认装配与直接
+     * {@code new BattleSpawnSystem(...)} 的历史测试使用，保持「CS 已下发开关」这一既有前提；
+     * 生产链 SHALL 只由 {@link #update(CSToSS.SSGameFuncSwitch)} 驱动，SHALL NOT 调用本方法。
+     */
+    public static SceneFunctionSwitchManager allEnabled() {
+        SceneFunctionSwitchManager manager = new SceneFunctionSwitchManager();
+        manager.logSwitch = true;
+        manager.gmSwitch = true;
+        manager.solderSwitch = true;
+        manager.monsterSwitch = true;
+        manager.altarSwitch = true;
+        manager.logRefreshTime = 120000;
+        return manager;
+    }
+
     /** 用 CS 下发的开关消息覆盖当前状态；逐字段 {@code >0} 视为开启。 */
     public void update(CSToSS.SSGameFuncSwitch msg) {
         if (msg == null) {

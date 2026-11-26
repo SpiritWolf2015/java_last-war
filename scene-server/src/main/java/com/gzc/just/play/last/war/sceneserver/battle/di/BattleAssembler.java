@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
@@ -118,7 +119,8 @@ public class BattleAssembler {
         return new BattleAssembler(session, seed, new SkillConfigManager(), new UnitConfigManager(),
             new RobotAiConfigManager(), new PassiveSkillConfigManager(), new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
-            new GuideBornNpcConfigManager(), new MapBaseConfigManager(), null);
+            new GuideBornNpcConfigManager(), new MapBaseConfigManager(), null,
+            SceneFunctionSwitchManager.allEnabled());
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -127,7 +129,7 @@ public class BattleAssembler {
         GuideHurtBuildConfigManager guideHurtBuildConfig, MapObjConfigManager mapObjConfig,
         AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
         GuideBornNpcConfigManager guideBornNpcConfig,  MapBaseConfigManager mapBaseConfig,
-         NavMapManager navMapManager) {
+         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch) {
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
         this.robotAiConfig = robotAiConfig;
@@ -161,7 +163,7 @@ public class BattleAssembler {
         skillStateSyncSystem = new SkillStateSyncSystem(session, session, sightSystem);
         movementSyncSystem = new MovementSyncSystem(session, session, sightSystem);
         spawnSystem = new BattleSpawnSystem(session, session, session, session, session, session,
-            playerRuntimeService.getPlayerRegistry(), unitRegistry);
+            playerRuntimeService.getPlayerRegistry(), unitRegistry, functionSwitch);
         spaceService = new BattleSpaceService(session, unitRegistry);
         goodsRuleService = new BattleGoodsRuleUtils(session, session, session);
         worldLifecycleService = new BattleWorldLifecycleService(session, session, session, session, unitRegistry,

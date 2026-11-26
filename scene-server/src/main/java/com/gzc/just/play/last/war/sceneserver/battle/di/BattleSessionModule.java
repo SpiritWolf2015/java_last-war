@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
@@ -47,7 +48,7 @@ public final class BattleSessionModule {
         SkillConfigManager skillConfig,
         UnitConfigManager unitConfig,
          MapBaseConfigManager mapBaseConfig,
-        NavMapManager navMapManager) {
+        NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch) {
         BattleSession session;
         if (seed.getBattleType() == BattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -56,7 +57,7 @@ public final class BattleSessionModule {
         }
         BattleAssembler assembler = new BattleAssembler(session, seed, skillConfig, unitConfig, robotAiConfig,
             passiveSkillConfig, guideHurtBuildConfig, mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig,
-            guideBornNpcConfig, mapBaseConfig, navMapManager);
+            guideBornNpcConfig, mapBaseConfig, navMapManager, functionSwitch);
         session.attachServices(assembler);
         if (session.supportsGuideBattleSpecialization()) {
             session.enableGuideBattleEventRule();

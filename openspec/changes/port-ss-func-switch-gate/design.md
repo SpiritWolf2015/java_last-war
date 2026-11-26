@@ -65,11 +65,20 @@ SHALL NOT 影响其它两路（对齐 C++ 无 else、无短路）。
 ## 5. 决策 4：总闸放在 processSpawnTick，复用既有时间判据
 
 C++ 是 `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`：总闸 gate 住整个三路调用。
-Java 在 `BattleSession.processSpawnTick(nowMillis)` 增加
-`if (!battleRushNpcUnlocked) return;`，未开闸不 `tickDispatcher.dispatchSpawnTick(...)`，
-四路 stage 一并不执行。既有 `refreshBattleRushTimingState`（`:1419-1433`）与
-`setBattleRushDelayMillis` 调用方（`CommonWildMonsterConfigManager.java:63`，
-`batmanDelayMillis` 对齐 C++ `mSoldeDelay`）不改，避免重复实现两套判据。
+Java 在 `BattleSpawnSystem.tick(nowMillis)` 开头增加总闸：
+`if (spawnWindowUnlockAtMillis > 0 && nowMillis < spawnWindowUnlockAtMillis) return;`，
+未到解锁时刻四路 stage 一并不执行，对齐 C++ `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`。
+解锁时刻由既有 `initSolderBorn` 写入（复用 `solderFirstBornDelayMillis` 首兵延迟），
+不新增配置键、不在 `BattleSession` 另叠一套计时。
+
+> 实证订正（2026-11-26）：原稿把总闸放在 `BattleSession.processSpawnTick` 并直接判
+> `battleRushNpcUnlocked`。实测该字段仅在 `startBattle()`（`BattleSession.java:763`）与重连快照
+> `sendReconnectBattleTimingSnapshots`（`:1414`）里刷新，正常 tick 不刷新，直接判定会**永久关死
+> 出兵**；且 `BattleSession.java` 是 DI 构造点、已被 `check_di_contract_coverage.py` 登记为存量
+> `no-layer-contract`，一经改动增量门禁即要求补齐层次契约（牵连 `BattleLayerContractTest` 的形态
+> 校验），超出本 change 范围。故总闸落到非 DI 构造点的 `BattleSpawnSystem`，复用其自身的首兵
+> 延迟状态。`battleRushNpcUnlocked` 仍只驱动 BattleDelayTime / BattleSpanTime 下行快照，
+> `setBattleRushDelayMillis` 调用方（`CommonWildMonsterConfigManager.java:63`）不改。
 
 `BattleSpawnSystem` 自身还有 `solderFirstBornDelayMillis` 兵线 CD（`initSolderBorn` 写入），
 属 `port-ss-solder-wave` 的常规兵线节奏，与总闸是两层不同语义，SHALL NOT 合并或删除。
@@ -141,7 +150,7 @@ SHALL NOT 静默降级为 0。
 | 5 | ISP 接口隔离 | 满足。`SceneFunctionSwitchManager` 恰好实现一个空标记契约 `InBattleDao`；三套契约不混用。 |
 | 6 | LoD 迪米特法则 | 满足。handler 只调 `manager.update(msg)`；battle 侧只调 `isXxxEnabled()`，不深入 CS 配置。 |
 | 7 | CARP 组合复用 | 满足。组合注入，无继承复用。 |
-| 8 | A1 BattleSession 边界 | 满足。`BattleSession.processSpawnTick` 只加一行门控（线程边界 facade），不承载业务算法；三路 gate 在 `BattleSpawnSystem`。 |
+| 8 | A1 BattleSession 边界 | 满足。`BattleSession` 本轮零改动，仍是线程边界 facade、不承载业务算法；三路 gate 与总闸都在 `BattleSpawnSystem`。 |
 | 9 | A2 单例 / 无 Spring | 满足。SHALL NOT 新增 `@Component` / `@Autowired` / `@Bean` / `getInstance()`；进程级单例走 `ProcessSingletonSeed` + `@Provides @Singleton`。 |
 | 10 | A3 虚拟线程 | 不涉及。不新起线程，复用既有 battle actor。 |
 | 11 | A4 无静默降级 | 满足。默认全关是 C++ 语义（`clear()` 全 0），不是兜底；CS 六字段显式取自线上实测值，SHALL NOT 降级为 0。 |

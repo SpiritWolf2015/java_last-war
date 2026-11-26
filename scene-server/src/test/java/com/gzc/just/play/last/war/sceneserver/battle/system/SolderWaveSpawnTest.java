@@ -17,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -61,7 +62,7 @@ class SolderWaveSpawnTest {
     void firstWaveShouldSpawnAfterBatmanDelay() {
         BattleSession session = newSession(9101L);
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
-            session.getPlayerRegistry(), session.getUnitRegistry());
+            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
 
         assertEquals(0L, system.getSolderNextBornCdMillis(), "未 init 前 CD 为 0，恒不出兵");
         system.processSolderBorn(System.currentTimeMillis() + 60_000);
@@ -106,7 +107,7 @@ class SolderWaveSpawnTest {
     void posShouldResetAfterFullBatchAndCdSwitchToBatchInterval() {
         BattleSession session = newSession(9102L);
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
-            session.getPlayerRegistry(), session.getUnitRegistry());
+            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick（早于首兵 CD，首兵延迟仍以建战时刻起算）
@@ -143,7 +144,7 @@ class SolderWaveSpawnTest {
     void chariotShouldSpawnWhenTimesHitsSiegeVehiclesMultiple() {
         BattleSession session = newSession(9103L);
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
-            session.getPlayerRegistry(), session.getUnitRegistry());
+            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
 
         // 进入 Playing 的首次 tick
@@ -175,7 +176,7 @@ class SolderWaveSpawnTest {
     void rushGateShouldRebaseCdWhenPreparePhaseConsumedFirstDelay() {
         BattleSession session = newSession(9105L);
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
-            session.getPlayerRegistry(), session.getUnitRegistry());
+            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
         long cd = system.getSolderNextBornCdMillis();
 
@@ -197,7 +198,7 @@ class SolderWaveSpawnTest {
         session.setMapBaseConfig(new MapBaseConfigManager());
         session.setAltarBornNpcConfig(new AltarBornNpcConfigManager());
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
-            session.getPlayerRegistry(), session.getUnitRegistry());
+            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
 
         system.initSolderBorn(MAP_ID);
         system.processSolderBorn(system.getSolderNextBornCdMillis() + 60_000);
@@ -218,7 +219,7 @@ class SolderWaveSpawnTest {
 
         BattleSession session = newSession(boundaryBattleId);
         BattleSpawnSystem system = new BattleSpawnSystem(session, session, session, session, session, session,
-            session.getPlayerRegistry(), session.getUnitRegistry());
+            session.getPlayerRegistry(), session.getUnitRegistry(), SceneFunctionSwitchManager.allEnabled());
         system.initSolderBorn(MAP_ID);
 
         long cd = system.getSolderNextBornCdMillis();

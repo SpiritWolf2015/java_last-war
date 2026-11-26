@@ -15,7 +15,7 @@
 ## 3. 总闸与首兵延迟（对齐 C++ m_bIsCanRushNpc；产物已重定性）
 
 - [ ] 3.1 【已落地，仅订正产物】`setBattleRushDelayMillis` 已有调用方 `CommonWildMonsterConfigManager.java:63`（`batmanDelayMillis`）；`refreshBattleRushTimingState:1419-1433` 已实现时间判据，SHALL NOT 重复实现
-- [ ] 3.2 `BattleSession.processSpawnTick` 增加 `battleRushNpcUnlocked` 门控（未开闸不 dispatch spawn tick），对齐 C++ `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`
+- [ ] 3.2 总闸落在 `BattleSpawnSystem#tick`：`spawnWindowUnlockAtMillis > 0 && nowMillis < spawnWindowUnlockAtMillis` 时四路 stage 一并不执行，对齐 C++ `if (m_bIsCanRushNpc) OnAllNPCFunc(t)`；解锁时刻由 `initSolderBorn` 复用首兵延迟写入。实证订正：`BattleSession.battleRushNpcUnlocked` 仅在 startBattle / 重连快照刷新（直接判定会永久关死出兵），且 `BattleSession.java` 是 DI 构造点、改动会触发增量契约门禁，故不碰它
 - [ ] 3.3 【已裁定 / 有意偏差】Java 无 `GetUICInitSpanTime()` 等价量；`BattleSpanTime` 已下发 `battleRushNpcTimeMillis`（= 解锁时刻），显式留【待确认】段落，SHALL NOT 硬造配置
 
 ## 4. CS 侧发送端（必须同批，否则线上出兵全关）

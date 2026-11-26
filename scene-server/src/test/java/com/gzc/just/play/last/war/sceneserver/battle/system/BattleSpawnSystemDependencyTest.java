@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 
 /**
  * BattleSpawnSystem 构造依赖的回归守卫：构造 SHALL NOT 回调战斗上下文取 registry 句柄。
@@ -24,7 +25,7 @@ class BattleSpawnSystemDependencyTest {
         BattlePlayerLookup playerLookup = mock(BattlePlayerLookup.class);
         BattleUnitLookup unitLookup = mock(BattleUnitLookup.class);
         new BattleSpawnSystem(session, session, session, session, session, session,
-            playerLookup, unitLookup);
+            playerLookup, unitLookup, SceneFunctionSwitchManager.allEnabled());
         verify(session, never()).getPlayerRegistry();
         verify(session, never()).getUnitRegistry();
     }

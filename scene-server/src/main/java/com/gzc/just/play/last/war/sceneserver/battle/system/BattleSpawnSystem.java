@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcCfg;
 import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.SceneFunctionSwitchManager;
 import com.gzc.just.play.last.war.sceneserver.config.SolderBornCfg;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -66,6 +67,9 @@ public class BattleSpawnSystem implements InBattleService {
 
     private final BattlePlayerLookup playerLookup;
 
+    /** 进程级功能开关（对齐 C++ SSFuncSwitch 三路 born switch）。 */
+    private final SceneFunctionSwitchManager functionSwitch;
+
     /** Guide 出兵状态（对齐 C++ `m_CurtBornSolder`）。key=stepId。 */
     private final Map<Integer, GuideBornSoldierState> guideBornSoldierStates = new HashMap<>();
 
@@ -98,6 +102,9 @@ public class BattleSpawnSystem implements InBattleService {
     /** 对齐 C++ `CSSBattle::m_bIsCanRushNpc`：Playing 开始后是否已完成一次首兵延迟起算。 */
     private boolean solderRushNpcArmed = false;
 
+    /** 对齐 C++ `m_BattleRushNpcTime`：Playing 后允许 OnAllNPCFunc 的解锁时刻（initSolderBorn 写入）。 */
+    private long spawnWindowUnlockAtMillis = 0L;
+
     /** 每条兵线的出兵游标（对齐 C++ `SMapCurtBornSolderInfo`）。key=pathId。 */
     private final Map<Integer, SolderBornState> solderBornStates = new HashMap<>();
 
@@ -113,7 +120,8 @@ public class BattleSpawnSystem implements InBattleService {
     public BattleSpawnSystem(BattleIdentityAccess identity, BattleConfigLookup config,
         BattleUnitSpaceLookup space, BattleEffectChainAccess effectChain,
         BattleOutboundGateway outbound, BattleGuideAccess guide,
-        BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup) {
+        BattlePlayerLookup playerLookup, BattleUnitLookup unitLookup,
+        SceneFunctionSwitchManager functionSwitch) {
         this.identity = identity;
         this.config = config;
         this.space = space;
@@ -122,13 +130,35 @@ public class BattleSpawnSystem implements InBattleService {
         this.guide = guide;
         this.playerLookup = Objects.requireNonNull(playerLookup, "playerLookup");
         this.unitLookup = Objects.requireNonNull(unitLookup, "unitLookup");
+        this.functionSwitch = Objects.requireNonNull(functionSwitch, "functionSwitch");
     }
 
+    /**
+     * 出生 tick 的四路分发（对齐 C++ {@code CSSBattle::OnAllNPCFunc}，{@code SSBattle.cpp:585-600}）。
+     *
+     * <p>总闸对齐 {@code SSBattle.cpp:548-562} 的 {@code if (m_bIsCanRushNpc) OnAllNPCFunc(t)}：
+     * Playing 后要过首兵延迟才允许任何一路出生。解锁时刻复用 {@link #initSolderBorn} 写入的
+     * {@code spawnWindowUnlockAtMillis}，SHALL NOT 在 {@code BattleSession} 另叠一套计时
+     * （{@code battleRushNpcUnlocked} 只驱动 BattleDelayTime / BattleSpanTime 下行快照）。
+     *
+     * <p>三路开关对齐 C++ 三个独立 if、无 else、无短路：monsterSwitch → CheckWildMonsterBorn、
+     * altarSwitch → DoAltarBornMonster、solderSwitch → CheckBornSolder。GUIDE_BORN 是引导战独立
+     * 路径（C++ CSSGuideBattle 覆盖基类），不纳入 SSFuncSwitch 门控，保持无条件执行。
+     */
     public void tick(long nowMillis) {
-        runTickStage("WILD_BORN", nowMillis, new WildBornTickAction(this, nowMillis));
+        if (spawnWindowUnlockAtMillis > 0 && nowMillis < spawnWindowUnlockAtMillis) {
+            return;
+        }
+        if (functionSwitch.isMonsterEnabled()) {
+            runTickStage("WILD_BORN", nowMillis, new WildBornTickAction(this, nowMillis));
+        }
         runTickStage("GUIDE_BORN", nowMillis, new GuideBornTickAction(this, nowMillis));
-        runTickStage("ALTAR_BORN", nowMillis, new AltarBornTickAction(this, nowMillis));
-        runTickStage("SOLDIER_BORN", nowMillis, new SolderBornTickAction(this, nowMillis));
+        if (functionSwitch.isAltarEnabled()) {
+            runTickStage("ALTAR_BORN", nowMillis, new AltarBornTickAction(this, nowMillis));
+        }
+        if (functionSwitch.isSolderEnabled()) {
+            runTickStage("SOLDIER_BORN", nowMillis, new SolderBornTickAction(this, nowMillis));
+        }
     }
 
     public void registerCommonWildMonsterSpawnPoint(int pointId, int level, List<Integer> npcTypeIds,
@@ -299,6 +329,7 @@ public class BattleSpawnSystem implements InBattleService {
         solderFirstBornDelayMillis = Math.max(0L, delayMillis);
         solderRushNpcArmed = false;
         solderNextBornCdMillis = System.currentTimeMillis() + solderFirstBornDelayMillis;
+        spawnWindowUnlockAtMillis = solderNextBornCdMillis;
         LOGGER.info("initSolderBorn: battleId={} mapId={} firstDelayMillis={} nextBornAt={}",
             identity.getBattleId(), mapId, delayMillis, solderNextBornCdMillis);
     }
