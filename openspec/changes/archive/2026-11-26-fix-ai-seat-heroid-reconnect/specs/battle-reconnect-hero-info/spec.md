@@ -1,3 +1,9 @@
+# Spec Delta
+
+## Purpose
+
+定义断线重连下发的英雄信息（`heroid` / `ifselected`）与出场 `GOAppear.obj_type_id` 的单一来源契约：由 `BattleHeroTypeAssigner` 自动分配出的 heroTypeId SHALL 在 bootstrap 战斗世界时回写 `BattleUserInfo.characterTypeId`，真人自选与分配结果为 0 的座位 SHALL NOT 被覆盖，避免 AI 座位重连读到 0 与出场不一致；`ifselected` 对齐 C++ `bIfHeroChoosed` 语义。
+
 ## ADDED Requirements
 
 ### Requirement: 自动分配出的 heroTypeId SHALL 回写到 BattleUserInfo
