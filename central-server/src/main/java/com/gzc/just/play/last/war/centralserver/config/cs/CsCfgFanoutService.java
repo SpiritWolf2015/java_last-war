@@ -44,6 +44,12 @@ public class CsCfgFanoutService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgFanoutService.class);
 
+    /** C++ conf/CSConfig/CSGlobalCfg.cfg 线上实测：SS 六路功能开关取值为 1。 */
+    private static final int SS_FUNC_SWITCH_ON = 1;
+
+    /** C++ conf/CSConfig/CSGlobalCfg.cfg 线上实测：SS_log_refshtime=120000。 */
+    private static final int SS_LOG_REFRESH_TIME_MILLIS = 120000;
+
     private final CsCfgManager cfgManager;
 
     private final CsSkillCfgManager skillCfgManager;
@@ -256,10 +262,23 @@ public class CsCfgFanoutService {
         sendCfgList(ctx, CSToSS.MsgId.eMsgToSSFromCS_NotifySkillModelLinkCfgList_VALUE, payloads, "SkillModelLink");
     }
 
-    /** SSGameFuncSwitch 是结构化消息（C++ 逐字段 set，不走 memcpy） */
+    /**
+     * SSGameFuncSwitch 是结构化消息（C++ 逐字段 set，不走 memcpy）。
+     *
+     * <p>对齐 C++ {@code CSBattleMgr.cpp:688-698}：六字段全部来自 {@code CSGlobalCfg.cfg}
+     * （log=1、gm=1、solder=1、monster=1、altar=1、refreshTime=120000）。
+     * SS 接收侧逐字段 {@code >0} 转 bool，若此处漏发任一字段，对应出生路会被默认全关的门控关死，
+     * 因此六字段 SHALL 与本方法同批维护，SHALL NOT 只留 msgid。
+     */
     private void sendGameLogSwitch(ChannelHandlerContext ctx) {
         CSToSS.SSGameFuncSwitch msg = CSToSS.SSGameFuncSwitch.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch)
+            .setLogWitch(SS_FUNC_SWITCH_ON)
+            .setGmWitch(SS_FUNC_SWITCH_ON)
+            .setSolderwitch(SS_FUNC_SWITCH_ON)
+            .setMonsterwitch(SS_FUNC_SWITCH_ON)
+            .setAltarsolderwitch(SS_FUNC_SWITCH_ON)
+            .setLogrefshtime(SS_LOG_REFRESH_TIME_MILLIS)
             .build();
         NetUtils.sendMsg(ctx.channel(), CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch_VALUE, msg);
         LOGGER.info("[CsCfgFanout] sent SSGameFuncSwitch");
