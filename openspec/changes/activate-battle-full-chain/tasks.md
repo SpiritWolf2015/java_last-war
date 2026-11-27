@@ -154,13 +154,41 @@
 
 ## 7. 全量回归与文档沉淀
 
-- [ ] 7.1 `mvn clean test` + `python scripts/ci/check_all.py`（9 步）+
+- [x] 7.1 `mvn clean test` + `python scripts/ci/check_all.py`（9 步）+
   `openspec validate --changes` / `--specs` + `git diff --check`。
-- [ ] 7.2 派 `doc-syncer`（token=`cs`）回写 `docs/cppToJava/servers/central/`；
+- [x] 7.2 派 `doc-syncer`（token=`cs`）回写 `docs/cppToJava/servers/central/`；
   无 C++ 语义变更的部分 SHALL 在归档说明注明。
-- [ ] 7.3 逐阶段本地 commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档；
+- [x] 7.3 逐阶段本地 commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档；
   另开 change 登记 `CentralBattleConfiguration` 死工厂与 `ProcessMatchingTask`
   自造队列（A6）。
+
+### 验证证据（阶段 7.1，2026-11-27）
+
+基线 commit：`3a3ac67c`（阶段 6）；以下验证在其后的工作树（含 2 个测试适配文件、
+`doc-syncer` 的 cs 知识库文档、新登记态 change）上执行，阶段 7 提交 hash 由 `git log -1` 记录。
+
+| 验证项 | 命令 | 退出码 | 结果 |
+|---|---|---|---|
+| 全量回归 | `mvn clean test` | 0 | Reactor 9/9 SUCCESS（common / scene-server / gate-server / login-server / central-server / balance-server / robot-client / all-in-one 全绿） |
+| 定向回归 | `mvn -pl central-server -am "-Dtest=<10 类>" -Dsurefire.failIfNoSpecifiedTests=false test` | 0 | 40 例全绿（阶段 6 证据） |
+| 9 步 CI 门禁 | `python scripts/ci/check_all.py` | 0 | ALL CHECKS PASSED：encoding 2895 文件 / language 1568 / battle-no-lock 664 / di-contract violations=0 / hotswap-shape --all 1248 文件 violations=0 / structural P1 6 处 report / spotless:check / checkstyle:check / layer contract tests |
+| change 校验 | `openspec validate --changes` | 0 | 8 passed / 0 failed（含新登记态 change） |
+| 主 spec 校验 | `openspec validate --specs` | 0 | 125 passed / 0 failed（2 条存量 `overview` placeholder warning，与本 change 无关） |
+| 空白检查 | `git diff --check` | 0 | 无违规 |
+| 文档沉淀 | `doc-syncer`（token=`cs`） | — | 新增 `docs/cppToJava/servers/central/details/01-*.md` + 更新 `00-索引.md`，主 agent 已复核 |
+
+P1 结构变更（hotswap-structural report，按停服更新发布）：`BattleManager` / `MatchmakingService`
+字段类型收敛、`SceneServerRegistry` 新增 `LOGGER`、`SsAskRegisteHandler` 新增 configure 与
+`baseGsId`、删除 `MatchmakingService.configure(BattleManager)` 旧签名；已在 design.md 第 18 项
+登记，SHALL NOT 走热更 patch。
+
+全量回归期间发现并修复的两处既有测试适配（均为删除 null 短路 / 死工厂后的规模变化）：
+
+- `MatchmakingServiceBattleSeatPosInfoTest#seatMatchesCreateBattle` 改用 `configure(...)` 注入全部依赖。
+- `InjectionAnnotationMigrationTest` 的 `MIN_NAMED_IMPORT_FILES` 由 14 同步为 13
+  （删除零调用死工厂 `CentralMiscConfiguration` 后 `@Named` import 文件数下降；下限语义仍为
+  「JSR-330 覆盖规模未倒退」）。
+
 
 ## 8. 真机联调【待确认】
 

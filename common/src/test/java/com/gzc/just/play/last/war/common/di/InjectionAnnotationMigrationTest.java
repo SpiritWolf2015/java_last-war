@@ -32,7 +32,9 @@ class InjectionAnnotationMigrationTest {
     private static final String NAMED_IMPORT = "import javax.inject.Named;";
     /** change scene-constructor-injection 删除 45 处字段 @Inject 后规模下降，实测 57 个文件；下限 50 保留余量。 */
     private static final int MIN_INJECT_IMPORT_FILES = 50;
-    private static final int MIN_NAMED_IMPORT_FILES = 14;
+    /** change activate-battle-full-chain 删除零调用死工厂 CentralMiscConfiguration 后，@Named import 文件由 14 降为 13；
+     * 下限同步为 13，语义仍为「JSR-330 覆盖规模未倒退」。 */
+    private static final int MIN_NAMED_IMPORT_FILES = 13;
 
     /** Spring 专有 {@code @Autowired} SHALL 全部清零。 */
     @Test
