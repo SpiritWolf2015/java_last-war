@@ -107,12 +107,12 @@
 
 ## 6. 定向测试与真红
 
-- [ ] 6.1 新增定向测试覆盖：匹配达成回调注册、`createBattle` 不再 NPE、
+- [x] 6.1 新增定向测试覆盖：匹配达成回调注册、`createBattle` 不再 NPE、
   SS 注册表写入、battleId 三处共享、GSID 单一来源、结算链可用；另含
   `MatchCadenceAlignmentTest`（S1 / S2）与 `GsidSingleSourceTest`（S3 / S4）
   两个语义锁测试类；落点：`central-server/src/test/java/.../bootstrap/`、
   `central-server/src/test/java/.../service/` 与 `.../global/`。
-- [ ] 6.2 真红验证（每个语义锁测试 SHALL 命名确切生产破坏点并要求 FAIL）：
+- [x] 6.2 真红验证（每个语义锁测试 SHALL 命名确切生产破坏点并要求 FAIL）：
   - 破坏 `CentralRuntimeBootstrap` 的 `setMatchedHandler` 注册 → 回调注册测试 FAIL；
   - 破坏 `SsAskRegisteHandler.configure(...)` 的装配调用 → 注册表写入测试 FAIL；
   - 破坏三处共享发号器（改回各自 `new`）→ 单点发号测试 FAIL；
@@ -121,10 +121,36 @@
   - 破坏 `gate.server.id` 读取（改回常量 0 或 `BASE_GS_ID` 硬编码）→
     `GsidSingleSourceTest` 的 S4 SHALL FAIL。
   恢复后 SHALL 全部 GREEN，并做字节级恢复校验。
-- [ ] 6.3 既有定向回归：`CentralRuntimeWiringTest` /
+- [x] 6.3 既有定向回归：`CentralRuntimeWiringTest` /
   `CentralProcessGraphSmokeTest` / `CentralServerLayerContractTest` /
   `BattleManagerSceneFinishBattleTest` / `MatchmakingServiceCreateBattleTest`
   SHALL 全部通过。
+
+### 验证证据（阶段 6，2026-11-27）
+
+基线 commit：`748e885e`（接线主体）；以下测试含其后的新增测试文件（工作树，尚未提交）。全量回归的最终 commit hash 由 7.1 记录。
+
+| 验证项 | 命令 | 退出码 | 用例数 / 结果 |
+|---|---|---|---|
+| 定向回归（6.1/6.3） | `mvn -pl central-server -am "-Dtest=CentralBattleChainWiringTest,MatchCadenceAlignmentTest,GsidSingleSourceTest,CentralRuntimeWiringTest,CentralProcessGraphSmokeTest,CentralServerLayerContractTest,BattleManagerSceneFinishBattleTest,MatchmakingServiceCreateBattleTest,SceneServerRegistryTest,BattleSettlementServiceTest" -Dsurefire.failIfNoSpecifiedTests=false test` | 0 | 40 / 全绿 |
+| 真红 CASE_1 回调注册 | `-Dtest=CentralBattleChainWiringTest#matchedHandlerShallBeRegistered` | 1 | 1 FAILURE |
+| 真红 CASE_2 handler 装配 | `-Dtest=CentralBattleChainWiringTest#sceneServerRegistryShallBeShared` | 1 | 1 FAILURE |
+| 真红 CASE_3 共享发号器 | `-Dtest=CentralBattleChainWiringTest#battleIdGeneratorShallBeShared` | 1 | 1 FAILURE |
+| 真红 CASE_4 节拍回退 | `-Dtest=MatchCadenceAlignmentTest` | 1 | 2 FAILURES |
+| 真红 CASE_5 GSID 回退 | `-Dtest=GsidSingleSourceTest` | 1 | 2 FAILURES |
+| 字节级恢复校验 | sha256 比对：`CentralRuntimeBootstrap.java`=`f8d610059b16074a…`、`CentralProcessGraphEntry.java`=`318ba15275065ade…` | 0 | 5/5 恢复一致 |
+| 恢复后全绿 | 同定向回归命令 | 0 | 40 / 全绿 |
+| A10 形态门禁 | `python scripts/ci/check_hotswap_shape.py` | 0 | violations=0 |
+| 空白检查 | `git diff --check` | 0 | 无违规 |
+
+真红破坏点（每个 SHALL 命名确切生产行）：
+
+- CASE_1 `CentralRuntimeBootstrap.java` 的 `matchmakingService.init();` → 注释掉。
+- CASE_2 `CentralRuntimeBootstrap.java` 的 `registeHandler.configure(sceneServerRegistry, gateServerId);` → 注释掉。
+- CASE_3 `CentralRuntimeBootstrap.java` 的 `matchmakingService.configure(battleManager, battleIdGenerator, …)` → `battleIdGenerator` 换成 `new BattleIdGenerator()`。
+- CASE_4 `CentralProcessGraphEntry.java` 的 `MATCH_MGR_UPDATE_INTERVAL_MILLIS = 100L` → `1000L`。
+- CASE_5 `CentralRuntimeBootstrap.java` 的 `int gateServerId = configXml.intConfig(config, "gate.server.id", 1);` → `int gateServerId = 0;`。
+
 
 ## 7. 全量回归与文档沉淀
 
