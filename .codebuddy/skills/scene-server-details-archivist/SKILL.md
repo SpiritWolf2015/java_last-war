@@ -1,6 +1,6 @@
 ---
 name: scene-server-details-archivist
-description: (ss instance) Continue SceneServerAnalysis/details docs or mine C++ SceneServer battle logic. For other C++ servers use .codebuddy/scripts/search_cpp_server.py --server <token> plus the token-to-directory map in docs/cppToJava/servers/00-服务器知识库索引与写作约定.md; create_detail_doc.py accepts --server.
+description: (ss instance) Continue SceneServerAnalysis/details docs or mine C++ SceneServer battle logic. The ss navigation entry is docs/cppToJava/servers/ss/00-索引.md, while the 73 source docs stay in place at battle/SceneServerAnalysis/ (not moved, see MIGRATION.md). For other C++ servers use .codebuddy/scripts/search_cpp_server.py --server <token> plus the token-to-directory map in docs/cppToJava/servers/00-服务器知识库索引与写作约定.md; create_detail_doc.py accepts --server.
 ---
 
 # Scene Server Details Archivist
@@ -9,7 +9,7 @@ description: (ss instance) Continue SceneServerAnalysis/details docs or mine C++
 
 为 `java_last-war/docs/cppToJava/battle/SceneServerAnalysis/details` 提供固定化的“选题 → 检索 → 归纳 → 沉淀”工作流。把分散在 C++ `SceneServer` 源码中的调用链、关键函数、算法语义、设计原因、优缺点与 Java 迁移提示整理成稳定文档，并通过内置脚本降低后续重复搜索成本。
 
-**本技能是 `ss`（SceneServer）专用实例**，服务已有的 61 篇 details。服务器分类、token→目录映射与其它服的沉淀入口统一见 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`；非 `ss` 的考古请用 `.codebuddy/scripts/search_cpp_server.py --server <token>`，骨架生成用 `create_detail_doc.py --server <token>`。
+**本技能是 `ss`（SceneServer）专用实例**，服务已有的 64 篇 details。`ss` 的单一导航入口是 `docs/cppToJava/servers/ss/00-索引.md`，但 73 篇事实来源（9 主文档 + 64 details）仍原地保留、不物理搬迁，旧目录有 `MIGRATION.md` 提示页。服务器分类、token→目录映射与其它服的沉淀入口统一见 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md`；非 `ss` 的考古请用 `.codebuddy/scripts/search_cpp_server.py --server <token>`，骨架生成用 `create_detail_doc.py --server <token>`。
 
 ## When To Use
 

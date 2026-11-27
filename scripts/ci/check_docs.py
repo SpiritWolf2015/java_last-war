@@ -51,6 +51,12 @@ LEGACY_ALLOWLIST_NAME = "docs_legacy_allowlist.txt"
 # 注入点标记：check_docs.py 被 check_all.py 调用、config.yaml 注入了本 change 的约束。
 WIRING_MARKER = "docs-information-architecture"
 
+# S1：ss 知识库「入口页 + 提示页」双轨收敛后必须存在的两个锚点。
+SS_ENTRY_REL = "docs/cppToJava/servers/ss/00-索引.md"
+SS_MIGRATION_REL = "docs/cppToJava/battle/SceneServerAnalysis/MIGRATION.md"
+SS_MAIN_INDEX_NAME = "00-索引与术语对照.md"
+SS_DETAILS_INDEX_NAME = "00-索引与写作约定.md"
+
 BASELINE_HEADER = (
     "# docs 存量文档快照（批 0 生成）。每行一个相对路径（POSIX 分隔符）。\n"
     "# 快照内且未改动的文件按渐进口径豁免 front matter / 索引 / 命名检查；\n"
@@ -306,6 +312,23 @@ def check_wiring() -> list[str]:
     return violations
 
 
+def check_ss_navigation(root: Path) -> list[str]:
+    """S1：ss 单一导航入口与旧路径迁移提示页 SHALL 存在，入口页 SHALL 链接原地两级索引。"""
+    violations: list[str] = []
+    entry = root / SS_ENTRY_REL
+    migration = root / SS_MIGRATION_REL
+    if not entry.is_file():
+        violations.append("SS_ENTRY_MISSING: " + SS_ENTRY_REL + " SHALL exist")
+    else:
+        text = read(entry)
+        for name in (SS_MAIN_INDEX_NAME, SS_DETAILS_INDEX_NAME):
+            if name not in text:
+                violations.append("SS_ENTRY_NOT_LINKED %s -> %s" % (SS_ENTRY_REL, name))
+    if not migration.is_file():
+        violations.append("SS_MIGRATION_MISSING: " + SS_MIGRATION_REL + " SHALL exist")
+    return violations
+
+
 def scan(root: Path, baseline: set[str], legacy_allowed: set[str],
          explicit_changed: set[str] | None = None, skip_wiring: bool = False) -> list[str]:
     """执行一次完整扫描，返回违规清单。"""
@@ -326,7 +349,9 @@ def scan(root: Path, baseline: set[str], legacy_allowed: set[str],
     violations.extend(check_dead_links(root, all_md, baseline, changed))
     violations.extend(check_stale_baseline(baseline, existing))
     if not skip_wiring:
+        # wiring 与 ss 导航都是真实仓库级检查，fixture 自测（skip_wiring=True）跳过。
         violations.extend(check_wiring())
+        violations.extend(check_ss_navigation(root))
     return violations
 
 
@@ -422,6 +447,18 @@ def run_self_test() -> int:
 
     wiring = check_wiring()
     results.append(("WIRING_INJECTIONS", not wiring, wiring))
+
+    # S1：ss 入口页 / 提示页在真实仓库存在，且删除入口页能被拦下。
+    ss_ok = check_ss_navigation(repo_root())
+    results.append(("SS_NAVIGATION_OK", not ss_ok, ss_ok))
+    with tempfile.TemporaryDirectory() as td2:
+        broken = Path(td2)
+        migration = broken / SS_MIGRATION_REL
+        migration.parent.mkdir(parents=True, exist_ok=True)
+        migration.write_text(fm + "# migration\n", encoding="utf-8")
+        ss_broken = check_ss_navigation(broken)
+    results.append(("SS_NAVIGATION_MISSING",
+                    any(x.startswith("SS_ENTRY_MISSING") for x in ss_broken), ss_broken))
 
     failed = 0
     for name, ok, detail in results:

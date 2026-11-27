@@ -34,24 +34,31 @@ AI SHALL NOT 凭引用计数自行删除。
 
 | Scenario | 命名验收项 | 门禁 |
 |---|---|---|
-| S1 总入口与 5 类 | 0.1 / 3.2 | `check_docs.py#indexAndLayout` |
+| S1 总入口与 ss 单一入口 | 0.1 / 1.1 / 1.2 / 1.5 / 3.2 | `check_docs.py#checkLayout` + `check_docs.py#check_ss_navigation` + 自测 `SS_NAVIGATION_*` |
 | S2 front matter 与索引登记 | 0.2 / 0.3 | `check_docs.py#frontmatterAndIndex` |
 | S3 legacy 冻结与死链 | 0.3 / 2.3 | `check_docs.py#legacyFreezeAndLinks` |
 | S4 真红拒绝门禁回退 | 0.4 / 0.5 / 4.2 | `check_docs.py --self-test` wiring CASE + `DiContractCoverageContractTest.scenarioS1_gateIsWiredIntoCheckAll` |
 
 ## 1. 双轨收敛（批 1：入口页 + 提示页）
 
-- [ ] 1.1 新增 `docs/cppToJava/servers/ss/00-索引.md` 单一入口页，指向
-  `battle/SceneServerAnalysis/`（含 9 篇主文档 + 61 篇 details + `08` 对照表）。
-- [ ] 1.2 在 `SceneServerAnalysis/` 加 `MIGRATION.md` 迁移提示页，说明
+- [x] 1.1 新增 `docs/cppToJava/servers/ss/00-索引.md` 单一入口页，指向
+  `battle/SceneServerAnalysis/`（实测 9 篇主文档 + **64 篇** details + `08` 对照表
+  = 73 篇），并订正 servers 总索引里过时的「61 篇」。
+- [x] 1.2 在 `SceneServerAnalysis/` 加 `MIGRATION.md` 迁移提示页，说明
   「单一事实来源不变、导航入口归 servers/」。
-- [ ] 1.3 同步现行配置约 34 行硬编码路径：`移植文档沉淀规则.md` token 表、
-  `servers/00-索引.md:20,32-33` 条款、`doc-syncer.md`、
-  `scene-server-cpp-java-migration/SKILL.md`、
-  `scene-server-details-archivist/SKILL.md`、`search_cpp_server.py`、
-  `CODEBUDDY.md`、`README.md`。
-- [ ] 1.4 规则层订正：「归档历史引用 SHALL NOT 作为结构演进的阻断理由」；
-  归档 `openspec/changes/archive/` SHALL 一字不改（实证 234 行历史文字）。
+- [x] 1.3 同步现行配置：实证**路径本身无需改动**（不物理搬迁），改的是条款措辞
+  与入口页登记。已同步 `移植文档沉淀规则.md`（token 表 + 归档引用订正段 + Why 注记）、
+  `servers/00-服务器知识库索引与写作约定.md`（token 表 / 边界说明 1 / 理由段 /
+  执行点表 / 新增「归档引用与结构演进」节）、`doc-syncer.md`、两个
+  `scene-server-*` SKILL.md、`search_cpp_server.py`、`CODEBUDDY.md`、`README.md`、
+  `openspec/config.yaml`、`cppToJava/00-索引.md`、`docs/README.md`，共 12 个文件。
+- [x] 1.4 规则层订正：「归档历史引用 SHALL NOT 作为结构演进的阻断理由」；
+  归档 `openspec/changes/archive/` SHALL 一字不改——实测归档命中
+  **234 行 / 153 文件**，与批 0 基线完全一致，`git status` 归档目录 0 改动。
+- [x] 1.5 补 S1 语义锁：`check_docs.py` 新增 `check_ss_navigation()`（入口页 /
+  提示页存在 + 入口页链接原地两级索引），自测加 `SS_NAVIGATION_OK` 与
+  `SS_NAVIGATION_MISSING` 两 CASE；真红移走 `servers/ss/00-索引.md` 后
+  `SS_ENTRY_MISSING` FAIL、恢复后 GREEN。
 
 ## 2. 历史消化与删除（批 2，用户裁定：该删就删）
 
@@ -123,6 +130,37 @@ git diff --check
 7 CASE 全 OK。另：`check_all.py` 由 9 步扩为 10 步时，
 `DiContractCoverageContractTest.scenarioS1_gateIsWiredIntoCheckAll` 实测 FAIL
 （`gate must be step 4 of 9`），订正后定向测试 GREEN——证明步骤编号语义锁生效。
+
+## 批 1 验证证据（2026-11-27，基线 commit `b82de8bf` + 本批改动工作树）
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `python scripts/ci/check_docs.py --self-test` | 0 | `cases=9 failed=0`（批 0 的 7 CASE + S1 两 CASE） |
+| `python scripts/ci/check_docs.py` | 0 | `baseline=221 legacy_allowed=1 violations=0` |
+| `python scripts/ci/check_all.py` | 0 | 10 步 `ALL CHECKS PASSED` |
+| `openspec validate --changes` | 0 | 4 passed / 0 failed |
+| `openspec validate --specs` | 0 | 134 passed / 0 failed |
+| `git diff --check` | 0 | 无空白错误 |
+
+真红实证（S1）：临时移走 `docs/cppToJava/servers/ss/00-索引.md` 后
+`--self-test` 报 `SS_NAVIGATION_OK FAIL` + `SS_ENTRY_MISSING`（exit 1），
+恢复后 9 CASE 全 OK（exit 0），无残留临时文件。
+
+边界实证：
+
+- 归档 `openspec/changes/archive/`：`git status` 0 改动，`SceneServerAnalysis`
+  命中仍是 234 行 / 153 文件，与批 0 基线一致。
+- `SceneServerAnalysis/` 73 篇原地文件：`git status` 仅新增 `MIGRATION.md`，
+  其余零改动；`docs_baseline.txt` 无需销项（无删除、无移动）。
+- 纯 CRLF 文件（两个 SKILL.md、`README.md`）改动后仍为纯 CRLF；
+  纯 LF 文件仍为纯 LF。
+- 残留「不搬进 / 61 篇 / 既有，原地保留」扫描：仅 2 处，均在新写的入口页与
+  提示页中作为**被实证推翻的历史陈述**引用，非现行条款。
+
+路径实证结论：design.md 批 1 估计「同步约 34 行硬编码路径」，按用户裁定的
+「入口页 + 提示页」方案落地时**路径本身保持不变**（73 篇不物理搬迁），
+实际改的是阻断性条款措辞与入口页登记，涉及 12 个现行配置文件；
+归档 234 行历史文字一字不改。
 
 ## 约束
 

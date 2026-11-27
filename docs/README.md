@@ -70,6 +70,7 @@ SHALL NOT 另发明一套。
 | 执行点 | 位置 |
 |---|---|
 | 五项检查 | `scripts/ci/check_docs.py`：LAYOUT / FRONTMATTER / INDEX / LEGACY / DEAD_LINK |
+| S1 ss 导航语义锁 | `check_docs.py#check_ss_navigation` + 自测 `SS_NAVIGATION_OK` / `SS_NAVIGATION_MISSING`（删入口页真红） |
 | CI 第 10 步 | `scripts/ci/check_all.py` |
 | 产物注入 | `openspec/config.yaml` 的 context 与 rules（`docs-information-architecture`） |
 | 存量快照 | `scripts/ci/docs_baseline.txt`（STALE 销项） |
@@ -84,3 +85,7 @@ SHALL NOT 另发明一套。
 
 `openspec/changes/archive/` 里的历史文字引用 SHALL NOT 因本整改被修改，
 且 SHALL NOT 作为结构演进的阻断理由；归档引用也不计入死链。
+
+`ss` 已按「入口页 + 提示页」收敛：[servers/ss/00-索引.md](cppToJava/servers/ss/00-索引.md)
+为单一导航入口；73 篇事实来源仍原地保留在 `cppToJava/battle/SceneServerAnalysis/`，
+旧目录留 [MIGRATION.md](cppToJava/battle/SceneServerAnalysis/MIGRATION.md) 提示页。

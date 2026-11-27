@@ -1,6 +1,6 @@
 ---
 name: scene-server-cpp-java-migration
-description: (ss instance) Migrate C++ SceneServer combat logic to Java scene-server using SceneServerAnalysis docs (gap analysis, phased implementation, test backfill, doc sync). Other servers: see docs/cppToJava/servers/00-服务器知识库索引与写作约定.md and .codebuddy/rules/移植文档沉淀规则.md.
+description: (ss instance) Migrate C++ SceneServer combat logic to Java scene-server using SceneServerAnalysis docs (gap analysis, phased implementation, test backfill, doc sync). The ss navigation entry is docs/cppToJava/servers/ss/00-索引.md; the 73 source docs stay in place at battle/SceneServerAnalysis/ (not moved, see MIGRATION.md). Other servers: see docs/cppToJava/servers/00-服务器知识库索引与写作约定.md and .codebuddy/rules/移植文档沉淀规则.md.
 ---
 
 # Scene Server C++→Java Migration Skill
@@ -9,7 +9,7 @@ description: (ss instance) Migrate C++ SceneServer combat logic to Java scene-se
 
 将 `java_last-war/docs/cppToJava/battle/SceneServerAnalysis` 作为场景服的迁移蓝图，按“先对照、后实现、再回归、最后文档同步”的固定节奏推进 C++ 场景服逻辑向 Java 场景服迁移。确保每轮改动均包含：语义对齐说明、最小可回归测试、对照文档更新。
 
-**本技能是 `ss` 专用实例**：`SceneServerAnalysis` 只是场景服的迁移蓝图，不是全服唯一蓝图。其它服务器按 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的 token→目录映射定位各自知识库，收尾规则见 `.codebuddy/rules/移植文档沉淀规则.md`。下面的 SOP 步骤（先对照 → 实现 → 回归 → 文档同步）对其它服同样适用，只是文档落点不同。
+**本技能是 `ss` 专用实例**：`SceneServerAnalysis` 只是场景服的迁移蓝图，不是全服唯一蓝图；73 篇事实来源原地保留、不物理搬迁，`ss` 的单一导航入口是 `docs/cppToJava/servers/ss/00-索引.md`，旧目录留 `MIGRATION.md` 提示页。其它服务器按 `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` 的 token→目录映射定位各自知识库，收尾规则见 `.codebuddy/rules/移植文档沉淀规则.md`。下面的 SOP 步骤（先对照 → 实现 → 回归 → 文档同步）对其它服同样适用，只是文档落点不同。
 
 ## When To Use
 

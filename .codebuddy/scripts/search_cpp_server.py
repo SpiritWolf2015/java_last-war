@@ -10,6 +10,10 @@
 与 scene-server-details-archivist 的 search_scene_server.py 的区别：
 - 后者只搜 SceneServer/SSBattleMgr 且按模块前缀过滤，专供战斗逻辑深挖；
 - 本脚本按服务器切换搜索根，搜该服务器下全部第一方源码，适合 CS/GS/LS/BS 等其它服务器。
+
+ss 知识库的导航入口是 java_last-war/docs/cppToJava/servers/ss/00-索引.md；
+73 篇事实来源仍原地保留在 docs/cppToJava/battle/SceneServerAnalysis/（不物理搬迁，
+见该目录 MIGRATION.md）。本脚本 --include-docs 搜的是全库 docs，入口页无需硬编码路径。
 """
 import argparse
 import os
