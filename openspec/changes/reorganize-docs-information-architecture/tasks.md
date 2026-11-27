@@ -72,16 +72,23 @@ AI SHALL NOT 凭引用计数自行删除。
   `architecture/` / `runbooks/` / `topics/` / `cppToJava/servers/<token>/`。
 - [ ] 2.3 更新所有指向被消化文档的引用（现行配置 + `docs/` 内交叉引用），
   SHALL NOT 留死链；归档引用保持原样。
-- [ ] 2.4 `git rm` **20 篇**无维护价值文档（design.md 21 篇表扣除
+- [x] 2.4 `git rm` **20 篇**无维护价值文档（design.md 21 篇表扣除
   `SSBattle.h接口分析.md`），SHALL NOT 移进 `legacy/`；
   `SSBattle.h接口分析.md` SHALL 原地保留并留待批 3 归位。
 - [ ] 2.5 剩余有维护价值的历史文档移入 `docs/legacy/`，统一 front matter
   `status: legacy` + 过期横幅，SHALL NOT 作为设计依据。
-- [ ] 2.6 `legacy/` 冻结由 `check_docs.py` 强制（新增即失败）。
-- [ ] 2.7 同步 `scripts/ci/docs_baseline.txt` 的 **STALE 销项**：删除 20 篇后
+- [x] 2.6 `legacy/` 冻结由 `check_docs.py` 强制（批 0 已实现 `check_legacy`
+  + `docs_legacy_allowlist.txt` + 自测 `LEGACY_ADDED` CASE，本轮实证在册）。
+- [x] 2.7 同步 `scripts/ci/docs_baseline.txt` 的 **STALE 销项**：删除 20 篇后
   快照里对应条目 SHALL 一并移除，否则 `check_docs.py#check_stale_baseline`
   报 `STALE_BASELINE` 并令 `check_all.py` 第 10 步 FAIL（批 0 门禁在册）；
   销项后 `python scripts/ci/check_docs.py` SHALL 仍 `violations=0`。
+  实测 `baseline=221 → 201`（销 20 条），纯 LF / UTF-8 无 BOM 保持不变。
+- [x] 2.8 联动修复批 0 门禁缺陷：`git diff` 会把**已删除**的 .md 收进变更集，
+  `check_naming` 未像 `check_managed` 那样跳过不存在的文件，导致 20 个删除项
+  全被误报 `NAMING`。修法为 `scan()` 的 subject 增加 `is_file()` 过滤，
+  并补自测 `DELETED_FILE_NO_NAMING` CASE（9 → 10 CASE）；真红去掉过滤后
+  `VIOLATION NAMING` 1 条 / exit 1，字节级恢复后 0 违规。
 
 ## 3. 分类归位（批 3：5 类）
 
@@ -170,6 +177,40 @@ git diff --check
 「入口页 + 提示页」方案落地时**路径本身保持不变**（73 篇不物理搬迁），
 实际改的是阻断性条款措辞与入口页登记，涉及 12 个现行配置文件；
 归档 234 行历史文字一字不改。
+
+## 批 2 验证证据（2026-11-27，基线 commit `f51251ce` + 本批改动工作树）
+
+本轮子批范围：执行用户已确认的 **20 篇删除 + 2.7 销项**；
+`2.2`（60 篇逐篇消化）与 `2.5`（legacy 迁入）在 design.md 明确列为
+【待确认】「逐篇价值判定需人工过目，SHALL NOT 仅凭引用计数删除」，
+按拆子批节奏留下一子批，本轮保持未勾选。
+
+删除前实证：
+
+- 21 篇候选全部存在；20 篇全在 `docs_baseline.txt`，保留篇
+  `cpp/cppSrc/SSBattle.h接口分析.md` 也在快照内。
+- **非归档现行引用 0 条**（按完整路径文本扫描全库，排除本 change 产物、
+  baseline 快照与归档）；归档命中 1 条按冻结原则一字不改。
+- 全库已解析 markdown 链接指向候选 0 条（上一轮复核结论）。
+
+执行结果：
+
+- `git rm` 20 篇，`SSBattle.h接口分析.md` 原地保留、留待批 3 归位。
+- `docs_baseline.txt` 销项 20 条：`221 → 201`，纯 LF / UTF-8 无 BOM 不变。
+- 归档 `openspec/changes/archive/` 0 改动。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `python scripts/ci/check_docs.py --self-test` | 0 | `cases=10 failed=0` |
+| `python scripts/ci/check_docs.py` | 0 | `baseline=201 legacy_allowed=1 violations=0` |
+| `python scripts/ci/check_all.py` | 0 | 10 步 `ALL CHECKS PASSED` |
+| `openspec validate --changes` | 0 | 4 passed / 0 failed |
+| `openspec validate --specs` | 0 | 134 passed / 0 failed |
+| `git diff --check` | 0 | 无空白错误 |
+
+真红实证（2.8）：把 `scan()` 的 `is_file()` 过滤临时去掉后，
+`--changed docs/fileEncode/FILE_ENCODING.md` 报 `VIOLATION NAMING` 1 条 /
+`violations=1` / exit 1；字节级恢复后 10 CASE 全 OK、0 违规。
 
 ## 约束
 

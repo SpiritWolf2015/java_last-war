@@ -339,7 +339,10 @@ def scan(root: Path, baseline: set[str], legacy_allowed: set[str],
     for rel in existing:
         if rel not in baseline:
             subject.add(rel)
-    subject = {r for r in subject if r.startswith("docs/") and r.endswith(".md")}
+    # 已删除的存量文档仍会出现在 git diff 变更集里，但文件已不存在；命名与元数据
+    # 检查 SHALL 只针对实际存在的文档（批 2 删除 20 篇时实测到的门禁缺陷）。
+    subject = {r for r in subject
+               if r.startswith("docs/") and r.endswith(".md") and (root / r).is_file()}
 
     violations: list[str] = []
     violations.extend(check_layout(root))
@@ -444,6 +447,12 @@ def run_self_test() -> int:
 
         restored = scan(tmp, baseline, legacy_allowed, set(), True)
         results.append(("RESTORED_GREEN", not restored, restored))
+
+        # CASE 5：已删除的存量文档 SHALL NOT 触发 NAMING（批 2 联动修复）。
+        v5 = scan(tmp, baseline, legacy_allowed,
+                  {"docs/fileEncode/FILE_ENCODING.md"}, True)
+        results.append(("DELETED_FILE_NO_NAMING",
+                        not any(x.startswith("NAMING") for x in v5), v5))
 
     wiring = check_wiring()
     results.append(("WIRING_INJECTIONS", not wiring, wiring))
