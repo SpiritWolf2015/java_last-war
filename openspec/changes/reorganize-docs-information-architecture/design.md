@@ -197,6 +197,27 @@ docs/
   `check_all.py` 第 10 步 FAIL；② `phase4/4.2/INDEX.md` 删后该目录还剩 8 篇
   （属 60 篇需消化），批 2 逐篇消化 + 批 3 归位时处理，不阻断删除。
 
+### 2.2 逐篇评估结论（2026-11-27，用户裁定启动，只增不改）
+
+逐篇评估真源见同目录 `batch2-assessment.md`（60 篇逐篇表 + 处置依据）。
+本轮只做评估，未执行消化 / 删除。
+
+- 60 篇精确对上粗筛数；**全部 `cpp_lines=0`**（无 C++ 源码行号一手结论），
+  与已保留的 `SSBattle.h接口分析.md` 性质不同。
+- **全库可解析 markdown 链接指向候选 0 条、现行配置引用 0 条**；
+  粗筛所称「phase4/4.3 有 36 处现行引用」是 `all-in-one` 等通用词误报
+  （该篇实为对话记录，端口 70001、Spring Boot 形态）。
+- 分类：**D 需消化 4 篇**（`login/` 3 篇 + `network/CPP_GUID_NETINFO_ROUTING_FLOW.md`），
+  **K 可直接删 56 篇**，**L 进 legacy 0 篇**。
+  4 篇的依据是 `servers/login|common|central/00-索引.md` 只登记路径、
+  「待沉淀主题」全为 `[ ]`，且 `SUserNetInfo` 语义在现行体系仅 proto 一处。
+- 56 篇依据：root / all-in-one 10 篇是废弃端口 8081–8085 的 Spring Boot 形态；
+  phase2.3 / 3 / 4 共 40 篇是阶段报告、文件索引、进度统计、编译修复与早期
+  Java 速查表（已重构失效）；robot 6 篇的协议要点已被现行 `docs/network/` 覆盖。
+- 执行影响：消化 4 篇须按知识库「新建主文档 / details」约定；
+  2.3 须更新 `servers/login|central|common|robot` 四个索引的「已有资料」表；
+  删 56 篇后 `docs_baseline.txt` 须由 201 销到 145 条；归档历史文字一字不改。
+
 ## 文档沉淀声明
 
 本 change 为纯工程化文档治理（信息架构、命名、生命周期、门禁），

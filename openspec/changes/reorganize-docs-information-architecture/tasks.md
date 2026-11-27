@@ -70,6 +70,9 @@ AI SHALL NOT 凭引用计数自行删除。
 - [ ] 2.2 逐篇复核 60 篇「有引用」历史文档，把有独特价值的内容
   （现行架构/端口/线程模型/启动时序/协议要点/C++ 语义结论）消化进
   `architecture/` / `runbooks/` / `topics/` / `cppToJava/servers/<token>/`。
+  **2026-11-27 逐篇评估已完成**（60 篇，结论见 `batch2-assessment.md`：
+  D 需消化 4 篇 / K 可直接删 56 篇 / L 进 legacy 0 篇）；
+  消化动作 SHALL 在用户确认处置后执行，本子批不勾选本项。
 - [ ] 2.3 更新所有指向被消化文档的引用（现行配置 + `docs/` 内交叉引用），
   SHALL NOT 留死链；归档引用保持原样。
 - [x] 2.4 `git rm` **20 篇**无维护价值文档（design.md 21 篇表扣除
@@ -89,6 +92,10 @@ AI SHALL NOT 凭引用计数自行删除。
   全被误报 `NAMING`。修法为 `scan()` 的 subject 增加 `is_file()` 过滤，
   并补自测 `DELETED_FILE_NO_NAMING` CASE（9 → 10 CASE）；真红去掉过滤后
   `VIOLATION NAMING` 1 条 / exit 1，字节级恢复后 0 违规。
+- [x] 2.9 完成 2.2 的**逐篇评估**并落盘 `batch2-assessment.md`（60 篇逐篇表 +
+  处置依据）：实证 60 篇全部 `cpp_lines=0`、全库可解析 markdown 链接指向候选
+  0 条、现行配置引用 0 条；结论 **D 需消化 4 篇 / K 可直接删 56 篇 /
+  L 进 legacy 0 篇**。评估全程只读，归档 0 改动，未删除 / 未移动任何文档。
 
 ## 3. 分类归位（批 3：5 类）
 
@@ -211,6 +218,32 @@ git diff --check
 真红实证（2.8）：把 `scan()` 的 `is_file()` 过滤临时去掉后，
 `--changed docs/fileEncode/FILE_ENCODING.md` 报 `VIOLATION NAMING` 1 条 /
 `violations=1` / exit 1；字节级恢复后 10 CASE 全 OK、0 违规。
+
+## 批 2 / 2.2 逐篇评估证据（2026-11-27，基线 commit `420f61ef` + 本子批改动工作树）
+
+评估方法：不按引用计数粗筛，逐篇查内容性质、全库引用（完整路径 +
+可解析链接）、现行权威覆盖度、`servers/*/00-索引.md` 消化状态。
+评估真源：`batch2-assessment.md`（60 篇逐篇表 + 处置依据）。
+
+关键实证：
+
+- 候选精确 **60 篇**（root 7 / all-in-one 3 / cppToJava 50）；全部 `cpp_lines=0`。
+- 全库可解析 markdown 链接指向候选 **0 条**；**无任何现行配置引用**这 60 篇。
+  粗筛所称「phase4/4.3 有 36 处现行引用」是 `all-in-one` 等通用词误报。
+- `SUserNetInfo` 在现行体系仅 `common/src/main/proto/CSToSS.proto` 一处。
+- root / all-in-one 端口为废弃的 8081–8085；`phase4/4.3/all-in-one.md`
+  是对话记录（端口 70001、Spring Boot 形态）。
+- `servers/login|central|common|robot/00-索引.md` 共登记 10 篇路径文字，
+  待沉淀主题全为 `[ ]`，结论尚未消化。
+
+结论：**D 需消化 4 篇**（`login/` 3 篇 + `network/CPP_GUID_NETINFO_ROUTING_FLOW.md`）、
+**K 可直接删 56 篇**、**L 进 legacy 0 篇**。执行影响（四个索引「已有资料」表
+更新、`docs_baseline.txt` 201 → 145 销项、归档历史文字冻结）已写入
+`batch2-assessment.md` 末节，SHALL 在用户确认处置后由下一子批执行。
+
+本子批全程只读评估，未删除 / 未移动任何文档；归档 0 改动。
+验证：`openspec validate --changes` 4/0、`--specs` 134/0、
+`python scripts/ci/check_docs.py` 0 违规、`git diff --check` 0。
 
 ## 约束
 
