@@ -8,8 +8,9 @@
 登记」，以及按 A6「完整复刻 C++ 语义、禁止照抄 C++ 无调用点的死代码 / 不留死代码」，
 这些缺口 SHALL NOT 静默混入激活 change，SHALL 另开登记态 change 落盘，保持 ACTIVE 待排期。
 
-本轮**只建登记态 change**：把实证盘点与处置口径落盘，不写任何 Java 代码，
-不改变任何 spec 契约（`skip_specs: true`，零 delta）。
+2026-11-26/27 先建登记态 change（只落盘、不写 Java 代码）；用户 push 完成后于
+2026-11-27 裁定进入实施阶段：一路做到阶段 5、按 C++ 实证删除整条自造匹配链、
+6.1 真机联调保留未勾选。每阶段独立验证、独立本地 commit（不 push）。
 
 ## 实证证据（2026-11-27，全库复核）
 
@@ -22,20 +23,39 @@
 
 ## What Changes
 
-- 登记上述 4 处残留缺口的实证位置与处置口径（分阶段任务），不产生代码变更。
-- 明确本 change 在「登记态」阶段 `skip_specs: true`；进入实施阶段 SHALL 先移除
-  `skip_specs: true` 并补齐对应 spec delta，再动 Java 代码。
-- 不改变任何现有 spec 契约、不新增 Java / 配置 / 知识库文档内容。
+- 2026-11-27 用户裁定进入实施阶段：删除零调用死工厂 `CentralBattleConfiguration`（D2）、
+  给 `SsToCsHeartbeatHandler` 补注册表接线并删除 null 短路（D3）、按 C++ 实证删除
+  整条 Java 自造匹配链（D4）；每阶段独立验证、独立本地 commit（不 push）。
+- `skip_specs: true` 已在实施阶段前置动作移除；本 change 以两条 spec delta
+  （SS 心跳注册接线 S1/S2、死代码清零 S3/S4）承载契约，每个 Scenario 在 `tasks.md`
+  有对应命名验收项与语义锁测试。
+- C++ 考古结论（1.2）：`CSBattleMgr.cpp:34-35` 只有单个 `CCSMatchMgr::Update` 100ms
+  定时器，`BattleMatcher/src/CMatchMgr.cpp:141-150` 遍历 `mAllMatchList`，全库无第二套
+  匹配队列；其余 `AddTimer`（`CSKernel.cpp:185` ProfileReport 5000ms、`CSUserMgr.cpp:157`）
+  与匹配无关。Java 的 `MatchmakingHandler` 是 msgId=3003 的简化 JSON 路径
+  （`extractOperation` 硬编码返回 `startMatchmaking`、响应全是空 `LOGGER.debug`），
+  robot-client 走 8280/8284/8287，无真实调用方，按 A6 SHALL 删除。
+- 真机 robot-client 全流程联调 AI 无法代跑，保留 `tasks.md` 6.1 未勾选与【待确认】；
+  SHALL NOT 写成「`AskRegisteRet.basegsid` 已被 SS 消费」的确定结论。
 
 ## Capabilities
 
-登记态无新增 capability（`skip_specs: true`，零 delta）。
+实施阶段新增两条 capability（登记态 `skip_specs: true` 已移除）：
+
+- `specs/ss-heartbeat-registry-wiring/spec.md`：SS 心跳注册接线（S1 / S2）。
+- `specs/central-dead-code-hygiene/spec.md`：死代码清零（S3 / S4）。
+
+每个 Scenario SHALL 在 `tasks.md` 有对应命名验收项与语义锁测试（见「Scenario →
+命名验收项/测试映射」），SHALL NOT 留下无测试的 Scenario。
 
 ## Impact
 
-- 仅新增 `openspec/changes/register-central-battle-chain-residual-gaps/` 四个产物文件；
-  生产代码、配置、测试零改动。
-- 涉及的架构原则：A4（无静默降级，心跳 null 短路）、A5（路由唯一归属）、A6（无死代码）、
-  A9（C++ 原件只读）、A10（一文件一主体 / 禁 lambda）。
-- 有意偏差：真机 robot-client 全流程联调（`activate-battle-full-chain` 8.1）AI 无法代跑，
-  `AskRegisteRet.basegsid` 的 SS 侧消费结论 SHALL 留【待确认】，由人工实证。
+- 登记态仅新增四个产物文件；2026-11-27 起进入实施阶段，改动落在 `central-server`
+  （config / handler / bootstrap / service / global）、`central-server/src/test`、
+  `openspec/changes/.../specs/` 与 `docs/cppToJava/servers/central/`。
+- 涉及的架构原则：A2（无 Spring / 编译期图）、A4（无静默降级）、A5（路由唯一归属）、
+  A6（无死代码）、A9（C++ 原件只读）、A10（一文件一主体 / 禁 lambda）。
+- 有意偏差：删除自造匹配链属行为变更，经 C++ 考古 + 全库实证（无真实客户端调用方）
+  后按用户 2026-11-27 裁定执行；SHALL NOT 保留为可运行但无调用方的并行路径。
+- 真机 robot-client 全流程联调 AI 无法代跑，SHALL 留 `tasks.md` 6.1 未勾选与【待确认】，
+  由人工执行。
