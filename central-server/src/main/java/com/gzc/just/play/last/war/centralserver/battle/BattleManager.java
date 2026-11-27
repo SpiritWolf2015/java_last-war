@@ -626,6 +626,17 @@ public class BattleManager implements ProcessService {
         }
     }
 
+    /**
+     * 获取全局唯一 battleId 发号器，供编译期 DI 图转发。
+     *
+     * <p>SHALL NOT 用于业务取号；业务取号 SHALL 走 {@link BattleIdGenerator#next()}。
+     *
+     * @return 全局唯一 battleId 发号器
+     */
+    public BattleIdGenerator getBattleIdGenerator() {
+        return battleIdGenerator;
+    }
+
     public int getBattleCount() {
         return battleMap.size();
     }

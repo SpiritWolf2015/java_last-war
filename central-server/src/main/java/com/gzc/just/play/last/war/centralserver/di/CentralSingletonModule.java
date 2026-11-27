@@ -5,6 +5,7 @@ import javax.inject.Singleton;
 import dagger.Module;
 import dagger.Provides;
 
+import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
@@ -67,6 +68,21 @@ public final class CentralSingletonModule {
     @Singleton
     static BattleManager provideBattleManager(CentralProcessSingletonSeed seed) {
         return seed.getBattleManager();
+    }
+
+    /**
+     * 转发全局唯一 battleId 发号器。
+     *
+     * <p>经 {@code provideBattleManager(seed)} 取得启动壳构造的同一个
+     * {@code BattleManager}，再取其发号器：SHALL NOT 在此新建第二套发号器。
+     *
+     * @param battleManager 战斗业务状态中心
+     * @return 全局唯一 battleId 发号器
+     */
+    @Provides
+    @Singleton
+    static BattleIdGenerator provideBattleIdGenerator(BattleManager battleManager) {
+        return battleManager.getBattleIdGenerator();
     }
 
     /**

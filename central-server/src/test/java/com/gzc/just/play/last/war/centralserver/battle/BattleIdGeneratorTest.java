@@ -1,13 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.battle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,38 +37,14 @@ class BattleIdGeneratorTest {
     }
 
     @Test
-    @DisplayName("并发取值不重复")
-    void concurrentNextProducesUniqueIds() throws Exception {
+    @DisplayName("连续发号 SHALL 严格递增且无重复（单线程归属）")
+    void nextProducesStrictlyIncreasingIds() {
         BattleIdGenerator generator = new BattleIdGenerator();
-        int threads = 8;
-        int perThread = 200;
-        Set<Long> ids = java.util.Collections.synchronizedSet(new HashSet<>());
-        CountDownLatch start = new CountDownLatch(1);
-        CountDownLatch done = new CountDownLatch(threads);
-        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        int total = 1600;
 
-        try {
-            for (int i = 0; i < threads; i++) {
-                pool.submit(() -> {
-                    try {
-                        start.await();
-                        for (int j = 0; j < perThread; j++) {
-                            ids.add(generator.next());
-                        }
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    } finally {
-                        done.countDown();
-                    }
-                });
-            }
-            start.countDown();
-            done.await();
-        } finally {
-            pool.shutdownNow();
+        for (int i = 1; i <= total; i++) {
+            assertEquals((long) i, generator.next(), "单线程归属下前自增 SHALL 严格递增");
         }
-
-        assertEquals(threads * perThread, ids.size(), "并发发号不产生重复值");
-        assertTrue(generator.current() >= threads * perThread);
+        assertEquals((long) total, generator.current());
     }
 }
