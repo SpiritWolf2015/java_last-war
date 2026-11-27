@@ -35,10 +35,16 @@ commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档。
 
 ## 2. 死工厂治理（D2 / A6）
 
-- [ ] 2.1 删除 `central-server/.../config/CentralBattleConfiguration.java`，
+- [x] 2.1 删除 `central-server/.../config/CentralBattleConfiguration.java`，
   同步清理 import 引用；落点：`config/`。
-- [ ] 2.2 复核删除后 `InjectionAnnotationMigrationTest` 的 `@Named` / `@Inject` import
+- [x] 2.2 复核删除后 `InjectionAnnotationMigrationTest` 的 `@Named` / `@Inject` import
   文件下限断言（该门禁统计全库规模，删除合法文件 SHALL 同步调整下限并注明原因）。
+
+  复核结论（2026-11-27）：`CentralBattleConfiguration` 无 `javax.inject` import，
+  删除后 `@Named` / `@Inject` import 文件数不变；`InjectionAnnotationMigrationTest`
+  3 例通过（exit 0），下限 `MIN_NAMED_IMPORT_FILES=13` / `MIN_INJECT_IMPORT_FILES=50`
+  SHALL NOT 调整。命令：`mvn -pl central-server -am "-Dtest=InjectionAnnotationMigrationTest"
+  -Dsurefire.failIfNoSpecifiedTests=false test`。
 
 ## 3. 心跳注册接线（D3 / A4 / A5）
 
