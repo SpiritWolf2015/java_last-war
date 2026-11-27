@@ -38,63 +38,63 @@
 
 ## 2. 进程级对象构造与死工厂治理（D2 / A6）
 
-- [ ] 2.1 删除 `central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralMiscConfiguration.java`
+- [x] 2.1 删除 `central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralMiscConfiguration.java`
   （全库零调用死工厂），同步清理其 import 引用；落点：`central-server/.../config/`。
-- [ ] 2.2 在 `central-server/.../bootstrap/CentralRuntimeBootstrap.java` 显式构造
+- [x] 2.2 在 `central-server/.../bootstrap/CentralRuntimeBootstrap.java` 显式构造
   `SceneServerRegistry`（`new SceneServerRegistry()`），并注入
   `SsAskRegisteHandler` 与 `MatchmakingService` / `BattleManager`；落点：`bootstrap/`。
-- [ ] 2.3 在同一装配段构造 `MatchMgr`（`new MatchMgr(mapLogicCfgManager,
+- [x] 2.3 在同一装配段构造 `MatchMgr`（`new MatchMgr(mapLogicCfgManager,
   matchAiFillWaitConfig)`），注入 `MatchmakingService` 与 `BattleManager`；
   `MatchmakingService.init()` SHALL 注册 `setMatchedHandler(this)`，装配顺序 SHALL
   保证 init() 在 matchMgr 注入之后；落点：`bootstrap/`。
-- [ ] 2.4 构造 `JdbcUserHeroRepository(jdbcTemplate)` / `MatchAiFillWaitConfig` /
+- [x] 2.4 构造 `JdbcUserHeroRepository(jdbcTemplate)` / `MatchAiFillWaitConfig` /
   `CsCfgManager` / `CsUserCfgManager` 依赖后构造 `HeroOwnershipService`，
   注入 `MatchmakingService`；落点：`bootstrap/` 与 `hero/`。
-- [ ] 2.5 构造 `BattleSettlementService` / `BattleRewardProperties` /
+- [x] 2.5 构造 `BattleSettlementService` / `BattleRewardProperties` /
   `QuestManager` 依赖并注入，使 `BattleManager.completeBattleFromSceneResult`
   的结算链可用；落点：`bootstrap/` 与 `battle/`。
 
 ## 3. 字段注入（D6 / A4）
 
-- [ ] 3.1 扩展 `central-server/.../service/MatchmakingService.java` 的
+- [x] 3.1 扩展 `central-server/.../service/MatchmakingService.java` 的
   `configure(...)`（或构造器），注入 7 个字段与 `defaultGateServerId`；
   删除各处 `!= null` 静默短路，由真实接线取代；落点：`service/`。
-- [ ] 3.2 扩展 `central-server/.../battle/BattleManager.java` 的显式注入，
+- [x] 3.2 扩展 `central-server/.../battle/BattleManager.java` 的显式注入，
   覆盖 `config` / `userService` / `battleSettlementService` / `battleIdGenerator` /
   `sceneServerRegistry` / `matchMgr`；SHALL NOT 改 `implements ProcessService`
   与 `HashMap` / `long` 集合类型；落点：`battle/`。
-- [ ] 3.3 扩展 `central-server/.../battle/BattleSettlementService.java` 的显式注入，
+- [x] 3.3 扩展 `central-server/.../battle/BattleSettlementService.java` 的显式注入，
   覆盖 4 个业务依赖；落点：`battle/`。
-- [ ] 3.4 给 `central-server/.../handler/SsAskRegisteHandler.java` 补
+- [x] 3.4 给 `central-server/.../handler/SsAskRegisteHandler.java` 补
   `configure(SceneServerRegistry)`，使 SS 注册真正写表；落点：`handler/`。
-- [ ] 3.5 复核 `SsAskRegisteHandler` 注册表的 (ssid, channel) 唯一归属（A5），
+- [x] 3.5 复核 `SsAskRegisteHandler` 注册表的 (ssid, channel) 唯一归属（A5），
   歧义 SHALL 报错而非误投；落点：`connection/SceneServerRegistry.java` 与 `handler/`。
 
 ## 4. battleId 单点发号与 GSID 单一来源（D4 / D5 / A7 / A8）
 
-- [ ] 4.1 `CentralRuntimeBootstrap.java` 只构造一次 `BattleIdGenerator`，
+- [x] 4.1 `CentralRuntimeBootstrap.java` 只构造一次 `BattleIdGenerator`，
   注入 `MatchmakingService` / `BattleManager` / `BattleReconciliationService`
   三处；SHALL NOT 各自 `new`；落点：`bootstrap/`。
-- [ ] 4.2 `defaultGateServerId` SHALL 从
+- [x] 4.2 `defaultGateServerId` SHALL 从
   `common/src/main/resources/ServerConfig.xml` 的 `gate.server.id` 读取，
   SHALL NOT 保留默认 0；落点：`bootstrap/` 与 `service/MatchmakingService.java`。
-- [ ] 4.3 `SsAskRegisteHandler.BASE_GS_ID` 硬编码 SHALL 收敛到同一配置键，
+- [x] 4.3 `SsAskRegisteHandler.BASE_GS_ID` 硬编码 SHALL 收敛到同一配置键，
   SHALL NOT 维护第二套常量；落点：`handler/SsAskRegisteHandler.java`。
 
 ## 5. C++ 语义对齐（D3）
 
-- [ ] 5.1 按 1.2 的 C++ 结论对齐匹配节拍（`UpdateMatchMgrTask` 1000ms /
+- [x] 5.1 按 1.2 的 C++ 结论对齐匹配节拍（`UpdateMatchMgrTask` 1000ms /
   `ProcessMatchingTask` 2000ms vs C++ `c_matcherDelay=100`），SHALL 单独评估
   行为变更、SHALL 同步 `CentralProcessGraphEntry.java` 的间隔常量与既有
   `CentralPeriodicTaskTest` 断言；落点：`bootstrap/`、`global/` 与
   `central-server/src/test/java/.../global/`。
-- [ ] 5.2 对齐 GSID 基准与 `AskRegisteRet.basegsid`，SHALL 与 `gate.server.id`
+- [x] 5.2 对齐 GSID 基准与 `AskRegisteRet.basegsid`，SHALL 与 `gate.server.id`
   单一真值一致；落点：`handler/SsAskRegisteHandler.java` 与
   `config/cs/` 配置读取。
-- [ ] 5.3 把 spec delta 的 Scenario 逐条映射到本文件命名验收项 / 测试类，
+- [x] 5.3 把 spec delta 的 Scenario 逐条映射到本文件命名验收项 / 测试类，
   SHALL NOT 留下无测试的 Scenario；落点：`tasks.md` 与
   `central-server/src/test/java/.../`。
-- [ ] 5.4 Scenario → 命名验收项/测试映射表（见下）落盘并逐条复核（S1–S4）。
+- [x] 5.4 Scenario → 命名验收项/测试映射表（见下）落盘并逐条复核（S1–S4）。
 
 ### Scenario → 命名验收项/测试映射（1.3 / 5.3 / 5.4）
 

@@ -11,10 +11,13 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerIdentity;
 import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
 import com.gzc.just.play.last.war.centralserver.match.list.BattleMatchedHandler;
 import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.match.mgr.TeamStartMatchResult;
@@ -57,14 +60,14 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
 
-    private com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator battleIdGenerator;
+    private BattleIdGenerator battleIdGenerator;
 
     /** AI 机器人的 guid 基数与昵称前缀（CreateBattle 中 ifAiRobot=true 的座位） */
     private static final long AI_ROBOT_GUID_BASE = 900_000_000L;
 
     private static final String AI_ROBOT_NAME_PREFIX = "AI-";
 
-    private com.gzc.just.play.last.war.centralserver.battle.BattleManager battleManager;
+    private BattleManager battleManager;
 
     private UserStatusService userStatusService;
 
@@ -76,36 +79,51 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     private final Map<Integer, CsMatchPlayer> matchPlayers = new ConcurrentHashMap<>();
 
     /**
-     * 由启动壳显式注入进程级战斗状态中心。
+     * 由启动壳显式注入全部进程级依赖。
      *
      * <p>本服务的 createBattle 写入已跑在全局 actor 的 periodicTask owner 线程上，
-     * 注入即可，SHALL NOT 再包一层 command。</p>
+     * 注入即可，SHALL NOT 再包一层 command。注入完成后 SHALL 由启动壳调用 {@link #init()}
+     * 注册匹配达成回调。</p>
      *
      * @param battleManager 进程级战斗状态中心
+     * @param battleIdGenerator 全局唯一 battleId 发号器
+     * @param userStatusService 用户状态服务
+     * @param mapLogicCfgManager 地图逻辑配置
+     * @param matchMgr 匹配管理器
+     * @param centralServerConnector 中心服连接器
+     * @param sceneServerRegistry SceneServer 实例注册表
+     * @param heroOwnershipService 玩家可选英雄服务
+     * @param defaultGateServerId Gate 服 ID（ServerConfig.xml 的 gate.server.id）
      */
-    public void configure(BattleManager battleManager) {
+    public void configure(BattleManager battleManager, BattleIdGenerator battleIdGenerator,
+        UserStatusService userStatusService, MapLogicCfgManager mapLogicCfgManager,
+        MatchMgr matchMgr, CentralServerConnector centralServerConnector,
+        SceneServerRegistry sceneServerRegistry, HeroOwnershipService heroOwnershipService,
+        int defaultGateServerId) {
         this.battleManager = battleManager;
+        this.battleIdGenerator = battleIdGenerator;
+        this.userStatusService = userStatusService;
+        this.mapLogicCfgManager = mapLogicCfgManager;
+        this.matchMgr = matchMgr;
+        this.centralServerConnector = centralServerConnector;
+        this.sceneServerRegistry = sceneServerRegistry;
+        this.heroOwnershipService = heroOwnershipService;
+        this.defaultGateServerId = defaultGateServerId;
     }
 
-    /** 由启动壳显式调用。 */
+    /** 由启动壳在 configure 之后显式调用。 */
     public void init() {
         // 注册匹配达成回调：CCSMatchMgr::OnBattleMached 的移植实现在本类。
-        // 定时任务已按批次 8.2c-6b 收敛到全局 actor 的 tick 驱动，本方法只保留回调注册。
-        if (matchMgr != null) {
-            matchMgr.setMatchedHandler(this);
-        }
+        matchMgr.setMatchedHandler(this);
     }
 
     /**
      * 驱动移植后的匹配列表判定（CCSMatchMgr::Update 的等价调度）。
      *
-     * <p>由全局 actor 按 1000ms 间隔 tick 触发（批次 8.2c-6b），SHALL NOT 对齐
-     * C++ {@code c_matcherDelay = 100} 的 100ms 节拍（裁定①，10 倍偏差另开 change）。
+     * <p>由全局 actor 按 100ms 间隔 tick 触发（对齐 C++ c_matcherDelay = 100）。
      */
     public void updateMatchMgr() {
-        if (matchMgr != null) {
-            matchMgr.update();
-        }
+        matchMgr.update();
     }
 
     /**
@@ -118,7 +136,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         int matchType = msg.getMatchtype();
         int mapId = msg.hasMapid() ? msg.getMapid() : DEFAULT_MAP_ID;
 
-        Long userId = userStatusService != null ? userStatusService.resolveUserIdByNsid(nsid) : null;
+        Long userId = userStatusService.resolveUserIdByNsid(nsid);
         if (userId == null || userId <= 0) {
             LOGGER.warn("Player nsid {} has no bound userId, reject create match team", nsid);
             sendAskRet(gateCtx, nsid, 8280, 3);
@@ -138,7 +156,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             sendAskRet(gateCtx, nsid, 8280, 5);
             return;
         }
-        if (mapLogicCfgManager == null || mapLogicCfgManager.getMapLogicCfg(mapId) == null) {
+        if (mapLogicCfgManager.getMapLogicCfg(mapId) == null) {
             LOGGER.warn("nsid {} invalid mapId={}, reject create match team", nsid, mapId);
             sendAskRet(gateCtx, nsid, 8280, 6);
             return;
@@ -151,12 +169,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             sendAskRet(gateCtx, nsid, 8280, 7);
             return;
         }
-        if (matchMgr == null) {
-            LOGGER.error("MatchMgr unavailable, cannot create match team for nsid {}", nsid);
-            sendAskRet(gateCtx, nsid, 8280, 8);
-            return;
-        }
-
         MatchTeam team = matchMgr.userCreateTeam(player, type, mapId);
         if (team == null) {
             LOGGER.warn("nsid {} create match team failed", nsid);
@@ -179,11 +191,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             sendAskRet(gateCtx, nsid, 8284, 1);
             return;
         }
-        if (matchMgr == null) {
-            LOGGER.error("MatchMgr unavailable, cannot start match for nsid {}", nsid);
-            sendAskRet(gateCtx, nsid, 8284, 3);
-            return;
-        }
         TeamStartMatchResult result = matchMgr.teamStartMatch(player);
         if (result != TeamStartMatchResult.OK) {
             LOGGER.warn("nsid {} start match rejected: {}", nsid, result);
@@ -204,9 +211,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             sendAskRet(gateCtx, nsid, 8285, 1);
             return;
         }
-        if (matchMgr != null) {
-            matchMgr.teamStopMatch(player);
-        }
+        matchMgr.teamStopMatch(player);
         LOGGER.info("Player nsid {} stopped matching", nsid);
         // 与 C++ 一致：成功路径不下发 AskRet
     }
@@ -222,11 +227,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         if (player == null || player.getMatchTeamId() == 0) {
             LOGGER.warn("Player nsid {} not in match team, reject request match team list", nsid);
             sendAskRet(gateCtx, nsid, 8287, 1);
-            return;
-        }
-        if (matchMgr == null) {
-            LOGGER.error("MatchMgr unavailable, cannot push online player for nsid {}", nsid);
-            sendAskRet(gateCtx, nsid, 8287, 3);
             return;
         }
         if (!matchMgr.pushDataOnlinePlayer(player)) {
@@ -431,11 +431,11 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         }
     }
 
-    private com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector centralServerConnector;
+    private CentralServerConnector centralServerConnector;
 
     private SceneServerRegistry sceneServerRegistry;
 
-    private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;
+    private HeroOwnershipService heroOwnershipService;
 
     // 避免 all-in-one 启动初期重复刷屏
     /** 场景未就绪日志节流时间戳：匹配调度线程与消息线程均可能读写，保留 volatile。 */
@@ -524,12 +524,10 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
         registerBattleSnapshot(battleId, mapId, players, selectedSceneSsId());
         // 对齐 C++ CCSBattle::m_Type：匹配战在建战入口写入类型，供孤儿清除时做玩家状态回收
-        if (battleManager != null) {
-            battleManager.setBattleType(battleId, com.gzc.just.play.last.war.centralserver.user.BattleType.Match);
-            // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：战斗登记进表后把玩家置为异步中。
-            // 必须在 registerBattleSnapshot 之后——按 battleId 推进需要战斗已在战斗表里。
-            battleManager.markPlayersAsync(battleId);
-        }
+        battleManager.setBattleType(battleId, com.gzc.just.play.last.war.centralserver.user.BattleType.Match);
+        // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：战斗登记进表后把玩家置为异步中。
+        // 必须在 registerBattleSnapshot 之后——按 battleId 推进需要战斗已在战斗表里。
+        battleManager.markPlayersAsync(battleId);
 
         // 2. 向所有匹配的玩家发送 BattleBaseInfo 与 BattleSeatPosInfo
         //    移植 C++ CCSBattle::Start()（CSBattle.cpp:91-130）：非房间类型在向 SceneServer
@@ -618,7 +616,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
     /** 取玩家金币（对应 C++ CCSUser::GetGold()）；查不到用户时为 0，不阻断建战。 */
     private long resolvePlayerGold(long userId) {
-        if (userStatusService == null || userId <= 0) {
+        if (userId <= 0) {
             return 0L;
         }
         User user = userStatusService.getUserInfoObject(userId);
@@ -660,10 +658,8 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
                 // 移植 C++ CCSBattle::AddBattleHeroAndOtherList：真人条目携带可选英雄，
                 // SceneServer 的 IfCanSelectHero 只认这个列表，没有本地兜底。
-                if (heroOwnershipService != null) {
-                    for (int heroId : heroOwnershipService.ownedHeroIds(player.getPlayerId())) {
-                        userBuilder.addCanUseHeroList(heroId);
-                    }
+                for (int heroId : heroOwnershipService.ownedHeroIds(player.getPlayerId())) {
+                    userBuilder.addCanUseHeroList(heroId);
                 }
 
                 builder.addUserinfo(userBuilder);
@@ -690,14 +686,12 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
             // 对齐 C++ CCSBattle::Start()（CSBattle.cpp:121-130）：**下发之前**先把玩家置为异步中。
             // 这里必须传玩家列表——此时战斗尚未登记进 battleMap，按 battleId 推不动。
-            if (battleManager != null) {
-                battleManager.markPlayersAsync(battleId,
-                    collectPlayerIds(players));
-            }
+            battleManager.markPlayersAsync(battleId,
+                collectPlayerIds(players));
 
             // 对齐 C++ CCSKernel::GetMiniBattleNumSS()：先选定承载实例，再把建战请求只发给它。
             // 注册表尚未登记任何实例时（部署未走注册流程）退回按服务类型发送，避免建战直接失败。
-            boolean registryReady = sceneServerRegistry != null && sceneServerRegistry.hasInstances();
+            boolean registryReady = sceneServerRegistry.hasInstances();
             Integer targetSsid = null;
             Channel targetChannel = null;
             if (registryReady) {
@@ -741,9 +735,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             }
 
             if (ok) {
-                if (sceneServerRegistry != null) {
-                    sceneServerRegistry.addBattleNum(targetSsid, 1);
-                }
+                sceneServerRegistry.addBattleNum(targetSsid, 1);
                 LOGGER.info("Sent CreateBattle to SceneServer: battleId={}, ssId={}", battleId, targetSsid);
             }
 
@@ -761,9 +753,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      * @param battleId 战斗 ID
      */
     private void rollbackPlayersToLobby(long battleId) {
-        if (battleManager != null) {
-            battleManager.rollbackPlayersToLobby(battleId);
-        }
+        battleManager.rollbackPlayersToLobby(battleId);
     }
 
     /**
@@ -772,14 +762,12 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      * @return 选中的 ssid；无可用实例时返回 null
      */
     private Integer selectedSceneSsId() {
-        if (sceneServerRegistry != null) {
-            Integer selected = sceneServerRegistry.selectLeastLoadedSsid();
-            if (selected != null) {
-                return selected;
-            }
+        Integer selected = sceneServerRegistry.selectLeastLoadedSsid();
+        if (selected != null) {
+            return selected;
         }
         // 注册表不可用时退回「当前连接上的 SS 身份」，保证单实例部署行为不变
-        if (centralServerConnector == null || centralServerConnector.getConnectionManager() == null) {
+        if (centralServerConnector.getConnectionManager() == null) {
             return null;
         }
         return SceneServerIdentity.readSsid(centralServerConnector.getConnectionManager()
@@ -788,7 +776,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     }
 
     private void registerBattleSnapshot(long battleId, int mapId, List<PlayerQueueInfo> players, Integer ssId) {
-        if (battleManager == null || players == null || players.isEmpty()) {
+        if (players == null || players.isEmpty()) {
             return;
         }
         Map<Long, Integer> playerGroupIds = new HashMap<>();

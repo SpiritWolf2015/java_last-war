@@ -17,6 +17,8 @@ import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleRoom;
 import com.gzc.just.play.last.war.centralserver.battle.model.BattleStatus;
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
@@ -43,10 +45,10 @@ public class BattleManager implements ProcessService {
     private BattleIdGenerator battleIdGenerator;
 
     /** SceneServer 实例注册表：战斗销毁时回收该实例的承载计数 */
-    private com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry sceneServerRegistry;
+    private SceneServerRegistry sceneServerRegistry;
 
     /** 匹配管理器：孤儿清除时尽力回收玩家在匹配队伍中的归属（缺失时只重置状态） */
-    private com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr matchMgr;
+    private MatchMgr matchMgr;
 
     private long roomIdGenerator = 1000L;
 
@@ -60,6 +62,27 @@ public class BattleManager implements ProcessService {
 
     /** 兜底扫描周期（毫秒） */
     private static final long ASYNC_GUARD_INTERVAL_MILLIS = 5_000L;
+
+    /**
+     * 由启动壳显式注入全部进程级业务依赖。
+     *
+     * @param config 中心服配置
+     * @param userService 用户状态服务
+     * @param battleSettlementService 战斗结算服务
+     * @param battleIdGenerator 全局唯一 battleId 发号器
+     * @param sceneServerRegistry SceneServer 实例注册表
+     * @param matchMgr 匹配管理器
+     */
+    public void configure(CentralServerConfig config, UserStatusService userService,
+        BattleSettlementService battleSettlementService, BattleIdGenerator battleIdGenerator,
+        SceneServerRegistry sceneServerRegistry, MatchMgr matchMgr) {
+        this.config = config;
+        this.userService = userService;
+        this.battleSettlementService = battleSettlementService;
+        this.battleIdGenerator = battleIdGenerator;
+        this.sceneServerRegistry = sceneServerRegistry;
+        this.matchMgr = matchMgr;
+    }
 
     /** 由启动壳关闭时显式调用。 */
     public void destroy() {

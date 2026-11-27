@@ -12,6 +12,8 @@ import com.gzc.just.play.last.war.centralserver.battle.BattleAchievementFacade;
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
 import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
 import com.gzc.just.play.last.war.centralserver.battle.BattleReconciliationService;
+import com.gzc.just.play.last.war.centralserver.battle.BattleRewardProperties;
+import com.gzc.just.play.last.war.centralserver.battle.BattleSettlementService;
 import com.gzc.just.play.last.war.centralserver.cache.CaffeineStatusCache;
 import com.gzc.just.play.last.war.centralserver.cache.StatusCache;
 import com.gzc.just.play.last.war.centralserver.config.CentralConnectionManagerConfig;
@@ -21,11 +23,13 @@ import com.gzc.just.play.last.war.centralserver.config.CentralNettyConfiguration
 import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.config.CentralServiceConfiguration;
 import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
+import com.gzc.just.play.last.war.centralserver.config.MatchAiFillWaitConfig;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsSkillCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepository;
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
@@ -43,6 +47,8 @@ import com.gzc.just.play.last.war.centralserver.handler.SsAskRegisteHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SsToCsHeartbeatHandler;
 import com.gzc.just.play.last.war.centralserver.handler.SyncAllBattleInfoHandler;
 import com.gzc.just.play.last.war.centralserver.handler.UserMessageHandler;
+import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
+import com.gzc.just.play.last.war.centralserver.hero.JdbcUserHeroRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
@@ -50,6 +56,7 @@ import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRe
 import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcInventoryRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcItemRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.JdbcItemStackRepository;
+import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.centralserver.quest.QuestBootstrap;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.quest.repository.JdbcQuestProgressRepository;
@@ -206,7 +213,6 @@ public class CentralRuntimeBootstrap implements ProcessController {
         RankingService rankingService = serviceFactory.rankingService();
         ServerStatusService serverStatusService = serviceFactory.serverStatusService();
         MatchmakingService matchmakingService = serviceFactory.matchmakingService();
-        matchmakingService.init();
 
         BattleAchievementFacade battleAchievementFacade = new BattleAchievementFacade();
         battleAchievementFacade.init();
@@ -214,6 +220,20 @@ public class CentralRuntimeBootstrap implements ProcessController {
         BattleIdGenerator battleIdGenerator = new BattleIdGenerator();
         BattleReconciliationService battleReconciliationService = new BattleReconciliationService();
         battleReconciliationService.configure(battleManager, battleIdGenerator);
+
+        // 进程级业务对象显式构造（替代零调用死工厂 CentralMiscConfiguration）。
+        int gateServerId = configXml.intConfig(config, "gate.server.id", 1);
+        SceneServerRegistry sceneServerRegistry = new SceneServerRegistry();
+        MatchAiFillWaitConfig matchAiFillWaitConfig = new MatchAiFillWaitConfig(
+            configXml.intConfig(config, "central.match.ai-fill-wait-seconds-min", 10),
+            configXml.intConfig(config, "central.match.ai-fill-wait-seconds-max", 30));
+        MatchMgr matchMgr = new MatchMgr(mapLogicCfgManager, matchAiFillWaitConfig);
+        JdbcUserHeroRepository userHeroRepository = new JdbcUserHeroRepository(jdbcTemplate);
+        String fallbackHeroIds = configXml.textConfig(config, "central.hero.fallback-hero-ids", "");
+        HeroOwnershipService heroOwnershipService = new HeroOwnershipService(
+            userHeroRepository, csUserCfgManager, csCfgManager, fallbackHeroIds);
+        BattleRewardProperties battleRewardProperties = new BattleRewardProperties();
+
         QuestBootstrap questBootstrap = new QuestBootstrap(questRepository);
         questBootstrap.ensureDefaultBattleQuests();
 
@@ -231,6 +251,12 @@ public class CentralRuntimeBootstrap implements ProcessController {
         QuestManager questManager = new QuestManager(
             questRepository, questProgressRepository, statusRepository, statusCache);
 
+        BattleSettlementService battleSettlementService = new BattleSettlementService();
+        battleSettlementService.configure(userStatusService, questManager,
+            battleAchievementFacade, battleRewardProperties);
+        battleManager.configure(centralConfig, userStatusService, battleSettlementService,
+            battleIdGenerator, sceneServerRegistry, matchMgr);
+
         CsCfgFanoutService fanoutService = new CsCfgFanoutService(
             csCfgManager, csSkillCfgManager, new ConfigPayloadCodec());
         CreateBattleResponseHandler createBattleHandler = handlerFactory.createBattleResponseHandler();
@@ -245,6 +271,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         statusHandler.configure(serverStatusService);
         SsAskAllCfgListHandler askCfgHandler = handlerFactory.ssAskAllCfgListHandler(fanoutService);
         SsAskRegisteHandler registeHandler = handlerFactory.ssAskRegisteHandler();
+        registeHandler.configure(sceneServerRegistry, gateServerId);
         SyncAllBattleInfoHandler syncBattleHandler = handlerFactory.syncAllBattleInfoHandler();
         UserMessageHandler userHandler = handlerFactory.userMessageHandler();
         userHandler.configure(userStatusService);
@@ -256,6 +283,13 @@ public class CentralRuntimeBootstrap implements ProcessController {
             reportGcHandler, statusHandler, askCfgHandler, registeHandler,
             syncBattleHandler, userHandler, gsHeartbeatHandler, ssHeartbeatHandler);
 
+        // 依赖接线：全部进程级对象构造完成后一次性注入；init() 必须在 configure 之后，
+        // 且 SHALL 在全局 actor 启动之前完成匹配达成回调注册。
+        matchmakingService.configure(battleManager, battleIdGenerator, userStatusService,
+            mapLogicCfgManager, matchMgr, connector, sceneServerRegistry, heroOwnershipService,
+            gateServerId);
+        matchmakingService.init();
+
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
         graphEntry.initializeGraph();
@@ -266,8 +300,6 @@ public class CentralRuntimeBootstrap implements ProcessController {
         createBattleHandler.configure(battleManager, commandSink);
         finishBattleHandler.configure(battleManager, commandSink);
         syncBattleHandler.configure(battleReconciliationService, commandSink);
-        matchmakingService.configure(battleManager);
-
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
             collectionConfig.explicitHandlerCollection(List.of(graphEntry)));
         MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);

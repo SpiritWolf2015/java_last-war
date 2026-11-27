@@ -3,10 +3,10 @@ package com.gzc.just.play.last.war.centralserver.service;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +20,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.centralserver.battle.BattleIdGenerator;
+import com.gzc.just.play.last.war.centralserver.battle.BattleManager;
+import com.gzc.just.play.last.war.centralserver.config.MapLogicCfgManager;
 import com.gzc.just.play.last.war.centralserver.connection.CentralServerConnector;
+import com.gzc.just.play.last.war.centralserver.connection.SceneServerRegistry;
+import com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService;
+import com.gzc.just.play.last.war.centralserver.match.mgr.MatchMgr;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 
@@ -34,26 +39,34 @@ class MatchmakingServiceCreateBattleTest {
     @Mock
     private ServerConnectionManager connectionManager;
 
-    private static void inject(Object target, String fieldName, Object value) {
-        try {
-            Field f = target.getClass().getDeclaredField(fieldName);
-            f.setAccessible(true);
-            f.set(target, value);
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to inject field: " + fieldName, e);
-        }
-    }
+    @Mock
+    private BattleManager battleManager;
+
+    @Mock
+    private UserStatusService userStatusService;
+
+    @Mock
+    private MapLogicCfgManager mapLogicCfgManager;
+
+    @Mock
+    private MatchMgr matchMgr;
+
+    @Mock
+    private HeroOwnershipService heroOwnershipService;
 
     @Test
     @DisplayName("1 名真人 + AI 补位 SHALL 照常建战（C++ 无真人数量门槛）")
     void singlePlayerWithAiRobotsCreatesBattle() throws Exception {
         MatchmakingService service = new MatchmakingService();
-        inject(service, "centralServerConnector", connector);
-        inject(service, "battleIdGenerator", new BattleIdGenerator());
         when(connector.getConnectionManager()).thenReturn(connectionManager);
         when(connectionManager.hasServerConfig(ConnectionServerType.SCENE_SERVER)).thenReturn(true);
         when(connectionManager.trySendMsg(eq(ConnectionServerType.SCENE_SERVER), anyInt(), any()))
             .thenReturn(true);
+        when(heroOwnershipService.ownedHeroIds(anyLong())).thenReturn(List.of());
+
+        // 由启动壳显式注入全部进程级依赖（activate-battle-full-chain 接线后不再允许 null 短路）。
+        service.configure(battleManager, new BattleIdGenerator(), userStatusService, mapLogicCfgManager,
+            matchMgr, connector, new SceneServerRegistry(), heroOwnershipService, 1);
 
         List<PlayerQueueInfo> players = new ArrayList<>();
         PlayerQueueInfo player = new PlayerQueueInfo();

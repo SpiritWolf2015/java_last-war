@@ -69,6 +69,22 @@ public class BattleSettlementService {
 
     private BattleRewardProperties battleRewardProperties;
 
+    /**
+     * 由启动壳显式注入全部业务依赖。
+     *
+     * @param userStatusService 用户状态服务
+     * @param questManager 任务管理器
+     * @param battleAchievementFacade 战斗成就门面
+     * @param battleRewardProperties 战斗奖励配置
+     */
+    public void configure(UserStatusService userStatusService, QuestManager questManager,
+        BattleAchievementFacade battleAchievementFacade, BattleRewardProperties battleRewardProperties) {
+        this.userStatusService = userStatusService;
+        this.questManager = questManager;
+        this.battleAchievementFacade = battleAchievementFacade;
+        this.battleRewardProperties = battleRewardProperties;
+    }
+
     public int settleBattle(Battle battle, SSToCS.FinishBattle finishBattle) {
         if (battle == null || finishBattle == null || userStatusService == null) {
             return 0;

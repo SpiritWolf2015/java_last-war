@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 import io.netty.channel.Channel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * SceneServer 实例注册表：按 ssid 记录实例连接与承载战斗数。
@@ -19,6 +21,8 @@ import io.netty.channel.Channel;
  * 与 C++ 的一处差异：承载计数双向变化，C++ 只有 {@code AddBattleNum(+1)}，全库无 -1 调用点。</p>
  */
 public class SceneServerRegistry {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerRegistry.class);
 
     /**
      * SS 实例 ping 新鲜阈值：超过该时长未收到 SS 心跳的实例不参与选路。
@@ -69,6 +73,13 @@ public class SceneServerRegistry {
             long now = clock.getAsLong();
             Entry old = instances.get(ssid);
             if (old != null && old.channel == channel) {
+                return;
+            }
+            // A5：同一 ssid 被另一条仍活跃的连接认领时归属歧义，SHALL 报错并拒绝覆盖，
+            // SHALL NOT 静默误投到新连接；原连接已失效时才允许作为重连替换。
+            if (old != null && old.channel != null && old.channel.isActive()) {
+                LOGGER.error("SceneServer ssid={} route ownership conflict: keep active channel={}, reject incoming={}",
+                    ssid, old.channel, channel);
                 return;
             }
             Entry entry = new Entry(channel, now);

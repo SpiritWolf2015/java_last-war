@@ -32,8 +32,19 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
 
     private static final int RET_MSG_ID = CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE;
 
-    /** C++ 里的 GS 基准 id（m_un32GSBaseIdx），当前只有一套 GS，固定为 1 */
-    private static final int BASE_GS_ID = 1;
+    /** GS 基准 id（对齐 C++ m_un32GSBaseIdx），由 ServerConfig.xml 的 gate.server.id 单一真值注入 */
+    private int baseGsId;
+
+    /**
+     * 由启动壳显式注入 SS 注册表与 GS 基准 id。
+     *
+     * @param sceneServerRegistry SceneServer 实例注册表
+     * @param baseGsId GS 基准 id（gate.server.id）
+     */
+    public void configure(SceneServerRegistry sceneServerRegistry, int baseGsId) {
+        this.sceneServerRegistry = sceneServerRegistry;
+        this.baseGsId = baseGsId;
+    }
 
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
@@ -58,15 +69,13 @@ public class SsAskRegisteHandler implements SimpleMessageHandler {
         // 对齐 C++ ICSSSInfo::GetSSID()：把 SS 身份记到连接上，供对账做归属过滤
         SceneServerIdentity.writeSsid(ctx != null ? ctx.channel() : null, ssid);
         // 对齐 C++ CCSKernel::m_pcSSInfoList：登记实例，供建战按实例选路
-        if (sceneServerRegistry != null) {
-            sceneServerRegistry.register(ssid, ctx != null ? ctx.channel() : null);
-        }
+        sceneServerRegistry.register(ssid, ctx != null ? ctx.channel() : null);
 
         CSToSS.AskRegisteRet response = CSToSS.AskRegisteRet.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet)
             .setRet(0)
             .setTime(System.currentTimeMillis())
-            .setBasegsid(BASE_GS_ID)
+            .setBasegsid(baseGsId)
             .build();
         NetUtils.sendMsg(ctx.channel(), RET_MSG_ID, response);
     }
