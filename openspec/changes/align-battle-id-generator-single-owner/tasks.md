@@ -26,48 +26,70 @@ change 保持 ACTIVE 待用户手动 push 后归档。
 
 ## 1. 生产代码：接口与 AtomicLong 降级（D1 / D2）
 
-- [ ] 1.1 `BattleIdGenerator` SHALL `implements ProcessService`，补 import 与类级
+- [x] 1.1 `BattleIdGenerator` SHALL `implements ProcessService`，补 import 与类级
   Javadoc（写明进程级单线程归属）；落点：`battle/`。
-- [ ] 1.2 `AtomicLong` SHALL 降级为普通 `long`：`next()` 前自增、`raiseTo()` 取大值、
+- [x] 1.2 `AtomicLong` SHALL 降级为普通 `long`：`next()` 前自增、`raiseTo()` 取大值、
   `current()` 直读；删除 CAS 循环与 `java.util.concurrent.atomic` import；
   SHALL NOT 残留 `Atomic*` / `synchronized` / `volatile` / 显式锁。
-- [ ] 1.3 定向复核 `BattleIdGeneratorTest` 三个用例仍绿（改造见 3.1）。
+- [x] 1.3 定向复核 `BattleIdGeneratorTest` 三个用例仍绿（改造见 3.1）。
 
 ## 2. DI 图覆盖（D3 / A2 / A6）
 
-- [ ] 2.1 `CentralSingletonModule` 增加 `@Provides @Singleton static BattleIdGenerator
+- [x] 2.1 `CentralSingletonModule` 增加 `@Provides @Singleton static BattleIdGenerator
   provideBattleIdGenerator(BattleManager)`，返回 `battleManager.getBattleIdGenerator()`；
   `BattleManager` 增加 public getter 并注明「供编译期 DI 图转发，SHALL NOT 用于业务取号」。
-- [ ] 2.2 实证覆盖率门禁把发号器判为 compliant（非 allowlist 放行），且 SHALL NOT
+- [x] 2.2 实证覆盖率门禁把发号器判为 compliant（非 allowlist 放行），且 SHALL NOT
   修改 `check_di_contract_coverage.py` 判据、SHALL NOT 向
   `di_contract_allowlist.txt` 新增条目。
 
 ## 3. 测试与语义锁（D4 / A10）
 
-- [ ] 3.1 `BattleIdGeneratorTest` 的 `concurrentNextProducesUniqueIds` 改为单线程
+- [x] 3.1 `BattleIdGeneratorTest` 的 `concurrentNextProducesUniqueIds` 改为单线程
   「连续发号严格递增且无重复」，去掉线程池 / `CountDownLatch` / lambda 依赖；
   `BattleReconciliationServiceTest` 的 `current()` 断言不变。
-- [ ] 3.2 新增独立文件 `BattleIdGeneratorContractTest`：源码检查
+- [x] 3.2 新增独立文件 `BattleIdGeneratorContractTest`：源码检查
   `implements ProcessService`、`CentralSingletonModule` 含 `provideBattleIdGenerator`、
   `BattleIdGenerator.java` 不含并发 API 与 CAS 循环；并断言
   `next()` 严格递增、`raiseTo` 只升不降。
-- [ ] 3.3 复核 `*LayerContractTest` 与 `CentralBattleChainWiringTest` 仍绿
+- [x] 3.3 复核 `*LayerContractTest` 与 `CentralBattleChainWiringTest` 仍绿
   （三处共享同一发号器断言不因 getter / `@Provides` 变化而失效）。
 
 ## 4. 全量回归与真红（A10 / 发布口径）
 
-- [ ] 4.1 `mvn clean test` + `python scripts/ci/check_all.py`（9 步）+
+- [x] 4.1 `mvn clean test` + `python scripts/ci/check_all.py`（9 步）+
   `openspec validate --changes` / `--specs` + `git diff --check`。
-- [ ] 4.2 真红：删除 `implements ProcessService`、恢复 `AtomicLong`、删除
+- [x] 4.2 真红：删除 `implements ProcessService`、恢复 `AtomicLong`、删除
   `@Provides provideBattleIdGenerator` 三个破坏点 SHALL 各自令语义锁测试 FAIL，
   字节级恢复后 SHALL GREEN。
-- [ ] 4.3 复核 `check_all.py` 第 5 步 hotswap-shape 与第 6 步 structural diff
+- [x] 4.3 复核 `check_all.py` 第 5 步 hotswap-shape 与第 6 步 structural diff
   （P1/P6 结构变更登记为停服更新，report 模式不阻断）。
 
 ## 5. 逐阶段本地 commit 与收尾
 
-- [ ] 5.1 逐阶段本地 commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档；
+- [x] 5.1 逐阶段本地 commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档；
   tasks.md 勾选并写入验证证据与 commit hash。
+
+## 验证证据与本地 commit（2026-11-27）
+
+- 定向回归：`mvn -pl central-server -am "-Dtest=BattleIdGeneratorTest,BattleIdGeneratorContractTest,BattleReconciliationServiceTest,CentralBattleChainWiringTest,CentralProcessGraphSmokeTest,CentralServerLayerContractTest" -Dsurefire.failIfNoSpecifiedTests=false test` → **30 tests / 0 failures / 0 errors**，spotless:check 显示 5 个变更文件全部 clean。
+- 全量：`mvn clean test`（JDK 21.0.12）→ BUILD SUCCESS，8 模块全 SUCCESS，Total 05:23。
+- `python scripts/ci/check_all.py` → **9 步 ALL CHECKS PASSED**：encoding 2915/0、language 1567/0、battle-no-lock 664/0、di-contract `points=89 compliant=21 exempt=11 allowlisted=57 changed=5 violations=0 stale=0`、hotswap-shape 1244/0、hotswap-structural report、spotless、checkstyle、layer-contract gate tests。
+- 第 6 步 report 列出 4 个结构变更（P1 字段类型 `AtomicLong` → `long`、P6 `implements ProcessService`、P1 新增 `getBattleIdGenerator`、P1 新增 `provideBattleIdGenerator`），与 design.md 第 18 项「停服更新、SHALL NOT 走热更 patch」登记一致；`HOTSWAP_PATCH_MODE` 未启用，非阻断项。
+- `openspec validate --changes` 1 passed / 0 failed（exit 0）；`--specs` 134 passed / 0 failed；`git diff --check` exit 0。
+- 覆盖率门禁实证：`BattleIdGenerator` 由 `NOT_A_POINT` 变为 `POINT(process)` / `compliant`，来源 `provides@CentralSingletonModule.java`；`allowlisted` 仍 57、`stale=0`，SHALL NOT 改判据、SHALL NOT 扩 allowlist。
+- 真红（`.red_tmp.py` 逐点破坏 + 字节级恢复，执行后已删除）：
+  - CASE_1 删 `implements ProcessService` → `mvn_exit=1`，RESTORE_OK=True。
+  - CASE_2 恢复 `java.util.concurrent.atomic.AtomicLong` import → `mvn_exit=1`，RESTORE_OK=True。
+  - CASE_3 删除 `@Provides provideBattleIdGenerator` 方法块 → `mvn_exit=1`，RESTORE_OK=True。
+  - `FINAL_RESTORED_TEST_exit=0`、`RED_SUMMARY=ALL_OK`；恢复后 `git status --short` 为空。
+  - 注：首轮用不带 `-am` 的 `mvn -pl central-server` 时依赖解析失败导致编译错误，已按 `-am` 重跑；FINAL exit=0 证明命令本身可成功、CASE 失败来自语义锁。
+
+本地 commit（3 个，全部不 push、未 push）：
+- `3fdd4101` 阶段 0：change 产物（spec delta / design / tasks / proposal）。
+- `fb974815` 阶段 1-3：生产代码 + 测试改造 + 语义锁。
+- 阶段 4-5 收尾 commit（本次提交：tasks.md 勾选与验证证据），hash 由最终回复给出。
+
+change 保持 ACTIVE 待用户手动 push 后归档；6.1 保留未勾选（AI 无法代跑）。
 
 ## 6. 【待确认】
 
