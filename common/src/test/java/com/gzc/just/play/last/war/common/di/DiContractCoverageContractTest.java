@@ -31,15 +31,17 @@ class DiContractCoverageContractTest {
 
     private static final String ENTRY = "scripts/ci/check_all.py";
 
-    /** S1：门禁 SHALL 作为静态扫描步接入统一入口，且 9 步编号一致。 */
+    /** S1：门禁 SHALL 作为静态扫描步接入统一入口，且 10 步编号一致。 */
     @Test
     @DisplayName("S1 门禁脚本 SHALL 接入 check_all.py")
     void scenarioS1_gateIsWiredIntoCheckAll() {
         String entry = read(ENTRY);
         assertTrue(entry.contains("check_di_contract_coverage.py"), "gate script must be referenced");
-        assertTrue(entry.contains("[4/9] di-contract coverage"), "gate must be step 4 of 9");
-        assertTrue(entry.contains("[9/9] layer contract gate tests"), "step count must be 9");
-        assertFalse(entry.contains("[8/8]"), "legacy 8-step numbering must be gone");
+        assertTrue(entry.contains("[4/10] di-contract coverage"), "gate must be step 4 of 10");
+        assertTrue(entry.contains("[9/10] layer contract gate tests"), "step count must be 10");
+        assertTrue(entry.contains("[10/10] docs information architecture"),
+            "docs gate must be step 10 of 10");
+        assertFalse(entry.contains("[9/9]"), "legacy 9-step numbering must be gone");
     }
 
     /** S2：判据 SHALL 含 ratchet、STALE 销项、作用域匹配与装配类豁免。 */

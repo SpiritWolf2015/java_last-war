@@ -43,6 +43,16 @@ context: |
     lambda, method references, anonymous/nested types or switch-on-enum (A10). Structural changes
     (methods/fields/enum constants/implements) are only blocked for patch releases, not for
     normal restarts.
+  - Docs information architecture (change docs-information-architecture):
+    docs/README.md is the single entry point; current docs live in exactly five classes
+    architecture/, runbooks/, topics/, cppToJava/, legacy/ and legacy/ is frozen (no new files).
+    New or edited .md SHALL carry front matter (status: current|legacy|deprecated, owner, token,
+    updated) and SHALL be registered in the nearest 00-索引*.md or docs/README.md; the 221
+    existing docs are grandfathered by scripts/ci/docs_baseline.txt, and edited files must comply.
+    docs/ local links SHALL resolve; STALE baseline/legacy entries SHALL be removed.
+    Enforced by scripts/ci/check_docs.py as step 10 of scripts/ci/check_all.py.
+    Archived historical references in openspec/changes/archive/ are immutable and are NEVER a
+    reason to freeze structure: add an entry page plus a migration notice instead.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -123,6 +133,13 @@ rules:
       Every task that creates or edits a Java source file MUST state the single top-level type that
       file declares and confirm A10 compliance; verification MUST include
       python scripts/ci/check_hotswap_shape.py on the changed tree.
+    - >-
+      Any task that creates or edits a .md under docs/ MUST state the docs-information-architecture
+      contract: target class (architecture/ runbooks/ topics/ cppToJava/ legacy/), front matter
+      (status/owner/token/updated), the nearest 00-索引*.md registration, and the
+      scripts/ci/check_docs.py verification step. New docs SHALL NOT be placed in legacy/ and
+      SHALL NOT be created outside the five classes; archived openspec/changes/archive/ text is
+      immutable and SHALL NOT be edited to satisfy a doc restructure.
     - >-
       The remove-spring-boot change is explicitly authorized to remove the Spring Boot startup
       shell in six batches: delete application*.yml / spring.factories, replace @Value with XML

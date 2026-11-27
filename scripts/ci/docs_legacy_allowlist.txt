@@ -1,0 +1,4 @@
+# docs/legacy/ 允许存在的文档清单（冻结基线）。
+# 仅登记此处条目的文件可留在 legacy/；未登记的新文件报 LEGACY_ADDED，
+# 已消失的条目报 STALE。批 2 迁入历史文档时 SHALL 同步登记，批 2 之后冻结。
+docs/legacy/00-索引.md

@@ -5,18 +5,30 @@
 `check_all.py` / `openspec/config.yaml` 强制点。每批独立验证、独立本地 commit
 （不 push），change 保持 ACTIVE 待用户手动 push 后归档。
 
+2026-11-27 本轮范围裁定：只做批 0 立规矩；21 篇删除清单暂不确认，
+AI SHALL NOT 凭引用计数自行删除。
+
 ## 0. 立规矩（批 0）
 
-- [ ] 0.1 新增 `docs/README.md` 唯一总入口：5 类骨架 + `current/legacy/deprecated`
-  三态图例 + 各类索引链接。
-- [ ] 0.2 定 front matter 规范（`status` / `owner` / `token` / `updated`），
-  新写或改到的文件必填，存量渐进；写进 `docs/README.md`。
-- [ ] 0.3 新增 `scripts/ci/check_docs.py`（跨平台 Python，独立文件）：
-  索引登记 / 死链 / 命名 / `legacy/` 冻结 / front matter 五项检查。
-- [ ] 0.4 接入 `scripts/ci/check_all.py` 为第 10 步；`openspec/config.yaml` 的
-  context 与 rules 注入文档约束（A10 / 规范强制点）。
-- [ ] 0.5 补 `check_docs.py` 的自测（迷你 docs 树 fixture）：新增未登记索引、
-  死链、legacy 新增、front matter 缺失四类违规 SHALL 被拦下。
+- [x] 0.1 新增 `docs/README.md` 唯一总入口：5 类骨架 + `current/legacy/deprecated`
+  三态图例 + 各类索引链接；同步新建 5 类目录与各自 `00-索引.md` 骨架。
+- [x] 0.2 定 front matter 规范（`status` / `owner` / `token` / `updated`），
+  新写或改到的文件必填，存量渐进；写进 `docs/README.md`。实测存量 221 篇零
+  front matter，故按 `docs_baseline.txt` 快照 + ratchet 增量口径。
+- [x] 0.3 新增 `scripts/ci/check_docs.py`（跨平台 Python，独立文件）：
+  索引登记 / 死链 / 命名 / `legacy/` 冻结 / front matter 五项检查；存量 16 条
+  死链按 baseline 显式登记，改动即受检，删除即 STALE 销项。
+- [x] 0.4 接入 `scripts/ci/check_all.py` 为第 10 步（9 步扩为 10 步，标签全量同步）；
+  `openspec/config.yaml` 的 context 与 rules 注入文档约束
+  （`docs-information-architecture`）。
+- [x] 0.5 补 `check_docs.py` 的自测（迷你 docs 树 fixture）：新增未登记索引、
+  死链、legacy 新增、front matter 缺失四类违规 SHALL 被拦下；实测 7 个 CASE
+  （另含 BASELINE_GREEN / RESTORED_GREEN / WIRING_INJECTIONS）。
+- [x] 0.6 联动订正：`check_all.py` 扩为 10 步后，同步更新
+  `openspec/specs/di-contract-coverage/spec.md` 的 S1 scenario 与
+  `DiContractCoverageContractTest.scenarioS1_gateIsWiredIntoCheckAll`（并新增
+  第 10 步常驻断言，使「删第 10 步」能被第 9 步契约测试拦下）；
+  归档 `openspec/changes/archive/` 的历史证据一字不改。
 
 ### Scenario → 命名验收项/测试映射
 
@@ -25,7 +37,7 @@
 | S1 总入口与 5 类 | 0.1 / 3.2 | `check_docs.py#indexAndLayout` |
 | S2 front matter 与索引登记 | 0.2 / 0.3 | `check_docs.py#frontmatterAndIndex` |
 | S3 legacy 冻结与死链 | 0.3 / 2.3 | `check_docs.py#legacyFreezeAndLinks` |
-| S4 真红拒绝门禁回退 | 4.2 真红 | `check_docs.py` 四个破坏点 |
+| S4 真红拒绝门禁回退 | 0.4 / 0.5 / 4.2 | `check_docs.py --self-test` wiring CASE + `DiContractCoverageContractTest.scenarioS1_gateIsWiredIntoCheckAll` |
 
 ## 1. 双轨收敛（批 1：入口页 + 提示页）
 
@@ -69,8 +81,11 @@
 
 - [ ] 4.1 `python scripts/ci/check_all.py`（10 步）+ `openspec validate --changes`
   / `--specs` + `git diff --check` + 死链检查 0 违规 + legacy 冻结 0 新增。
-- [ ] 4.2 真红：`check_docs.py` 四个破坏点（删索引登记 / 造死链 /
-  legacy 新增 / front matter 缺失）SHALL 各自 FAIL，恢复后 GREEN。
+- [ ] 4.2 真红：① `check_docs.py` 四个文档破坏点（删索引登记 / 造死链 /
+  legacy 新增 / front matter 缺失）SHALL 各自 FAIL，恢复后 GREEN；② 三个门禁回退
+  破坏点（删 `check_all.py` 第 10 步 / 把 `check_docs.py` 判据改空 / 删
+  `config.yaml` 文档 rules）SHALL 分别令契约测试 S1、自测违规 CASE、自测
+  WIRING_INJECTIONS FAIL，恢复后 GREEN。
 - [ ] 4.3 逐批本地 commit（不 push），tasks 勾选并写入验证证据与 commit hash。
 
 ## 5. 【待确认】
@@ -88,6 +103,26 @@ openspec validate --changes
 openspec validate --specs
 git diff --check
 ```
+
+## 批 0 验证证据（2026-11-27，基线 commit `514fd1f0` + 本批改动工作树）
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `python scripts/ci/check_docs.py --generate-baseline` | 0 | `generated=221`（存量快照） |
+| `python scripts/ci/check_docs.py --self-test` | 0 | `cases=7 failed=0` |
+| `python scripts/ci/check_docs.py` | 0 | `baseline=221 legacy_allowed=1 violations=0` |
+| `mvn -q -pl common -Dtest=DiContractCoverageContractTest test` | 0 | 定向契约测试通过 |
+| `python scripts/ci/check_all.py` | 0 | 10 步 `ALL CHECKS PASSED` |
+| `openspec validate --changes` | 0 | 4 passed / 0 failed |
+| `openspec validate --specs` | 0 | 134 passed / 0 failed |
+| `git diff --check` | 0 | 无空白错误 |
+
+真红实证（S4）：两处注入点落地**之前**跑 `--self-test`，
+`WIRING_INJECTIONS` FAIL（`WIRING_CHECK_ALL_MISSING` + `WIRING_CONFIG_MISSING`），
+6 个文档 CASE 全 OK；落地 `check_all.py` 第 10 步与 `config.yaml` 注入后
+7 CASE 全 OK。另：`check_all.py` 由 9 步扩为 10 步时，
+`DiContractCoverageContractTest.scenarioS1_gateIsWiredIntoCheckAll` 实测 FAIL
+（`gate must be step 4 of 9`），订正后定向测试 GREEN——证明步骤编号语义锁生效。
 
 ## 约束
 
