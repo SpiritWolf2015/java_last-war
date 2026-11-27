@@ -4,7 +4,6 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgFanoutService;
 import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
 import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
 import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
-import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ReportGCMsgHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
@@ -31,11 +30,6 @@ public class CentralHandlerConfiguration {
     /** 构造 FinishBattle 处理器。 */
     public FinishBattleHandler finishBattleHandler() {
         return new FinishBattleHandler();
-    }
-
-    /** 构造 Matchmaking 处理器。 */
-    public MatchmakingHandler matchmakingHandler() {
-        return new MatchmakingHandler();
     }
 
     /** 构造 Ranking 处理器。 */

@@ -38,7 +38,6 @@ import com.gzc.just.play.last.war.centralserver.guild.repository.JdbcGuildReposi
 import com.gzc.just.play.last.war.centralserver.handler.CreateBattleResponseHandler;
 import com.gzc.just.play.last.war.centralserver.handler.FinishBattleHandler;
 import com.gzc.just.play.last.war.centralserver.handler.GsToCsHeartbeatHandler;
-import com.gzc.just.play.last.war.centralserver.handler.MatchmakingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.RankingHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ReportGCMsgHandler;
 import com.gzc.just.play.last.war.centralserver.handler.ServerStatusHandler;
@@ -261,8 +260,6 @@ public class CentralRuntimeBootstrap implements ProcessController {
             csCfgManager, csSkillCfgManager, new ConfigPayloadCodec());
         CreateBattleResponseHandler createBattleHandler = handlerFactory.createBattleResponseHandler();
         FinishBattleHandler finishBattleHandler = handlerFactory.finishBattleHandler();
-        MatchmakingHandler matchmakingHandler = handlerFactory.matchmakingHandler();
-        matchmakingHandler.configure(matchmakingService);
         RankingHandler rankingHandler = handlerFactory.rankingHandler();
         rankingHandler.configure(rankingService);
         ReportGCMsgHandler reportGcHandler = handlerFactory.reportGCMsgHandler();
@@ -280,7 +277,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         ssHeartbeatHandler.configure(sceneServerRegistry);
 
         List<SimpleMessageHandler> handlers = List.of(
-            createBattleHandler, finishBattleHandler, matchmakingHandler, rankingHandler,
+            createBattleHandler, finishBattleHandler, rankingHandler,
             reportGcHandler, statusHandler, askCfgHandler, registeHandler,
             syncBattleHandler, userHandler, gsHeartbeatHandler, ssHeartbeatHandler);
 

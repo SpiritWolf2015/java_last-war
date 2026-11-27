@@ -71,7 +71,8 @@ class CentralProcessGraphSmokeTest {
         try {
             assertNotNull(entry.getGlobalActor());
             assertTrue(entry.getGlobalActor().isRunning());
-            assertEquals(3, entry.getGlobalActor().getPeriodicTaskCount());
+            // 匹配判定 + 过期战斗清理两个任务；Java 自造 ProcessMatchingTask 已删除
+            assertEquals(2, entry.getGlobalActor().getPeriodicTaskCount());
         } finally {
             entry.shutdownGraph();
         }
@@ -122,8 +123,8 @@ class CentralProcessGraphSmokeTest {
         // 8.2c-6b：两个独立定时调度器已移除，SHALL NOT 残留 ScheduledExecutorService 字段
         assertThrows(NoSuchFieldException.class, () -> MatchmakingService.class.getDeclaredField("scheduler"));
         assertThrows(NoSuchFieldException.class, () -> BattleManager.class.getDeclaredField("scheduler"));
-        // C++ 考古结论（activate-battle-full-chain S1）：两个匹配任务间隔收敛为 c_matcherDelay=100ms
-        assertEquals(100L, CentralProcessGraphEntry.MATCHING_INTERVAL_MILLIS);
+        // C++ 考古结论（activate-battle-full-chain S1）：匹配判定间隔收敛为 c_matcherDelay=100ms；
+        // 自造队列的 MATCHING_INTERVAL_MILLIS 已由 register-central-battle-chain-residual-gaps 删除
         assertEquals(100L, CentralProcessGraphEntry.MATCH_MGR_UPDATE_INTERVAL_MILLIS);
         assertEquals(60_000L, CentralProcessGraphEntry.BATTLE_CLEANUP_INTERVAL_MILLIS);
         // 8.2c-6c：三个独立短异步线程池已移除，改为可注入的桥接执行器

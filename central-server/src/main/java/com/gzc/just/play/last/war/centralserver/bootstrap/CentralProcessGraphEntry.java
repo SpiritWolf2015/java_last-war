@@ -36,11 +36,13 @@ import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
  * SHALL NOT 向图传入容器上下文，SHALL NOT 容器反查。
  *
  * <p><b>批次 8.2c-6b 定时调度器收敛</b>：把 {@code MatchmakingService} 的
- * {@code processMatching} 与 {@code matchMgr.update()}、
- * {@code BattleManager} 的 {@code cleanupExpiredBattles}（60000ms）三个定时任务
+ * {@code matchMgr.update()} 与 {@code BattleManager} 的
+ * {@code cleanupExpiredBattles}（60000ms）两个定时任务
  * 从独立 {@code ScheduledExecutorService} 收进全局 actor 的 tick 按时间判断触发。
- * 2026-11-27 按 C++ 考古结论把两个匹配任务间隔收敛为 {@code c_matcherDelay=100}
- * 的 100ms（见 change activate-battle-full-chain 的 spec delta S1/S2）。全局 actor 的
+ * 2026-11-27 按 C++ 考古结论把匹配判定间隔收敛为 {@code c_matcherDelay=100}
+ * 的 100ms（见 change activate-battle-full-chain 的 spec delta S1/S2）；Java 自造的
+ * {@code processMatching} 队列由 change register-central-battle-chain-residual-gaps
+ * 删除。全局 actor 的
  * {@code CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS} 只是主循环驱动时钟，
  * SHALL NOT 与业务定时任务间隔混淆。
  *
@@ -63,9 +65,6 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
     private final List<SimpleMessageHandler> springHandlers;
 
     private Set<SimpleMessageHandler> handlers = Set.of();
-
-    /** 匹配处理触发间隔（毫秒）：对齐 C++ c_matcherDelay = 100（2026-11-27 考古结论）。 */
-    static final long MATCHING_INTERVAL_MILLIS = 100L;
 
     /** 匹配列表判定触发间隔（毫秒）：对齐 C++ c_matcherDelay = 100（2026-11-27 考古结论）。 */
     static final long MATCH_MGR_UPDATE_INTERVAL_MILLIS = 100L;
@@ -118,7 +117,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         this.springHandlers = springHandlers;
     }
 
-    /** 构建根组件、注册 3 个定时任务、注入桥接执行器并启动全局 actor，由启动壳显式调用。 */
+    /** 构建根组件、注册 2 个定时任务、注入桥接执行器并启动全局 actor，由启动壳显式调用。 */
     public void initializeGraph() {
         CentralProcessSingletonSeed seed = new CentralProcessSingletonSeed(config, serverConnectionManager,
             matchmakingService, battleManager);
@@ -129,7 +128,6 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         globalActor = component.globalActor();
         handlers = component.handlers();
         // 按 C++ 结论注册 100ms 匹配节拍，注册 SHALL 在 start() 之前完成
-        globalActor.registerPeriodicTask(MATCHING_INTERVAL_MILLIS, new ProcessMatchingTask(matchmakingService));
         globalActor.registerPeriodicTask(MATCH_MGR_UPDATE_INTERVAL_MILLIS, new UpdateMatchMgrTask(matchmakingService));
         globalActor.registerPeriodicTask(BATTLE_CLEANUP_INTERVAL_MILLIS, new BattleCleanupTask(battleManager));
         // 8.2c-6c：8 处 supplyAsync 改走全局 actor 命令队列，注入 SHALL 在 start() 之前完成

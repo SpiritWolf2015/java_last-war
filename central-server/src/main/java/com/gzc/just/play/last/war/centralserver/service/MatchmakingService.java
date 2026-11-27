@@ -49,15 +49,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      */
     private int defaultGateServerId;
 
-    // 等待匹配的玩家队列
-    private final Map<Long, PlayerQueueInfo> waitingPlayers = new ConcurrentHashMap<>();
-
-    // nsid -> playerId 映射
-    private final Map<Integer, Long> nsidToPlayerMap = new ConcurrentHashMap<>();
-
-    // nsid -> Gate ChannelHandlerContext 映射
-    private final Map<Integer, ChannelHandlerContext> nsidToGateCtx = new ConcurrentHashMap<>();
-
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
 
     private BattleIdGenerator battleIdGenerator;
@@ -175,8 +166,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             sendAskRet(gateCtx, nsid, 8280, 9);
             return;
         }
-        nsidToGateCtx.put(nsid, gateCtx);
-        nsidToPlayerMap.put(nsid, userId);
         LOGGER.info("User {} (nsid {}) created match team, type={} mapId={} teamId={}", userId, nsid, type, mapId,
             team.getTeamId());
     }
@@ -234,7 +223,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
             sendAskRet(gateCtx, nsid, 8287, 2);
             return;
         }
-        nsidToGateCtx.put(nsid, gateCtx);
         LOGGER.info("Player nsid {} pushed to online match list", nsid);
     }
 
@@ -311,126 +299,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
         }
     }
 
-    /**
-     * 添加玩家到匹配队列
-     */
-    public void addPlayerToQueue(long playerId, String playerName, int level) {
-        PlayerQueueInfo playerInfo = new PlayerQueueInfo();
-        playerInfo.setPlayerId(playerId);
-        playerInfo.setPlayerName(playerName);
-        playerInfo.setLevel(level);
-        playerInfo.setQueueTime(System.currentTimeMillis());
-
-        waitingPlayers.put(playerId, playerInfo);
-        LOGGER.info("Player {} (level {}) joined matchmaking queue", playerName, level);
-    }
-
-    /**
-     * 从匹配队列移除玩家
-     */
-    public void removePlayerFromQueue(long playerId) {
-        PlayerQueueInfo playerInfo = waitingPlayers.remove(playerId);
-        if (playerInfo != null) {
-            LOGGER.info("Player {} left matchmaking queue", playerInfo.getPlayerName());
-        }
-    }
-
-    /**
-     * 开始匹配
-     */
-    public String startMatchmaking(long playerId, Map<String, Object> matchParams) {
-        // 从参数中获取玩家信息
-        String playerName = (String) matchParams.getOrDefault("playerName", "Player" + playerId);
-        int level = (int) matchParams.getOrDefault("level", 1);
-
-        // 添加到匹配队列
-        addPlayerToQueue(playerId, playerName, level);
-
-        // 生成匹配ID
-        String matchId = "match_" + playerId + "_" + System.currentTimeMillis();
-        LOGGER.info("Start matching: playerId={}, matchId={}", playerId, matchId);
-        return matchId;
-    }
-
-    /**
-     * 取消匹配
-     */
-    public boolean cancelMatchmaking(long playerId) {
-        PlayerQueueInfo playerInfo = waitingPlayers.remove(playerId);
-        if (playerInfo != null) {
-            LOGGER.info("Player {} canceled matchmaking", playerInfo.getPlayerName());
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 获取匹配状态
-     */
-    public MatchmakingStatus getMatchmakingStatus(long playerId) {
-        PlayerQueueInfo playerInfo = waitingPlayers.get(playerId);
-        if (playerInfo == null) {
-            return new MatchmakingStatus(false, 0, 0);
-        }
-
-        long waitTime = System.currentTimeMillis() - playerInfo.getQueueTime();
-        return new MatchmakingStatus(true, waitingPlayers.size(), waitTime);
-    }
-
-    /**
-     * 执行匹配逻辑
-     */
-    public void processMatching() {
-
-        // 收集正在匹配的玩家
-        List<PlayerQueueInfo> matchingPlayers = new ArrayList<>();
-        for (PlayerQueueInfo player : waitingPlayers.values()) {
-            if (player.isMatching()) {
-                matchingPlayers.add(player);
-            }
-        }
-
-        if (matchingPlayers.size() < 2) {
-            return; // 至少需要2个玩家才能匹配
-        }
-
-        // 按地图分组匹配
-        Map<Integer, List<PlayerQueueInfo>> mapGroups = new HashMap<>();
-        for (PlayerQueueInfo player : matchingPlayers) {
-            int mapId = player.getMapId();
-            List<PlayerQueueInfo> group = mapGroups.get(mapId);
-            if (group == null) {
-                group = new ArrayList<>();
-                mapGroups.put(mapId, group);
-            }
-            group.add(player);
-        }
-
-        // 尝试匹配
-        for (Map.Entry<Integer, List<PlayerQueueInfo>> entry : mapGroups.entrySet()) {
-            List<PlayerQueueInfo> group = entry.getValue();
-            int mapId = entry.getKey();
-
-            if (group.size() >= 2) {
-                // 创建匹配结果
-                List<PlayerQueueInfo> matchedPlayers = new ArrayList<>(group.subList(0, 2));
-                boolean created = createBattle(matchedPlayers, mapId);
-
-                // 仅当 SceneServer 成功接收 CreateBattle 后，才从队列中移除玩家
-                if (created) {
-                    for (PlayerQueueInfo player : matchedPlayers) {
-                        waitingPlayers.remove(player.getPlayerId());
-                        nsidToPlayerMap.remove(player.getNsid());
-                    }
-                    break; // 本轮只处理一组匹配
-                }
-
-                // SceneServer 还没就绪：保留在队列，下一轮再尝试
-                break;
-            }
-        }
-    }
-
     private CentralServerConnector centralServerConnector;
 
     private SceneServerRegistry sceneServerRegistry;
@@ -490,10 +358,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     /**
      * 创建战斗
      */
-    private boolean createBattle(List<PlayerQueueInfo> players, int mapId) {
-        return createBattle(players, mapId, java.util.Collections.emptyMap());
-    }
-
     private boolean createBattle(List<PlayerQueueInfo> players, int mapId, Map<Integer, Integer> aiRobots) {
         // 移植说明：C++ CCSBattleMgr::OnBattleMached（CSBattleMgr_AskHandler.cpp:30-48）只判断
         // SceneServer 是否可用，没有「真人数量」门槛——AI 补位（aiRobots）同样是参战单位。

@@ -58,15 +58,22 @@ commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档。
 
 ## 4. 自造队列评估与清理（D4 / A6）
 
-- [ ] 4.1 按 1.2 的 C++ 结论评估 `ProcessMatchingTask` / `waitingPlayers` 删除的下行影响，
+- [x] 4.1 按 1.2 的 C++ 结论评估 `ProcessMatchingTask` / `waitingPlayers` 删除的下行影响，
   SHALL 单独评估行为变更、SHALL 同步 `CentralProcessGraphSmokeTest` 断言；
   落点：`bootstrap/`、`service/` 与 `handler/`。评估结论：C++ 无对应 + Java 无真实
   客户端调用方，确认删除（用户 2026-11-27 裁定）。
-- [ ] 4.2 删除整条路径：`ProcessMatchingTask.java`、`MatchmakingService` 的老队列字段与
+- [x] 4.2 删除整条路径：`ProcessMatchingTask.java`、`MatchmakingService` 的老队列字段与
   `startMatchmaking` / `cancelMatchmaking` / `getMatchmakingStatus` / `processMatching` /
   `addPlayerToQueue` / `removePlayerFromQueue` 方法、`MatchmakingHandler` 的 JSON 命令路径
   与其工厂 / bootstrap 装配、`CentralProcessGraphEntry` 的第三个 periodicTask 与
   `MATCHING_INTERVAL_MILLIS` 常量；SHALL NOT 留下死代码（S3）。
+
+  跨 change 联动登记（2026-11-27，非激活改动混批）：删除 `MATCHING_INTERVAL_MILLIS` 后，
+  `activate-battle-full-chain` 的 `specs/match-cadence-alignment/spec.md` 与
+  `MatchCadenceAlignmentTest` 引用失效，SHALL 同步收敛为「唯一匹配判定常量」口径
+  （S1/S2 编号与语义锁保留，非降低门禁）；`CentralProcessGraphSmokeTest` 的
+  periodicTask 计数由 3 同步为 2。该联动是编译依赖 + 契约一致性的必然要求，
+  已在本阶段显式登记，SHALL NOT 静默放过。
 
 ## 5. 全量回归与文档沉淀
 
