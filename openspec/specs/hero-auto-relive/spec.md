@@ -36,3 +36,18 @@ TBD - created by archiving change port-cpp-hero-auto-relive. Update Purpose afte
 - **WHEN** 一个 NPC 在战斗中死亡
 - **THEN** 系统 SHALL NOT 对它执行英雄自动复活，NPC 仍走既有的死亡与刷新链路
 
+#### Scenario: 复活 SHALL 回到出生点而不是原地
+
+- **WHEN** 英雄在战场任意位置死亡后自动复活
+- **THEN** 英雄的位置 SHALL 被复位到入场时确定的出生点，SHALL NOT 停在死亡时的位置
+
+#### Scenario: 复活 SHALL 同时满血与满蓝
+
+- **WHEN** 英雄自动复活
+- **THEN** 血量 SHALL 回满到最大血量，蓝量 SHALL 回满到最大蓝量，SHALL NOT 只恢复血量
+
+#### Scenario: 英雄 SHALL NOT 被被动回生原地复活
+
+- **WHEN** 英雄死亡且身上存在被动回生效果（C++ SSPassitiveEffect_Relive），到达该效果的等待时间
+- **THEN** 系统 SHALL NOT 用被动回生把它原地低血复活，英雄 SHALL 继续由死亡复活链路在出生点满血满蓝复活
+- **AND** 只有 NPC SHALL 被被动回生进入回生态并复活（对齐 C++ TryCastToNPC 的分支）

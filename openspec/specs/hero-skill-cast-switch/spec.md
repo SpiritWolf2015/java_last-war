@@ -33,3 +33,7 @@ TBD - created by archiving change port-cpp-hero-skill-cast-switch. Update Purpos
 - **WHEN** 玩家请求施放技能，且英雄处于眩晕、被沉默（请求非普攻）、被致盲（请求普攻）、被缴械（请求普攻）、技能在 CD 中或蓝量不足
 - **THEN** 系统 SHALL 拒绝本次请求，行为与本 change 之前保持一致
 
+#### Scenario: 放了任意技能后 SHALL 仍能普攻
+
+- **WHEN** 英雄施放过某个技能且该技能已结束或仍在运行，玩家请求普攻（自动攻击）
+- **THEN** 系统 SHALL 允许本次普攻，SHALL NOT 因为有别的技能记录而禁止普攻
