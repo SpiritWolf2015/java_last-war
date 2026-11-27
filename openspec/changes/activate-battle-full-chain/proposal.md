@@ -13,7 +13,8 @@ SS 实例注册表恒空、battleId 发号器未共享单实例、进程级对�
 链路，属高风险行为变更，SHALL 单独评估、单独真机验证，SHALL NOT 与已归档的接线 change 混批。
 
 按用户 2026-11-26 裁定，本轮**只建登记态 change**：把实证盘点与设计口径落盘，
-不写任何 Java 代码，保持 ACTIVE 待后续排期。
+不写任何 Java 代码，保持 ACTIVE 待后续排期；2026-11-27 用户裁定进入实施阶段，
+按 `tasks.md` 分阶段落地，每阶段独立验证、独立本地 commit（不 push）。
 
 ## 实证证据（2026-11-26，全库二次盘点）
 
@@ -34,25 +35,44 @@ SS 实例注册表恒空、battleId 发号器未共享单实例、进程级对�
 
 ## What Changes
 
-- 登记建战全链路激活的完整缺口清单与实施顺序（分阶段任务），不产生代码变更。
+- 登记建战全链路激活的完整缺口清单与实施顺序（分阶段任务）；2026-11-26 登记态阶段
+  不产生代码变更，2026-11-27 起按用户裁定进入实施阶段，按 `tasks.md` 逐阶段落地。
 - 明确 2026-11-26 用户裁定的实施口径：删除零调用死工厂、C++ 语义对齐纳入本 change
   （SHALL NOT 另开 change）。
-- 明确本 change 在「登记态」阶段 `skip_specs: true`；进入实施阶段 SHALL 先移除
-  `skip_specs: true` 并补齐 C++ 语义对齐的 spec delta，再动 Java 代码。
-- 不改变任何现有 spec 契约、不新增 Java / 配置 / 知识库文档内容。
+- `skip_specs: true` 已在实施阶段前置动作移除；本 change 以两条 spec delta
+  （匹配节拍对齐、GSID 单一来源）承载 C++ 语义对齐结论，每个 Scenario 在 `tasks.md`
+  有对应命名验收项与语义锁测试。
+- 激活「登录 → 匹配 → 建战 → 选英雄 → 加载 → 移动 / 技能 → 结算」链路：补齐进程级对象
+  构造、字段注入、battleId 单点发号与 GSID 单一来源，并按 C++ 实证收敛匹配节拍。
+- C++ 实证结论（2026-11-27）：`c_matcherDelay = 100` 且 C++ 只有单个匹配判定定时器；
+  GSID 基准在 C++ 是 `CSKernelCfg.xml` 的 `GSBaseIndex`（30000）单一配置来源，
+  Java 单 Gate 部署下对应 `ServerConfig.xml` 的 `gate.server.id`（1）；两者数值差异属
+  部署形态差异，Java 内部链路自洽（详见 `design.md`「C++ 语义实证结论」）。
+- 真机 robot-client 全流程联调 AI 无法代跑，保留 `tasks.md` 8.1 未勾选与【待确认】；
+  SHALL NOT 写成「全链路已激活」。
 
 ## Capabilities
 
-登记态无新增 capability（`skip_specs: true`，零 delta）。实施阶段 SHALL 为
-「匹配节拍对齐」与「GSID 单一来源」补 spec delta，详见 `design.md`
-「实施阶段前置动作」。
+实施阶段新增两条 capability（登记态 `skip_specs: true` 已移除）：
+
+- `specs/match-cadence-alignment/spec.md`：匹配节拍对齐 requirement（S1 / S2）。
+- `specs/gsid-single-source/spec.md`：GSID 单一来源 requirement（S3 / S4）。
+
+每个 Scenario SHALL 在 `tasks.md` 有对应命名验收项与语义锁测试（见「Scenario →
+命名验收项/测试映射」），SHALL NOT 留下无测试的 Scenario。
 
 ## Impact
 
-- 仅新增 `openspec/changes/activate-battle-full-chain/` 四个产物文件；
-  生产代码、配置、测试零改动。
-- 涉及的架构原则：A2（无 Spring / 编译期图）、A4（无静默降级）、A6（无死代码）、
-  A7（battleId 单点发号）、A9（C++ 原件只读）、A10（一文件一主体 / 禁 lambda）。
-- 有意偏差：本轮不做 C++ 考古、不写真机联调结论，按 `design.md` 的【待确认】登记；
-  理由是用户裁定「只建登记态 change」，实施阶段再补。此偏差列在 Impact 而非静默略过。
-- 真机 robot-client 全流程联调 AI 无法代跑，SHALL 留【待确认】并由人工执行。
+- 登记态仅新增 `openspec/changes/activate-battle-full-chain/` 四个产物文件；
+  2026-11-27 起进入实施阶段，改动落在 `central-server`（装配 / service / battle /
+  handler / config / global）、`openspec/changes/activate-battle-full-chain/specs/`、
+  `central-server/src/test` 与 `docs/cppToJava/servers/central/`。
+- 涉及的架构原则：A2（无 Spring / 编译期图）、A4（无静默降级）、A5（路由唯一归属）、
+  A6（无死代码）、A7（battleId 单点发号）、A8（线格式 / 配置单一来源）、
+  A9（C++ 原件只读）、A10（一文件一主体 / 禁 lambda）。
+- 有意偏差：C++ 考古结论（节拍 100ms、GSID 基准单一来源）已纳入本 change 的 spec delta
+  与 `design.md`，不另开 change；`ProcessMatchingTask`（C++ 无对应的自造队列）与
+  `CentralBattleConfiguration`（零调用死工厂）按 A6 另开 change 登记，本轮不静默扩范围。
+  按 `openspec/config.yaml` 的 Impact 规则在此显式列出。
+- 真机 robot-client 全流程联调 AI 无法代跑，SHALL 留 `tasks.md` 8.1 未勾选与【待确认】，
+  由人工执行；SHALL NOT 写成「全链路已激活」。
