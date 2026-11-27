@@ -1,0 +1,178 @@
+# Design：docs 信息架构重整（5 类 + 生命周期 + 强制门禁）
+
+## 定位与裁定
+
+用户 2026-11-27 三条裁定：**① 批 1 走「入口页 + 提示页」**（不物理搬迁
+`SceneServerAnalysis` 73 篇）；**② 批 2 移进 `docs/legacy/`，但内容整理迁移消化后
+该删除的就删除，只留有维护价值的**；**③ 接受 5 类分类法**。按项目惯例开 change
+承载，规范 SHALL 挂 `check_all.py` / `openspec/config.yaml` 强制执行点。
+
+## 只读实证基线（2026-11-27）
+
+### 规模与分类
+
+| 指标 | 实测 |
+|---|---|
+| `docs/` 下 md 文件 | **221**（另有 1 个 .txt） |
+| 目录数 | 47 |
+| CURRENT（现行） | 131 篇 / 50,346 行 |
+| HISTORY（历史） | 81 篇 / 29,994 行 |
+| OTHER | 9 篇 / 3,363 行 |
+| 文首带「现状说明 / 早期 Spring Boot / 已废弃」 | 26 篇 |
+
+### 引用翻案（全库扫描 1247 个文本源）
+
+`SceneServerAnalysis` 共 290 行 / 180 文件：**可点击 markdown 链接 0 行**、
+完整路径 57 行、仅名字 233 行。按来源：`openspec/changes/archive/` 234 行
+（历史文字记录）、活动 change 1 行、`.codebuddy/` 29 行、
+`CODEBUDDY.md`/`README.md`/`scripts` 3 行、`docs/` 内 21 行。
+
+结论：归档 234 行 SHALL NOT 修改（既不是链接，也是历史事实陈述）；
+**真正要同步的现行配置约 34 行**。「归档引用会失效」被误外推成
+「结构永不演进」，SHALL 在规则层订正。
+
+### 历史文档引用分布（按目录聚合，现行引用数）
+
+| 目录 | 文件 | 行数 | 现状说明 | 现行引用 |
+|---|---|---|---|---|
+| `docs/` 根 7 报告 | 7 | 1670 | 7 | 13 |
+| `docs/all-in-one/` | 6 | 2068 | 6 | 3 |
+| `docs/cpp/cppSrc/` | 1 | 819 | 0 | 0 |
+| `docs/cppToJava/login/` | 3 | 174 | 0 | 0 |
+| `docs/cppToJava/network/` | 1 | 140 | 0 | 0 |
+| `docs/cppToJava/phase2.3/` | 5 | 2498 | 0 | 0 |
+| `docs/cppToJava/phase3/`（含 3.2/3.3/3.4） | 13 | 6843 | 0 | 0 |
+| `docs/cppToJava/phase4/`（含 4.1/4.2/4.3/fixBuild*） | 35 | 13000+ | 0 | **36**（4.3） |
+| `docs/cppToJava/robot/` | 6 | 1522 | 0 | 0 |
+| `docs/fileEncode/` | 2 | 181 | 2 | 0 |
+| `docs/libVersion/` | 1 | 70 | 1 | 0 |
+| `docs/logger/` | 1 | 141 | 0 | 0 |
+
+**删除判据**（粗筛，需用户确认）：属 HISTORY 目录 ∧ 现行引用=0 ∧
+`docs/` 内交叉引用=0 ∧ 内容已被现行文档覆盖或无独特价值 → 消化后删除。
+
+**21 篇 / 6934 行删除候选**（现行引用=0、docs 引用=0）：
+
+```
+docs/all-in-one/ALL_IN_ONE_USAGE_GUIDE.md           324  note=Y
+docs/all-in-one/DEPLOYMENT_GUIDE.md                601  note=Y
+docs/all-in-one/IMPLEMENTATION_DETAILS.md          472  note=Y
+docs/cpp/cppSrc/SSBattle.h接口分析.md               819  arc_refs=2
+docs/cppToJava/phase2.3/README_PHASE_2_3.md        410
+docs/cppToJava/phase3/3.2/PHASE3_EXECUTIVE_SUMMARY.md        470
+docs/cppToJava/phase3/3.3/PHASE3_EXECUTION_SUMMARY.md         468
+docs/cppToJava/phase4/4.1/4.1-2/PHASE41_VERIFICATION_CHECKLIST.md  585
+docs/cppToJava/phase4/4.1/4.1-2/fixBuild03/COMPILATION_FIXES_COMPLETE.md 235
+docs/cppToJava/phase4/4.1/4.1-2/fixBuild04-ok/COMPILATION_FIXES_OK.md    135
+docs/cppToJava/phase4/4.1/4.1-3/PHASE4_1_UNIT_TEST_COMPLETION_REPORT.md  161
+docs/cppToJava/phase4/4.2/COMPLETE_FIX_SUMMARY.md  357
+docs/cppToJava/phase4/4.2/DIRECTORY_STRUCTURE_FIX_REPORT.md 107
+docs/cppToJava/phase4/4.2/INDEX.md                 453
+docs/cppToJava/phase4/4.2/benchmark_results_report.md 128
+docs/cppToJava/phase4/4.3/PHASE43_COMPLETION_REPORT.md 368
+docs/cppToJava/phase4/PHASE4_READY.md              449
+docs/fileEncode/ENCODING_FIX_REPORT.md             64  note=Y
+docs/fileEncode/FILE_ENCODING.md                  117  note=Y
+docs/libVersion/VERSION_COMPATIBILITY.md           70  note=Y arc_refs=1
+docs/logger/LOG4J2_MIGRATION.md                   141
+```
+
+**60 篇需先消化再处理**（有引用）：根目录 7 篇（现行引用 1–3，
+CODEBUDDY.md/README.md 提及，SHALL 消化到 `architecture/` + `runbooks/` 后
+更新引用再删）、`all-in-one/QUICK_START.md`（20 处 docs 内引用 + 3 处现行引用）、
+`all-in-one/IMPLEMENTATION_SUMMARY.md`（6 处 docs 引用）、
+`phase3/*` 与 `phase4/4.3/*`（大量 docs 内交叉引用 + 36 处现行引用）、
+`cppToJava/login/` 3 篇、`cppToJava/network/` 1 篇（按 `servers/00-索引:15-16`
+已交叉引用登记到服务器知识库）。
+
+## 目标结构（5 类，用户裁定）
+
+```
+docs/
+├── README.md                 # 唯一总入口 + 状态图例（current/legacy/deprecated）
+├── architecture/             # 现行架构/拓扑/端口/线程模型（Reference，消化根报告）
+├── runbooks/                 # 启动/运维/排障（How-to，消化 DEPLOYMENT / QUICK_START）
+├── topics/                   # network/ thread/ cacheAndDB/ nacos/ fileEncode/
+│                             #   libVersion/ logger/ dev-workflow 合并（单文件目录收敛）
+├── cppToJava/
+│   ├── servers/<token>/      # 按服务器分类的移植知识库（现行）
+│   │   └── ss/               # 新增入口页 → 指向 battle/SceneServerAnalysis/
+│   ├── battle/
+│   │   ├── SceneServerAnalysis/   # 73 篇原地保留（单一事实来源）
+│   │   │   └── MIGRATION.md       # 旧路径迁移提示页
+│   │   └── refactor/              # 6 篇，按 00-索引:81 既有约定登记
+│   └── 对照表等现行文档
+└── legacy/                   # 消化后仍有维护价值的历史文档（SHALL NOT 新增）
+```
+
+分类不硬套 Diátaxis 四象限：本项目 166/222 是移植知识库（Reference/Explanation），
+强行拆 Tutorial/How-to 会产生空目录（业界明确「不为凑齐四类建空目录」）。
+
+## 分批实施方案
+
+**批 0 · 立规矩**（先做，成本最低）
+- 新增 `docs/README.md` 唯一总入口，列 5 类 + 三态图例。
+- front matter 规范：`status: current|legacy|deprecated` + `owner` + `token` +
+  `updated`；**新写/改到的文件必填**，存量渐进（抄 Microsoft Learn 缺项构建失败）。
+- 新增 `scripts/ci/check_docs.py`（跨平台 Python）：① 新文档 SHALL 登记进最近一级
+  索引；② `docs/` 内相对路径/链接存在性（死链）；③ 命名规范；
+  ④ `legacy/` SHALL NOT 新增；⑤ front matter 必填与状态枚举校验。
+  接入 `check_all.py` 第 10 步；`openspec/config.yaml` 的 context/rules 注入约束。
+
+**批 1 · 双轨收敛**（入口页 + 提示页）
+- 归档 `openspec/changes/archive/` **一字不改**。
+- `docs/cppToJava/servers/ss/00-索引.md` 作为单一入口页，指向
+  `battle/SceneServerAnalysis/`；旧目录加 `MIGRATION.md` 迁移提示页。
+- 同步现行配置（约 34 行硬编码）：`移植文档沉淀规则.md` token 表、
+  `servers/00-索引:20,32-33`「ss 不搬进 servers/ss/」条款、`doc-syncer.md`、
+  `scene-server-cpp-java-migration/SKILL.md`、`scene-server-details-archivist/SKILL.md`、
+  `search_cpp_server.py`、`CODEBUDDY.md`、`README.md`。
+- 规则层订正：「归档历史引用 SHALL NOT 作为结构演进的阻断理由」。
+
+**批 2 · 历史消化与删除**（用户裁定：该删就删）
+- 先消化：把 60 篇里有独特内容（现行架构、端口、线程模型、启动时序、
+  协议要点、C++ 语义结论）的段落合并进 `architecture/` / `runbooks/` /
+  `topics/` / `cppToJava/servers/<token>/`，并更新所有引用指向新位置。
+- 再删除：21 篇无引用、无独特价值的一次性报告 / 编译修复记录 / 检查清单；
+  `git rm`，SHALL NOT 留进 `legacy/`。
+- 剩余有维护价值的历史文档移入 `docs/legacy/`，加统一 front matter 状态与
+  过期横幅（抄 CPython `outdated` / K8s 过期横幅），SHALL NOT 作为设计依据。
+- `legacy/` 冻结由批 0 门禁强制。
+
+**批 3 · 分类归位**
+- 现行 131 篇按 5 类移动（多数只移动、不改内容）；单文件目录全部收进 `topics/`。
+- 文件名统一 `NN-主题-子主题.md`（沿用 `details/00-索引与写作约定.md` 已有的
+  层级编号规范，SHALL NOT 另发明一套）。
+- 每类建 `00-索引.md`，`docs/README.md` 汇总全部索引。
+
+**批 4 · 全量回归**
+- `python scripts/ci/check_all.py`（10 步）、`openspec validate --changes/--specs`、
+  `git diff --check`、死链检查 0 违规、legacy 冻结 0 新增。
+- 逐批独立本地 commit（不 push），change 保持 ACTIVE 待用户 push 后归档。
+
+## Architecture Principles Compliance
+
+| # | 结论 |
+|---|---|
+| A2 单例 / 无 Spring | 不涉及。 |
+| A6 完整移植 / 无死代码 | 满足：删除无维护价值文档，SHALL NOT 留尸体。 |
+| A8 线格式 | 不涉及。 |
+| A9 外部源码只读 | 满足：Linux 内核目录与 C++/Unity 全程只读。 |
+| A10 一文件一主体 / 禁 lambda | 满足：`check_docs.py` 为独立脚本，无 lambda/匿名类。 |
+| 规范强制点 | 满足：`check_all.py` 第 10 步 + `openspec/config.yaml` context/rules 双注入。 |
+
+## 【待确认】
+
+- **21 篇删除清单 SHALL 由用户确认后执行**（不可逆，虽 git 可回滚）；
+  其中 `docs/cpp/cppSrc/SSBattle.h接口分析.md`（819 行，2 处归档引用）
+  与 `docs/libVersion/VERSION_COMPATIBILITY.md`（1 处归档引用）需重点复核
+  是否含未被现行文档覆盖的 C++ 接口/版本结论。
+- 60 篇「需消化」文档的逐篇价值判定需人工过目，SHALL NOT 仅凭引用计数删除。
+- 无真机 / Unity 行为验证需求，文档整改不涉及运行时。
+
+## 文档沉淀声明
+
+本 change 为纯工程化文档治理（信息架构、命名、生命周期、门禁），
+不产生新的 C++ 语义移植结论；按 `.codebuddy/rules/移植文档沉淀规则.md`
+第 4 节不适用按 server token 回写知识库，SHALL 在归档说明注明
+「无 C++ 语义变更，不同步对应服务器知识库」。
