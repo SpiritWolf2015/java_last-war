@@ -277,6 +277,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         userHandler.configure(userStatusService);
         GsToCsHeartbeatHandler gsHeartbeatHandler = handlerFactory.gsToCsHeartbeatHandler();
         SsToCsHeartbeatHandler ssHeartbeatHandler = handlerFactory.ssToCsHeartbeatHandler();
+        ssHeartbeatHandler.configure(sceneServerRegistry);
 
         List<SimpleMessageHandler> handlers = List.of(
             createBattleHandler, finishBattleHandler, matchmakingHandler, rankingHandler,

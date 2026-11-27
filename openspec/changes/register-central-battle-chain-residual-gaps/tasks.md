@@ -48,11 +48,11 @@ commit（不 push），change 保持 ACTIVE 待用户手动 push 后归档。
 
 ## 3. 心跳注册接线（D3 / A4 / A5）
 
-- [ ] 3.1 给 `SsToCsHeartbeatHandler` 补 `configure(SceneServerRegistry)`，
+- [x] 3.1 给 `SsToCsHeartbeatHandler` 补 `configure(SceneServerRegistry)`，
   删除 `:56` 的 `!= null` 静默短路；落点：`handler/`。
-- [ ] 3.2 `CentralRuntimeBootstrap` 用与 `MatchmakingService` / `SsAskRegisteHandler` /
+- [x] 3.2 `CentralRuntimeBootstrap` 用与 `MatchmakingService` / `SsAskRegisteHandler` /
   `BattleManager` 共享的同一 `SceneServerRegistry` 实例调用该 configure；落点：`bootstrap/`。
-- [ ] 3.3 新增定向测试：SS 心跳后 `touchPing` 刷新 `lastPingTimeMillis`，
+- [x] 3.3 新增定向测试：SS 心跳后 `touchPing` 刷新 `lastPingTimeMillis`，
   60s 阈值内 `selectLeastLoadedSsid()` SHALL 仍可选中该实例（S1）；
   落点：`handler/` 与 `connection/`。
 

@@ -40,6 +40,15 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
 
     private SceneServerRegistry sceneServerRegistry;
 
+    /**
+     * 由启动壳显式注入 SS 实例注册表。
+     *
+     * @param sceneServerRegistry SceneServer 实例注册表
+     */
+    public void configure(SceneServerRegistry sceneServerRegistry) {
+        this.sceneServerRegistry = sceneServerRegistry;
+    }
+
     @Override
     public void handle(Object message, ChannelHandlerContext ctx) throws Exception {
         long remoteTime = HeartbeatTime.extract(message, SSToCS.AskPing.getDefaultInstance());
@@ -53,7 +62,7 @@ public class SsToCsHeartbeatHandler implements SimpleMessageHandler {
         // 对齐 C++ OnMsgFromSS_AskPing（CSKernel_MainThread.cpp:156）：回包前 piSSInfo->ResetPing()
         // 刷新该 SS 实例的 ping 新鲜时间，供建战选路过滤假死实例
         Integer ssid = SceneServerIdentity.readSsid(ctx.channel());
-        if (sceneServerRegistry != null && ssid != null) {
+        if (ssid != null) {
             sceneServerRegistry.touchPing(ssid);
         }
 
