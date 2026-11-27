@@ -181,3 +181,24 @@ details，不改写原报告」，且其「待沉淀主题」4 条全为 `[ ]`�
 4. **baseline 销项**：删 56 篇后 `scripts/ci/docs_baseline.txt` SHALL 从 201 条
    销到 145 条，否则 `check_stale_baseline` 报 STALE。
 5. **legacy**：本批 L 类 0 篇，`2.5` 无适用项，SHALL 在归档说明注明理由。
+
+## 实施结果（2026-11-27，只增不改）
+
+用户裁定「按结论全做」，选项口径为「消化 4 篇 + 更新四个索引 + `git rm` 56 篇 +
+baseline 销到 145 条」。实施按该口径执行：
+
+- **消化 4 篇**：新建
+  `servers/login/details/01-登录链路-LS-GS-CS职责归属与消息ID.md`（合并 login 3 篇）与
+  `servers/common/details/01-跨服路由-guid与SUserNetInfo解耦.md`（network 1 篇），
+  均带 front matter、【待确认】段与现行 Java 落点说明；按
+  `servers/login/00-索引.md` 约定**新建**、未改写原报告。
+- **D4 原报告保留**：选项只授权 `git rm` 56 篇 / baseline 145 条，故 4 篇原报告
+  **留原地作为原始素材**（与本文件「分类汇总」里 D 类「再删原报告」的建议不同，
+  以用户最新裁定为准）。`servers/login|central|common/00-索引.md` 的措辞已同步为
+  「已消化，原报告留原地」，SHALL NOT 出现「已删除」的不实描述。
+- **2.3 引用更新**：`servers/login|central|common|robot/00-索引.md` 四个索引的
+  「已有资料」表已改为新文档登记 / 已清理说明，并同步补齐 front matter。
+- **删除 56 篇 K 类**：`docs/` 根 7 + `all-in-one/` 3 + `phase2.3/` 4 +
+  `phase3/` 11 + `phase4/` 25 + `robot/` 6；`docs_baseline.txt` **201 → 145**。
+- **L 类 0 篇**：`docs/legacy/` 未新增文件，冻结仍由 `check_docs.py` 强制。
+- 归档 `openspec/changes/archive/` 一字不改。

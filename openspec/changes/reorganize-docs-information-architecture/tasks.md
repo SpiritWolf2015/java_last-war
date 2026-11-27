@@ -67,19 +67,27 @@ AI SHALL NOT 凭引用计数自行删除。
   `cpp/cppSrc/SSBattle.h接口分析.md` 经实证为 C++ `SSBattle.h` 完整接口字典，
   **SHALL 移出删除清单**；`libVersion/VERSION_COMPATIBILITY.md` 复核为
   Spring Boot 时代版本记录、可删。2 篇重点复核均已有结论。
-- [ ] 2.2 逐篇复核 60 篇「有引用」历史文档，把有独特价值的内容
+- [x] 2.2 逐篇复核 60 篇「有引用」历史文档，把有独特价值的内容
   （现行架构/端口/线程模型/启动时序/协议要点/C++ 语义结论）消化进
   `architecture/` / `runbooks/` / `topics/` / `cppToJava/servers/<token>/`。
-  **2026-11-27 逐篇评估已完成**（60 篇，结论见 `batch2-assessment.md`：
-  D 需消化 4 篇 / K 可直接删 56 篇 / L 进 legacy 0 篇）；
-  消化动作 SHALL 在用户确认处置后执行，本子批不勾选本项。
-- [ ] 2.3 更新所有指向被消化文档的引用（现行配置 + `docs/` 内交叉引用），
+  **2026-11-27 完成**：逐篇评估（60 篇，结论见 `batch2-assessment.md`）+ 按用户
+  裁定「按结论全做」消化 D 类 4 篇——新建
+  `servers/login/details/01-登录链路-LS-GS-CS职责归属与消息ID.md` 与
+  `servers/common/details/01-跨服路由-guid与SUserNetInfo解耦.md` 两个知识库文档
+  （含 front matter、【待确认】段与现行 Java 落点说明），按索引约定**新建**、
+  未改写原报告。4 篇原报告按选项口径**留原地作为原始素材**。
+- [x] 2.3 更新所有指向被消化文档的引用（现行配置 + `docs/` 内交叉引用），
   SHALL NOT 留死链；归档引用保持原样。
+  **2026-11-27 完成**：`servers/login|central|common|robot/00-索引.md` 四个索引的
+  「已有资料」表已改为新文档登记 / 已清理说明，并同步补齐 front matter；
+  实证现行配置对 60 篇的引用为 0、可解析 markdown 链接为 0 条，归档历史文字一字不改。
 - [x] 2.4 `git rm` **20 篇**无维护价值文档（design.md 21 篇表扣除
   `SSBattle.h接口分析.md`），SHALL NOT 移进 `legacy/`；
   `SSBattle.h接口分析.md` SHALL 原地保留并留待批 3 归位。
-- [ ] 2.5 剩余有维护价值的历史文档移入 `docs/legacy/`，统一 front matter
+- [x] 2.5 剩余有维护价值的历史文档移入 `docs/legacy/`，统一 front matter
   `status: legacy` + 过期横幅，SHALL NOT 作为设计依据。
+  **2026-11-27 无适用项**：逐篇评估结论 L 类 0 篇，`docs/legacy/` 未新增文件；
+  按用户裁定「只留有维护价值的文档」，SHALL 在归档说明注明理由。
 - [x] 2.6 `legacy/` 冻结由 `check_docs.py` 强制（批 0 已实现 `check_legacy`
   + `docs_legacy_allowlist.txt` + 自测 `LEGACY_ADDED` CASE，本轮实证在册）。
 - [x] 2.7 同步 `scripts/ci/docs_baseline.txt` 的 **STALE 销项**：删除 20 篇后
@@ -96,6 +104,10 @@ AI SHALL NOT 凭引用计数自行删除。
   处置依据）：实证 60 篇全部 `cpp_lines=0`、全库可解析 markdown 链接指向候选
   0 条、现行配置引用 0 条；结论 **D 需消化 4 篇 / K 可直接删 56 篇 /
   L 进 legacy 0 篇**。评估全程只读，归档 0 改动，未删除 / 未移动任何文档。
+- [x] 2.10 按用户「按结论全做」裁定执行 K 类删除：**`git rm` 56 篇**
+  （root 7 / all-in-one 3 / phase2.3 4 / phase3 11 / phase4 25 / robot 6），
+  `scripts/ci/docs_baseline.txt` **201 → 145**（销 56 条），纯 LF / UTF-8 无 BOM 不变；
+  删除前实证 56 篇全在快照内、非归档现行引用 0 条、归档 0 改动。
 
 ## 3. 分类归位（批 3：5 类）
 
@@ -244,6 +256,31 @@ git diff --check
 本子批全程只读评估，未删除 / 未移动任何文档；归档 0 改动。
 验证：`openspec validate --changes` 4/0、`--specs` 134/0、
 `python scripts/ci/check_docs.py` 0 违规、`git diff --check` 0。
+
+## 批 2 / 2.2 执行证据（2026-11-27，基线 commit `193b87fc` + 本子批改动工作树）
+
+按用户「按结论全做」裁定执行，`2.2 / 2.3 / 2.5 / 2.10` 已勾选。
+
+| 项 | 结果 |
+|---|---|
+| 消化 D4 | 新建 `servers/login/details/01-…` 与 `servers/common/details/01-…` 两个知识库文档；4 个索引更新并补 front matter |
+| D4 原报告 | 按选项口径**保留**，留原地作为原始素材 |
+| 删除 K56 | `git rm` 56 篇，归档 `openspec/changes/archive/` 0 改动 |
+| baseline | `201 → 145`（销 56 条），纯 LF / UTF-8 无 BOM 不变 |
+| L 类 | 0 篇，`docs/legacy/` 未新增文件 |
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `python scripts/ci/check_docs.py` | 0 | `baseline=145 legacy_allowed=1 violations=0` |
+| `python scripts/ci/check_all.py` | 0 | 10 步 `ALL CHECKS PASSED` |
+| `openspec validate --changes` | 0 | 4 passed / 0 failed |
+| `openspec validate --specs` | 0 | 134 passed / 0 failed |
+| `git diff --check` | 0 | 无空白错误 |
+
+口径说明：`batch2-assessment.md`「分类汇总」把 D 类记作「再删原报告」，
+但用户选项明确为「`git rm` 56 篇 + baseline 销到 145 条」，**以用户最新裁定为准**，
+4 篇原报告保留；评估文档已追加「实施结果」注记，四个索引措辞同步为
+「已消化，原报告留原地」，SHALL NOT 出现不实描述。
 
 ## 约束
 
