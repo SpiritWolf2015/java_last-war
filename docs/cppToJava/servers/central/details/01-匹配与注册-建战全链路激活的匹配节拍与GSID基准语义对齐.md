@@ -333,3 +333,43 @@ C++ 引用一律绝对路径（根 `C:/lastWar/Server_2015021/cpp_lastwar/`）�
 
 > **C++ 匹配只有一个 100ms 定时器、GSID 基准只有一个 `GSBaseIndex` 配置；Java 对齐的是
 > 「100ms 节拍」与「`gate.server.id` 单一真值」，不是把 30000 搬过来，更不是宣称全链路已激活。**
+
+---
+
+## 后续结论（residual change 2026-11-27，只增不覆盖）
+
+> 本节由活动 change `openspec/changes/register-central-battle-chain-residual-gaps/`
+> （实施阶段、**尚未归档**；token=`cs`）的文档沉淀追加，按「只增不覆盖」约定：
+> 上方【待确认】与「越界发现」段落的任何文字 SHALL NOT 改写 / 删除，原有结论
+> SHALL NOT 被改写成「已对齐」。本节只登记「哪些历史遗留缺口已由后续 change 解决」，
+> 完整 C++ 绝对路径行号、改动清单、语义锁与验证证据见同服
+> `details/02-匹配与注册-建战全链路残留缺口清理.md`。
+
+- **本文【待确认】2（`ProcessMatchingTask` / `waitingPlayers` 自造队列）已由本 change 解决**：
+  C++ 全库实证只有单个匹配判定定时器
+  （`C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSBattleMgr.cpp:34-36`
+  绑定 `CCSMatchMgr::Update` @ `c_matcherDelay=100`；
+  `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/BattleMatcher/src/CMatchMgr.cpp:141-150`
+  遍历 `mAllMatchList`），无第二套匹配队列。按 A6 删除整条 Java 自造匹配链
+  （`ProcessMatchingTask` / `waitingPlayers` 及老队列方法 / `MatchmakingHandler` msgId=3003 /
+  `MatchmakingStatus` / `MATCHING_INTERVAL_MILLIS` / 第三个 periodicTask），全局 actor 只保留
+  `MATCH_MGR_UPDATE_INTERVAL_MILLIS=100L` 与 `BATTLE_CLEANUP_INTERVAL_MILLIS=60_000L`
+  两个周期任务，`CentralProcessGraphSmokeTest` 计数 3→2。跨 change 联动：上游
+  `activate-battle-full-chain` 的 `specs/match-cadence-alignment/spec.md` 与
+  `MatchCadenceAlignmentTest` 收敛为「唯一匹配判定常量 100L」口径，S1/S2 编号与语义锁保留、
+  **非降低门禁**。
+- **本文【待确认】3（`SsToCsHeartbeatHandler.sceneServerRegistry` 零注入）已由本 change 解决**：
+  给 handler 补 `configure(SceneServerRegistry)`，由 `CentralRuntimeBootstrap` 注入与
+  `MatchmakingService` / `SsAskRegisteHandler` / `BattleManager` 共享的**同一实例**，删除
+  `!= null` 静默短路（A4 / A5），SHALL NOT 引入 `getInstance()` / 容器反查（A2）。C++ 依据
+  `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:156`
+  的 `piSSInfo->ResetPing()`。工作树实证：`CentralRuntimeBootstrap.java:225` 唯一注册表、
+  `:277` 注入、`SsToCsHeartbeatHandler.java:66` `touchPing(ssid)`。
+- **本文「越界发现」段的 `CentralBattleConfiguration.java` 已由本 change 解决**：第二个零调用
+  死工厂按 A6 删除（`CentralRuntimeBootstrap` 全程显式 `new` 构造 battle 层对象，删除
+  SHALL NOT 改变装配结果）。`details/02`「越界发现」段继续登记其它未涉入项。
+- **仍然成立、SHALL NOT 改写的原结论**：本文【待确认】1（`AskRegisteRet.basegsid` 在 SS 侧
+  零消费）与【待确认】4（真机 robot-client 全流程联调未跑）在 residual change 后仍未实证，
+  `details/02` 的【待确认】段落继续保留这两条；SHALL NOT 写成「全链路已激活 / 已验证」。
+  `git status --short` 复核为空（4 个本地 commit 已落盘、不 push），本追加只做文档登记，
+  未改任何 Java 代码 / openspec 产物 / 归档动作、未 git commit。
