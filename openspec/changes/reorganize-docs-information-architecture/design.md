@@ -170,6 +170,33 @@ docs/
 - 60 篇「需消化」文档的逐篇价值判定需人工过目，SHALL NOT 仅凭引用计数删除。
 - 无真机 / Unity 行为验证需求，文档整改不涉及运行时。
 
+### 2026-11-27 复核结论（用户裁定：20 删 + 1 保留，只增不改）
+
+只读复核 21 篇 / 6934 行，逐篇查内容性质、C++ 源码行号、全库 markdown 链接
+与现行文档覆盖度；工作树全程干净、归档目录 0 改动。
+
+- **粗筛误判 1 篇**：`docs/cpp/cppSrc/SSBattle.h接口分析.md`（819 行）不是
+  一次性报告，而是 C++ `SSBattle.h` 的**完整接口字典**——7 章、结构体/枚举
+  逐字段表、`CSSBattle` 5.0–5.22 共 23 组方法、Private 成员变量清单、Java
+  移植进度总览；含 124 处 cpp 行号与 37 个 C++ 符号。`un16RunePage` /
+  `un32MaxKills` / `CSSBattle::DelaySendMsg` 全库仅此一份，
+  `SceneServerAnalysis/` 按调用链/算法语义组织、无法覆盖。归档
+  `2026-06-23-align-battle-type-enum-with-cpp/migration-guide.md:209` 有可点击
+  链接指向它，`migrate-ssbattle-map-npc-mgmt/proposal.md:66` 引用其 5.9 节。
+  **SHALL 从删除清单移除**（上方 21 篇表中该行作废）：不删、不进 `legacy/`，
+  批 3 归位到 `cppToJava/servers/ss/` 并于 `00-索引.md` 登记。
+- **其余 20 篇可直接删**：全库**已解析的** markdown 链接指向候选 **0 条**；
+  宽松匹配仅 1 条归档坏链（路径带空格且相对归档目录本就解析不到），按冻结
+  原则一字不改，删/移目标不新增死链。`phase4` 里 16 处 `INDEX` 命中是通用词
+  误报，精确引用只有本 design.md 的清单本身。
+- `docs/libVersion/VERSION_COMPATIBILITY.md` 复核结论：100% Spring Boot
+  3.2.8 / Spring Cloud 2023.0.6 时代版本记录；唯一仍属实的 Log4j2 2.23.1 /
+  SLF4J 2.0.12 由 `pom.xml` 权威承载，无消化必要，可直接删。
+- **实施风险**：① 删 20 篇后 `scripts/ci/docs_baseline.txt` SHALL 同步 STALE
+  销项，否则 `check_docs.py#check_stale_baseline` 报 `STALE_BASELINE` 并令
+  `check_all.py` 第 10 步 FAIL；② `phase4/4.2/INDEX.md` 删后该目录还剩 8 篇
+  （属 60 篇需消化），批 2 逐篇消化 + 批 3 归位时处理，不阻断删除。
+
 ## 文档沉淀声明
 
 本 change 为纯工程化文档治理（信息架构、命名、生命周期、门禁），

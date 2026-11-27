@@ -62,18 +62,26 @@ AI SHALL NOT 凭引用计数自行删除。
 
 ## 2. 历史消化与删除（批 2，用户裁定：该删就删）
 
-- [ ] 2.1 **用户确认 21 篇删除清单**（design.md 已列全，含 2 篇需重点复核：
-  `cpp/cppSrc/SSBattle.h接口分析.md`、`libVersion/VERSION_COMPATIBILITY.md`）。
+- [x] 2.1 **用户确认删除清单：20 篇删 + 1 篇保留**（2026-11-27 复核裁定，
+  详见 design.md【待确认】复核结论）。原 21 篇清单中
+  `cpp/cppSrc/SSBattle.h接口分析.md` 经实证为 C++ `SSBattle.h` 完整接口字典，
+  **SHALL 移出删除清单**；`libVersion/VERSION_COMPATIBILITY.md` 复核为
+  Spring Boot 时代版本记录、可删。2 篇重点复核均已有结论。
 - [ ] 2.2 逐篇复核 60 篇「有引用」历史文档，把有独特价值的内容
   （现行架构/端口/线程模型/启动时序/协议要点/C++ 语义结论）消化进
   `architecture/` / `runbooks/` / `topics/` / `cppToJava/servers/<token>/`。
 - [ ] 2.3 更新所有指向被消化文档的引用（现行配置 + `docs/` 内交叉引用），
   SHALL NOT 留死链；归档引用保持原样。
-- [ ] 2.4 `git rm` 21 篇（或多于 21 篇，以用户确认为准）无维护价值文档，
-  SHALL NOT 移进 `legacy/`。
+- [ ] 2.4 `git rm` **20 篇**无维护价值文档（design.md 21 篇表扣除
+  `SSBattle.h接口分析.md`），SHALL NOT 移进 `legacy/`；
+  `SSBattle.h接口分析.md` SHALL 原地保留并留待批 3 归位。
 - [ ] 2.5 剩余有维护价值的历史文档移入 `docs/legacy/`，统一 front matter
   `status: legacy` + 过期横幅，SHALL NOT 作为设计依据。
 - [ ] 2.6 `legacy/` 冻结由 `check_docs.py` 强制（新增即失败）。
+- [ ] 2.7 同步 `scripts/ci/docs_baseline.txt` 的 **STALE 销项**：删除 20 篇后
+  快照里对应条目 SHALL 一并移除，否则 `check_docs.py#check_stale_baseline`
+  报 `STALE_BASELINE` 并令 `check_all.py` 第 10 步 FAIL（批 0 门禁在册）；
+  销项后 `python scripts/ci/check_docs.py` SHALL 仍 `violations=0`。
 
 ## 3. 分类归位（批 3：5 类）
 
@@ -97,8 +105,9 @@ AI SHALL NOT 凭引用计数自行删除。
 
 ## 5. 【待确认】
 
-- [ ] 5.1 21 篇删除清单的最终确认与 2 篇重点复核结论，SHALL 由用户拍板，
-  AI SHALL NOT 凭引用计数自行删除。
+- [x] 5.1 删除清单最终确认（2026-11-27 用户裁定 **20 删 + 1 保留**）：
+  `SSBattle.h接口分析.md` 移出清单保留，2 篇重点复核均已有实证结论，
+  详见 design.md【待确认】。AI SHALL NOT 凭引用计数自行删除。
 - [ ] 5.2 无 C++ 语义变更，归档说明注明「不同步对应服务器知识库」。
 
 ## 验证步骤
