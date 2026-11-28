@@ -65,6 +65,7 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository
 import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
 import com.gzc.just.play.last.war.centralserver.repository.JdbcCentralPlayerRepository;
 import com.gzc.just.play.last.war.centralserver.repository.JdbcStatusRepository;
+import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.RankingService;
 import com.gzc.just.play.last.war.centralserver.service.ServerStatusService;
@@ -212,6 +213,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         RankingService rankingService = serviceFactory.rankingService();
         ServerStatusService serverStatusService = serviceFactory.serverStatusService();
         MatchmakingService matchmakingService = serviceFactory.matchmakingService();
+        GuideBattleCreationService guideBattleCreationService = new GuideBattleCreationService();
 
         BattleAchievementFacade battleAchievementFacade = new BattleAchievementFacade();
         battleAchievementFacade.init();
@@ -287,6 +289,8 @@ public class CentralRuntimeBootstrap implements ProcessController {
             mapLogicCfgManager, matchMgr, connector, sceneServerRegistry, heroOwnershipService,
             gateServerId);
         matchmakingService.init();
+        guideBattleCreationService.configure(battleManager, battleIdGenerator, userStatusService,
+            mapLogicCfgManager, sceneServerRegistry, connector, heroOwnershipService, gateServerId);
 
         graphEntry = graphEntryFactory.centralProcessGraphEntry(centralConfig, connectionManager,
             matchmakingService, battleManager, guildManager, inventoryManager, questManager, handlers);
@@ -298,6 +302,7 @@ public class CentralRuntimeBootstrap implements ProcessController {
         createBattleHandler.configure(battleManager, commandSink);
         finishBattleHandler.configure(battleManager, commandSink);
         syncBattleHandler.configure(battleReconciliationService, commandSink);
+        reportGcHandler.configureGuideBattle(guideBattleCreationService, commandSink);
         MessageHandlerRegistry registry = collectionConfig.messageHandlerRegistry(
             collectionConfig.explicitHandlerCollection(List.of(graphEntry)));
         MessageHandlerScanner handlerScanner = collectionConfig.messageHandlerScanner(registry);

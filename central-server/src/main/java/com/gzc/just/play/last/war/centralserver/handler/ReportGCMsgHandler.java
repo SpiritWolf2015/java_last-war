@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.centralserver.handler;
 
+import java.util.function.Consumer;
 import javax.inject.Inject;
 
 import com.google.protobuf.ByteString;
@@ -7,6 +8,7 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.centralserver.service.GuideBattleCreationService;
 import com.gzc.just.play.last.war.centralserver.service.MatchmakingService;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.common.annotation.MessageHandler;
@@ -33,11 +35,17 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
 
     private static final int MSG_ID_REQUEST_MATCH_TEAM_LIST = 8287;
 
+    private static final int MSG_ID_ASK_GUIDE_BATTLE = 8240;
+
     @Inject
     UserStatusService userStatusService;
 
     @Inject
     MatchmakingService matchmakingService;
+
+    private GuideBattleCreationService guideBattleCreationService;
+
+    private Consumer<Runnable> commandSink;
 
     /**
      * 显式注入业务依赖，替代容器对字段的隐式注入。
@@ -48,6 +56,21 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     public void configure(UserStatusService userStatusService, MatchmakingService matchmakingService) {
         this.userStatusService = userStatusService;
         this.matchmakingService = matchmakingService;
+    }
+
+    /**
+     * 注入引导战建战服务与全局 actor 命令通道，由图初始化后显式调用。
+     *
+     * <p>引导战请求 SHALL 只做反序列化与身份解析，建战封装成 {@link GuideBattleCommand}
+     * 投递全局 actor；SHALL NOT 在连接虚拟线程直接取号或写战斗状态。</p>
+     *
+     * @param guideBattleCreationService 引导战建战服务
+     * @param commandSink 把命令送入全局 actor 队列的窄回调
+     */
+    public void configureGuideBattle(GuideBattleCreationService guideBattleCreationService,
+        Consumer<Runnable> commandSink) {
+        this.guideBattleCreationService = guideBattleCreationService;
+        this.commandSink = commandSink;
     }
 
     @Override
@@ -80,6 +103,8 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             handleStopMatch(nsid, otherMsg, ctx);
         } else if (otherMsgId == MSG_ID_REQUEST_MATCH_TEAM_LIST) {
             handleRequestMatchTeamList(nsid, otherMsg, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_GUIDE_BATTLE) {
+            handleAskGuideBattle(nsid, otherMsg, ctx);
         } else {
             LOGGER.debug("Received forwarded message {} from Gate for nsid {}", otherMsgId, nsid);
         }
@@ -136,6 +161,32 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
             matchmakingService.handleRequestMatchTeamList(nsid, request, ctx);
         } catch (Exception e) {
             LOGGER.error("Failed to parse RequestMatchTeamList message", e);
+        }
+    }
+
+    /**
+     * 处理引导战建战请求（GC 8240，经 ReportGCMsg.othermsgid 转发到本入口）。
+     *
+     * <p>SHALL 只做反序列化、身份解析与命令投递；校验、发号、战斗状态写入与
+     * {@code CreateBattle} 下发 SHALL 全部在 {@link GuideBattleCommand} 内完成。</p>
+     */
+    private void handleAskGuideBattle(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
+        try {
+            GCToCS.AskCSCreateGuideBattle msg = GCToCS.AskCSCreateGuideBattle.parseFrom(otherMsg);
+            Long userId = userStatusService.resolveUserIdByNsid(nsid);
+            if (userId == null || userId <= 0) {
+                LOGGER.warn("Player nsid {} has no bound userId, reject ask guide battle", nsid);
+                return;
+            }
+            if (guideBattleCreationService == null || commandSink == null) {
+                LOGGER.error("Guide battle entry not wired, drop ask guide battle for nsid {}", nsid);
+                return;
+            }
+            int ntype = msg.hasNtype() ? msg.getNtype().getNumber() : 0;
+            commandSink.accept(new GuideBattleCommand(guideBattleCreationService,
+                userId, nsid, msg.getMapid(), ntype, ctx));
+        } catch (Exception e) {
+            LOGGER.error("Failed to parse AskCSCreateGuideBattle message", e);
         }
     }
 
