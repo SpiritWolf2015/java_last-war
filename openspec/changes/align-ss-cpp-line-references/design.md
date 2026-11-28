@@ -59,6 +59,24 @@ logic cfg `:75-79` → **选路 `:80-84`** → 非 Free `:85-88`。即「已在�
 
 用户 2026-11-28 裁定「同批全订正」：SHALL 覆盖以上同批引用，SHALL NOT 扩到 73 篇全库扫描。
 
+### 全量扫描补充（2026-11-28，只增不改）
+
+上述清单是首轮定位结果。对两篇文档全量 Grep（`CSUserMgr_GCGuideMsg` /
+`CSBattleMgr_AskHandler` / `AskHandler:` / `GCGuideMsg:` 及旧行号模式）后，确认同一套
+偏移行号还出现在：
+
+- `details/02`：`:69-70`（`AddBattleNum` 三处）、`:88`（关键类表函数定义行）、
+  `:132-133`（主链三入口定义行）、`:139-142`（主链伪代码建战 / insert / Start / +1）、
+  `:241`（坑点 1 的 `AddBattleNum` 三处）、`:313`（源码定位匹配入口）、`:317`
+  （`AddBattleNum` 全部调用点）、`:392` / `:394-395` / `:397`（越界发现段）。
+- `00-索引与写作约定.md`：`:255`（`GenerateBattleID` 三处）、`:428`（失败收敛三处）、
+  `:429`（`AddBattleNum` 三处）、`:437`（越界发现的 `:280`）。
+
+用户裁定「同批全订正」覆盖以上全部引用（均属这两个 C++ 文件的行号），SHALL NOT
+只改首轮清单而留下自相矛盾的残留。基线里的 `CSKernel.cpp` / `CSSSInfo.cpp` /
+`CSBattleMgr_SSMsg.cpp` / `BattleMgr.cpp` 与 Java 源码行号不在本轮范围。逐处
+「旧值 → 实测值」映射由 doc-syncer prompt 承载，并在两文档「行号订正记录」小节留档。
+
 ### docs 门禁连带要求（实测）
 
 两文档均在 `scripts/ci/docs_baseline.txt` 且**无 front matter**。用

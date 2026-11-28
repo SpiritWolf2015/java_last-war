@@ -1,3 +1,10 @@
+---
+status: current
+owner: lastwar-docs
+token: ss
+updated: 2026-11-28
+---
+
 # 02 - Battle 主循环：CS→SS 建战实例选路与归属绑定
 
 > 2026-10-31 沉淀（openspec change `align-cpp-ss-instance-routing`）。
@@ -48,8 +55,8 @@
 
 1. **C++ 的选路就是一个函数**：`CCSKernel::GetMiniBattleNumSS()`
    （`CentralServer/CSBattleMgr/CSKernel_MainThread.cpp:245-273`），返回 `ICSSSInfo*`。
-   全库仅 3 个调用点，正好对应三条建战入口（匹配 `CSBattleMgr_AskHandler.cpp:31`、
-   房间 `:255`、引导 `CSUserMgr_GCGuideMsg.cpp:73`），**没有任何第二条选路逻辑**。
+   全库仅 3 个调用点，正好对应三条建战入口（匹配 `CSBattleMgr_AskHandler.cpp:38`、
+   房间 `:304`、引导 `CSUserMgr_GCGuideMsg.cpp:80`），**没有任何第二条选路逻辑**。
 2. **四条判据缺一不可**（`CSKernel_MainThread.cpp:256-269`）：
    ① 网络态 ∈ {Free, Busy}；② ping 新鲜（`m_tLastPingMilSec + c_tSSPingCSCDTick*2 >= curTime`，
    窗口 20s）；③ 已建连（`m_n32NSID != 0`）；④ 取 `m_n32BattleNum` 最小者。
@@ -66,8 +73,8 @@
    见 `:20`），对外 `GetSSID()`（`CSBattle.h:52`）。它是一个**构造期一次定型、
    之后只读**的字段，除对账过滤（`CSBattleMgr_SSMsg.cpp:22`）外无其它消费者。
 6. **C++ 的承载计数只涨不跌**（既有缺陷，刻意不照抄）：`AddBattleNum` 的调用点全库
-   **3 处且全为 +1**——`CSBattleMgr_AskHandler.cpp:36`、`:284`、
-   `CSUserMgr_GCGuideMsg.cpp:118`；**没有任何 -1 调用点**。且断线
+   **3 处且全为 +1**——`CSBattleMgr_AskHandler.cpp:45`、`:353`、
+   `CSUserMgr_GCGuideMsg.cpp:131`；**没有任何 -1 调用点**。且断线
    （`SceneSession.cpp:65-77`）只置 Closed、清 NSID，**不清 `m_n32BattleNum`**
    ⇒ 计数跨重连累积。
 7. **C++ 无过载熔断**：`AddBattleNum` 里 `eSNS_Full` 分支（`CSSSInfo.cpp:45-46`）
@@ -85,7 +92,7 @@
 | `CCSKernel`（`CSKernel.h` / `CSKernel.cpp` / `CSKernel_MainThread.cpp`） | CS 主核：持有 SS/GS 静态实例表，提供按 ssid / nsid 反查与选路 | `m_pcSSInfoList`（`CSKernel.cpp:75`）、`GetCSSInfoBySSID()`（`:236`）、`GetMiniBattleNumSS()`（`CSKernel_MainThread.cpp:245`）、`OnMsgFromSS_AskPing()`（`:115`） |
 | `CCSSSInfo`（`CSSSInfo.h/.cpp`） | 单台 SS 的静态档案 + 负载/网络态 | `m_n32SSID`、`m_n32NSID`、`m_eSSNetState`、`m_n32BattleNum`、`m_tLastPingMilSec`；`AddBattleNum()`（`:34`）、`ResetPing()`（`:52`）、`SetSSNetState()`（`:29`） |
 | `CCSBattle`（`CSBattle.h/.cpp`） | 战斗实体，**持有归属 ssid** | `m_n32SSID`（`CSBattle.cpp:25`）、`GetSSID()`（`CSBattle.h:52`） |
-| `CCSBattleMgr`（`CSBattleMgr_AskHandler.cpp` / `CSBattleMgr_SSMsg.cpp`） | 三条建战入口 + SS 消息回执/对账 | `OnBattleMached()`（`:30`）、`OnBattleRoomStart()`（`:253`）、`OnMsgFromSS_AllBattleInfo()`（`CSBattleMgr_SSMsg.cpp:14`） |
+| `CCSBattleMgr`（`CSBattleMgr_AskHandler.cpp` / `CSBattleMgr_SSMsg.cpp`） | 三条建战入口 + SS 消息回执/对账 | `OnBattleMached()`（`:35`）、`OnBattleRoomStart()`（`:301`）、`OnMsgFromSS_AllBattleInfo()`（`CSBattleMgr_SSMsg.cpp:14`） |
 | `CSceneSession`（`Net/SceneSession.cpp`） | SS 连接的会话生命周期 | `Msg_Handle_Init()`（`:79` 注册登记）、`OnClose()`（`:65` 置 Closed） |
 | Java `SceneServerRegistry`（`central-server/.../connection/`） | ssid →（channel、battleNum）注册表，选路与计数 | `register` `:44`、`unregister` `:66`、`selectLeastLoadedSsid` `:77`、`findChannel` `:100`、`addBattleNum` `:116` |
 | Java `ServerConnectionManager`（`common/.../connection/`） | 连接池，**本轮只增不改** | `ConnectionPool.getConnections()` `:325`、`getChannels(ServerType)` `:585`；`getConnection()` `:306` 语义不变 |
@@ -129,17 +136,17 @@ SS 断线                             → eSNS_Closed + NSID=0，但 m_n32Battle
 ### 4.3 选路 → 建战 → 计数 → 归属（三条入口同构）
 
 ```
-OnBattleMached      CSBattleMgr_AskHandler.cpp:30    ← 匹配
-OnBattleRoomStart   CSBattleMgr_AskHandler.cpp:253   ← 房间
-AskCreateGuideBattle CSUserMgr_GCGuideMsg.cpp:73     ← 引导（Guide1/Guide2）
+OnBattleMached      CSBattleMgr_AskHandler.cpp:35    ← 匹配
+OnBattleRoomStart   CSBattleMgr_AskHandler.cpp:301   ← 房间
+AskCreateGuideBattle CSUserMgr_GCGuideMsg.cpp:60     ← 引导（Guide1/Guide2）
 
-  ① piSSInfo = GetCSKernelInstance()->GetMiniBattleNumSS()      (:31 / :255 / :73)
+  ① piSSInfo = GetCSKernelInstance()->GetMiniBattleNumSS()      (:38 / :304 / :80)
   ② if (piSSInfo) {
        pBattle = new CCSBattle(..., piSSInfo->GetSSID(), GenerateBattleID(), ...)
-                                                                (:33 / :280 / :87 或 :107)
-       m_cAllBattleMap.insert(...)                              (:34 / :282 / :88 或 :108)
-       pBattle->Start();          // 内部下发 CSToSS::CreateBattle (:35 / :283 / :89 或 :109)
-       piSSInfo->AddBattleNum(1);                               (:36 / :284 / :118)
+                                                                (:42 / :348 / :97 或 :119)
+       m_cAllBattleMap.insert(...)                              (:43 / :351 / :98 或 :121)
+       pBattle->Start();          // 内部下发 CSToSS::CreateBattle (:44 / :352 / :99 或 :122)
+       piSSInfo->AddBattleNum(1);                               (:45 / :353 / :131)
      } else {
        收敛分支，见 §5.3
      }
@@ -201,9 +208,9 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
 
 | 入口 | NULL 分支 | 副作用 |
 |---|---|---|
-| 匹配 `OnBattleMached` | 逐个用户回 `eEC_NullSceneServer`（`CSBattleMgr_AskHandler.cpp:38-45`） | **不建战**，用户退回等待态 |
-| 房间 `OnBattleRoomStart` | `return eEC_InvalidSSID`（`:291`） | **房间对象不删**（`m_BattleRoomList.erase` 在 `:286`，位于成功分支内） |
-| 引导 `AskCreateGuideBattle` | `return eEC_NullSceneServer`（`CSUserMgr_GCGuideMsg.cpp:74-76`） | **不建战**；注意此处 `GetMiniBattleNumSS()` 在 `:73` 先于 `:77` 的"用户已在战斗中"校验执行 |
+| 匹配 `OnBattleMached` | 逐个用户回 `eEC_NullSceneServer`（`CSBattleMgr_AskHandler.cpp:47-59`，回包 `:56`） | **不建战**，用户退回等待态 |
+| 房间 `OnBattleRoomStart` | `return eEC_InvalidSSID`（`:360`） | **房间对象不删**（`m_BattleRoomList.erase` 在 `:355`，位于成功分支内） |
+| 引导 `AskCreateGuideBattle` | `return eEC_NullSceneServer`（`CSUserMgr_GCGuideMsg.cpp:80-84`） | **不建战**；校验顺序为 map :62-67 → 已在战 :69-73 → logic cfg :75-79 → 选路 GetMiniBattleNumSS() :80-84 → 非 Free :85-88，即「已在战」校验先于选路，选路先于「非 Free」校验 |
 
 ### 5.4 Java `SceneServerRegistry` 的关键实现约束
 
@@ -238,7 +245,7 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
 **C++ 的坑点（迁移时不要照抄）**：
 
 1. **计数只涨不跌**：`AddBattleNum` 全库 3 个调用点全为 +1
-   （`CSBattleMgr_AskHandler.cpp:36`、`:284`、`CSUserMgr_GCGuideMsg.cpp:118`），
+   （`CSBattleMgr_AskHandler.cpp:45`、`:353`、`CSUserMgr_GCGuideMsg.cpp:131`），
    **无 -1**；`FinishBattle` 结算链、`Abort`、`OnFinish(NULL)` 都不回收。
    长时间运行后所有 SS 都会被推到 Busy 并永久停留（Busy 仍可选，所以症状是
    "选路退化为取下标最小者"，而不是"无法建战"）。
@@ -310,11 +317,11 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
 | ping 更新 | `CSKernel_MainThread.cpp:115-126` → `CSSSInfo.cpp:52-55` |
 | **置 Free 的唯一入口** | `CentralServer/CSBattleMgr/CSBattleMgr_SSMsg.cpp:47`（对账函数 `:14-50`） |
 | 归属落地 | `CSBattle.cpp:20`（形参）/ `:25`（赋值）；getter `CSBattle.h:52`；消费点 `CSBattleMgr_SSMsg.cpp:22` |
-| 匹配入口 | `CSBattleMgr_AskHandler.cpp:30-37`（选路 `:31`、建战 `:33`、Start `:35`、+1 `:36`、失败 `:38-45`） |
-| 房间入口 | `CSBattleMgr_AskHandler.cpp:253-292`（选路 `:255`、扫描桩 AI `:257-279`、建战 `:280`、Start `:283`、+1 `:284`、失败 `:291`） |
-| 引导入口 | `CSUserMgr_GCGuideMsg.cpp:73`（选路）→ `:74-76`（失败）；Guide1 `:87-89`、Guide2 `:107-109`、+1 `:118` |
+| 匹配入口 | `CSBattleMgr_AskHandler.cpp:35-45`（选路 `:38`、建战 `:42`、Start `:44`、+1 `:45`、失败 `:47-59`） |
+| 房间入口 | `CSBattleMgr_AskHandler.cpp:301-360`（选路 `:304`、扫描桩 AI `:307-346`、建战 `:348`、Start `:352`、+1 `:353`、失败 `:360`） |
+| 引导入口 | `CSUserMgr_GCGuideMsg.cpp:80`（选路）/ `:80-84`（失败）；Guide1 `:93-99`、Guide2 `:101-122`、+1 `:131` |
 | 断线 | `Net/SceneSession.cpp:65-77`（`eSNS_Closed` `:70`） |
-| `AddBattleNum` 全部调用点 | `CSBattleMgr_AskHandler.cpp:36`、`:284`、`CSUserMgr_GCGuideMsg.cpp:118`（**均 +1**） |
+| `AddBattleNum` 全部调用点 | `CSBattleMgr_AskHandler.cpp:45`、`:353`、`CSUserMgr_GCGuideMsg.cpp:131`（**均 +1**） |
 | 常量 | `c_tSSPingCSCDTick = 1000*10` → `CommonCPlus/Include/FBAll_Const.h:40`；`c_n32MaxBattleInSS = 200` → `CommonCPlus/Include/FBAll_Const.h:131`（**检索例外**：仅此两个常量定义在排除目录内，为确认阈值而查） |
 
 ### Java（`java_last-war`，只读检索）
@@ -389,12 +396,12 @@ else m_eSSNetState = eSNS_Full;                    // :45-46  ★不可达
    `un32Idx` 可能为负，`GetMiniBattleNumSS` 依赖的表本身也有越界读风险（§7 坑点 3）。
    纯 C++ 侧缺陷，不影响 Java（Java 用 Map 按 ssid 查，无下标）。
 4. **原考古表两处条目需更正**（本轮实测）：
-   - `AddBattleNum` 调用点是 **3 处**而非 2 处（漏了 `CSUserMgr_GCGuideMsg.cpp:118`
+   - `AddBattleNum` 调用点是 **3 处**而非 2 处（漏了 `CSUserMgr_GCGuideMsg.cpp:131`
      引导战的统一 +1）；"只涨不跌"的结论不变（仍无 -1）。
-   - "房间战/SS 主动 → 请求方自己承载"**不成立**：`CSBattleMgr_AskHandler.cpp:280`
-     位于 `OnBattleRoomStart` 的 `if (piSSInfo)` 块内，`piSSInfo` 来自 `:255`
+   - "房间战/SS 主动 → 请求方自己承载"**不成立**：`CSBattleMgr_AskHandler.cpp:348`
+     位于 `OnBattleRoomStart` 的 `if (piSSInfo)` 块内，`piSSInfo` 来自 `:304`
      的 `GetMiniBattleNumSS()`。全库 `new CCSBattle`/`new CCSGuideBattle` 共 5 处
-     （`AskHandler:33`、`:280`、`GCGuideMsg:87`、`:107` 及 `BattleMgr.cpp:400` 的
+     （`AskHandler:42`、`:348`、`GCGuideMsg:97`、`:119` 及 `BattleMgr.cpp:400` 的
      单例），**没有任何"请求方自己承载"的建战路径**。
 5. **`02-Battle主循环-battleId来源与CS-SS对账.md` §13.7.3 已就地标注本 change**，
    原文保留未删。
@@ -684,3 +691,39 @@ C++ 行号沿用 §13.3 同一套实测体系（本轮抽验 4 处 `set_time(...
   2026-11-17 追加条目、`01-C++消息与线程模型.md` §8 末追加指向。
 - **SHALL NOT 改写归档 change 的任何文件**（历史记录保留原貌）；§13.4 / §26.4【待改文件清单】原文保留，
   两点「当前无功能影响」等历史评估不删，以 §14 / §27 的「后续实施结论」为生效口径。
+
+## 行号订正记录（2026-11-28）
+
+> 本节由活动 change `align-ss-cpp-line-references` 按 C++ 只读原件（绝对路径根
+> `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/` 下的
+> `CSUserMgr_GCGuideMsg.cpp` 与 `CSBattleMgr_AskHandler.cpp`）逐项实测订正：把正文与表格里
+> 这两个文件的整套偏移旧行号直接替换为实测值，并改正「选路先于已在战」这处写反的校验顺序语义；
+> `openspec/changes/archive/` 历史文字 SHALL NOT 改动。
+
+精简映射表（旧值 → 实测值）：
+
+| 语义 | 旧值 | 实测值 |
+|---|---|---|
+| 引导选路 `GetMiniBattleNumSS()` | `:73` | `:80`（分支 `:80-84`，失败 return `:83`） |
+| 引导选路失败 return `eEC_NullSceneServer` | `:74-76` | `:80-84` |
+| 引导「已在战」校验 | `:77` | `:69-73` |
+| Guide1 分支 | `:87-89` | `:93-99` |
+| Guide2 分支 | `:107-109` | `:101-122` |
+| `AddBattleNum(1)` | `:118` | `:131` |
+| 匹配入口 `OnBattleMached` | `:30-37` | `:35-45`（失败 else `:47-59`，回包 `:56`） |
+| 房间入口 `OnBattleRoomStart` | `:253-292` | `:301-360`（失败 return `:360`） |
+| 匹配 选路 / 建战 / Start / +1 | `:31` / `:33` / `:35` / `:36` | `:38` / `:42` / `:44` / `:45` |
+| 房间 选路 / 桩 AI / 建战 / Start / +1 / erase | `:255` / `:257-279` / `:280` / `:283` / `:284` / `:286` | `:304` / `:307-346` / `:348` / `:352` / `:353` / `:355` |
+
+**校验顺序（订正关键）**：map `:62-67` → 已在战 `:69-73` → logic cfg `:75-79` →
+选路 `GetMiniBattleNumSS()` `:80-84` → 非 Free `:85-88`，即「已在战」校验**先于**选路、
+选路**先于**「非 Free」校验；原文写成「选路先于已在战」是反的。
+简记：校验顺序 = 已在战 `:69-73` → 选路 `:80-84` → 非 Free `:85-88`（「已在战」先于选路、选路先于「非 Free」）。
+
+C++ 引用一律绝对路径，根 `C:/lastWar/Server_2015021/cpp_lastwar/CentralServer/CSBattleMgr/`。
+
+**【待确认】**：
+
+- 旧行号来源未实证：可能来自另一版本 C++ 原件或不同分支，本轮只按当前只读原件订正，SHALL NOT 臆测来源。
+- 其余 73 篇同类引用未全库核对：本轮按用户裁定「同批全订正」仅覆盖本文与 `details/00-索引与写作约定.md` 里这两个 C++ 文件的引用，其它篇留后续 change 处理。
+- 不涉真机：本轮为纯文档行号订正，未做 Unity 真机引导战全流程联调，SHALL NOT 写成已验证。
