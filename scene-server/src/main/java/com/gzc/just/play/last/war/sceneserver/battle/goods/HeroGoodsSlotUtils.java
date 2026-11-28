@@ -75,7 +75,9 @@ public class HeroGoodsSlotUtils {
 
     private static int normalizeGoodsSpecialFlag(int specialFlag) {
         var switchKey = specialFlag;
-        if (switchKey == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY || switchKey == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE || switchKey == Hero.GOODS_SPECIFICA_FLAG_PENDING) {
+        if (switchKey == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY
+            || switchKey == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE
+            || switchKey == Hero.GOODS_SPECIFICA_FLAG_PENDING) {
             return specialFlag;
         }
         return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;

@@ -76,24 +76,23 @@ public class RobotUseSkillAction extends ActionNode {
         } else if (switchKey == 4) {
             // "无条件"：不做阵营校验，但若技能需要目标，至少要求当前有锁定目标。
             if (!cfg.isRequiresTarget()) {
-            okToUse = true;
+                okToUse = true;
             } else {
-            long locked = unit.getLockedTargetObjGuid();
-            GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-            okToUse = t != null && !t.isDead();
+                long locked = unit.getLockedTargetObjGuid();
+                GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
+                okToUse = t != null && !t.isDead();
             }
         } else if (switchKey == 2) {
             long locked = unit.getLockedTargetObjGuid();
             GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
             okToUse = (t != null && !t.isDead() && CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
-            && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
+                && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
         } else if (switchKey == 3) {
             long locked = unit.getLockedTargetObjGuid();
             GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
             okToUse = (t != null && !t.isDead() && !CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
-            && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
-        }
-        else {
+                && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
+        } else {
             okToUse = false;
         }
 
