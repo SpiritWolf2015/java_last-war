@@ -162,7 +162,7 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
 - [x] 6.1 逐阶段本地 commit（不 push）：阶段 0-1（GS + 转发测试）、阶段 2-3（CS 入口 /
   命令 / 服务 / 行为测试）、阶段 4-5（装配 + 全量回归 + 真红 + 验证证据）各自独立
   commit；tasks.md 勾选并写入验证证据与 commit hash。
-- [ ] 6.2 tasks 全部勾选后、归档前派 `doc-syncer`（`subagent_type: doc-syncer`），
+- [x] 6.2 tasks 全部勾选后、归档前派 `doc-syncer`（`subagent_type: doc-syncer`），
   prompt SHALL 给出 server token=`cs`（引导战 CS 建战链 / 发号归属 / 8240 入口形态）
   与 `gs`（GS 转发链），对应 `docs/cppToJava/servers/central/` 与
   `docs/cppToJava/servers/gate/`、活动 change 目录、改动 Java 文件清单、C++ 原件
@@ -235,3 +235,22 @@ Java 代码自 `4028b33d` 起未再变更（工作树仅 `docs/` / `openspec/` �
 - **保留【待确认】**：D4 `AskRet.errorcode` 与 C++ `EFBAllErrorCode` 负值逐一对齐、
   2.6 零消费项（16434 / 8231 / `GuideAward`）、3.1 Unity 真机 GUIDE1/GUIDE2 全流程，
   均 SHALL NOT 写成已闭环。
+- **doc-syncer 回写（6.2，2026-11-28）**：token=`cs` 新增
+  `docs/cppToJava/servers/central/details/03-引导战-CS建战入口与发号归属.md` 并更新
+  `central/00-索引.md`；token=`gs` 新增
+  `docs/cppToJava/servers/gate/details/01-转发-引导战8240经GS8195转发.md` 并更新
+  `gate/00-索引.md`（补齐 front matter —— 该文件在 `docs_baseline.txt` 内、改动后必受检）。
+  两篇 details 均带 front matter（status/owner/token/updated）、`NN-*.md` 命名、按模块章节
+  登记进各自 `00-索引.md`、C++ 引用绝对路径 + 实测行号、独立【待确认】段；
+  `python scripts/ci/check_docs.py` 输出 `cases=10 failed=0` 与
+  `docs: baseline=103 legacy_allowed=5 violations=0`。C++ / Unity 全程只读，无 Java /
+  openspec 归档 / proto / `scripts/ci/` 清单改动。主 agent 复核：抽检
+  `GSKernel_MainThread_GCMsgHandler.cpp:12/25/91/95`、`ClientSession.cpp:9-11`、
+  `GSKernel_MainThread.cpp:123` 与 `CSUserMgr_GCGuideMsg.cpp:62/69/75/80/85/97/119/131`
+  全部命中，front matter / 编码 / 行尾（UTF-8 无 BOM、纯 LF）合规。
+- **越界发现（doc-syncer 报告，本 change 未改）**：
+  `docs/cppToJava/battle/SceneServerAnalysis/details/02-Battle主循环-CS到SS建战实例选路与归属绑定.md:206`
+  把引导战校验链记为 `CSUserMgr_GCGuideMsg.cpp:74-76` / `:73` / `:77`，与本轮实测
+  `:69-73`（`GetBattleID>0`）、`:80-84`（`GetMiniBattleNumSS`）、`:85-88`（`GetBattleType!=Free`）
+  不符，属 `ss` 知识库存量行号漂移。按 `.codebuddy/rules/移植文档沉淀规则.md` 与本 change
+  token 边界 SHALL NOT 越界修改，建议另开 change 订正（不静默放过）。
