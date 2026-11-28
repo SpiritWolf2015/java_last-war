@@ -2661,3 +2661,39 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 - 细节 `details/09-出兵系统-SS功能开关与出生Tick门控.md`；索引 `details/00-索引与写作约定.md`「09 - 出兵系统」；主文档 `02-C++战斗状态机与Battle生命周期.md` §15。
 - 销项：`08` §157-160 与 `02` §10.4 登记的「`SSGameFuncSwitch(16426)` 三路门控与外门 `m_bIsCanRushNpc` 未落地」遗留项，本节生效后已落地（按只增不改，原文不回改）。
 - 与 §30/§31/§32 同为 2026-11-25/26 收尾批次；change 归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
+
+## 34. 三作用域线程归属与零额外加锁门禁推广对齐（2026-11-28，change `enforce-thread-ownership-no-lock`，已实施、保持 ACTIVE 待归档）
+
+> 本节按「只增不改、末尾追加」登记本轮成文规则推广的对齐状态；§28 是 2026-11-18
+> 战斗内 CI 门禁化的历史口径，原文保留、不回改。本轮为成文规则推广，SHALL NOT 展开新的 C++ 逐服考古。
+
+### 34.1 本轮涉及项对齐状态
+
+| 项 | C++ 语义（既有审计结论，只读引用） | Java 落点（2026-11-28 实证） | 状态 |
+| --- | --- | --- | --- |
+| 三作用域层内单线程、零额外加锁 | CS 主线程串行 / 每 TCP 会话线程 / 每 battle 一个 `BattleLogicThreadActor`，层内零锁；跨线程只经 `Active` 的 `concurrent_queue`（`docs/topics/thread/01-线程-战斗线程归属审计.md §10`、`01-C++消息与线程模型.md §6`） | `.codebuddy/rules/线程归属与零额外加锁规则.md`：进程级（全局 actor，`Process*`）/ TCP 会话级（每连接虚拟线程，`TcpSession*`）/ 战斗内（每 battle `BattleActorRuntime`，`InBattle*`）三作用域 | ✅ 已对齐（成文规则） |
+| 空标记接口不表达线程归属 | C++ 无对应概念（Java DI 契约） | `ProcessService` / `TcpSessionService` / `InBattleService` 只表达 DI 作用域与层次；`implements ProcessService` SHALL NOT 作为「可跨线程写」依据 | ✅ 已对齐（口径澄清） |
+| 合法跨线程边界（框架 command 通道） | `Active` 的 `concurrent_queue` 只在基础设施层 | `common/thread/*`（VirtualExecutors）、`ServerSession` / `ClientSession` / `BattleInbox` 的 `ConcurrentLinkedQueue`、`ActorCommandSink` / `globalActor.submit`，逐文件登记基线 | ✅ 已对齐（逐文件基线，SHALL NOT 一刀切改普通集合） |
+| 门禁全库化 | C++ 无门禁（Java 侧硬化） | `scripts/ci/check_thread_ownership_no_lock.py` 扫 8 模块 `src/main/java`，按模块 + 包路径判 scope；`thread_ownership_allowlist.txt` 按 `rel_key|scope|allowed_apis|reason` 登记 86 条；`VIOLATION`（MISSING / UNDECLARED_API / SCOPE_MISMATCH）+ `STALE` + `--self-test` 7 CASE | ✅ 已对齐（`check_all.py` 第 3 步 / `openspec/config.yaml` / `change-review.js` 第 7 维度 / `architecture-reviewer.md` 四处执行点） |
+| `MatchmakingService` 收口 | C++ `CCSMatchMgr::Update` 全在主线程 timer，无独立线程、无锁（`CSKernel_MainThread.cpp`） | `ReportGCMsgHandler.java:137/146/155/164` 四分支改 `commandSink.accept(new XxxMatchCommand(...))`；4 个具名 `Runnable` 命令；`MatchmakingService.java:69` 降级 `HashMap`、`:309` 去 `volatile`、订正矛盾注释；allowlist 销项 87→86 | ✅ 已对齐（首个落地样本） |
+
+### 34.2 全库盲区与不扩范围（D8）
+
+旧门禁只覆盖 `scene-server` 22 文件；实测全库 87 文件 / 358 处命中，盲区 65 文件 / 300 处
+（common 27 / central-server 16 / robot-client 10 / gate 3 / login 4 / balance 3 / all-in-one 2）。
+本轮只登记基线 + 逐批销项计划，SHALL NOT 顺手改 65 个存量文件的业务代码，
+**SHALL NOT 写成「全库已零锁」**。
+
+### 34.3 【待确认】（规则 5，不写成确定结论）
+
+1. 存量 65 个盲区文件逐批销项：本轮只登记基线、不改业务代码，SHALL 另开 change 逐批处理。
+2. 多 GS 部署下 nsid 冲突：`matchPlayers` 按 nsid 索引，多 Gate 实例时可能重复，本轮按单 Gate 收口。
+3. 未展开新的 C++ 逐服考古：本轮依据既有审计文档成文，C++ 三作用域逐服行号 SHALL NOT 本轮复核。
+
+### 34.4 交叉引用与生效口径
+
+- 细节沉淀 `details/01-消息与线程模型-三作用域线程归属与零额外加锁门禁推广.md`；
+  索引 `details/00-索引与写作约定.md`「规则推广记录（2026-11-28）」；
+  导航入口 `docs/cppToJava/servers/ss/00-索引.md`「规则推广记录（2026-11-28）」。
+- common 侧互补：`docs/cppToJava/servers/common/details/02-线程模型-进程级与TCP会话级线程归属及命令通道.md`。
+- change 保持 ACTIVE，归档（delta spec 同步主 spec + `mv` 到 archive）由主 agent 单点执行，本节不涉。
