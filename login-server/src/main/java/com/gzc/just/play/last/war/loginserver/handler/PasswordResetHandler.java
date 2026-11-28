@@ -36,19 +36,14 @@ public class PasswordResetHandler implements SimpleMessageHandler {
         // 从消息中解析操作类型
         String operation = extractOperation(message);
 
-        switch (operation) {
-            case "requestReset":
-                handleRequestReset(message, ctx);
-                break;
-            case "verifyCode":
-                handleVerifyCode(message, ctx);
-                break;
-            case "resetPassword":
-                handleResetPassword(message, ctx);
-                break;
-            default:
-                LOGGER.warn("Unknown password reset operation: {}", operation);
-                break;
+        if ("requestReset".equals(operation)) {
+            handleRequestReset(message, ctx);
+        } else if ("verifyCode".equals(operation)) {
+            handleVerifyCode(message, ctx);
+        } else if ("resetPassword".equals(operation)) {
+            handleResetPassword(message, ctx);
+        } else {
+            LOGGER.warn("Unknown password reset operation: {}", operation);
         }
     }
 

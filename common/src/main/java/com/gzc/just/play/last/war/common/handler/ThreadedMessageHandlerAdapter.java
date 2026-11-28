@@ -84,15 +84,14 @@ public class ThreadedMessageHandlerAdapter extends MessageHandler {
         // 这里可以根据消息ID映射到具体的类
         // 由于protobuf类现在由protobuf-maven-plugin生成，我们需要使用反射来加载类
         try {
-            switch (messageId) {
-                case 40961: // GCToLS.AskLogin
-                    return Class.forName("com.gzc.just.play.last.war.protobuf.gc.GCToLS$AskLogin");
-                case 40962: // LSToGC.AskLoginRsp
-                    return Class.forName("com.gzc.just.play.last.war.protobuf.ls.LSToGC$AskLoginRsp");
-                default:
-                    LOGGER.warn("Unknown message ID: {}", messageId);
-                    return null;
+            if (messageId == 40961) { // GCToLS.AskLogin
+                return Class.forName("com.gzc.just.play.last.war.protobuf.gc.GCToLS$AskLogin");
             }
+            if (messageId == 40962) { // LSToGC.AskLoginRsp
+                return Class.forName("com.gzc.just.play.last.war.protobuf.ls.LSToGC$AskLoginRsp");
+            }
+            LOGGER.warn("Unknown message ID: {}", messageId);
+            return null;
         } catch (ClassNotFoundException e) {
             LOGGER.error("Failed to find message class for ID: {}", messageId, e);
             return null;

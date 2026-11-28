@@ -28,42 +28,18 @@ public class GuildHandler implements MessageHandlerInterface {
 
             String action = (String) guildData.get("action");
 
-            switch (action) {
-
-                case "create_guild":
-
-                    handleCreateGuild(playerId, guildData);
-
-                    break;
-
-                case "join_guild":
-
-                    handleJoinGuild(playerId, guildData);
-
-                    break;
-
-                case "leave_guild":
-
-                    handleLeaveGuild(playerId);
-
-                    break;
-
-                case "guild_member_action":
-
-                    handleGuildMemberAction(playerId, guildData);
-
-                    break;
-
-                case "guild_upgrade":
-
-                    handleGuildUpgrade(playerId);
-
-                    break;
-
-                default:
-
-                    log.warn("Unknown guild action: {}", action);
-
+            if ("create_guild".equals(action)) {
+                handleCreateGuild(playerId, guildData);
+            } else if ("join_guild".equals(action)) {
+                handleJoinGuild(playerId, guildData);
+            } else if ("leave_guild".equals(action)) {
+                handleLeaveGuild(playerId);
+            } else if ("guild_member_action".equals(action)) {
+                handleGuildMemberAction(playerId, guildData);
+            } else if ("guild_upgrade".equals(action)) {
+                handleGuildUpgrade(playerId);
+            } else {
+                log.warn("Unknown guild action: {}", action);
             }
 
         } catch (Exception e) {
@@ -107,30 +83,14 @@ public class GuildHandler implements MessageHandlerInterface {
 
         Long targetPlayerId = Long.valueOf(data.get("targetPlayerId").toString());
 
-        switch (memberAction) {
-
-            case "promote":
-
-                guildManager.promoteMember(playerId, targetPlayerId);
-
-                break;
-
-            case "demote":
-
-                guildManager.demoteMember(playerId, targetPlayerId);
-
-                break;
-
-            case "kick":
-
-                guildManager.kickMember(playerId, targetPlayerId);
-
-                break;
-
-            default:
-
-                log.warn("Unknown guild member action: {}", memberAction);
-
+        if ("promote".equals(memberAction)) {
+            guildManager.promoteMember(playerId, targetPlayerId);
+        } else if ("demote".equals(memberAction)) {
+            guildManager.demoteMember(playerId, targetPlayerId);
+        } else if ("kick".equals(memberAction)) {
+            guildManager.kickMember(playerId, targetPlayerId);
+        } else {
+            log.warn("Unknown guild member action: {}", memberAction);
         }
 
     }

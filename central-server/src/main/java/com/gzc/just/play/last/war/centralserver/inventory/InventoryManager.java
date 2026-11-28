@@ -408,24 +408,10 @@ public class InventoryManager implements ProcessService {
 
         }
 
-        switch (item.getType()) {
-
-            case "HEALTH_POTION":
-
-                break;
-
-            case "EXPERIENCE_POTION":
-
-                break;
-
-            case "GOLD_BOX":
-
-                break;
-
-            default:
-
-                log.debug("No special effect for item type: {}", item.getType());
-
+        String itemType = item.getType();
+        if (!"HEALTH_POTION".equals(itemType) && !"EXPERIENCE_POTION".equals(itemType)
+            && !"GOLD_BOX".equals(itemType)) {
+            log.debug("No special effect for item type: {}", item.getType());
         }
 
     }

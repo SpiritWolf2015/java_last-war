@@ -3,15 +3,6 @@
 # 每行一个相对仓库根的 .java 路径；脚本只豁免 H3（H1/H2 仍拦），
 # 文件已无 switch 即报 STALE 强制销项。逐批收口后条目只减不增，
 # 最终清空为 0（全库 src/main/java 零 switch）。
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/model/Character.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/handler/RankingHandler.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/handler/UserMessageHandler.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/inventory/InventoryManager.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/match/mgr/MatchMgr.java
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/message/handler/GuildHandler.java
-common/src/main/java/com/gzc/just/play/last/war/common/handler/ThreadedMessageHandlerAdapter.java
-common/src/main/java/com/gzc/just/play/last/war/common/serializer/GenericProtobufDeserializer.java
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/handler/PasswordResetHandler.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHasTargetCondition.java

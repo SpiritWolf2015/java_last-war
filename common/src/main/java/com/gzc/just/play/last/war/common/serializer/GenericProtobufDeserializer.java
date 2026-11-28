@@ -123,15 +123,14 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
      */
     private byte[] decrypt(byte[] encryptedBytes) throws Exception {
         String type = options.getEncryptionType();
-        switch (type.toLowerCase()) {
-            case "xor":
-                return xorDecrypt(encryptedBytes, options.getEncryptionKey());
-            case "aes":
-                return aesDecrypt(encryptedBytes, options.getEncryptionKey());
-            case "none":
-            default:
-                return encryptedBytes;
+        String cryptoType = type.toLowerCase();
+        if ("xor".equals(cryptoType)) {
+            return xorDecrypt(encryptedBytes, options.getEncryptionKey());
         }
+        if ("aes".equals(cryptoType)) {
+            return aesDecrypt(encryptedBytes, options.getEncryptionKey());
+        }
+        return encryptedBytes;
     }
 
     /**
@@ -163,17 +162,17 @@ public class GenericProtobufDeserializer<T extends MessageLite> implements Messa
      */
     private byte[] decompress(byte[] compressedBytes) throws Exception {
         String type = options.getCompressionType();
-        switch (type.toLowerCase()) {
-            case "gzip":
-                return gzipDecompress(compressedBytes);
-            case "lz4":
-                return lz4Decompress(compressedBytes);
-            case "snappy":
-                return snappyDecompress(compressedBytes);
-            case "none":
-            default:
-                return compressedBytes;
+        String zipType = type.toLowerCase();
+        if ("gzip".equals(zipType)) {
+            return gzipDecompress(compressedBytes);
         }
+        if ("lz4".equals(zipType)) {
+            return lz4Decompress(compressedBytes);
+        }
+        if ("snappy".equals(zipType)) {
+            return snappyDecompress(compressedBytes);
+        }
+        return compressedBytes;
     }
 
     /**

@@ -57,32 +57,14 @@ public class UserMessageHandler implements SimpleMessageHandler {
 
         String operation = extractOperation(message);
 
-        switch (operation) {
-
-            case "getUserInfo":
-
-                handleGetUserInfo(playerId, ctx);
-
-                break;
-
-            case "updateUserStatus":
-
-                handleUpdateUserStatus(playerId, message, ctx);
-
-                break;
-
-            case "getOnlineFriends":
-
-                handleGetOnlineFriends(playerId, ctx);
-
-                break;
-
-            default:
-
-                LOGGER.warn("Unknown user operation: {}", operation);
-
-                break;
-
+        if ("getUserInfo".equals(operation)) {
+            handleGetUserInfo(playerId, ctx);
+        } else if ("updateUserStatus".equals(operation)) {
+            handleUpdateUserStatus(playerId, message, ctx);
+        } else if ("getOnlineFriends".equals(operation)) {
+            handleGetOnlineFriends(playerId, ctx);
+        } else {
+            LOGGER.warn("Unknown user operation: {}", operation);
         }
 
     }

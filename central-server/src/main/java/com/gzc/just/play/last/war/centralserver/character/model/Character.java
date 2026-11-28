@@ -94,27 +94,19 @@ public class Character {
      * 增加属性
      */
     public void addStat(String statType, int amount) {
-        switch (statType.toLowerCase()) {
-            case "attack":
-                this.attack += amount;
-                break;
-            case "defense":
-                this.defense += amount;
-                break;
-            case "health":
-                this.health = Math.min(this.health + amount, this.maxHealth);
-                break;
-            case "speed":
-                this.speed += amount;
-                break;
-            case "intelligence":
-                this.intelligence += amount;
-                break;
-            case "stamina":
-                this.stamina = Math.min(this.stamina + amount, 100);
-                break;
-            default:
-                break;
+        String normalizedStatType = statType.toLowerCase();
+        if ("attack".equals(normalizedStatType)) {
+            this.attack += amount;
+        } else if ("defense".equals(normalizedStatType)) {
+            this.defense += amount;
+        } else if ("health".equals(normalizedStatType)) {
+            this.health = Math.min(this.health + amount, this.maxHealth);
+        } else if ("speed".equals(normalizedStatType)) {
+            this.speed += amount;
+        } else if ("intelligence".equals(normalizedStatType)) {
+            this.intelligence += amount;
+        } else if ("stamina".equals(normalizedStatType)) {
+            this.stamina = Math.min(this.stamina + amount, 100);
         }
         calculateBattlePower();
     }

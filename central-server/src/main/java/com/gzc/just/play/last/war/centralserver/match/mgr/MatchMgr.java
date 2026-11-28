@@ -252,17 +252,14 @@ public class MatchMgr implements ProcessService {
             return null;
         }
         IMatchList created;
-        switch (matchType) {
-            case VsAI:
-                created = new MatchListVsAI(cfg);
-                break;
-            case Nomal:
-                created = new MatchListNomal(cfg, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
-                break;
-            default:
-                // Tianti 未在本次移植范围内
-                LOGGER.warn("[MatchMgr] unsupported match type {} for mapId={}", matchType, mapId);
-                return null;
+        if (matchType == EBattleMatchType.VsAI) {
+            created = new MatchListVsAI(cfg);
+        } else if (matchType == EBattleMatchType.Nomal) {
+            created = new MatchListNomal(cfg, aiFillWaitMinSeconds, aiFillWaitMaxSeconds);
+        } else {
+            // Tianti 未在本次移植范围内
+            LOGGER.warn("[MatchMgr] unsupported match type {} for mapId={}", matchType, mapId);
+            return null;
         }
         if (created instanceof MatchListVsAI vsAi) {
             vsAi.setMatchedHandler(matchedHandler);

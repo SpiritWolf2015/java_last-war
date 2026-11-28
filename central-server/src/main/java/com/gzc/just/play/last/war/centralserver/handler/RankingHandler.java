@@ -41,19 +41,14 @@ public class RankingHandler implements SimpleMessageHandler {
         // 从消息中解析操作类型
         String operation = extractOperation(message);
 
-        switch (operation) {
-            case "getRankingList":
-                handleGetRankingList(message, ctx);
-                break;
-            case "getPlayerRanking":
-                handleGetPlayerRanking(playerId, message, ctx);
-                break;
-            case "getFriendRanking":
-                handleGetFriendRanking(playerId, message, ctx);
-                break;
-            default:
-                LOGGER.warn("Unknown ranking operation: {}", operation);
-                break;
+        if ("getRankingList".equals(operation)) {
+            handleGetRankingList(message, ctx);
+        } else if ("getPlayerRanking".equals(operation)) {
+            handleGetPlayerRanking(playerId, message, ctx);
+        } else if ("getFriendRanking".equals(operation)) {
+            handleGetFriendRanking(playerId, message, ctx);
+        } else {
+            LOGGER.warn("Unknown ranking operation: {}", operation);
         }
     }
 
