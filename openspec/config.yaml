@@ -55,6 +55,16 @@ context: |
     Enforced by scripts/ci/check_docs.py as step 10 of scripts/ci/check_all.py.
     Archived historical references in openspec/changes/archive/ are immutable and are NEVER a
     reason to freeze structure: add an entry page plus a migration notice instead.
+  - Thread ownership (change enforce-thread-ownership-no-lock, rule
+    .codebuddy/rules/线程归属与零额外加锁规则.md): three scopes — process-level (global actor),
+    TCP-session (per-connection virtual thread), in-battle (per-battle actor). Each scope's
+    business runtime state SHALL be accessed serially by its single owner thread and SHALL NOT
+    use extra synchronization (locks, volatile, atomics, concurrent containers). Cross-thread
+    communication SHALL only use concurrent queues to deliver command messages; SHALL NOT share
+    mutable objects and SHALL NOT substitute locking for command-channel confinement. ProcessService /
+    TcpSessionService / InBattleService are empty marker contracts for DI scope, NOT thread
+    ownership. Enforced by scripts/ci/check_thread_ownership_no_lock.py as step 3 of
+    check_all.py, with thread_ownership_allowlist.txt baseline + STALE eviction.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -103,6 +113,12 @@ rules:
       patch, structural changes (methods/fields/enum constants/extends/implements) MUST be called
       out under Impact and routed to a full restart instead. See
       .codebuddy/rules/JVM热更友好编码规范.md.
+    - >-
+      New or edited business runtime state SHALL declare its scope (process / tcpsession /
+      in-battle) and owner thread; SHALL NOT add locks, volatile, atomics or concurrent
+      containers to that state. Cross-thread writes SHALL be delivered as named Runnable
+      commands through the existing commandSink / concurrent queue, not by sharing mutable
+      objects. Cite .codebuddy/rules/线程归属与零额外加锁规则.md and the step-3 CI gate.
   specs:
     - >-
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation
@@ -151,3 +167,9 @@ rules:
       via the native NamingService (no Spring Cloud DiscoveryClient). Gate tests MUST be rewritten
       in the same batches so their strength is not lowered, and every batch MUST keep a full
       mvn clean test green.
+    - >-
+      Any task creating or editing a business runtime state class SHALL name its scope and
+      owner thread, and SHALL include python scripts/ci/check_thread_ownership_no_lock.py
+      --self-test plus the full check_all.py step 3 in verification. A task that resolves a
+      cross-thread write by adding a lock or concurrent container instead of a command
+      channel is a defect.

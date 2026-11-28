@@ -17,7 +17,7 @@
 
 存量豁免清单：hotswap_shape_allowlist.txt 曾登记含存量形态违规的文件，存量整理
 完成后已清空为 0 条（文件保留备追溯）。清单条目若已修好或文件已改名/删除，
-会以 STALE 报出要求销项，机制与 check_battle_no_lock.py 的 ALLOWED + stale 一致。
+会以 STALE 报出要求销项，机制与 check_thread_ownership_no_lock.py 的全库基线 + STALE 一致。
 
 用法：
     python scripts/ci/check_hotswap_shape.py

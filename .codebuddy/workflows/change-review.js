@@ -169,6 +169,18 @@ const DIMENSIONS = [
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
   },
   {
+    key: 'thread-ownership',
+    title: '三作用域线程归属与零额外加锁',
+    agentType: 'architecture-reviewer',
+    task: '先全文读 .codebuddy/rules/线程归属与零额外加锁规则.md，再核对本批改动：\n' +
+      '每个业务运行态类 SHALL 声明其作用域（进程级 / TCP 会话级 / 战斗内）与唯一 owner 线程；\n' +
+      'SHALL NOT 新增锁 / volatile / 原子类 / 并发容器到业务运行态；\n' +
+      '跨线程写 SHALL 经 commandSink 投递具名 Runnable 命令到 owner 线程，SHALL NOT 共享可变对象；\n' +
+      'ProcessService / TcpSessionService / InBattleService 空标记接口 SHALL NOT 被当作跨线程许可；\n' +
+      '核对 scripts/ci/check_thread_ownership_no_lock.py（check_all.py 第 3 步）与基线 STALE 销项是否受影响。\n' +
+      '每条 finding 带真实 文件:行号 证据并在 why 写明违反的规则条目；已核对项写进 checked_and_clean。',
+  },
+  {
     key: 'hotswap',
     title: 'JVM 热更友好结构',
     agentType: 'hotswap-reviewer',

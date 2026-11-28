@@ -53,6 +53,13 @@ GUID 与线格式、JVM 热更友好结构）。
 - 空标记接口当前不声明方法是否保持，未被当作业务接口滥用？
 - 进程级 / TCP 会话类是否按 `Process*` / `TcpSession*` 四层契约声明、恰好一个且三套作用域不混用（规则 4.2）？
 
+**线程归属与零额外加锁（补充检查项，对应 `.codebuddy/rules/线程归属与零额外加锁规则.md`）**
+- 新增/修改的业务运行态类是否声明作用域（进程级 / TCP 会话级 / 战斗内）与唯一 owner 线程？
+- 是否新增锁 / volatile / 原子类 / 并发容器到业务运行态（应为否）？
+- 跨线程写是否经 `commandSink` 投递具名 `Runnable` 命令到 owner 线程，SHALL NOT 共享可变对象？
+- `ProcessService` / `TcpSessionService` / `InBattleService` 空标记接口是否被误当作跨线程许可？
+- `check_thread_ownership_no_lock.py` 第 3 步与基线 STALE 销项是否受影响？
+
 **项目级约束（8-18）**
 
 8. A1：BattleSession 是否只加了参数校验 + 线程门禁 + 单行委托？是否混入业务状态容器、

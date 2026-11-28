@@ -1,3 +1,9 @@
+---
+status: current
+owner: lastwar-docs
+token: ss
+updated: 2026-11-28
+---
 ## 1. 这份对照表的使用方式
 
 你在 review Java 迁移代码时，通常会遇到两类疑问：
@@ -2362,7 +2368,7 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 
 ### 28.2 22 项 §10.3 白名单的五类分组（运行态唯一的跨线程边界例外）
 
-> 下列 22 项为 `scripts/ci/check_battle_no_lock.py` 的 `ALLOWED` 逐文件白名单（对应 §10.3 保留清单），
+> 下列 22 项为 `scripts/ci/check_thread_ownership_no_lock.py` 的 `ALLOWED` 逐文件白名单（对应 §10.3 保留清单），
 > 由脚本扫描 scene-server 主源码强制校验；命中违规 API 且不在白名单即 FAIL，白名单失活报 STALE。
 
 1. **框架 command 通道 / 生命周期**：`BattleActorRuntime`、`BattleInbox`、`BattleThreadContext`。
@@ -2374,9 +2380,9 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 
 ### 28.3 落点与生效口径
 
-- 成文规则：`.codebuddy/rules/战斗内线程安全与零额外加锁规则.md`（违规 API 清单、逐文件白名单、
+- 成文规则：`.codebuddy/rules/线程归属与零额外加锁规则.md`（违规 API 清单、逐文件白名单、
   不扩白名单纪律、stale 销项）。
-- CI 门禁：`scripts/ci/check_battle_no_lock.py`，接入 `scripts/ci/check_all.py` 第 3 步。
+- CI 门禁：`scripts/ci/check_thread_ownership_no_lock.py`，接入 `scripts/ci/check_all.py` 第 3 步。
 - 权威依据：`docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md §10`（10.2 / 10.3 / 10.4）、
   `01-C++消息与线程模型.md §6`；C++ 原件只读 `C:/lastWar/Server_2015021/cpp_lastwar/`。
 - **SHALL NOT 扩白名单**：新增越界写入走 command 通道收口（§10.4）；delta spec 归档与
@@ -2494,7 +2500,7 @@ Java 接收侧 `ServerConnectionManager.java:790-813` 把 time 存进 `remoteTim
 | 装配期 `processingThread` null 窗口 | 建 actor 先于注册 100ms 定时器，无「已启动但字段仍 null」窗口 | `BattleActorRuntime.java:54-58` `Thread.ofVirtual().name(...).unstarted(...)` 先持有句柄、赋值后再 `start()`（`:58`） | ✅ 已消除 |
 | battle 域 23 个 `volatile` | 战斗逻辑层零锁零原子零 `volatile` | §16 已登记 `navMap` / `mapId` / `battleInfo` 三个；本轮确认 battle 域 23 个字段、battle 包内其余 13 处及 `GameUnit` / `Hero` / `RobotSkillMemory` / `NotifySSGameSwitchHandler` 等均已删除 | ✅ 已删 |
 | 阶段推进最终形态 | `CSSBattleMgr::OnBattleHeartBeat`（`SSBattleMgr.cpp:98`）在 actor 线程内遍历/`OnHeartBeat` | owner 线程 100ms 心跳 tick + `BattleHeartbeatTickSystem` + `BattleService.advanceBattlePhase`；**无**进程级心跳调度线程、**无**「遍历全部战斗代为判定 / 投递 command」（勘误见 31.2） | ✅ 已对齐 |
-| 剩余 `volatile` 白名单 | 唯一 `volatile` 为 `SSCfgMgr.h:160 m_IfInitAll`（读写同主线程、实际冗余） | `scene-server/src/main/java` 全库仅剩 2 处：`BattleThreadContext.java:28/30`（`processingThread` / `commandExecutor`），属 `.codebuddy/rules/战斗内线程安全与零额外加锁规则.md` §10.3 白名单（框架 command 通道 / 生命周期跨线程边界）；battle 域外模块按审计报告第 9 节「保留 34 处」口径保留并注明读写线程 | ✅ 按口径保留 |
+| 剩余 `volatile` 白名单 | 唯一 `volatile` 为 `SSCfgMgr.h:160 m_IfInitAll`（读写同主线程、实际冗余） | `scene-server/src/main/java` 全库仅剩 2 处：`BattleThreadContext.java:28/30`（`processingThread` / `commandExecutor`），属 `.codebuddy/rules/线程归属与零额外加锁规则.md` §10.3 白名单（框架 command 通道 / 生命周期跨线程边界）；battle 域外模块按审计报告第 9 节「保留 34 处」口径保留并注明读写线程 | ✅ 按口径保留 |
 
 ### 31.2 形态演化勘误（既有文档为中间形态，不是最终代码）
 

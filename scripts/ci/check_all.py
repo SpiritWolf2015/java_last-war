@@ -16,7 +16,7 @@ glob 展开；Windows 上 shutil.which("mvn") 返回的 mvn.CMD 也可直接执�
   - .codebuddy/rules/Java注释与日志语言规则.md（中文注释 / 英文运行时输出）
   - .codebuddy/rules/Java代码格式规范.md（spotless 增量门禁 / checkstyle 硬门禁）
   - .codebuddy/rules/BattleSession拆分开发规则.md 4.1 / 4.2（四层契约门禁测试）
-  - .codebuddy/rules/战斗内线程安全与零额外加锁规则.md（战斗逻辑层零锁）
+  - .codebuddy/rules/线程归属与零额外加锁规则.md（三作用域层内单线程零锁）
   - .codebuddy/rules/JVM热更友好编码规范.md（静态形态：一文件一主体 / 禁 lambda·匿名类·enum switch）
   - .codebuddy/rules/JVM热更友好编码规范.md（结构变更 diff 审查：P1/P5/P6，patch 模式阻断）
   - docs-information-architecture（docs/README.md：5 类目录 / front matter / 索引登记 /
@@ -108,7 +108,7 @@ def main() -> int:
 
     encoding_script = Path(__file__).with_name("check_encoding.py")
     language_script = Path(__file__).with_name("check_language.py")
-    no_lock_script = Path(__file__).with_name("check_battle_no_lock.py")
+    no_lock_script = Path(__file__).with_name("check_thread_ownership_no_lock.py")
     di_contract_script = Path(__file__).with_name("check_di_contract_coverage.py")
     shape_script = Path(__file__).with_name("check_hotswap_shape.py")
     structural_script = Path(__file__).with_name("check_hotswap_structural_diff.py")
@@ -127,7 +127,7 @@ def main() -> int:
              [sys.executable, str(language_script), "--root", str(root)], root, env)
 
     # 战斗逻辑层零并发保护 API：§10.3 白名单 + stale 销项（C++ N+1 线程模型）。
-    run_step("[3/10] battle no-lock check: no extra synchronization",
+    run_step("[3/10] thread-ownership no-lock check: three scopes",
              [sys.executable, str(no_lock_script), "--root", str(root)], root, env)
 
     # DI 构造对象三层契约覆盖率：以 @Provides / @BindsInstance / Seed / @Inject 为锚点，

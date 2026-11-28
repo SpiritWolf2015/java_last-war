@@ -82,9 +82,8 @@ status / logs / test / check / format / docker / doctor / env-check / bench / ve
 由 Picocli 4.7.7（`info.picocli:picocli`，版本在 root pom 管理）解析：
 `--mode=ALL_IN_ONE|CLUSTER`、`--help` / `--version`、`@Command` / `@Option` 声明式定义。
 
-现有落点：`scripts/ci/check_all.py`（项目规则门禁总入口，共 6 步：编码 / 中文注释·
-英文 log 双向扫描 / 战斗内零并发保护 API / spotless / checkstyle 硬门禁 / 契约测试）、
-`check_encoding.py`、`check_language.py`、`check_battle_no_lock.py` 均为 Python；
+现有落点：`scripts/ci/check_all.py`（项目规则门禁总入口，共 10 步，详见 check_all.py）、
+`check_encoding.py`、`check_language.py`、`check_thread_ownership_no_lock.py` 均为 Python；
 原 `scripts/ci/check-all.sh` 已按本约定删除。本地执行 `python scripts/ci/check_all.py`
 即可复现 CI 的全部检查。
 
