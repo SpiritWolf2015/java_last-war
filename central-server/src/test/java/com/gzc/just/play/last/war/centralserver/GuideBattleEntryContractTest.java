@@ -112,10 +112,37 @@ class GuideBattleEntryContractTest {
         assertTrue(csToSs.contains("eBattleType_Guide1 = 3"));
         assertTrue(csToSs.contains("eBattleType_Guide2 = 4"));
 
-        String design = readRepo("openspec/changes/port-cs-guide-battle-creation-entry/design.md");
+        String design = readChangeDoc("design.md");
         assertTrue(design.contains("【待确认】"), "design SHALL 登记 2.6 / 3.1 / D4 待确认项");
-        String tasks = readRepo("openspec/changes/port-cs-guide-battle-creation-entry/tasks.md");
+        String tasks = readChangeDoc("tasks.md");
         assertTrue(tasks.contains("【待确认】"), "tasks SHALL 保留未勾选的待确认项");
+    }
+
+    /** 读取 change 文档，兼容活动目录与归档目录（归档后 change 文档冻结在 archive/ 下）。 */
+    private static String readChangeDoc(String fileName) throws IOException {
+        Path openspec = findRepoDir("openspec");
+        if (openspec == null) {
+            throw new IOException("openspec root not found");
+        }
+        Path active = openspec.resolve("changes/port-cs-guide-battle-creation-entry").resolve(fileName);
+        if (Files.exists(active)) {
+            return Files.readString(active, StandardCharsets.UTF_8);
+        }
+        Path archiveRoot = openspec.resolve("changes/archive");
+        if (Files.isDirectory(archiveRoot)) {
+            try (Stream<Path> paths = Files.list(archiveRoot)) {
+                List<Path> dirs = paths.toList();
+                for (Path dir : dirs) {
+                    if (dir.getFileName().toString().endsWith("port-cs-guide-battle-creation-entry")) {
+                        Path archived = dir.resolve(fileName);
+                        if (Files.exists(archived)) {
+                            return Files.readString(archived, StandardCharsets.UTF_8);
+                        }
+                    }
+                }
+            }
+        }
+        throw new IOException("Change doc not found (active or archived): " + fileName);
     }
 
     /** 读仓库内任意文本文件，兼容 surefire cwd 为项目根或模块目录两种情形。 */
