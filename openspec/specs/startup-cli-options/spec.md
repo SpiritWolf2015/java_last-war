@@ -44,7 +44,7 @@
 
 ### Requirement: 新增进程级类 SHALL 恰好声明一个层次契约且保持热更友好形态
 
-新增的启动参数载体 SHALL 声明 `ProcessPojo`，新增的入口门面 SHALL 声明 `ProcessController`；二者 SHALL 各自为单个顶层类型，SHALL NOT 混用 `InBattle*` / `TcpSession*` 契约，SHALL NOT 引入嵌套类型、匿名内部类、lambda、方法引用或 enum-switch。
+新增的启动参数载体 SHALL 声明 `ProcessPojo`，新增的入口门面 SHALL 声明 `ProcessController`；二者 SHALL 各自为单个顶层类型，SHALL NOT 混用 `InBattle*` / `TcpSession*` 契约，SHALL NOT 引入嵌套类型、匿名内部类、lambda、方法引用或 switch 语法。
 
 #### Scenario: S6 四层契约门禁与热更形态门禁通过
 

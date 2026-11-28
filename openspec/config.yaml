@@ -21,7 +21,7 @@ context: |
     dead code, external GUID vs internal index separation, frozen wire formats, read-only
     external sources, JVM-hotswap-friendly source shapes).
   - .codebuddy/rules/JVM热更友好编码规范.md — daily hard gate (one top-level type per .java,
-    no lambda/method reference/anonymous or nested type/switch-on-enum) plus patch-only
+    no lambda/method reference/anonymous or nested type/any switch syntax) plus patch-only
     structural-change review; enforced by scripts/ci/check_hotswap_shape.py and
     check_hotswap_structural_diff.py.
   - .codebuddy/rules/ — executable rules with rationale; they win over the principles doc on conflict.
@@ -42,7 +42,7 @@ context: |
     SerializerFactory each exist in 2-3 packages. Always verify the fully qualified name.
   - Run mvn with JAVA_HOME=/d/soft/green/jdk/konaJdk/21 (default JDK 11 fails to compile).
   - New/edited Java code SHALL declare exactly one top-level type per .java and SHALL NOT use
-    lambda, method references, anonymous/nested types or switch-on-enum (A10). Structural changes
+    lambda, method references, anonymous/nested types or any switch syntax (A10). Structural changes
     (methods/fields/enum constants/implements) are only blocked for patch releases, not for
     normal restarts.
   - Docs information architecture (change docs-information-architecture):
@@ -109,7 +109,7 @@ rules:
     - >-
       New or edited Java files SHALL each declare exactly one top-level type in their own .java
       file and SHALL NOT declare nested types, anonymous classes, lambda/method references or
-      switch-on-enum (A10); name every new file explicitly. If the change is to be released as a
+      any switch syntax (A10); name every new file explicitly. If the change is to be released as a
       patch, structural changes (methods/fields/enum constants/extends/implements) MUST be called
       out under Impact and routed to a full restart instead. See
       .codebuddy/rules/JVM热更友好编码规范.md.

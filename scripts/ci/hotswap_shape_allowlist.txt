@@ -1,5 +1,43 @@
-# JVM 热更形态存量豁免清单（已于 2026-11-21 清空，0 条）
-# 每行一个相对仓库根的 .java 路径。存量整理期间登记含 H1/H2/H3 违规的文件，
-# 增量门禁跳过；违规修好后由 STALE 检测要求销项，清单逐批收缩。
-# 存量 1007 条 / 209 个文件已全量清零，check_all.py 第 4 步已切 --all 全量硬门禁。
-# 本文件保留为空清单以备追溯；新增条目会触发全量门禁的 STALE 检测。
+# JVM 热更形态临时基线（change enforce-no-switch-syntax，2026-11-28）。
+# 门禁改为禁止任何 switch 语法后，临时登记 38 个存量文件让门禁保持绿。
+# 每行一个相对仓库根的 .java 路径；脚本只豁免 H3（H1/H2 仍拦），
+# 文件已无 switch 即报 STALE 强制销项。逐批收口后条目只减不增，
+# 最终清空为 0（全库 src/main/java 零 switch）。
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/model/Character.java
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/handler/RankingHandler.java
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/handler/UserMessageHandler.java
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/inventory/InventoryManager.java
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/match/mgr/MatchMgr.java
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/message/handler/GuildHandler.java
+common/src/main/java/com/gzc/just/play/last/war/common/handler/ThreadedMessageHandlerAdapter.java
+common/src/main/java/com/gzc/just/play/last/war/common/serializer/GenericProtobufDeserializer.java
+login-server/src/main/java/com/gzc/just/play/last/war/loginserver/handler/PasswordResetHandler.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHasTargetCondition.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHaveSkillByTypeCondition.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPathRuntimeUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotUseSkillAction.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/combat/BattleUnitCombatService.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleReconnectAssembler.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleTypeUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleGuideEventService.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/GoodsCostType.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfig.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/damage/DamageUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusEffectManager.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/HeroUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/handler/ReportGCMsgHandler.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMap.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfigManager.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectUtils.java
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java

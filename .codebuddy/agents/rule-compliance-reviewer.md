@@ -41,7 +41,7 @@ tools: Read, Grep, Glob, Bash
 4. `虚拟线程使用规则.md`：是否有 `Thread.ofVirtual()` / `startVirtualThread` 而不是 `VirtualExecutors`？
    是否有业务语义命名、异常兜底、关闭路径？
 5. `JVM热更友好编码规范.md`：新增/修改的 Java 文件是否一文件一主体、未引入嵌套类型、
-   匿名内部类、lambda / 方法引用、`switch(enum)`？是否引入 P1/P5/P6 结构变更
+   匿名内部类、lambda / 方法引用、`switch` 语法？是否引入 P1/P5/P6 结构变更
    （增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）且本次要走 patch 发布？
    结构变更日常走停服更新不受限，只有 patch 发布才是阻断项；`src/test` 暂豁免第一层。
 6. 已知陷阱（CODEBUDDY.md）：是否导入了同名类的错误包？是否照抄了 C++ 死代码？

@@ -188,7 +188,7 @@ CS↔SS 配置下发走 msgpack 且锁 0.9.8；客户端↔服务器与服务器
 
 **A10 · JVM 热更友好结构**（发布形态约束）
 Java 源码 SHALL 一个 `.java` 文件只声明一个顶层类型，SHALL NOT 声明嵌套类型、
-匿名内部类、lambda / 方法引用与 `switch(enum)`——这些语法糖会生成 `Outer$Inner`、
+匿名内部类、lambda / 方法引用与任何 `switch` 语法——这些语法糖会生成 `Outer$Inner`、
 `lambda$xxx$N` 合成方法与 `$SwitchMap$` 映射内部类，使 retransform 失败或静默错乱。
 增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更 SHALL 仅随停服更新发布，
 patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热更友好编码规范.md`；
@@ -238,7 +238,7 @@ patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热�
 | 14 | battle 内 ID 是否对齐 C++（建筑=配置 `objIdx`、动态=战斗内序号、effectId=独立 INT32），且对外下发值与内部值一致、不含 `battleId` 前缀？ | A7 |
 | 15 | 序列化格式/线格式是否与既有契约一致（msgpack 0.9.8、两种线格式不混用）？ | A8 |
 | 16 | 是否触碰了 `cpp_lastwar` / `unity_lastwar` 以外的只读源码？ | A9 |
-| 17 | 新增/修改的 Java 文件是否一文件一主体，未引入嵌套类型、匿名内部类、lambda / 方法引用、`switch(enum)`？ | A10 |
+| 17 | 新增/修改的 Java 文件是否一文件一主体，未引入嵌套类型、匿名内部类、lambda / 方法引用、`switch` 语法？ | A10 |
 | 18 | 变更是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）？本次若走 patch 发布是否已被 diff 审查阻断并改为停服更新？ | A10 |
 
 ### 三套四层契约

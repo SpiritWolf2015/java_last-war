@@ -9,27 +9,28 @@
   H1 一文件一主体：单文件恰好一个顶层类型；禁止嵌套类/枚举/接口/注解/局部类/
      匿名内部类，需要多个类型时拆成独立 .java 文件。
   H2 禁止 lambda 表达式与方法引用（含 Class::new），改用具名顶层类或显式循环。
-  H3 禁止 switch-on-enum，改用 if-else / 等值比较 / 策略类。
+  H3 禁止任何 switch 语法（不论 enum/int/String、箭头/冒号、语句/表达式），
+     改用 if-else / 等值比较 / 策略类；src/test 不进线上 JVM，保持豁免。
 
-模式：check_all.py 第 4 步以 --all 全量扫描全部 src/main/java（存量已清零）；
-不带 --all 时为增量 ratchet，只检查相对 origin/main 变更的 .java。src/test 默认豁免
-（测试代码不进线上 JVM），可用 --include-test 纳入。
+模式：check_all.py 第 5 步以 --all 全量扫描全部 src/main/java；不带 --all 时为
+增量 ratchet，只检查相对 origin/main 变更的 .java。src/test 默认豁免（测试代码
+不进线上 JVM，且 --include-test 会牵连大量 lambda/匿名类存量），可用
+--include-test 主动纳入。
 
-存量豁免清单：hotswap_shape_allowlist.txt 曾登记含存量形态违规的文件，存量整理
-完成后已清空为 0 条（文件保留备追溯）。清单条目若已修好或文件已改名/删除，
-会以 STALE 报出要求销项，机制与 check_thread_ownership_no_lock.py 的全库基线 + STALE 一致。
+存量基线：hotswap_shape_allowlist.txt 在 change enforce-no-switch-syntax 中临时
+登记 38 个含 switch 的文件，让门禁保持绿；脚本只豁免 H3（H1/H2 仍拦），文件
+已无 switch 的条目以 STALE 报出要求销项。逐批收口后条目只减不增、最终清空为 0。
 
 用法：
     python scripts/ci/check_hotswap_shape.py
     python scripts/ci/check_hotswap_shape.py --all
+    python scripts/ci/check_hotswap_shape.py --self-test
     python scripts/ci/check_hotswap_shape.py --include-test --root <仓库根>
 """
-
 from __future__ import annotations
 
 import argparse
 import io
-import os
 import re
 import sys
 from pathlib import Path
@@ -51,31 +52,6 @@ ANON_CLASS = re.compile(r"\bnew\s+[\w.$]+(?:\s*<[^>{};]*>)?\s*\([^()]*\)\s*\{")
 ARROW = re.compile(r"->")
 METHOD_REF = re.compile(r"::\s*(?:new|\w+)")
 SWITCH = re.compile(r"\bswitch\s*\(")
-ENUM_CASE = re.compile(r"\bcase\s+([A-Z][A-Z0-9_]*)\s*(?::|->)")
-
-# H3 精确化：只有 switch 表达式为枚举时才生成 $SwitchMap$。收集本仓库所有 enum
-# 常量名，把 int/String 常量 switch 的大写 case 标签排除（规范 §3.3 误报补例外）；
-# 真 enum-switch 的 case 标签必然命中该集合，不会漏报。外部库 enum 由 hotswap-reviewer 兜底。
-ENUM_DECL = re.compile(r"\benum\s+\w+\s*\{([^{}]*)\}")
-ENUM_CONST = re.compile(r"\b([A-Z][A-Z0-9_]*)\b")
-ENUM_CONSTANTS: set[str] = set()
-
-
-def collect_enum_constants(root: Path) -> None:
-    ENUM_CONSTANTS.clear()
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames
-                       if d not in ("target", "generated-sources", ".git", "__pycache__")]
-        for name in filenames:
-            if not name.endswith(".java"):
-                continue
-            text = io.open(Path(dirpath) / name, encoding="utf-8", errors="replace").read()
-            for match in ENUM_DECL.finditer(text):
-                head = match.group(1).split(";", 1)[0]
-                ENUM_CONSTANTS.update(ENUM_CONST.findall(head))
-
-
-collect_enum_constants(Path(__file__).resolve().parents[2])
 
 
 def load_allowlist() -> set[str]:
@@ -161,8 +137,7 @@ def scan(cleaned: str):
             continue
         line_start = cleaned.rfind("\n", 0, match.start()) + 1
         # Java 14+ 的 case X -> / default -> 不是 lambda，属于 switch 语法，不按 H2 处理
-        # （规范 §3.3 误报补例外：箭头 switch 编译后不生成 lambda$xxx$N 合成方法，
-        # 真 switch-on-enum 由 H3 按 $SwitchMap$ 另行拦截）。
+        # （箭头 switch 本身由 H3 无条件拦截）。
         if re.search(r"\b(case|default)\b", cleaned[line_start:match.start()]):
             continue
         issues.append((line_of(cleaned, match.start()), "H2",
@@ -172,47 +147,65 @@ def scan(cleaned: str):
         issues.append((line_of(cleaned, match.start()), "H2",
                        "方法引用同样改变合成方法存在性（P2），SHALL 改为具名方法调用"))
 
+    # H3（2026-11-28 整改）：不再做枚举类型推断。旧判据用「case 标签全大写且全部命中
+    # 本仓库枚举常量集合」识别 enum-switch，但 C++ 移植的驼峰枚举（EBattleMatchType）
+    # 与带构造器/方法体的 enum 让集合残缺，实测全库 38 文件 / 59 switch 的 H3 报出 0 个。
+    # 现统一禁止任何 switch 语法：不论 enum/int/String、箭头/冒号、语句/表达式，一律拦截。
     for sw in SWITCH.finditer(cleaned):
-        brace = cleaned.find("{", sw.end())
-        if brace < 0:
-            continue
-        depth = 0
-        end = brace
-        for i in range(brace, len(cleaned)):
-            if cleaned[i] == "{":
-                depth += 1
-            elif cleaned[i] == "}":
-                depth -= 1
-                if depth == 0:
-                    end = i
-                    break
-        block = cleaned[brace:end]
-        labels = [m.group(1) for m in ENUM_CASE.finditer(block)]
-        if not labels or not all(label in ENUM_CONSTANTS for label in labels):
-            # int/String 常量 switch 编译后是 tableswitch/lookupswitch，不生成
-            # $SwitchMap$，按 §3.3 误报补例外不报；真 enum-switch 仍逐 case 报 H3。
-            continue
-        for match in ENUM_CASE.finditer(block):
-            issues.append((line_of(cleaned, brace + match.start()), "H3",
-                           "switch 的枚举 case '%s' 依赖 $SwitchMap$ 的 <clinit>（P4），patch 后新 case 永远匹配不到，"
-                           "SHALL 改为 if-else 或等值比较" % match.group(1)))
+        issues.append((line_of(cleaned, sw.start()), "H3",
+                       "switch 语法 SHALL NOT 使用（不论 enum/int/String、箭头/冒号、语句/表达式），"
+                       "SHALL 改为 if-else / 等值比较 / 策略类（A10）"))
 
     return sorted(set(issues))
+
+
+def run_self_test() -> int:
+    """六类形态真红：所有 switch 一律报 H3、无 switch 绿、字符串不误报、lambda 仍报 H2。"""
+    def hit(src: str, rule: str) -> bool:
+        return any(x[1] == rule for x in scan(clean_java(src)))
+
+    cases = [
+        ("COLON_ENUM_SWITCH", hit(
+            "class A { void f(E e) { switch (e) { case X: break; default: break; } } }", "H3")),
+        ("CAMEL_ENUM_SWITCH", hit(
+            "class A { void f(E e) { switch (e) { case VsAI: break; case Nomal: break; "
+            "default: break; } } }", "H3")),
+        ("INT_CONST_SWITCH", hit(
+            "class A { void f(int x) { switch (x) { case 1: break; default: break; } } }", "H3")),
+        ("ARROW_SWITCH_EXPR", hit(
+            "class A { int f(int x) { return switch (x) { case 1 -> 2; default -> 3; }; } }", "H3")),
+        ("NO_SWITCH_GREEN", not hit(
+            "class A { int f(int x) { if (x == 1) { return 2; } return 3; } }", "H3")),
+        ("STRING_NOT_FALSE_POSITIVE", not hit(
+            'class A { String f() { return "switch (x) { case 1: }"; } }', "H3")),
+        ("LAMBDA_STILL_H2", hit(
+            "class A { Runnable f() { return () -> { }; } }", "H2")),
+    ]
+    failed = 0
+    for name, ok in cases:
+        print("SELFTEST %-26s %s" % (name, "OK" if ok else "FAIL"))
+        if not ok:
+            failed += 1
+    print("hotswap-shape-self-test: cases=%d failed=%d" % (len(cases), failed))
+    return 1 if failed else 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="JVM 热更友好静态形态门禁")
     parser.add_argument("--root", default=None, help="仓库根目录，默认取本脚本所在仓库根")
-    parser.add_argument("--all", action="store_true", help="全量扫描（check_all.py 第 4 步默认启用）")
+    parser.add_argument("--all", action="store_true", help="全量扫描（check_all.py 第 5 步默认启用）")
     parser.add_argument("--include-test", action="store_true", help="把 src/test/java 一并纳入")
+    parser.add_argument("--self-test", action="store_true", help="跑七类形态真红")
     args = parser.parse_args()
 
     root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
     if not root.is_dir():
         print("ERROR: root not found: %s" % root, file=sys.stderr)
         return 2
-    if args.root:
-        collect_enum_constants(root)
+    if args.self_test:
+        return run_self_test()
+    if run_self_test() != 0:
+        return 1
 
     files = (all_java_files(root, args.include_test) if args.all
              else changed_java_files(root, args.include_test))
@@ -228,11 +221,16 @@ def main() -> int:
     for rel, path in files:
         cleaned = clean_java(io.open(path, encoding="utf-8", errors="replace").read())
         issues = scan(cleaned)
+        h3_issues = [x for x in issues if x[1] == "H3"]
+        other_issues = [x for x in issues if x[1] != "H3"]
         if rel in allowlist:
-            if not issues:
-                stale.append("STALE %s 已不含形态违规，SHALL 从 hotswap_shape_allowlist.txt 销项" % rel)
+            # 临时基线只豁免 switch（H3）；H1/H2 形态违规仍照常拦截，避免基线变成后门。
+            if not h3_issues:
+                stale.append("STALE %s 已不含 switch，SHALL 从 hotswap_shape_allowlist.txt 销项" % rel)
             else:
                 skipped += 1
+            for line, rule, message in other_issues:
+                violations.append("VIOLATION %s:%d %s %s" % (rel, line, rule, message))
             continue
         for line, rule, message in issues:
             violations.append("VIOLATION %s:%d %s %s" % (rel, line, rule, message))

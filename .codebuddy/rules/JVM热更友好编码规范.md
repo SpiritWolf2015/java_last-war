@@ -29,7 +29,7 @@ Java 编译器会为语法糖生成隐藏结构，源码层面看似微小的改
 | 语法 | 编译器生成物 | 热更风险 |
 |---|---|---|
 | lambda / 方法引用 | `lambda$<方法名>$<序号>` 合成方法 | 增删或插入 lambda 导致方法表变化、序号漂移 |
-| `switch(enum)` | `Outer$1` + `$SwitchMap$` 数组 + `<clinit>` | `<clinit>` 只在类加载时执行一次，patch 后新增 case 永远匹配不到 |
+| `switch` 语法（含 enum/int/String、箭头/冒号） | `Outer$1` + `$SwitchMap$`（enum）/ `tableswitch`·`lookupswitch`（int/String） | enum 分支的 `<clinit>` 只执行一次，patch 后新增 case 永远匹配不到；统一禁最彻底 |
 | 匿名内部类 | `Outer$1`、`Outer$2`… 按出现顺序编号 | 增删/重排导致编号错位 |
 | 嵌套类/枚举/接口 | `Outer$Inner` 类文件 | 与外层类绑定，改动牵连外层；且违反本规范 S1 |
 
@@ -67,19 +67,22 @@ Java 编译器会为语法糖生成隐藏结构，源码层面看似微小的改
   或普通 switch，不生成 `lambda$xxx$N` 合成方法，不属于 H2。CI 先收集每个 switch 块内
   「case / default 标签到其后第一个 `->`」的位置并跳过（覆盖同行 `case X ->`、
   `default ->` 与跨行续行），case 分支体内真正的 lambda 箭头仍按 H2 拦截；
-  真 switch-on-enum 由 H3 按 `$SwitchMap$` 另行拦截。该精确化已同步
+  箭头 switch 本身由 H3 无条件拦截（见 H3）。该精确化已同步
   `check_hotswap_shape.py`。
 
-**H3 · 禁止 switch-on-enum**（外部 P4）
-- SHALL NOT 用 `switch` 对枚举做分支（尤其 UPPER_SNAKE_CASE 的 case 标签）。
-- 替代写法：`if-else` / `==` 等值比较 / 策略类（各自独立文件）。
-- 禁止匿名内部类后，P7「匿名类重排」自然消解；禁止 enum-switch 后 `$SwitchMap$` 风险消解。
-- **精确判定例外（按 §3.3 误报补例外）**：`$SwitchMap$` 只由 `switch(enum)` 生成；
-  int / String 常量 switch 编译为 `tableswitch` / `lookupswitch`，热更安全，本就不属于
-  H3。CI 收集本仓库所有 `enum` 常量名，仅当某 switch 的**全部**大写 case 标签都命中
-  枚举常量时才判定为 enum-switch 并报 H3；其余（如 int 配置 code、String 常量）补精确
-  例外不报。真 enum-switch 不会漏报（其 case 标签必然命中集合）；外部库定义的 enum
-  由 `hotswap-reviewer` 人工复核兜底。该精确化已同步 `check_hotswap_shape.py`。
+**H3 · 禁止任何 `switch` 语法**（2026-11-28 整改，外部 P4 扩展）
+- SHALL NOT 使用 `switch` 语句或 `switch` 表达式：不论 switch 的是 enum / int / String，
+  不论 `case X:` 冒号语法还是 `case X ->` 箭头语法，不论是否带 `default`，一律禁止。
+- 替代写法：`if-else` / `==` 等值比较 / 策略类（各自独立文件）；fall-through 合并为 `||`，
+  `default` 落到末尾 `else`，箭头 switch 表达式先声明结果变量再逐分支赋值。
+- 禁止匿名内部类后，P7「匿名类重排」自然消解；禁止全部 switch 后 `$SwitchMap$` 与
+  `tableswitch`/`lookupswitch` 的结构变更风险一并消解。
+- **不再做枚举类型推断（原「精确判定例外」已删除）**：旧判据用「case 标签全大写且全部命中
+  本仓库枚举常量集合」识别 enum-switch，但 C++ 移植的驼峰枚举（`EBattleMatchType`）与带
+  构造器/方法体的 enum 让集合残缺，实测全库 38 文件 / 59 switch 的 H3 报出 0 个。统一禁
+  最简单彻底；`src/test` 不进线上 JVM 保持豁免，`--include-test` 会牵连 lambda 存量故不开。
+- 存量由 `hotswap_shape_allowlist.txt` 临时登记且**只豁免 H3**（H1/H2 仍拦），逐批收口后
+  `STALE` 销项到 0；`check_hotswap_shape.py --self-test` 七类真红锁定判据不被改空。
 
 ### 3.2 第二层：仅 patch/hotfix 发布前审查（日常停服更新不受限）
 
@@ -123,29 +126,31 @@ SHALL 全部阻断并改为停服更新或拆分发布**：
 ## 5. How to apply
 
 - **新写代码**：直接按 H1/H2/H3 写——一个文件一个类型，不写 lambda、方法引用、
-  匿名内部类、enum switch；需要回调/比较器/枚举分支时，先建独立的具名顶层类文件。
+  匿名内部类与任何 `switch` 语法；需要回调/比较器/分支时，先建独立的具名顶层类文件
+  或用 if-else / 等值比较。
 - **修改已有代码**：只改方法体内部逻辑是热更安全的；一旦要加方法/字段/改 implements，
   确认本次发布方式；走 patch 则先按 3.2 拆分。
-- **增量门禁**：CI 只检查相对 `origin/main` 变更的 `.java`（与 spotless 的
-  `ratchetFrom=origin/main` 一致），存量文件不动不触发。新增代码即被拦住。
+- **全量硬门禁**：`check_all.py` 第 5 步以 `--all` 扫描全部 `src/main/java`；
+  不带 `--all` 时才按相对 `origin/main` 增量检查。新增代码即被拦住。
 - **patch 发布**：设置 `HOTSWAP_PATCH_MODE=1` 跑 `check_all.py`（或单独跑
   `check_hotswap_structural_diff.py --patch-mode`），并派 `hotswap-reviewer` 复核。
-- **存量豁免清单（已清空）**：`scripts/ci/hotswap_shape_allowlist.txt` 曾登记含存量形态违规
-  的文件，增量门禁对其跳过并保证"新写代码即合规"；`STALE` 检测使清单只逐批收缩。
-  2026-11-21 存量整理完成后清单条目 209 → 0，文件保留为空清单以备追溯。
-- **存量整理（已完成）**：全量扫描 `src/main/java` 曾实测 1007 条形态违规、集中在 209 个文件。
-  已分多批逐文件拆分与改写清零（`src/test/java` 保持规范默认豁免），每批编译 + 8 步门禁验证 +
-  本地提交；随后把 `check_all.py` 第 4 步切为 `--all` 全量硬门禁。当前所有 `src/main/java`
-  均受形态硬门禁，不再有存量豁免。
+- **临时基线（change enforce-no-switch-syntax）**：禁所有 switch 后，
+  `scripts/ci/hotswap_shape_allowlist.txt` 临时登记 38 个存量文件让门禁保持绿；脚本
+  **只豁免 H3**（H1/H2 仍拦），文件已无 switch 即报 `STALE` 强制销项，条目只减不增。
+  本轮按模块分 4 批改成 if-else 并逐批销项，最终清空为 0、全库零 switch。
+- **存量整理（两轮）**：2026-11-21 全量扫描曾实测 1007 条 H1/H2/H3 违规、集中 209 个文件，
+  已分多批拆分改写清零（`src/test/java` 保持豁免），`check_all.py` 第 5 步切 `--all` 全量硬门禁。
+  2026-11-28 复核实测 H3 判据漏报（全库 38 文件 / 59 switch 报出 0 个），改为禁所有 switch
+  并临时登记基线，本轮分 4 批逐批销项到 0；每批编译 + 10 步门禁验证 + 本地提交。
 
 ## 6. 执行点（四处，全部随仓库分发）
 
 | 执行点 | 位置 | 作用 |
 |---|---|---|
-| CI 静态形态门禁 | `scripts/ci/check_hotswap_shape.py`（`check_all.py` 第 4 步） | H1/H2/H3 硬阻断；存量清零后已切 `--all` 全量扫描 |
-| 存量豁免清单 | `scripts/ci/hotswap_shape_allowlist.txt` | 历史空清单（0 条）；曾用于增量跳过 + STALE 销项，整理完成后已清空 |
-| CI 结构 diff 审查 | `scripts/ci/check_hotswap_structural_diff.py`（第 5 步） | 对比 `origin/main` 检出 P1/P5/P6；默认报告，`HOTSWAP_PATCH_MODE=1` 阻断 |
-| CI 总入口 / 工作流 | `scripts/ci/check_all.py`（8 步）、`.github/workflows/ci.yml` | 本地与 GitHub Actions 跑同一套 |
+| CI 静态形态门禁 | `scripts/ci/check_hotswap_shape.py`（`check_all.py` 第 5 步） | H1/H2/H3 硬阻断；禁所有 switch、`--all` 全量扫描 + `--self-test` 七类真红 |
+| 临时基线 | `scripts/ci/hotswap_shape_allowlist.txt` | 禁 switch 后临时登记 38 文件，只豁免 H3 + STALE 销项，逐批收缩到 0 |
+| CI 结构 diff 审查 | `scripts/ci/check_hotswap_structural_diff.py`（第 6 步） | 对比 `origin/main` 检出 P1/P5/P6；默认报告，`HOTSWAP_PATCH_MODE=1` 阻断 |
+| CI 总入口 / 工作流 | `scripts/ci/check_all.py`（10 步）、`.github/workflows/ci.yml` | 本地与 GitHub Actions 跑同一套 |
 | subagent 评审 | `.codebuddy/agents/hotswap-reviewer.md`、`.codebuddy/workflows/change-review.js` 的 `hotswap` 维度 | 只读复核：形态 + diff 基线对比 + patch 发布建议 |
 | 实施/合规/架构 agent | `.codebuddy/agents/java-implementer.md`、`rule-compliance-reviewer.md`、`architecture-reviewer.md` | 写代码前与提交前的检查项 |
 | 架构原则与产物注入 | `openspec/architecture-principles.md` A10 + 检查项 17/18、`openspec/config.yaml` 的 context 与 design/tasks rules | propose/apply 生成 design 与 tasks 时自动带入约束 |

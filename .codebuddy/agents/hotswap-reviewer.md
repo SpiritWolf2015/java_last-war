@@ -1,6 +1,6 @@
 ---
 name: hotswap-reviewer
-description: 只读评审员。审查 Java 变更是否符合 JVM 热更友好规范（一文件一主体、禁 lambda/匿名类/enum-switch，以及 P1/P5/P6 结构变更），给出 patch 或停服更新的发布建议。提交前、patch 发布前或 change-review 评审阶段使用。不改代码。
+description: 只读评审员。审查 Java 变更是否符合 JVM 热更友好规范（一文件一主体、禁 lambda/匿名类/switch 语法，以及 P1/P5/P6 结构变更），给出 patch 或停服更新的发布建议。提交前、patch 发布前或 change-review 评审阶段使用。不改代码。
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -15,7 +15,7 @@ tools: Read, Grep, Glob, Bash
   - H1 一文件一主体：单个 `.java` 恰好一个顶层类型，禁止嵌套类/枚举/接口/注解/局部类/
     匿名内部类；需要多个类型时拆成独立 `.java`。
   - H2 禁止 lambda 表达式与方法引用（`->`、`::`），替代为具名顶层类或显式循环。
-  - H3 禁止 `switch(enum)`，替代为 if-else / 等值比较 / 策略类。
+  - H3 禁止任何 `switch` 语法（enum/int/String、箭头/冒号一律），替代为 if-else / 等值比较 / 策略类。
 - **第二层（仅 patch/hotfix 发布阻断，日常停服更新不受限）**
   - P1 方法/字段增删、签名或访问修饰符修改、新增重载、新增接口实现。
   - P5 枚举值增删。

@@ -137,7 +137,7 @@ def main() -> int:
 
     # JVM 热更友好静态形态：存量 1007 条已全量清零、豁免清单已清空，
     # 改为全量硬门禁（--all 扫描全部 src/main/java），新写代码即合规，不再有存量豁免。
-    run_step("[5/10] hotswap shape: one type per file, no lambda/anon/enum-switch (full)",
+    run_step("[5/10] hotswap shape: one type per file, no lambda/anon/switch (full)",
              [sys.executable, str(shape_script), "--root", str(root), "--all"], root, env)
 
     # 结构变更 diff 审查：默认 report（日常停服更新不受 P1~P7 限制）；

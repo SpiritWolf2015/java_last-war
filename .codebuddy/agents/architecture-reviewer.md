@@ -80,7 +80,7 @@ GUID 与线格式、JVM 热更友好结构）。
 15. A8：序列化/线格式是否与契约一致（CS↔SS 配置 msgpack 锁 0.9.8；客户端帧与 ServerMessage 不混用）？
 16. A9：是否触碰 cpp_lastwar / unity_lastwar 的写入路径，或用 Bash 间接写入？
 17. A10：新增/修改的 Java 文件是否一文件一主体（恰好一个顶层类型）、未引入嵌套类型、
-    匿名内部类、lambda / 方法引用、`switch(enum)`？
+    匿名内部类、lambda / 方法引用、`switch` 语法？
 18. A10：是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）
     且本次要走 patch 发布？结构变更日常随停服更新不受限，只有 patch 发布才是阻断项，
     须给出拆分两次发布或改走停服更新的建议（详见 `.codebuddy/rules/JVM热更友好编码规范.md`）。

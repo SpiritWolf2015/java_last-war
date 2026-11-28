@@ -164,7 +164,7 @@ const DIMENSIONS = [
       '契约是否提供跨战斗全局反查入口（BattleSession拆分开发规则.md 4.1）；\n' +
       '进程级 / TCP 会话类是否按 Process* / TcpSession* 四层契约声明且三套作用域不混用（同规则 4.2）；\n' +
       '每条 finding 必须带真实 文件:行号 证据，并在 why 里写明违反的条目号（如 A2 / SRP / 检查项 8）；\n' +
-      'A10：新增/修改的 Java 文件是否一文件一主体、未引入嵌套类型/匿名内部类/lambda/方法引用/switch(enum)；\n' +
+      'A10：新增/修改的 Java 文件是否一文件一主体、未引入嵌套类型/匿名内部类/lambda/方法引用/switch 语法；\n' +
       '是否引入 P1/P5/P6 结构变更且本次要走 patch 发布（详见 .codebuddy/rules/JVM热更友好编码规范.md）。\n' +
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
   },
@@ -185,7 +185,7 @@ const DIMENSIONS = [
     title: 'JVM 热更友好结构',
     agentType: 'hotswap-reviewer',
     task: '先全文读 .codebuddy/rules/JVM热更友好编码规范.md，再逐文件核对本批改动：\n' +
-      'H1 一文件一主体（无嵌套类型/匿名内部类）、H2 无 lambda/方法引用、H3 无 switch-on-enum；\n' +
+      'H1 一文件一主体（无嵌套类型/匿名内部类）、H2 无 lambda/方法引用、H3 无 switch 语法；\n' +
       '用 git diff origin/main 与 git show origin/main:<file> 对比基线，检查 P1 方法/字段增删、\n' +
       'P5 枚举值增删、P6 extends/implements 变更。\n' +
       '结构变更日常允许（走停服更新），但必须在 why 里写明「若本次走 patch 发布则为阻断项」，\n' +
