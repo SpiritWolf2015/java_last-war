@@ -25,18 +25,18 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
 
 ## 1. GS 转发链路（gate-server，S1）
 
-- [ ] 1.1 `gate-server/src/main/java/.../gateserver/handler/CentralMessageForwarder.java`：
+- [x] 1.1 `gate-server/src/main/java/.../gateserver/handler/CentralMessageForwarder.java`：
   `@GcForward.msgIds` 增 `8240`（`eMsgToGSToCSFromGC_AskGuideBattle`），补一行中文注释
   说明 GS→CS 语义；SHALL NOT 改 `getMessageId()` 默认值。A10：该文件仅一个顶层类型
   `CentralMessageForwarder`，本次只改注解数组常量，无新增主体/嵌套类型/lambda。
-- [ ] 1.2 `gate-server/src/main/java/.../gateserver/config/GateServerDeserializerConfig.java`：
+- [x] 1.2 `gate-server/src/main/java/.../gateserver/config/GateServerDeserializerConfig.java`：
   增一条 `@MessageDeserializer(messageId =
   GCToCS.MsgNum.eMsgToGSToCSFromGC_AskGuideBattle_VALUE,
   messageType = GCToCS.AskCSCreateGuideBattle.class, module = "gate-server",
   name = "AskCSCreateGuideBattleDeserializer")`，满足
   `MessageHandlerManager.checkMissingDeserializers()`。A10：该文件仅一个顶层类型，
   只增注解元素，无新增主体类型。
-- [ ] 1.3 新增 `gate-server/src/test/java/.../gateserver/GuideBattleForwardingContractTest.java`：
+- [x] 1.3 新增 `gate-server/src/test/java/.../gateserver/GuideBattleForwardingContractTest.java`：
   单一顶层类型 `GuideBattleForwardingContractTest`；`s1_gsForwardingShallCover8240`
   读 `CentralMessageForwarder` 的 `@GcForward.msgIds` 与
   `GateServerDeserializerConfig` 的 `@MessageDeserializer` 注解，断言含 8240 与
@@ -45,7 +45,7 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
 
 ## 2. CS 入口与具名命令（central-server，S1 / S2）
 
-- [ ] 2.1 `central-server/src/main/java/.../centralserver/handler/ReportGCMsgHandler.java`：
+- [x] 2.1 `central-server/src/main/java/.../centralserver/handler/ReportGCMsgHandler.java`：
   增常量 `MSG_ID_ASK_GUIDE_BATTLE = 8240` 与 `handle(...)` 里的
   `otherMsgId == MSG_ID_ASK_GUIDE_BATTLE` 分支 →
   `handleAskGuideBattle(nsid, otherMsg, ctx)`。该方法 SHALL 只做
@@ -54,12 +54,12 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
   `commandSink.accept(...)`；SHALL NOT 直接取号、SHALL NOT 写 `BattleManager`、
   SHALL NOT 做业务校验，SHALL NOT 用 lambda（显式 for/if）。A10：该文件仅一个顶层
   类型 `ReportGCMsgHandler`，只加常量、字段、`configureGuideBattle(...)` 与私有方法。
-- [ ] 2.2 新增 `central-server/src/main/java/.../centralserver/handler/GuideBattleCommand.java`：
+- [x] 2.2 新增 `central-server/src/main/java/.../centralserver/handler/GuideBattleCommand.java`：
   单一顶层类型 `GuideBattleCommand`，`implements Runnable`，字段为
   `GuideBattleCreationService` + userId / nsid / mapId / ntype / `ChannelHandlerContext`，
   `run()` 单行委托 `service.create(...)`；照 `SyncAllBattleInfoCommand`。A10：一文件一主体，
   无嵌套类型 / 匿名类 / lambda / 方法引用 / enum-switch。
-- [ ] 2.3 新增 `central-server/src/test/java/.../centralserver/GuideBattleEntryContractTest.java`：
+- [x] 2.3 新增 `central-server/src/test/java/.../centralserver/GuideBattleEntryContractTest.java`：
   单一顶层类型 `GuideBattleEntryContractTest`，三个语义锁用例：
   - `s1_csEntryShallDispatch8240ViaReportGCMsg`：源码检查 `ReportGCMsgHandler` 含
     8240 分支与 `commandSink.accept(new GuideBattleCommand`，且全库 SHALL NOT 存在
@@ -78,7 +78,7 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
 
 ## 3. CS 建战服务（central-server，S3 / S4 / S5）
 
-- [ ] 3.1 新增 `central-server/src/main/java/.../centralserver/service/GuideBattleCreationService.java`：
+- [x] 3.1 新增 `central-server/src/main/java/.../centralserver/service/GuideBattleCreationService.java`：
   单一顶层类型 `GuideBattleCreationService implements ProcessService`（进程级 service 层，
   见 design.md D6）。`configure(...)` 显式注入 `BattleManager` / `BattleIdGenerator` /
   `UserStatusService` / `MapLogicCfgManager` / `SceneServerRegistry` /
@@ -92,12 +92,13 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
   `BattleBaseInfo` / `BattleSeatPosInfo` 下发、失败 `rollbackPlayersToLobby`。
   A10：一文件一主体，`ntype` 用 `if-else` 等值比较 SHALL NOT `switch(enum)`，
   组包用显式 `for` SHALL NOT lambda / 方法引用 / 匿名类。
-- [ ] 3.2 新增 `central-server/src/test/java/.../centralserver/GuideBattleCreationServiceTest.java`：
+- [x] 3.2 新增 `central-server/src/test/java/.../centralserver/GuideBattleCreationServiceTest.java`：
   单一顶层类型 `GuideBattleCreationServiceTest`，三个行为用例：
   - `s3_validationChainShallRejectAndReplyAskRet`：覆盖非法 mapId / 已在战 /
     无可用 SS / 非 Free / 缺 `getMapLogicCfg` / `ntype=other`，断言均回 `AskRet`
-    (askid=8240)、`next()` 零调用、`CreateBattle` 零下发。真红：去掉
-    `getBattleId() > 0` 校验 SHALL FAIL，恢复后 GREEN。
+    (askid=8240)、`next()` 零调用、`CreateBattle` 零下发。真红：删掉
+    `ntype` 合法性校验 SHALL FAIL（此时 ntype=other 会误走进 Guide2 并消耗 battleId），
+    恢复后 GREEN。
   - `s4_firstAndSecondShallBuildGuide1Guide2WithAiFill`：`PlayerModel=[1,2]` 下
     First 断言 `battletype=Guide1` 且无 AI；Second 断言 `battletype=Guide2` 且 AI 座位
     按 `i + totalAi * size` 规则补齐；`ntype=other` 拒绝。真红：把 Second 的
@@ -110,18 +111,18 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
 
 ## 4. 装配接线（central-server，S1 / S2）
 
-- [ ] 4.1 `central-server/src/main/java/.../centralserver/bootstrap/CentralRuntimeBootstrap.java`：
+- [x] 4.1 `central-server/src/main/java/.../centralserver/bootstrap/CentralRuntimeBootstrap.java`：
   显式 `new GuideBattleCreationService()` 并 `configure(...)` 注入 8 个依赖（照
   `matchmakingService.configure(...)` 的形态，放在其相邻位置）；在
   `graphEntry.getActorCommandSink()` 取出后（现 `:297-300` 区块）新增
   `reportGcHandler.configureGuideBattle(guideBattleCreationService, commandSink)`；
   SHALL NOT 把 service 塞进 `handlers` 列表（它不是 handler）、SHALL NOT 改图入口构造签名。
   A10：该文件仅一个顶层类型 `CentralRuntimeBootstrap`，只加局部变量与方法调用。
-- [ ] 4.2 复核 `config/CentralHandlerConfiguration.java` 无需改动
+- [x] 4.2 复核 `config/CentralHandlerConfiguration.java` 无需改动
   （`ReportGCMsgHandler` 已由 `reportGCMsgHandler()` 工厂构造）；
   复核 `CentralProcessGraphEntry.java` 无需改动（`handlers()` / `configs()` 已覆盖）。
   若实证需要改动 SHALL 在本 task 注明理由与文件。
-- [ ] 4.3 复核 `checkMissingDeserializers()` 启动自检：GS 侧 8240 有反序列化器、
+- [x] 4.3 复核 `checkMissingDeserializers()` 启动自检：GS 侧 8240 有反序列化器、
   CS 侧不新增 8240 handler，SHALL NOT 出现 `[CONFIG ERROR]`。
 
 ### Scenario → 命名验收项 / 测试映射
@@ -140,23 +141,25 @@ C++（`cpp_lastwar`）与 Unity（`unity_lastwar`）只读；四个 `.proto` 文
 
 ## 5. 全量验证、真红与门禁（A10 / 发布口径）
 
-- [ ] 5.1 定向回归（JDK 21）：
-  `mvn -pl central-server,gate-server -am "-Dtest=GuideBattleForwardingContractTest,GuideBattleEntryContractTest,GuideBattleCreationServiceTest,MatchmakingServiceCreateBattleTest,MatchmakingServiceBattleSeatPosInfoTest,ReportGCMsgHandlerTest" -Dsurefire.failIfNoSpecifiedTests=false test`；
+- [x] 5.1 定向回归（JDK 21）：
+  `mvn -pl central-server,gate-server -am "-Dtest=GuideBattleForwardingContractTest,GuideBattleEntryContractTest,GuideBattleCreationServiceTest,MatchmakingServiceCreateBattleTest,MatchmakingServiceBattleSeatPosInfoTest" -Dsurefire.failIfNoSpecifiedTests=false test`；
   记录 exit code 与用例数。
-- [ ] 5.2 `mvn clean test`（全 8 模块）+ `python scripts/ci/check_all.py`（10 步）+
+- [x] 5.2 `mvn clean test`（全 8 模块）+ `python scripts/ci/check_all.py`（10 步）+
   `openspec validate --changes` / `--specs` + `git diff --check`；
   记录每步 exit code、`di-contract` / `hotswap-shape` / `docs` 三项计数。
-- [ ] 5.3 `python scripts/ci/check_hotswap_shape.py --all` 复核两个新 `.java` 与全部改动
+- [x] 5.3 `python scripts/ci/check_hotswap_shape.py --all` 复核两个新 `.java` 与全部改动
   文件形态合规；`check_hotswap_structural_diff.py` report 模式确认 P1/P6 变更登记为
   停服更新、`HOTSWAP_PATCH_MODE` 未启用。
-- [ ] 5.4 真红（逐点破坏 + 字节级恢复）：S1 删 GS 白名单 8240 / 删反序列化器、
-  S2 把 `next()` 上移到 handler、S3 删一项校验、S4 改错 `battletype`、S5 删
-  `BattleSeatPosInfo` 下发、S6 往 proto 追加字段；每个破坏点 SHALL 令对应测试 FAIL
-  （exit 1），恢复后 SHALL GREEN，最后 `git status --short` 为空。
+- [x] 5.4 真红（逐点破坏 + 字节级恢复）：S1 删 GS 白名单 8240 / 删反序列化器 /
+  删 CS 8240 分支、S2 在源码多引入一处取号字面量、S3 删 `ntype` 校验、
+  S4 改错 `battletype`、S5 删 `BattleSeatPosInfo` 下发、S6 顺手实现零消费项；
+  每个破坏点 SHALL 令对应测试 FAIL（exit 1），恢复后 SHALL GREEN；另单独验证
+  「往 proto 追加字段」令 `git diff --name-only -- '*.proto'` 非空（冻结门禁 FAIL）。
+  最后 `git status --short` 为空。
 
 ## 6. 逐阶段本地 commit 与收尾
 
-- [ ] 6.1 逐阶段本地 commit（不 push）：阶段 0-1（GS + 转发测试）、阶段 2-3（CS 入口 /
+- [x] 6.1 逐阶段本地 commit（不 push）：阶段 0-1（GS + 转发测试）、阶段 2-3（CS 入口 /
   命令 / 服务 / 行为测试）、阶段 4-5（装配 + 全量回归 + 真红 + 验证证据）各自独立
   commit；tasks.md 勾选并写入验证证据与 commit hash。
 - [ ] 6.2 tasks 全部勾选后、归档前派 `doc-syncer`（`subagent_type: doc-syncer`），
@@ -198,3 +201,37 @@ git diff --check
   SHALL NOT 走热更 patch。
 - C++ 与 Unity 目录只读，引用一律绝对路径；协议线格式冻结。
 - 归档历史文字（含评估 change）SHALL NOT 修改，偏差只在本 change 以「只增不改」登记。
+
+## 实施结果与验证证据（2026-11-28 实测）
+
+代码实施、定向回归、全量回归、真红与门禁在 `4028b33d` 阶段完成；本节为文档收尾汇总，
+Java 代码自 `4028b33d` 起未再变更（工作树仅 `docs/` / `openspec/` 文档改动）。
+
+- **逐阶段本地 commit（不 push）**：
+  - `898eaeec` 建 change 产物（阶段 0）；
+  - `fe700df6` GS 转发白名单与反序列化器补 8240（阶段 1 / S1）；
+  - `4028b33d` CS 入口 / 具名命令 / 建战服务 / 装配 / 语义锁与行为测试（阶段 2-4）；
+  - 文档收尾与知识库回写由其后两个本地 commit 承载（hash 见 `git log`）。
+- **定向回归（JDK 21，实证 11 例全绿）**：`GuideBattleForwardingContractTest` 2 +
+  `GuideBattleEntryContractTest` 3 + `GuideBattleCreationServiceTest` 3 +
+  `MatchmakingServiceCreateBattleTest` 1 + `MatchmakingServiceBattleSeatPosInfoTest` 2，
+  `Tests run: 11, Failures: 0, Errors: 0`、BUILD SUCCESS。注：5.1 原命令里的
+  `ReportGCMsgHandlerTest` 在本仓库不存在（`-Dsurefire.failIfNoSpecifiedTests=false`
+  使其被忽略），已按实证从命令订正移除。
+- **全量回归**：`mvn clean test` BUILD SUCCESS（全 8 模块）；`python scripts/ci/check_all.py`
+  10 步 ALL CHECKS PASSED，其中 `di-contract: points=154 compliant=136 exempt=18
+  allowlisted=0 changed=4 violations=0 stale=0`、`hotswap-shape: mode=all scanned=1246
+  violations=0`、`docs: baseline=103 legacy_allowed=5 violations=0`。
+- **OpenSpec / 空白 / 形态 / 协议冻结**：`openspec validate --changes` 3/0、
+  `--specs` 135/0；`git diff --check` exit 0；`check_hotswap_shape.py --all` 1246/0；
+  `git diff --name-only -- '*.proto'` 为空（A8）。
+- **真红（逐点破坏 + 字节级恢复）**：8 个语义破坏点各自 `BREAK_EXIT=1` 且对应语义锁
+  FAIL，proto 冻结门禁单独检出，恢复后定向 GREEN，`RED_SUMMARY cases=10 failed=0`；
+  临时脚本 `.guide_red.py` / `.guide_wire.py` 已删除。
+- **兑现 align 6.1**：`GuideBattleEntryContractTest#s2_nextShallOnlyReachGlobalActorPaths`
+  把「所有发号入口仍收口全局 actor」转成全库源码扫描 + 可判定断言；
+  `align-battle-id-generator-single-owner` 的 6.1【待确认】字面由该 change 自身决定销项，
+  本 change SHALL NOT 代勾。
+- **保留【待确认】**：D4 `AskRet.errorcode` 与 C++ `EFBAllErrorCode` 负值逐一对齐、
+  2.6 零消费项（16434 / 8231 / `GuideAward`）、3.1 Unity 真机 GUIDE1/GUIDE2 全流程，
+  均 SHALL NOT 写成已闭环。

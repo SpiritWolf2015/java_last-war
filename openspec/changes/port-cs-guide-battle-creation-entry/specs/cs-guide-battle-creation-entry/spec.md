@@ -46,4 +46,4 @@
 #### Scenario: S6 协议冻结与零消费缺口 SHALL 留待确认
 
 - **WHEN** 复核本 change 改动清单与 `design.md`/`tasks.md` 的【待确认】段
-- **THEN** 四个 `.proto` 文件 SHALL 零改动、生产源码 SHALL NOT 出现 16434/8231/`GuideAward` 的发送调用、2.6 与 3.1 SHALL 明确登记为【待确认】；往 proto 追加字段或把缺口写成已闭环 SHALL 令 `GuideBattleEntryContractTest#s6_protocolShallStayFrozenAndGapsShallRemainPending` FAIL
+- **THEN** 四个 `.proto` 文件 SHALL 零改动（`git diff --name-only -- '*.proto'` 为空）、生产源码 SHALL NOT 出现 16434/8231/`GuideAward` 的发送调用、2.6 与 3.1 SHALL 明确登记为【待确认】；往生产源码加零消费项发送或删掉【待确认】段 SHALL 令 `GuideBattleEntryContractTest#s6_protocolShallStayFrozenAndGapsShallRemainPending` FAIL，往 proto 追加字段 SHALL 令真红门禁的 proto 冻结检查 FAIL
