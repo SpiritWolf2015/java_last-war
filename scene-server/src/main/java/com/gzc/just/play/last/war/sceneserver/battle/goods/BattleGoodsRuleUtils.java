@@ -155,12 +155,14 @@ public class BattleGoodsRuleUtils {
             return costType != GoodsCostType.INVALID;
         }
 
-        return switch (costType) {
-            case PERSONAL -> hero.getPersonalCp() >= cost
+        var switchKey = costType;
+        if (switchKey == GoodsCostType.PERSONAL) {
+            return hero.getPersonalCp() >= cost
                 && GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, -cost);
-            case TEAM -> hero.getTeamCp() >= cost && GameUnitUtils.getCombatAccess(hero).changeTeamCp(hero, -cost);
-            default -> false;
-        };
+        } else if (switchKey == GoodsCostType.TEAM) {
+            return hero.getTeamCp() >= cost && GameUnitUtils.getCombatAccess(hero).changeTeamCp(hero, -cost);
+        }
+        return false;
     }
 
     private boolean grantGoodsCp(Hero hero, GoodsCostType costType, int amount) {
@@ -171,11 +173,13 @@ public class BattleGoodsRuleUtils {
             return true;
         }
 
-        return switch (costType) {
-            case PERSONAL -> GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, amount);
-            case TEAM -> GameUnitUtils.getCombatAccess(hero).changeTeamCp(hero, amount);
-            default -> false;
-        };
+        var switchKey = costType;
+        if (switchKey == GoodsCostType.PERSONAL) {
+            return GameUnitUtils.getCombatAccess(hero).changePersonalCp(hero, amount);
+        } else if (switchKey == GoodsCostType.TEAM) {
+            return GameUnitUtils.getCombatAccess(hero).changeTeamCp(hero, amount);
+        }
+        return false;
     }
 
     private boolean hasGoodsUniqueConflict(Hero hero,
@@ -379,65 +383,83 @@ public class BattleGoodsRuleUtils {
             if (effectCfg == null || effectCfg.attrType <= 0) {
                 continue;
             }
-            switch (effectCfg.attrType) {
-                case 5 ->
-                    hero.setPhysicalAttack(hero.getPhysicalAttack() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 6 -> hero.setMagicAttack(hero.getMagicAttack() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 7 ->
-                    hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 8 -> hero.setMagicDefense(hero.getMagicDefense() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 9 -> GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero,
-                    signedGoodsEffectDelta(effectCfg.value, add));
-                case 10 -> GameUnitUtils.getCombatAccess(hero).addAttackSpeed(hero,
-                    signedGoodsEffectDelta(effectCfg.value, add));
-                case 11 -> GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH,
-                    signedGoodsEffectDelta(effectCfg.value, add));
-                case 12 -> GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA,
-                    signedGoodsEffectDelta(effectCfg.value, add));
-                case 13 -> GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
-                    AttributeType.HEALTH_RECOVER_RATE,
-                    signedGoodsEffectDelta(effectCfg.value, add));
-                case 14 ->
-                    GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE,
-                        signedGoodsEffectDelta(effectCfg.value, add));
-                case 20 -> GameUnitUtils.setLifeSteal(hero,
-                    GameUnitUtils.getLifeStealPermilleInt(hero)
-                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 23 -> GameUnitUtils.setCritRate(hero,
-                    hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 24 -> GameUnitUtils.setCritDamage(hero,
-                    hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 30 ->
-                    GameUnitUtils.setArmorPenetration(hero,
-                        hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 31 -> GameUnitUtils.setArmorPenetrationPercentPermille(hero,
-                    hero.getArmorPenetrationPercentPermille()
-                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 32 ->
-                    GameUnitUtils.setMagicPenetration(hero,
-                        hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 33 -> GameUnitUtils.setMagicPenetrationPercentPermille(hero,
-                    hero.getMagicPenetrationPercentPermille()
-                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 34 -> GameUnitUtils.setCooldownReducePermille(hero,
-                    hero.getCooldownReducePermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 35 -> GameUnitUtils.setPhysicalDamageReduceRate(hero,
-                    hero.getPhysicalDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 36 -> GameUnitUtils.setMagicDamageReduceRate(hero,
-                    hero.getMagicDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 37 -> GameUnitUtils.setTrueDamageReduceRate(hero,
-                    hero.getTrueDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                case 38 -> GameUnitUtils.setPhysicalDamageReduceNum(hero,
-                    hero.getPhysicalDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 39 -> GameUnitUtils.setMagicDamageReduceNum(hero,
-                    hero.getMagicDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 40 -> GameUnitUtils.setTrueDamageReduceNum(hero,
-                    hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
-                case 41 -> GameUnitUtils.setSpellVamp(hero,
-                    GameUnitUtils.getSpellVampPermilleInt(hero)
-                        + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
-                default -> {
-                }
+            var switchKey = effectCfg.attrType;
+            if (switchKey == 5) {
+                hero.setPhysicalAttack(hero.getPhysicalAttack() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 6) {
+                hero.setMagicAttack(hero.getMagicAttack() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 7) {
+                hero.setPhysicalDefense(hero.getPhysicalDefense() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 8) {
+                hero.setMagicDefense(hero.getMagicDefense() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 9) {
+                GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero,
+                signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 10) {
+                GameUnitUtils.getCombatAccess(hero).addAttackSpeed(hero,
+                signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 11) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH,
+                signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 12) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA,
+                signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 13) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
+                AttributeType.HEALTH_RECOVER_RATE,
+                signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 14) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MANA_RECOVER_RATE,
+                signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 20) {
+                GameUnitUtils.setLifeSteal(hero,
+                GameUnitUtils.getLifeStealPermilleInt(hero)
+                + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 23) {
+                GameUnitUtils.setCritRate(hero,
+                hero.getCritRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 24) {
+                GameUnitUtils.setCritDamage(hero,
+                hero.getCritDamage() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 30) {
+                GameUnitUtils.setArmorPenetration(hero,
+                hero.getArmorPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 31) {
+                GameUnitUtils.setArmorPenetrationPercentPermille(hero,
+                hero.getArmorPenetrationPercentPermille()
+                + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 32) {
+                GameUnitUtils.setMagicPenetration(hero,
+                hero.getMagicPenetration() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 33) {
+                GameUnitUtils.setMagicPenetrationPercentPermille(hero,
+                hero.getMagicPenetrationPercentPermille()
+                + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 34) {
+                GameUnitUtils.setCooldownReducePermille(hero,
+                hero.getCooldownReducePermille() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 35) {
+                GameUnitUtils.setPhysicalDamageReduceRate(hero,
+                hero.getPhysicalDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 36) {
+                GameUnitUtils.setMagicDamageReduceRate(hero,
+                hero.getMagicDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 37) {
+                GameUnitUtils.setTrueDamageReduceRate(hero,
+                hero.getTrueDamageReduceRate() + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
+            } else if (switchKey == 38) {
+                GameUnitUtils.setPhysicalDamageReduceNum(hero,
+                hero.getPhysicalDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 39) {
+                GameUnitUtils.setMagicDamageReduceNum(hero,
+                hero.getMagicDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 40) {
+                GameUnitUtils.setTrueDamageReduceNum(hero,
+                hero.getTrueDamageReduceNum() + signedGoodsEffectDelta(effectCfg.value, add));
+            } else if (switchKey == 41) {
+                GameUnitUtils.setSpellVamp(hero,
+                GameUnitUtils.getSpellVampPermilleInt(hero)
+                + signedGoodsEffectDelta(resolveGoodsRateDelta(effectCfg), add));
             }
         }
     }

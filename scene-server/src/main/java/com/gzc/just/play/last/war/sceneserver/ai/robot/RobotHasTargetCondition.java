@@ -88,13 +88,17 @@ public class RobotHasTargetCondition extends ConditionNode {
             return false;
         }
 
-        return switch (targetType) {
-            case 1 -> other.getObjectType() == GameObjectType.BUILDING
+        var switchKey = targetType;
+        if (switchKey == 1) {
+            return other.getObjectType() == GameObjectType.BUILDING
                 && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
-            case 2 -> GameUnitUtils.isHero(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
-            case 3 -> NpcAiKindUtils.isSoldier(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
-            case 4 -> other.getObjectType() == GameObjectType.MONSTER;
-            default -> false;
-        };
+        } else if (switchKey == 2) {
+            return GameUnitUtils.isHero(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+        } else if (switchKey == 3) {
+            return NpcAiKindUtils.isSoldier(other) && CampRelationUtils.isEnemy(self.getCamp(), other.getCamp());
+        } else if (switchKey == 4) {
+            return other.getObjectType() == GameObjectType.MONSTER;
+        }
+        return false;
     }
 }

@@ -59,10 +59,14 @@ public final class BattleTypeUtils {
      * @return AI 类型值（0=Guide, 1=PvE, 2=Match）
      */
     public static int toRobotAiType(SceneBattleType type) {
-        return switch (type) {
-            case FREE, ROOM -> 1;
-            case MATCH -> 2;
-            case GUIDE1, GUIDE2 -> 0;
-        };
+        var switchKey = type;
+        if (switchKey == SceneBattleType.FREE || switchKey == SceneBattleType.ROOM) {
+            return 1;
+        } else if (switchKey == SceneBattleType.MATCH) {
+            return 2;
+        } else if (switchKey == SceneBattleType.GUIDE1 || switchKey == SceneBattleType.GUIDE2) {
+            return 0;
+        }
+        throw new IllegalArgumentException("Unsupported switch value: " + switchKey);
     }
 }

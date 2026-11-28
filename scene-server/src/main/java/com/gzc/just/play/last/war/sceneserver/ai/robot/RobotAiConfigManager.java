@@ -321,13 +321,17 @@ public final class RobotAiConfigManager implements InBattleService {
 
         // 对齐 C++ EBTreeNodeType：
         // 0 selector（选择器）、1 sequence（序列）、2 condition（条件）、3 action（动作）
-        return switch (cfg.nodeType) {
-            case 0 -> new SelectorNode("Selector#" + cfg.id);
-            case 1 -> new SequenceNode("Sequence#" + cfg.id);
-            case 2 -> createCondition(cfg);
-            case 3 -> createAction(cfg);
-            default -> null;
-        };
+        var switchKey = cfg.nodeType;
+        if (switchKey == 0) {
+            return new SelectorNode("Selector#" + cfg.id);
+        } else if (switchKey == 1) {
+            return new SequenceNode("Sequence#" + cfg.id);
+        } else if (switchKey == 2) {
+            return createCondition(cfg);
+        } else if (switchKey == 3) {
+            return createAction(cfg);
+        }
+        return null;
     }
 
     private BehaviorNodeUtils createCondition(RobotAICfg cfg) {
@@ -340,72 +344,102 @@ public final class RobotAiConfigManager implements InBattleService {
         int p1 = (p != null && p.length > 1) ? p[1] : 0;
         int p2 = (p != null && p.length > 2) ? p[2] : 0;
 
-        return switch (cfg.modelId) {
-            // ===== 常用条件（对齐 C++ SSAI_HeroRobot::CreateCondition） =====
-            case 80001 -> new RobotGameInStartTimeCondition("GameInStartTime");
-            case 80005 -> new RobotControlCondition("Control");
-            case 80006 -> new RobotDeadCondition("Dead");
-            case 80007 -> new RobotMovingCondition("Moving");
-            case 80008 -> new RobotRestrainCondition("Restrain");
-
-            case 80010 -> new RobotTransHomeCondition("TransHome");
-            case 80011 -> new RobotHeroNumLowerCondition("HeroNumLower", p0);
-            case 80012 -> new RobotSelfHPLowerCondition("SelfHPLower", p0);
-            case 80014 -> new RobotHaveSkillByTypeCondition("HaveSkillByType", p);
-            case 80017 -> new RobotNotSilenceCondition("NotSilence");
-
-            // 买装/吸附守门条件
-            case 80003 -> new RobotHasItemToBuyCondition("HasItemToBuy");
-            case 80004 -> new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
-            case 80032 -> new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
-
-            // 受击/攻击状态
-            case 80013 -> new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
-            case 80009 -> new RobotAttackingCondition("Attacking");
-
-            // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist
-            case 80034 -> new RobotPrepareSkillCondition("PrepareSkill");
-            case 80015 -> new RobotSkillNotCdCondition("SkillNotCD");
-            case 80016 ->
-                new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
-
-            case 80018 -> (p0 == 1)
-
+        var switchKey = cfg.modelId;
+        if (switchKey == 80001) {
+            return new RobotGameInStartTimeCondition("GameInStartTime");
+        } else if (switchKey == 80005) {
+            return new RobotControlCondition("Control");
+        } else if (switchKey == 80006) {
+            return new RobotDeadCondition("Dead");
+        } else if (switchKey == 80007) {
+            return new RobotMovingCondition("Moving");
+        } else if (switchKey == 80008) {
+            return new RobotRestrainCondition("Restrain");
+        } else if (switchKey == 80010) {
+            return new RobotTransHomeCondition("TransHome");
+        } else if (switchKey == 80011) {
+            return new RobotHeroNumLowerCondition("HeroNumLower", p0);
+        } else if (switchKey == 80012) {
+            return new RobotSelfHPLowerCondition("SelfHPLower", p0);
+        } else if (switchKey == 80014) {
+            return new RobotHaveSkillByTypeCondition("HaveSkillByType", p);
+        } else if (switchKey == 80017) {
+            return new RobotNotSilenceCondition("NotSilence");
+                // 买装/吸附守门条件;
+        } else if (switchKey == 80003) {
+            return new RobotHasItemToBuyCondition("HasItemToBuy");
+        } else if (switchKey == 80004) {
+            return new RobotHasCpToBuyItemCondition("HasCpToBuyItem");
+        } else if (switchKey == 80032) {
+            return new RobotHasEmptyAbsorbSlotCondition("HasEmptyAbsorbSlot");
+                // 受击/攻击状态;
+        } else if (switchKey == 80013) {
+            return new RobotBeHurtedCondition("BeHurted", p0, p1, p2);
+        } else if (switchKey == 80009) {
+            return new RobotAttackingCondition("Attacking");
+                // 关键技能决策链：PrepareSkill -> SkillNotCD -> SkillHasCost -> SkillInDist;
+        } else if (switchKey == 80034) {
+            return new RobotPrepareSkillCondition("PrepareSkill");
+        } else if (switchKey == 80015) {
+            return new RobotSkillNotCdCondition("SkillNotCD");
+        } else if (switchKey == 80016) {
+            return new com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillHasCostCondition("SkillHasCost");
+        } else if (switchKey == 80018) {
+            return (p0 == 1)
                 ? new RobotInAttackRangeCondition("InAttackRange")
                 : new RobotSkillInDistCondition("SkillInDist");
-            case 80022 -> new RobotSkillOutDistCondition("SkillOutDist", p0);
-
-            // 目标相关
-            case 80023 -> new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
-            case 80025 -> new RobotHasTargetCondition("HasTarget", p0, p1);
-            case 80024 -> new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", p0);
-            case 80019 -> new RobotNoEnemyHeroCondition("NoEnemyHero", p0);
-            case 80020 -> new RobotFriendHeroHurtedCondition("FriendHeroHurted", p0);
-            case 80021 -> new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", p0);
-            case 80026 -> new RobotNoEnemyCondition("NoEnemy", p0);
-
-            case 80027 -> new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
-            case 80028 -> new RobotHasSelfAltarCondition("HasSelfAltar", p0, p1);
-            case 80029 -> new RobotRandomCondition("Random", p0);
-            case 80030 -> new RobotLevelBiggerCondition("LevelBigger", p0);
-            case 80031 -> new RobotCpBiggerCondition("CpBigger", p0);
-            case 80033 -> new RobotAbsorbingCondition("Absorbing");
-            case 80035 -> new RobotFullFuryCondition("FullFury");
-            case 80036 -> new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
-            case 80039 -> new RobotHeroInSpringCondition("HeroInSpring");
-            case 80040 -> new RobotNotBeHurtCondition("NotBeHurt", p0, p1);
-            case 80041 -> new RobotSkillTypeCheckCondition("SkillTypeCheck", p0);
-            case 80042 -> new RobotMonsterTypeCondition("MonsterType", p0);
-            case 80043 -> new RobotCheckAttackTargetCondition("CheckAttackTarget");
-            case 80044 -> new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
-
-            // 行为阶段（近似）
-
-            case 80037 -> new RobotAutoAttackingCondition("AutoAttacking");
-            case 80038 -> new RobotUsingSkillCondition("UsingSkill");
-
-            default -> null;
-        };
+        } else if (switchKey == 80022) {
+            return new RobotSkillOutDistCondition("SkillOutDist", p0);
+                // 目标相关;
+        } else if (switchKey == 80023) {
+            return new RobotHasEnemyHeroCondition("HasEnemyHero", p0);
+        } else if (switchKey == 80025) {
+            return new RobotHasTargetCondition("HasTarget", p0, p1);
+        } else if (switchKey == 80024) {
+            return new RobotEnemyHeroHPLowerCondition("EnemyHeroHPLower", p0);
+        } else if (switchKey == 80019) {
+            return new RobotNoEnemyHeroCondition("NoEnemyHero", p0);
+        } else if (switchKey == 80020) {
+            return new RobotFriendHeroHurtedCondition("FriendHeroHurted", p0);
+        } else if (switchKey == 80021) {
+            return new RobotEnemyHeroAttackFriendHeroCondition("EnemyHeroAttackFriendHero", p0);
+        } else if (switchKey == 80026) {
+            return new RobotNoEnemyCondition("NoEnemy", p0);
+        } else if (switchKey == 80027) {
+            return new RobotHasAbsorbMonsterCondition("HasAbsorbMonster");
+        } else if (switchKey == 80028) {
+            return new RobotHasSelfAltarCondition("HasSelfAltar", p0, p1);
+        } else if (switchKey == 80029) {
+            return new RobotRandomCondition("Random", p0);
+        } else if (switchKey == 80030) {
+            return new RobotLevelBiggerCondition("LevelBigger", p0);
+        } else if (switchKey == 80031) {
+            return new RobotCpBiggerCondition("CpBigger", p0);
+        } else if (switchKey == 80033) {
+            return new RobotAbsorbingCondition("Absorbing");
+        } else if (switchKey == 80035) {
+            return new RobotFullFuryCondition("FullFury");
+        } else if (switchKey == 80036) {
+            return new RobotEnemyTargetHpLowerThanHitCondition("EnemyTargetHpLowerThanHit");
+        } else if (switchKey == 80039) {
+            return new RobotHeroInSpringCondition("HeroInSpring");
+        } else if (switchKey == 80040) {
+            return new RobotNotBeHurtCondition("NotBeHurt", p0, p1);
+        } else if (switchKey == 80041) {
+            return new RobotSkillTypeCheckCondition("SkillTypeCheck", p0);
+        } else if (switchKey == 80042) {
+            return new RobotMonsterTypeCondition("MonsterType", p0);
+        } else if (switchKey == 80043) {
+            return new RobotCheckAttackTargetCondition("CheckAttackTarget");
+        } else if (switchKey == 80044) {
+            return new RobotHasCpForAbsorbCondition("HasCpForAbsorb");
+                // 行为阶段（近似）;
+        } else if (switchKey == 80037) {
+            return new RobotAutoAttackingCondition("AutoAttacking");
+        } else if (switchKey == 80038) {
+            return new RobotUsingSkillCondition("UsingSkill");
+        }
+        return null;
 
     }
 
@@ -417,26 +451,34 @@ public final class RobotAiConfigManager implements InBattleService {
         int[] p = cfg.params;
         int p0 = (p != null && p.length > 0) ? p[0] : 0;
 
-        return switch (cfg.modelId) {
-            case 90003 -> new RobotUseSkillAction("UseSkill", p0);
-            case 90006 -> new RobotAutoAttackAction("NormalAttack");
-            // 对齐 C++ `CSSBTreeAct_BuyItem`
-            case 90002 -> new RobotBuyItemAction("BuyItem");
-            // 对齐 C++ `CSSBTreeAct_Absorb`
-            case 90009 -> new RobotAbsorbAction("Absorb");
-            // 对齐 C++ `CSSBTreeAct_FuryExpersion`
-            case 90007 -> new RobotFuryExpersionAction("FuryExpersion");
-            // 对齐 C++ `CSSBTreeAct_PutAltarMonster`
-            case 90008 -> new RobotPutAltarMonsterAction("PutAltarMonster");
-            // 对齐 C++ `CSSBTreeAct_MoveByPath`
-            case 90005 -> new RobotMoveByPathAction("MoveByPath", p0);
-            // 对齐 C++ `CSSBTreeAct_TransHome`：固定使用脚本回城技能常量 `c_transHomeSkillID`。
-            case 90004 -> new RobotTransHomeAction("TransHome");
-            // 对齐 C++ `CSSBTreeAct_Wait`
-            case 90001 -> new RobotIdleAction("Idle");
-
-            default -> null;
-        };
+        var switchKey = cfg.modelId;
+        if (switchKey == 90003) {
+            return new RobotUseSkillAction("UseSkill", p0);
+        } else if (switchKey == 90006) {
+            return new RobotAutoAttackAction("NormalAttack");
+                // 对齐 C++ `CSSBTreeAct_BuyItem`;
+        } else if (switchKey == 90002) {
+            return new RobotBuyItemAction("BuyItem");
+                // 对齐 C++ `CSSBTreeAct_Absorb`;
+        } else if (switchKey == 90009) {
+            return new RobotAbsorbAction("Absorb");
+                // 对齐 C++ `CSSBTreeAct_FuryExpersion`;
+        } else if (switchKey == 90007) {
+            return new RobotFuryExpersionAction("FuryExpersion");
+                // 对齐 C++ `CSSBTreeAct_PutAltarMonster`;
+        } else if (switchKey == 90008) {
+            return new RobotPutAltarMonsterAction("PutAltarMonster");
+                // 对齐 C++ `CSSBTreeAct_MoveByPath`;
+        } else if (switchKey == 90005) {
+            return new RobotMoveByPathAction("MoveByPath", p0);
+                // 对齐 C++ `CSSBTreeAct_TransHome`：固定使用脚本回城技能常量 `c_transHomeSkillID`。;
+        } else if (switchKey == 90004) {
+            return new RobotTransHomeAction("TransHome");
+                // 对齐 C++ `CSSBTreeAct_Wait`;
+        } else if (switchKey == 90001) {
+            return new RobotIdleAction("Idle");
+        }
+        return null;
 
     }
 

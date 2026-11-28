@@ -149,12 +149,15 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
     }
 
     private boolean matchesAtkType(GameUnit atkObj, int atkType) {
-        return switch (atkType) {
-            case GUIDE_ATK_TYPE_SOLDIER -> atkObj instanceof NPC && !isBuildingLike(atkObj);
-            case GUIDE_ATK_TYPE_USER -> atkObj != null && GameUnitUtils.isHero(atkObj);
-            case GUIDE_ATK_TYPE_ALL, 0 -> true;
-            default -> false;
-        };
+        var switchKey = atkType;
+        if (switchKey == GUIDE_ATK_TYPE_SOLDIER) {
+            return atkObj instanceof NPC && !isBuildingLike(atkObj);
+        } else if (switchKey == GUIDE_ATK_TYPE_USER) {
+            return atkObj != null && GameUnitUtils.isHero(atkObj);
+        } else if (switchKey == GUIDE_ATK_TYPE_ALL || switchKey == 0) {
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -182,13 +185,16 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
             return true;
         }
 
-        return switch (objType) {
-            case GUIDE_HURT_OBJ_ALTAR -> cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
-            case GUIDE_HURT_OBJ_BASE -> cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
-            case GUIDE_HURT_OBJ_ARROW -> cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_ALTAR
+        var switchKey = objType;
+        if (switchKey == GUIDE_HURT_OBJ_ALTAR) {
+            return cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
+        } else if (switchKey == GUIDE_HURT_OBJ_BASE) {
+            return cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
+        } else if (switchKey == GUIDE_HURT_OBJ_ARROW) {
+            return cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_ALTAR
                 && cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_BASE;
-            default -> true;
-        };
+        }
+        return true;
     }
 
     private boolean isBuildingLike(GameUnit unit) {

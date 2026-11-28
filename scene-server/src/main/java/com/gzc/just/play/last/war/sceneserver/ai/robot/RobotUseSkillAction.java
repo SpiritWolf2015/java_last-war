@@ -68,35 +68,33 @@ public class RobotUseSkillAction extends ActionNode {
         }
 
         boolean okToUse;
-        switch (targetMode) {
-            case 1 -> {
-                // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
-                GameUnitUtils.setLockedTargetObjGuid(unit, unit.getObjectId());
-                okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
+        var switchKey = targetMode;
+        if (switchKey == 1) {
+            // 对齐 C++：临时把锁定目标改为自己，然后允许释放。
+            GameUnitUtils.setLockedTargetObjGuid(unit, unit.getObjectId());
+            okToUse = !cfg.isRequiresTarget() || cfg.isCanTargetSelf();
+        } else if (switchKey == 4) {
+            // "无条件"：不做阵营校验，但若技能需要目标，至少要求当前有锁定目标。
+            if (!cfg.isRequiresTarget()) {
+            okToUse = true;
+            } else {
+            long locked = unit.getLockedTargetObjGuid();
+            GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
+            okToUse = t != null && !t.isDead();
             }
-            case 4 -> {
-                // "无条件"：不做阵营校验，但若技能需要目标，至少要求当前有锁定目标。
-                if (!cfg.isRequiresTarget()) {
-                    okToUse = true;
-                } else {
-                    long locked = unit.getLockedTargetObjGuid();
-                    GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-                    okToUse = t != null && !t.isDead();
-                }
-            }
-            case 2 -> {
-                long locked = unit.getLockedTargetObjGuid();
-                GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-                okToUse = (t != null && !t.isDead() && CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
-                    && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
-            }
-            case 3 -> {
-                long locked = unit.getLockedTargetObjGuid();
-                GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
-                okToUse = (t != null && !t.isDead() && !CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
-                    && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
-            }
-            default -> okToUse = false;
+        } else if (switchKey == 2) {
+            long locked = unit.getLockedTargetObjGuid();
+            GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
+            okToUse = (t != null && !t.isDead() && CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
+            && (!cfg.isRequiresTarget() || cfg.isCanTargetEnemy());
+        } else if (switchKey == 3) {
+            long locked = unit.getLockedTargetObjGuid();
+            GameUnit t = (locked > 0) ? lookup.getUnit(locked) : null;
+            okToUse = (t != null && !t.isDead() && !CampRelationUtils.isEnemy(unit.getCamp(), t.getCamp()))
+            && (!cfg.isRequiresTarget() || cfg.isCanTargetAlly() || cfg.isCanTargetSelf());
+        }
+        else {
+            okToUse = false;
         }
 
         if (!okToUse) {

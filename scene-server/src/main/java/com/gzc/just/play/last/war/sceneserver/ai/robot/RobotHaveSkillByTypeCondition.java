@@ -84,18 +84,22 @@ public class RobotHaveSkillByTypeCondition extends ConditionNode {
     }
 
     private static boolean matchesOneType(int type, SkillTargetCate cate) {
-        return switch (type) {
-            case 1 -> cate == SkillTargetCate.SELF
+        var switchKey = type;
+        if (switchKey == 1) {
+            return cate == SkillTargetCate.SELF
                 || cate == SkillTargetCate.TEAM_MEMBER
                 || cate == SkillTargetCate.ALL_OBJECT;
-            case 2 -> true;
-            case 3 -> cate == SkillTargetCate.ENEMY
+        } else if (switchKey == 2) {
+            return true;
+        } else if (switchKey == 3) {
+            return cate == SkillTargetCate.ENEMY
                 || cate == SkillTargetCate.ALL_OBJECT;
-            case 4 -> cate == SkillTargetCate.TEAM_MEMBER
+        } else if (switchKey == 4) {
+            return cate == SkillTargetCate.TEAM_MEMBER
                 || cate == SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF
                 || cate == SkillTargetCate.ALL_OBJECT
                 || cate == SkillTargetCate.ALL_FRIEND_UNIT;
-            default -> false;
-        };
+        }
+        return false;
     }
 }

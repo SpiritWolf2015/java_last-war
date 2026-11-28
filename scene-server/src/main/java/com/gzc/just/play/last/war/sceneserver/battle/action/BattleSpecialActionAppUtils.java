@@ -56,49 +56,66 @@ public class BattleSpecialActionAppUtils implements InBattleService {
             int ec = entry.effectCate;
             int delta = add ? entry.changeNum : -entry.changeNum;
             int percentDelta = add ? entry.percent : -entry.percent;
-            switch (ec) {
-                case 5 -> hero.setPhysicalAttack(hero.getPhysicalAttack() + delta);
-                case 6 -> hero.setMagicAttack(hero.getMagicAttack() + delta);
-                case 7 -> hero.setPhysicalDefense(hero.getPhysicalDefense() + delta);
-                case 8 -> hero.setMagicDefense(hero.getMagicDefense() + delta);
-                case 9 -> GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero, delta);
-                case 10 -> GameUnitUtils.getCombatAccess(hero).addAttackSpeed(hero, delta);
-                case 11 -> GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
-                case 12 -> GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
-                case 13 ->
-                    GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
-                        AttributeType.HEALTH_RECOVER_RATE, delta);
-                case 14 ->
-                    GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
-                        AttributeType.MANA_RECOVER_RATE, delta);
-                case 20 ->
-                    GameUnitUtils.setLifeSteal(hero,
-                        GameUnitUtils.getLifeStealPermilleInt(hero) + percentDelta);
-                case 23 -> GameUnitUtils.setCritRate(hero, hero.getCritRate() + percentDelta);
-                case 24 -> GameUnitUtils.setCritDamage(hero, hero.getCritDamage() + percentDelta);
-                case 30 -> GameUnitUtils.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
-                case 31 ->
-                    GameUnitUtils.setArmorPenetrationPercentPermille(hero,
-                        hero.getArmorPenetrationPercentPermille() + percentDelta);
-                case 32 -> GameUnitUtils.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
-                case 33 ->
-                    GameUnitUtils.setMagicPenetrationPercentPermille(hero,
-                        hero.getMagicPenetrationPercentPermille() + percentDelta);
-                case 34 -> GameUnitUtils.setCooldownReducePermille(hero,
-                    hero.getCooldownReducePermille() + percentDelta);
-                case 35 -> GameUnitUtils.setPhysicalDamageReduceRate(hero,
-                    hero.getPhysicalDamageReduceRate() + percentDelta);
-                case 36 -> GameUnitUtils.setMagicDamageReduceRate(hero,
-                    hero.getMagicDamageReduceRate() + percentDelta);
-                case 37 -> GameUnitUtils.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + percentDelta);
-                case 38 -> GameUnitUtils.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
-                case 39 -> GameUnitUtils.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
-                case 40 -> GameUnitUtils.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
-                case 41 ->
-                    GameUnitUtils.setSpellVamp(hero,
-                        GameUnitUtils.getSpellVampPermilleInt(hero) + percentDelta);
-                default -> {
-                }
+            var switchKey = ec;
+            if (switchKey == 5) {
+                hero.setPhysicalAttack(hero.getPhysicalAttack() + delta);
+            } else if (switchKey == 6) {
+                hero.setMagicAttack(hero.getMagicAttack() + delta);
+            } else if (switchKey == 7) {
+                hero.setPhysicalDefense(hero.getPhysicalDefense() + delta);
+            } else if (switchKey == 8) {
+                hero.setMagicDefense(hero.getMagicDefense() + delta);
+            } else if (switchKey == 9) {
+                GameUnitUtils.getCombatAccess(hero).addMoveSpeed(hero, delta);
+            } else if (switchKey == 10) {
+                GameUnitUtils.getCombatAccess(hero).addAttackSpeed(hero, delta);
+            } else if (switchKey == 11) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_HEALTH, delta);
+            } else if (switchKey == 12) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero, AttributeType.MAX_MANA, delta);
+            } else if (switchKey == 13) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
+                AttributeType.HEALTH_RECOVER_RATE, delta);
+            } else if (switchKey == 14) {
+                GameUnitUtils.getCombatAccess(hero).modifyAttribute(hero,
+                AttributeType.MANA_RECOVER_RATE, delta);
+            } else if (switchKey == 20) {
+                GameUnitUtils.setLifeSteal(hero,
+                GameUnitUtils.getLifeStealPermilleInt(hero) + percentDelta);
+            } else if (switchKey == 23) {
+                GameUnitUtils.setCritRate(hero, hero.getCritRate() + percentDelta);
+            } else if (switchKey == 24) {
+                GameUnitUtils.setCritDamage(hero, hero.getCritDamage() + percentDelta);
+            } else if (switchKey == 30) {
+                GameUnitUtils.setArmorPenetration(hero, hero.getArmorPenetration() + delta);
+            } else if (switchKey == 31) {
+                GameUnitUtils.setArmorPenetrationPercentPermille(hero,
+                hero.getArmorPenetrationPercentPermille() + percentDelta);
+            } else if (switchKey == 32) {
+                GameUnitUtils.setMagicPenetration(hero, hero.getMagicPenetration() + delta);
+            } else if (switchKey == 33) {
+                GameUnitUtils.setMagicPenetrationPercentPermille(hero,
+                hero.getMagicPenetrationPercentPermille() + percentDelta);
+            } else if (switchKey == 34) {
+                GameUnitUtils.setCooldownReducePermille(hero,
+                hero.getCooldownReducePermille() + percentDelta);
+            } else if (switchKey == 35) {
+                GameUnitUtils.setPhysicalDamageReduceRate(hero,
+                hero.getPhysicalDamageReduceRate() + percentDelta);
+            } else if (switchKey == 36) {
+                GameUnitUtils.setMagicDamageReduceRate(hero,
+                hero.getMagicDamageReduceRate() + percentDelta);
+            } else if (switchKey == 37) {
+                GameUnitUtils.setTrueDamageReduceRate(hero, hero.getTrueDamageReduceRate() + percentDelta);
+            } else if (switchKey == 38) {
+                GameUnitUtils.setPhysicalDamageReduceNum(hero, hero.getPhysicalDamageReduceNum() + delta);
+            } else if (switchKey == 39) {
+                GameUnitUtils.setMagicDamageReduceNum(hero, hero.getMagicDamageReduceNum() + delta);
+            } else if (switchKey == 40) {
+                GameUnitUtils.setTrueDamageReduceNum(hero, hero.getTrueDamageReduceNum() + delta);
+            } else if (switchKey == 41) {
+                GameUnitUtils.setSpellVamp(hero,
+                GameUnitUtils.getSpellVampPermilleInt(hero) + percentDelta);
             }
         }
     }

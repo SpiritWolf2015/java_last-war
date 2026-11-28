@@ -250,12 +250,16 @@ public final class GridNavMap implements InBattleDao {
         double left = originX + cellX * cellSize;
         double bottom = originZ + cellY * cellSize;
 
-        return switch (dir) {
-            case RIGHT_BELOW -> (worldX - left) + (worldZ - bottom) < cellSize;
-            case RIGHT_UP -> (worldX - left) + (bottom + cellSize - worldZ) < cellSize;
-            case LEFT_BELOW -> (left + cellSize - worldX) + (worldZ - bottom) < cellSize;
-            case LEFT_UP -> (left + cellSize - worldX) + (bottom + cellSize - worldZ) < cellSize;
-            default -> false;
-        };
+        var switchKey = dir;
+        if (switchKey == TriBlockDir.RIGHT_BELOW) {
+            return (worldX - left) + (worldZ - bottom) < cellSize;
+        } else if (switchKey == TriBlockDir.RIGHT_UP) {
+            return (worldX - left) + (bottom + cellSize - worldZ) < cellSize;
+        } else if (switchKey == TriBlockDir.LEFT_BELOW) {
+            return (left + cellSize - worldX) + (worldZ - bottom) < cellSize;
+        } else if (switchKey == TriBlockDir.LEFT_UP) {
+            return (left + cellSize - worldX) + (bottom + cellSize - worldZ) < cellSize;
+        }
+        return false;
     }
 }

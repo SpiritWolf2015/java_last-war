@@ -108,12 +108,15 @@ public class BattleReconnectAssembler implements InBattleService {
             return 0;
         }
         long now = System.currentTimeMillis();
-        return switch (BattleInfoUtils.getStatus(battle)) {
-            case SELECTING_HERO -> calcTimeLeft(battle.getSelectHeroDeadline(), now);
-            case SELECTING_RUNE -> calcTimeLeft(battle.getSelectRuneDeadline(), now);
-            case LOADING -> calcTimeLeft(battle.getLoadingDeadline(), now);
-            default -> 0;
-        };
+        var switchKey = BattleInfoUtils.getStatus(battle);
+        if (switchKey == BattleState.SELECTING_HERO) {
+            return calcTimeLeft(battle.getSelectHeroDeadline(), now);
+        } else if (switchKey == BattleState.SELECTING_RUNE) {
+            return calcTimeLeft(battle.getSelectRuneDeadline(), now);
+        } else if (switchKey == BattleState.LOADING) {
+            return calcTimeLeft(battle.getLoadingDeadline(), now);
+        }
+        return 0;
     }
 
     private int calcTimeLeft(Long deadline, long now) {

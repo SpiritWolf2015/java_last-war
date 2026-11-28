@@ -4,21 +4,6 @@
 # 文件已无 switch 即报 STALE 强制销项。逐批收口后条目只减不增，
 # 最终清空为 0（全库 src/main/java 零 switch）。
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHasTargetCondition.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotHaveSkillByTypeCondition.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotPathRuntimeUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotUseSkillAction.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleReconnectAssembler.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/BattleGoodsRuleUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/goods/HeroGoodsSlotUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/BattleTypeUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleGuideEventService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/GoodsCostType.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/HeroUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMap.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java

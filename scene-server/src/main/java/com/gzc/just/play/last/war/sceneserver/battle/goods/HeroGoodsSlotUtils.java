@@ -74,12 +74,11 @@ public class HeroGoodsSlotUtils {
     }
 
     private static int normalizeGoodsSpecialFlag(int specialFlag) {
-        return switch (specialFlag) {
-            case Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY,
-                Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE,
-                Hero.GOODS_SPECIFICA_FLAG_PENDING -> specialFlag;
-            default -> Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
-        };
+        var switchKey = specialFlag;
+        if (switchKey == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY || switchKey == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE || switchKey == Hero.GOODS_SPECIFICA_FLAG_PENDING) {
+            return specialFlag;
+        }
+        return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
     }
 
     private static int normalizeGoodsCount(int count, int specialFlag) {

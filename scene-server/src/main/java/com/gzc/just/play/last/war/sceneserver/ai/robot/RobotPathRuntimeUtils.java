@@ -34,11 +34,13 @@ public final class RobotPathRuntimeUtils {
             return null;
         }
 
-        return switch (mode) {
-            case 1 -> selectForwardTarget(identity, intent, unit, paths);
-            case 2 -> selectBackwardTarget(unit, paths);
-            default -> null;
-        };
+        var switchKey = mode;
+        if (switchKey == 1) {
+            return selectForwardTarget(identity, intent, unit, paths);
+        } else if (switchKey == 2) {
+            return selectBackwardTarget(unit, paths);
+        }
+        return null;
     }
 
     public static Position resolveNodePosition(BattleIdentityAccess identity, BattleConfigLookup config,

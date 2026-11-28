@@ -14,10 +14,14 @@ public final class PassiveEffectUtils {
         if (cfg == null || cfg.getType() == null) {
             return null;
         }
-        return switch (cfg.getType()) {
-            case BLOOD_SEEK -> new PassiveEffectBloodSeek(cfg);
-            case REBOUND -> new PassiveEffectRebound(cfg);
-            case RELIVE -> new PassiveEffectRelive(cfg, owner);
-        };
+        var switchKey = cfg.getType();
+        if (switchKey == PassiveEffectType.BLOOD_SEEK) {
+            return new PassiveEffectBloodSeek(cfg);
+        } else if (switchKey == PassiveEffectType.REBOUND) {
+            return new PassiveEffectRebound(cfg);
+        } else if (switchKey == PassiveEffectType.RELIVE) {
+            return new PassiveEffectRelive(cfg, owner);
+        }
+        throw new IllegalArgumentException("Unsupported switch value: " + switchKey);
     }
 }

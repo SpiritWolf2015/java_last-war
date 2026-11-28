@@ -15,10 +15,12 @@ public enum GoodsCostType {
     }
 
     public static GoodsCostType fromCode(int code) {
-        return switch (code) {
-            case 1 -> PERSONAL;
-            case 2 -> TEAM;
-            default -> INVALID;
-        };
+        var switchKey = code;
+        if (switchKey == 1) {
+            return PERSONAL;
+        } else if (switchKey == 2) {
+            return TEAM;
+        }
+        return INVALID;
     }
 }

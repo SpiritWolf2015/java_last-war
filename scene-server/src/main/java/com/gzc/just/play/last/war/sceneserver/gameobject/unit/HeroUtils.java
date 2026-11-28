@@ -38,12 +38,15 @@ public final class HeroUtils {
         if (hero.getHeroRebornTimes() <= 0) {
             return 0;
         }
-        return switch (hero.getBuyRebornTimes()) {
-            case 1 -> hero.getVipLevel() > 0 ? Hero.VIP_FIRST_BUY_REBORN_COST : Hero.FIRST_BUY_REBORN_COST;
-            case 2 -> Hero.SECOND_BUY_REBORN_COST;
-            case 3 -> Hero.THIRD_BUY_REBORN_COST;
-            default -> 0;
-        };
+        var switchKey = hero.getBuyRebornTimes();
+        if (switchKey == 1) {
+            return hero.getVipLevel() > 0 ? Hero.VIP_FIRST_BUY_REBORN_COST : Hero.FIRST_BUY_REBORN_COST;
+        } else if (switchKey == 2) {
+            return Hero.SECOND_BUY_REBORN_COST;
+        } else if (switchKey == 3) {
+            return Hero.THIRD_BUY_REBORN_COST;
+        }
+        return 0;
     }
 
     /** 是否允许以给定价格购买复活。 */
@@ -169,20 +172,24 @@ public final class HeroUtils {
 
     /** 指定吸附槽位的怪物类型 ID。 */
     public static int getAbsorbMonsterTypeId(Hero hero, int slot) {
-        return switch (slot) {
-            case 0 -> hero.getAbsorbMonsterTypeId1();
-            case 1 -> hero.getAbsorbMonsterTypeId2();
-            default -> 0;
-        };
+        var switchKey = slot;
+        if (switchKey == 0) {
+            return hero.getAbsorbMonsterTypeId1();
+        } else if (switchKey == 1) {
+            return hero.getAbsorbMonsterTypeId2();
+        }
+        return 0;
     }
 
     /** 指定吸附槽位的技能 ID。 */
     public static int getAbsorbSkillId(Hero hero, int slot) {
-        return switch (slot) {
-            case 0 -> hero.getAbsorbSkillId1();
-            case 1 -> hero.getAbsorbSkillId2();
-            default -> 0;
-        };
+        var switchKey = slot;
+        if (switchKey == 0) {
+            return hero.getAbsorbSkillId1();
+        } else if (switchKey == 1) {
+            return hero.getAbsorbSkillId2();
+        }
+        return 0;
     }
 
     /** 写入指定吸附槽位的怪物类型与技能。 */
@@ -278,11 +285,13 @@ public final class HeroUtils {
 
     /** 将输入状态归一到 Null/Full/Run 三态。 */
     private static int normalizeFuryState(int furyState) {
-        return switch (furyState) {
-            case Hero.FURY_STATE_FULL -> Hero.FURY_STATE_FULL;
-            case Hero.FURY_STATE_RUN -> Hero.FURY_STATE_RUN;
-            default -> Hero.FURY_STATE_NULL;
-        };
+        var switchKey = furyState;
+        if (switchKey == Hero.FURY_STATE_FULL) {
+            return Hero.FURY_STATE_FULL;
+        } else if (switchKey == Hero.FURY_STATE_RUN) {
+            return Hero.FURY_STATE_RUN;
+        }
+        return Hero.FURY_STATE_NULL;
     }
 
     /** 对齐 C++ NotifyHeroInfo.fury 的三态回传。 */
