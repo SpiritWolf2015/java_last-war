@@ -18,7 +18,6 @@ central-server/com/gzc/just/play/last/war/centralserver/match/list/MatchRoomNoma
 central-server/com/gzc/just/play/last/war/centralserver/match/team/MatchTeam.java|process|AtomicInteger,ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/matchmaking/BattleMatchmaker.java|process|CopyOnWriteArrayList|存量业务态并发保护（登记基线，留后续逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/quest/QuestManager.java|process|ConcurrentHashMap|进程级注册表 / 全局单例（跨线程共享，待逐批销项）
-central-server/com/gzc/just/play/last/war/centralserver/service/MatchmakingService.java|process|ConcurrentHashMap,volatile|存量业务态并发保护（登记基线，留后续逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/service/RankingService.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/service/UserStatusService.java|process|ConcurrentHashMap|存量业务态并发保护（登记基线，留后续逐批销项）
 central-server/com/gzc/just/play/last/war/centralserver/service/persistence/AsyncPersistenceManager.java|process|volatile|进程级注册表 / 全局单例（跨线程共享，待逐批销项）

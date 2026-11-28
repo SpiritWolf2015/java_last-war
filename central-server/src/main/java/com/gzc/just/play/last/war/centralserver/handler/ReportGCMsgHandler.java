@@ -64,6 +64,9 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
      * <p>引导战请求 SHALL 只做反序列化与身份解析，建战封装成 {@link GuideBattleCommand}
      * 投递全局 actor；SHALL NOT 在连接虚拟线程直接取号或写战斗状态。</p>
      *
+     * <p>{@code commandSink} 是入口的通用命令通道：除引导战 8240 外，8280 / 8284 / 8285 /
+     * 8287 四个匹配分支 SHALL 同样经具名命令投递，匹配态写入 SHALL 只在全局 actor 线程发生。</p>
+     *
      * @param guideBattleCreationService 引导战建战服务
      * @param commandSink 把命令送入全局 actor 队列的窄回调
      */
@@ -131,7 +134,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleCreateMatchTeam(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskCreateMatchTeam createMatch = GCToCS.AskCreateMatchTeam.parseFrom(otherMsg);
-            matchmakingService.handleCreateMatchTeam(nsid, createMatch, ctx);
+            commandSink.accept(new CreateMatchTeamCommand(matchmakingService, nsid, createMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskCreateMatchTeam message", e);
         }
@@ -140,7 +143,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleStartMatch(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskStartMatch startMatch = GCToCS.AskStartMatch.parseFrom(otherMsg);
-            matchmakingService.handleStartMatch(nsid, startMatch, ctx);
+            commandSink.accept(new StartMatchCommand(matchmakingService, nsid, startMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskStartMatch message", e);
         }
@@ -149,7 +152,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleStopMatch(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.AskStopMatch stopMatch = GCToCS.AskStopMatch.parseFrom(otherMsg);
-            matchmakingService.handleStopMatch(nsid, stopMatch, ctx);
+            commandSink.accept(new StopMatchCommand(matchmakingService, nsid, stopMatch, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse AskStopMatch message", e);
         }
@@ -158,7 +161,7 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
     private void handleRequestMatchTeamList(int nsid, ByteString otherMsg, ChannelHandlerContext ctx) {
         try {
             GCToCS.RequestMatchTeamList request = GCToCS.RequestMatchTeamList.parseFrom(otherMsg);
-            matchmakingService.handleRequestMatchTeamList(nsid, request, ctx);
+            commandSink.accept(new RequestMatchTeamListCommand(matchmakingService, nsid, request, ctx));
         } catch (Exception e) {
             LOGGER.error("Failed to parse RequestMatchTeamList message", e);
         }

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -66,8 +65,8 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
 
     private MatchMgr matchMgr;
 
-    /** nsid -> 匹配玩家：需跨请求保留 teamId 等匹配态 */
-    private final Map<Integer, CsMatchPlayer> matchPlayers = new ConcurrentHashMap<>();
+    /** nsid -> 匹配玩家：仅全局 actor 线程串行访问，重连时保留 teamId 等匹配态 */
+    private final Map<Integer, CsMatchPlayer> matchPlayers = new HashMap<>();
 
     /**
      * 由启动壳显式注入全部进程级依赖。
@@ -306,8 +305,8 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     private HeroOwnershipService heroOwnershipService;
 
     // 避免 all-in-one 启动初期重复刷屏
-    /** 场景未就绪日志节流时间戳：匹配调度线程与消息线程均可能读写，保留 volatile。 */
-    private volatile long lastSceneNotReadyLogMs = 0L;
+    /** 场景未就绪日志节流时间戳：仅在全局 actor 线程 createBattle 内串行读写，无需额外可见性修饰。 */
+    private long lastSceneNotReadyLogMs = 0L;
 
     /**
      * 匹配达成回调（移植 C++ CCSBattleMgr::OnBattleMached 的第一段）。
