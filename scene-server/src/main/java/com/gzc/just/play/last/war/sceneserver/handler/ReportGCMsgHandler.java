@@ -115,81 +115,53 @@ public class ReportGCMsgHandler implements SimpleMessageHandler {
                 otherMsgBytes.length);
         }
 
-        switch (otherMsgId) {
-            case MSG_ID_ASK_ENTER_BATTLE:
-                handleAskEnterBattle(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_TRY_SELECT_HERO:
-                handleTrySelectHero(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_SELECT_HERO:
-                handleSelectHero(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_SELECT_RUNE_PAGE:
-                handleSelectRunePage(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_LOAD_COMPLETE:
-                handleLoadComplete(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_MOVE_DIR:
-                handleMoveDir(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_MOVE_POS:
-                handleMovePos(nsid, otherMsgBytes, ctx);
-                break;
-
-            case MSG_ID_ASK_LOCK_TARGET:
-                handleLockTarget(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_USE_SKILL:
-                handleUseSkill(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_QUICK_BATTLE_END:
-                handleQuickBattleEnd(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_ATTACK:
-                handleAttack(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_AUTO_ATTACK:
-                handleAutoAttack(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_STOP_MOVE:
-                handleStopMove(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_BUY_GOODS:
-                handleBuyGoods(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_USE_GOODS:
-                handleUseGoods(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_SELL_GOODS:
-                handleSellGoods(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_MOVE_GOODS:
-                handleMoveGoods(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_BUY_REBORN:
-
-                handleBuyRebornHero(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_REPORT_ALTAR_STRAW_SOLDER:
-
-                handleReportAltarStrawSolder(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_ABSORB_MONSTER:
-                handleAbsorbMonster(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_GAS_EXPLOSION:
-                handleGasExplosion(nsid, otherMsgBytes, ctx);
-                break;
-            case MSG_ID_ASK_GUIDE_STEP_COMP:
-                handleGuideStepComp(nsid, otherMsgBytes, ctx);
-                break;
-
-            default:
-                LOGGER.debug("Received forwarded battle message {} from Gate for nsid {}", otherMsgId, nsid);
-                break;
-
+        if (otherMsgId == MSG_ID_ASK_ENTER_BATTLE) {
+            handleAskEnterBattle(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_TRY_SELECT_HERO) {
+            handleTrySelectHero(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_SELECT_HERO) {
+            handleSelectHero(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_SELECT_RUNE_PAGE) {
+            handleSelectRunePage(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_LOAD_COMPLETE) {
+            handleLoadComplete(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_MOVE_DIR) {
+            handleMoveDir(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_MOVE_POS) {
+            handleMovePos(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_LOCK_TARGET) {
+            handleLockTarget(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_USE_SKILL) {
+            handleUseSkill(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_QUICK_BATTLE_END) {
+            handleQuickBattleEnd(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_ATTACK) {
+            handleAttack(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_AUTO_ATTACK) {
+            handleAutoAttack(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_STOP_MOVE) {
+            handleStopMove(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_BUY_GOODS) {
+            handleBuyGoods(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_USE_GOODS) {
+            handleUseGoods(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_SELL_GOODS) {
+            handleSellGoods(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_MOVE_GOODS) {
+            handleMoveGoods(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_BUY_REBORN) {
+            handleBuyRebornHero(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_REPORT_ALTAR_STRAW_SOLDER) {
+            handleReportAltarStrawSolder(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_ABSORB_MONSTER) {
+            handleAbsorbMonster(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_GAS_EXPLOSION) {
+            handleGasExplosion(nsid, otherMsgBytes, ctx);
+        } else if (otherMsgId == MSG_ID_ASK_GUIDE_STEP_COMP) {
+            handleGuideStepComp(nsid, otherMsgBytes, ctx);
+        } else {
+            LOGGER.debug("Received forwarded battle message {} from Gate for nsid {}",
+                otherMsgId, nsid);
         }
     }
 

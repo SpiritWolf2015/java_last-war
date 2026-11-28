@@ -102,34 +102,25 @@ public class GoodsUseSystem implements InBattleService {
         GoodsType type = config.getGoodsType();
         boolean success = false;
 
-        switch (type) {
-            case HEALTH_POTION:
-                // 恢复生命值
-                GameUnitUtils.getCombatAccess(target).restoreHealth(target, config.getHealthRestore());
+        if (type == GoodsType.HEALTH_POTION) {
+            // 恢复生命值
+            GameUnitUtils.getCombatAccess(target).restoreHealth(target, config.getHealthRestore());
+            success = true;
+        } else if (type == GoodsType.MANA_POTION) {
+            // 恢复魔力值
+            GameUnitUtils.getCombatAccess(target).restoreMana(target, config.getManaRestore());
+            success = true;
+        } else if (type == GoodsType.REVIVE_SCROLL) {
+            // 复活
+            if (!target.isAlive()) {
+                GameUnitUtils.getCombatAccess(target).revive(target, 50);
                 success = true;
-                break;
-
-            case MANA_POTION:
-                // 恢复魔力值
-                GameUnitUtils.getCombatAccess(target).restoreMana(target, config.getManaRestore());
-                success = true;
-                break;
-
-            case REVIVE_SCROLL:
-                // 复活
-                if (!target.isAlive()) {
-                    GameUnitUtils.getCombatAccess(target).revive(target, 50);
-                    success = true;
-                }
-                break;
-
-            case TELEPORT_SCROLL:
-                // 传送（这里仅记录，实际传送由其他系统处理）
-                success = true;
-                break;
-
-            default:
-                success = false;
+            }
+        } else if (type == GoodsType.TELEPORT_SCROLL) {
+            // 传送（这里仅记录，实际传送由其他系统处理）
+            success = true;
+        } else {
+            success = false;
         }
 
         if (success) {

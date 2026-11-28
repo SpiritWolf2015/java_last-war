@@ -17,13 +17,8 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/B
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleGuideEventService.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/GoodsCostType.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusEffectManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/HeroUtils.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/goods/GoodsUseSystem.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/handler/ReportGCMsgHandler.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMap.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfigManager.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/effect/PassiveEffectUtils.java
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java

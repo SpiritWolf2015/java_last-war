@@ -338,15 +338,11 @@ public class StatusEffectManager {
      */
     private boolean shouldStackEffect(StatusType statusType) {
         // 某些效果不堆叠，直接覆盖
-        switch (statusType) {
-            case STUN:
-            case FREEZE:
-            case SILENCE:
-            case INVULNERABLE:
-                return false;
-            default:
-                return true;
+        if (statusType == StatusType.STUN || statusType == StatusType.FREEZE
+            || statusType == StatusType.SILENCE || statusType == StatusType.INVULNERABLE) {
+            return false;
         }
+        return true;
     }
 
     /**

@@ -232,17 +232,12 @@ public class PassiveSkillConfigManager implements InBattleService {
         cfg.setHasStartEffect(src.ifHasStartEffect);
 
         // ePassiveSkillTargetType（C++ offset=300）
-        switch (src.passiveSkillTargetType) {
-            case 2:
-                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
-                break;
-            case 3:
-                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.BOTH);
-                break;
-            case 1:
-            default:
-                PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.SELF);
-                break;
+        if (src.passiveSkillTargetType == 2) {
+            PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.TRIGGER);
+        } else if (src.passiveSkillTargetType == 3) {
+            PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.BOTH);
+        } else {
+            PassiveSkillConfigUtils.setTargetType(cfg, PassiveSkillTargetType.SELF);
         }
 
         // lePassiveSkillTriggerType[64]

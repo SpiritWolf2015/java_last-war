@@ -538,47 +538,38 @@ public class BuffManager {
             EffectConfig bc = buff.getEffectConfig();
             boolean ifRemove = false;
 
-            switch (type) {
-                case BY_TYPE: {
-                    int bt = (params != null && !params.isEmpty()) ? params.get(0) : 0;
-                    // EBuffType: 1=Positive,2=Negative；0 视为“其他/不限制”
-                    if (bt == 1) {
-                        ifRemove = bc.isBuffEffect();
-                    } else if (bt == 2) {
-                        ifRemove = bc.isDebuffEffect();
-                    } else {
-                        ifRemove = bc.isBuffEffect() || bc.isDebuffEffect();
-                    }
-                    break;
+            if (type == PurificationType.BY_TYPE) {
+                int bt = (params != null && !params.isEmpty()) ? params.get(0) : 0;
+                // EBuffType: 1=Positive,2=Negative；0 视为"其他/不限制"
+                if (bt == 1) {
+                    ifRemove = bc.isBuffEffect();
+                } else if (bt == 2) {
+                    ifRemove = bc.isDebuffEffect();
+                } else {
+                    ifRemove = bc.isBuffEffect() || bc.isDebuffEffect();
                 }
-                case BY_ID: {
-                    if (params == null || params.isEmpty()) {
-                        ifRemove = false;
-                    } else {
-                        int modelId = bc.getEffectId();
-                        for (Integer p : params) {
-                            if (p != null && p > 0 && p == modelId) {
-                                ifRemove = true;
-                                break;
-                            }
-                        }
-                    }
-                    break;
-                }
-                case BY_EFFECT: {
-                    int effectCate = (params != null && !params.isEmpty()) ? params.get(0) : 0;
-                    if (effectCate > 0 && bc.getEffectCateCode() == effectCate) {
-                        // 对齐 C++：移速/攻速的正向 buff（baseValue>=0）不净化
-                        if (effectCate == effectCateMoveSpeed || effectCate == effectCateAttackSpeed) {
-                            ifRemove = bc.getBaseValue() < 0;
-                        } else {
+            } else if (type == PurificationType.BY_ID) {
+                if (params == null || params.isEmpty()) {
+                    ifRemove = false;
+                } else {
+                    int modelId = bc.getEffectId();
+                    for (Integer p : params) {
+                        if (p != null && p > 0 && p == modelId) {
                             ifRemove = true;
+                            break;
                         }
                     }
-                    break;
                 }
-                default:
-                    break;
+            } else if (type == PurificationType.BY_EFFECT) {
+                int effectCate = (params != null && !params.isEmpty()) ? params.get(0) : 0;
+                if (effectCate > 0 && bc.getEffectCateCode() == effectCate) {
+                    // 对齐 C++：移速/攻速的正向 buff（baseValue>=0）不净化
+                    if (effectCate == effectCateMoveSpeed || effectCate == effectCateAttackSpeed) {
+                        ifRemove = bc.getBaseValue() < 0;
+                    } else {
+                        ifRemove = true;
+                    }
+                }
             }
 
             if (ifRemove) {
