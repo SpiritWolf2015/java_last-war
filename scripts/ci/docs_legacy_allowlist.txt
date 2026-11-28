@@ -2,3 +2,7 @@
 # 仅登记此处条目的文件可留在 legacy/；未登记的新文件报 LEGACY_ADDED，
 # 已消失的条目报 STALE。批 2 迁入历史文档时 SHALL 同步登记，批 2 之后冻结。
 docs/legacy/00-索引.md
+docs/legacy/01-登录-CENTRAL_SERVER_LOGIN_ANALYSIS.md
+docs/legacy/02-登录-登录协议改造移植总结.md
+docs/legacy/03-登录-登录流程对比分析.md
+docs/legacy/04-路由-CPP_GUID_NETINFO_ROUTING_FLOW.md

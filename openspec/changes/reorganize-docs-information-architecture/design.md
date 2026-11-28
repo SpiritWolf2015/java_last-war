@@ -224,3 +224,36 @@ docs/
 不产生新的 C++ 语义移植结论；按 `.codebuddy/rules/移植文档沉淀规则.md`
 第 4 节不适用按 server token 回写知识库，SHALL 在归档说明注明
 「无 C++ 语义变更，不同步对应服务器知识库」。
+
+## 2026-11-28 批 3 实施口径（用户裁定，只增不改）
+
+批 3 前置审计实证 design 批 3 原文与批 0/1/2 落地后的现状存在矛盾，用户在
+AskUserQuestion 中一次裁定三项口径，并要求「批 3 + 批 4 连续做完、中途不打断」：
+
+- **归位方式 = 严格按 design 物理移动**（不采用「仅索引登记 + 原地保留」的
+  导航层方案）。据此把 design 原文「现行 131 篇」精确化：该数字是批 0 前对
+  当时 221 篇的统计，批 2 删 76 篇后现为 155 篇（baseline 145 + 受管 10）；
+  实际归位范围 **42 篇**。
+- **文件名统一 `NN-主题-子主题.md` + 全量补 front matter**：移动文件一律改名并
+  注入 `status/owner/token/updated`（按各文件原行尾插入，不改正文一个字节）。
+  保留专题子目录 `topics/network|thread|cacheAndDB|nacos|dev-workflow/` 以收敛
+  顶层散目录而不丢子结构；沿用 `details/00-索引与写作约定.md` 的 NN 层级编号。
+- **`SSBattle.h接口分析.md` 与 D4 四篇物理归位、原路径不留提示页**：前者归
+  `cppToJava/servers/ss/`（819 行 C++ 接口字典，见上方复核结论），后者归
+  `legacy/`（已消化的历史原始素材，`status: legacy` + 过期横幅 + allowlist 登记）。
+  归档 `openspec/changes/archive/` 与 `SceneServerAnalysis/` 73 篇事实来源里的
+  **历史文字引用按用户裁定接受失效、一字不改**（冻结原则）。
+- **现行配置引用全量同步**：`CODEBUDDY.md` / `README.md` /
+  `openspec/architecture-principles.md` / `openspec/specs/battle-thread-safety/spec.md` /
+  `.codebuddy/rules/战斗内线程安全与零额外加锁规则.md` / `servers/*/00-索引.md`
+  里指向专题文档的路径一律改到新位置；`docs/all-in-one/` 已删空的失效引用一并清理。
+- **baseline 全量重写**：旧路径 42 条销项；原地保留未改动的 103 篇继续在快照内；
+  新路径不进 baseline（靠 front matter + 索引登记 + NN-* 命名合规）。
+- **风险登记（用户知情选择）**：`BATTLE_THREAD_OWNERSHIP_AUDIT.md` 改名后，
+  73 篇事实来源里 10+ 处、归档 9 处指向旧路径的历史文字引用 SHALL 保留原文；
+  现行规则 / 主 spec / 架构原则的引用已同步到新路径。门禁 `check_docs.py` 不把
+  归档与 baseline 内未改动文档计入死链，故 `check_all.py` 第 10 步仍 SHALL 0 违规。
+
+归位映射（42 篇）由临时脚本 `.batch3_exec.py` 的 `MAPPING` 表驱动，dry-run 实证：
+42 篇全部存在、目标无冲突、**内部 markdown 链接 0 条**（改名不产生文档内死链），
+行尾 CRLF 38 篇 / LF 4 篇 / 混合 0 篇，全部无 front matter。

@@ -55,8 +55,8 @@ skills: scene-server-details-archivist
 - 新服尚无主文档 / 对照表时**不预造空文档**，只做 details + 00 索引登记。
 - 跨多服的改动 SHALL 分别落到各自知识库，不得全部堆到 `ss`。
 - `lg` 只沉淀 C++ 语义，SHALL NOT 写「Java 已对齐 / 部分对齐」。
-- 既有 `docs/cppToJava/login/`、`robot/`、`network/`、`phase*` 与顶层报告**不搬迁**，
-  只在目标服 00 索引里登记位置与性质。
+- 早期 `docs/cppToJava/login/` 3 篇与 `cppToJava/network/` 1 篇原始报告已按批 3 归位
+  `docs/legacy/`（见 `docs/legacy/00-索引.md`）；`phase*` 与顶层报告已在批 2 消化删除。
 - `ss` 的 73 篇事实来源同样**不物理搬迁**；本表 `ss` 行的
   `servers/ss/00-索引.md` 只作导航入口，旧目录留 `MIGRATION.md` 提示页。
   归档 `openspec/changes/archive/` 历史文字 SHALL NOT 因导航收敛被修改。

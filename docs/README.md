@@ -25,6 +25,14 @@ updated: 2026-11-27
 分类不硬套 Diátaxis 四象限：本项目多数文档是移植知识库（Reference / Explanation），
 为凑齐 Tutorial / How-to 建空目录反而降低可读性。
 
+**批 3（2026-11-28）已物理归位**：顶层散目录 `network/` / `thread/` /
+`cacheAndDB/` / `nacos/` / `dev-workflow/` 收进 `topics/`（保留专题子目录、
+文件名统一 `NN-主题-子主题.md`）；`cpp/cppSrc/SSBattle.h接口分析.md` 归位
+`cppToJava/servers/ss/`；D4 四篇原始报告归位 `legacy/`。移动文件全量补齐
+front matter 并登记进最近一级索引。现行规则 / 主 spec / 架构原则的路径引用
+已同步；归档与 `SceneServerAnalysis/` 73 篇事实来源的历史文字引用按冻结原则
+保留原文。
+
 ## 状态三态图例
 
 | status | 含义 | 可否作为设计依据 |

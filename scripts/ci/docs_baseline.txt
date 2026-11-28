@@ -2,10 +2,6 @@
 # 快照内且未改动的文件按渐进口径豁免 front matter / 索引 / 命名检查；
 # 被改动或快照外的文件一律全面受检。条目对应文件已删除或移动时脚本报 STALE 并失败，
 # SHALL 同步销项（批 2 删除、批 3 归位时逐批处理）。
-docs/cacheAndDB/CPP_DB_CACHE_ANALYSIS.md
-docs/cacheAndDB/ER_Diagram.md
-docs/cacheAndDB/all-in-one_DB.md
-docs/cpp/cppSrc/SSBattle.h接口分析.md
 docs/cppToJava/CPP_TO_JAVA_ANALYSIS.md
 docs/cppToJava/CPP_TO_JAVA_EXTENDED_ANALYSIS.md
 docs/cppToJava/IMPLEMENTATION_COMPLETE.md
@@ -99,10 +95,6 @@ docs/cppToJava/battle/refactor/VirtualThreadBattleMessageHandler代码级骨架�
 docs/cppToJava/battle/refactor/VirtualThreadBattleMessageHandler拆分方案.md
 docs/cppToJava/battle/refactor/VirtualThreadBattleMessageHandler第一阶段实施清单.md
 docs/cppToJava/battle/创建战斗流程分析.md
-docs/cppToJava/login/CENTRAL_SERVER_LOGIN_ANALYSIS.md
-docs/cppToJava/login/登录协议改造移植总结.md
-docs/cppToJava/login/登录流程对比分析.md
-docs/cppToJava/network/CPP_GUID_NETINFO_ROUTING_FLOW.md
 docs/cppToJava/servers/00-服务器知识库索引与写作约定.md
 docs/cppToJava/servers/balance/00-索引.md
 docs/cppToJava/servers/central/00-索引.md
@@ -113,37 +105,3 @@ docs/cppToJava/servers/gate/00-索引.md
 docs/cppToJava/servers/log/00-索引.md
 docs/cppToJava/servers/login/00-索引.md
 docs/cppToJava/servers/robot/00-索引.md
-docs/dev-workflow/change-backlog.md
-docs/dev-workflow/multi-agent-collaboration.md
-docs/nacos/NACOS_INTEGRATION.md
-docs/network/BATTLE_NETWORK_FLOW_ANALYSIS.md
-docs/network/NETWORK_CONNECTION_ARCHITECTURE.md
-docs/network/NETWORK_PROTOCOL_ANALYSIS.md
-docs/network/ROBOT_NETWORK_PROTOCOL_ANALYSIS.md
-docs/network/deserializerAndRouter/MESSAGE_DESERIALIZER_REFACTORING.md
-docs/network/deserializerAndRouter/MessageRouter_Refactoring_Summary.md
-docs/network/deserializerAndRouter/Modular_Deserializer_Design.md
-docs/network/deserializerAndRouter/Optimization_Summary.md
-docs/network/deserializerAndRouter/反序列化重构方案总结.md
-docs/network/protocol/CPP_SERVER_ENDIAN_ANALYSIS.md
-docs/network/protocol/DETAILED_PROTOCOL_ANALYSIS.md
-docs/network/protocol/PROTOBUF_ENUM_REFACTORING.md
-docs/network/protocol/PROTOBUF_IMPLEMENTATION_PLAN.md
-docs/network/protocol/PROTOCOL_COMPATIBILITY.md
-docs/network/protocol/PROTOCOL_COMPATIBILITY_ANALYSIS.md
-docs/network/protocol/PROTOCOL_COMPATIBILITY_IMPLEMENTATION.md
-docs/network/protocol/PROTOCOL_TEST_INSTRUCTIONS.md
-docs/network/protocol/PROTO_CONVERSION_GUIDE.md
-docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md
-docs/thread/VIRTUAL_THREAD_COMPILATION_FIXES.md
-docs/thread/VIRTUAL_THREAD_IMPLEMENTATION_SUMMARY.md
-docs/thread/VIRTUAL_THREAD_MESSAGE_PROCESSING.md
-docs/thread/VIRTUAL_THREAD_REFACTORING.md
-docs/thread/VIRTUAL_THREAD_SERVER_FRAMEWORK_GUIDE.md
-docs/thread/sceneVirtualThread/ANALYSIS_SUMMARY.md
-docs/thread/sceneVirtualThread/QUICK_CHECKLIST.md
-docs/thread/sceneVirtualThread/README_ANALYSIS.md
-docs/thread/sceneVirtualThread/SCENE_SERVER_IMPROVEMENT_PLAN.md
-docs/thread/sceneVirtualThread/SCENE_SERVER_REFACTORING_SUMMARY.md
-docs/thread/sceneVirtualThread/VIRTUAL_THREAD_ANALYSIS.md
-docs/thread/sceneVirtualThread/sceneVirtualThreadReadme.md

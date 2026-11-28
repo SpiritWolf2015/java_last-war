@@ -296,10 +296,10 @@ LS 登录 40961 → BS 32770 → GS 8193 → 补全 8195 → 组队 8280 → 匹
 
 ## 值得读的文档
 
-- `docs/nacos/NACOS_INTEGRATION.md` — 最权威的启动时序说明
-- `docs/network/` — `NETWORK_PROTOCOL_ANALYSIS.md`、`NETWORK_CONNECTION_ARCHITECTURE.md`、`BATTLE_NETWORK_FLOW_ANALYSIS.md`、`ROBOT_NETWORK_PROTOCOL_ANALYSIS.md`
-- `docs/thread/VIRTUAL_THREAD_*.md` — 虚拟线程模型
+- `docs/topics/nacos/01-服务发现-Nacos集成.md` — 最权威的启动时序说明
+- `docs/topics/network/` — 网络协议 / 连接架构 / 战斗与机器人链路等 18 篇，见 `docs/topics/00-索引.md`
+- `docs/topics/thread/` — 虚拟线程模型与 battle 线程归属审计等 13 篇，见 `docs/topics/00-索引.md`
 - `docs/cppToJava/servers/00-服务器知识库索引与写作约定.md` — 按 C++ 服务器分类的知识库总索引（登录 / 负载服 / gate / 中央服 / 场景服 / 机器人 + 公共层），含 token→目录映射；涉及 C++ 语义的改动按 `.codebuddy/rules/移植文档沉淀规则.md` 落到对应服
 - `docs/cppToJava/servers/ss/00-索引.md` — 场景服（`ss`）知识库的**单一导航入口**
 - `docs/cppToJava/battle/SceneServerAnalysis/` — 场景服（`ss`）的 C++→Java 移植一手资料（含 `details/` 子目录），73 篇仍是**唯一事实来源**，原地保留、不物理搬迁，旧目录留 `MIGRATION.md` 提示页
-- `docs/all-in-one/`、`docs/cacheAndDB/ER_Diagram.md`
+- `docs/topics/cacheAndDB/02-缓存-ER图.md` — 数据模型 ER 图（`docs/all-in-one/` 早期文档已按批 2 消化删除）

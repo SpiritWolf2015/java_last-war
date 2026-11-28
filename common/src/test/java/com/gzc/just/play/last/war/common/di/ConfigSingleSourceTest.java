@@ -37,7 +37,7 @@ class ConfigSingleSourceTest {
         "README.md",
         "CODEBUDDY.md",
         "all-in-one/README.md",
-        "docs/nacos/NACOS_INTEGRATION.md"
+        "docs/topics/nacos/01-服务发现-Nacos集成.md"
     };
 
     /** 历史脏值：SHALL NOT 在生效口径中出现。 */

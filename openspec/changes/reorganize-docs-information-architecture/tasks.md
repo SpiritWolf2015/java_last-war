@@ -111,30 +111,58 @@ AI SHALL NOT 凭引用计数自行删除。
 
 ## 3. 分类归位（批 3：5 类）
 
-- [ ] 3.1 现行 131 篇按 `architecture/` / `runbooks/` / `topics/` /
+口径见 `design.md`「2026-11-28 批 3 实施口径（用户裁定）」：用户选
+「严格按 design 物理移动 + 特殊文档物理归位不留提示 + 批 3 批 4 连续做完」。
+
+- [x] 3.1 现行 131 篇按 `architecture/` / `runbooks/` / `topics/` /
   `cppToJava/` / `legacy/` 归位；多数只移动不改内容。
-- [ ] 3.2 单文件目录（`cpp/cppSrc`、`fileEncode`、`libVersion`、`logger`、
+  **2026-11-28 完成**：design 的 131 篇是批 0 前对当时 221 篇的统计，
+  批 2 删 76 篇后现 155 篇；实际归位 **42 篇**——顶层 5 专题目录 37 篇 →
+  `topics/`、`SSBattle.h接口分析.md` → `cppToJava/servers/ss/`、
+  D4 4 篇 → `legacy/`。`SceneServerAnalysis/` 73 篇 + details + servers
+  索引原地保留（已在目标类 `cppToJava/` 内，符合批 1 裁定）。8 个顶层散目录
+  清空，docs md 总数仍 155（移动不增删）。
+- [x] 3.2 单文件目录（`cpp/cppSrc`、`fileEncode`、`libVersion`、`logger`、
   `nacos` 等）全部收进 `topics/`；文件名统一 `NN-主题-子主题.md`
   （沿用 `details/00-索引与写作约定.md` 的层级编号，SHALL NOT 另发明）。
-- [ ] 3.3 每类建 `00-索引.md`，`docs/README.md` 汇总全部索引。
+  **2026-11-28 完成**：37 篇专题文档统一 `NN-主题-子主题.md` 命名并全量补齐
+  front matter（CRLF 38 / LF 4，按各文件原行尾插入、正文零改动）；
+  `fileEncode` / `libVersion` / `logger` 在批 2 已删。dry-run 实证 42 篇内部
+  markdown 链接 0 条，改名未产生文档内死链。现行规则 / 主 spec / 架构原则 /
+  测试 / 脚本 / 各索引的路径引用 32 处全量同步（含 `ConfigSingleSourceTest.java`
+  的 `EFFECTIVE_SOURCES`）；归档与 73 篇事实来源的历史文字引用按用户裁定
+  接受失效、一字不改。
+- [x] 3.3 每类建 `00-索引.md`，`docs/README.md` 汇总全部索引。
+  **2026-11-28 完成**：`topics/00-索引.md` 登记 37 篇、`legacy/00-索引.md`
+  登记 4 篇、`servers/ss/00-索引.md` 登记接口字典；`docs/README.md` 汇总 5 类
+  索引并补批 3 归位说明；`architecture/00-索引.md` 补 topics 交叉链接；
+  `servers/00-服务器知识库索引与写作约定.md` 与 `batch2-assessment.md`
+  追加批 3 订正注记（只增不改）。`docs_baseline.txt` **145 → 103**（销 42 条
+  归位旧路径），`docs_legacy_allowlist.txt` **1 → 5**（登记 4 篇 legacy）。
 
 ## 4. 全量回归与真红（批 4）
 
-- [ ] 4.1 `python scripts/ci/check_all.py`（10 步）+ `openspec validate --changes`
+- [x] 4.1 `python scripts/ci/check_all.py`（10 步）+ `openspec validate --changes`
   / `--specs` + `git diff --check` + 死链检查 0 违规 + legacy 冻结 0 新增。
-- [ ] 4.2 真红：① `check_docs.py` 四个文档破坏点（删索引登记 / 造死链 /
-  legacy 新增 / front matter 缺失）SHALL 各自 FAIL，恢复后 GREEN；② 三个门禁回退
-  破坏点（删 `check_all.py` 第 10 步 / 把 `check_docs.py` 判据改空 / 删
-  `config.yaml` 文档 rules）SHALL 分别令契约测试 S1、自测违规 CASE、自测
-  WIRING_INJECTIONS FAIL，恢复后 GREEN。
-- [ ] 4.3 逐批本地 commit（不 push），tasks 勾选并写入验证证据与 commit hash。
+  详见下方「批 3 + 批 4 验证证据」。
+- [x] 4.2 真红：① 四个文档破坏点（移走 topics 索引 / README 造死链 /
+  legacy 新增未登记 / 去掉归位文件 front matter）各自 `exit=1`，恢复后
+  `RESTORED_GREEN OK`（5 CASE 全过）；② 三个门禁回退破坏点（删
+  `config.yaml` 文档 rules / 改 `check_all.py` 第 10 步标签 / 改空
+  `check_docs.py#check_legacy` 判据）各自 `exit=1`，恢复后自测 + 契约测试 +
+  全量扫描 GREEN（4 CASE 全过）。
+- [x] 4.3 逐批本地 commit（不 push），tasks 勾选并写入验证证据与 commit hash。
 
 ## 5. 【待确认】
 
 - [x] 5.1 删除清单最终确认（2026-11-27 用户裁定 **20 删 + 1 保留**）：
   `SSBattle.h接口分析.md` 移出清单保留，2 篇重点复核均已有实证结论，
   详见 design.md【待确认】。AI SHALL NOT 凭引用计数自行删除。
-- [ ] 5.2 无 C++ 语义变更，归档说明注明「不同步对应服务器知识库」。
+- [x] 5.2 无 C++ 语义变更，归档说明注明「不同步对应服务器知识库」。
+  本 change 全程为文档信息架构治理（移动 / 改名 / front matter / 索引 / 门禁 /
+  引用同步），未产生新的 C++ 语义移植结论；按
+  `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节不适用按 server token 回写，
+  SHALL 在归档说明写明该理由（见 `design.md`「文档沉淀声明」）。
 
 ## 验证步骤
 
@@ -293,3 +321,45 @@ git diff --check
   SHALL NOT 只留在文档里。
 - 删除文件属不可逆动作，SHALL 在用户确认清单后执行；逐批本地 commit、
   不 push。
+
+## 批 3 + 批 4 验证证据（2026-11-28，基线 commit `3c8327ed` + 本批改动工作树）
+
+本轮按用户裁定「严格按 design 物理移动 + 特殊文档物理归位不留提示 +
+批 3 批 4 连续做完」一次做完，工作树起点 `HEAD == origin/main == 3c8327ed`。
+
+| 命令 | 退出码 | 结果 |
+|---|---|---|
+| `python .batch3_exec.py`（dry-run） | 0 | 42 篇全部存在、目标无冲突、内部 markdown 链接 0 条；CRLF 38 / LF 4 / 混合 0 |
+| `python .batch3_exec.py --apply` | 0 | `git mv` 42 篇，front matter 42/42 注入，行尾保持，8 个顶层目录清空，docs md 仍 155 |
+| `python .batch3_refs.py` | 0 | 现行配置 / 索引 32 处路径与措辞替换，17 文件全命中；残留旧路径 0（临时脚本除外） |
+| `python .batch3_lists.py` | 0 | `docs_baseline.txt` 145 → 103（销 42），`docs_legacy_allowlist.txt` 1 → 5 |
+| `python scripts/ci/check_docs.py` | 0 | 自测 10 CASE 全 OK；`baseline=103 legacy_allowed=5 violations=0` |
+| `mvn -q -pl common -Dtest=ConfigSingleSourceTest test` | 0 | 路径同步后配置单一来源门禁通过 |
+| `python scripts/ci/check_all.py` | 0 | **10 步 ALL CHECKS PASSED**：encoding 2871/0、language 1567/0、battle-no-lock 664/0、di-contract 89 点 21 合规 0 违规、hotswap full 1244/0、spotless/checkstyle 通过、docs 103/5/0 |
+| `openspec validate --changes` | 0 | 4 passed / 0 failed |
+| `openspec validate --specs` | 0 | 134 passed / 0 failed |
+| `git diff --check` | 0 | 无空白错误（仅 core.autocrlf 提示） |
+| `git status --short -- openspec/changes/archive` | 0 | 0 行，归档一字不改 |
+
+真红实证：
+
+- `.batch3_red.py`：四个文档破坏点各自 `exit=1` 且命中
+  `LAYOUT_INDEX_MISSING` / `DEAD_LINK` / `LEGACY_ADDED` / `FRONTMATTER_MISSING`，
+  字节级恢复后 `check_docs.py` 全绿，`RED_SUMMARY cases=5 failed=0`。
+- `.batch3_red2.py`：三个门禁回退破坏点各自 `exit=1`
+  （`WIRING_CONFIG_MISSING` / `DiContractCoverageContractTest` S1 /
+  自测 `LEGACY_ADDED` CASE），恢复后自测 + 契约测试 + 全量扫描 GREEN，
+  `RED2_SUMMARY cases=4 failed=0`。首轮因 Windows 下 `mvn` 需
+  `shutil.which()` 解析为 `mvn.CMD` 中断一次，`finally` 已字节级恢复
+  （`git status` 三个门禁文件 0 改动），改用 `shutil.which` 后重跑全过。
+
+边界实证：
+
+- 归档 `openspec/changes/archive/` 0 改动；`SceneServerAnalysis/` 73 篇
+  与 `details/` 原地文件 0 改动（仅 `servers/ss/00-索引.md` 新增登记行）。
+- 纯 CRLF 的 `README.md` 改动后仍 248/248 纯 CRLF；`ConfigSingleSourceTest.java`
+  仍 147/147 纯 CRLF；纯 LF 文件仍纯 LF；42 个移动文件按原行尾注入 front matter。
+- 现行配置旧路径残留 0 条；冻结的 73 篇 / 归档历史文字引用按用户裁定
+  保留原文（指向旧路径），不计入门禁死链判据。
+- 上述 `.batch3_*.py` / `.batch3.out` 为一次性临时脚本，验证完成后删除，
+  不进仓库；证据以本段记录与 `git status` 文件清单为准。

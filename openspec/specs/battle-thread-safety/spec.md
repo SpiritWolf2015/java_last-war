@@ -2,7 +2,7 @@
 
 ## Purpose
 战斗逻辑层运行态零并发保护 API 的 **CI 门禁执行层**：违规 API 枚举、
-`docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md §10.3` 跨线程边界文件白名单、
+`docs/topics/thread/01-线程-战斗线程归属审计.md §10.3` 跨线程边界文件白名单、
 stale 销项与「新增违规走 command 通道不得扩白名单」纪律。归属层（battle 状态唯一
 owner 线程、SHALL NOT 施加并发控制）见既有 capability `battle-thread-ownership`；
 本 capability 只描述可判定的 CI 拦截行为。

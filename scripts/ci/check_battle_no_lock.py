@@ -2,7 +2,7 @@
 """检查战斗逻辑层运行态不使用并发保护 API（对照 .codebuddy/rules/战斗内线程安全与零额外加锁规则.md）。
 
 依据 C++ N+1 线程模型：每场战斗固定归属一个 actor 线程，battle 逻辑层零锁、
-零并发容器（详见 docs/thread/BATTLE_THREAD_OWNERSHIP_AUDIT.md §10 与
+零并发容器（详见 docs/topics/thread/01-线程-战斗线程归属审计.md §10 与
 docs/cppToJava/battle/SceneServerAnalysis/01-C++消息与线程模型.md §6）。
 Java 侧并发保护只允许留在 §10.3 论证过的跨线程边界（进程级注册表、框架
 command 通道/生命周期、ID 序列、进程级配置表、static 全局、按 battleId 索引的单例服务）。

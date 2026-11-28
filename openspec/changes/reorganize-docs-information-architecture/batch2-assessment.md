@@ -202,3 +202,15 @@ baseline 销到 145 条」。实施按该口径执行：
   `phase3/` 11 + `phase4/` 25 + `robot/` 6；`docs_baseline.txt` **201 → 145**。
 - **L 类 0 篇**：`docs/legacy/` 未新增文件，冻结仍由 `check_docs.py` 强制。
 - 归档 `openspec/changes/archive/` 一字不改。
+
+## 批 3 实施结果（2026-11-28，只增不改）
+
+用户批 3 裁定「严格按 design 物理移动」，D4 四篇原始报告按 Q2 裁定
+**物理归位 `docs/legacy/`**（01~04 篇，`status: legacy` + 过期横幅 +
+`docs_legacy_allowlist.txt` 登记），原路径不留提示页——与上文 2.2
+「D4 原报告留原地」的实施结果不同，**以用户最新裁定为准**。
+四个索引里「已消化，原报告留原地」的措辞已同步为「已按批 3 归位 `docs/legacy/`」。
+顶层 5 个专题目录 37 篇归位 `docs/topics/`，`SSBattle.h接口分析.md` 归位
+`cppToJava/servers/ss/`；`docs_baseline.txt` **145 → 103**（销 42 条归位旧路径）。
+归档 `openspec/changes/archive/` 与 `SceneServerAnalysis/` 73 篇事实来源的
+历史文字引用一字不改。

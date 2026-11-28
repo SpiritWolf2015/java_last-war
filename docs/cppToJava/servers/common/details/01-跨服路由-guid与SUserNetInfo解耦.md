@@ -9,7 +9,7 @@ updated: 2026-11-27
 
 ## 背景与范围
 
-本页把 `docs/cppToJava/network/CPP_GUID_NETINFO_ROUTING_FLOW.md` 中的**稳定 C++ 语义结论**
+本页把 `docs/legacy/04-路由-CPP_GUID_NETINFO_ROUTING_FLOW.md` 中的**稳定 C++ 语义结论**
 升级为可复用知识库条目。原报告按批 2 逐篇评估结论删除，评估真源见
 `openspec/changes/reorganize-docs-information-architecture/batch2-assessment.md`。
 

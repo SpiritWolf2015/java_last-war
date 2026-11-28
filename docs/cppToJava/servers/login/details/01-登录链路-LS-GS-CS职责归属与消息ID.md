@@ -9,7 +9,7 @@ updated: 2026-11-27
 
 ## 背景与范围
 
-本页把 `docs/cppToJava/login/` 三篇早期实施报告
+本页把 `docs/legacy/` 三篇早期实施报告
 （`CENTRAL_SERVER_LOGIN_ANALYSIS.md`、`登录协议改造移植总结.md`、
 `登录流程对比分析.md`）中的**稳定 C++ 语义结论**升级为可复用知识库条目。
 原报告按批 2 逐篇评估结论删除，评估真源见

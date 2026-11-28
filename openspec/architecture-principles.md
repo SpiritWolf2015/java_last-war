@@ -155,7 +155,7 @@ DI 图承担，入口是各模块手写 `main()`，不经过 `SpringApplication.
 **A4 · 服务发现只认 Nacos，禁止本地兜底**（DIP）
 不得为了"对齐 C++ 的静态配置"或"方便本地调试"而增加静态 host/port 回退、缩短注册等待、
 或在 `spring.cloud.nacos.discovery.enabled=false` 时静默降级。缺依赖要**显式失败**。
-依据：`docs/nacos/NACOS_INTEGRATION.md`
+依据：`docs/topics/nacos/01-服务发现-Nacos集成.md`
 
 **A5 · 共享实例/连接的路由必须唯一归属**（OCP + 确定性）
 共用 `ServerSession` / 共用连接的消息路由，必须按 `(namespace, msgId)` 判定唯一归属；
