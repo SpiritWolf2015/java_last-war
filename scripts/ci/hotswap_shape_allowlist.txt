@@ -1,9 +1,4 @@
-# JVM 热更形态临时基线（change enforce-no-switch-syntax，2026-11-28）。
-# 门禁改为禁止任何 switch 语法后，临时登记 38 个存量文件让门禁保持绿。
-# 每行一个相对仓库根的 .java 路径；脚本只豁免 H3（H1/H2 仍拦），
-# 文件已无 switch 即报 STALE 强制销项。逐批收口后条目只减不增，
-# 最终清空为 0（全库 src/main/java 零 switch）。
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleGuideEventService.java
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java
+# JVM 热更形态基线（2026-11-28 清零）。
+# change enforce-no-switch-syntax 已把全库 src/main/java 的 switch 逐批收口为
+# if-else / 等值比较，临时基线 38 -> 0，本清单恢复为空，保留备追溯。
+# 新增 switch 会由 check_hotswap_shape.py --all 直接报 VIOLATION，SHALL NOT 扩基线。

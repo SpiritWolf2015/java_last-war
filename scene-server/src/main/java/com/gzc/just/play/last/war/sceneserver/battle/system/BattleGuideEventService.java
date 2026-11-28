@@ -44,27 +44,23 @@ public class BattleGuideEventService implements InBattleService {
                 continue;
             }
 
-            switch (info.getDtype()) {
-                case ebornhero -> guideAccess.setGuideHeroInvincible(heroObjGuid, true);
-                case ebornsolder -> {
-                    if (info.hasStepid()) {
-                        guideAccess.enableGuideBornSoldierByStep(mapId, info.getStepid());
-                    }
+            GCToSS.AskSSGuideStepComp.edotype guideDtype = info.getDtype();
+            if (guideDtype == GCToSS.AskSSGuideStepComp.edotype.ebornhero) {
+                guideAccess.setGuideHeroInvincible(heroObjGuid, true);
+            } else if (guideDtype == GCToSS.AskSSGuideStepComp.edotype.ebornsolder) {
+                if (info.hasStepid()) {
+                    guideAccess.enableGuideBornSoldierByStep(mapId, info.getStepid());
                 }
-                case nextstep -> {
-                    guideAccess.setGuideHeroInvincible(heroObjGuid, false);
-                    if (info.hasStepid()) {
-                        guideAccess.disableGuideBornSoldierByCloseStep(info.getStepid());
-                    }
+            } else if (guideDtype == GCToSS.AskSSGuideStepComp.edotype.nextstep) {
+                guideAccess.setGuideHeroInvincible(heroObjGuid, false);
+                if (info.hasStepid()) {
+                    guideAccess.disableGuideBornSoldierByCloseStep(info.getStepid());
                 }
-                case ecomptask -> {
-                    guideAccess.setGuideHeroInvincible(heroObjGuid, false);
-                    if (info.hasStepid()) {
-                        guideAccess.disableGuideBornSoldierByCloseStep(info.getStepid());
-                        allowConfiguredBuildingTypes(mapId, info.getStepid());
-                    }
-                }
-                default -> {
+            } else if (guideDtype == GCToSS.AskSSGuideStepComp.edotype.ecomptask) {
+                guideAccess.setGuideHeroInvincible(heroObjGuid, false);
+                if (info.hasStepid()) {
+                    guideAccess.disableGuideBornSoldierByCloseStep(info.getStepid());
+                    allowConfiguredBuildingTypes(mapId, info.getStepid());
                 }
             }
 

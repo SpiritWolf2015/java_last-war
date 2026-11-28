@@ -167,27 +167,16 @@ public class Skill implements InBattleService {
 
         // 状态机处理
 
-        switch (state) {
-            case PREPARING:
-                handlePreparingState(currentTime);
-                break;
-
-            case RELEASING:
-                handleReleasingState(currentTime);
-                break;
-
-            case USING:
-                handleUsingState(currentTime);
-                break;
-
-            case LASTING:
-                handleLastingState(currentTime);
-                break;
-
-            default:
-                // FREE 或 END 状态不需要处理
-                break;
+        if (state == SkillState.PREPARING) {
+            handlePreparingState(currentTime);
+        } else if (state == SkillState.RELEASING) {
+            handleReleasingState(currentTime);
+        } else if (state == SkillState.USING) {
+            handleUsingState(currentTime);
+        } else if (state == SkillState.LASTING) {
+            handleLastingState(currentTime);
         }
+        // FREE 或 END 状态不需要处理
 
     }
 

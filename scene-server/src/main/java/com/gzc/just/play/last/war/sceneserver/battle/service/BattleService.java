@@ -394,13 +394,15 @@ public class BattleService implements InBattleService {
         if (battle == null) {
             return;
         }
-        switch (BattleInfoUtils.getStatus(battle)) {
-            case SELECTING_HERO -> handleSelectHeroPhase(battle, now);
-            case SELECTING_RUNE -> handleSelectRunePhase(battle, now);
-            case LOADING -> handleLoadingPhase(battle, now);
-            case IN_PROGRESS -> handleInProgressPhase(battle, now);
-            default -> {
-            }
+        BattleState battleStatus = BattleInfoUtils.getStatus(battle);
+        if (battleStatus == BattleState.SELECTING_HERO) {
+            handleSelectHeroPhase(battle, now);
+        } else if (battleStatus == BattleState.SELECTING_RUNE) {
+            handleSelectRunePhase(battle, now);
+        } else if (battleStatus == BattleState.LOADING) {
+            handleLoadingPhase(battle, now);
+        } else if (battleStatus == BattleState.IN_PROGRESS) {
+            handleInProgressPhase(battle, now);
         }
     }
 

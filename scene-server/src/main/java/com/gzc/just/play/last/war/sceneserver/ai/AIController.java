@@ -382,62 +382,42 @@ public class AIController {
 
         AIState newState = evaluateState;
 
-        switch (evaluateState) {
-            case IDLE:
-                if (currentTarget != null) {
-                    newState = AIState.COMBAT;
-                } else if (config.isCanPatrol() && !isPatrolling) {
-                    newState = AIState.PATROL;
-                }
-                break;
-
-            case PATROL:
-                if (currentTarget != null) {
-                    newState = AIState.COMBAT;
-                } else if (npcStrategyType != NpcStrategyType.SOLDIER && isAtPatrolCenter()) {
-                    newState = AIState.IDLE;
-                }
-                break;
-
-            case COMBAT:
-                if (currentTarget == null || currentTarget.isDead()) {
-                    newState = shouldReturnAfterCombat() ? AIState.RETURN : AIState.IDLE;
-                } else if (shouldReturnFromCombat()) {
-                    newState = AIState.RETURN;
-                }
-                break;
-
-            case RETURN:
-                if (currentTarget != null && npcStrategyType != NpcStrategyType.SOLDIER
-                    && getDistance(owner, currentTarget) <= config.getAttackRange()) {
-                    newState = AIState.COMBAT;
-                } else if (isAtReturnAnchor()) {
-                    newState = AIState.IDLE;
-                }
-                break;
-
-            case CHASE:
-                if (currentTarget == null || currentTarget.isDead()) {
-                    newState = AIState.RETURN;
-                } else if (getDistance(owner, currentTarget) <= config.getAttackRange()) {
-                    newState = AIState.COMBAT;
-                }
-                break;
-
-            case FLEEING:
-                // 逃跑状态的处理逻辑
-                if (currentTarget == null || getDistance(owner, currentTarget) > config.getChaseRange()) {
-                    newState = AIState.RETURN;
-                }
-                break;
-
-            case CASTING:
-            case STUNNED:
-            case DEAD:
-                break;
-            default:
-                break;
-
+        if (evaluateState == AIState.IDLE) {
+            if (currentTarget != null) {
+                newState = AIState.COMBAT;
+            } else if (config.isCanPatrol() && !isPatrolling) {
+                newState = AIState.PATROL;
+            }
+        } else if (evaluateState == AIState.PATROL) {
+            if (currentTarget != null) {
+                newState = AIState.COMBAT;
+            } else if (npcStrategyType != NpcStrategyType.SOLDIER && isAtPatrolCenter()) {
+                newState = AIState.IDLE;
+            }
+        } else if (evaluateState == AIState.COMBAT) {
+            if (currentTarget == null || currentTarget.isDead()) {
+                newState = shouldReturnAfterCombat() ? AIState.RETURN : AIState.IDLE;
+            } else if (shouldReturnFromCombat()) {
+                newState = AIState.RETURN;
+            }
+        } else if (evaluateState == AIState.RETURN) {
+            if (currentTarget != null && npcStrategyType != NpcStrategyType.SOLDIER
+                && getDistance(owner, currentTarget) <= config.getAttackRange()) {
+                newState = AIState.COMBAT;
+            } else if (isAtReturnAnchor()) {
+                newState = AIState.IDLE;
+            }
+        } else if (evaluateState == AIState.CHASE) {
+            if (currentTarget == null || currentTarget.isDead()) {
+                newState = AIState.RETURN;
+            } else if (getDistance(owner, currentTarget) <= config.getAttackRange()) {
+                newState = AIState.COMBAT;
+            }
+        } else if (evaluateState == AIState.FLEEING) {
+            // 逃跑状态的处理逻辑
+            if (currentTarget == null || getDistance(owner, currentTarget) > config.getChaseRange()) {
+                newState = AIState.RETURN;
+            }
         }
 
         if (newState != currentState) {
@@ -636,39 +616,30 @@ public class AIController {
      * 进入状态时的处理
      */
     private void onEnterState(AIState state, AIState oldState) {
-        switch (state) {
-            case PATROL:
-                isPatrolling = true;
-                break;
-            case COMBAT:
-                if (npcStrategyType == NpcStrategyType.SOLDIER) {
-                    combatAnchorX = GameUnitUtils.getX(owner);
-                    combatAnchorZ = GameUnitUtils.getZ(owner);
-                }
-                break;
-            case RETURN:
-                if (npcStrategyType == NpcStrategyType.SOLDIER) {
-                    prepareSoldierReturnTarget();
-                    clearCombatIntent(true);
-                } else if (npcStrategyType == NpcStrategyType.WILD) {
-                    // Wild 一旦脱战进入归位，就应立即清掉 CurEnemyGUID/仇恨，避免每帧被旧敌对重新唤醒。
-                    clearCombatIntent(true);
-                }
-                break;
-
-            case IDLE:
-                if (oldState == AIState.RETURN && npcStrategyType == NpcStrategyType.WILD) {
-                    clearCombatIntent(true);
-                }
-                break;
-            case DEAD:
-                // 死亡状态处理
-                currentTarget = null;
-                enemiesInRange.clear();
-                threatTable.clear();
-                break;
-            default:
-                break;
+        if (state == AIState.PATROL) {
+            isPatrolling = true;
+        } else if (state == AIState.COMBAT) {
+            if (npcStrategyType == NpcStrategyType.SOLDIER) {
+                combatAnchorX = GameUnitUtils.getX(owner);
+                combatAnchorZ = GameUnitUtils.getZ(owner);
+            }
+        } else if (state == AIState.RETURN) {
+            if (npcStrategyType == NpcStrategyType.SOLDIER) {
+                prepareSoldierReturnTarget();
+                clearCombatIntent(true);
+            } else if (npcStrategyType == NpcStrategyType.WILD) {
+                // Wild 一旦脱战进入归位，就应立即清掉 CurEnemyGUID/仇恨，避免每帧被旧敌对重新唤醒。
+                clearCombatIntent(true);
+            }
+        } else if (state == AIState.IDLE) {
+            if (oldState == AIState.RETURN && npcStrategyType == NpcStrategyType.WILD) {
+                clearCombatIntent(true);
+            }
+        } else if (state == AIState.DEAD) {
+            // 死亡状态处理
+            currentTarget = null;
+            enemiesInRange.clear();
+            threatTable.clear();
         }
     }
 
@@ -676,62 +647,28 @@ public class AIController {
      * 退出状态时的处理
      */
     private void onExitState(AIState state) {
-        switch (state) {
-            case PATROL:
-                isPatrolling = false;
-                break;
-            case COMBAT:
-                // 退出战斗状态时的处理
-                break;
-            default:
-                break;
+        if (state == AIState.PATROL) {
+            isPatrolling = false;
         }
+        // COMBAT 退出战斗状态及其它状态不处理
     }
 
     /**
      * 执行行为
      */
     private void executeAction(long currentTime) {
-        switch (currentState) {
-            case IDLE:
-                // 空闲状态，可能执行一些随机行为
-                break;
-
-            case PATROL:
-                executePatrol(currentTime);
-                break;
-
-            case COMBAT:
-                executeCombat(currentTime);
-                break;
-
-            case RETURN:
-                executeReturn(currentTime);
-                break;
-
-            case CASTING:
-                // 技能释放中，不执行其他行为
-                break;
-
-            case STUNNED:
-                // 被控状态由外部控制，这里不执行行为
-                break;
-
-            case CHASE:
-                executeChase(currentTime);
-                break;
-
-            case FLEEING:
-                executeFleeing(currentTime);
-                break;
-
-            case DEAD:
-                // 死亡状态不执行任何行为
-                break;
-            default:
-                break;
-
+        if (currentState == AIState.PATROL) {
+            executePatrol(currentTime);
+        } else if (currentState == AIState.COMBAT) {
+            executeCombat(currentTime);
+        } else if (currentState == AIState.RETURN) {
+            executeReturn(currentTime);
+        } else if (currentState == AIState.CHASE) {
+            executeChase(currentTime);
+        } else if (currentState == AIState.FLEEING) {
+            executeFleeing(currentTime);
         }
+        // IDLE / CASTING / STUNNED / DEAD 不执行行为，保持原语义
     }
 
     /**
