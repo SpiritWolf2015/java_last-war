@@ -242,5 +242,11 @@ import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
     messageType = com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS.AskSSGuideStepComp.class,
     module = "gate-server",
     name = "AskGuideStepCompDeserializer")
+@MessageDeserializer(
+    // 引导战建战请求（GC->GS->CS）：8240 经 ReportGCMsg(8195) 包装转发到 CentralServer
+    messageId = GCToCS.MsgNum.eMsgToGSToCSFromGC_AskGuideBattle_VALUE,
+    messageType = GCToCS.AskCSCreateGuideBattle.class,
+    module = "gate-server",
+    name = "AskCSCreateGuideBattleDeserializer")
 public class GateServerDeserializerConfig implements DeserializerConfigSource {
 }

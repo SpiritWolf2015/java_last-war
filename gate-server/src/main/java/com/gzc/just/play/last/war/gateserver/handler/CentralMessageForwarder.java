@@ -33,7 +33,8 @@ import com.gzc.just.play.last.war.protobuf.gs.gstocs.GSToCS;
     8283,  // eMsgToGSToCSFromGC_AskInviteJoinMatchTeam
     8284,  // eMsgToGSToCSFromGC_AskStartMatch
     8285,  // eMsgToGSToCSFromGC_AskStopMatch
-    8287   // eMsgToGSToCSFromGC_RequestMatchTeamList
+    8287,  // eMsgToGSToCSFromGC_RequestMatchTeamList
+    8240   // eMsgToGSToCSFromGC_AskGuideBattle（引导战建战请求，经 ReportGCMsg.othermsgid 转发）
 })
 public class CentralMessageForwarder implements SimpleMessageHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralMessageForwarder.class);
