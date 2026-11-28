@@ -14,6 +14,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -24,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 刷新点配置：`map/SS_CreepsConfig.xml`
  * - 等级延迟配置：`map/SS_DelayConfig.xml`（eDelay_PrimaryMonster / eDelay_HightMonster）
  */
-public class CommonWildMonsterConfigManager {
+public class CommonWildMonsterConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonWildMonsterConfigManager.class);
 

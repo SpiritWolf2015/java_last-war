@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 import com.gzc.just.play.last.war.common.share.data.DatabaseType;
 import com.gzc.just.play.last.war.common.share.data.TransactionalOperation;
@@ -41,7 +42,7 @@ import com.gzc.just.play.last.war.common.share.data.page.Pageable;
  * 连接参数在构造期从 {@link ServerConfig} 快照读取，连接 SHALL 懒获取（构造期不连库）。
  * 连接失败 SHALL 抛运行时异常，SHALL NOT 静默返回空集合 / 0 / null（A4）。
  */
-public class MySQLDataAccessService implements DataAccessService {
+public class MySQLDataAccessService implements DataAccessService, ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MySQLDataAccessService.class);
 

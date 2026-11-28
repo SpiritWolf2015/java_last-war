@@ -1,10 +1,12 @@
 package com.gzc.just.play.last.war.robotclient;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 机器人客户端属性配置
  * 基于C++配置实现
  */
-public class RobotClientProperties {
+public class RobotClientProperties implements ProcessService {
 
     /**
      * 是否启用机器人客户端

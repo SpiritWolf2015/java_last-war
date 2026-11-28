@@ -19,6 +19,7 @@ import redis.clients.jedis.JedisPool;
 
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.cache.CacheType;
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
 
@@ -29,7 +30,7 @@ import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
  * （String 直存、其它对象转 JSON）。连接参数在构造期从 {@link ServerConfig} 快照读取，
  * JedisPool SHALL 懒初始化（构造期不触网）；连接失败 SHALL 抛运行时异常，SHALL NOT 静默降级（A4）。
  */
-public class RedisCacheService implements UnifiedCacheService {
+public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisCacheService.class);
 

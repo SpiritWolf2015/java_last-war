@@ -72,6 +72,10 @@ ASSEMBLY_FILE_MARKERS = (
     "Bootstrap", "Configuration", "GraphEntry", "Factory", "Module", "Assembler", "Wiring")
 # 继承契约基类的子类：契约已由基类承载，SHALL NOT 重复声明（恰好一个契约）。
 EXTENDS_RE = re.compile(r"\bextends\s+([\w.]+)")
+# 战斗状态中心 facade：按 BattleSession拆分开发规则.md 职责白名单，
+# BattleSession 只做线程边界 / 系统装配 / 对外 facade，不属于四层任一层，
+# 补任一 InBattle* 契约都会破坏既有分层约束，SHALL 显式豁免。
+BATTLE_FACADE_EXEMPT = {"BattleSession"}
 
 # 需要登记 allowlist 的构造点理由前缀，写入清单便于追溯。
 ALLOWLIST_HEADER = (
@@ -236,6 +240,10 @@ def classify(root: Path, points: dict[str, dict],
             item["reason"] = "external-or-generated"
             buckets["exempt"].append(item)
             continue
+        if type_name in BATTLE_FACADE_EXEMPT and not contract_families(path):
+            item["reason"] = "battle-state-facade"
+            buckets["exempt"].append(item)
+            continue
         families = contract_families(path)
         if families:
             if families == {entry["scope"]}:
@@ -336,11 +344,14 @@ def build_fixture(root: Path) -> None:
     (base / "ChildService.java").write_text(
         "package com.example.battle;\npublic class ChildService extends BaseService { }\n",
         encoding="utf-8")
+    (base / "BattleSession.java").write_text(
+        "package com.example.battle;\npublic class BattleSession { }\n", encoding="utf-8")
     assembly = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "di"
     assembly.mkdir(parents=True, exist_ok=True)
     (assembly / "CentralBootstrap.java").write_text(
         "package com.example.di;\npublic class CentralBootstrap {\n"
-        "    void wire() { new BizService(); new BizHandler(); new ChildService(); }\n}\n",
+        "    void wire() { new BizService(); new BizHandler(); new ChildService(); }\n"
+        "    @Provides BattleSession provideSession() { return null; }\n}\n",
         encoding="utf-8")
     ci = root / "scripts" / "ci"
     ci.mkdir(parents=True, exist_ok=True)
@@ -370,6 +381,10 @@ def run_self_test() -> int:
             any(i["type"] == "ChildService" and i["reason"] == "inherited-layer-contract"
                 for i in buckets["exempt"]),
             "继承契约基类的子类 SHALL 豁免，不重复声明契约"))
+        results.append(("BATTLE_FACADE_EXEMPT",
+            any(i["type"] == "BattleSession" and i["reason"] == "battle-state-facade"
+                for i in buckets["exempt"]),
+            "战斗状态中心 facade SHALL 豁免四层契约"))
         results.append(("MISSING_REPORTED",
             any("MISSING" in line and "BizService" in line for line in violations),
             "未声明契约 SHALL 报 MISSING"))

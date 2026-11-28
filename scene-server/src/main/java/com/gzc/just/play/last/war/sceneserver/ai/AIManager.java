@@ -1,11 +1,11 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
  * AI管理器
  * 对应C++的SSAI相关类，负责管理场景中的AI实体
  */
-public class AIManager implements InBattleService {
+public class AIManager implements ProcessService {
 
 }

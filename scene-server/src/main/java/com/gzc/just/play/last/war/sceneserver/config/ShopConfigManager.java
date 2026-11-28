@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadFormatException;
 import com.gzc.just.play.last.war.common.config.cs.GoodCPInfo;
 import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
 /**
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  * 每条 cfg 由 CS 侧用 {@link ConfigPayloadCodec} 编码为 msgpack，解码后是共享 POJO {@link SShopCfg}：
  * eOT + SGoodCPInfo[512]（每项含 goodsID / cpType / cpCost）。
  */
-public class ShopConfigManager {
+public class ShopConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ShopConfigManager.class);
 

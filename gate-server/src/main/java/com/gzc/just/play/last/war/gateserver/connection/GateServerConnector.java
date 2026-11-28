@@ -12,6 +12,7 @@ import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.NacosAwareConnector;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 import com.gzc.just.play.last.war.gateserver.config.GateConnectionManagerConfig;
 import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstoss.GSToSS;
  * 负责建立并维护 GateServer 到其它服务器的连接
  * （强制 Nacos 服务发现模式）
  */
-public class GateServerConnector extends NacosAwareConnector {
+public class GateServerConnector extends NacosAwareConnector implements ProcessService {
 
     public GateServerConnector(
         @Named(GateConnectionManagerConfig.BEAN_NAME) ServerConnectionManager connectionManager) {

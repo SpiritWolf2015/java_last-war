@@ -11,6 +11,7 @@ import io.netty.util.AttributeKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -24,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
  * 由 Netty ctx 或路由层提供」，battleId 按 userId 反查；未登记消息只记 debug 不刷 error。
  * 全部已登记 msgId 均可解析，新增消息只需增加一个绑定（OCP）。
  */
-public class BattleMessageParser {
+public class BattleMessageParser implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageParser.class);
 

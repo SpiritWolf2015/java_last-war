@@ -19,6 +19,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.cache.CacheStats;
 import com.gzc.just.play.last.war.common.share.cache.CacheType;
 import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
@@ -27,7 +28,7 @@ import com.gzc.just.play.last.war.common.share.cache.UnifiedCacheService;
  * Caffeine缓存服务实现
  * 为All-in-One开发模式提供高性能本地缓存支持
  */
-public class CaffeineCacheService implements UnifiedCacheService {
+public class CaffeineCacheService implements UnifiedCacheService, ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CaffeineCacheService.class);
 

@@ -4,6 +4,8 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 /**
  * 战前阶段（选英雄 / 选符文 / 加载）的持续时间，单位秒。
  *
@@ -11,7 +13,7 @@ import org.slf4j.LoggerFactory;
  * （`SceneServer/SSBattleMgr/SSBattle.h:145-147`，取值 60000 / 10000 / 10000 毫秒）。
  * 缺省值与原件一致；显式配置后按配置值推进，便于联调时缩短等待。
  */
-public class BattlePhaseDurationConfig {
+public class BattlePhaseDurationConfig implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattlePhaseDurationConfig.class);
 

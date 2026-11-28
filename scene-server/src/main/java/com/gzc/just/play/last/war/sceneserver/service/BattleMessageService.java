@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
@@ -31,7 +32,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 战斗消息处理服务
  * 负责处理战斗相关的消息，如创建战斗、加入战斗、离开战斗等
  */
-public class BattleMessageService {
+public class BattleMessageService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageService.class);
 
     EnhancedBattleSessionManager enhancedBattleSessionManager;

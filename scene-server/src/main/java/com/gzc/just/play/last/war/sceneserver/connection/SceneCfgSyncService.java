@@ -13,6 +13,7 @@ import com.gzc.just.play.last.war.common.annotation.MessagePeer;
 import com.gzc.just.play.last.war.common.connection.ConnectionServerType;
 import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
@@ -29,7 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
  * 同时承接 CS 通过这条连接下发的配置消息，按发送方 CS 分发到对应的
  * Notify*CfgList handler。
  */
-public class SceneCfgSyncService {
+public class SceneCfgSyncService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneCfgSyncService.class);
 

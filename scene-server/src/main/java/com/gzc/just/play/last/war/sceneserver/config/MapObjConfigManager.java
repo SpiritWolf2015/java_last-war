@@ -17,6 +17,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -39,7 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * <p>Java 对应记录 {@link MapStaticNpcCfg}，从 {@code map/SS_MapObjConfig.xml} 加载。
  */
-public class MapObjConfigManager {
+public class MapObjConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapObjConfigManager.class);
 

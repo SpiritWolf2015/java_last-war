@@ -4,6 +4,8 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 /**
  * 全员离线后结束战斗的保护时长（对齐 C++ {@code m_BattleFinshProtectTimeSpan}）。
  *
@@ -18,7 +20,7 @@ import org.slf4j.LoggerFactory;
  * <p>另：C++ {@code CheckPlayTimeout} 还带 10s 节流（{@code MaxBattleTimeout}，{@code SSBattle.cpp:442}），
  * 心跳是 1s 一次，但全员离线检查每 10s 才做一次，见 {@link #DEFAULT_OFFLINE_CHECK_INTERVAL_MS}。
  */
-public class BattleFinishProtectConfig {
+public class BattleFinishProtectConfig implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleFinishProtectConfig.class);
 

@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
 /**
@@ -37,7 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class SkillConfigManager {
+public class SkillConfigManager implements InBattleDao {
 
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;

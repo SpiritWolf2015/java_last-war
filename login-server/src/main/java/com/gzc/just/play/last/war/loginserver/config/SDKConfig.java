@@ -6,13 +6,14 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.loginserver.sdk.model.UserPlatform;
 
 /**
  * SDK配置类
  * 管理各SDK平台的配置信息
  */
-public class SDKConfig {
+public class SDKConfig implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(SDKConfig.class);
 
     // 通用配置

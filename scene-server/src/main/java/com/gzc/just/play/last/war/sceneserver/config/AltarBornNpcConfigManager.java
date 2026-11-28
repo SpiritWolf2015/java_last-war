@@ -14,6 +14,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -24,7 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * - 士兵路径点：`map/SS_SoldierWaypoints.xml`
  * - 首次出兵延迟：`map/SS_DelayConfig.xml`
  */
-public class AltarBornNpcConfigManager {
+public class AltarBornNpcConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AltarBornNpcConfigManager.class);
 

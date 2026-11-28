@@ -6,10 +6,11 @@ import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskUseSkill：解析 skillId 并委托攻击。 */
-public final class AskUseSkillMessageHandler implements BattleMessageHandler {
+public final class AskUseSkillMessageHandler implements BattleMessageHandler, InBattleController {
 
     private final BattleCombatMessageService service;
 

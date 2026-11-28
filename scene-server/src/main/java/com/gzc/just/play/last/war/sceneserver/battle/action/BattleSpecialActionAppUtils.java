@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.action;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 /**
  * battle 特殊动作应用服务：负责吸怪、爆气等独立动作的 battle/session 定位与编排。
  */
-public class BattleSpecialActionAppUtils {
+public class BattleSpecialActionAppUtils implements InBattleService {
 
     BattleCommandExecutor battleCommandExecutor;
 

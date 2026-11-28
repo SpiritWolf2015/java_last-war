@@ -13,6 +13,7 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.share.data.DataAccessService;
 import com.gzc.just.play.last.war.common.share.data.DatabaseType;
 import com.gzc.just.play.last.war.common.share.data.TransactionalOperation;
@@ -25,7 +26,7 @@ import com.gzc.just.play.last.war.common.share.data.page.Pageable;
  * 为All-in-One开发模式提供SQLite数据库支持
  */
 @Transactional
-public class SQLiteDataAccessService implements DataAccessService {
+public class SQLiteDataAccessService implements DataAccessService, ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SQLiteDataAccessService.class);
 

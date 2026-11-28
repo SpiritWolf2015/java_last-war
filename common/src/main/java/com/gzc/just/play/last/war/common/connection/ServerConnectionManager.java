@@ -26,6 +26,7 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
@@ -47,7 +48,7 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  * 因此构造时优先复用进程级共享组 {@link SharedServerConnectionEventLoopGroup}，
  * 拿不到共享组时才自建，且自建固定 1 个线程。共享组不由本实例关闭。
  */
-public class ServerConnectionManager {
+public class ServerConnectionManager implements ProcessService {
 
     /** 角色名取值（与构造入参 roleName 对应） */
     private static final String ROLE_SCENE = "scene";

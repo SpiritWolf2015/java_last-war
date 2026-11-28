@@ -4,13 +4,14 @@ import io.netty.channel.ChannelHandlerContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.util.BattleMessageParser;
 
 /**
  * 战斗消息路由服务
  * 负责将消息路由到正确的处理组件：BattleSession 或 VirtualThreadServerFramework
  */
-public class BattleMessageRoutingService {
+public class BattleMessageRoutingService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageRoutingService.class);
 
     BattleMessageParser battleMessageParser;

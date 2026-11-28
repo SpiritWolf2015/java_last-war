@@ -9,11 +9,13 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 认证服务
  * 处理用户登录、注册、令牌验证等
  */
-public class AuthService {
+public class AuthService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthService.class);
 
     // 用户信息缓存（用户名 -> 用户信息）

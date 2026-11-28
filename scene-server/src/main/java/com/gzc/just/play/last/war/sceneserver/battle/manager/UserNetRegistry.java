@@ -2,6 +2,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+
 /**
  * 用户网络索引表：
  * - guid -> UserNetInfo（用户网络信息）
@@ -9,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * 只负责索引维护与查询，不负责业务路由策略。
  */
-public class UserNetRegistry {
+public class UserNetRegistry implements InBattleDao {
 
     private final ConcurrentHashMap<Long, UserNetInfo> guidToNetInfo = new ConcurrentHashMap<>();
 

@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -30,7 +31,7 @@ import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
  * 使用虚拟线程为每个战斗创建独立的BattleSession
  * 对应C++的SSBattleMgr
  */
-public class EnhancedBattleSessionManager {
+public class EnhancedBattleSessionManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedBattleSessionManager.class);
 

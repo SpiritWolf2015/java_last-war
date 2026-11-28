@@ -6,10 +6,11 @@ import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskSellGoods：解析槽位并委托。 */
-public final class AskSellGoodsMessageHandler implements BattleMessageHandler {
+public final class AskSellGoodsMessageHandler implements BattleMessageHandler, InBattleController {
 
     private final BattleGoodsMessageService service;
 

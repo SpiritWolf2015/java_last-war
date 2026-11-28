@@ -6,11 +6,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 服务器状态管理器
  * 跟踪服务器启动状态和端口监听状态
  */
-public class ServerStateManager {
+public class ServerStateManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStateManager.class);
 

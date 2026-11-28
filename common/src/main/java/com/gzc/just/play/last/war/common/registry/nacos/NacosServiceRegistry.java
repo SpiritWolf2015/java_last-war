@@ -12,12 +12,13 @@ import org.slf4j.LoggerFactory;
 import com.gzc.just.play.last.war.common.config.ServerConfig;
 import com.gzc.just.play.last.war.common.config.ServerConfigXml;
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.common.registry.ServiceRegistry;
 
 /**
  * Nacos服务注册实现
  */
-public class NacosServiceRegistry implements ServiceRegistry {
+public class NacosServiceRegistry implements ServiceRegistry, ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceRegistry.class);
 

@@ -13,6 +13,8 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+
 /**
  * 地图默认英雄配置（对齐 C++ {@code CSSCfgMgr::LoadSSGuideUserHeroCfg} / {@code GetUserHeroIdByMapId}）。
  *
@@ -26,7 +28,7 @@ import org.w3c.dom.NodeList;
  * （{@code un32HeroTypeID < 1}）时作为回退；机器人走 {@code RandomPickHero}，两者不同源——
  * 因此 19999 不在机器人英雄池区间内是<b>正常现象</b>，不是缺陷。</p>
  */
-public class UserHeroConfigManager {
+public class UserHeroConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UserHeroConfigManager.class);
 

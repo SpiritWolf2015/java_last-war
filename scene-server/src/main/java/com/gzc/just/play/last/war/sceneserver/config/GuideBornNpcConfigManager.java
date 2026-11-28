@@ -14,6 +14,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -22,7 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * 结构：mapId -> stepId -> cfg。
  */
-public class GuideBornNpcConfigManager {
+public class GuideBornNpcConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBornNpcConfigManager.class);
 

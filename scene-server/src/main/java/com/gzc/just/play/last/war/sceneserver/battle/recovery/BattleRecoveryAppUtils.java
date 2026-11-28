@@ -1,5 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.battle.recovery;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleCommandExecutor;
 import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 /**
  * battle 复活应用服务：负责购买复活的 battle/session 定位、复活编排与通知发送。
  */
-public class BattleRecoveryAppUtils {
+public class BattleRecoveryAppUtils implements InBattleService {
 
     BattleCommandExecutor battleCommandExecutor;
 

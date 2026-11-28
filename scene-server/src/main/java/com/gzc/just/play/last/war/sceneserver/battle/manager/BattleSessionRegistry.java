@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
@@ -14,7 +15,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
  * <p>
  * 只承接注册、解绑、查找与统计，不负责创建、结束或消息路由策略。
  */
-public class BattleSessionRegistry {
+public class BattleSessionRegistry implements InBattleService {
 
     /** 战斗ID到 BattleSession 的映射。 */
     private final ConcurrentHashMap<Long, BattleSession> battleSessions = new ConcurrentHashMap<>();

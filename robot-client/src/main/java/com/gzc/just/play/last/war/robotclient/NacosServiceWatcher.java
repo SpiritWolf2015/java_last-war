@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -19,7 +20,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * 目标：机器人客户端不再通过配置 sleep / 静态 host:port 盲连。
  * 统一依赖 Nacos，且只在实例 metadata 中 tcpReady=true 后才允许发起 TCP 连接。
  */
-public class NacosServiceWatcher {
+public class NacosServiceWatcher implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceWatcher.class);
 
     public static final String SERVICE_LOGIN = "login-server";

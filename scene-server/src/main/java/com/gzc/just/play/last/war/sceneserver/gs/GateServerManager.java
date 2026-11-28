@@ -12,8 +12,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 
-public class GateServerManager {
+public class GateServerManager implements InBattleService {
     private static final Logger LOGGER = LoggerFactory.getLogger(GateServerManager.class);
 
     private int sceneServerPort;

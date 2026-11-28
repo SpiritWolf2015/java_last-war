@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
 /**
@@ -23,7 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  *
  * 消费点：{@code BattleService#bootstrapBattleWorldIfNeeded} 用它给每个英雄算出生点与朝向。
  */
-public class HeroBirthConfigManager {
+public class HeroBirthConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroBirthConfigManager.class);
 

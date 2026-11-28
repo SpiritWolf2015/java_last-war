@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.common.config.cs.SHeroCfg;
 import com.gzc.just.play.last.war.common.config.cs.SNPCCfg;
 import com.gzc.just.play.last.war.common.config.cs.UpInfo;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -37,7 +38,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
  * <p>
  * 说明：当前仅提供内存注册（供测试/增量接入使用）；后续可接入配置下行或文件加载。
  */
-public class UnitConfigManager {
+public class UnitConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(UnitConfigManager.class);
 

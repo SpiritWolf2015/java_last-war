@@ -11,7 +11,7 @@ import java.util.Random;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
@@ -29,7 +29,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  * - 根据触发类型派发触发事件
  * - 心跳驱动：处理延迟删除 +（可选）心跳触发
  */
-public class PassiveSkillManager implements InBattleService {
+public class PassiveSkillManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 

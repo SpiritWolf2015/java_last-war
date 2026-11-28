@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMessageService;
 
@@ -16,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattlePlayerStateMe
  * <p>当前仅作「按 battleType 差异化 handler 集合」机制的可观测覆盖：仍委托同一战斗级
  * service，保持业务语义不变；引导战专属的业务差异由后续 change 在此处填充。
  */
-public final class GuideStepCompGuideMessageHandler implements BattleMessageHandler {
+public final class GuideStepCompGuideMessageHandler implements BattleMessageHandler, InBattleController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideStepCompGuideMessageHandler.class);
 

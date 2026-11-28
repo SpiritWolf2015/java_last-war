@@ -59,7 +59,8 @@ class DiContractCoverageContractTest {
         assertTrue(allowlist.contains("STALE"), "allowlist header must document stale eviction");
         long entries = allowlist.lines().filter(line -> !line.isBlank()
             && !line.stripLeading().startsWith("#")).count();
-        assertTrue(entries >= 50, "baseline allowlist must keep the measured legacy set");
+        assertTrue(entries <= 57, "allowlist SHALL only shrink via STALE eviction, never grow "
+            + "beyond the measured legacy set");
     }
 
     /** S3：真实仓库上执行门禁 SHALL 零违规、零 stale。 */

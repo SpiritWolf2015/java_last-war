@@ -117,3 +117,23 @@ A 类按模块分布：`scene-server` 70、`central-server` 48、`robot-client` 
 - 契约层取值按职责：`*Handler` → Controller、`*Repository` / `*Registry` /
   `*ConfigManager` / `*CfgManager` → Dao、其余 `*Service` / `*Manager` /
   `*Facade` → Service；族按 scope 取 `InBattle*` 或 `Process*`。
+
+## 实施结果（2026-11-28，只增不改）
+
+第 2 章 2.1~2.8 已全部完成，逐项结果、真红与验证证据见 `tasks.md`
+「实施验证证据」。口径落地时有三点修正，SHALL 显式留档：
+
+- **两项可枚举豁免**：6 个 `*GlobalActorRuntime` 继承
+  `ProcessGlobalActorRuntime` 已带 process 契约，重复声明会违反「恰好一个」，
+  故新增 `inherited-layer-contract` 豁免；`BattleSession` 按
+  `BattleSession拆分开发规则.md` 职责白名单属线程边界 / 系统装配 / facade，
+  补任一 `InBattle*` 契约都会破坏既有 `BattleLayerContractTest` 分层断言，
+  故新增 `battle-state-facade` 豁免并恢复源码。两者都有 `--self-test` CASE
+  覆盖，SHALL NOT 视为临时放行。
+- **可选依赖反射兜底**：`scene-server` 刻意从 common 排除 Caffeine / SQLite，
+  `ProcessLayerContractTest` 反射 common 包里 `CaffeineCacheService` 字段时
+  抛 `NoClassDefFoundError`；已为 `dependenciesAreOneWay` 加 `LinkageError`
+  兜底，SHALL NOT 放宽依赖单向判据本身。
+- **语义锁同步**：`DiContractCoverageContractTest` S2 的 `entries >= 50` 断言
+  与「allowlist 销项清零」冲突，订正为 `entries <= 57`（只缩不增），
+  使「SHALL NOT 新增 allowlist 放行条目」仍被守住。

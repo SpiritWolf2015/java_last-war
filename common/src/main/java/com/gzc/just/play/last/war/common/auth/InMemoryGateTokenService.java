@@ -7,11 +7,13 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 /**
  * Redis 不可用时的兜底实现，把令牌保存在本地。主要用于单元测试或单进程演示环境。
  * 令牌服务实现由装配入口按部署形态注入，多进程部署 SHALL 使用共享存储实现。
  */
-public class InMemoryGateTokenService implements GateTokenService {
+public class InMemoryGateTokenService implements GateTokenService, ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(InMemoryGateTokenService.class);
 

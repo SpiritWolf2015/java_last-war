@@ -13,6 +13,7 @@ import javax.inject.Inject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.scanner.MessageDeserializerScanner;
 import com.gzc.just.play.last.war.common.scanner.MessageHandlerScanner;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
  * 机器人客户端管理器
  * 基于C++ RobotMgr类实现
  */
-public class RobotClientManager {
+public class RobotClientManager implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotClientManager.class);
 
     @Inject

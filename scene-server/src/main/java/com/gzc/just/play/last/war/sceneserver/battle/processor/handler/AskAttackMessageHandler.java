@@ -5,10 +5,11 @@ import javax.inject.Inject;
 import io.netty.channel.ChannelHandlerContext;
 
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleCombatMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskAttack：skillId=0 表示普攻，按单位配置表解析普攻技能。 */
-public final class AskAttackMessageHandler implements BattleMessageHandler {
+public final class AskAttackMessageHandler implements BattleMessageHandler, InBattleController {
 
     private final BattleCombatMessageService service;
 

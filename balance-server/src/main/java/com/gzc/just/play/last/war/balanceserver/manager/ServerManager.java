@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.distributed.ServiceInstance;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 
 /**
@@ -21,7 +22,7 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
  * 旧实现是启动时写入一组 127.0.0.1 的默认服务器（静态配置残留）。
  * 现在改为：以 Nacos(ServiceDiscovery) 为唯一数据源，维护 tcpReady=true 的服务实例视图。
  */
-public class ServerManager {
+public class ServerManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerManager.class);
 

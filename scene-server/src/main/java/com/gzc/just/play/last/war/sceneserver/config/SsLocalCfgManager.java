@@ -15,6 +15,8 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+
 /**
  * SceneServer 本地配置（移植 C++ SSCfgMgr::Initialize 与 SSCfgMgrExt 的本地加载部分）。
  *
@@ -24,7 +26,7 @@ import org.w3c.dom.NodeList;
  * 当前阶段按「条目 + 字段」的通用模型加载（保留原始字段名与文本），保证文件被
  * 解析并可查询；后续按消费点需要再做字段级建模。
  */
-public class SsLocalCfgManager {
+public class SsLocalCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsLocalCfgManager.class);
 

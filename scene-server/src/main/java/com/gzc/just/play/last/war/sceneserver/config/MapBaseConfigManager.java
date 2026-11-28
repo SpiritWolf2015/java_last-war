@@ -15,6 +15,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 
@@ -36,7 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
  * 同一 BaseID 会出现在多条 WayID 上（如 map1001 的 WayID 2 与 4 都是 BaseID=1），
  * 与 C++ 一致：按 pathId 升序取第一个命中。
  */
-public class MapBaseConfigManager {
+public class MapBaseConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapBaseConfigManager.class);
 

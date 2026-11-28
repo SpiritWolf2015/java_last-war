@@ -4,11 +4,12 @@ import javax.inject.Inject;
 
 import io.netty.channel.ChannelHandlerContext;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleController;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 
 /** AskStopMove：无载荷，直接委托。 */
-public final class AskStopMoveMessageHandler implements BattleMessageHandler {
+public final class AskStopMoveMessageHandler implements BattleMessageHandler, InBattleController {
 
     private final BattleMovementMessageService service;
 
