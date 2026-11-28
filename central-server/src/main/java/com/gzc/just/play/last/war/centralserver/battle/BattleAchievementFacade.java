@@ -10,13 +10,14 @@ import com.gzc.just.play.last.war.centralserver.achievement.AchievementManager;
 import com.gzc.just.play.last.war.centralserver.achievement.AchievementType;
 import com.gzc.just.play.last.war.centralserver.achievement.PlayerAchievement;
 import com.gzc.just.play.last.war.centralserver.achievement.repository.PlayerAchievementRepository;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
  * 为 BattleSettlementService 提供可注入的战斗成就门面。
  * 当前在保留内存态 AchievementManager 的同时，把玩家成就进度同步落到 `player_achievements` 表，
  * 让结算链具备“可恢复、可追踪、可继续扩展奖励领取”的持久化基础。
  */
-public class BattleAchievementFacade {
+public class BattleAchievementFacade implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleAchievementFacade.class);
 

@@ -96,3 +96,24 @@ A 类按模块分布：`scene-server` 70、`central-server` 48、`robot-client` 
 本 change 为纯工程化评估（门禁判据与覆盖率），不产生 C++ 语义结论；
 按 `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节不适用按 server token
 回写知识库，SHALL 在归档说明里注明「无 C++ 语义变更」。
+
+## 2026-11-28 实施态订正（用户裁定，只增不改）
+
+用户裁定「实施 DI 契约门禁治理 + 一次问完一路做完」，本 change 由评估态
+转为实施态：移除 `.openspec.yaml` 的 `skip_specs: true`，补
+`specs/di-contract-coverage/spec.md` delta（S8~S10），执行第 2 章 2.1~2.8。
+
+- 上文「定位」与【待确认】里「SHALL NOT 在本 change 内改脚本 / 补契约 /
+  扩 allowlist」是**评估阶段的约束**，仅适用第 0-1 章；实施阶段允许改门禁脚本、
+  补契约声明、allowlist STALE 销项，但 SHALL NOT 新增 allowlist 放行条目。
+- **scope 口径**：既有 Dagger 锚点按锚点文件所在路径反推（仅 `scene-server`
+  模块的 `sceneserver/battle/` 业务包判战斗内）；手写 new 按被构造类型的
+  业务包反推（`central-server/.../battle/` 判进程级）。两者各自有依据，
+  且保持既有 compliant 不被破坏（实测改用类型路径重判会破坏 4 个 compliant）。
+- **判据落地实测**：`points=153 compliant=40 exempt=11 violating=102`，
+  其中 57 个存量在 allowlist、45 个新增 `MISSING` 必须补契约而非加 allowlist。
+  102 个 violating 分 3 个子批（central / scene / 其余 6 模块）逐类定契约并补齐，
+  每批单独验证与单独本地 commit（不 push），最后 allowlist STALE 销项清零。
+- 契约层取值按职责：`*Handler` → Controller、`*Repository` / `*Registry` /
+  `*ConfigManager` / `*CfgManager` → Dao、其余 `*Service` / `*Manager` /
+  `*Facade` → Service；族按 scope 取 `InBattle*` 或 `Process*`。

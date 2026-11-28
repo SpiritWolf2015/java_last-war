@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 EXCLUDE_DIRS = {".git", "target", "generated-sources", "__pycache__", "build"}
@@ -53,6 +54,25 @@ ASSEMBLY_NAME_MARKERS = (
 ASSEMBLY_ANNOTATIONS = ("@Module", "@Component", "@Subcomponent", "@Component.Builder",
     "@Subcomponent.Factory")
 
+# 手写 new 构造点判据（2.1，可枚举、可回归）：
+# 只纳入进程级 / 战斗内的 service / dao / registry / manager 业务对象，排除
+# handler / Runnable task / POJO / 配置值对象 / 第三方 / JDK / 集合 / 生成类 /
+# 纯接口 / 装配类自身。判据基于被构造类型的名字与其在项目内的源文件。
+NEW_EXPR_RE = re.compile(r"\bnew\s+([A-Z]\w*)\s*\(")
+BUSINESS_SUFFIXES = (
+    "Service", "Dao", "Registry", "Manager", "Facade", "Repository", "Coordinator")
+NON_DI_SUFFIXES = (
+    "Handler", "Task", "Command", "Listener", "Config", "Properties", "Pojo",
+    "Dto", "DTO", "Info", "Snapshot", "Request", "Response", "Server", "Connector",
+    "Client", "Encoder", "Decoder", "Codec", "Utils", "Helper", "Factory",
+    "Builder", "Holder", "Context", "Event", "Result", "State", "Enum", "Exception",
+    "Generator", "Adapter", "Wrapper", "Proxy", "Callback", "Runner", "Thread")
+# 显式装配类文件名标记：只在这些文件里提取手写 new。
+ASSEMBLY_FILE_MARKERS = (
+    "Bootstrap", "Configuration", "GraphEntry", "Factory", "Module", "Assembler", "Wiring")
+# 继承契约基类的子类：契约已由基类承载，SHALL NOT 重复声明（恰好一个契约）。
+EXTENDS_RE = re.compile(r"\bextends\s+([\w.]+)")
+
 # 需要登记 allowlist 的构造点理由前缀，写入清单便于追溯。
 ALLOWLIST_HEADER = (
     "# DI 构造对象契约覆盖率存量豁免清单。\n"
@@ -69,6 +89,31 @@ def strip_comments(source: str) -> str:
 
 def simple_name(type_text: str) -> str:
     return type_text.strip().split("<")[0].split("[")[0].split(".")[-1]
+
+
+def scope_of(rel: str) -> str:
+    """按模块 + 包路径反推作用域，SHALL NOT 用裸 ``/battle/`` 子串。
+
+    仅 ``scene-server`` 模块的 ``sceneserver/battle/`` 业务包判战斗内；
+    其余模块（含 ``central-server/.../battle/`` 业务域包）一律进程级。
+    Dagger 锚点传锚点文件路径，手写 new 传被构造类型的源文件路径。
+    """
+    if rel.startswith("scene-server/") and "/sceneserver/battle/" in "/" + rel:
+        return "battle"
+    return "process"
+
+
+def is_di_business_type(name: str, path: Path | None) -> bool:
+    """手写 new 是否算 DI 构造点：可枚举、可回归的判据（2.1）。"""
+    if path is None:
+        return False
+    if any(name.endswith(suffix) for suffix in NON_DI_SUFFIXES):
+        return False
+    if not any(name.endswith(suffix) for suffix in BUSINESS_SUFFIXES):
+        return False
+    if is_interface(path) or is_assembly(path):
+        return False
+    return True
 
 
 def read(path: Path) -> str:
@@ -116,8 +161,7 @@ def collect_points(root: Path) -> dict[str, dict]:
         code = strip_comments(raw)
         rel = to_posix(root, path)
         name = path.stem
-        battle = "/battle/" in "/" + rel
-        scope = "battle" if battle else "process"
+        scope = scope_of(rel)
 
         for match in PROVIDES_RE.finditer(code):
             add(simple_name(match.group(1)), "provides@" + rel, scope)
@@ -130,6 +174,14 @@ def collect_points(root: Path) -> dict[str, dict]:
             ctor = match.group(1)
             if ctor == name:
                 add(ctor, "inject@" + rel, scope)
+        # 2.1：显式装配类里的手写 new 也是 DI 构造点，按可枚举判据纳入；
+        # 作用域由被构造类型的业务包反推（装配类自身多在 bootstrap/，不反映作用域）。
+        if any(marker in name for marker in ASSEMBLY_FILE_MARKERS):
+            for match in NEW_EXPR_RE.finditer(code):
+                type_name = match.group(1)
+                type_path = by_type.get(type_name)
+                if is_di_business_type(type_name, type_path):
+                    add(type_name, "new@" + rel, scope_of(to_posix(root, type_path)))
 
     # 补齐每个构造点类型对应的源文件（可能不存在，即外部/生成类）。
     for type_name, entry in points.items():
@@ -156,8 +208,24 @@ def is_assembly(path: Path) -> bool:
     return any(annotation in read(path) for annotation in ASSEMBLY_ANNOTATIONS)
 
 
-def classify(root: Path, points: dict[str, dict]) -> dict[str, list[dict]]:
+def inherited_contract(path: Path, by_type: dict[str, Path]) -> bool:
+    """子类通过 extends 契约基类获得层次契约时，SHALL NOT 重复 implements。"""
+    match = EXTENDS_RE.search(read(path))
+    if not match:
+        return False
+    base_path = by_type.get(simple_name(match.group(1)))
+    if base_path is None:
+        return False
+    return bool(contract_families(base_path))
+
+
+def classify(root: Path, points: dict[str, dict],
+             by_type: dict[str, Path] | None = None) -> dict[str, list[dict]]:
     """把构造点分成 compliant / exempt / violating 三类。"""
+    if by_type is None:
+        by_type = {}
+        for path in java_main_files(root):
+            by_type.setdefault(path.stem, path)
     buckets: dict[str, list[dict]] = {"compliant": [], "exempt": [], "violating": []}
     for type_name, entry in sorted(points.items()):
         path = entry["file"]
@@ -179,6 +247,10 @@ def classify(root: Path, points: dict[str, dict]) -> dict[str, list[dict]]:
             continue
         if is_interface(path):
             item["reason"] = "interface"
+            buckets["exempt"].append(item)
+            continue
+        if inherited_contract(path, by_type):
+            item["reason"] = "inherited-layer-contract"
             buckets["exempt"].append(item)
             continue
         if is_assembly(path):
@@ -222,28 +294,11 @@ def write_allowlist(path: Path, items: list[dict]) -> None:
     io.open(str(path), "w", encoding="utf-8", newline="\n").write("".join(lines))
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Check DI-constructed objects declare one layer contract.")
-    parser.add_argument("--root", default=".", help="Repository root.")
-    parser.add_argument("--report", action="store_true", help="Print classification only.")
-    parser.add_argument("--generate-allowlist", action="store_true",
-        help="Write the current violating set into the allowlist file.")
-    args = parser.parse_args(argv)
-
-    root = Path(args.root).resolve()
-    # allowlist 是仓库内容，随 --root 定位：迷你仓库（测试用）不带存量清单，
-    # 其未合规构造点直接判 MISSING，不会被真实仓库的条目误判为 STALE。
-    allowlist_path = root / "scripts" / "ci" / "di_contract_allowlist.txt"
+def evaluate(root: Path, allowlist_path: Path):
+    """单次全量判定，供 main 与 --self-test 复用，避免两套口径。"""
     points = collect_points(root)
     buckets = classify(root, points)
     violators = buckets["violating"]
-
-    if args.generate_allowlist:
-        write_allowlist(allowlist_path, violators)
-        print("di-contract: allowlist written with %d entries" % len(violators))
-        return 0
-
     allowlist = load_allowlist(allowlist_path)
     changed = changed_java_files(root)
     violations = []
@@ -255,7 +310,6 @@ def main(argv: list[str] | None = None) -> int:
             violations.append("CHANGED %s (%s): %s" % (rel, item["type"], item["reason"]))
         elif rel not in allowlist:
             violations.append("MISSING %s (%s): %s" % (rel, item["type"], item["reason"]))
-
     stale = []
     compliant_or_exempt = {i["file"] for i in buckets["compliant"] + buckets["exempt"]
         if i["file"]}
@@ -265,13 +319,125 @@ def main(argv: list[str] | None = None) -> int:
             stale.append("STALE %s (no longer a violating DI point)" % rel)
         elif rel in compliant_or_exempt:
             stale.append("STALE %s (already compliant)" % rel)
+    return points, buckets, allowlist, changed, violations, stale
+
+
+def build_fixture(root: Path) -> None:
+    """迷你仓库：装配类手写 new 一个业务 Service 与一个 Handler。"""
+    base = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "battle"
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "BizService.java").write_text(
+        "package com.example.battle;\npublic class BizService { }\n", encoding="utf-8")
+    (base / "BizHandler.java").write_text(
+        "package com.example.battle;\npublic class BizHandler { }\n", encoding="utf-8")
+    (base / "BaseService.java").write_text(
+        "package com.example.battle;\npublic class BaseService implements ProcessService { }\n",
+        encoding="utf-8")
+    (base / "ChildService.java").write_text(
+        "package com.example.battle;\npublic class ChildService extends BaseService { }\n",
+        encoding="utf-8")
+    assembly = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "di"
+    assembly.mkdir(parents=True, exist_ok=True)
+    (assembly / "CentralBootstrap.java").write_text(
+        "package com.example.di;\npublic class CentralBootstrap {\n"
+        "    void wire() { new BizService(); new BizHandler(); new ChildService(); }\n}\n",
+        encoding="utf-8")
+    ci = root / "scripts" / "ci"
+    ci.mkdir(parents=True, exist_ok=True)
+    (ci / "di_contract_allowlist.txt").write_text(ALLOWLIST_HEADER, encoding="utf-8")
+
+
+def run_self_test() -> int:
+    """2.3：手写 new 被捕获 / scope 不误判 / 非 DI 对象排除 / 声明契约后合规 /
+    allowlist STALE 销项，五个 CASE 各自可回归。"""
+    results: list[tuple[str, bool, str]] = []
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        build_fixture(root)
+        allowlist_path = root / "scripts" / "ci" / "di_contract_allowlist.txt"
+        points, buckets, _, _, violations, stale = evaluate(root, allowlist_path)
+
+        results.append(("NEW_CAPTURED",
+            "BizService" in points and any(s.startswith("new@") for s in points["BizService"]["sources"])
+            if "BizService" in points else False,
+            "BizService 应由手写 new 进入构造点"))
+        results.append(("SCOPE_NOT_MISJUDGED",
+            points.get("BizService", {}).get("scope") == "process",
+            "central-server/.../battle/ 业务域包 SHALL 判 process 而非 battle"))
+        results.append(("NON_DI_EXCLUDED", "BizHandler" not in points,
+            "*Handler SHALL NOT 进入构造点"))
+        results.append(("INHERITED_EXEMPT",
+            any(i["type"] == "ChildService" and i["reason"] == "inherited-layer-contract"
+                for i in buckets["exempt"]),
+            "继承契约基类的子类 SHALL 豁免，不重复声明契约"))
+        results.append(("MISSING_REPORTED",
+            any("MISSING" in line and "BizService" in line for line in violations),
+            "未声明契约 SHALL 报 MISSING"))
+
+        biz = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "battle" / "BizService.java"
+        biz.write_text("package com.example.battle;\n"
+            "public class BizService implements ProcessService { }\n", encoding="utf-8")
+        _, buckets2, _, _, violations2, _ = evaluate(root, allowlist_path)
+        results.append(("DECLARED_COMPLIANT",
+            any(i["type"] == "BizService" for i in buckets2["compliant"])
+            and not any("BizService" in line for line in violations2),
+            "补 ProcessService 后 SHALL 合规"))
+
+        allowlist_path.write_text(ALLOWLIST_HEADER + "bogus/Missing.java # self-test\n",
+            encoding="utf-8")
+        _, _, _, _, _, stale3 = evaluate(root, allowlist_path)
+        results.append(("STALE_DETECTED",
+            any(line.startswith("STALE bogus/Missing.java") for line in stale3),
+            "不存在的 allowlist 条目 SHALL 报 STALE"))
+
+    failed = 0
+    for name, ok, hint in results:
+        print("SELFTEST %-22s %s" % (name, "OK" if ok else "FAIL"))
+        if not ok:
+            failed += 1
+            print("    " + hint, file=sys.stderr)
+    print("di-contract-self-test: cases=%d failed=%d" % (len(results), failed))
+    return 1 if failed else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Check DI-constructed objects declare one layer contract.")
+    parser.add_argument("--root", default=".", help="Repository root.")
+    parser.add_argument("--report", action="store_true", help="Print classification only.")
+    parser.add_argument("--generate-allowlist", action="store_true",
+        help="Write the current violating set into the allowlist file.")
+    parser.add_argument("--self-test", action="store_true",
+        help="Run the mini-repository fixture regression cases.")
+    args = parser.parse_args(argv)
+
+    if args.self_test:
+        return run_self_test()
+
+    root = Path(args.root).resolve()
+    # allowlist 是仓库内容，随 --root 定位：迷你仓库（测试用）不带存量清单，
+    # 其未合规构造点直接判 MISSING，不会被真实仓库的条目误判为 STALE。
+    allowlist_path = root / "scripts" / "ci" / "di_contract_allowlist.txt"
+    points = collect_points(root)
+    buckets = classify(root, points)
+
+    if args.generate_allowlist:
+        write_allowlist(allowlist_path, buckets["violating"])
+        print("di-contract: allowlist written with %d entries" % len(buckets["violating"]))
+        return 0
 
     if args.report:
+        violators = buckets["violating"]
         print("di-contract REPORT: points=%d compliant=%d exempt=%d violating=%d" % (
             len(points), len(buckets["compliant"]), len(buckets["exempt"]), len(violators)))
         for item in violators:
             print("  VIOLATING %-40s %s" % (item["type"], item["file"]))
         return 0
+
+    # 真实运行先跑自测，保证门禁自身没被放松（与 check_docs.py 一致）。
+    if run_self_test() != 0:
+        return 1
+    points, buckets, allowlist, changed, violations, stale = evaluate(root, allowlist_path)
 
     for line in violations:
         print("VIOLATION " + line, file=sys.stderr)

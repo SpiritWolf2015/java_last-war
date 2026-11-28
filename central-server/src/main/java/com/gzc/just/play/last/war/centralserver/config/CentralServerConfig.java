@@ -5,7 +5,9 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-public class CentralServerConfig {
+
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+public class CentralServerConfig implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralServerConfig.class);
 
     private int centralServerId;

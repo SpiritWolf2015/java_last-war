@@ -17,12 +17,13 @@ import com.gzc.just.play.last.war.centralserver.guild.repository.GuildMemberRepo
 import com.gzc.just.play.last.war.centralserver.guild.repository.GuildRepository;
 import com.gzc.just.play.last.war.centralserver.model.Player;
 import com.gzc.just.play.last.war.centralserver.repository.CentralPlayerRepository;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 @Slf4j
 
 @RequiredArgsConstructor
 
-public class GuildManager {
+public class GuildManager implements ProcessService {
 
     private final GuildRepository guildRepository;
 

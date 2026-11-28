@@ -26,7 +26,9 @@
 
 ## Capabilities
 
-无（评估型 change，`.openspec.yaml` 设 `skip_specs: true`，无 spec 级行为变更）。
+评估阶段无 spec 级行为变更；2026-11-28 用户裁定实施后，新增 capability
+`di-contract-coverage` 的 ADDED Requirement（手写 new 判据与 scope 口径），
+`.openspec.yaml` 的 `skip_specs` 已移除。
 
 ## Impact
 

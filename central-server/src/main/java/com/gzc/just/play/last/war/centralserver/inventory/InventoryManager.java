@@ -18,12 +18,13 @@ import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.InventoryRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemRepository;
 import com.gzc.just.play.last.war.centralserver.inventory.repository.ItemStackRepository;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 @Slf4j
 
 @RequiredArgsConstructor
 
-public class InventoryManager {
+public class InventoryManager implements ProcessService {
 
     private final InventoryRepository inventoryRepository;
 

@@ -21,10 +21,11 @@ import com.gzc.just.play.last.war.centralserver.quest.repository.QuestProgressRe
 import com.gzc.just.play.last.war.centralserver.quest.repository.QuestRepository;
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 @Slf4j
 @RequiredArgsConstructor
-public class QuestManager {
+public class QuestManager implements ProcessService {
 
     private final QuestRepository questRepository;
 

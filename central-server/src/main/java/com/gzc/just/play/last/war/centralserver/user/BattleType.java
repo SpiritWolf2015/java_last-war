@@ -1,9 +1,11 @@
 package com.gzc.just.play.last.war.centralserver.user;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessPojo;
+
 /**
  * 玩家战斗类型（移植 C++ `CentralServer::BattleType`，`CentralServer/CSBattleMgr/CSUser.h:8-14`）。
  */
-public enum BattleType {
+public enum BattleType implements ProcessPojo {
 
     /** 自由中 */
     Free,

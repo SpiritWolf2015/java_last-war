@@ -9,11 +9,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 排行榜服务
  * 管理玩家排名与排行榜
  */
-public class RankingService {
+public class RankingService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(RankingService.class);
 
     // 玩家排名数据（playerId -> 排名）

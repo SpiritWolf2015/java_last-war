@@ -5,13 +5,14 @@ import java.util.List;
 import com.gzc.just.play.last.war.centralserver.inventory.model.ItemStack;
 import com.gzc.just.play.last.war.centralserver.repository.AbstractJdbcRepository;
 import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
  * ItemStackRepository 的原生 JDBC 实现：标准 CRUD 由 {@link AbstractJdbcRepository} 提供，
  * 本类只实现该接口声明的派生查询方法（原生 SQL，参数一律占位符绑定）。
  */
 public class JdbcItemStackRepository extends AbstractJdbcRepository<ItemStack, Long>
-    implements ItemStackRepository {
+    implements ItemStackRepository, ProcessDao {
 
     /**
      * 构造仓储实现。

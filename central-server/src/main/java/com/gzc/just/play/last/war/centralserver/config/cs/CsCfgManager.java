@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.common.config.cs.SRobotAICfg;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.common.config.cs.SShopCfg;
 import com.gzc.just.play.last.war.common.config.cs.UpInfo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
  * CentralServer 侧配置管理器（移植 C++ CCSCfgMgr 中「需要下发给 SceneServer」的那部分）。
@@ -27,7 +28,7 @@ import com.gzc.just.play.last.war.common.config.cs.UpInfo;
  * 加载范式与 MapLogicCfgManager 一致：classpath 资源 + DOM 解析；
  * 资源缺失或字段非法一律抛异常，启动即失败，不做静默兜底。
  */
-public class CsCfgManager {
+public class CsCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgManager.class);
 

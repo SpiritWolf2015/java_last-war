@@ -1,8 +1,9 @@
-# Tasks：audit-di-contract-handwritten-new-gaps（评估阶段）
+# Tasks：audit-di-contract-handwritten-new-gaps（评估 + 实施）
 
-本 change 为只读评估与结论登记（`.openspec.yaml` 设 `skip_specs: true`），
-SHALL NOT 改脚本、补契约或扩 allowlist。第 0-1 章为本轮已完成的评估工作，
-第 2 章为**后续实施待用户裁定**的分批建议，保留未勾选。
+第 0-1 章为已完成的只读评估；第 2 章经用户 2026-11-28 裁定启动实施，
+`.openspec.yaml` 的 `skip_specs: true` 已移除并补 spec delta。评估阶段
+「SHALL NOT 改脚本 / 补契约 / 扩 allowlist」的约束仅适用第 0-1 章，
+实施阶段的边界见文末「约束」与 `design.md` 实施态订正。
 
 ## 0. 全库实证（本轮完成）
 
@@ -60,7 +61,9 @@ openspec validate --changes
 
 ## 约束
 
-- 本 change SHALL NOT 修改任何 Java 生产代码 / 测试代码 / CI 脚本 / allowlist。
+- 评估阶段 SHALL NOT 修改任何 Java 生产代码 / 测试代码 / CI 脚本 / allowlist；
+  实施阶段允许改门禁脚本、给 DI 构造对象补契约声明、allowlist STALE 销项，
+  但 SHALL NOT 通过新增 allowlist 条目放行新增违规构造点。
 - 后续实施 SHALL 分多个子批，每批独立验证、单独本地 commit（不 push），
   SHALL NOT 一次性全库重写。
 - SHALL NOT 通过新增 allowlist 条目放行新增违规构造点（见

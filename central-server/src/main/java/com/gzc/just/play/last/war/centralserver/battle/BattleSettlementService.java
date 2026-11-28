@@ -7,13 +7,14 @@ import com.gzc.just.play.last.war.centralserver.battle.model.Battle;
 import com.gzc.just.play.last.war.centralserver.quest.QuestManager;
 import com.gzc.just.play.last.war.centralserver.service.UserStatusService;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 
 /**
  * Central 侧战斗结算应用服务：消费 Scene 回传的 FinishBattle 结果快照，
  * 把战绩、资源消耗、基础奖励以及任务/成就分发统一收口到同一条主链。
  */
-public class BattleSettlementService {
+public class BattleSettlementService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSettlementService.class);
 

@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.config.cs.CsCfgManager;
 import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
  * 玩家可选英雄的计算（移植 C++ CCSUser::GetHeroVec，CSUser.cpp:1102-1117）。
@@ -20,7 +21,7 @@ import com.gzc.just.play.last.war.centralserver.config.cs.CsUserCfgManager;
  * 3. 兜底：当上述为空时（例如 dev 环境尚未灌数据），使用配置项
  *    central.hero.fallback-hero-ids，缺省取 HeroCfg 的全量英雄 id。
  */
-public class HeroOwnershipService {
+public class HeroOwnershipService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroOwnershipService.class);
 

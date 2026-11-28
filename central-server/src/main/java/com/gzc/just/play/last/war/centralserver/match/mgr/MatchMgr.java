@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.centralserver.match.team.MatchTeam;
 import com.gzc.just.play.last.war.centralserver.user.BattleState;
 import com.gzc.just.play.last.war.centralserver.user.BattleType;
 import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 
 /**
  * 匹配管理器。
@@ -33,7 +34,7 @@ import com.gzc.just.play.last.war.centralserver.user.UserBattleInfo;
  * `UserBattleInfo`（`GetBattleType() / GetBattleState()`），见 `userCreateTeam` /
  * `userAddTeam` / `userRemoveTeam`。
  */
-public class MatchMgr {
+public class MatchMgr implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchMgr.class);
 

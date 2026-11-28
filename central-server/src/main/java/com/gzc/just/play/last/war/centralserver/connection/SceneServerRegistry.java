@@ -8,6 +8,8 @@ import io.netty.channel.Channel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
+
 /**
  * SceneServer 实例注册表：按 ssid 记录实例连接与承载战斗数。
  *
@@ -20,7 +22,7 @@ import org.slf4j.LoggerFactory;
  * 阈值按 Java 心跳周期调足（见 {@link #SS_PING_STALE_THRESHOLD_MILLIS}）。
  * 与 C++ 的一处差异：承载计数双向变化，C++ 只有 {@code AddBattleNum(+1)}，全库无 -1 调用点。</p>
  */
-public class SceneServerRegistry {
+public class SceneServerRegistry implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerRegistry.class);
 

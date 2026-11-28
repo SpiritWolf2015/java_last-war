@@ -21,6 +21,7 @@ import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.service.persistence.AsyncPersistenceManager;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.centralserver.user.model.UserStatus;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstogs.CSToGS;
 import com.gzc.just.play.last.war.protobuf.gc.gctocs.GCToCS;
@@ -30,7 +31,7 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
  * 用户服务
  * 管理用户信息、状态和好友关系
  */
-public class UserStatusService {
+public class UserStatusService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserStatusService.class);
 
     private com.gzc.just.play.last.war.centralserver.hero.HeroOwnershipService heroOwnershipService;

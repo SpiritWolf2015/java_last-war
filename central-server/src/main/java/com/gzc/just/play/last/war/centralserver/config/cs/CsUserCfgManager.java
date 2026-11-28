@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.common.config.cs.CfgXml;
 import com.gzc.just.play.last.war.common.config.cs.ConsumeStruct;
 import com.gzc.just.play.last.war.common.config.cs.SHeroBuyCfg;
 import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
  * CentralServer 侧用户/商城配置（移植 C++ CSUserCfgMgr 中与英雄相关的部分）。
@@ -18,7 +19,7 @@ import com.gzc.just.play.last.war.common.config.cs.SHeroChooseCfg;
  * 包含 HeroBuyCfg（商品与解锁、免费判定）与 HeroChooseCfg（大厅展示文案），
  * 均只服务 CS 本地，不下发 SceneServer。
  */
-public class CsUserCfgManager {
+public class CsUserCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsUserCfgManager.class);
 

@@ -4,6 +4,8 @@ import javax.inject.Inject;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 /**
  * 匹配房间「等待多久后必定用 AI 补足开局」的时间区间（秒）。
  *
@@ -11,7 +13,7 @@ import org.slf4j.LoggerFactory;
  * （BattleMatcher/src/CMatchList_Nomal.cpp:76）。缺省值与原件一致（10 / 30）；
  * 显式配置后按配置区间生成房间的 Finish 档时间。
  */
-public class MatchAiFillWaitConfig {
+public class MatchAiFillWaitConfig implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchAiFillWaitConfig.class);
 

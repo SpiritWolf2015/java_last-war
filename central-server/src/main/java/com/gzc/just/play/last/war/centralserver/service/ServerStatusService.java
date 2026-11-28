@@ -6,11 +6,13 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 服务器状态服务
  * 监控并上报服务器状态与统计信息
  */
-public class ServerStatusService {
+public class ServerStatusService implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServerStatusService.class);
 
     // 服务器统计信息

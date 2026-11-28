@@ -2,23 +2,14 @@
 # 每行一个相对路径（POSIX 分隔符）；首个 # 之后是理由。
 # 仅对相对 origin/main 无变更的文件生效；改动过的文件里未合规构造点一律阻断。
 # 条目对应对象已实现契约或已从 DI 图移除时，脚本报 STALE 并失败，SHALL 销项。
-balance-server/src/main/java/com/gzc/just/play/last/war/balanceserver/global/BalanceGlobalActorRuntime.java # BalanceGlobalActorRuntime: no-layer-contract
 balance-server/src/main/java/com/gzc/just/play/last/war/balanceserver/manager/ServerManager.java # ServerManager: no-layer-contract
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/CentralServerConfig.java # CentralServerConfig: no-layer-contract
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/MatchAiFillWaitConfig.java # MatchAiFillWaitConfig: no-layer-contract
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/CentralGlobalActorRuntime.java # CentralGlobalActorRuntime: no-layer-contract
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/match/mgr/MatchMgr.java # MatchMgr: no-layer-contract
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/user/BattleType.java # BattleType: no-layer-contract
 common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java # ServerConnectionManager: no-layer-contract
 gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/connection/GateServerConnector.java # GateServerConnector: no-layer-contract
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/global/GateGlobalActorRuntime.java # GateGlobalActorRuntime: no-layer-contract
 login-server/src/main/java/com/gzc/just/play/last/war/loginserver/config/SDKConfig.java # SDKConfig: no-layer-contract
-login-server/src/main/java/com/gzc/just/play/last/war/loginserver/global/LoginGlobalActorRuntime.java # LoginGlobalActorRuntime: no-layer-contract
 login-server/src/main/java/com/gzc/just/play/last/war/loginserver/service/AuthService.java # AuthService: no-layer-contract
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java # NacosServiceWatcher: no-layer-contract
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientManager.java # RobotClientManager: no-layer-contract
 robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/RobotClientProperties.java # RobotClientProperties: no-layer-contract
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java # RobotGlobalActorRuntime: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/action/BattleSpecialActionAppUtils.java # BattleSpecialActionAppUtils: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java # BattleSession: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/EnhancedBattleSessionManager.java # EnhancedBattleSessionManager: no-layer-contract
@@ -56,6 +47,5 @@ scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapBase
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapObjConfigManager.java # MapObjConfigManager: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SkillConfigManager.java # SkillConfigManager: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java # UnitConfigManager: no-layer-contract
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/global/SceneGlobalActorRuntime.java # SceneGlobalActorRuntime: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gs/GateServerManager.java # GateServerManager: no-layer-contract
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/util/BattleMessageParser.java # BattleMessageParser: no-layer-contract

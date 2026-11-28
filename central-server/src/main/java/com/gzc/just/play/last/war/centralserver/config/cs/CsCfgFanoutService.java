@@ -29,6 +29,7 @@ import com.gzc.just.play.last.war.common.config.cs.SSkillModelPurificationCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelRangeCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModelSwitchCfg;
 import com.gzc.just.play.last.war.common.config.cs.SSkillModuleSummonCfg;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.net.NetUtils;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 
@@ -40,7 +41,7 @@ import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
  *
  * 尚未实现 Codec 的表会记录 warn 并跳过，待 Codec 补齐后自动纳入（扇出顺序已按原件排好）。
  */
-public class CsCfgFanoutService {
+public class CsCfgFanoutService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgFanoutService.class);
 

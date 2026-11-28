@@ -10,13 +10,14 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.centralserver.repository.StatusRepository;
 import com.gzc.just.play.last.war.centralserver.user.model.User;
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
 
 /**
  * 异步持久化管理器
  * 使用虚拟线程和JUC队列实现写后异步入库
  */
-public class AsyncPersistenceManager {
+public class AsyncPersistenceManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AsyncPersistenceManager.class);
 

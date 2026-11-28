@@ -17,8 +17,9 @@ import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.common.compat.GeneratedKeyHolder;
 import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
 import com.gzc.just.play.last.war.common.compat.KeyHolder;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
-public class JdbcStatusRepository implements StatusRepository {
+public class JdbcStatusRepository implements StatusRepository, ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcStatusRepository.class);
 
