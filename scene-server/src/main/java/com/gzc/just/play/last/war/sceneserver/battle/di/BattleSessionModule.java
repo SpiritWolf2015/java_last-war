@@ -6,7 +6,7 @@ import dagger.Provides;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
@@ -50,7 +50,7 @@ public final class BattleSessionModule {
          MapBaseConfigManager mapBaseConfig,
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch) {
         BattleSession session;
-        if (seed.getBattleType() == BattleType.GUIDE1) {
+        if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
         } else {
             session = new BattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());

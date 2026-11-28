@@ -20,7 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageHandler;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 
@@ -28,7 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRout
 class BattleActorRuntimeTest {
 
     private static BattleMessageRouter routerFor(BattleMessageHandler handler, int... msgIds) {
-        BattleSeed seed = new BattleSeed(1L, "test", 112L, BattleType.MATCH, null, null);
+        BattleSeed seed = new BattleSeed(1L, "test", 112L, SceneBattleType.MATCH, null, null);
         Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
         for (int msgId : msgIds) {
             gcNormal.put(msgId, handler);

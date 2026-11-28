@@ -55,13 +55,13 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoId;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResult;
 import com.gzc.just.play.last.war.sceneserver.battle.model.EnterBattleResultUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveDirResult;
@@ -364,8 +364,8 @@ class BattleLayerContractTest {
     @Test
     @DisplayName("两场战斗的 pojo 实例状态互不影响")
     void twoBattlesHaveIsolatedPojoState() {
-        BattleSeed first = new BattleSeed(101L, "Battle-A", 112L, BattleType.MATCH, null, null);
-        BattleSeed second = new BattleSeed(202L, "Battle-B", 112L, BattleType.GUIDE1, null, null);
+        BattleSeed first = new BattleSeed(101L, "Battle-A", 112L, SceneBattleType.MATCH, null, null);
+        BattleSeed second = new BattleSeed(202L, "Battle-B", 112L, SceneBattleType.GUIDE1, null, null);
         assertEquals(101L, first.getBattleId());
         assertEquals(202L, second.getBattleId());
         assertFalse(first.getBattleType() == second.getBattleType());
@@ -836,14 +836,14 @@ class BattleLayerContractTest {
                 fqn + " SHALL 零手写方法");
         }
         // BattleTypeUtils：协议枚举值与 C++ AI 类型映射 SHALL 不变
-        assertEquals(BattleType.ROOM, BattleTypeUtils.fromProto(1));
-        assertEquals(BattleType.GUIDE2, BattleTypeUtils.fromCode(4));
-        assertEquals(BattleType.FREE, BattleTypeUtils.fromProto(99));
-        assertEquals(BattleType.FREE, BattleTypeUtils.fromCode(-1));
-        assertEquals(3, BattleTypeUtils.toProto(BattleType.GUIDE1));
-        assertEquals(1, BattleTypeUtils.toRobotAiType(BattleType.FREE));
-        assertEquals(2, BattleTypeUtils.toRobotAiType(BattleType.MATCH));
-        assertEquals(0, BattleTypeUtils.toRobotAiType(BattleType.GUIDE1));
+        assertEquals(SceneBattleType.ROOM, BattleTypeUtils.fromProto(1));
+        assertEquals(SceneBattleType.GUIDE2, BattleTypeUtils.fromCode(4));
+        assertEquals(SceneBattleType.FREE, BattleTypeUtils.fromProto(99));
+        assertEquals(SceneBattleType.FREE, BattleTypeUtils.fromCode(-1));
+        assertEquals(3, BattleTypeUtils.toProto(SceneBattleType.GUIDE1));
+        assertEquals(1, BattleTypeUtils.toRobotAiType(SceneBattleType.FREE));
+        assertEquals(2, BattleTypeUtils.toRobotAiType(SceneBattleType.MATCH));
+        assertEquals(0, BattleTypeUtils.toRobotAiType(SceneBattleType.GUIDE1));
         // BattleInfoUtils：状态别名、派生与 null 兜底
         BattleInfo battle = new BattleInfo();
         battle.getPlayerInfos().put(7L, new BattleUserInfo());

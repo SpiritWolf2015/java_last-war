@@ -21,7 +21,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryAppService
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -70,7 +70,7 @@ class BattleSessionRuntimeFactoryTest {
 
         BattleRuntime runtime = factory.createStartedRuntime(
             9401L,
-            BattleType.MATCH, // 匹配战斗
+            SceneBattleType.MATCH, // 匹配战斗
             0,
             10,
             (battleId, msg, otherMsgId) -> {
@@ -94,11 +94,11 @@ class BattleSessionRuntimeFactoryTest {
     void normalBattleTypesShouldCreatePlainRuntimeWithoutGuideRule() {
         BattleSessionRuntimeFactory factory = newFactory();
 
-        for (BattleType type : new BattleType[]{
-            BattleType.FREE,
-            BattleType.ROOM,
-            BattleType.MATCH,
-            BattleType.GUIDE2
+        for (SceneBattleType type : new SceneBattleType[]{
+            SceneBattleType.FREE,
+            SceneBattleType.ROOM,
+            SceneBattleType.MATCH,
+            SceneBattleType.GUIDE2
         }) {
             BattleRuntime runtime = factory.createStartedRuntime(
                 9500L + type.getCode(),
@@ -127,7 +127,7 @@ class BattleSessionRuntimeFactoryTest {
 
         BattleRuntime runtime = factory.createStartedRuntime(
             9511L,
-            BattleType.GUIDE1,
+            SceneBattleType.GUIDE1,
             0,
             10,
             (battleId, msg, otherMsgId) -> {
@@ -139,7 +139,7 @@ class BattleSessionRuntimeFactoryTest {
             assertInstanceOf(GuideBattleSession.class, session);
             assertTrue(session.supportsGuideBattleSpecialization());
             assertNotNull(session.getGuideBattleEventRuleIfPresent());
-            assertEquals(BattleType.GUIDE1, runtime.getBattleInfo().getBattleType());
+            assertEquals(SceneBattleType.GUIDE1, runtime.getBattleInfo().getBattleType());
             assertEquals(BattleState.SELECTING_HERO, session.getBattleState());
         } finally {
             session.stop();

@@ -177,7 +177,9 @@ def collect_points(root: Path) -> dict[str, dict]:
             add(simple_name(match.group(1)), "binds@" + rel, "process")
         if name.endswith("Seed") or name.endswith("SingletonSeed"):
             for match in SEED_FIELD_RE.finditer(code):
-                add(simple_name(match.group(1)), "seed@" + rel, "process")
+                # 与其它锚点一致按 seed 文件所在模块 / 包反推作用域；
+                # BattleSeed 在 scene-server/.../battle/di/ 属战斗级。
+                add(simple_name(match.group(1)), "seed@" + rel, scope)
         for match in INJECT_CTOR_RE.finditer(code):
             ctor = match.group(1)
             if ctor == name:
@@ -264,7 +266,7 @@ def classify(root: Path, points: dict[str, dict],
             buckets["exempt"].append(item)
             continue
         # 同名类分属不同模块 / 作用域：主判定的作用域 SHALL 按选中文件的业务包
-        # 反推，避免短名归并后用另一模块的 scope 误判（BattleType 在 central / scene 各一份）。
+        # 反推，避免短名归并后用另一模块的 scope 误判（同名候选由防漏检守护）。
         expected_scope = entry["scope"]
         if len(entry.get("candidates", [])) > 1:
             expected_scope = scope_of(to_posix(root, path))

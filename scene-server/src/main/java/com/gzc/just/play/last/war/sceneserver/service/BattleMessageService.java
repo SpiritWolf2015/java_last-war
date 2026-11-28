@@ -20,10 +20,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.config.BattlePhaseDurationConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
@@ -75,7 +75,7 @@ public class BattleMessageService implements ProcessService {
             }
 
             int mapId = createBattle.hasMapid() ? createBattle.getMapid() : 0;
-            BattleType battleType = mapBattleType(createBattle.getBattletype());
+            SceneBattleType battleType = mapBattleType(createBattle.getBattletype());
             int declaredPlayers = createBattle.getUserinfoCount() + createBattle.getAiRobotListCount();
             int maxPlayers = Math.max(declaredPlayers, 10);
 
@@ -201,9 +201,9 @@ public class BattleMessageService implements ProcessService {
         }
     }
 
-    private BattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
+    private SceneBattleType mapBattleType(CSToSS.CreateBattle.BattleType type) {
         if (type == null) {
-            return BattleType.FREE; // 默认自由战斗
+            return SceneBattleType.FREE; // 默认自由战斗
         }
         // 协议枚举值与 Java 枚举值完全一致，直接映射
         return BattleTypeUtils.fromProto(type.getNumber());

@@ -22,7 +22,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.phase.BattlePhaseAppService;
 import com.gzc.just.play.last.war.sceneserver.battle.recovery.BattleRecoveryAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
@@ -88,7 +88,7 @@ class BattleDiSmokeTest {
             .build();
     }
 
-    private static BattleSeed newSeed(long battleId, BattleType battleType) {
+    private static BattleSeed newSeed(long battleId, SceneBattleType battleType) {
         return new BattleSeed(battleId, "Battle-" + battleId, 112L, battleType, null, null);
     }
 
@@ -109,8 +109,8 @@ class BattleDiSmokeTest {
     void eachBattleShouldGetIndependentComponentAndSession() {
         BattleComponent.Factory factory = newRoot().battleComponentFactory();
 
-        BattleSession first = factory.create(newSeed(1001L, BattleType.MATCH)).battleSession();
-        BattleSession second = factory.create(newSeed(1002L, BattleType.MATCH)).battleSession();
+        BattleSession first = factory.create(newSeed(1001L, SceneBattleType.MATCH)).battleSession();
+        BattleSession second = factory.create(newSeed(1002L, SceneBattleType.MATCH)).battleSession();
 
         assertNotSame(first, second, "跨战斗 SHALL NOT 共享战斗根对象");
         assertEquals(1001L, first.getBattleId());
@@ -121,7 +121,7 @@ class BattleDiSmokeTest {
     @DisplayName("BattleScope 保证同一组件内战斗根对象只创建一次")
     void battleScopeShouldKeepSingleSessionPerComponent() {
         BattleComponent component = newRoot().battleComponentFactory()
-            .create(newSeed(2001L, BattleType.MATCH));
+            .create(newSeed(2001L, SceneBattleType.MATCH));
 
         assertSame(component.battleSession(), component.battleSession(), "同一组件内应复用同一实例");
     }
@@ -130,7 +130,7 @@ class BattleDiSmokeTest {
     @DisplayName("GUIDE1 入参应创建 GuideBattleSession")
     void guide1SeedShouldCreateGuideBattleSession() {
         BattleSession session = newRoot().battleComponentFactory()
-            .create(newSeed(3001L, BattleType.GUIDE1)).battleSession();
+            .create(newSeed(3001L, SceneBattleType.GUIDE1)).battleSession();
 
         assertInstanceOf(GuideBattleSession.class, session);
     }

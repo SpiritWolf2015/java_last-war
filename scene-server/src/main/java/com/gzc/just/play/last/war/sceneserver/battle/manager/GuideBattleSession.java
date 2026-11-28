@@ -4,7 +4,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
  * 引导战斗 runtime。
  * <p>
  * 对齐 C++ `CSSGuideBattle : CSSBattle` 的子类语义：
- * - 仅由 `BattleType.GUIDE1` 建战路径创建；
+ * - 仅由 `SceneBattleType.GUIDE1` 建战路径创建；
  * - 默认启用 guide 受击规则；
  * - 通过明确的 guide specialization 能力标识承接 guide step 消息与后续长尾 hook。
  */

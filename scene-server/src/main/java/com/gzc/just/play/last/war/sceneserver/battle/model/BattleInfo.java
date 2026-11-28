@@ -22,7 +22,7 @@ public class BattleInfo implements InBattlePojo {
     private long battleId;
 
     /** 默认对齐 C++ eBattleType_Free，避免临时构造的 BattleInfo 出现 null 类型。 */
-    private BattleType battleType = BattleType.FREE;
+    private SceneBattleType battleType = SceneBattleType.FREE;
 
     private BattleState battleStatus;
 

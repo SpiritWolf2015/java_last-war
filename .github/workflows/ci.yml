@@ -20,12 +20,12 @@ jobs:
       # 注：push 到 main 时 HEAD 与 origin/main 一致，增量门禁会跳过未变更文件，
       # PR 才是主要的检查时机。
       - name: Checkout with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -34,10 +34,10 @@ jobs:
       # 检查逻辑全部落在 scripts/ci/（Python 跨平台脚本），本地执行
       # `python scripts/ci/check_all.py` 可复现。脚本选型：项目在 Windows / Linux
       # 两种开发机上开发，优先用 Python / Node.js，只有确实无法替代时才用 PowerShell / bash。
-      # 当前覆盖（check_all.py 共 8 步）：UTF-8 无 BOM 编码、中文注释/英文 log
-      # 双向扫描、战斗内零并发保护 API（§10.3 白名单）、JVM 热更友好静态形态
-      # （一文件一主体 / 禁 lambda·匿名类·enum switch，--all 全量硬门禁）、结构变更
-      # diff 审查（patch/hotfix 发布时由 HOTSWAP_PATCH_MODE=1 阻断）、spotless
-      # 增量格式、checkstyle 硬门禁、四层契约门禁测试。
+      # 当前覆盖（check_all.py 共 10 步）：UTF-8 无 BOM 编码、中文注释/英文 log
+      # 双向扫描、战斗内零并发保护 API（§10.3 白名单）、DI 契约覆盖率、JVM 热更
+      # 友好静态形态（一文件一主体 / 禁 lambda·匿名类·enum switch，--all 全量硬门禁）、
+      # 结构变更 diff 审查（patch/hotfix 发布时由 HOTSWAP_PATCH_MODE=1 阻断）、spotless
+      # 增量格式、checkstyle 硬门禁、四层契约门禁测试、docs 信息架构门禁。
       - name: Run project rule gates
         run: python3 scripts/ci/check_all.py

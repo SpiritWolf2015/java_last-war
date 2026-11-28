@@ -33,8 +33,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
@@ -367,7 +367,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.battleId = battleId;
         this.battleName = battleName;
         BattleSeed seed = new BattleSeed(battleId, battleName, miniBattleObjNum,
-            BattleType.MATCH, null, null);
+            SceneBattleType.MATCH, null, null);
         attachServices(BattleAssembler.forStandalone(this, seed));
     }
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
@@ -2287,8 +2287,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
         BattleInfo info = getBattleInfo();
-        BattleType battleType = info == null ? BattleType.FREE : info.getBattleType();
-        if (!supportsGuideBattleSpecialization() || battleType != BattleType.GUIDE1) {
+        SceneBattleType battleType = info == null ? SceneBattleType.FREE : info.getBattleType();
+        if (!supportsGuideBattleSpecialization() || battleType != SceneBattleType.GUIDE1) {
             LOGGER.warn("GuideStepComp rejected: battleId={}, playerId={}, battleType={}, guideSpecialized={}",
                 battleId,
                 playerId,

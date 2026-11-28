@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.sceneserver.battle.di.BattleSeed;
-import com.gzc.just.play.last.war.sceneserver.battle.model.BattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
 
 @DisplayName("战斗内消息路由：battleType 差异化、回落与唯一归属")
 class BattleMessageRouterTest {
@@ -30,7 +30,7 @@ class BattleMessageRouterTest {
 
     private static final int UNKNOWN = 999999;
 
-    private BattleMessageRouter router(BattleType type,
+    private BattleMessageRouter router(SceneBattleType type,
         Map<Integer, BattleMessageHandler> gcNormal,
         Map<Integer, BattleMessageHandler> gsNormal,
         Map<Integer, BattleMessageHandler> gcGuide,
@@ -49,7 +49,7 @@ class BattleMessageRouterTest {
         Map<Integer, BattleMessageHandler> gcGuide = new HashMap<>();
         gcGuide.put(GUIDE_STEP, guide);
 
-        BattleMessageRouter router = router(BattleType.GUIDE1, gcNormal,
+        BattleMessageRouter router = router(SceneBattleType.GUIDE1, gcNormal,
             new HashMap<>(), gcGuide, new HashMap<>());
         router.route(1L, GUIDE_STEP, new byte[0], null);
 
@@ -64,7 +64,7 @@ class BattleMessageRouterTest {
         Map<Integer, BattleMessageHandler> gcGuide = new HashMap<>();
         gcGuide.put(GUIDE_STEP, guide);
 
-        BattleMessageRouter router = router(BattleType.GUIDE2, new HashMap<>(),
+        BattleMessageRouter router = router(SceneBattleType.GUIDE2, new HashMap<>(),
             new HashMap<>(), gcGuide, new HashMap<>());
         router.route(1L, GUIDE_STEP, new byte[0], null);
 
@@ -81,7 +81,7 @@ class BattleMessageRouterTest {
         Map<Integer, BattleMessageHandler> gcGuide = new HashMap<>();
         gcGuide.put(GUIDE_STEP, guide);
 
-        BattleMessageRouter router = router(BattleType.MATCH, gcNormal,
+        BattleMessageRouter router = router(SceneBattleType.MATCH, gcNormal,
             new HashMap<>(), gcGuide, new HashMap<>());
         router.route(1L, GUIDE_STEP, new byte[0], null);
 
@@ -96,7 +96,7 @@ class BattleMessageRouterTest {
         Map<Integer, BattleMessageHandler> gcNormal = new HashMap<>();
         gcNormal.put(MOVE_DIR, normal);
 
-        BattleMessageRouter router = router(BattleType.GUIDE1, gcNormal,
+        BattleMessageRouter router = router(SceneBattleType.GUIDE1, gcNormal,
             new HashMap<>(), new HashMap<>(), new HashMap<>());
         router.route(1L, MOVE_DIR, new byte[0], null);
 
@@ -106,7 +106,7 @@ class BattleMessageRouterTest {
     @Test
     @DisplayName("未注册 msgId 显式失败，信息含 battleId / 来源命名空间 / msgId")
     void unregisteredMsgIdFails() {
-        BattleMessageRouter router = router(BattleType.MATCH, new HashMap<>(),
+        BattleMessageRouter router = router(SceneBattleType.MATCH, new HashMap<>(),
             new HashMap<>(), new HashMap<>(), new HashMap<>());
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -124,7 +124,7 @@ class BattleMessageRouterTest {
         gc.put(MOVE_DIR, mock(BattleMessageHandler.class));
         Map<Integer, BattleMessageHandler> gs = new HashMap<>();
         gs.put(MOVE_DIR, mock(BattleMessageHandler.class));
-        BattleMessageRouter router = router(BattleType.MATCH, gc, gs,
+        BattleMessageRouter router = router(SceneBattleType.MATCH, gc, gs,
             new HashMap<>(), new HashMap<>());
 
         assertThrows(IllegalStateException.class,
@@ -137,7 +137,7 @@ class BattleMessageRouterTest {
         BattleMessageHandler gcHandler = mock(BattleMessageHandler.class);
         Map<Integer, BattleMessageHandler> gc = new HashMap<>();
         gc.put(MOVE_DIR, gcHandler);
-        BattleMessageRouter gcRouter = router(BattleType.MATCH, gc, new HashMap<>(),
+        BattleMessageRouter gcRouter = router(SceneBattleType.MATCH, gc, new HashMap<>(),
             new HashMap<>(), new HashMap<>());
         gcRouter.route(1L, MOVE_DIR, new byte[0], null);
         verify(gcHandler).handle(eq(1L), eq(MOVE_DIR), any(), any());
@@ -145,7 +145,7 @@ class BattleMessageRouterTest {
         BattleMessageHandler gsHandler = mock(BattleMessageHandler.class);
         Map<Integer, BattleMessageHandler> gs = new HashMap<>();
         gs.put(MOVE_DIR, gsHandler);
-        BattleMessageRouter gsRouter = router(BattleType.MATCH, new HashMap<>(), gs,
+        BattleMessageRouter gsRouter = router(SceneBattleType.MATCH, new HashMap<>(), gs,
             new HashMap<>(), new HashMap<>());
         gsRouter.route(1L, MOVE_DIR, new byte[0], null);
         verify(gsHandler).handle(eq(1L), eq(MOVE_DIR), any(), any());
@@ -162,10 +162,10 @@ class BattleMessageRouterTest {
         secondMap.put(MOVE_DIR, secondHandler);
 
         BattleMessageRouter first = new BattleMessageRouter(
-            new BattleSeed(101L, "Battle-A", 112L, BattleType.MATCH, null, null),
+            new BattleSeed(101L, "Battle-A", 112L, SceneBattleType.MATCH, null, null),
             firstMap, new HashMap<>(), new HashMap<>(), new HashMap<>());
         BattleMessageRouter second = new BattleMessageRouter(
-            new BattleSeed(202L, "Battle-B", 112L, BattleType.MATCH, null, null),
+            new BattleSeed(202L, "Battle-B", 112L, SceneBattleType.MATCH, null, null),
             secondMap, new HashMap<>(), new HashMap<>(), new HashMap<>());
 
         first.route(1L, MOVE_DIR, new byte[0], null);

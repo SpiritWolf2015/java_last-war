@@ -17,7 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
  * - eBattleType_Guide2 = 4：引导2战斗
  */
 @Getter
-public enum BattleType implements InBattlePojo {
+public enum SceneBattleType implements InBattlePojo {
     FREE(0),     // 自由战斗（对齐 C++ eBattleType_Free）
     ROOM(1),     // 房间战斗（对齐 C++ eBattleType_Room）
     MATCH(2),    // 匹配战斗（对齐 C++ eBattleType_Match）
@@ -26,7 +26,7 @@ public enum BattleType implements InBattlePojo {
 
     final int code;
 
-    BattleType(int code) {
+    SceneBattleType(int code) {
         this.code = code;
     }
 }
