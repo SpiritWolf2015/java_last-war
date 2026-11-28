@@ -89,11 +89,11 @@ change 保持 ACTIVE 待用户手动 push 后归档。
 - `fb974815` 阶段 1-3：生产代码 + 测试改造 + 语义锁。
 - 阶段 4-5 收尾 commit（本次提交：tasks.md 勾选与验证证据），hash 由最终回复给出。
 
-change 保持 ACTIVE 待用户手动 push 后归档；6.1 保留未勾选（AI 无法代跑）。
+change 保持 ACTIVE 待用户手动 push 后归档；6.1 已于 2026-11-28 销项（见文末销项结论）。
 
 ## 6. 【待确认】
 
-- [ ] 6.1 未来「引导战 CS 建战入口」SHALL 复核所有发号入口仍收口到全局 actor；
+- [x] 6.1 未来「引导战 CS 建战入口」SHALL 复核所有发号入口仍收口到全局 actor；
   该入口当前不存在、无法真机实证，**【待确认】**，AI 无法代跑，保留未勾选
   （见 design.md【待确认】）。
 
@@ -125,3 +125,16 @@ git diff --check
   SHALL NOT 走热更 patch。
 - C++ 与 Unity 目录只读，SHALL NOT 写入；无 C++ 语义变更，不适用知识库回写
   （归档说明注明）。
+
+## 6.1 销项结论（2026-11-28）
+
+原 6.1 的前提「引导战 CS 建战入口当前不存在、无法真机实证」已被后续实施型 change
+`port-cs-guide-battle-creation-entry`（2026-11-28 已归档）推翻：该 change 补齐了引导战
+CS 建战入口，并由 `GuideBattleEntryContractTest#s2_nextShallOnlyReachGlobalActorPaths`
+全库扫描生产 `battleIdGenerator.next()` 调用点、断言每个入口都落在全局 actor 可达路径
+（具名 `GuideBattleCommand` → `commandSink` → 全局 actor），且经 S2 真红破坏点验证。
+故 6.1 销项，SHALL NOT 再写成「待确认」。
+
+**真机联调仍留【待确认】**（见 port change 3.1 / 本 change design.md【待确认】），
+SHALL NOT 写成「全链路已验证」。本 change 为纯工程化 / 重构，无 C++ 语义变更，
+按 `.codebuddy/rules/移植文档沉淀规则.md` 第 4 节不适用按 server token 回写知识库。

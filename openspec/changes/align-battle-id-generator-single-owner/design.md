@@ -106,6 +106,12 @@ SHALL NOT 修改 `check_di_contract_coverage.py` 判据、SHALL NOT 向
   SHALL NOT 写成「已验证安全」；须在后续 change 中把「所有发号入口 SHALL 收口到
   全局 actor」作为前置条件复核。
 
+- 2026-11-28 销项订正（只增不改）：后续 change `port-cs-guide-battle-creation-entry`
+  已补齐引导战 CS 建战入口，并用
+  `GuideBattleEntryContractTest#s2_nextShallOnlyReachGlobalActorPaths` 把「所有发号入口
+  SHALL 收口全局 actor」转成全库源码扫描 + 真红语义锁。本条【待确认】的前提「该入口
+  当前不存在」已不成立，予以销项；真机联调仍由该 change 3.1 保留【待确认】。
+
 ## 文档沉淀声明
 
 本 change 为纯工程化 / 重构（作用域契约、并发保护降级、DI 图覆盖），不产生新的

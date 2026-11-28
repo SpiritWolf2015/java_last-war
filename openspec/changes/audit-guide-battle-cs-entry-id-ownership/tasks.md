@@ -55,6 +55,26 @@ SHALL NOT 改协议、SHALL NOT 动 `BattleIdGenerator`。第 0-1 章为本轮�
 - [ ] 2.8 tasks 全部勾选后、归档前派 `doc-syncer`（token=`cs`）回写
   `docs/cppToJava/servers/central/`，主 agent 复核后提交（规则 1-3）。
 
+### 后续实施结果（2026-11-28，只增不改）
+
+第 2 章 2.1~2.8 已由独立实施型 change `port-cs-guide-battle-creation-entry`
+（2026-11-28 已归档）落实。本评估 change 按 proposal「SHALL NOT 混批」保持 2.x
+未勾选、不补代码：
+
+- 2.1 / 2.2 **按实证否决字面**：8240 是 GC 消息，经 GS `GSToCS.ReportGCMsg`(8195)
+  的 `othermsgid` 包装转发到 CS，CS 外层 msgId 恒为 8195、从不直接收 8240；
+  按字面在 `CentralServerDeserializerConfig` 补反序列化器 / 新建
+  `@MessageHandler(8240)` 会永不触发＝死代码。实际落点为 GS 侧
+  `CentralMessageForwarder.@GcForward` 补 8240 +
+  `GateServerDeserializerConfig` 补 `AskCSCreateGuideBattle` 反序列化器，
+  CS 侧 `ReportGCMsgHandler` 按 `othermsgid==8240` 分发。偏差只在实施 change 登记，
+  本文件 2.1 / 2.2 原文按「只增不改」不动。
+- 2.3 / 2.4 / 2.5 / 2.7 / 2.8 已由该 change 的 `GuideBattleCommand`、
+  `GuideBattleCreationService`、S1–S6 语义锁与行为测试、全量回归与真红、
+  doc-syncer 回写 `cs` / `gs` 知识库完成。
+- 2.6 零消费项（16434 / 8231 / `GuideAward`）与 3.1 Unity 真机全流程
+  **仍保留【待确认】**，SHALL NOT 写成已闭环。
+
 ## 3. 真机联调【待确认】
 
 - [ ] 3.1 Unity 真机引导战 GUIDE1 / GUIDE2 全流程（建战 → 选英雄 →
