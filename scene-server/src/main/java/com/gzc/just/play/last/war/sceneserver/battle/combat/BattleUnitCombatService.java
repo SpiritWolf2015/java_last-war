@@ -612,69 +612,49 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (type == null) {
             return;
         }
-        switch (type) {
-            case ATTACK:
-                unit.setAttack(unit.getAttack() + delta);
-                break;
-            case DEFENSE:
-                unit.setDefense(unit.getDefense() + delta);
-                break;
-            case SPEED:
-                GameUnitUtils.setSpeed(unit, GameUnitUtils.getSpeed(unit) + delta);
-                break;
-            case MAX_HEALTH:
-                unit.setMaxHealth(Math.max(1, (int) (unit.getMaxHealth() + delta)));
-                if (unit.getCurrentHealth() > unit.getMaxHealth()) {
-                    unit.setCurrentHealth(unit.getMaxHealth());
-                }
-                break;
-            case CURRENT_HEALTH:
-                unit.setCurrentHealth(Math.max(0,
-                    Math.min(unit.getMaxHealth(), (int) (unit.getCurrentHealth() + delta))));
-                break;
-            case HEALTH_RECOVER_RATE:
-                unit.setHealthRecoverRate(Math.max(0, unit.getHealthRecoverRate() + delta));
-                break;
-            case HEALTH_RECOVER_DELAY:
-                GameUnitUtils.setHealthRecoverDelay(unit, Math.max(0, unit.getHealthRecoverDelay() + (long) delta));
-                break;
-            case MAX_MANA:
-                unit.setMaxMana(Math.max(0, (int) (unit.getMaxMana() + delta)));
-                if (unit.getCurrentMana() > unit.getMaxMana()) {
-                    unit.setCurrentMana(unit.getMaxMana());
-                }
-                break;
-            case CURRENT_MANA:
-                unit.setCurrentMana(Math.max(0,
-                    Math.min(unit.getMaxMana(), (int) (unit.getCurrentMana() + delta))));
-                break;
-            case MANA_RECOVER_RATE:
-                unit.setManaRecoverRate(Math.max(0, unit.getManaRecoverRate() + delta));
-                break;
-            case MANA_RECOVER_DELAY:
-                GameUnitUtils.setManaRecoverDelay(unit, Math.max(0, unit.getManaRecoverDelay() + (long) delta));
-                break;
-            case CRITICAL_RATE:
-                GameUnitUtils.setCriticalRate(unit, Math.max(0, Math.min(1, unit.getCriticalRate() + delta)));
-                break;
-            case CRITICAL_DAMAGE:
-                GameUnitUtils.setCritDamage(unit, Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
-                break;
-            case DODGE_RATE:
-                unit.setDodgeRate(Math.max(0, Math.min(10000, unit.getDodgeRate() + (int) delta)));
-                break;
-            case DAMAGE_REDUCE_RATE:
-                GameUnitUtils.setDamageReduceRate(unit, Math.max(0,
-                    Math.min(10000, unit.getDamageReduceRate() + (int) delta)));
-                break;
-            case ARMOR_PENETRATION:
-                GameUnitUtils.setArmorPenetration(unit, Math.max(0, unit.getArmorPenetration() + (int) delta));
-                break;
-            case GOLD:
-                LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
-                break;
-            default:
-                break;
+        if (type == AttributeType.ATTACK) {
+            unit.setAttack(unit.getAttack() + delta);
+        } else if (type == AttributeType.DEFENSE) {
+            unit.setDefense(unit.getDefense() + delta);
+        } else if (type == AttributeType.SPEED) {
+            GameUnitUtils.setSpeed(unit, GameUnitUtils.getSpeed(unit) + delta);
+        } else if (type == AttributeType.MAX_HEALTH) {
+            unit.setMaxHealth(Math.max(1, (int) (unit.getMaxHealth() + delta)));
+            if (unit.getCurrentHealth() > unit.getMaxHealth()) {
+                unit.setCurrentHealth(unit.getMaxHealth());
+            }
+        } else if (type == AttributeType.CURRENT_HEALTH) {
+            unit.setCurrentHealth(Math.max(0,
+                Math.min(unit.getMaxHealth(), (int) (unit.getCurrentHealth() + delta))));
+        } else if (type == AttributeType.HEALTH_RECOVER_RATE) {
+            unit.setHealthRecoverRate(Math.max(0, unit.getHealthRecoverRate() + delta));
+        } else if (type == AttributeType.HEALTH_RECOVER_DELAY) {
+            GameUnitUtils.setHealthRecoverDelay(unit, Math.max(0, unit.getHealthRecoverDelay() + (long) delta));
+        } else if (type == AttributeType.MAX_MANA) {
+            unit.setMaxMana(Math.max(0, (int) (unit.getMaxMana() + delta)));
+            if (unit.getCurrentMana() > unit.getMaxMana()) {
+                unit.setCurrentMana(unit.getMaxMana());
+            }
+        } else if (type == AttributeType.CURRENT_MANA) {
+            unit.setCurrentMana(Math.max(0,
+                Math.min(unit.getMaxMana(), (int) (unit.getCurrentMana() + delta))));
+        } else if (type == AttributeType.MANA_RECOVER_RATE) {
+            unit.setManaRecoverRate(Math.max(0, unit.getManaRecoverRate() + delta));
+        } else if (type == AttributeType.MANA_RECOVER_DELAY) {
+            GameUnitUtils.setManaRecoverDelay(unit, Math.max(0, unit.getManaRecoverDelay() + (long) delta));
+        } else if (type == AttributeType.CRITICAL_RATE) {
+            GameUnitUtils.setCriticalRate(unit, Math.max(0, Math.min(1, unit.getCriticalRate() + delta)));
+        } else if (type == AttributeType.CRITICAL_DAMAGE) {
+            GameUnitUtils.setCritDamage(unit, Math.max(0, Math.min(100000, unit.getCritDamage() + (int) delta)));
+        } else if (type == AttributeType.DODGE_RATE) {
+            unit.setDodgeRate(Math.max(0, Math.min(10000, unit.getDodgeRate() + (int) delta)));
+        } else if (type == AttributeType.DAMAGE_REDUCE_RATE) {
+            GameUnitUtils.setDamageReduceRate(unit, Math.max(0,
+                Math.min(10000, unit.getDamageReduceRate() + (int) delta)));
+        } else if (type == AttributeType.ARMOR_PENETRATION) {
+            GameUnitUtils.setArmorPenetration(unit, Math.max(0, unit.getArmorPenetration() + (int) delta));
+        } else if (type == AttributeType.GOLD) {
+            LOGGER.warn("Attempted to modify gold attribute in GameUnit, but it is not managed by this class");
         }
     }
 

@@ -956,16 +956,14 @@ public class SkillConfigManager implements InBattleDao {
     }
 
     private static TargetType parseEffectTargetType(int targetTypeCode) {
-        switch (targetTypeCode) {
-            case 1:
-                // 对齐 C++ `eSMTC_Self`：effect 级 camp 过滤实际表示“非敌方/同阵营”，不是严格 `caster==target`。
-                return TargetType.ALLY;
-            case 3:
-                return TargetType.ALL;
-            case 2:
-            default:
-                return TargetType.ENEMY;
+        if (targetTypeCode == 1) {
+            // 对齐 C++ `eSMTC_Self`：effect 级 camp 过滤实际表示"非敌方/同阵营"，不是严格 `caster==target`。
+            return TargetType.ALLY;
         }
+        if (targetTypeCode == 3) {
+            return TargetType.ALL;
+        }
+        return TargetType.ENEMY;
     }
 
     /**
@@ -1065,29 +1063,20 @@ public class SkillConfigManager implements InBattleDao {
         cfg.setBounceSearchRange(Math.max(0f, (float) src.flyPar2));
 
         // EmitType
-        switch (src.emitType) {
-            case 2:
-                cfg.setFlyEmitType(FlyEmitType.DIRECT);
-                break;
-            case 3:
-                cfg.setFlyEmitType(FlyEmitType.BOOMERANG);
-                break;
-            case 4:
-                cfg.setFlyEmitType(FlyEmitType.BOUNCE);
-                break;
-            case 5:
-                cfg.setFlyEmitType(FlyEmitType.BOUNCE_NO_REPEAT);
-                break;
-            case 6:
-                cfg.setFlyEmitType(FlyEmitType.AREA);
-                break;
-            case 7:
-                cfg.setFlyEmitType(FlyEmitType.AUTO_FIND);
-                break;
-            case 1:
-            default:
-                cfg.setFlyEmitType(FlyEmitType.FOLLOW);
-                break;
+        if (src.emitType == 2) {
+            cfg.setFlyEmitType(FlyEmitType.DIRECT);
+        } else if (src.emitType == 3) {
+            cfg.setFlyEmitType(FlyEmitType.BOOMERANG);
+        } else if (src.emitType == 4) {
+            cfg.setFlyEmitType(FlyEmitType.BOUNCE);
+        } else if (src.emitType == 5) {
+            cfg.setFlyEmitType(FlyEmitType.BOUNCE_NO_REPEAT);
+        } else if (src.emitType == 6) {
+            cfg.setFlyEmitType(FlyEmitType.AREA);
+        } else if (src.emitType == 7) {
+            cfg.setFlyEmitType(FlyEmitType.AUTO_FIND);
+        } else {
+            cfg.setFlyEmitType(FlyEmitType.FOLLOW);
         }
 
         if (!hitNext.ids.isEmpty()) {
@@ -1119,33 +1108,23 @@ public class SkillConfigManager implements InBattleDao {
         applyBaseEffectCfg(src, cfg);
 
         // AOE 中心
-        switch (src.skillAOECate) {
-            case 2:
-                cfg.setSkillAoeCate(SkillAOECate.TARGET_CENTER);
-                break;
-            case 3:
-                cfg.setSkillAoeCate(SkillAOECate.FIX_DIST_EX);
-                break;
-            case 1:
-            default:
-                cfg.setSkillAoeCate(SkillAOECate.SELF_CENTER);
-                break;
+        if (src.skillAOECate == 2) {
+            cfg.setSkillAoeCate(SkillAOECate.TARGET_CENTER);
+        } else if (src.skillAOECate == 3) {
+            cfg.setSkillAoeCate(SkillAOECate.FIX_DIST_EX);
+        } else {
+            cfg.setSkillAoeCate(SkillAOECate.SELF_CENTER);
         }
 
         // 形状
-        switch (src.skillShapeType) {
-            case 2:
-                cfg.setRangeShapeType(RangeShapeType.RECTANGLE);
-                break;
-            case 3:
-                cfg.setRangeShapeType(RangeShapeType.SECTOR);
-                break;
-            case 1:
-                cfg.setRangeShapeType(RangeShapeType.CIRCLE);
-                break;
-            default:
-                cfg.setRangeShapeType(null);
-                break;
+        if (src.skillShapeType == 2) {
+            cfg.setRangeShapeType(RangeShapeType.RECTANGLE);
+        } else if (src.skillShapeType == 3) {
+            cfg.setRangeShapeType(RangeShapeType.SECTOR);
+        } else if (src.skillShapeType == 1) {
+            cfg.setRangeShapeType(RangeShapeType.CIRCLE);
+        } else {
+            cfg.setRangeShapeType(null);
         }
 
         cfg.setRangePar1((float) src.rangePar1);
@@ -1342,19 +1321,14 @@ public class SkillConfigManager implements InBattleDao {
         cfg.setIntervalTime(Math.max(0, src.effectInterval));
 
         // ReplaceType 映射（对齐 C++ EReplaceType）
-        switch (src.replaceType) {
-            case 1:
-                cfg.setReplaceType(ReplaceType.FORBID);
-                break;
-            case 2:
-                cfg.setReplaceType(ReplaceType.RESET);
-                break;
-            case 3:
-                cfg.setReplaceType(ReplaceType.SINGLE_CALCULATE);
-                break;
-            default:
-                cfg.setReplaceType(ReplaceType.NONE);
-                break;
+        if (src.replaceType == 1) {
+            cfg.setReplaceType(ReplaceType.FORBID);
+        } else if (src.replaceType == 2) {
+            cfg.setReplaceType(ReplaceType.RESET);
+        } else if (src.replaceType == 3) {
+            cfg.setReplaceType(ReplaceType.SINGLE_CALCULATE);
+        } else {
+            cfg.setReplaceType(ReplaceType.NONE);
         }
 
         cfg.setReplaceTimes(Math.max(0, src.replaceTimes));
@@ -1395,26 +1369,20 @@ public class SkillConfigManager implements InBattleDao {
     private static void applyEffectCateToConfig(int effectCate, EffectConfig cfg) {
 
         // 对齐 C++ enum EEffectCate（见 FBAll_Const.h）
-        switch (effectCate) {
-            case 1: // eEffectCate_PhyHurt
-                cfg.setEffectType(EffectType.DAMAGE);
-                cfg.setDamageType(EffectDamageType.PHYSICAL);
-                break;
-            case 2: // eEffectCate_MagicHurt
-                cfg.setEffectType(EffectType.DAMAGE);
-                cfg.setDamageType(EffectDamageType.MAGIC);
-                break;
-            case 29: // eEffectCate_TrueHurt
-                cfg.setEffectType(EffectType.DAMAGE);
-                cfg.setDamageType(EffectDamageType.TRUE);
-                break;
-            case 3: // eEffectCate_CurHP
-                cfg.setEffectType(EffectType.HEAL);
-                break;
-            default:
-                // 其他类型（属性改变/控制等）在 Java 侧后续再细化；先落到 BUFF，保证链式展开不 NPE。
-                cfg.setEffectType(EffectType.BUFF);
-                break;
+        if (effectCate == 1) { // eEffectCate_PhyHurt
+            cfg.setEffectType(EffectType.DAMAGE);
+            cfg.setDamageType(EffectDamageType.PHYSICAL);
+        } else if (effectCate == 2) { // eEffectCate_MagicHurt
+            cfg.setEffectType(EffectType.DAMAGE);
+            cfg.setDamageType(EffectDamageType.MAGIC);
+        } else if (effectCate == 29) { // eEffectCate_TrueHurt
+            cfg.setEffectType(EffectType.DAMAGE);
+            cfg.setDamageType(EffectDamageType.TRUE);
+        } else if (effectCate == 3) { // eEffectCate_CurHP
+            cfg.setEffectType(EffectType.HEAL);
+        } else {
+            // 其他类型（属性改变/控制等）在 Java 侧后续再细化；先落到 BUFF，保证链式展开不 NPE。
+            cfg.setEffectType(EffectType.BUFF);
         }
     }
 

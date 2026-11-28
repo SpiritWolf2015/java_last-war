@@ -1390,19 +1390,11 @@ public class SightSystem implements InBattleService {
         if (sightType == null) {
             return;
         }
-        switch (sightType) {
-            case ALL:
-            case SELF_AND_OB:
-            case DEFAULT:
-                sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
-                break;
-            case OB_ONLY:
-                // C++ 中 OB_ONLY 类型的消息不通过此方法发送
-                break;
-            default:
-                break;
-
+        if (sightType == SightMsgType.ALL || sightType == SightMsgType.SELF_AND_OB
+            || sightType == SightMsgType.DEFAULT) {
+            sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
         }
+        // OB_ONLY 及其它类型：C++ 中 OB_ONLY 类型的消息不通过此方法发送，保持不处理
     }
 
     /**

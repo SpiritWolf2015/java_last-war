@@ -476,31 +476,32 @@ public class SkillConfig {
         boolean enemy = CampRelationUtils.isEnemy(casterCamp, targetCamp);
         boolean ally = CampRelationUtils.isAlly(casterCamp, targetCamp);
 
-        switch (cate) {
-            case SELF:
-                return same;
-            case TEAM_MEMBER:
-            case TEAM_MEMBER_WITHOUT_SELF:
-                return !same && ally;
-            case ENEMY:
-                return enemy;
-            case ALL_OBJECT:
-                return true;
-            case ALL_FRIEND_UNIT:
-                return same || ally;
-            case NONE:
-            default:
-                if (same) {
-                    return canTargetSelf;
-                }
-                if (enemy) {
-                    return canTargetEnemy;
-                }
-                if (ally) {
-                    return canTargetAlly;
-                }
-                return false;
+        if (cate == SkillTargetCate.SELF) {
+            return same;
         }
+        if (cate == SkillTargetCate.TEAM_MEMBER
+            || cate == SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF) {
+            return !same && ally;
+        }
+        if (cate == SkillTargetCate.ENEMY) {
+            return enemy;
+        }
+        if (cate == SkillTargetCate.ALL_OBJECT) {
+            return true;
+        }
+        if (cate == SkillTargetCate.ALL_FRIEND_UNIT) {
+            return same || ally;
+        }
+        if (same) {
+            return canTargetSelf;
+        }
+        if (enemy) {
+            return canTargetEnemy;
+        }
+        if (ally) {
+            return canTargetAlly;
+        }
+        return false;
 
     }
 
@@ -555,41 +556,32 @@ public class SkillConfig {
             return;
         }
 
-        switch (cate) {
-            case SELF:
-                canTargetEnemy = false;
-                canTargetAlly = false;
-                canTargetSelf = true;
-                requiresTarget = false;
-                break;
-            case TEAM_MEMBER:
-            case TEAM_MEMBER_WITHOUT_SELF:
-                canTargetEnemy = false;
-                canTargetAlly = true;
-                canTargetSelf = false;
-                requiresTarget = true;
-                break;
-            case ENEMY:
-                canTargetEnemy = true;
-                canTargetAlly = false;
-                canTargetSelf = false;
-                requiresTarget = true;
-                break;
-            case ALL_OBJECT:
-                canTargetEnemy = true;
-                canTargetAlly = true;
-                canTargetSelf = true;
-                requiresTarget = true;
-                break;
-            case ALL_FRIEND_UNIT:
-                canTargetEnemy = false;
-                canTargetAlly = true;
-                canTargetSelf = true;
-                requiresTarget = true;
-                break;
-            case NONE:
-            default:
-                break;
+        if (cate == SkillTargetCate.SELF) {
+            canTargetEnemy = false;
+            canTargetAlly = false;
+            canTargetSelf = true;
+            requiresTarget = false;
+        } else if (cate == SkillTargetCate.TEAM_MEMBER
+            || cate == SkillTargetCate.TEAM_MEMBER_WITHOUT_SELF) {
+            canTargetEnemy = false;
+            canTargetAlly = true;
+            canTargetSelf = false;
+            requiresTarget = true;
+        } else if (cate == SkillTargetCate.ENEMY) {
+            canTargetEnemy = true;
+            canTargetAlly = false;
+            canTargetSelf = false;
+            requiresTarget = true;
+        } else if (cate == SkillTargetCate.ALL_OBJECT) {
+            canTargetEnemy = true;
+            canTargetAlly = true;
+            canTargetSelf = true;
+            requiresTarget = true;
+        } else if (cate == SkillTargetCate.ALL_FRIEND_UNIT) {
+            canTargetEnemy = false;
+            canTargetAlly = true;
+            canTargetSelf = true;
+            requiresTarget = true;
         }
     }
 
