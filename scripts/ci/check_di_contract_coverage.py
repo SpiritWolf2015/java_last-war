@@ -135,7 +135,9 @@ def java_main_files(root: Path) -> list[Path]:
         for name in filenames:
             if name.endswith(".java"):
                 result.append(Path(dirpath) / name)
-    return result
+    # 按相对 POSIX 路径排序，消除 os.walk 的文件系统顺序依赖与
+    # Windows \ / Linux / 分隔符差异，保证本地与 CI 的 by_type 选择一致。
+    return sorted(result, key=lambda p: os.path.relpath(str(p), str(root)).replace(os.sep, "/"))
 
 
 def to_posix(root: Path, path: Path) -> str:
@@ -146,8 +148,10 @@ def collect_points(root: Path) -> dict[str, dict]:
     """返回 类型名 -> {files, sources, scope} 的 DI 构造点并集。"""
     files = java_main_files(root)
     by_type: dict[str, Path] = {}
+    by_type_all: dict[str, list[Path]] = {}
     for path in files:
         by_type.setdefault(path.stem, path)
+        by_type_all.setdefault(path.stem, []).append(path)
 
     points: dict[str, dict] = {}
 
@@ -188,8 +192,10 @@ def collect_points(root: Path) -> dict[str, dict]:
                     add(type_name, "new@" + rel, scope_of(to_posix(root, type_path)))
 
     # 补齐每个构造点类型对应的源文件（可能不存在，即外部/生成类）。
+    # candidates 保留全部同名源文件，供 classify 做防漏检（短名归并会掩盖同名类）。
     for type_name, entry in points.items():
         entry["file"] = by_type.get(type_name)
+        entry["candidates"] = by_type_all.get(type_name, [])
     return points
 
 
@@ -240,17 +246,35 @@ def classify(root: Path, points: dict[str, dict],
             item["reason"] = "external-or-generated"
             buckets["exempt"].append(item)
             continue
+        # 同名类防静默漏检：构造点按短名归并，任一候选未声明契约且非豁免，
+        # SHALL 显式报违规，避免 os.walk 顺序差异让本地 / CI 判定分叉。
+        for candidate in entry.get("candidates", []):
+            if candidate == path or candidate.stem in BATTLE_FACADE_EXEMPT:
+                continue
+            if contract_families(candidate) or is_interface(candidate) or is_assembly(candidate):
+                continue
+            if inherited_contract(candidate, by_type):
+                continue
+            extra = dict(item)
+            extra["file"] = to_posix(root, candidate)
+            extra["reason"] = "ambiguous-same-name-no-layer-contract"
+            buckets["violating"].append(extra)
         if type_name in BATTLE_FACADE_EXEMPT and not contract_families(path):
             item["reason"] = "battle-state-facade"
             buckets["exempt"].append(item)
             continue
+        # 同名类分属不同模块 / 作用域：主判定的作用域 SHALL 按选中文件的业务包
+        # 反推，避免短名归并后用另一模块的 scope 误判（BattleType 在 central / scene 各一份）。
+        expected_scope = entry["scope"]
+        if len(entry.get("candidates", [])) > 1:
+            expected_scope = scope_of(to_posix(root, path))
         families = contract_families(path)
         if families:
-            if families == {entry["scope"]}:
+            if families == {expected_scope}:
                 buckets["compliant"].append(item)
             else:
                 item["reason"] = "scope-mismatch: declared %s, expected %s" % (
-                    sorted(families), entry["scope"])
+                    sorted(families), expected_scope)
                 buckets["violating"].append(item)
             continue
         if is_interface(path):
@@ -346,12 +370,21 @@ def build_fixture(root: Path) -> None:
         encoding="utf-8")
     (base / "BattleSession.java").write_text(
         "package com.example.battle;\npublic class BattleSession { }\n", encoding="utf-8")
+    (base / "DupType.java").write_text(
+        "package com.example.battle;\npublic class DupType implements ProcessPojo { }\n",
+        encoding="utf-8")
+    other = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "other"
+    other.mkdir(parents=True, exist_ok=True)
+    (other / "DupType.java").write_text(
+        "package com.example.other;\npublic class DupType implements ProcessPojo { }\n",
+        encoding="utf-8")
     assembly = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "di"
     assembly.mkdir(parents=True, exist_ok=True)
     (assembly / "CentralBootstrap.java").write_text(
         "package com.example.di;\npublic class CentralBootstrap {\n"
         "    void wire() { new BizService(); new BizHandler(); new ChildService(); }\n"
-        "    @Provides BattleSession provideSession() { return null; }\n}\n",
+        "    @Provides BattleSession provideSession() { return null; }\n"
+        "    @Provides DupType provideDup() { return null; }\n}\n",
         encoding="utf-8")
     ci = root / "scripts" / "ci"
     ci.mkdir(parents=True, exist_ok=True)
@@ -397,6 +430,32 @@ def run_self_test() -> int:
             any(i["type"] == "BizService" for i in buckets2["compliant"])
             and not any("BizService" in line for line in violations2),
             "补 ProcessService 后 SHALL 合规"))
+        results.append(("SAME_NAME_BOTH_COMPLIANT",
+            not any(i["reason"] == "ambiguous-same-name-no-layer-contract"
+                    for i in buckets2["violating"]),
+            "两个同名类都声明契约时 SHALL NOT 报歧义违规"))
+        mod = sys.modules[__name__]
+        original_files_fn = mod.java_main_files
+        try:
+            mod.java_main_files = lambda r: list(reversed(original_files_fn(r)))
+            _, buckets_rev, _, _, _, _ = evaluate(root, allowlist_path)
+        finally:
+            mod.java_main_files = original_files_fn
+
+        def signature(bucket_set) -> list:
+            return sorted((i["type"], i["file"] or "", i["reason"])
+                for i in bucket_set["violating"])
+
+        results.append(("ORDER_INDEPENDENT",
+            signature(buckets2) == signature(buckets_rev),
+            "文件遍历顺序反转 SHALL NOT 改变分类结果"))
+        dup = root / "central-server" / "src" / "main" / "java" / "com" / "example" / "other" / "DupType.java"
+        dup.write_text("package com.example.other;\npublic class DupType { }\n", encoding="utf-8")
+        _, buckets3, _, _, _, _ = evaluate(root, allowlist_path)
+        results.append(("SAME_NAME_GAP_DETECTED",
+            any(i["reason"] == "ambiguous-same-name-no-layer-contract"
+                for i in buckets3["violating"]),
+            "同名候选缺契约 SHALL 报歧义违规"))
 
         allowlist_path.write_text(ALLOWLIST_HEADER + "bogus/Missing.java # self-test\n",
             encoding="utf-8")
