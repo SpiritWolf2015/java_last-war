@@ -55,13 +55,7 @@ public class BattleManager implements ProcessService {
     /** Async 态超时兜底任务（C++ 无此兜底，属刻意补齐；批次 8.2c-6 裁定③登记的死字段，本轮不删） */
     private ScheduledFuture<?> asyncGuardTask;
 
-    /** Async 态超时阈值（毫秒）；配置值非法时回退默认 */
-    private static final long DEFAULT_ASYNC_TIMEOUT_MILLIS = 30_000L;
-
-    private long asyncTimeoutMillis = DEFAULT_ASYNC_TIMEOUT_MILLIS;
-
-    /** 兜底扫描周期（毫秒） */
-    private static final long ASYNC_GUARD_INTERVAL_MILLIS = 5_000L;
+    private long asyncTimeoutMillis = CentralBattleConsts.DEFAULT_ASYNC_TIMEOUT_MILLIS;
 
     /**
      * 由启动壳显式注入全部进程级业务依赖。
@@ -434,7 +428,8 @@ public class BattleManager implements ProcessService {
      * 因此这是刻意补齐而非复刻。</p>
      */
     public void rollbackExpiredAsyncBattles() {
-        long timeoutMillis = asyncTimeoutMillis > 0 ? asyncTimeoutMillis : DEFAULT_ASYNC_TIMEOUT_MILLIS;
+        long timeoutMillis = asyncTimeoutMillis > 0 ? asyncTimeoutMillis
+            : CentralBattleConsts.DEFAULT_ASYNC_TIMEOUT_MILLIS;
         long now = System.currentTimeMillis();
         for (Long battleId : new java.util.ArrayList<>(battleMap.keySet())) {
             if (battleId == null) {

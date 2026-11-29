@@ -19,23 +19,6 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  */
 public class PlayerInventoryJdbcRepository implements ProcessDao {
 
-    /** 查询列清单。 */
-    private static final String COLUMNS =
-        "inventory_id, player_id, item_id, item_name, item_type, quantity, is_equipped, created_at";
-
-    /** 按玩家查询全部行（WHERE 条件为语义关键）。 */
-    private static final String SELECT_BY_PLAYER =
-        "SELECT " + COLUMNS + " FROM player_inventory WHERE player_id = ?";
-
-    /** 按玩家统计行数。 */
-    private static final String COUNT_BY_PLAYER =
-        "SELECT COUNT(*) FROM player_inventory WHERE player_id = ?";
-
-    /** 插入一行并回填自增主键。 */
-    private static final String INSERT_SQL =
-        "INSERT INTO player_inventory (player_id, item_id, item_name, item_type, quantity, is_equipped, created_at) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-
     private final DataSource dataSource;
 
     /**
@@ -55,7 +38,8 @@ public class PlayerInventoryJdbcRepository implements ProcessDao {
      */
     public PlayerInventoryRow save(PlayerInventoryRow row) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            PreparedStatement ps = conn.prepareStatement(PlayerInventorySqlConsts.INSERT_SQL,
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, row.getPlayerId());
             ps.setLong(2, row.getItemId());
             ps.setString(3, row.getItemName());
@@ -84,7 +68,7 @@ public class PlayerInventoryJdbcRepository implements ProcessDao {
     public List<PlayerInventoryRow> findByPlayerId(long playerId) {
         List<PlayerInventoryRow> rows = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(SELECT_BY_PLAYER)) {
+            PreparedStatement ps = conn.prepareStatement(PlayerInventorySqlConsts.SELECT_BY_PLAYER)) {
             ps.setLong(1, playerId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -105,7 +89,7 @@ public class PlayerInventoryJdbcRepository implements ProcessDao {
      */
     public int countByPlayerId(long playerId) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(COUNT_BY_PLAYER)) {
+            PreparedStatement ps = conn.prepareStatement(PlayerInventorySqlConsts.COUNT_BY_PLAYER)) {
             ps.setLong(1, playerId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {

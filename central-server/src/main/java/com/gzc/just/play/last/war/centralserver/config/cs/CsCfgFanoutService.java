@@ -45,12 +45,6 @@ public class CsCfgFanoutService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgFanoutService.class);
 
-    /** C++ conf/CSConfig/CSGlobalCfg.cfg 线上实测：SS 六路功能开关取值为 1。 */
-    private static final int SS_FUNC_SWITCH_ON = 1;
-
-    /** C++ conf/CSConfig/CSGlobalCfg.cfg 线上实测：SS_log_refshtime=120000。 */
-    private static final int SS_LOG_REFRESH_TIME_MILLIS = 120000;
-
     private final CsCfgManager cfgManager;
 
     private final CsSkillCfgManager skillCfgManager;
@@ -274,12 +268,12 @@ public class CsCfgFanoutService implements ProcessService {
     private void sendGameLogSwitch(ChannelHandlerContext ctx) {
         CSToSS.SSGameFuncSwitch msg = CSToSS.SSGameFuncSwitch.newBuilder()
             .setMsgid(CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch)
-            .setLogWitch(SS_FUNC_SWITCH_ON)
-            .setGmWitch(SS_FUNC_SWITCH_ON)
-            .setSolderwitch(SS_FUNC_SWITCH_ON)
-            .setMonsterwitch(SS_FUNC_SWITCH_ON)
-            .setAltarsolderwitch(SS_FUNC_SWITCH_ON)
-            .setLogrefshtime(SS_LOG_REFRESH_TIME_MILLIS)
+            .setLogWitch(CsConfigConsts.SS_FUNC_SWITCH_ON)
+            .setGmWitch(CsConfigConsts.SS_FUNC_SWITCH_ON)
+            .setSolderwitch(CsConfigConsts.SS_FUNC_SWITCH_ON)
+            .setMonsterwitch(CsConfigConsts.SS_FUNC_SWITCH_ON)
+            .setAltarsolderwitch(CsConfigConsts.SS_FUNC_SWITCH_ON)
+            .setLogrefshtime(CsConfigConsts.SS_LOG_REFRESH_TIME_MILLIS)
             .build();
         NetUtils.sendMsg(ctx.channel(), CSToSS.MsgId.eMsgToSSFromCS_NotifySSGameSwitch_VALUE, msg);
         LOGGER.info("[CsCfgFanout] sent SSGameFuncSwitch");

@@ -26,6 +26,7 @@ import com.gzc.just.play.last.war.centralserver.config.CentralServerConfig;
 import com.gzc.just.play.last.war.centralserver.di.CentralProcessSingletonSeed;
 import com.gzc.just.play.last.war.centralserver.di.CentralRootComponent;
 import com.gzc.just.play.last.war.centralserver.di.DaggerCentralRootComponent;
+import com.gzc.just.play.last.war.centralserver.global.CentralActorConsts;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
 import com.gzc.just.play.last.war.centralserver.inventory.InventoryManager;
@@ -57,7 +58,7 @@ class CentralProcessGraphSmokeTest {
         assertNotNull(component.globalActor());
         assertSame(component.globalActor(), component.globalActor());
         assertSame(matchmakingService, component.matchmakingService());
-        assertEquals(CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS, component.globalActor().getTickIntervalMillis());
+        assertEquals(CentralActorConsts.TICK_INTERVAL_MILLIS, component.globalActor().getTickIntervalMillis());
     }
 
     @Test

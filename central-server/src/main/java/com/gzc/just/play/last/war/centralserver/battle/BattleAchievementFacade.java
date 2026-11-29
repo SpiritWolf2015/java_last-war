@@ -21,12 +21,6 @@ public class BattleAchievementFacade implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleAchievementFacade.class);
 
-    static final int FIRST_VICTORY_ID = 10001;
-
-    static final int TOTAL_VICTORY_ID = 10002;
-
-    static final int TOTAL_KILLS_ID = 10003;
-
     private final AchievementManager achievementManager = new AchievementManager();
 
     private PlayerAchievementRepository playerAchievementRepository;
@@ -45,12 +39,12 @@ public class BattleAchievementFacade implements ProcessService {
 
         boolean dirty = false;
         if (winner) {
-            achievementManager.updateAchievementProgress(playerId, FIRST_VICTORY_ID, 1);
-            achievementManager.updateAchievementProgress(playerId, TOTAL_VICTORY_ID, 1);
+            achievementManager.updateAchievementProgress(playerId, CentralBattleConsts.FIRST_VICTORY_ID, 1);
+            achievementManager.updateAchievementProgress(playerId, CentralBattleConsts.TOTAL_VICTORY_ID, 1);
             dirty = true;
         }
         if (heroKills > 0) {
-            achievementManager.updateAchievementProgress(playerId, TOTAL_KILLS_ID, heroKills);
+            achievementManager.updateAchievementProgress(playerId, CentralBattleConsts.TOTAL_KILLS_ID, heroKills);
             dirty = true;
         }
 
@@ -127,7 +121,7 @@ public class BattleAchievementFacade implements ProcessService {
 
     private void registerDefaults() {
         registerIfAbsent(new AchievementConfig(
-            FIRST_VICTORY_ID,
+            CentralBattleConsts.FIRST_VICTORY_ID,
             "首次战斗胜利",
             "赢得第一场战斗",
             AchievementType.FIRST_VICTORY,
@@ -139,7 +133,7 @@ public class BattleAchievementFacade implements ProcessService {
             "first_victory",
             "战斗"));
         registerIfAbsent(new AchievementConfig(
-            TOTAL_VICTORY_ID,
+            CentralBattleConsts.TOTAL_VICTORY_ID,
             "常胜将军",
             "累计赢得 10 场战斗",
             AchievementType.BATTLE_VICTORY,
@@ -151,7 +145,7 @@ public class BattleAchievementFacade implements ProcessService {
             "battle_victory",
             "战斗"));
         registerIfAbsent(new AchievementConfig(
-            TOTAL_KILLS_ID,
+            CentralBattleConsts.TOTAL_KILLS_ID,
             "百人斩",
             "累计击杀 100 名英雄",
             AchievementType.TOTAL_KILLS,

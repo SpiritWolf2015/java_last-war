@@ -37,31 +37,6 @@ public class CsSkillCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsSkillCfgManager.class);
 
-    private static final String DIR = "CSBattleMgr/NewSkill/";
-
-    /** C++ ESkillEffectType（FBAll_Const.h:2283） */
-    public static final int TYPE_NONE = 0;
-
-    public static final int TYPE_CACULATE = 1;
-
-    public static final int TYPE_EMIT = 2;
-
-    public static final int TYPE_RANGE = 3;
-
-    public static final int TYPE_LEADING = 4;
-
-    public static final int TYPE_SUMMON = 5;
-
-    public static final int TYPE_MOVE = 6;
-
-    public static final int TYPE_SWITCH = 7;
-
-    public static final int TYPE_PURIFICATION = 8;
-
-    public static final int TYPE_LINK = 9;
-
-    public static final int TYPE_BUF = 10;
-
     private final Map<Integer, SSNewSkillCfg> newSkillCfgMap = new LinkedHashMap<>();
 
     private final Map<Integer, SSkillModelAccountCfg> accountCfgMap = new LinkedHashMap<>();
@@ -221,7 +196,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelAccountCfg cfg = new SSkillModelAccountCfg();
-            fillBase(info, cfg, TYPE_CACULATE, "eTargetType", "n32EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_CACULATE, "eTargetType", "n32EventID");
             fillEffectInfo(info, cfg.effectInfo);
             accountCfgMap.put(id, cfg);
         }
@@ -235,7 +210,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelLeadingCfg cfg = new SSkillModelLeadingCfg();
-            fillBase(info, cfg, TYPE_LEADING, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_LEADING, "eTargetType", "EventID");
             cfg.leadingTime = CfgXml.intOf(info, "eLeadingTime", 0);
             cfg.isCheckTargetSta = CfgXml.boolOf(info, "bIsCheckTargetSta", false);
             leadingCfgMap.put(id, cfg);
@@ -251,7 +226,7 @@ public class CsSkillCfgManager implements ProcessDao {
             }
             SSkillModelEmitCfg cfg = new SSkillModelEmitCfg();
             // emit 表的目标类型键名为 EmitTarget
-            fillBase(info, cfg, TYPE_EMIT, "EmitTarget", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_EMIT, "EmitTarget", "EventID");
             cfg.emitType = CfgXml.intOf(info, "EmitType", 0);
             cfg.projFlySpeed = CfgXml.intOf(info, "FlySpeed", 0);
             cfg.flyPar1 = CfgXml.intOf(info, "FlyPar1", 0);
@@ -274,7 +249,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelRangeCfg cfg = new SSkillModelRangeCfg();
-            fillBase(info, cfg, TYPE_RANGE, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_RANGE, "eTargetType", "EventID");
             cfg.useMp = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHp = CfgXml.intOf(info, "n32UseHP", 0);
             cfg.useCP = CfgXml.intOf(info, "n32UseCP", 0);
@@ -302,7 +277,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelBufCfg cfg = new SSkillModelBufCfg();
-            fillBase(info, cfg, TYPE_BUF, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_BUF, "eTargetType", "EventID");
             cfg.buffTarget = CfgXml.intOf(info, "eBuffTarget", 0);
             cfg.useMp = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHp = CfgXml.intOf(info, "n32UseHP", 0);
@@ -332,7 +307,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModuleSummonCfg cfg = new SSkillModuleSummonCfg();
-            fillBase(info, cfg, TYPE_SUMMON, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_SUMMON, "eTargetType", "EventID");
             cfg.useMp = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHp = CfgXml.intOf(info, "n32UseHP", 0);
             cfg.useCP = CfgXml.intOf(info, "n32UseCP", 0);
@@ -356,7 +331,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelMoveCfg cfg = new SSkillModelMoveCfg();
-            fillBase(info, cfg, TYPE_MOVE, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_MOVE, "eTargetType", "EventID");
             cfg.useMP = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHP = CfgXml.intOf(info, "n32UseHP", 0);
             cfg.useCP = CfgXml.intOf(info, "n32UseCP", 0);
@@ -378,7 +353,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelSwitchCfg cfg = new SSkillModelSwitchCfg();
-            fillBase(info, cfg, TYPE_SWITCH, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_SWITCH, "eTargetType", "EventID");
             cfg.useMP = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHP = CfgXml.intOf(info, "n32UseHP", 0);
             cfg.useCP = CfgXml.intOf(info, "n32UseCP", 0);
@@ -396,7 +371,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelPurificationCfg cfg = new SSkillModelPurificationCfg();
-            fillBase(info, cfg, TYPE_PURIFICATION, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_PURIFICATION, "eTargetType", "EventID");
             cfg.useMP = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHP = CfgXml.intOf(info, "n32UseHP", 0);
             cfg.useCP = CfgXml.intOf(info, "n32UseCP", 0);
@@ -416,7 +391,7 @@ public class CsSkillCfgManager implements ProcessDao {
                 continue;
             }
             SSkillModelLinkCfg cfg = new SSkillModelLinkCfg();
-            fillBase(info, cfg, TYPE_LINK, "eTargetType", "EventID");
+            fillBase(info, cfg, CsConfigConsts.TYPE_LINK, "eTargetType", "EventID");
             cfg.useMP = CfgXml.intOf(info, "n32UseMP", 0);
             cfg.useHP = CfgXml.intOf(info, "n32UseHP", 0);
             cfg.useCP = CfgXml.intOf(info, "n32UseCP", 0);
@@ -513,7 +488,7 @@ public class CsSkillCfgManager implements ProcessDao {
     // ------------------------------------------------------------ 公共填充
 
     private List<Element> infosOf(String rootName) {
-        Element root = CfgXml.loadRoot(DIR + rootName + ".xml");
+        Element root = CfgXml.loadRoot(CsConfigConsts.DIR + rootName + ".xml");
         return CfgXml.children(root, "info");
     }
 

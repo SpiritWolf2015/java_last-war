@@ -12,7 +12,7 @@ import com.gzc.just.play.last.war.common.actor.ProcessGlobalInbox;
  * <p>对齐 C++ CentralServer 的单主线程 {@code CCSKernel::MainLoop()}：每 tick
  * {@code INetSessionMgr::Update()} + {@code OnHeartBeatImmediately()} +
  * {@code m_BattleTimer.Run()} + {@code Sleep(1)}（design D7.1）。
- * 这里的 {@value #TICK_INTERVAL_MILLIS} ms 是**主循环驱动时钟**，只用于驱动按时间判断的
+ * 这里的 {@value #CentralActorConsts.TICK_INTERVAL_MILLIS} ms 是**主循环驱动时钟**，只用于驱动按时间判断的
  * 定时任务，SHALL NOT 与 C++ {@code c_matcherDelay = 100} 的匹配节拍混淆，
  * SHALL NOT 据此把 {@code matchMgr.update()} 从 1000ms 改成 100ms
  * （批次 8.2c-6 裁定①：保持现有节拍语义，10 倍偏差另开 change）。
@@ -29,9 +29,6 @@ public class CentralGlobalActorRuntime extends ProcessGlobalActorRuntime {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CentralGlobalActorRuntime.class);
 
-    /** 主循环驱动时钟间隔（毫秒）；业务定时任务触发间隔由注册处按裁定①单独判断。 */
-    public static final long TICK_INTERVAL_MILLIS = 50L;
-
     private final TickState state;
 
     /** 以默认输入箱与 50ms 驱动时钟构造全局 actor。 */
@@ -40,7 +37,7 @@ public class CentralGlobalActorRuntime extends ProcessGlobalActorRuntime {
     }
 
     private CentralGlobalActorRuntime(TickState state) {
-        super("central-global-actor", new ProcessGlobalInbox(), TICK_INTERVAL_MILLIS,
+        super("central-global-actor", new ProcessGlobalInbox(), CentralActorConsts.TICK_INTERVAL_MILLIS,
             new CentralTickAction(state));
         this.state = state;
     }

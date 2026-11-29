@@ -18,50 +18,6 @@ public class BattleSettlementService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleSettlementService.class);
 
-    private static final int EXP_TIMELINE_BEGIN = 20;
-
-    private static final int EXP_TIMELINE_END = 40;
-
-    private static final int EXP_TIME_FIXED = 20;
-
-    private static final double WIN_EXP_LV_POWER = 1.3D;
-
-    private static final int WIN_EXP_TIME_COEF = 2;
-
-    private static final int WIN_EXP_LV_COEF = 2;
-
-    private static final int WIN_EXP_BASE = 125;
-
-    private static final double LOSE_EXP_LV_POWER = 1.1D;
-
-    private static final int LOSE_EXP_TIME_COEF = 1;
-
-    private static final int LOSE_EXP_LV_COEF = 1;
-
-    private static final int LOSE_EXP_BASE = 100;
-
-    private static final int GOLD_TIMELINE_BEGIN = 10;
-
-    private static final int GOLD_TIMELINE_MID = 20;
-
-    private static final int GOLD_TIMELINE_END = 55;
-
-    private static final int GOLD_TIME_FIXED = 20;
-
-    private static final int FIRST_WIN_GOLD_TIME_COEF_ONE = 20;
-
-    private static final int FIRST_WIN_GOLD_BASE = 200;
-
-    private static final int FIRST_WIN_GOLD_TIME_COEF_TWO = 2;
-
-    private static final int WIN_GOLD_TIME_COEF = 10;
-
-    private static final int WIN_GOLD_BASE = 100;
-
-    private static final int LOSE_GOLD_TIME_COEF = 3;
-
-    private static final int LOSE_GOLD_BASE = 30;
-
     private UserStatusService userStatusService;
 
     private QuestManager questManager;
@@ -194,17 +150,17 @@ public class BattleSettlementService implements ProcessService {
 
     private long calculateExpReward(User user, int battleMinutes, boolean winner) {
         Exp exp = battleRewardProperties != null ? battleRewardProperties.getExp() : null;
-        int timelineBegin = exp != null ? exp.getTimelineBegin() : EXP_TIMELINE_BEGIN;
-        int timelineEnd = exp != null ? exp.getTimelineEnd() : EXP_TIMELINE_END;
-        int timeFixed = exp != null ? exp.getTimeFixed() : EXP_TIME_FIXED;
-        double winLevelPower = exp != null ? exp.getWinLevelPower() : WIN_EXP_LV_POWER;
-        int winTimeCoefficient = exp != null ? exp.getWinTimeCoefficient() : WIN_EXP_TIME_COEF;
-        int winLevelCoefficient = exp != null ? exp.getWinLevelCoefficient() : WIN_EXP_LV_COEF;
-        int winBase = exp != null ? exp.getWinBase() : WIN_EXP_BASE;
-        double loseLevelPower = exp != null ? exp.getLoseLevelPower() : LOSE_EXP_LV_POWER;
-        int loseTimeCoefficient = exp != null ? exp.getLoseTimeCoefficient() : LOSE_EXP_TIME_COEF;
-        int loseLevelCoefficient = exp != null ? exp.getLoseLevelCoefficient() : LOSE_EXP_LV_COEF;
-        int loseBase = exp != null ? exp.getLoseBase() : LOSE_EXP_BASE;
+        int timelineBegin = exp != null ? exp.getTimelineBegin() : CentralBattleConsts.EXP_TIMELINE_BEGIN;
+        int timelineEnd = exp != null ? exp.getTimelineEnd() : CentralBattleConsts.EXP_TIMELINE_END;
+        int timeFixed = exp != null ? exp.getTimeFixed() : CentralBattleConsts.EXP_TIME_FIXED;
+        double winLevelPower = exp != null ? exp.getWinLevelPower() : CentralBattleConsts.WIN_EXP_LV_POWER;
+        int winTimeCoefficient = exp != null ? exp.getWinTimeCoefficient() : CentralBattleConsts.WIN_EXP_TIME_COEF;
+        int winLevelCoefficient = exp != null ? exp.getWinLevelCoefficient() : CentralBattleConsts.WIN_EXP_LV_COEF;
+        int winBase = exp != null ? exp.getWinBase() : CentralBattleConsts.WIN_EXP_BASE;
+        double loseLevelPower = exp != null ? exp.getLoseLevelPower() : CentralBattleConsts.LOSE_EXP_LV_POWER;
+        int loseTimeCoefficient = exp != null ? exp.getLoseTimeCoefficient() : CentralBattleConsts.LOSE_EXP_TIME_COEF;
+        int loseLevelCoefficient = exp != null ? exp.getLoseLevelCoefficient() : CentralBattleConsts.LOSE_EXP_LV_COEF;
+        int loseBase = exp != null ? exp.getLoseBase() : CentralBattleConsts.LOSE_EXP_BASE;
 
         int normalizedMinutes = battleMinutes <= timelineBegin ? timelineBegin : Math.min(battleMinutes, timelineEnd);
         double level = Math.max(1, user != null && user.getLevel() != null ? user.getLevel() : 1);
@@ -223,14 +179,15 @@ public class BattleSettlementService implements ProcessService {
 
     private long calculateGoldReward(int battleMinutes, boolean winner, boolean firstVictory) {
         Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
-        int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
-        int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
-        int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
-        int timeFixed = gold != null ? gold.getTimeFixed() : GOLD_TIME_FIXED;
-        int winTimeCoefficient = gold != null ? gold.getWinTimeCoefficient() : WIN_GOLD_TIME_COEF;
-        int winBase = gold != null ? gold.getWinBase() : WIN_GOLD_BASE;
-        int loseTimeCoefficient = gold != null ? gold.getLoseTimeCoefficient() : LOSE_GOLD_TIME_COEF;
-        int loseBase = gold != null ? gold.getLoseBase() : LOSE_GOLD_BASE;
+        int timelineBegin = gold != null ? gold.getTimelineBegin() : CentralBattleConsts.GOLD_TIMELINE_BEGIN;
+        int timelineMid = gold != null ? gold.getTimelineMid() : CentralBattleConsts.GOLD_TIMELINE_MID;
+        int timelineEnd = gold != null ? gold.getTimelineEnd() : CentralBattleConsts.GOLD_TIMELINE_END;
+        int timeFixed = gold != null ? gold.getTimeFixed() : CentralBattleConsts.GOLD_TIME_FIXED;
+        int winTimeCoefficient = gold != null ? gold.getWinTimeCoefficient() : CentralBattleConsts.WIN_GOLD_TIME_COEF;
+        int winBase = gold != null ? gold.getWinBase() : CentralBattleConsts.WIN_GOLD_BASE;
+        int loseTimeCoefficient = gold != null ? gold.getLoseTimeCoefficient()
+            : CentralBattleConsts.LOSE_GOLD_TIME_COEF;
+        int loseBase = gold != null ? gold.getLoseBase() : CentralBattleConsts.LOSE_GOLD_BASE;
 
         if (winner && firstVictory) {
             return calculateFirstVictoryGoldReward(battleMinutes);
@@ -251,15 +208,17 @@ public class BattleSettlementService implements ProcessService {
             ? battleRewardProperties.getGold().getFirstVictory()
             : null;
         Gold gold = battleRewardProperties != null ? battleRewardProperties.getGold() : null;
-        int timelineBegin = gold != null ? gold.getTimelineBegin() : GOLD_TIMELINE_BEGIN;
-        int timelineMid = gold != null ? gold.getTimelineMid() : GOLD_TIMELINE_MID;
-        int timelineEnd = gold != null ? gold.getTimelineEnd() : GOLD_TIMELINE_END;
-        int timeFixed = gold != null ? gold.getTimeFixed() : GOLD_TIME_FIXED;
+        int timelineBegin = gold != null ? gold.getTimelineBegin() : CentralBattleConsts.GOLD_TIMELINE_BEGIN;
+        int timelineMid = gold != null ? gold.getTimelineMid() : CentralBattleConsts.GOLD_TIMELINE_MID;
+        int timelineEnd = gold != null ? gold.getTimelineEnd() : CentralBattleConsts.GOLD_TIMELINE_END;
+        int timeFixed = gold != null ? gold.getTimeFixed() : CentralBattleConsts.GOLD_TIME_FIXED;
         int timeCoefficientOne =
-            firstVictory != null ? firstVictory.getTimeCoefficientOne() : FIRST_WIN_GOLD_TIME_COEF_ONE;
-        int base = firstVictory != null ? firstVictory.getBase() : FIRST_WIN_GOLD_BASE;
+            firstVictory != null ? firstVictory.getTimeCoefficientOne()
+                : CentralBattleConsts.FIRST_WIN_GOLD_TIME_COEF_ONE;
+        int base = firstVictory != null ? firstVictory.getBase() : CentralBattleConsts.FIRST_WIN_GOLD_BASE;
         int timeCoefficientTwo =
-            firstVictory != null ? firstVictory.getTimeCoefficientTwo() : FIRST_WIN_GOLD_TIME_COEF_TWO;
+            firstVictory != null ? firstVictory.getTimeCoefficientTwo()
+                : CentralBattleConsts.FIRST_WIN_GOLD_TIME_COEF_TWO;
 
         if (battleMinutes <= timelineBegin) {
             return Math.max(0L, (long) timeCoefficientOne * battleMinutes);

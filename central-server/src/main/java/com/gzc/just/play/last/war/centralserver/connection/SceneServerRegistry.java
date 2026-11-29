@@ -19,22 +19,12 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  *
  * <p>ping 新鲜判据对齐 C++ {@code GetMiniBattleNumSS()} 的
  * {@code m_tLastPingMilSec + c_tSSPingCSCDTick * 2 < curTime} 过滤（{@code :316}）：
- * 阈值按 Java 心跳周期调足（见 {@link #SS_PING_STALE_THRESHOLD_MILLIS}）。
+ * 阈值按 Java 心跳周期调足（见 {@link #SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS}）。
  * 与 C++ 的一处差异：承载计数双向变化，C++ 只有 {@code AddBattleNum(+1)}，全库无 -1 调用点。</p>
  */
 public class SceneServerRegistry implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneServerRegistry.class);
-
-    /**
-     * SS 实例 ping 新鲜阈值：超过该时长未收到 SS 心跳的实例不参与选路。
-     *
-     * <p>对齐 C++ {@code c_tSSPingCSCDTick * 2}（{@code CommonCPlus/Include/FBAll_Const.h:40}
-     * 定义心跳周期 10 秒、阈值 20 秒）。Java 的心跳周期是 30 秒
-     * （{@code ServerConnectionManager#startHeartbeat()} 的 {@code scheduleAtFixedRate}），
-     * 沿用「两倍周期」的判据形态，故调足为 60 秒；照抄 20 秒会让所有 SS 在两次心跳之间都被误判为假死。
-     */
-    static final long SS_PING_STALE_THRESHOLD_MILLIS = 60_000L;
 
     /** 按注册顺序保存，保证平局时选择结果确定（取先注册者）。 */
     private final Map<Integer, Entry> instances = new LinkedHashMap<>();
@@ -134,7 +124,8 @@ public class SceneServerRegistry implements ProcessDao {
                 if (!isUsable(item.getValue())) {
                     continue;
                 }
-                if (item.getValue().lastPingTimeMillis + SS_PING_STALE_THRESHOLD_MILLIS < now) {
+                if (item.getValue().lastPingTimeMillis
+                    + SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS < now) {
                     continue;
                 }
                 if (selected == null || item.getValue().battleNum < minBattleNum) {

@@ -18,18 +18,6 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  */
 public class GameConfigJdbcRepository implements ProcessDao {
 
-    /** 按配置键查询。 */
-    private static final String SELECT_BY_KEY =
-        "SELECT config_id, config_key, config_value, config_type, config_group "
-            + "FROM game_configs WHERE config_key = ?";
-
-    /** 插入一行并回填自增主键。 */
-    private static final String INSERT_SQL =
-        "INSERT INTO game_configs (config_key, config_value, config_type, config_group) VALUES (?, ?, ?, ?)";
-
-    /** 按配置键删除。 */
-    private static final String DELETE_BY_KEY = "DELETE FROM game_configs WHERE config_key = ?";
-
     private final DataSource dataSource;
 
     /**
@@ -49,7 +37,8 @@ public class GameConfigJdbcRepository implements ProcessDao {
      */
     public GameConfigRow save(GameConfigRow row) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            PreparedStatement ps = conn.prepareStatement(GameConfigSqlConsts.INSERT_SQL,
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, row.getConfigKey());
             ps.setString(2, row.getConfigValue());
             ps.setString(3, row.getConfigType());
@@ -74,7 +63,7 @@ public class GameConfigJdbcRepository implements ProcessDao {
      */
     public Optional<GameConfigRow> findByKey(String configKey) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(SELECT_BY_KEY)) {
+            PreparedStatement ps = conn.prepareStatement(GameConfigSqlConsts.SELECT_BY_KEY)) {
             ps.setString(1, configKey);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
@@ -95,7 +84,7 @@ public class GameConfigJdbcRepository implements ProcessDao {
      */
     public boolean deleteByKey(String configKey) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(DELETE_BY_KEY)) {
+            PreparedStatement ps = conn.prepareStatement(GameConfigSqlConsts.DELETE_BY_KEY)) {
             ps.setString(1, configKey);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {

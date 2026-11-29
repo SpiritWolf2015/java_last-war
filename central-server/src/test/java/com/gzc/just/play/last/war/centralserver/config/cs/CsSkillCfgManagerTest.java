@@ -58,7 +58,7 @@ class CsSkillCfgManagerTest {
     void skillModelCarriesTypeAndId() {
         SSkillModelAccountCfg account = manager.getAccountCfgMap().values().iterator().next();
 
-        assertEquals(CsSkillCfgManager.TYPE_CACULATE, account.skillModelType);
+        assertEquals(CsConfigConsts.TYPE_CACULATE, account.skillModelType);
         assertFalse(account.skillModelID == 0, "模型 id 应大于 0");
     }
 

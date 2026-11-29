@@ -32,26 +32,6 @@ public class CsCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsCfgManager.class);
 
-    private static final String HERO_CFG_PATH = "CSBattleMgr/HeroCfg.xml";
-
-    private static final String NPC_CFG_PATH = "CSBattleMgr/NPCCfg.xml";
-
-    private static final String ITEM_CFG_PATH = "CSBattleMgr/ItemCfg.xml";
-
-    private static final String COMBINE_CFG_PATH = "CSBattleMgr/CombineCfg.xml";
-
-    private static final String SHOP_CFG_PATH = "CSBattleMgr/ShopCfg.xml";
-
-    private static final String ROBOT_AI_CFG_PATH = "CSBattleMgr/RobotAICfg.xml";
-
-    private static final String ROBOT_PATH_CFG_PATH = "CSBattleMgr/RobotPath.xml";
-
-    /** 每行配置的千倍换算（C++ 里 CP/恢复类字段按千分之一存储） */
-    private static final int SCALE_1000 = 1000;
-
-    /** 商店页数（C++ n32PageNum 1..5） */
-    private static final int SHOP_PAGE_NUM = 5;
-
     private final Map<Integer, SHeroCfg> heroCfgMap = new LinkedHashMap<>();
 
     private final Map<Integer, SNPCCfg> npcCfgMap = new LinkedHashMap<>();
@@ -105,7 +85,7 @@ public class CsCfgManager implements ProcessDao {
     // ------------------------------------------------------------------ HeroCfg
 
     private void loadHeroCfg() {
-        Element root = CfgXml.loadRoot(HERO_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.HERO_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int eot = CfgXml.intOf(info, "szNOStr", 0);
             if (eot == 0) {
@@ -117,7 +97,7 @@ public class CsCfgManager implements ProcessDao {
             cfg.attackWay = CfgXml.intOf(info, "eAttackWay", 0);
             cfg.baseExp = CfgXml.intOf(info, "n32BaseExp", 0);
             cfg.expGrowth = CfgXml.intOf(info, "n32ExpGrowth", 0);
-            cfg.cpRecover = CfgXml.intOf(info, "n32CPRecover", 0) * SCALE_1000;
+            cfg.cpRecover = CfgXml.intOf(info, "n32CPRecover", 0) * CsConfigConsts.SCALE_1000;
             cfg.collideRadius = CfgXml.intOf(info, "n32CollideRadious", 0);
 
             fillHeroFightProperty(info, cfg);
@@ -144,7 +124,7 @@ public class CsCfgManager implements ProcessDao {
             heroCfgMap.put(eot, cfg);
         }
         if (heroCfgMap.isEmpty()) {
-            throw new IllegalStateException("HeroCfg loaded but empty: " + HERO_CFG_PATH);
+            throw new IllegalStateException("HeroCfg loaded but empty: " + CsConfigConsts.HERO_CFG_PATH);
         }
     }
 
@@ -180,7 +160,7 @@ public class CsCfgManager implements ProcessDao {
     // ------------------------------------------------------------------- NPCCfg
 
     private void loadNpcCfg() {
-        Element root = CfgXml.loadRoot(NPC_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.NPC_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int eot = CfgXml.attrIntOf(info, "un32ID", 0);
             if (eot == 0) {
@@ -210,12 +190,12 @@ public class CsCfgManager implements ProcessDao {
             fp.attackSpeed = CfgXml.intOf(info, "n32AttackSpeed", 0);
             fp.maxHP = CfgXml.intOf(info, "n32MaxHP", 0);
             fp.maxMP = CfgXml.intOf(info, "n32MaxMP", 0);
-            fp.hpRecover = CfgXml.intOf(info, "n32HPRecover", 0) * SCALE_1000;
-            fp.mpRecover = CfgXml.intOf(info, "n32MPRecover", 0) * SCALE_1000;
+            fp.hpRecover = CfgXml.intOf(info, "n32HPRecover", 0) * CsConfigConsts.SCALE_1000;
+            fp.mpRecover = CfgXml.intOf(info, "n32MPRecover", 0) * CsConfigConsts.SCALE_1000;
 
             cfg.gotExp = CfgXml.intOf(info, "n32GotExp", 0);
-            cfg.killGotCP = CfgXml.intOf(info, "n32KillCP", 0) * SCALE_1000;
-            cfg.consumeCP = CfgXml.intOf(info, "n32ConsumeCP", 0) * SCALE_1000;
+            cfg.killGotCP = CfgXml.intOf(info, "n32KillCP", 0) * CsConfigConsts.SCALE_1000;
+            cfg.consumeCP = CfgXml.intOf(info, "n32ConsumeCP", 0) * CsConfigConsts.SCALE_1000;
             cfg.ifCanControl = CfgXml.boolOf(info, "bIfCanControl", false);
             cfg.collideRadius = CfgXml.intOf(info, "n32CollideRadius", 0);
 
@@ -234,19 +214,15 @@ public class CsCfgManager implements ProcessDao {
             System.arraycopy(CfgXml.posOf(info, "HitPos"), 0, cfg.onHitPos, 0, 3);
 
             // 吸收属性三列表：仅野怪（1）与士兵（2）解析，下标为属性枚举 id
-            if (cfg.npcCate == NPC_CATE_WIDE_ANIMAL || cfg.npcCate == NPC_CATE_SOLIDER) {
+            if (cfg.npcCate == CsConfigConsts.NPC_CATE_WIDE_ANIMAL || cfg.npcCate == CsConfigConsts.NPC_CATE_SOLIDER) {
                 fillAbsorbAttributes(info, cfg);
             }
             npcCfgMap.put(eot, cfg);
         }
         if (npcCfgMap.isEmpty()) {
-            throw new IllegalStateException("NPCCfg loaded but empty: " + NPC_CFG_PATH);
+            throw new IllegalStateException("NPCCfg loaded but empty: " + CsConfigConsts.NPC_CFG_PATH);
         }
     }
-
-    private static final int NPC_CATE_WIDE_ANIMAL = 1;
-
-    private static final int NPC_CATE_SOLIDER = 2;
 
     private void fillAbsorbAttributes(Element info, SNPCCfg cfg) {
         int[] attList = CfgXml.intListOf(info, "eConsumeAtt", cfg.consumePer.length);
@@ -269,12 +245,12 @@ public class CsCfgManager implements ProcessDao {
         loadItemCfg();
         loadCombineCfg();
         if (goodsCfgMap.isEmpty()) {
-            throw new IllegalStateException("GoodsCfg loaded but empty: " + ITEM_CFG_PATH);
+            throw new IllegalStateException("GoodsCfg loaded but empty: " + CsConfigConsts.ITEM_CFG_PATH);
         }
     }
 
     private void loadItemCfg() {
-        Element root = CfgXml.loadRoot(ITEM_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.ITEM_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int goodsId = CfgXml.attrIntOf(info, "un32GoodsID", 0);
             if (goodsId == 0) {
@@ -300,11 +276,11 @@ public class CsCfgManager implements ProcessDao {
             int[] passives = CfgXml.intListOf(info, "un32PassSkillID", cfg.passiveSkillID.length);
             System.arraycopy(passives, 0, cfg.passiveSkillID, 0, cfg.passiveSkillID.length);
             cfg.usedAfterBuyed = CfgXml.boolOf(info, "bUsedAfterBuyed", false);
-            cfg.cdTime = CfgXml.intOf(info, "un32CdTime", 0) * SCALE_1000;
+            cfg.cdTime = CfgXml.intOf(info, "un32CdTime", 0) * CsConfigConsts.SCALE_1000;
             cfg.uniqueID = CfgXml.boolOf(info, "bUniqueID", false);
             cfg.overlapTimes = CfgXml.intOf(info, "un8OverlapTimes", 0);
             cfg.cpCostType = CfgXml.intOf(info, "un8CPCostType", 0);
-            cfg.cpCost = CfgXml.intOf(info, "n32CPCost", 0) * SCALE_1000;
+            cfg.cpCost = CfgXml.intOf(info, "n32CPCost", 0) * CsConfigConsts.SCALE_1000;
             cfg.functionType = CfgXml.intOf(info, "un8FunctionType", 0);
             cfg.uniqueTypeID = CfgXml.intOf(info, "un32UniqueTypeID", 0);
             cfg.combineCPCost = CfgXml.intOf(info, "n32CombineCPCost", 0);
@@ -316,7 +292,7 @@ public class CsCfgManager implements ProcessDao {
 
     /** CombineCfg 提供合成关系：父件与两个子件互相关联 */
     private void loadCombineCfg() {
-        Element root = CfgXml.loadRoot(COMBINE_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.COMBINE_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int parentId = CfgXml.attrIntOf(info, "un32ItemID", 0);
             if (parentId == 0) {
@@ -353,7 +329,7 @@ public class CsCfgManager implements ProcessDao {
     // ------------------------------------------------------------------ ShopCfg
 
     private void loadShopCfg() {
-        Element root = CfgXml.loadRoot(SHOP_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.SHOP_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int shopId = CfgXml.attrIntOf(info, "n32ShopID", 0);
             if (shopId == 0) {
@@ -361,7 +337,7 @@ public class CsCfgManager implements ProcessDao {
             }
             SShopCfg cfg = new SShopCfg();
             cfg.eOT = shopId;
-            for (int page = 1; page <= SHOP_PAGE_NUM; page++) {
+            for (int page = 1; page <= CsConfigConsts.SHOP_PAGE_NUM; page++) {
                 String itemKey = "un32ItemIDPage" + page;
                 String typeKey = "un8CostTypePage" + page;
                 String costKey = "n32CPCostPage" + page;
@@ -392,7 +368,7 @@ public class CsCfgManager implements ProcessDao {
             shopCfgMap.put(shopId, cfg);
         }
         if (shopCfgMap.isEmpty()) {
-            throw new IllegalStateException("ShopCfg loaded but empty: " + SHOP_CFG_PATH);
+            throw new IllegalStateException("ShopCfg loaded but empty: " + CsConfigConsts.SHOP_CFG_PATH);
         }
     }
 
@@ -416,12 +392,12 @@ public class CsCfgManager implements ProcessDao {
             loadRobotAICfgByType(aiType);
         }
         if (robotAICfgs.isEmpty()) {
-            throw new IllegalStateException("RobotAICfg loaded but empty: " + ROBOT_AI_CFG_PATH);
+            throw new IllegalStateException("RobotAICfg loaded but empty: " + CsConfigConsts.ROBOT_AI_CFG_PATH);
         }
     }
 
     private void loadRobotAICfgByType(int aiType) {
-        Element root = CfgXml.loadRoot(ROBOT_AI_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.ROBOT_AI_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int id = CfgXml.attrIntOf(info, "un32ID", 0);
             if (id == 0) {
@@ -440,7 +416,7 @@ public class CsCfgManager implements ProcessDao {
     }
 
     private void loadRobotAIPathCfg() {
-        Element root = CfgXml.loadRoot(ROBOT_PATH_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.ROBOT_PATH_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int id = CfgXml.attrIntOf(info, "un32ID", 0);
             if (id == 0) {
@@ -457,7 +433,7 @@ public class CsCfgManager implements ProcessDao {
             robotAIPathCfgMap.put(id, cfg);
         }
         if (robotAIPathCfgMap.isEmpty()) {
-            throw new IllegalStateException("RobotAIPathCfg loaded but empty: " + ROBOT_PATH_CFG_PATH);
+            throw new IllegalStateException("RobotAIPathCfg loaded but empty: " + CsConfigConsts.ROBOT_PATH_CFG_PATH);
         }
     }
 

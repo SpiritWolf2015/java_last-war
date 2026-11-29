@@ -51,10 +51,10 @@ class BattleAchievementFacadePersistenceTest {
         List<PlayerAchievement> saved = captor.getAllValues();
         assertEquals(3, saved.size());
         assertTrue(saved.stream().anyMatch(
-            item -> item.getAchievementId() == BattleAchievementFacade.FIRST_VICTORY_ID && item.isCompleted()));
-        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.TOTAL_VICTORY_ID
+            item -> item.getAchievementId() == CentralBattleConsts.FIRST_VICTORY_ID && item.isCompleted()));
+        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == CentralBattleConsts.TOTAL_VICTORY_ID
             && item.getCurrentProgress() == 1));
-        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == BattleAchievementFacade.TOTAL_KILLS_ID
+        assertTrue(saved.stream().anyMatch(item -> item.getAchievementId() == CentralBattleConsts.TOTAL_KILLS_ID
             && item.getCurrentProgress() == 12));
     }
 

@@ -45,34 +45,6 @@ public class GuideBattleCreationService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GuideBattleCreationService.class);
 
-    /** 引导战建战请求消息 id（GCToCS.proto:42）。 */
-    private static final int ASK_ID_GUIDE_BATTLE = 8240;
-
-    /** 引导战 First（对齐 C++ eGuideMapType_First）。 */
-    private static final int GUIDE_TYPE_FIRST = 1;
-
-    /** 引导战 Second（对齐 C++ eGuideMapType_Second）。 */
-    private static final int GUIDE_TYPE_SECOND = 2;
-
-    /** CS 经 GS 下发客户端的转发消息 id（对齐 MatchmakingService）。 */
-    private static final int MSG_ID_ORDER_POST_TO_GC = 24581;
-
-    /** AI 机器人 guid 基数与昵称前缀，与 MatchmakingService 保持一致。 */
-    private static final long AI_ROBOT_GUID_BASE = 900_000_000L;
-
-    private static final String AI_ROBOT_NAME_PREFIX = "AI-";
-
-    /** AskRet 错误码沿用 Java 既有小整数口径；与 C++ EFBAllErrorCode 负值逐一对齐留【待确认】。 */
-    private static final int ERR_INVALID_GUIDE_TYPE = 5;
-
-    private static final int ERR_INVALID_MAP_ID = 6;
-
-    private static final int ERR_JUST_IN_BATTLE = 7;
-
-    private static final int ERR_NULL_SCENE_SERVER = 8;
-
-    private static final int ERR_NULL_USER = 4;
-
     private BattleManager battleManager;
 
     private BattleIdGenerator battleIdGenerator;
@@ -134,43 +106,43 @@ public class GuideBattleCreationService implements ProcessService {
         SMapLogicCfg logicCfg = mapLogicCfgManager.getMapLogicCfg(mapId);
         if (logicCfg == null) {
             LOGGER.warn("Guide battle rejected: invalid mapId={}, nsid={}", mapId, nsid);
-            sendAskRet(gateCtx, nsid, ERR_INVALID_MAP_ID);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_INVALID_MAP_ID);
             return;
         }
 
         User user = userStatusService.getUserInfoObject(userId);
         if (user == null || user.getBattleInfo() == null) {
             LOGGER.warn("Guide battle rejected: user {} not found, nsid={}", userId, nsid);
-            sendAskRet(gateCtx, nsid, ERR_NULL_USER);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_NULL_USER);
             return;
         }
         UserBattleInfo battleInfo = user.getBattleInfo();
         if (battleInfo.getBattleId() > 0) {
             LOGGER.warn("Guide battle rejected: user {} already in battle {}, nsid={}",
                 userId, battleInfo.getBattleId(), nsid);
-            sendAskRet(gateCtx, nsid, ERR_JUST_IN_BATTLE);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_JUST_IN_BATTLE);
             return;
         }
 
         Integer ssid = sceneServerRegistry.selectLeastLoadedSsid();
         if (ssid == null) {
             LOGGER.warn("Guide battle rejected: no usable SceneServer, nsid={}", nsid);
-            sendAskRet(gateCtx, nsid, ERR_NULL_SCENE_SERVER);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_NULL_SCENE_SERVER);
             return;
         }
         if (battleInfo.getBattleType() != BattleType.Free) {
             LOGGER.warn("Guide battle rejected: user {} battleType={} not Free, nsid={}",
                 userId, battleInfo.getBattleType(), nsid);
-            sendAskRet(gateCtx, nsid, ERR_JUST_IN_BATTLE);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_JUST_IN_BATTLE);
             return;
         }
-        if (ntype != GUIDE_TYPE_FIRST && ntype != GUIDE_TYPE_SECOND) {
+        if (ntype != CentralMatchConsts.GUIDE_TYPE_FIRST && ntype != CentralMatchConsts.GUIDE_TYPE_SECOND) {
             LOGGER.warn("Guide battle rejected: invalid ntype={}, nsid={}", ntype, nsid);
-            sendAskRet(gateCtx, nsid, ERR_INVALID_GUIDE_TYPE);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_INVALID_GUIDE_TYPE);
             return;
         }
 
-        boolean first = ntype == GUIDE_TYPE_FIRST;
+        boolean first = ntype == CentralMatchConsts.GUIDE_TYPE_FIRST;
         BattleType userBattleType = first ? BattleType.Guide1 : BattleType.Guide2;
         CSToSS.CreateBattle.BattleType protoBattleType = first
             ? CSToSS.CreateBattle.BattleType.eBattleType_Guide1
@@ -201,7 +173,7 @@ public class GuideBattleCreationService implements ProcessService {
             // SHALL NOT 发 AskRet 之外的成功表现，也 SHALL NOT 登记战斗快照。
             battleInfo.clear(1);
             LOGGER.warn("Guide battle create failed: CreateBattle not sent, battleId={}, nsid={}", battleId, nsid);
-            sendAskRet(gateCtx, nsid, ERR_NULL_SCENE_SERVER);
+            sendAskRet(gateCtx, nsid, CentralMatchConsts.ERR_NULL_SCENE_SERVER);
             return;
         }
 
@@ -286,10 +258,10 @@ public class GuideBattleCreationService implements ProcessService {
                     .build();
                 builder.addUserinfo(CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
                     .setUsernetinfo(aiNet)
-                    .setGuid(AI_ROBOT_GUID_BASE + seat)
+                    .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + seat)
                     .setSeat(seat)
                     .setGrpID(camp)
-                    .setNickName(AI_ROBOT_NAME_PREFIX + seat)
+                    .setNickName(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + seat)
                     .setVipLv(0)
                     .setIfAiRobot(true));
                 builder.addAiRobotList(CSToSS.CreateBattle.AiRobotInfo.newBuilder()
@@ -341,8 +313,8 @@ public class GuideBattleCreationService implements ProcessService {
             int seat = ai.getKey();
             seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
                 .setPos(seat)
-                .setGuid(AI_ROBOT_GUID_BASE + seat)
-                .setNickname(AI_ROBOT_NAME_PREFIX + seat)
+                .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + seat)
+                .setNickname(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + seat)
                 .setIfmaster(false)
                 .setIfready(true)
                 .setHeadid(0)
@@ -376,7 +348,7 @@ public class GuideBattleCreationService implements ProcessService {
         sendToClient(gateCtx, nsid, GSToGC.MsgID.eMsgToGCFromGS_GCAskRet_VALUE,
             GSToGC.AskRet.newBuilder()
                 .setMsgid(GSToGC.MsgID.eMsgToGCFromGS_GCAskRet)
-                .setAskid(ASK_ID_GUIDE_BATTLE)
+                .setAskid(CentralMatchConsts.ASK_ID_GUIDE_BATTLE)
                 .setErrorcode(errorCode)
                 .build());
     }
@@ -394,7 +366,7 @@ public class GuideBattleCreationService implements ProcessService {
                 .setOthermsgid(otherMsgId)
                 .setOthermsg(message.toByteString())
                 .build();
-            NetUtils.sendMsg(gateCtx.channel(), MSG_ID_ORDER_POST_TO_GC, order);
+            NetUtils.sendMsg(gateCtx.channel(), CentralMatchConsts.MSG_ID_ORDER_POST_TO_GC, order);
         } catch (Exception e) {
             LOGGER.error("Failed to send client message, otherMsgId={}, nsid={}", otherMsgId, nsid, e);
         }

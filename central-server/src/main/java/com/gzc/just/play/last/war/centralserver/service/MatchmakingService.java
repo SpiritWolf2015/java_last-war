@@ -40,8 +40,6 @@ import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 public class MatchmakingService implements BattleMatchedHandler, ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(MatchmakingService.class);
 
-    private static final int DEFAULT_MAP_ID = 1002;
-
     /**
      * all-in-one/单 Gate 环境下，CS 需要在 CreateBattle 下发中带上 GSID，
      * Scene 才能用 (gsid, nsid) 解析 guid 并接受 EnterBattle。
@@ -51,11 +49,6 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
     // 战斗 ID 由全局唯一发号器分配（对齐 C++ CCSBattleMgr::GenerateBattleID()），本类不再自带计数器
 
     private BattleIdGenerator battleIdGenerator;
-
-    /** AI 机器人的 guid 基数与昵称前缀（CreateBattle 中 ifAiRobot=true 的座位） */
-    private static final long AI_ROBOT_GUID_BASE = 900_000_000L;
-
-    private static final String AI_ROBOT_NAME_PREFIX = "AI-";
 
     private BattleManager battleManager;
 
@@ -124,7 +117,7 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
      */
     public void handleCreateMatchTeam(int nsid, GCToCS.AskCreateMatchTeam msg, ChannelHandlerContext gateCtx) {
         int matchType = msg.getMatchtype();
-        int mapId = msg.hasMapid() ? msg.getMapid() : DEFAULT_MAP_ID;
+        int mapId = msg.hasMapid() ? msg.getMapid() : CentralMatchConsts.DEFAULT_MAP_ID;
 
         Long userId = userStatusService.resolveUserIdByNsid(nsid);
         if (userId == null || userId <= 0) {
@@ -443,8 +436,8 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                 // 与 sendCreateBattleToScene 保持一致：AI 的 guid = 900000000 + 座位号
                 seatMsg.addPosinfo(GSToGC.BattleSeatPosInfo.PosInfo.newBuilder()
                     .setPos(ai.getKey())
-                    .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
-                    .setNickname(AI_ROBOT_NAME_PREFIX + ai.getKey())
+                    .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + ai.getKey())
+                    .setNickname(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + ai.getKey())
                     .setIfmaster(false)
                     .setIfready(true)
                     .setHeadid(0)
@@ -537,10 +530,10 @@ public class MatchmakingService implements BattleMatchedHandler, ProcessService 
                     CSToSS.CreateBattle.CreateBattleUserInfo.Builder aiUser =
                         CSToSS.CreateBattle.CreateBattleUserInfo.newBuilder()
                             .setUsernetinfo(aiNet)
-                            .setGuid(AI_ROBOT_GUID_BASE + ai.getKey())
+                            .setGuid(CentralMatchConsts.AI_ROBOT_GUID_BASE + ai.getKey())
                             .setSeat(ai.getKey())
                             .setGrpID(ai.getValue())
-                            .setNickName(AI_ROBOT_NAME_PREFIX + ai.getKey())
+                            .setNickName(CentralMatchConsts.AI_ROBOT_NAME_PREFIX + ai.getKey())
                             .setVipLv(0)
                             .setIfAiRobot(true);
                     builder.addUserinfo(aiUser);

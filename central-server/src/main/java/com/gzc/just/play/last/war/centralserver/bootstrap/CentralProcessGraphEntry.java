@@ -15,6 +15,7 @@ import com.gzc.just.play.last.war.centralserver.config.CentralServerDeserializer
 import com.gzc.just.play.last.war.centralserver.di.CentralProcessSingletonSeed;
 import com.gzc.just.play.last.war.centralserver.di.CentralRootComponent;
 import com.gzc.just.play.last.war.centralserver.di.DaggerCentralRootComponent;
+import com.gzc.just.play.last.war.centralserver.global.CentralActorConsts;
 import com.gzc.just.play.last.war.centralserver.global.CentralActorExecutor;
 import com.gzc.just.play.last.war.centralserver.global.CentralGlobalActorRuntime;
 import com.gzc.just.play.last.war.centralserver.guild.GuildManager;
@@ -43,7 +44,7 @@ import com.gzc.just.play.last.war.common.serializer.DeserializerConfigSource;
  * 的 100ms（见 change activate-battle-full-chain 的 spec delta S1/S2）；Java 自造的
  * {@code processMatching} 队列由 change register-central-battle-chain-residual-gaps
  * 删除。全局 actor 的
- * {@code CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS} 只是主循环驱动时钟，
+ * {@code CentralActorConsts.TICK_INTERVAL_MILLIS} 只是主循环驱动时钟，
  * SHALL NOT 与业务定时任务间隔混淆。
  *
  * <p><b>批次 8.2c-6c 短异步收敛</b>：{@code GuildManager}(5) / {@code InventoryManager}(1) /
@@ -140,7 +141,7 @@ public class CentralProcessGraphEntry implements HandlerCollectionContribution, 
         questManager.setActorExecutor(actorExecutor);
         globalActor.start();
         LOGGER.info("Central process graph initialized: tickIntervalMillis={}, periodicTasks={}, globalActor={}",
-            CentralGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getPeriodicTaskCount(),
+            CentralActorConsts.TICK_INTERVAL_MILLIS, globalActor.getPeriodicTaskCount(),
             globalActor.getClass().getSimpleName());
     }
 

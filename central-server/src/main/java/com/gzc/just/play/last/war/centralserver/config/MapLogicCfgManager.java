@@ -32,12 +32,6 @@ public class MapLogicCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapLogicCfgManager.class);
 
-    /** 与 C++ 一致：相对工作目录的 ./CSBattleMgr/MapLoadCfg.xml，此处放 classpath 下 */
-    private static final String CFG_PATH = "CSBattleMgr/MapLoadCfg.xml";
-
-    /** 与 C++ 一致：teamcount[10] */
-    private static final int TEAM_COUNT_BUFF_SIZE = 10;
-
     private final Map<Integer, SMapLogicCfg> mapLogicCfgMap = new LinkedHashMap<>();
 
     /** 由启动壳显式调用。 */
@@ -49,9 +43,11 @@ public class MapLogicCfgManager implements ProcessDao {
      * 加载地图逻辑配置（移植 `CCSCfgMgr::LoadMapLogicCfg`）。
      */
     public void loadMapLogicCfg() {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(CFG_PATH)) {
+        try (InputStream in = Thread.currentThread().getContextClassLoader()
+            .getResourceAsStream(MapLogicCfgConsts.CFG_PATH)) {
             if (in == null) {
-                throw new IllegalStateException("Map logic cfg file not found on classpath: " + CFG_PATH);
+                throw new IllegalStateException(
+                    "Map logic cfg file not found on classpath: " + MapLogicCfgConsts.CFG_PATH);
             }
 
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -81,7 +77,7 @@ public class MapLogicCfgManager implements ProcessDao {
                 cfg.setSeatCount(parseIntOrDefault(childText(info, "PlayerNum", "0"), 0));
 
                 String model = childText(info, "PlayerMode", "");
-                int[] teamCount = new int[TEAM_COUNT_BUFF_SIZE];
+                int[] teamCount = new int[MapLogicCfgConsts.TEAM_COUNT_BUFF_SIZE];
                 int found = splitInt(model, teamCount);
 
                 int totalCount = 0;
@@ -102,10 +98,10 @@ public class MapLogicCfgManager implements ProcessDao {
         } catch (IllegalStateException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalStateException("Failed to load map logic cfg: " + CFG_PATH, e);
+            throw new IllegalStateException("Failed to load map logic cfg: " + MapLogicCfgConsts.CFG_PATH, e);
         }
 
-        LOGGER.info("[MapLogicCfg] loaded {} map(s) from {}", mapLogicCfgMap.size(), CFG_PATH);
+        LOGGER.info("[MapLogicCfg] loaded {} map(s) from {}", mapLogicCfgMap.size(), MapLogicCfgConsts.CFG_PATH);
     }
 
     /**

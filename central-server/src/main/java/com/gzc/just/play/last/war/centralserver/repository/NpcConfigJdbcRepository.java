@@ -20,23 +20,6 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  */
 public class NpcConfigJdbcRepository implements ProcessDao {
 
-    /** 查询列清单。 */
-    private static final String COLUMNS =
-        "npc_id, npc_name, npc_type, level, health, attack, defense, behavior_type, ai_config";
-
-    /** 按主键查询。 */
-    private static final String SELECT_BY_ID =
-        "SELECT " + COLUMNS + " FROM npc_configs WHERE npc_id = ?";
-
-    /** 按 NPC 类型查询多行。 */
-    private static final String SELECT_BY_TYPE =
-        "SELECT " + COLUMNS + " FROM npc_configs WHERE npc_type = ?";
-
-    /** 插入一行并回填自增主键。 */
-    private static final String INSERT_SQL =
-        "INSERT INTO npc_configs (npc_name, npc_type, level, health, attack, defense, behavior_type, ai_config) "
-            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-
     private final DataSource dataSource;
 
     /**
@@ -56,7 +39,8 @@ public class NpcConfigJdbcRepository implements ProcessDao {
      */
     public NpcConfigRow save(NpcConfigRow row) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            PreparedStatement ps = conn.prepareStatement(NpcConfigSqlConsts.INSERT_SQL,
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, row.getNpcName());
             ps.setInt(2, row.getNpcType());
             ps.setInt(3, row.getLevel());
@@ -85,7 +69,7 @@ public class NpcConfigJdbcRepository implements ProcessDao {
      */
     public Optional<NpcConfigRow> findById(long npcId) {
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(SELECT_BY_ID)) {
+            PreparedStatement ps = conn.prepareStatement(NpcConfigSqlConsts.SELECT_BY_ID)) {
             ps.setLong(1, npcId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
@@ -107,7 +91,7 @@ public class NpcConfigJdbcRepository implements ProcessDao {
     public List<NpcConfigRow> findByType(int npcType) {
         List<NpcConfigRow> rows = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
-            PreparedStatement ps = conn.prepareStatement(SELECT_BY_TYPE)) {
+            PreparedStatement ps = conn.prepareStatement(NpcConfigSqlConsts.SELECT_BY_TYPE)) {
             ps.setInt(1, npcType);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

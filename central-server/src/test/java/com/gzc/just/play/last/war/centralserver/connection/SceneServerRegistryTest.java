@@ -143,7 +143,7 @@ class SceneServerRegistryTest {
         registry.register(2, channel2);
         registry.addBattleNum(2, 5);
 
-        clock.advance(SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS + 1);
+        clock.advance(SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS + 1);
         registry.touchPing(2);
 
         assertTrue(channel1.isActive() && channel2.isActive(), "两台连接都仍报告为活跃");
@@ -159,7 +159,7 @@ class SceneServerRegistryTest {
         registry.register(1, new EmbeddedChannel());
         registry.register(2, new EmbeddedChannel());
 
-        clock.advance(SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS + 1);
+        clock.advance(SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS + 1);
 
         assertNull(registry.selectLeastLoadedSsid(), "SHALL NOT 退回任意一台实例");
     }
@@ -167,8 +167,8 @@ class SceneServerRegistryTest {
     @Test
     @DisplayName("Scenario 2.3：阈值是心跳周期的两倍而非固定 20 秒")
     void scenario2_3_thresholdIsTwoHeartbeatPeriods() {
-        assertEquals(60_000L, SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS);
-        assertEquals(2 * 30_000L, SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS,
+        assertEquals(60_000L, SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS);
+        assertEquals(2 * 30_000L, SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS,
             "Java 心跳周期 30 秒，阈值按 C++ 的两倍形态调足为 60 秒");
 
         MutableClock clock = new MutableClock(START_MILLIS);
@@ -188,7 +188,7 @@ class SceneServerRegistryTest {
         EmbeddedChannel channel = new EmbeddedChannel();
         registry.register(1, channel);
 
-        clock.advance(SceneServerRegistry.SS_PING_STALE_THRESHOLD_MILLIS * 2);
+        clock.advance(SceneServerRegistryConsts.SS_PING_STALE_THRESHOLD_MILLIS * 2);
 
         assertNull(registry.selectLeastLoadedSsid());
         assertEquals(channel, registry.findChannel(1), "取连接 SHALL 只按连接可用性判定");

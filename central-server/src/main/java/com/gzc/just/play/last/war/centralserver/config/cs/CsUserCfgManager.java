@@ -23,13 +23,6 @@ public class CsUserCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CsUserCfgManager.class);
 
-    private static final String HERO_BUY_CFG_PATH = "CSBattleMgr/IAPShop/HeroBuyCfg.xml";
-
-    private static final String HERO_CHOOSE_CFG_PATH = "CSBattleMgr/HeroChooseCfg.xml";
-
-    /** C++ c_MaxHeroClientMatch：商品 id 小于该值时进入 heroID → cfg 的反查表 */
-    private static final int MAX_HERO_CLIENT_MATCH = 101000;
-
     private final Map<Integer, SHeroBuyCfg> heroBuyCfgMap = new LinkedHashMap<>();
 
     private final Map<Integer, SHeroBuyCfg> heroClientMatchMap = new LinkedHashMap<>();
@@ -69,7 +62,7 @@ public class CsUserCfgManager implements ProcessDao {
     }
 
     private void loadHeroBuyCfg() {
-        Element root = CfgXml.loadRoot(HERO_BUY_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.HERO_BUY_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int commodityId = CfgXml.attrIntOf(info, "un32ID", 0);
             if (commodityId == 0) {
@@ -96,17 +89,17 @@ public class CsUserCfgManager implements ProcessDao {
             }
 
             heroBuyCfgMap.put(commodityId, cfg);
-            if (cfg.commodityID < MAX_HERO_CLIENT_MATCH && cfg.heroID > 0) {
+            if (cfg.commodityID < CsConfigConsts.MAX_HERO_CLIENT_MATCH && cfg.heroID > 0) {
                 heroClientMatchMap.put(cfg.heroID, cfg);
             }
         }
         if (heroBuyCfgMap.isEmpty()) {
-            throw new IllegalStateException("HeroBuyCfg loaded but empty: " + HERO_BUY_CFG_PATH);
+            throw new IllegalStateException("HeroBuyCfg loaded but empty: " + CsConfigConsts.HERO_BUY_CFG_PATH);
         }
     }
 
     private void loadHeroChooseCfg() {
-        Element root = CfgXml.loadRoot(HERO_CHOOSE_CFG_PATH);
+        Element root = CfgXml.loadRoot(CsConfigConsts.HERO_CHOOSE_CFG_PATH);
         for (Element info : CfgXml.children(root, "info")) {
             int number = CfgXml.attrIntOf(info, "number", 0);
             if (number == 0) {
@@ -125,7 +118,7 @@ public class CsUserCfgManager implements ProcessDao {
             heroChooseCfgMap.put(number, cfg);
         }
         if (heroChooseCfgMap.isEmpty()) {
-            throw new IllegalStateException("HeroChooseCfg loaded but empty: " + HERO_CHOOSE_CFG_PATH);
+            throw new IllegalStateException("HeroChooseCfg loaded but empty: " + CsConfigConsts.HERO_CHOOSE_CFG_PATH);
         }
     }
 }
