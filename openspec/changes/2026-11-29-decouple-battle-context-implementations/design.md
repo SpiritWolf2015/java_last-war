@@ -186,12 +186,34 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
   `[Dagger/DependencyCycle] Found a dependency cycle`（exit=1）失败，恢复后重新编译通过。
   说明：真红针对 `provideRuntimeContext`（`BattleSession` 已显式依赖它）；
   `provideIdentityAccess` 尚未与根对象形成编译期边，其无反向依赖由两处静态源码锁保证。
-- 剩余批次：其余 10 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
-  仍按阶段 A → B 顺序推进；前五批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
-  `BattleConfigLookup` / `BattleIdentityAccess` 四组窄接口，以及
-  `BattleRuntimeState` / `BattleRuntimeContext` 两份共享 L0 底座。
-  后续 L0 承载者 SHALL 依赖同一个 `@BattleScope` 容器与上下文实例，
-  SHALL NOT 自行复制字段或 ID 序列。
+- **第六批（本轮）**：`BattleRobotSkillMemoryAccess`（1 个方法）绑定到新建的 L0 承载者
+  `battle/world/BattleRobotSkillMemoryAccessImpl.java`（实现
+  `BattleRobotSkillMemoryAccess` 与 `InBattleService`），唯一方法返回 per-battle 的
+  `RobotSkillMemory` 状态容器。为让根对象与 L0 持有同一实例，把 `BattleSession` 上的
+  `private final RobotSkillMemory robotSkillMemory = new RobotSkillMemory()` 字段初始化器
+  改为由图注入：`BattleContextModule.provideRobotSkillMemory()` 以 `@BattleScope` 创建，
+  `BattleSessionModule.provideBattleSession` 显式接收并传入 `BattleAssembler`
+  （`forStandalone` 传独立实例），`attachServices` 赋给根对象字段；
+  `robotSkillMemoryStore()` 方法体逐字不变。`RobotSkillMemory` 已声明 `InBattleService`，
+  无需补契约；其 `ConcurrentHashMap` 仍在线程归属基线里登记。
+  `BattleComponent` 增加 `robotSkillMemoryAccess()` 出口。
+  **关键：不出现两份状态**——机器人行为树跨节点的技能态在同一场战斗内共用一份容器。
+  等价性证据：新增 `BattleRobotSkillMemoryAccessGraphTest`（3 用例：同一容器 / 同一
+  `Memory` 实例 / clear 互见、跨场隔离、源码锁），`BattleContextGraphAcyclicTest`
+  扩展第六批两个 provider 断言；定向回归 16 suites / 106 用例全绿，含 4 个直接调用
+  `session.robotSkillMemoryStore()` 的机器人技能态测试共 57 用例。
+  0 环证据：`mvn -pl scene-server -am clean compile -DskipTests` 成功；
+  真红证据：给 `provideRobotSkillMemory` 加 `BattleSession session` 参数，编译以
+  `[Dagger/DependencyCycle] Found a dependency cycle`（exit=1）失败，恢复后重新编译通过。
+  说明：真红针对 `provideRobotSkillMemory`（`BattleSession` 已显式依赖它）；
+  `provideRobotSkillMemoryAccess` 的无反向依赖由静态源码锁保证。
+- 剩余批次：其余 9 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
+  仍按阶段 A → B 顺序推进；前六批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
+  `BattleConfigLookup` / `BattleIdentityAccess` / `BattleRobotSkillMemoryAccess`
+  五组窄接口，以及 `BattleRuntimeState` / `BattleRuntimeContext` /
+  `RobotSkillMemory` 三份共享 L0 底座。
+  后续 L0 承载者 SHALL 依赖同一个 `@BattleScope` 容器、上下文与状态容器实例，
+  SHALL NOT 自行复制字段、ID 序列或技能态。
 
 ## Goal / Non-Goal
 

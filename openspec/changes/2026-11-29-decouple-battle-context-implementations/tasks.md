@@ -90,11 +90,27 @@
       0 环编译通过；真红：给 `provideRuntimeContext` 加 `BattleSession session`
       参数，编译以 `[Dagger/DependencyCycle] Found a dependency cycle` 失败（exit=1），
       恢复后通过。定向回归 11 suites / 46 用例全绿（0 failure / 0 error）。
-- [ ] 2.2 `battle/world/` / `battle/di/`：其余 10 个窄接口（只有 `BattleSession` 实现）的
-      L0 承载者与 30 个 service 逐批入图；依赖运行态 / ID 序列的接口 SHALL 依赖
-      同一个 `@BattleScope` `BattleRuntimeState` / `BattleRuntimeContext`，
-      SHALL NOT 自行复制字段；每批独立 commit 并复跑 2.5 的编译与定向回归，
-      SHALL NOT 一次性全量迁移。
+- [x] 2.1e **第六批：BattleRobotSkillMemoryAccess 入图与 RobotSkillMemory 由图提供**：
+      新建 `battle/world/BattleRobotSkillMemoryAccessImpl.java`（实现
+      `BattleRobotSkillMemoryAccess` 与 `InBattleService`），唯一方法返回 per-battle
+      的 `RobotSkillMemory`。把 `BattleSession` 上 `new RobotSkillMemory()` 字段初始化器
+      改为由图注入：`BattleContextModule` 新增 `provideRobotSkillMemory()` /
+      `provideRobotSkillMemoryAccess(RobotSkillMemory)`，`BattleComponent` 新增
+      `robotSkillMemoryAccess()` 出口，`BattleSessionModule.provideBattleSession`
+      显式接收并传入 `BattleAssembler`，`attachServices` 赋给根对象字段，
+      `robotSkillMemoryStore()` 方法体逐字不变。根对象与 L0 持有同一容器，
+      SHALL NOT 出现两份技能态。
+      新增 `BattleRobotSkillMemoryAccessGraphTest`（3 用例：同一容器 / 同一 Memory
+      实例 / clear 互见、跨场隔离、源码锁），`BattleContextGraphAcyclicTest`
+      扩展两个 provider 断言。0 环编译通过；真红：给 `provideRobotSkillMemory`
+      加 `BattleSession session` 参数，编译以 `[Dagger/DependencyCycle]
+      Found a dependency cycle` 失败（exit=1），恢复后通过。
+      定向回归 16 suites / 106 用例全绿（含 4 个机器人技能态测试共 57 用例）。
+- [ ] 2.2 `battle/world/` / `battle/di/`：其余 9 个窄接口（只有 `BattleSession` 实现）的
+      L0 承载者与 30 个 service 逐批入图；依赖运行态 / ID 序列 / 技能态的接口 SHALL
+      依赖同一个 `@BattleScope` `BattleRuntimeState` / `BattleRuntimeContext` /
+      `RobotSkillMemory`，SHALL NOT 自行复制状态；每批独立 commit 并复跑 2.5 的
+      编译与定向回归，SHALL NOT 一次性全量迁移。
 - [x] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增
       `scene-server/src/test/.../battle/di/BattleContextGraphAcyclicTest.java`，
       测试方法名带 `directMoveCreatesCycle` 场景引用；断言图可构建、L0 provider 不含

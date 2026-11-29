@@ -4,6 +4,7 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
@@ -12,6 +13,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -39,6 +42,8 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * 第五批：{@link BattleRuntimeContext} 由图提供（随机源与 ID 序列的 per-battle 底座），
  * {@link BattleIdentityAccess} 绑定到 {@link BattleIdentityAccessImpl}——9 个方法全部
  * 委托到 {@link BattleRuntimeState} 与 {@link BattleRuntimeContext} 两份共享叶子对象。
+ * 第六批：{@link RobotSkillMemory} 由图提供，{@link BattleRobotSkillMemoryAccess}
+ * 绑定到 {@link BattleRobotSkillMemoryAccessImpl}——唯一方法返回同一份状态容器。
  *
  * <p>真红依据：若任一 provider 的参数里出现 {@code BattleSession} 或任何战斗级 service，
  * 图立即形成「BattleSession → L0/service → BattleSession」，编译期报
@@ -135,5 +140,19 @@ public final class BattleContextModule {
     BattleIdentityAccess provideIdentityAccess(BattleRuntimeContext runtimeContext,
         BattleRuntimeState runtimeState) {
         return new BattleIdentityAccessImpl(runtimeContext, runtimeState);
+    }
+
+    /** 机器人行为树状态容器由图提供，根对象与 L0 承载者 SHALL 持有同一实例。 */
+    @Provides
+    @BattleScope
+    RobotSkillMemory provideRobotSkillMemory() {
+        return new RobotSkillMemory();
+    }
+
+    /** 机器人技能态窄接口绑定到只依赖 L0 状态容器的承载者。 */
+    @Provides
+    @BattleScope
+    BattleRobotSkillMemoryAccess provideRobotSkillMemoryAccess(RobotSkillMemory robotSkillMemory) {
+        return new BattleRobotSkillMemoryAccessImpl(robotSkillMemory);
     }
 }

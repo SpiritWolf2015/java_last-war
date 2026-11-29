@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRout
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 
 /**
@@ -53,6 +54,9 @@ public interface BattleComponent {
 
     /** 身份与 ID 窄接口：与 battleSession 共享同一份运行态与 ID 序列。 */
     BattleIdentityAccess identityAccess();
+
+    /** 机器人技能态窄接口：与 battleSession 共享同一状态容器。 */
+    BattleRobotSkillMemoryAccess robotSkillMemoryAccess();
 
     /** 每场战斗的组件工厂，由进程级根组件提供。 */
     @Subcomponent.Factory

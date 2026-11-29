@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
@@ -84,6 +85,7 @@ public class BattleAssembler {
     public BattleRuntimeState runtimeState;
 
     public BattleRuntimeContext runtimeContext;
+    public RobotSkillMemory robotSkillMemory;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -132,14 +134,16 @@ public class BattleAssembler {
         return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
             new BattlePlayerRuntimeService(), new BattleRuntimeState(),
-            new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum()));
+            new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum()),
+            new RobotSkillMemory());
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
         BattleConfigLookup configLookup,
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
-        BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext) {
+        BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
+        RobotSkillMemory robotSkillMemory) {
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
         this.robotAiConfig = configLookup.getRobotAiConfig();
@@ -154,6 +158,7 @@ public class BattleAssembler {
         this.playerRuntimeService = playerRuntimeService;
         this.runtimeState = runtimeState;
         this.runtimeContext = runtimeContext;
+        this.robotSkillMemory = robotSkillMemory;
         effectFactory = new BattleEffectFactory();
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();

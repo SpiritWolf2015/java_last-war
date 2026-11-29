@@ -126,8 +126,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     private static final GridNavMap DEFAULT_NAV_MAP = new GridNavMapFactory().createDefaultBattleMap();
 
-    /** 本场战斗的机器人行为树运行时状态容器，随战斗对象图创建与释放。 */
-    private final RobotSkillMemory robotSkillMemory = new RobotSkillMemory();
+    /** 本场战斗的机器人行为树运行时状态容器，由图提供、随战斗对象图创建与释放。 */
+    private RobotSkillMemory robotSkillMemory;
 
     private final long battleId;
 
@@ -367,6 +367,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     public void attachServices(BattleAssembler assembler) {
         this.playerRuntimeService = assembler.playerRuntimeService;
         this.runtimeState = assembler.runtimeState;
+        this.robotSkillMemory = assembler.robotSkillMemory;
         this.skillConfig = assembler.skillConfig;
         this.unitConfig = assembler.unitConfig;
         this.robotAiConfig = assembler.robotAiConfig;
