@@ -45,7 +45,17 @@
       BattlePlayerRuntimeService → BattleSession` 失败（exit=1），恢复后通过。
       `BattleContextGraphAcyclicTest` 扩展第二批断言（provider 无反向依赖、
       service 跨场隔离、窄接口绑定与运行时同一 PlayerRegistry）。
-- [ ] 2.2 `battle/world/` / `battle/di/`：其余 12 个窄接口（只有 `BattleSession` 实现）的
+- [x] 2.1b **第三批入图**：`BattleConfigLookup` 绑定到新建的 L0 承载者
+      `BattleConfigLookupImpl`（Lombok `@Getter`、零手写方法、`implements InBattleService`），
+      只依赖 10 个已在图里的进程级配置管理器，无运行态分裂；`BattleComponent` 增加
+      `configLookup()` 出口；`BattleSessionModule.provideBattleSession` 的 10 个配置参数
+      收敛为 `BattleConfigLookup` 一个窄接口，`BattleAssembler` 从该接口取配置。
+      0 环编译通过；真红：给 `provideConfigLookup` 加 `BattleSession session` 参数，编译以
+      `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
+      BattleConfigLookup → BattleSession` 失败（exit=1），恢复后通过。
+      `BattleContextGraphAcyclicTest` 扩展第三批断言（provider 无反向依赖、
+      只依赖进程级配置、根对象经窄接口拿到配置）。
+- [ ] 2.2 `battle/world/` / `battle/di/`：其余 11 个窄接口（只有 `BattleSession` 实现）的
       L0 承载者与 30 个 service 逐批入图；每批独立 commit 并复跑 2.5 的编译与定向回归，
       SHALL NOT 一次性全量迁移。
 - [x] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增

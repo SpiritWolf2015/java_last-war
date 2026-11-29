@@ -3,23 +3,34 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.Module;
 import dagger.Provides;
 
+import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
+import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideBornNpcConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.GuideHurtBuildConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapBaseConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.MapObjConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
+import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.effect.factory.BattleEffectFactory;
+import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 
 /**
  * 战斗能力底座（L0）的编译期装配：把无反向依赖的叶子对象与窄接口纳入战斗组件图。
  *
- * <p>第一批：{@link UnitRegistry} 是 {@link BattleUnitLookup} 的权威实现，
- * 只依赖进程级配置、本场入参与无状态工厂，SHALL NOT 依赖战斗根对象或任何战斗级 service。
- *
- * <p>第二批：{@link BattlePlayerRuntimeService}（30 个战斗级 service 之一）由图提供，
- * {@link BattlePlayerLookup} 绑定到它持有的 {@code PlayerRegistry}。这样窄接口与 service
- * 都成为编译期图里的真实节点，且绑定返回的玩家注册表与运行时装配用的是同一实例。
+ * <p>第一批：{@link UnitRegistry} 是 {@link BattleUnitLookup} 的权威实现。
+ * 第二批：{@link BattlePlayerRuntimeService} 由图提供，{@link BattlePlayerLookup}
+ * 绑定到它持有的 {@code PlayerRegistry}。
+ * 第三批：{@link BattleConfigLookup} 绑定到新建的 L0 承载者
+ * {@link BattleConfigLookupImpl}——10 个方法全是进程级配置只读访问，无战斗运行态。
+ * 根对象的 provider 从「10 个具体配置管理器」收敛为依赖这一个窄接口。
  *
  * <p>真红依据：若任一 provider 的参数里出现 {@code BattleSession} 或任何战斗级 service，
  * 图立即形成「BattleSession → L0/service → BattleSession」，编译期报
@@ -80,5 +91,19 @@ public final class BattleContextModule {
     @BattleScope
     BattlePlayerLookup providePlayerLookup(BattlePlayerRuntimeService playerRuntimeService) {
         return playerRuntimeService.getPlayerRegistry();
+    }
+
+    /** 配置查询窄接口绑定到只依赖进程级配置的 L0 承载者，10 个配置管理器已在根组件图里。 */
+    @Provides
+    @BattleScope
+    BattleConfigLookup provideConfigLookup(UnitConfigManager unitConfig, SkillConfigManager skillConfig,
+        RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
+        MapObjConfigManager mapObjConfig, AltarBornNpcConfigManager altarBornNpcConfig,
+        CommonWildMonsterConfigManager commonWildMonsterConfig,
+        GuideHurtBuildConfigManager guideHurtBuildConfig, GuideBornNpcConfigManager guideBornNpcConfig,
+        MapBaseConfigManager mapBaseConfig) {
+        return new BattleConfigLookupImpl(unitConfig, skillConfig, robotAiConfig, passiveSkillConfig,
+            mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig, guideHurtBuildConfig,
+            guideBornNpcConfig, mapBaseConfig);
     }
 }

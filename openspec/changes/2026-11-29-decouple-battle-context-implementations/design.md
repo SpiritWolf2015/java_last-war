@@ -134,8 +134,22 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
   真红证据：给 `providePlayerRuntimeService` 加 `BattleSession session` 参数，编译报
   `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
   BattlePlayerRuntimeService → BattleSession`（exit=1），恢复后重新编译通过。
-- 剩余批次：其余 12 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
-  仍按阶段 A → B 顺序推进；前两批已完成 `BattleUnitLookup` 与 `BattlePlayerLookup` 两组。
+- **第三批（本轮）**：`BattleConfigLookup`（10 个方法全是进程级配置只读访问）绑定到新建的
+  L0 承载者 `BattleConfigLookupImpl`（Lombok `@Getter`、零手写方法、
+  `implements InBattleService`），它只依赖 `ProcessSingletonModule` 已提供的 10 个配置
+  管理器，无战斗运行态、无状态分裂。`BattleComponent` 增加 `configLookup()` 出口；
+  同时把 `BattleSessionModule.provideBattleSession` 的 10 个具体配置参数收敛为
+  `BattleConfigLookup` 一个窄接口依赖，`BattleAssembler` 从该接口取配置——
+  这样根对象与 L0 之间形成真实的编译期边，也减少 provider 参数膨胀。
+  0 环证据：`mvn -pl scene-server -am clean compile -DskipTests` 成功；
+  真红证据：给 `provideConfigLookup` 加 `BattleSession session` 参数，编译报
+  `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
+  BattleConfigLookup → BattleSession`（exit=1），恢复后重新编译通过。
+- 剩余批次：其余 11 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
+  仍按阶段 A → B 顺序推进；前三批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
+  `BattleConfigLookup` 三组，其中 `BattleIdentityAccess` 等接口依赖 `BattleSession`
+  运行态字段（`battleInfo` / `mapId` / `creationTime` / `currentBattleTimeMillis`），
+  直接建 L0 会状态分裂，SHALL 先抽共享状态容器再入图。
 
 ## Goal / Non-Goal
 

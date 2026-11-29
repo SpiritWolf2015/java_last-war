@@ -30,6 +30,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.RobotAiSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -116,35 +118,32 @@ public class BattleAssembler {
      * <p>{@code NavMapManager} 未提供时，{@code BattleMapNpcManager.loadMapData()} 回退默认地图。
      */
     public static BattleAssembler forStandalone(BattleSession session, BattleSeed seed) {
-        SkillConfigManager standaloneSkillConfig = new SkillConfigManager();
-        UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneSkillConfig,
+        BattleConfigLookup standaloneConfig = new BattleConfigLookupImpl(new UnitConfigManager(),
+            new SkillConfigManager(), new RobotAiConfigManager(), new PassiveSkillConfigManager(),
+            new MapObjConfigManager(), new AltarBornNpcConfigManager(),
+            new CommonWildMonsterConfigManager(), new GuideHurtBuildConfigManager(),
+            new GuideBornNpcConfigManager(), new MapBaseConfigManager());
+        UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneConfig.getSkillConfig(),
             new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()));
-        return new BattleAssembler(session, seed, standaloneSkillConfig, new UnitConfigManager(),
-            new RobotAiConfigManager(), new PassiveSkillConfigManager(), new GuideHurtBuildConfigManager(),
-            new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
-            new GuideBornNpcConfigManager(), new MapBaseConfigManager(), null,
+        return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
             new BattlePlayerRuntimeService());
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
-        SkillConfigManager skillConfig, UnitConfigManager unitConfig,
-        RobotAiConfigManager robotAiConfig, PassiveSkillConfigManager passiveSkillConfig,
-        GuideHurtBuildConfigManager guideHurtBuildConfig, MapObjConfigManager mapObjConfig,
-        AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
-        GuideBornNpcConfigManager guideBornNpcConfig,  MapBaseConfigManager mapBaseConfig,
-         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
+        BattleConfigLookup configLookup,
+        NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService) {
-        this.skillConfig = skillConfig;
-        this.unitConfig = unitConfig;
-        this.robotAiConfig = robotAiConfig;
-        this.passiveSkillConfig = passiveSkillConfig;
-        this.guideHurtBuildConfig = guideHurtBuildConfig;
-        this.mapObjConfig = mapObjConfig;
-        this.altarBornNpcConfig = altarBornNpcConfig;
-        this.commonWildMonsterConfig = commonWildMonsterConfig;
-        this.guideBornNpcConfig = guideBornNpcConfig;
-        this.mapBaseConfig = mapBaseConfig;
+        this.skillConfig = configLookup.getSkillConfig();
+        this.unitConfig = configLookup.getUnitConfig();
+        this.robotAiConfig = configLookup.getRobotAiConfig();
+        this.passiveSkillConfig = configLookup.getPassiveSkillConfig();
+        this.guideHurtBuildConfig = configLookup.getGuideHurtBuildConfig();
+        this.mapObjConfig = configLookup.getMapObjConfig();
+        this.altarBornNpcConfig = configLookup.getAltarBornNpcConfig();
+        this.commonWildMonsterConfig = configLookup.getCommonWildMonsterConfig();
+        this.guideBornNpcConfig = configLookup.getGuideBornNpcConfig();
+        this.mapBaseConfig = configLookup.getMapBaseConfig();
 
         this.playerRuntimeService = playerRuntimeService;
         effectFactory = new BattleEffectFactory();

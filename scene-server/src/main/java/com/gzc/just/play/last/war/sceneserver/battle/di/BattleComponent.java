@@ -5,6 +5,7 @@ import dagger.Subcomponent;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 
@@ -37,6 +38,9 @@ public interface BattleComponent {
 
     /** L0 只读玩家查询能力：与 battleSession 共享同一 PlayerRegistry。 */
     BattlePlayerLookup playerLookup();
+
+    /** L0 只读配置查询能力：只依赖进程级配置，不与战斗根对象形成环。 */
+    BattleConfigLookup configLookup();
 
     /** 每场战斗的组件工厂，由进程级根组件提供。 */
     @Subcomponent.Factory

@@ -46,6 +46,8 @@ class BattleContextGraphAcyclicTest {
 
     private static final String PLAYER_LOOKUP_PROVIDER = "BattlePlayerLookup providePlayerLookup(";
 
+    private static final String CONFIG_PROVIDER = "BattleConfigLookup provideConfigLookup(";
+
     @Test
     @DisplayName("directMoveCreatesCycle：图可构建，且两批 L0 provider 均未反向依赖战斗根对象")
     void directMoveCreatesCycleIsBlockedByDagger() throws IOException {
@@ -56,6 +58,9 @@ class BattleContextGraphAcyclicTest {
         String source = readModule();
         assertNoReverseDependency(providerSignature(source, UNIT_PROVIDER));
         assertNoReverseDependency(providerSignature(source, PLAYER_SERVICE_PROVIDER));
+        assertNoReverseDependency(providerSignature(source, CONFIG_PROVIDER));
+        assertNotNull(session.getSkillConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
+        assertNotNull(session.getUnitConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
     }
 
     @Test
@@ -95,6 +100,17 @@ class BattleContextGraphAcyclicTest {
         String service = providerSignature(source, PLAYER_SERVICE_PROVIDER);
         assertTrue(service.contains("()"), "service provider SHALL 为无参叶子构造");
         assertNoReverseDependency(service);
+    }
+
+    @Test
+    @DisplayName("第三批：BattleConfigLookup provider 只依赖进程级配置且无反向依赖")
+    void configLookupDependsOnlyOnProcessSingletons() throws IOException {
+        String provider = providerSignature(readModule(), CONFIG_PROVIDER);
+        assertNoReverseDependency(provider);
+        assertTrue(provider.contains("UnitConfigManager") && provider.contains("SkillConfigManager")
+            && provider.contains("MapBaseConfigManager"), "配置窄接口 SHALL 只依赖进程级配置管理器");
+        assertFalse(provider.contains("BattleSeed"),
+            "配置查询为进程级能力，SHALL NOT 依赖本场战斗入参");
     }
 
     /** 断言 provider 签名里没有战斗根对象或战斗级 service 的反向依赖。 */
