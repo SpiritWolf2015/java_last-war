@@ -76,7 +76,7 @@
 
 三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足四项卫生判据；
 判据由 `scripts/ci/check_layer_hygiene.py` 全量扫描，接入 `check_all.py` 第 11 步，
-存量由 `layer_hygiene_allowlist.txt` 按「文件 + 判据子集」登记并逐批 STALE 销项。
+存量已由 change `enforce-layer-hygiene` 逐批清零，现为纯全量硬门禁：任何 J1~J4 违规即阻断，无基线文件、无豁免。
 
 | 判据 | 规则 | 反面样本 |
 |---|---|---|
@@ -98,7 +98,7 @@ Why：
 How to apply：
 - 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
   不写无序列化语义的 `transient`。
-- 存量按批收口：每批独立跑回归、单独本地 commit、同步销项基线，SHALL NOT 为新增违规扩基线。
+- 新写代码即被门禁阻断：无基线可扩、无存量可登记，唯一合规路径是让代码本身满足 J1~J4。
 - 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
   `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
   `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`

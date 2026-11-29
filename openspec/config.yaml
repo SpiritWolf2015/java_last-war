@@ -74,8 +74,8 @@ context: |
     cover classes that never declared one. J3: class-name suffix SHALL match the declared
     contract layer (Controller -> *Controller; state carriers use State/Info/Snapshot, never
     Controller). J4: classes not implementing Serializable/Externalizable SHALL NOT use
-    transient fields. Existing violations are registered in layer_hygiene_allowlist.txt and
-    retired batch by batch with STALE eviction; new code is blocked immediately.
+    transient fields. All existing violations have been retired; the gate is a pure full-scan
+    hard gate with no allowlist and no exemption: any J1-J4 violation blocks immediately.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)

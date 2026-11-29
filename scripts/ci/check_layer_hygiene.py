@@ -19,8 +19,8 @@ check_di_contract_coverage.py 只按 DI 构造点 + BUSINESS_SUFFIXES 后缀纳�
      Dao -> *Dao，Pojo -> *Pojo）。
   J4 未实现 Serializable / Externalizable（含继承链）的类上 SHALL NOT 出现 transient 字段。
 
-基线 layer_hygiene_allowlist.txt 每行 rel_key|J1,J2,J3,J4|reason：
-按「文件 + 判据子集」精确登记，多报（STALE）/ 少报（VIOLATION）均阻断，条目只减不增。
+存量违规已由 change enforce-layer-hygiene 逐批清零，本门禁为纯全量硬门禁：
+任何 J1~J4 违规即阻断，无基线文件、无豁免、无销项分支。
 """
 
 from __future__ import annotations
@@ -36,8 +36,6 @@ from pathlib import Path
 MODULES = ("common", "scene-server", "gate-server", "login-server", "central-server",
            "balance-server", "robot-client", "all-in-one")
 EXCLUDE_DIRS = {"target", "generated-sources", ".git", "build"}
-RULES = ("J1", "J2", "J3", "J4")
-
 # 三套作用域契约的四个层次名；group(2) 即层次。
 CONTRACT_RE = re.compile(r"\b(?:InBattle|Process|TcpSession)(Controller|Service|Dao|Pojo)\b")
 IMPLEMENTS_RE = re.compile(r"\bimplements\s+([^{;]+)")
@@ -67,13 +65,6 @@ PRIMITIVE_TYPES = {"boolean", "byte", "short", "int", "long", "char", "float", "
                    "Float", "Double"}
 J1_EXEMPT_NAMES = {"serialVersionUID", "LOGGER", "log", "logger"}
 J1_EXEMPT_CLASS_SUFFIXES = ("Consts", "Constants", "Config")
-
-ALLOWLIST_HEADER = (
-    "# 四层架构卫生存量基线。\n"
-    "# 每行：相对路径(POSIX)|判据子集(逗号分隔)|理由；首个 # 之后为注释。\n"
-    "# 子集须与文件实际命中的判据精确一致：少报按 VIOLATION 阻断，多报按 STALE 阻断。\n"
-    "# 条目只减不增，逐批销项到 0；新写代码即被 --all 全量硬门禁拦住。\n")
-
 
 def strip_comments(source: str) -> str:
     """剔除块注释与行注释，避免 Javadoc 里的注解 / 契约字样误判。"""
@@ -259,50 +250,13 @@ def detail_lines(sources: dict[str, str], violations: dict[str, set]) -> dict[st
     return result
 
 
-def evaluate(violations: dict[str, set], allowlist: dict[str, set]) -> list:
-    """对比违规与基线，返回 (级别, rel, 说明)；VIOLATION 与 STALE 都须阻断。"""
+def evaluate(violations: dict[str, set]) -> list:
+    """纯全量硬门禁：任何违规即阻断，返回 (级别, rel, 说明) 列表。"""
     problems = []
     for rel, rules in sorted(violations.items()):
-        declared = allowlist.get(rel)
-        if declared is None:
-            problems.append(("VIOLATION", rel,
-                             "unregistered: " + ",".join(sorted(rules))))
-            continue
-        missing = rules - declared
-        if missing:
-            problems.append(("VIOLATION", rel,
-                             "undeclared rules: " + ",".join(sorted(missing))))
-    for rel, declared in sorted(allowlist.items()):
-        actual = violations.get(rel, set())
-        stale = declared - actual
-        if stale:
-            tail = " (no violations left)" if not actual else ""
-            problems.append(("STALE", rel,
-                             "retire rules: " + ",".join(sorted(stale)) + tail))
+        problems.append(("VIOLATION", rel,
+                         "rules: " + ",".join(sorted(rules))))
     return problems
-
-
-def load_allowlist(path: Path) -> dict[str, set]:
-    """读取基线；返回 rel -> 判据集合。格式错误直接抛错。"""
-    result: dict[str, set] = {}
-    if not path.is_file():
-        return result
-    for raw in io.open(str(path), encoding="utf-8").read().splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line:
-            continue
-        parts = line.split("|")
-        if len(parts) < 2:
-            raise ValueError("bad allowlist line: " + raw)
-        rel = parts[0].strip()
-        rules = {x.strip() for x in parts[1].split(",") if x.strip()}
-        unknown = rules - set(RULES)
-        if unknown:
-            raise ValueError("unknown rules in allowlist: " + ",".join(sorted(unknown)))
-        if rel in result:
-            raise ValueError("duplicate allowlist entry: " + rel)
-        result[rel] = rules
-    return result
 
 
 def read(path: Path) -> str:
@@ -329,7 +283,7 @@ def java_main_sources(root: Path) -> dict[str, str]:
 
 
 def run_self_test() -> int:
-    """七组十二断言真红：锁定 J1~J4 判据、继承链、豁免、STALE 子集校验不被改空。"""
+    """七组十二断言真红：锁定 J1~J4 判据、继承链、豁免与纯全量违规判定不被改空。"""
     cases = []
 
     # CASE 1：J1 静态常量真红 + Logger / 非契约类 / 常量类豁免绿
@@ -383,24 +337,23 @@ def run_self_test() -> int:
              "extends BaseState {\n}\n"}
     cases.append(("INHERITED_CONTRACT_GREEN", analyze(chain) == {}))
 
-    # CASE 6：STALE 与未登记判据的子集校验
+    # CASE 6：纯全量硬门禁——任何违规即阻断、无违规即绿灯
     fake_violations = {"a/A.java": {"J1"}}
-    cases.append(("STALE_TRUE_RED",
-                  any(p[0] == "STALE" for p in evaluate(fake_violations,
-                                                        {"a/A.java": {"J1", "J4"}}))))
-    cases.append(("MISSING_RULE_TRUE_RED",
-                  any(p[0] == "VIOLATION" for p in evaluate(fake_violations,
-                                                            {"a/A.java": set()}))))
+    cases.append(("VIOLATION_TRUE_RED",
+                  any(p[0] == "VIOLATION" for p in evaluate(fake_violations))))
+    cases.append(("NO_VIOLATION_GREEN", evaluate({}) == []))
 
-    # CASE 7：同一文件多判据，基线子集精确匹配时绿灯
+    # CASE 7：同一文件多判据，全部规则一次报齐并阻断
     combo = {"a/A.java": "package a;\npublic class AController implements InBattlePojo {\n"
              "    public static final int FOO = 1;\n"
              "    private transient Object cache;\n}\n"}
     combo_result = analyze(combo).get("a/A.java", set())
-    cases.append(("COMBO_SUBSET_GREEN",
+    combo_problems = evaluate({"a/A.java": combo_result})
+    cases.append(("COMBO_ALL_RULES_BLOCKED",
                   combo_result == {"J1", "J3", "J4"}
-                  and evaluate({"a/A.java": combo_result},
-                               {"a/A.java": {"J1", "J3", "J4"}}) == []))
+                  and len(combo_problems) == 1
+                  and combo_problems[0][0] == "VIOLATION"
+                  and all(r in combo_problems[0][2] for r in ("J1", "J3", "J4"))))
 
     failed = [name for name, ok in cases if not ok]
     for name, ok in cases:
@@ -425,31 +378,24 @@ def main() -> int:
         print("ERROR: root not found: %s" % root, file=sys.stderr)
         return 1
 
-    allowlist_path = Path(__file__).with_name("layer_hygiene_allowlist.txt")
     if run_self_test() != 0:
-        return 1
-    try:
-        allowlist = load_allowlist(allowlist_path)
-    except ValueError as exc:
-        print("ERROR: %s" % exc, file=sys.stderr)
         return 1
 
     sources = java_main_sources(root)
     violations = analyze(sources)
-    problems = evaluate(violations, allowlist)
+    problems = evaluate(violations)
     details = detail_lines(sources, violations)
 
     blocks = [p for p in problems if p[0] == "VIOLATION"]
-    stales = [p for p in problems if p[0] == "STALE"]
     for level, rel, why in problems:
         print("%s %s %s" % (level, rel, why))
         for line in details.get(rel, []):
             print("    " + line)
 
-    print("layer-hygiene: mode=all scanned=%d allowlist=%d violations=%d stale=%d"
-          % (len(sources), len(allowlist), len(blocks), len(stales)))
-    if blocks or stales:
-        print("FAILED: layer hygiene violations or stale allowlist entries",
+    print("layer-hygiene: mode=all scanned=%d violations=%d"
+          % (len(sources), len(blocks)))
+    if blocks:
+        print("FAILED: layer hygiene violations (pure full-scan gate)",
               file=sys.stderr)
         return 1
     return 0

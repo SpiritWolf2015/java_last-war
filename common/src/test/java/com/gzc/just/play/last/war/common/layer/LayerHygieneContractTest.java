@@ -8,9 +8,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.DisplayName;
@@ -19,12 +16,12 @@ import org.junit.jupiter.api.Test;
 /**
  * 四层架构卫生的源码语义锁（Scenario S1~S5）。
  *
- * <p>锁定「J1~J4 四项判据与自测接入」「基线子集格式与只减不增」「Hero 试点落点」
+ * <p>锁定「J1~J4 四项判据与自测接入」「纯全量硬门禁无基线」「Hero 试点落点」
  * 「规则文档与五类强制注入点已同步」「批 3 游离类契约与 pojo 窄接口解耦」。
  * CI 全量扫描由 check_layer_hygiene.py 承担，本测试只锁源码形态，
  * 防止门禁被改空或试点被回退。
  */
-@DisplayName("四层架构卫生：判据 / 基线 / Hero 试点 / 注入点 / 批 3 落点（S1~S5）")
+@DisplayName("四层架构卫生：判据 / 纯全量硬门禁 / Hero 试点 / 注入点 / 批 3 落点（S1~S5）")
 class LayerHygieneContractTest {
 
     private static final String GATE = "scripts/ci/check_layer_hygiene.py";
@@ -66,37 +63,27 @@ class LayerHygieneContractTest {
         assertTrue(gate.contains("def run_self_test()"), "S1 SHALL 有七组自测");
         assertTrue(gate.contains("if run_self_test() != 0:"),
             "S1 门禁 SHALL 先跑自测（真红：删接入 SHALL FAIL）");
-        assertTrue(gate.contains("def evaluate("), "S1 SHALL 有基线子集校验");
-        assertTrue(gate.contains("STALE"), "S1 SHALL 有 STALE 销项判据");
+        assertTrue(gate.contains("def evaluate("),
+            "S1 SHALL 有纯全量违规判定（违规即阻断）");
+        assertFalse(gate.contains("def load_allowlist("),
+            "S1 SHALL NOT 再读取基线文件（真红：恢复基线读取 SHALL FAIL）");
+        assertFalse(gate.contains("STALE"),
+            "S1 SHALL NOT 保留销项分支");
     }
 
     @Test
-    @DisplayName("S2 基线 SHALL 按「文件 + 判据子集」登记、无重复、只减不增")
-    void s2_allowlistShallBePreciseAndShrinking() throws IOException {
+    @DisplayName("S2 存量清零后 SHALL 无基线文件、门禁为纯全量硬门禁")
+    void s2_noAllowlistMechanism() throws IOException {
         Path root = repoRoot();
-        List<String> lines = Files.readAllLines(root.resolve(ALLOWLIST), StandardCharsets.UTF_8);
-        List<String> entries = new ArrayList<>();
-        for (String line : lines) {
-            String item = line.trim();
-            if (item.isEmpty() || item.startsWith("#")) {
-                continue;
-            }
-            String[] parts = item.split("\\|", -1);
-            assertTrue(parts.length >= 2, "S2 基线条目 SHALL 含 | 判据子集: " + item);
-            assertTrue(parts[0].endsWith(".java"), "S2 条目 SHALL 是 .java 路径: " + item);
-            for (String rule : parts[1].split(",")) {
-                assertTrue(rule.equals("J1") || rule.equals("J2")
-                        || rule.equals("J3") || rule.equals("J4"),
-                    "S2 判据 SHALL 在 J1~J4 内: " + rule);
-            }
-            assertTrue(Files.isRegularFile(root.resolve(parts[0])),
-                "S2 基线文件 SHALL 存在: " + parts[0]);
-            entries.add(parts[0]);
-        }
-        assertEquals(entries.size(), new HashSet<>(entries).size(),
-            "S2 基线 SHALL 无重复条目");
-        assertTrue(entries.size() <= 86,
-            "S2 基线 SHALL 只减不增（批 1 初始登记 86 条，批 4 逐批销项到 0）");
+        assertFalse(Files.isRegularFile(root.resolve(ALLOWLIST)),
+            "S2 基线文件 SHALL 删除（真红：恢复文件 SHALL FAIL）");
+        String gate = readRepo(GATE);
+        assertFalse(gate.contains("load_allowlist"),
+            "S2 门禁 SHALL NOT 读取基线");
+        assertFalse(gate.contains("STALE"),
+            "S2 门禁 SHALL NOT 保留销项分支");
+        assertTrue(gate.contains("VIOLATION"),
+            "S2 门禁 SHALL 直接报违规并阻断");
     }
 
     @Test

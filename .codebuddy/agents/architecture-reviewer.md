@@ -57,7 +57,7 @@ GUID 与线格式、JVM 热更友好结构）。
   带 `Controller` / `Service` / `Dao` / `Pojo` / `Facade` / `Registry` / `Manager` / `Repository`
   后缀的业务类是否声明恰好一个契约（「声明即纳入」的门禁不覆盖从未声明的类）；
   类名后缀是否与契约层次一致（状态载体 SHALL NOT 叫 `XxxController`）；
-  未实现 `Serializable` 的类是否仍写 `transient` 字段；基线 STALE 销项是否受影响？
+  未实现 `Serializable` 的类是否仍写 `transient` 字段（纯全量硬门禁，无基线豁免）？
 
 **线程归属与零额外加锁（补充检查项，对应 `.codebuddy/rules/线程归属与零额外加锁规则.md`）**
 - 新增/修改的业务运行态类是否声明作用域（进程级 / TCP 会话级 / 战斗内）与唯一 owner 线程？
@@ -92,7 +92,7 @@ GUID 与线格式、JVM 热更友好结构）。
     须给出拆分两次发布或改走停服更新的建议（详见 `.codebuddy/rules/JVM热更友好编码规范.md`）。
 19. A10 / 4.1.2：四层架构卫生 J1~J4 是否合规——静态常量是否迁出契约类到 `XxxConsts`、
     带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与层次一致、无序列化语义是否仍用 `transient`？
-    核对 `scripts/ci/check_layer_hygiene.py`（`check_all.py` 第 11 步）与 `layer_hygiene_allowlist.txt` 基线。
+    核对 `scripts/ci/check_layer_hygiene.py`（`check_all.py` 第 11 步）纯全量硬门禁（无基线文件）。
 
 ## 判定尺度（重要）
 

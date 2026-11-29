@@ -168,7 +168,7 @@ const DIMENSIONS = [
       '检查项 19 四层架构卫生 J1~J4：声明契约的类是否仍混排 static final 常量（应迁到各模块 XxxConsts）、\n' +
       '带 Controller/Service/Dao/Pojo/Facade/Registry/Manager/Repository 后缀的业务类是否声明恰好一个契约、\n' +
       '类名后缀是否与契约层次一致（状态载体不得叫 XxxController）、无 Serializable 语义是否仍写 transient；\n' +
-      '核对 scripts/ci/check_layer_hygiene.py（check_all.py 第 11 步）与基线 STALE 销项是否受影响（规则 4.1.2）；\n' +
+      '核对 scripts/ci/check_layer_hygiene.py（check_all.py 第 11 步）纯全量硬门禁（无基线）是否受影响（规则 4.1.2）；\n' +
       '是否引入 P1/P5/P6 结构变更且本次要走 patch 发布（详见 .codebuddy/rules/JVM热更友好编码规范.md）。\n' +
       '本批不涉及但已核对的条目写进 checked_and_clean，不要留白。',
   },
