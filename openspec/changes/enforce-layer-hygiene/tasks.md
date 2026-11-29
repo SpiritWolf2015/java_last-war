@@ -83,4 +83,5 @@
   `LayerHygieneContractTest` FAIL → 字节级恢复 → GREEN；`git status unchanged: True`。
 - `openspec validate --changes --strict`：1 passed / 0 failed。
 - `git diff --check`：通过，工作副本 Java / md 行尾复核（纯 CRLF / 纯 LF 分别保持）。
-- 本地 commit hash：提交后回填。
+- 本地 commit hash：`3a79a60e`（批 1 主提交；本条证据回填为紧随其后的小提交，
+  测试树与主提交内容一致）。
