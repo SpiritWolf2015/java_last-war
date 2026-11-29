@@ -25,13 +25,6 @@ public class ProcessGlobalActorRuntime implements ProcessController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProcessGlobalActorRuntime.class);
 
-    /** 无 tick 时的命令轮询超时，同时保证 shutdown 能被及时观察到。 */
-    private static final long POLL_TIMEOUT_MILLIS = 50L;
-
-    private static final long SHUTDOWN_AWAIT_MILLIS = 2000L;
-
-    private static final int MAX_COMMANDS_PER_FRAME = 1024;
-
     private final String threadName;
 
     private final ProcessGlobalInbox inbox;
@@ -156,7 +149,7 @@ public class ProcessGlobalActorRuntime implements ProcessController {
     /** 无 tick 时固定轮询超时；有 tick 时按到下一次 tick 的剩余时间等待，命令到达会立即唤醒。 */
     private long pollWaitMillis(long nextTickAt) {
         if (tickAction == null) {
-            return POLL_TIMEOUT_MILLIS;
+            return ProcessActorConsts.POLL_TIMEOUT_MILLIS;
         }
         return Math.max(0L, nextTickAt - System.currentTimeMillis());
     }
@@ -172,7 +165,7 @@ public class ProcessGlobalActorRuntime implements ProcessController {
     private void drainOneFrame() {
         int drained = 0;
         ProcessGlobalCommand command;
-        while (drained < MAX_COMMANDS_PER_FRAME && (command = inbox.poll()) != null) {
+        while (drained < ProcessActorConsts.MAX_COMMANDS_PER_FRAME && (command = inbox.poll()) != null) {
             execute(command);
             drained++;
         }
@@ -201,8 +194,9 @@ public class ProcessGlobalActorRuntime implements ProcessController {
         if (executor != null) {
             executor.shutdownNow();
             try {
-                if (!executor.awaitTermination(SHUTDOWN_AWAIT_MILLIS, TimeUnit.MILLISECONDS)) {
-                    LOGGER.warn("Global actor did not terminate within {} ms: {}", SHUTDOWN_AWAIT_MILLIS, threadName);
+                if (!executor.awaitTermination(ProcessActorConsts.SHUTDOWN_AWAIT_MILLIS, TimeUnit.MILLISECONDS)) {
+                    LOGGER.warn("Global actor did not terminate within {} ms: {}",
+                        ProcessActorConsts.SHUTDOWN_AWAIT_MILLIS, threadName);
                 }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

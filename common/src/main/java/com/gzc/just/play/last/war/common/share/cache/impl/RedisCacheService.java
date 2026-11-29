@@ -34,9 +34,6 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisCacheService.class);
 
-    /** 默认过期秒数，与 CaffeineCacheService 对齐。 */
-    private static final long DEFAULT_EXPIRE_SECONDS = 300L;
-
     private final String host;
 
     private final int port;
@@ -98,7 +95,7 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
     @Override
     public void set(String key, Object value) {
-        set(key, value, DEFAULT_EXPIRE_SECONDS);
+        set(key, value, CacheImplConsts.DEFAULT_EXPIRE_SECONDS);
     }
 
     @Override
@@ -169,7 +166,7 @@ public class RedisCacheService implements UnifiedCacheService, ProcessService {
 
     @Override
     public <T> T getOrSet(String key, Supplier<T> supplier, Class<T> clazz) {
-        return getOrSet(key, supplier, clazz, DEFAULT_EXPIRE_SECONDS);
+        return getOrSet(key, supplier, clazz, CacheImplConsts.DEFAULT_EXPIRE_SECONDS);
     }
 
     @Override

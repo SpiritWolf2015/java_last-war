@@ -18,19 +18,13 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  */
 public class ServerConfigXml implements ProcessDao {
 
-    /** 聚合配置资源名。 */
-    private static final String SERVER_CONFIG_RESOURCE = "ServerConfig.xml";
-
-    /** C++ 原件集中存放目录前缀。 */
-    private static final String LEGACY_PREFIX = "legacy/";
-
     /**
      * 加载聚合配置 ServerConfig.xml。
      *
      * @return 聚合配置快照
      */
     public ServerConfig load() {
-        return toConfig(CfgXml.loadRoot(SERVER_CONFIG_RESOURCE));
+        return toConfig(CfgXml.loadRoot(ServerConfigConsts.SERVER_CONFIG_RESOURCE));
     }
 
     /**
@@ -40,7 +34,7 @@ public class ServerConfigXml implements ProcessDao {
      * @return 由该 XML 根节点直接子元素构成的不可变配置快照
      */
     public ServerConfig loadLegacy(String fileName) {
-        return toConfig(CfgXml.loadRoot(LEGACY_PREFIX + fileName));
+        return toConfig(CfgXml.loadRoot(ServerConfigConsts.LEGACY_PREFIX + fileName));
     }
 
     /**

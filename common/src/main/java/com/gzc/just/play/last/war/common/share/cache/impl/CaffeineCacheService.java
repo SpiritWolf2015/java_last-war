@@ -38,26 +38,20 @@ public class CaffeineCacheService implements UnifiedCacheService, ProcessService
 
     private final Map<String, Long> expirationTimes;
 
-    // 默认缓存配置
-    private static final long DEFAULT_MAXIMUM_SIZE = 10000;
-
-    private static final long DEFAULT_EXPIRE_AFTER_WRITE = 300; // 5分钟
-
-    private static final long DEFAULT_EXPIRE_AFTER_ACCESS = 180; // 3分钟
-
     public CaffeineCacheService() {
         this.objectMapper = new ObjectMapper();
         this.expirationTimes = new ConcurrentHashMap<>();
 
         // 配置Caffeine缓存
         this.cache = Caffeine.newBuilder()
-            .maximumSize(DEFAULT_MAXIMUM_SIZE)
-            .expireAfterWrite(Duration.ofSeconds(DEFAULT_EXPIRE_AFTER_WRITE))
-            .expireAfterAccess(Duration.ofSeconds(DEFAULT_EXPIRE_AFTER_ACCESS))
+            .maximumSize(CacheImplConsts.DEFAULT_MAXIMUM_SIZE)
+            .expireAfterWrite(Duration.ofSeconds(CacheImplConsts.DEFAULT_EXPIRE_AFTER_WRITE))
+            .expireAfterAccess(Duration.ofSeconds(CacheImplConsts.DEFAULT_EXPIRE_AFTER_ACCESS))
             .recordStats()
             .build();
 
-        LOGGER.info("Caffeine cache service initialized successfully, maximum cache size: {}", DEFAULT_MAXIMUM_SIZE);
+        LOGGER.info("Caffeine cache service initialized successfully, maximum cache size: {}",
+            CacheImplConsts.DEFAULT_MAXIMUM_SIZE);
     }
 
     @Override
@@ -96,7 +90,7 @@ public class CaffeineCacheService implements UnifiedCacheService, ProcessService
 
     @Override
     public void set(String key, Object value) {
-        set(key, value, DEFAULT_EXPIRE_AFTER_WRITE);
+        set(key, value, CacheImplConsts.DEFAULT_EXPIRE_AFTER_WRITE);
     }
 
     @Override
@@ -208,7 +202,7 @@ public class CaffeineCacheService implements UnifiedCacheService, ProcessService
 
     @Override
     public <T> T getOrSet(String key, Supplier<T> supplier, Class<T> clazz) {
-        return getOrSet(key, supplier, clazz, DEFAULT_EXPIRE_AFTER_WRITE);
+        return getOrSet(key, supplier, clazz, CacheImplConsts.DEFAULT_EXPIRE_AFTER_WRITE);
     }
 
     @Override
@@ -375,9 +369,9 @@ public class CaffeineCacheService implements UnifiedCacheService, ProcessService
      */
     public Map<String, Object> getConfiguration() {
         Map<String, Object> config = new HashMap<>();
-        config.put("maximumSize", DEFAULT_MAXIMUM_SIZE);
-        config.put("defaultExpireAfterWrite", DEFAULT_EXPIRE_AFTER_WRITE);
-        config.put("defaultExpireAfterAccess", DEFAULT_EXPIRE_AFTER_ACCESS);
+        config.put("maximumSize", CacheImplConsts.DEFAULT_MAXIMUM_SIZE);
+        config.put("defaultExpireAfterWrite", CacheImplConsts.DEFAULT_EXPIRE_AFTER_WRITE);
+        config.put("defaultExpireAfterAccess", CacheImplConsts.DEFAULT_EXPIRE_AFTER_ACCESS);
         config.put("currentSize", getCurrentSize());
         return config;
     }

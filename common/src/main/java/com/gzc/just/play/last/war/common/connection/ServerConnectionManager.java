@@ -50,11 +50,6 @@ import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
  */
 public class ServerConnectionManager implements ProcessService {
 
-    /** 角色名取值（与构造入参 roleName 对应） */
-    private static final String ROLE_SCENE = "scene";
-
-    private static final String ROLE_CENTRAL = "central";
-
     /**
      * 服务器间消息处理器表：本地服务器身份 -> 处理器。
      *
@@ -95,10 +90,10 @@ public class ServerConnectionManager implements ProcessService {
      * CentralServer 在 C++ 中不主动发起心跳（只有 GS / SS 会 ping 它），因此 central 角色返回空表。
      */
     private Map<ConnectionServerType, Integer> heartbeatRequestMsgIds() {
-        if (ROLE_SCENE.equals(roleName)) {
+        if (ServerConnectionConsts.ROLE_SCENE.equals(roleName)) {
             return SCENE_HEARTBEAT_REQUEST_MSG_IDS;
         }
-        if (ROLE_CENTRAL.equals(roleName)) {
+        if (ServerConnectionConsts.ROLE_CENTRAL.equals(roleName)) {
             return Map.of();
         }
         return GATE_HEARTBEAT_REQUEST_MSG_IDS;
@@ -110,15 +105,11 @@ public class ServerConnectionManager implements ProcessService {
      * （{@code CSToGS.AskPing} 或 {@code SSToGS.AskPingRet}）。
      */
     private int heartbeatResponseMsgId(ConnectionServerType serverType) {
-        if (ROLE_SCENE.equals(roleName) && serverType == ConnectionServerType.CENTRAL_SERVER) {
+        if (ServerConnectionConsts.ROLE_SCENE.equals(roleName) && serverType == ConnectionServerType.CENTRAL_SERVER) {
             return CSToSS.MsgId.eMsgToSSFromCS_AskPingRet_VALUE;   // 16385
         }
-        return HEARTBEAT_RESPONSE_MSG_ID;                          // 24577
+        return ServerConnectionConsts.HEARTBEAT_RESPONSE_MSG_ID;                          // 24577
     }
-
-    private static final int HEARTBEAT_REQUEST_MSG_ID = GSToCS.MsgID.eMsgToCSFromGS_AskPing_VALUE;
-
-    private static final int HEARTBEAT_RESPONSE_MSG_ID = CSToGS.MsgID.eMsgToGSFromCS_AskPingRet_VALUE;
 
     // 连接池管理
     private final ConcurrentHashMap<ConnectionServerType, ConnectionPool> connectionPools = new ConcurrentHashMap<>();
@@ -546,7 +537,7 @@ public class ServerConnectionManager implements ProcessService {
 
     private byte[] buildHeartbeatPayload(ConnectionServerType serverType) {
         long now = System.currentTimeMillis();
-        if (ROLE_SCENE.equals(roleName) && serverType == ConnectionServerType.CENTRAL_SERVER) {
+        if (ServerConnectionConsts.ROLE_SCENE.equals(roleName) && serverType == ConnectionServerType.CENTRAL_SERVER) {
             // C++ SSWorkThreadMgr::CheckCSConnect：SSToCS::AskPing
             return SSToCS.AskPing.newBuilder()
                 .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AskPing)
@@ -573,7 +564,7 @@ public class ServerConnectionManager implements ProcessService {
         int messageId = serverMessage.getMessageId();
         if (messageId == heartbeatResponseMsgId(serverType)) {
             handleHeartbeatResponse(serverType, serverMessage.getData());
-        } else if (messageId == HEARTBEAT_REQUEST_MSG_ID) {
+        } else if (messageId == ServerConnectionConsts.HEARTBEAT_REQUEST_MSG_ID) {
             handleHeartbeatRequest(ctx, serverMessage.getData());
         } else {
             // 对于非心跳消息，记录并传递给消息处理器
@@ -587,7 +578,8 @@ public class ServerConnectionManager implements ProcessService {
         try {
             // 24577 同时是 CSToGS.AskPing(CS->GS) 与 SSToGS.AskPingRet(SS->GS)，按来源选类型解析
             long remoteTime;
-            if (ROLE_SCENE.equals(roleName) && serverType == ConnectionServerType.CENTRAL_SERVER) {
+            if (ServerConnectionConsts.ROLE_SCENE.equals(roleName)
+                && serverType == ConnectionServerType.CENTRAL_SERVER) {
                 // C++ SceneServer 侧只记录往返耗时（BattleLogicThreadActor.cpp:39-43）
                 CSToSS.PingRet pong = CSToSS.PingRet.parseFrom(data);
                 remoteTime = pong.hasTime() ? pong.getTime() : -1L;
@@ -617,7 +609,7 @@ public class ServerConnectionManager implements ProcessService {
                 .setTime(remoteTime)
                 .build();
             ctx.writeAndFlush(new ServerMessage(
-                HEARTBEAT_RESPONSE_MSG_ID,
+                ServerConnectionConsts.HEARTBEAT_RESPONSE_MSG_ID,
                 pong.toByteArray()));
             LOGGER.debug("Responded heartbeat ping from {} (remoteTime={})", ctx.channel().remoteAddress(),
                 remoteTime);

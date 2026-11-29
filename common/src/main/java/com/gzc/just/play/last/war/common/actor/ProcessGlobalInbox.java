@@ -14,14 +14,11 @@ import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
  */
 public class ProcessGlobalInbox implements ProcessDao {
 
-    /** 默认队列容量。 */
-    public static final int DEFAULT_CAPACITY = 4096;
-
     private final BlockingQueue<ProcessGlobalCommand> commands;
 
     /** 以默认容量构造输入箱。 */
     public ProcessGlobalInbox() {
-        this(DEFAULT_CAPACITY);
+        this(ProcessActorConsts.DEFAULT_CAPACITY);
     }
 
     /**

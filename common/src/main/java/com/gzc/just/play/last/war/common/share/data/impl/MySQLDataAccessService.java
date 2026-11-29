@@ -46,9 +46,6 @@ public class MySQLDataAccessService implements DataAccessService, ProcessService
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MySQLDataAccessService.class);
 
-    /** MySQL JDBC 驱动类名，显式加载以保证 DriverManager 注册。 */
-    private static final String DRIVER = "com.mysql.cj.jdbc.Driver";
-
     private final String jdbcUrl;
 
     private final String username;
@@ -234,7 +231,7 @@ public class MySQLDataAccessService implements DataAccessService, ProcessService
             return;
         }
         try {
-            Class.forName(DRIVER);
+            Class.forName(DataImplConsts.DRIVER);
             Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
             connection.setAutoCommit(false);
             transactionConnection.set(connection);
@@ -612,7 +609,7 @@ public class MySQLDataAccessService implements DataAccessService, ProcessService
             return existing;
         }
         try {
-            Class.forName(DRIVER);
+            Class.forName(DataImplConsts.DRIVER);
             return DriverManager.getConnection(jdbcUrl, username, password);
         } catch (ClassNotFoundException | SQLException e) {
             throw new IllegalStateException("Failed to open MySQL connection: " + jdbcUrl, e);
