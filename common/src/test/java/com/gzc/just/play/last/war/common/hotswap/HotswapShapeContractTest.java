@@ -119,7 +119,7 @@ class HotswapShapeContractTest {
     @DisplayName("S4 规则文档与四类强制执行点 SHALL 同步为禁止 switch 语法")
     void s4_injectionPointsShallExist() throws IOException {
         String checkAll = readRepo("scripts/ci/check_all.py");
-        assertTrue(checkAll.contains("[5/10] hotswap shape"),
+        assertTrue(checkAll.contains("[5/11] hotswap shape"),
             "S4 check_all 第 5 步 SHALL 存在（真红：删掉 SHALL FAIL）");
         assertTrue(checkAll.contains("no lambda/anon/switch"), "S4 第 5 步标题 SHALL 同步");
 

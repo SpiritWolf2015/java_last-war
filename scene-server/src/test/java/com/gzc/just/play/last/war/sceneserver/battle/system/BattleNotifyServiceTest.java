@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
@@ -70,8 +71,8 @@ class BattleNotifyServiceTest {
         assertEquals(1, rebornMsgs.size());
         GSToGC.RebornTimes msg = rebornMsgs.get(0);
         assertEquals(8801L, msg.getMasterguid());
-        assertEquals(Hero.FIRST_BUY_REBORN_COST, msg.getGold());
-        assertEquals(Hero.BASE_REBORN_TIMES, msg.getRebornTime());
+        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, msg.getGold());
+        assertEquals(HeroConsts.BASE_REBORN_TIMES, msg.getRebornTime());
         assertEquals(0, msg.getRemainTimes());
         assertTrue(msg.getSendtimes() > 0);
     }
@@ -142,7 +143,7 @@ class BattleNotifyServiceTest {
 
         List<GSToGC.FuryState> ownerStateMsgs = furyStates.get(ownerPlayerGuid);
         assertNotNull(ownerStateMsgs, "英雄本人应收到 FuryState 广播");
-        assertEquals(Hero.FURY_STATE_RUN, ownerStateMsgs.get(ownerStateMsgs.size() - 1).getState());
+        assertEquals(HeroConsts.FURY_STATE_RUN, ownerStateMsgs.get(ownerStateMsgs.size() - 1).getState());
         List<GSToGC.FuryState> visibleStateMsgs = furyStates.get(visiblePlayerGuid);
         assertNotNull(visibleStateMsgs, "普通可见 watcher 应收到 FuryState 广播");
         List<GSToGC.FuryState> observerStateMsgs = furyStates.get(observerPlayerGuid);
@@ -310,7 +311,7 @@ class BattleNotifyServiceTest {
         Hero hero = new Hero(heroGuid, playerGuid, 13001, "HeroB", "P2", GameObjectCamp.CAMP_2, 1000, 100, session);
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         HeroUtils.setCurrentFuryValue(hero, 77);
-        HeroUtils.setFuryState(hero, Hero.FURY_STATE_FULL);
+        HeroUtils.setFuryState(hero, HeroConsts.FURY_STATE_FULL);
 
         BattleNotifyService notifyService = new BattleNotifyService(session, session.getSightSystem(),
                 session.getUnitRegistry(), session.getUnitConfig(), session.getPlayerRegistry());
@@ -323,7 +324,7 @@ class BattleNotifyServiceTest {
 
         assertEquals(1, furyStates.size());
         assertEquals(heroGuid, furyStates.get(0).getGuid());
-        assertEquals(Hero.FURY_STATE_FULL, furyStates.get(0).getState());
+        assertEquals(HeroConsts.FURY_STATE_FULL, furyStates.get(0).getState());
     }
 
     @Test
@@ -370,7 +371,7 @@ class BattleNotifyServiceTest {
         HeroGoodsSlotUtils.setGoodsSlot(hero, 0, 93001, 93101, 2, true);
         HeroUtils.setGoodsComposedAt(hero, 0, true);
         HeroUtils.setGoodsStateAt(hero, 0, 2, 1234L);
-        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 93002, 93102, 1, false, Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE);
+        HeroGoodsSlotUtils.setGoodsSlot(hero, 2, 93002, 93102, 1, false, HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE);
 
         HeroUtils.setAbsorbSlot(hero, 0, 30001, 94001);
         HeroUtils.setAbsorbSlot(hero, 1, 30002, 94002);
@@ -424,7 +425,8 @@ class BattleNotifyServiceTest {
         assertTrue(goodsByPos.get(0).getIfComposed(), "新合成出的物品应透传 ifComposed 展示位");
         assertEquals(2, goodsByPos.get(0).getState());
         assertEquals(93002, goodsByPos.get(2).getTyepid());
-        assertEquals(Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE, goodsByPos.get(2).getNum(), "无限使用物品应沿用 C++ 的 -1 数量展示口径");
+        assertEquals(HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE, goodsByPos.get(2).getNum(),
+            "无限使用物品应沿用 C++ 的 -1 数量展示口径");
         assertTrue(goodsByPos.get(2).getStatetime() > 0, "已进入冷却的物品技能应回填剩余时间");
 
         assertEquals(1, absorbInfos.size());

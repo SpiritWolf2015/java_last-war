@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.move;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -20,7 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
@@ -72,8 +73,8 @@ class BattleMovementAppServiceTest {
     @Mock
     private BattleContextView movementAccess;
 
-    @Mock
-    private HeroAiController heroAi;
+    /** 真实运行态：状态变更已迁入 HeroAiStateUtils，SHALL 断言字段而非校验已迁走的方法。 */
+    private HeroAiState heroAi;
 
     @Mock
     private SkillManager skillManager;
@@ -85,6 +86,7 @@ class BattleMovementAppServiceTest {
 
     @BeforeEach
     void setUp() {
+        heroAi = new HeroAiState(unit);
         lenient().when(unit.getBattleSession()).thenReturn(movementAccess);
         MoveRejectStateSyncService moveRejectStateSyncService =
             new MoveRejectStateSyncService(enhancedBattleSessionManager);
@@ -132,11 +134,15 @@ class BattleMovementAppServiceTest {
         when(playerRuntimeService.getHeroRuntime(1001L)).thenReturn(new HeroRuntime(1001L, 1, 13001, 3, 4, 45));
         when(skillManager.tryPrepareForMove()).thenReturn(true);
 
+        heroAi.setAutoAttacking(true);
+        heroAi.setStandAttacking(true);
+        heroAi.setChasingSkill(true);
+
         battleMovementAppService.moveTo(1L, 11.0, 21.0, 6.0);
 
-        verify(heroAi).stopAutoAttack();
-        verify(heroAi).stopStandAttack();
-        verify(heroAi).stopSkillChase();
+        assertFalse(heroAi.isAutoAttacking());
+        assertFalse(heroAi.isStandAttacking());
+        assertFalse(heroAi.isChasingSkill());
         verify(playerRuntimeService).updateHeroPos(1001L, 11, 21, 45);
 
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0, 6.0);

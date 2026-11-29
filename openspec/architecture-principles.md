@@ -196,6 +196,11 @@ patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热�
 `.codebuddy/agents/hotswap-reviewer.md` 与 `change-review.js` 的 hotswap 维度。
 存量形态违规已全量清零，门禁现为 --all 全量硬门禁，见规则文档第 5 节。
 
+四层架构卫生（J1~J4：静态常量归位、契约声明覆盖、类名后缀一致、无序列化语义的
+`transient`）是独立于热更的源码形态约束，SHALL 由 `scripts/ci/check_layer_hygiene.py`
+作为 `check_all.py` 第 11 步全量强制，细则见
+`.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2。
+
 ---
 
 ## 原则应用优先级
@@ -240,6 +245,7 @@ patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热�
 | 16 | 是否触碰了 `cpp_lastwar` / `unity_lastwar` 以外的只读源码？ | A9 |
 | 17 | 新增/修改的 Java 文件是否一文件一主体，未引入嵌套类型、匿名内部类、lambda / 方法引用、`switch` 语法？ | A10 |
 | 18 | 变更是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）？本次若走 patch 发布是否已被 diff 审查阻断并改为停服更新？ | A10 |
+| 19 | 四层架构卫生 J1~J4 是否合规：声明契约的类是否仍混排 `static final` 常量（应迁 `XxxConsts`）、带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与契约层次一致、无 `Serializable` 语义是否仍写 `transient`？ | A10 / 4.1.2 |
 
 ### 三套四层契约
 

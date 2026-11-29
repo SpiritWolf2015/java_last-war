@@ -15,8 +15,8 @@ import com.gzc.just.play.last.war.common.config.cs.ConfigPayloadCodec;
 import com.gzc.just.play.last.war.common.config.cs.SRobotAIPathCfg;
 import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.HeroGoodsSlotUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
@@ -187,7 +187,7 @@ class RobotHighFreqNodesSemanticTest {
         assertEquals(Result.RUNNING, action.tick(hero, 16));
         assertEquals(1, session.submitCount);
         assertEquals(GCToSS.MsgNum.eMsgToGSToSSFromGC_AskAttack_VALUE, session.lastMessageId);
-        HeroAiController autoAi = session.getHeroAi(playerGuid);
+        HeroAiState autoAi = session.getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking(), "90006 起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
 
@@ -1280,7 +1280,7 @@ class RobotHighFreqNodesSemanticTest {
         GCToSS.MoveTar move = GCToSS.MoveTar.parseFrom(session.lastMessageBytes);
         assertEquals(20f, move.getPos().getX());
         assertEquals(0f, move.getPos().getZ());
-HeroRobotAiController robotAi = (HeroRobotAiController) session.getHeroAi(playerGuid);
+HeroRobotAiState robotAi = (HeroRobotAiState) session.getHeroAi(playerGuid);
         assertTrue(robotAi.isMovingByPath(), "推进后应保留新的 MoveByPath 运行态");
         assertEquals(1, robotAi.getNodeIndex(), "运行态应推进到下一路点");
         assertEquals(200L, robotAi.getPathMoveIssueMillis());

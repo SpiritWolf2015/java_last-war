@@ -11,8 +11,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConstants;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotMoveByPathAction;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotPathRuntimeUtils;
@@ -158,7 +159,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAiController heroAi = hero.getHeroAi();
+        HeroAiState heroAi = hero.getHeroAi();
         if (!heroAi.isChasingSkill()) {
             return;
         }
@@ -166,17 +167,17 @@ public class BattleUnitTickSystem implements InBattleService {
         SkillManager skillManager = unitRegistry.getSkillManager(hero.getObjectId());
         Skill skill = skillManager != null ? skillManager.ensureSkill(heroAi.getChaseSkillId()) : null;
         if (!HeroSkillChaseUtils.isSkillRequestAllowed(hero, skill, skillManager, nowMillis)) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
             return;
         }
         if (skillManager == null || skillManager.hasOtherRunningSkill(heroAi.getChaseSkillId())) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
             return;
         }
 
         GameUnit target = unitRegistry.getUnit(heroAi.getChaseTargetObjGuid());
         if (target == null || target.isDead() || target.isReliving()) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
             return;
         }
 
@@ -192,25 +193,25 @@ public class BattleUnitTickSystem implements InBattleService {
                 (float) target.getPosZ(),
                 nowMillis);
             if (started) {
-                heroAi.stopSkillChase();
+                HeroAiStateUtils.stopSkillChase(heroAi);
                 return;
             }
         }
 
         if (!HeroSkillChaseUtils.shouldEnterWantUseSkill(skill, hero, target)) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
             return;
         }
 
         if (shouldRefreshWantUseSkillMove(hero, heroAi, target, nowMillis)) {
             GameUnitUtils.getMovementAccess(hero).moveToPosition(hero, target.getPosX(), target.getPosZ(),
                 GameUnitUtils.getSpeed(hero));
-            heroAi.refreshSkillChaseMoveTarget(target.getPosX(), target.getPosZ(), nowMillis);
+            HeroAiStateUtils.refreshSkillChaseMoveTarget(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
     private boolean shouldRefreshWantUseSkillMove(Hero hero,
-        HeroAiController heroAi,
+        HeroAiState heroAi,
         GameUnit target,
         long nowMillis) {
         if (!GameUnitUtils.isMoving(hero)) {
@@ -240,13 +241,13 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        HeroAiController heroAi = hero.getHeroAi();
+        HeroAiState heroAi = hero.getHeroAi();
         if (HeroUtils.isAiControlled(hero)) {
-            heroAi.stopStandAttack();
+            HeroAiStateUtils.stopStandAttack(heroAi);
             return;
         }
         if (heroAi.isAutoAttacking() || heroAi.isChasingSkill()) {
-            heroAi.stopStandAttack();
+            HeroAiStateUtils.stopStandAttack(heroAi);
             return;
         }
         if (GameUnitUtils.isMoving(hero)) {
@@ -259,12 +260,12 @@ public class BattleUnitTickSystem implements InBattleService {
             ? skillManager.ensureSkill(normalAttackSkillId)
             : null;
         if (skillManager == null || normalAttackSkill == null) {
-            heroAi.stopStandAttack();
+            HeroAiStateUtils.stopStandAttack(heroAi);
             return;
         }
         if (normalAttackSkill.isRunning()) {
             if (!heroAi.isStandAttacking()) {
-                heroAi.enterStandAttack(nowMillis);
+                HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
             }
             return;
         }
@@ -296,14 +297,14 @@ public class BattleUnitTickSystem implements InBattleService {
             (float) target.getPosZ(),
             nowMillis);
         if (started) {
-            heroAi.enterStandAttack(nowMillis);
+            HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
             return;
         }
 
         clearStandAttackOnCooldownTail(heroAi, normalAttackSkill, nowMillis);
     }
 
-    private void clearStandAttackOnCooldownTail(HeroAiController heroAi,
+    private void clearStandAttackOnCooldownTail(HeroAiState heroAi,
         Skill normalAttackSkill,
         long nowMillis) {
         if (heroAi == null || normalAttackSkill == null || !heroAi.isStandAttacking()) {
@@ -313,7 +314,7 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
         if (normalAttackSkill.getRemainingCooldown(nowMillis) <= STAND_ATTACK_COOLDOWN_TAIL_MS) {
-            heroAi.stopStandAttack();
+            HeroAiStateUtils.stopStandAttack(heroAi);
         }
     }
 
@@ -324,7 +325,7 @@ public class BattleUnitTickSystem implements InBattleService {
         }
 
         // 按路径移动是机器人 AI 状态：非机器人英雄没有该组件，直接跳过
-        if (!(hero.getHeroAi() instanceof HeroRobotAiController robotAi)) {
+        if (!(hero.getHeroAi() instanceof HeroRobotAiState robotAi)) {
             return;
         }
 
@@ -334,14 +335,14 @@ public class BattleUnitTickSystem implements InBattleService {
 
         if (GameUnitUtils.isInSkillSyncState(hero)
             && hero.getSkillSyncSkillId() == RobotAiConstants.NORMAL_ATTACK_SKILL_ID) {
-            robotAi.stopMoveByPath();
+            HeroAiStateUtils.stopMoveByPath(robotAi);
             return;
         }
 
         Position nodePos = RobotPathRuntimeUtils.resolveNodePosition(identity, config, hero,
             robotAi.getPathIndex(), robotAi.getNodeIndex());
         if (nodePos == null) {
-            robotAi.stopMoveByPath();
+            HeroAiStateUtils.stopMoveByPath(robotAi);
             return;
         }
 
@@ -355,7 +356,7 @@ public class BattleUnitTickSystem implements InBattleService {
                     robotAi.getNodeIndex(),
                     robotAi.isPathForward());
                 if (nextNodeIndex == null) {
-                    robotAi.stopMoveByPath();
+                    HeroAiStateUtils.stopMoveByPath(robotAi);
                     return;
                 }
                 issueMoveByPath(robotAi, nextNodeIndex, nowMillis, hero);
@@ -381,11 +382,11 @@ public class BattleUnitTickSystem implements InBattleService {
             return;
         }
 
-        robotAi.stopMoveByPath();
+        HeroAiStateUtils.stopMoveByPath(robotAi);
         messageGateway.submitMessage(hero.getUserId(), GCToSS.MsgNum.eMsgToGSToSSFromGC_AskStopMove_VALUE, new byte[0]);
     }
 
-    private void issueMoveByPath(HeroRobotAiController robotAi,
+    private void issueMoveByPath(HeroRobotAiState robotAi,
         int nodeIndex,
         long nowMillis,
         Hero hero) {
@@ -396,13 +397,14 @@ public class BattleUnitTickSystem implements InBattleService {
         Position nextNode =
             RobotPathRuntimeUtils.resolveNodePosition(identity, config, hero, robotAi.getPathIndex(), nodeIndex);
         if (nextNode == null) {
-            robotAi.stopMoveByPath();
+            HeroAiStateUtils.stopMoveByPath(robotAi);
             return;
         }
 
-        robotAi.startMoveByPath(robotAi.getPathIndex(), nodeIndex, robotAi.isPathForward(), nowMillis);
+        HeroAiStateUtils.startMoveByPath(robotAi, robotAi.getPathIndex(), nodeIndex,
+            robotAi.isPathForward(), nowMillis);
         if (!RobotMoveByPathAction.submitMove(messageGateway, hero.getUserId(), nextNode)) {
-            robotAi.stopMoveByPath();
+            HeroAiStateUtils.stopMoveByPath(robotAi);
         }
     }
 

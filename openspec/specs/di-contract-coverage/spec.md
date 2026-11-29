@@ -12,7 +12,7 @@
 #### Scenario: S1 门禁 SHALL 接入统一入口且步骤编号一致
 
 - **WHEN** 检查 `scripts/ci/check_all.py`
-- **THEN** SHALL 引用 `check_di_contract_coverage.py`、含 `[4/10] di-contract coverage` 与 `[10/10] docs information architecture` 编号，且 SHALL NOT 残留 `[9/9]` 旧编号
+- **THEN** SHALL 引用 `check_di_contract_coverage.py`、含 `[4/11] di-contract coverage` 与 `[10/11] docs information architecture` 编号，且 SHALL NOT 残留 `[9/9]` 旧编号
 
 #### Scenario: S2 判据 SHALL 覆盖增量、豁免与销项
 

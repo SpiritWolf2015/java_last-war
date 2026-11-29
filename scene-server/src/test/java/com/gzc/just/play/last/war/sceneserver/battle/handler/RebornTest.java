@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("AskBuyRebornHero 资源语义闭环")
@@ -111,8 +112,8 @@ class RebornTest {
         assertEquals(200, hero.getCurrentMana());
         assertEquals(10.0, hero.getPosX());
         assertEquals(20.0, hero.getPosZ());
-        assertEquals(Hero.VIP_FIRST_BUY_REBORN_COST, hero.getDiamondUsed());
-        assertEquals(Hero.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
+        assertEquals(HeroConsts.VIP_FIRST_BUY_REBORN_COST, hero.getDiamondUsed());
+        assertEquals(HeroConsts.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
         assertEquals(2, hero.getBuyRebornTimes());
 
         verify(battleSession).updateHeroPos(1001L, 10, 20, 45);
@@ -143,7 +144,7 @@ class RebornTest {
 
         assertTrue(hero.isDead());
         assertEquals(0, hero.getDiamondUsed());
-        assertEquals(Hero.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
+        assertEquals(HeroConsts.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
         assertEquals(1, hero.getBuyRebornTimes());
 
         verify(battleSession, never()).updateHeroPos(anyLong(), anyInt(), anyInt(), anyInt());

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -30,6 +30,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -182,14 +183,14 @@ class BattleUnitTickSystemTickTest {
         furyVals.clear();
         skillInfos.clear();
 
-        system.tick(Hero.FURY_RUN_DURATION_MS + 2L, 50L);
+        system.tick(HeroConsts.FURY_RUN_DURATION_MS + 2L, 50L);
 
         assertFalse(HeroUtils.isFuryRunState(hero));
-        assertEquals(Hero.FURY_STATE_NULL, HeroUtils.getFuryState(hero));
+        assertEquals(HeroConsts.FURY_STATE_NULL, HeroUtils.getFuryState(hero));
         List<GSToGC.FuryState> stateMsgs = furyStates.get(playerGuid);
         assertNotNull(stateMsgs);
         assertEquals(1, stateMsgs.size());
-        assertEquals(Hero.FURY_STATE_NULL, stateMsgs.get(0).getState());
+        assertEquals(HeroConsts.FURY_STATE_NULL, stateMsgs.get(0).getState());
         assertEquals(heroGuid, stateMsgs.get(0).getGuid());
         assertNull(furyVals.get(playerGuid), "超时退出只应补发 FuryState，不应重复补发 FuryValue");
 
@@ -264,7 +265,7 @@ class BattleUnitTickSystemTickTest {
 
         system.tick(1000L, 50L);
 
-        HeroAiController heroAi = session.getHeroAi(playerGuid);
+        HeroAiState heroAi = session.getHeroAi(playerGuid);
         assertNotNull(heroAi);
         assertEquals(AttackState.PURSUE, heroAi.getAttackState());
         assertTrue(GameUnitUtils.isMoving(hero), "超距时自动普攻应驱动 Hero 进入追击移动");

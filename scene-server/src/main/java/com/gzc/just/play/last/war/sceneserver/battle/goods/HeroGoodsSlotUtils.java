@@ -2,6 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.goods;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
@@ -13,11 +14,11 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 public class HeroGoodsSlotUtils {
 
     public static void setGoodsSlot(Hero hero, int pos, int skillId, int count) {
-        setGoodsSlot(hero, pos, skillId, skillId, count, false, Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        setGoodsSlot(hero, pos, skillId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     public static void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed) {
-        setGoodsSlot(hero, pos, skillId, skillId, count, ifComposed, Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        setGoodsSlot(hero, pos, skillId, skillId, count, ifComposed, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     public static void setGoodsSlot(Hero hero, int pos, int skillId, int count, boolean ifComposed,
@@ -26,12 +27,12 @@ public class HeroGoodsSlotUtils {
     }
 
     public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count) {
-        setGoodsSlot(hero, pos, goodsTypeId, skillId, count, false, Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        setGoodsSlot(hero, pos, goodsTypeId, skillId, count, false, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     public static void setGoodsSlot(Hero hero, int pos, int goodsTypeId, int skillId, int count,
         boolean ifComposed) {
-        setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+        setGoodsSlot(hero, pos, goodsTypeId, skillId, count, ifComposed, HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
     }
 
     /**
@@ -67,7 +68,7 @@ public class HeroGoodsSlotUtils {
         hero.getGoodsCounts()[pos] = normalizedCount;
         hero.getGoodsSpecialFlags()[pos] = normalizedSpecialFlag;
         if (!keepRuntime) {
-            hero.getGoodsStates()[pos] = Hero.GOODS_STATE_FREE;
+            hero.getGoodsStates()[pos] = HeroConsts.GOODS_STATE_FREE;
             hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
         }
         hero.getGoodsComposedFlags()[pos] = ifComposed && HeroUtils.hasGoodsAt(hero, pos);
@@ -75,17 +76,17 @@ public class HeroGoodsSlotUtils {
 
     private static int normalizeGoodsSpecialFlag(int specialFlag) {
         var switchKey = specialFlag;
-        if (switchKey == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY
-            || switchKey == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE
-            || switchKey == Hero.GOODS_SPECIFICA_FLAG_PENDING) {
+        if (switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY
+            || switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE
+            || switchKey == HeroConsts.GOODS_SPECIFICA_FLAG_PENDING) {
             return specialFlag;
         }
-        return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
     }
 
     private static int normalizeGoodsCount(int count, int specialFlag) {
-        if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE
-            || specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
+        if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE
+            || specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
             return Math.max(1, count);
         }
         return Math.max(0, count);

@@ -3,8 +3,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.combat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
@@ -391,31 +392,31 @@ public class BattleCombatAppService implements InBattleService {
      * @param unit 战斗单位
      * @return 英雄 AI 组件；单位不是英雄时为 null
      */
-    private HeroAiController heroAiOf(GameUnit unit) {
+    private HeroAiState heroAiOf(GameUnit unit) {
         return unit instanceof Hero hero ? hero.getHeroAi() : null;
     }
 
     /** 退出追击施法（对齐 C++ {@code StopWantUseSkill}）；单位不是英雄时为 no-op。 */
     private void stopSkillChase(GameUnit unit) {
-        HeroAiController heroAi = heroAiOf(unit);
+        HeroAiState heroAi = heroAiOf(unit);
         if (heroAi != null) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
         }
     }
 
     /** 退出自动普攻（对齐 C++ {@code m_ifAutoAttack = FALSE}）；单位不是英雄时为 no-op。 */
     private void stopAutoAttack(GameUnit unit) {
-        HeroAiController heroAi = heroAiOf(unit);
+        HeroAiState heroAi = heroAiOf(unit);
         if (heroAi != null) {
-            heroAi.stopAutoAttack();
+            HeroAiStateUtils.stopAutoAttack(heroAi);
         }
     }
 
     /** 退出站立普攻尾窗（对齐 C++ {@code m_ifStandAttack = FALSE}）；单位不是英雄时为 no-op。 */
     private void stopStandAttack(GameUnit unit) {
-        HeroAiController heroAi = heroAiOf(unit);
+        HeroAiState heroAi = heroAiOf(unit);
         if (heroAi != null) {
-            heroAi.stopStandAttack();
+            HeroAiStateUtils.stopStandAttack(heroAi);
         }
     }
 
@@ -426,17 +427,17 @@ public class BattleCombatAppService implements InBattleService {
      * 清除的效果一致：没有机器人组件就等于没有该状态可清。
      */
     private void stopMoveByPath(GameUnit unit) {
-        HeroAiController heroAi = heroAiOf(unit);
-        if (heroAi instanceof HeroRobotAiController robotAi) {
-            robotAi.stopMoveByPath();
+        HeroAiState heroAi = heroAiOf(unit);
+        if (heroAi instanceof HeroRobotAiState robotAi) {
+            HeroAiStateUtils.stopMoveByPath(robotAi);
         }
     }
 
     /** 进入自动普攻（对齐 C++ {@code AskStartAutoAttack}）；单位不是英雄时为 no-op。 */
     private void startAutoAttack(GameUnit unit, long targetObjGuid, long nowMillis) {
-        HeroAiController heroAi = heroAiOf(unit);
+        HeroAiState heroAi = heroAiOf(unit);
         if (heroAi != null) {
-            heroAi.startAutoAttack(targetObjGuid, nowMillis);
+            HeroAiStateUtils.startAutoAttack(heroAi, targetObjGuid, nowMillis);
         }
     }
 
@@ -447,9 +448,9 @@ public class BattleCombatAppService implements InBattleService {
         double targetX,
         double targetZ,
         long nowMillis) {
-        HeroAiController heroAi = heroAiOf(unit);
+        HeroAiState heroAi = heroAiOf(unit);
         if (heroAi != null) {
-            heroAi.startSkillChase(skillId, targetObjGuid, targetX, targetZ, nowMillis);
+            HeroAiStateUtils.startSkillChase(heroAi, skillId, targetObjGuid, targetX, targetZ, nowMillis);
         }
     }
 
@@ -497,17 +498,17 @@ public class BattleCombatAppService implements InBattleService {
         if (hero == null) {
             return;
         }
-        HeroAiController heroAi = hero.getHeroAi();
+        HeroAiState heroAi = hero.getHeroAi();
         boolean chasingSkill = heroAi.isChasingSkill();
         boolean autoAttacking = heroAi.isAutoAttacking();
         GameUnitUtils.setLockedTargetObjGuid(hero, tid);
         if (chasingSkill && (tid <= 0 || heroAi.getChaseTargetObjGuid() != tid)) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
         }
         if (tid <= 0) {
-            heroAi.stopAutoAttack();
+            HeroAiStateUtils.stopAutoAttack(heroAi);
         } else if (autoAttacking && heroAi.getAutoAttackTargetObjGuid() != tid) {
-            heroAi.startAutoAttack(tid, resolveBattleNow(session));
+            HeroAiStateUtils.startAutoAttack(heroAi, tid, resolveBattleNow(session));
         }
     }
 }

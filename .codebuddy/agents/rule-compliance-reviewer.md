@@ -35,6 +35,9 @@ tools: Read, Grep, Glob, Bash
 
 1. `BattleSession拆分开发规则.md`：`BattleSession` 是否只做线程边界+系统装配+facade+薄转发？
    是否新增了业务状态容器、大段算法、长链路 switch、重复的 `shouldEnqueueToBattleThread()+submitCommand()` 模板？
+   4.1.2 四层架构卫生 J1~J4：声明契约的类是否仍混排 `static final` 常量（应迁 `XxxConsts`）、
+   带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与契约层次一致、无 `Serializable`
+   语义是否仍写 `transient`？核对 `check_layer_hygiene.py`（`check_all.py` 第 11 步）与基线销项。
 2. `Git操作边界规则.md`：是否存在任何 push / 远端发布动作？
 3. `禁止手写进程级单例.md`：是否新增 `private static final Xxx INSTANCE` 或 `getInstance()`？
    是否为了少改调用点而保留 `getInstance()` 过渡桥接？

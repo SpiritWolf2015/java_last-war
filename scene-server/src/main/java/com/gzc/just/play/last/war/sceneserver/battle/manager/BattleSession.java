@@ -15,8 +15,9 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gc.gctoss.GCToSS;
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
@@ -2034,14 +2035,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new SetWantUseSkillCommand(playerId, skillId, targetObjGuid, targetX, targetZ, nowMillis))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.startSkillChase(skillId, targetObjGuid, targetX, targetZ, nowMillis);
+            HeroAiStateUtils.startSkillChase(heroAi, skillId, targetObjGuid, targetX, targetZ, nowMillis);
         }
     }
 
     public boolean isChasingSkill(long playerId) {
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         return heroAi != null && heroAi.isChasingSkill();
     }
 
@@ -2050,9 +2051,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new RefreshWantUseSkillMoveTargetCommand(playerId, targetX, targetZ, nowMillis))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.refreshSkillChaseMoveTarget(targetX, targetZ, nowMillis);
+            HeroAiStateUtils.refreshSkillChaseMoveTarget(heroAi, targetX, targetZ, nowMillis);
         }
     }
 
@@ -2060,9 +2061,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new ClearWantUseSkillCommand(playerId))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.stopSkillChase();
+            HeroAiStateUtils.stopSkillChase(heroAi);
         }
     }
 
@@ -2075,14 +2076,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new SetMoveByPathCommand(playerId, pathIndex, nodeIndex, forward, nowMillis))) {
             return;
         }
-        HeroRobotAiController robotAi = resolveRobotAi(playerId);
+        HeroRobotAiState robotAi = resolveRobotAi(playerId);
         if (robotAi != null) {
-            robotAi.startMoveByPath(pathIndex, nodeIndex, forward, nowMillis);
+            HeroAiStateUtils.startMoveByPath(robotAi, pathIndex, nodeIndex, forward, nowMillis);
         }
     }
 
     public boolean isMovingByPath(long playerId) {
-        HeroRobotAiController robotAi = resolveRobotAi(playerId);
+        HeroRobotAiState robotAi = resolveRobotAi(playerId);
         return robotAi != null && robotAi.isMovingByPath();
     }
 
@@ -2090,9 +2091,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new ClearMoveByPathCommand(playerId))) {
             return;
         }
-        HeroRobotAiController robotAi = resolveRobotAi(playerId);
+        HeroRobotAiState robotAi = resolveRobotAi(playerId);
         if (robotAi != null) {
-            robotAi.stopMoveByPath();
+            HeroAiStateUtils.stopMoveByPath(robotAi);
         }
     }
 
@@ -2101,14 +2102,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
             new SetAutoAttackCommand(playerId, targetObjGuid, nowMillis))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.startAutoAttack(targetObjGuid, nowMillis);
+            HeroAiStateUtils.startAutoAttack(heroAi, targetObjGuid, nowMillis);
         }
     }
 
     public boolean isAutoAttacking(long playerId) {
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         return heroAi != null && heroAi.isAutoAttacking();
     }
 
@@ -2116,9 +2117,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new ClearAutoAttackCommand(playerId))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.stopAutoAttack();
+            HeroAiStateUtils.stopAutoAttack(heroAi);
         }
     }
 
@@ -2126,14 +2127,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new SetStandAttackCommand(playerId, nowMillis))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.enterStandAttack(nowMillis);
+            HeroAiStateUtils.enterStandAttack(heroAi, nowMillis);
         }
     }
 
     public boolean isStandAttacking(long playerId) {
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         return heroAi != null && heroAi.isStandAttacking();
     }
 
@@ -2141,9 +2142,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         if (gateHelper.guardVoid(playerId <= 0, new ClearStandAttackCommand(playerId))) {
             return;
         }
-        HeroAiController heroAi = resolveHeroAi(playerId);
+        HeroAiState heroAi = resolveHeroAi(playerId);
         if (heroAi != null) {
-            heroAi.stopStandAttack();
+            HeroAiStateUtils.stopStandAttack(heroAi);
         }
     }
 
@@ -2790,7 +2791,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param playerGuid 玩家 guid
      * @return 英雄 AI 组件；玩家不存在、为 OB、单位非英雄或已移除时返回 null
      */
-    private HeroAiController resolveHeroAi(long playerGuid) {
+    private HeroAiState resolveHeroAi(long playerGuid) {
         GameUnit hero = resolveHeroUnit(playerGuid);
         return hero instanceof Hero heroUnit ? heroUnit.getHeroAi() : null;
     }
@@ -2801,9 +2802,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param playerGuid 玩家 guid
      * @return 机器人 AI 组件；玩家不是 AI 机器人、无英雄或单位已移除时返回 null
      */
-    private HeroRobotAiController resolveRobotAi(long playerGuid) {
-        HeroAiController heroAi = resolveHeroAi(playerGuid);
-        return heroAi instanceof HeroRobotAiController robotAi ? robotAi : null;
+    private HeroRobotAiState resolveRobotAi(long playerGuid) {
+        HeroAiState heroAi = resolveHeroAi(playerGuid);
+        return heroAi instanceof HeroRobotAiState robotAi ? robotAi : null;
     }
 
     /**
@@ -2816,7 +2817,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param playerGuid 玩家 guid
      * @return 英雄 AI 组件；玩家不存在、为 OB、单位非英雄或已移除时返回 null
      */
-    public HeroAiController getHeroAi(long playerGuid) {
+    public HeroAiState getHeroAi(long playerGuid) {
         return resolveHeroAi(playerGuid);
     }
 
@@ -3001,7 +3002,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     @Override
-    public HeroRobotAiController ensureRobotAi(GameUnit unit) {
+    public HeroRobotAiState ensureRobotAi(GameUnit unit) {
         return behaviorService.ensureRobotAi(unit);
     }
 

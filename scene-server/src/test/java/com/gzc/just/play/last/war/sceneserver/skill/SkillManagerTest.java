@@ -44,6 +44,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -777,7 +778,7 @@ class SkillManagerTest {
         when(heroCaster.getBattleSession()).thenReturn(session);
         when(heroCaster.getObjectId()).thenReturn(93011L);
         when(heroCaster.getHeroTypeId()).thenReturn(9301);
-        when(heroCaster.getFuryState()).thenReturn(Hero.FURY_STATE_NULL);
+        when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_NULL);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
         session.registerUnit(heroCaster);
@@ -813,7 +814,7 @@ class SkillManagerTest {
         when(heroCaster.getBattleSession()).thenReturn(session);
         when(heroCaster.getObjectId()).thenReturn(93021L);
         when(heroCaster.getHeroTypeId()).thenReturn(9302);
-        when(heroCaster.getFuryState()).thenReturn(Hero.FURY_STATE_RUN);
+        when(heroCaster.getFuryState()).thenReturn(HeroConsts.FURY_STATE_RUN);
         when(heroCaster.getCurrentMana()).thenReturn(1000);
         when(heroCaster.getCurrentHealth()).thenReturn(1000);
         session.registerUnit(heroCaster);

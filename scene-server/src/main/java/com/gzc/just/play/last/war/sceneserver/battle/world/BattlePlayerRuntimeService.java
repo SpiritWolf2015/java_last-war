@@ -21,10 +21,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
  *   <li>锁定目标 → {@link com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit}
  *       （对齐 C++ {@code CSSGameUnit::GetLockedTargetGUID}）；</li>
  *   <li>自动普攻 / 站立普攻 / 追击施法 →
- *       {@link com.gzc.just.play.last.war.sceneserver.ai.HeroAiController}
+ *       {@link com.gzc.just.play.last.war.sceneserver.ai.HeroAiState}
  *       （对齐 C++ {@code CSSAI_Hero}）；</li>
  *   <li>按路径移动 / 机器人行为树 →
- *       {@link com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController}
+ *       {@link com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState}
  *       （对齐 C++ {@code CSSAI_HeroRobot}）。</li>
  * </ul>
  *

@@ -2,8 +2,9 @@ package com.gzc.just.play.last.war.sceneserver.battle.move;
 
 import java.util.function.LongFunction;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
@@ -136,12 +137,12 @@ public class BattleMovementAppUtils {
         if (!(unit instanceof Hero hero)) {
             return;
         }
-        HeroAiController heroAi = hero.getHeroAi();
-        heroAi.stopSkillChase();
-        heroAi.stopAutoAttack();
-        heroAi.stopStandAttack();
-        if (heroAi instanceof HeroRobotAiController robotAi) {
-            robotAi.stopMoveByPath();
+        HeroAiState heroAi = hero.getHeroAi();
+        HeroAiStateUtils.stopSkillChase(heroAi);
+        HeroAiStateUtils.stopAutoAttack(heroAi);
+        HeroAiStateUtils.stopStandAttack(heroAi);
+        if (heroAi instanceof HeroRobotAiState robotAi) {
+            HeroAiStateUtils.stopMoveByPath(robotAi);
         }
     }
 

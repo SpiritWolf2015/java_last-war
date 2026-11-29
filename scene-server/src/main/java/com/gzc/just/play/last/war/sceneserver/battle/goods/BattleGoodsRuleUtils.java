@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.config.GoodsEffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
 /**
@@ -226,8 +227,8 @@ public class BattleGoodsRuleUtils {
                 continue;
             }
             if (HeroUtils.getGoodsTypeIdAt(hero, i) == finalGoods.goodsTypeId
-                && HeroUtils.getGoodsSpecialFlagAt(hero, i) == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
-                && finalSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+                && HeroUtils.getGoodsSpecialFlagAt(hero, i) == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+                && finalSpecialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
                 && projectedCount < maxOverlap) {
                 return i;
             }
@@ -254,15 +255,15 @@ public class BattleGoodsRuleUtils {
 
     private int resolveGoodsSpecialFlag(GoodsBuyConfig goodsCfg) {
         if (goodsCfg == null) {
-            return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+            return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
         }
-        if (goodsCfg.useTimes == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
-            return Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE;
+        if (goodsCfg.useTimes == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
+            return HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE;
         }
         if (goodsCfg.useTimes <= 0 && !goodsCfg.usedDestroy) {
-            return Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY;
+            return HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY;
         }
-        return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
     }
 
     private int resolveBoughtGoodsCount(GoodsBuyConfig goodsCfg) {
@@ -295,15 +296,15 @@ public class BattleGoodsRuleUtils {
         int maxOverlap = Math.max(1, goodsCfg.overlapTimes);
         if (currentCount > 0
             && currentTypeId == goodsCfg.goodsTypeId
-            && currentSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
-            && newSpecialFlag == Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
+            && currentSpecialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL
+            && newSpecialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL) {
             HeroGoodsSlotUtils.setGoodsSlot(hero,
                 slot,
                 goodsCfg.goodsTypeId,
                 newSkillId,
                 Math.min(maxOverlap, currentCount + 1),
                 composed,
-                Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+                HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
             GameUnitUtils.getBehaviorAccess(hero).resetGoodsStateAt(hero, slot);
             applyGoodsRuntimeOnInsert(hero, goodsCfg);
             return;
@@ -489,21 +490,21 @@ public class BattleGoodsRuleUtils {
         GoodsBuyConfig goodsCfg = configLookup.getUnitConfig().getGoodsBuyConfig(currentTypeId);
 
         if (reason == GoodsDecreaseReason.USE) {
-            if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
+            if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY) {
                 return;
             }
-            if (specialFlag == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
+            if (specialFlag == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
                 HeroUtils.setGoodsComposedAt(hero, slot, false);
                 GameUnitUtils.getBehaviorAccess(hero).resetGoodsStateAt(hero, slot);
                 return;
             }
         }
 
-        if (specialFlag != Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
+        if (specialFlag != HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
             applyGoodsEffects(hero, goodsCfg, false);
         }
 
-        boolean clearSlot = specialFlag != Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL || currentCount <= 1;
+        boolean clearSlot = specialFlag != HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL || currentCount <= 1;
         if (clearSlot) {
             GameUnitUtils.getBehaviorAccess(hero).clearGoodsSlot(hero, slot);
             unmountGoodsPassiveSkills(hero, goodsCfg);
@@ -515,7 +516,7 @@ public class BattleGoodsRuleUtils {
             currentSkillId,
             currentCount - 1,
             false,
-            Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
+            HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL);
         GameUnitUtils.getBehaviorAccess(hero).resetGoodsStateAt(hero, slot);
     }
 

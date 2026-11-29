@@ -65,6 +65,17 @@ context: |
     TcpSessionService / InBattleService are empty marker contracts for DI scope, NOT thread
     ownership. Enforced by scripts/ci/check_thread_ownership_no_lock.py as step 3 of
     check_all.py, with thread_ownership_allowlist.txt baseline + STALE eviction.
+  - Layer hygiene (change enforce-layer-hygiene, rule
+    .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2): four gates J1-J4 enforced by
+    scripts/ci/check_layer_hygiene.py as step 11 of check_all.py. J1: classes declaring a layer
+    contract SHALL NOT hold static final primitive/String constants (move them to per-module
+    XxxConsts). J2: business classes with Controller/Service/Dao/Pojo/Facade/Registry/Manager/
+    Repository suffixes SHALL declare exactly one layer contract; declaration-only gates do not
+    cover classes that never declared one. J3: class-name suffix SHALL match the declared
+    contract layer (Controller -> *Controller; state carriers use State/Info/Snapshot, never
+    Controller). J4: classes not implementing Serializable/Externalizable SHALL NOT use
+    transient fields. Existing violations are registered in layer_hygiene_allowlist.txt and
+    retired batch by batch with STALE eviction; new code is blocked immediately.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -79,7 +90,7 @@ rules:
   design:
     - >-
       Include an "Architecture Principles Compliance" section — walk the checklist in
-      openspec/architecture-principles.md (items 1-18) and state, per item, whether it is touched,
+      openspec/architecture-principles.md (items 1-19) and state, per item, whether it is touched,
       how it is satisfied, or why it is not applicable. Silence is treated as not checked.
     - >-
       For every new class, name its target package/directory and justify it against the landing rules
@@ -119,6 +130,12 @@ rules:
       containers to that state. Cross-thread writes SHALL be delivered as named Runnable
       commands through the existing commandSink / concurrent queue, not by sharing mutable
       objects. Cite .codebuddy/rules/线程归属与零额外加锁规则.md and the step-3 CI gate.
+    - >-
+      New or edited classes SHALL satisfy the four layer-hygiene gates (J1-J4): no static final
+      constants in contract-declaring classes (use XxxConsts), exactly one layer contract for
+      business-suffixed classes, class-name suffix matching the declared layer, and no transient
+      fields without Serializable. Cite .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2
+      and scripts/ci/check_layer_hygiene.py (step 11 of check_all.py).
   specs:
     - >-
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation

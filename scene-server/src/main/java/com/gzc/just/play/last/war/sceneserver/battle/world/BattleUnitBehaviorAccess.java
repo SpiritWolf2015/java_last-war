@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.world;
 
 import java.util.Set;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
 
@@ -72,7 +72,7 @@ public interface BattleUnitBehaviorAccess {
 
     void demoteRobotAi(GameUnit unit);
 
-    HeroRobotAiController ensureRobotAi(GameUnit unit);
+    HeroRobotAiState ensureRobotAi(GameUnit unit);
 
     void clearHoldNpcState(GameUnit unit);
 

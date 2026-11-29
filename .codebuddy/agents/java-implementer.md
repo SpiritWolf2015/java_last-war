@@ -35,6 +35,10 @@ skills: scene-server-cpp-java-migration
     SHALL NOT 声明嵌套类型、匿名内部类、lambda / 方法引用、`switch` 语法
     （见 `.codebuddy/rules/JVM热更友好编码规范.md`）。需要多个类型时拆成独立 `.java` 文件，
     回调/比较器/枚举分支一律用具名顶层类或 if-else 实现。
+12. **四层架构卫生（规则 4.1.2，`check_all.py` 第 11 步）**：声明契约的类 SHALL NOT 承载
+    `static final` 常量，常量放各模块 `XxxConsts`；带四层后缀的业务类 SHALL 声明恰好一个契约，
+    类名后缀与契约层次一致（状态载体用 `State` / `Info` / `Snapshot`，SHALL NOT 叫 `XxxController`）；
+    未实现 `Serializable` 的类 SHALL NOT 写 `transient`；POJO 用 Lombok 注解生成访问器，零手写方法。
 
 ## 文件所有权（铁律）
 

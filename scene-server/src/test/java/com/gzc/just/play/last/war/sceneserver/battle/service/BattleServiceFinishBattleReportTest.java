@@ -28,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfoUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gs.GateServerManager;
 
 @DisplayName("BattleService：FinishBattle 结果上报")
@@ -96,7 +97,7 @@ class BattleServiceFinishBattleReportTest {
         hero.setGold(500);
         assertTrue(GameUnitUtils.getBehaviorAccess(hero).spendGold(hero, 120));
         hero.setGems(10);
-        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, Hero.FIRST_BUY_REBORN_COST);
+        GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, HeroConsts.FIRST_BUY_REBORN_COST);
 
         when(mgr.getUserNetInfo(userId)).thenReturn(null);
         when(mgr.getBattleSession(battleId)).thenReturn(session);
@@ -129,7 +130,7 @@ class BattleServiceFinishBattleReportTest {
         assertEquals(4, userData.getHerokills());
         assertEquals(2, userData.getDeadtimes());
         assertEquals(2, userData.getDestorybuilding());
-        assertEquals(Hero.FIRST_BUY_REBORN_COST, userData.getDiamondused());
+        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, userData.getDiamondused());
         assertEquals(120L, userData.getGoldused());
         assertEquals(5, userData.getLasthitnum());
         assertEquals(1, userData.getAsskillnum());

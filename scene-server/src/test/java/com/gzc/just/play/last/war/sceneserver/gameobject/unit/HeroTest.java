@@ -78,7 +78,7 @@ class HeroTest {
         assertEquals(0, hero.getGoldSpent());
         assertEquals(0, hero.getDiamondUsed());
         assertEquals(0, hero.getVipLevel());
-        assertEquals(Hero.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
+        assertEquals(HeroConsts.BASE_REBORN_TIMES, hero.getHeroRebornTimes());
         assertEquals(1, hero.getBuyRebornTimes());
 
         // 验证战斗统计
@@ -222,18 +222,18 @@ class HeroTest {
         GameUnitUtils.getCombatAccess(hero).die(hero);
         hero.setGems(20);
 
-        assertEquals(Hero.FIRST_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(hero));
+        assertEquals(HeroConsts.FIRST_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(hero));
         assertTrue(HeroUtils.canBuyRebornWithCost(hero, HeroUtils.getBuyRebornCost(hero)));
         GameUnitUtils.getBehaviorAccess(hero).applyBuyRebornSuccess(hero, HeroUtils.getBuyRebornCost(hero));
         assertEquals(1, hero.getDiamondUsed());
-        assertEquals(Hero.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
+        assertEquals(HeroConsts.BASE_REBORN_TIMES - 1, hero.getHeroRebornTimes());
         assertEquals(2, hero.getBuyRebornTimes());
-        assertEquals(Hero.SECOND_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(hero));
+        assertEquals(HeroConsts.SECOND_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(hero));
 
         Hero vipHero = new Hero(22345L, 200001L, 2, "Vip Hero", "VipPlayer", GameObjectCamp.CAMP_2, 1000, 500);
         GameUnitUtils.getCombatAccess(vipHero).die(vipHero);
         vipHero.setVipLevel(2);
-        assertEquals(Hero.VIP_FIRST_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(vipHero));
+        assertEquals(HeroConsts.VIP_FIRST_BUY_REBORN_COST, HeroUtils.getBuyRebornCost(vipHero));
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.gameobject.unit;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 
 /**
  * 英雄贫血化迁出的就近业务工具：承载购买复活、物品槽位、吸附槽与 Fury 运行态逻辑。
@@ -40,11 +40,11 @@ public final class HeroUtils {
         }
         var switchKey = hero.getBuyRebornTimes();
         if (switchKey == 1) {
-            return hero.getVipLevel() > 0 ? Hero.VIP_FIRST_BUY_REBORN_COST : Hero.FIRST_BUY_REBORN_COST;
+            return hero.getVipLevel() > 0 ? HeroConsts.VIP_FIRST_BUY_REBORN_COST : HeroConsts.FIRST_BUY_REBORN_COST;
         } else if (switchKey == 2) {
-            return Hero.SECOND_BUY_REBORN_COST;
+            return HeroConsts.SECOND_BUY_REBORN_COST;
         } else if (switchKey == 3) {
-            return Hero.THIRD_BUY_REBORN_COST;
+            return HeroConsts.THIRD_BUY_REBORN_COST;
         }
         return 0;
     }
@@ -97,8 +97,8 @@ public final class HeroUtils {
         if (pos < 0 || pos >= hero.getGoodsCounts().length) {
             return 0;
         }
-        if (hero.getGoodsSpecialFlags()[pos] == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
-            return Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE;
+        if (hero.getGoodsSpecialFlags()[pos] == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE) {
+            return HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE;
         }
         return hero.getGoodsCounts()[pos];
     }
@@ -106,19 +106,19 @@ public final class HeroUtils {
     /** 指定槽位的特殊标记。 */
     public static int getGoodsSpecialFlagAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsSpecialFlags().length) {
-            return Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+            return HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
         }
         return hero.getGoodsSpecialFlags()[pos];
     }
 
     /** 指定槽位是否无限使用。 */
     public static boolean isGoodsInfiniteUseAt(Hero hero, int pos) {
-        return getGoodsSpecialFlagAt(hero, pos) == Hero.GOODS_SPECIFICA_FLAG_INFINITE_USE;
+        return getGoodsSpecialFlagAt(hero, pos) == HeroConsts.GOODS_SPECIFICA_FLAG_INFINITE_USE;
     }
 
     /** 指定槽位是否失效但未销毁。 */
     public static boolean isGoodsInvalidButNotDestroyAt(Hero hero, int pos) {
-        return getGoodsSpecialFlagAt(hero, pos) == Hero.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY;
+        return getGoodsSpecialFlagAt(hero, pos) == HeroConsts.GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY;
     }
 
     /** 指定槽位是否已合成。 */
@@ -132,7 +132,7 @@ public final class HeroUtils {
     /** 指定槽位的物品运行态。 */
     public static int getGoodsStateAt(Hero hero, int pos) {
         if (pos < 0 || pos >= hero.getGoodsStates().length) {
-            return Hero.GOODS_STATE_FREE;
+            return HeroConsts.GOODS_STATE_FREE;
         }
         return hero.getGoodsStates()[pos];
     }
@@ -222,7 +222,7 @@ public final class HeroUtils {
             hero.setFuryValue(Math.max(0, furyValue));
         }
         if (!isFuryRunState(hero)) {
-            hero.setFuryState(hasFullFuryValue(hero) ? Hero.FURY_STATE_FULL : Hero.FURY_STATE_NULL);
+            hero.setFuryState(hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL);
         }
     }
 
@@ -241,9 +241,9 @@ public final class HeroUtils {
     /** 计算 Fury 三态（Null/Full/Run）。 */
     public static int getFuryState(Hero hero) {
         if (isFuryRunState(hero)) {
-            return Hero.FURY_STATE_RUN;
+            return HeroConsts.FURY_STATE_RUN;
         }
-        return hasFullFuryValue(hero) ? Hero.FURY_STATE_FULL : Hero.FURY_STATE_NULL;
+        return hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL;
     }
 
     /** 设置 Fury 状态并联动数值与计时。 */
@@ -251,12 +251,12 @@ public final class HeroUtils {
         hero.setFuryRuntimeInitialized(true);
         int normalizedState = normalizeFuryState(furyState);
         hero.setFuryState(normalizedState);
-        if (normalizedState == Hero.FURY_STATE_RUN) {
+        if (normalizedState == HeroConsts.FURY_STATE_RUN) {
             hero.setFuryValue(0);
             return;
         }
         hero.setFuryRunStartTimeMillis(0L);
-        if (normalizedState == Hero.FURY_STATE_NULL) {
+        if (normalizedState == HeroConsts.FURY_STATE_NULL) {
             hero.setFuryValue(0);
             return;
         }
@@ -266,32 +266,32 @@ public final class HeroUtils {
 
     /** 是否处于 Fury Run 状态。 */
     public static boolean isFuryRunState(Hero hero) {
-        return hero.getFuryState() == Hero.FURY_STATE_RUN;
+        return hero.getFuryState() == HeroConsts.FURY_STATE_RUN;
     }
 
     /** 切换 Fury Run 状态。 */
     public static void setFuryRunState(Hero hero, boolean furyRunState) {
         if (furyRunState) {
-            setFuryState(hero, Hero.FURY_STATE_RUN);
+            setFuryState(hero, HeroConsts.FURY_STATE_RUN);
             return;
         }
         hero.setFuryRunStartTimeMillis(0L);
         if (!hero.isFuryRuntimeInitialized()) {
-            hero.setFuryState(Hero.FURY_STATE_NULL);
+            hero.setFuryState(HeroConsts.FURY_STATE_NULL);
             return;
         }
-        hero.setFuryState(hasFullFuryValue(hero) ? Hero.FURY_STATE_FULL : Hero.FURY_STATE_NULL);
+        hero.setFuryState(hasFullFuryValue(hero) ? HeroConsts.FURY_STATE_FULL : HeroConsts.FURY_STATE_NULL);
     }
 
     /** 将输入状态归一到 Null/Full/Run 三态。 */
     private static int normalizeFuryState(int furyState) {
         var switchKey = furyState;
-        if (switchKey == Hero.FURY_STATE_FULL) {
-            return Hero.FURY_STATE_FULL;
-        } else if (switchKey == Hero.FURY_STATE_RUN) {
-            return Hero.FURY_STATE_RUN;
+        if (switchKey == HeroConsts.FURY_STATE_FULL) {
+            return HeroConsts.FURY_STATE_FULL;
+        } else if (switchKey == HeroConsts.FURY_STATE_RUN) {
+            return HeroConsts.FURY_STATE_RUN;
         }
-        return Hero.FURY_STATE_NULL;
+        return HeroConsts.FURY_STATE_NULL;
     }
 
     /** 对齐 C++ NotifyHeroInfo.fury 的三态回传。 */
@@ -301,7 +301,7 @@ public final class HeroUtils {
 
     /** 是否由机器人 AI 驱动。 */
     public static boolean isAiControlled(Hero hero) {
-        return hero.getHeroAi() instanceof HeroRobotAiController;
+        return hero.getHeroAi() instanceof HeroRobotAiState;
     }
 
     /** 调试展示串，格式与原 {@code Hero.toString()} 保持一致。 */

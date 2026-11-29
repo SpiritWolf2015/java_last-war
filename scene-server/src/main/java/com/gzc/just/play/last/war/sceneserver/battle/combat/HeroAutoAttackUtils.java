@@ -1,6 +1,7 @@
 package com.gzc.just.play.last.war.sceneserver.battle.combat;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiStateUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -109,7 +110,7 @@ public final class HeroAutoAttackUtils {
         }
 
         // 自动普攻运行态已随英雄 AI 组件存储，直接读单位，不再经 battle 级索引反查
-        HeroAiController heroAi = heroAiOf(attacker);
+        HeroAiState heroAi = heroAiOf(attacker);
         if (heroAi == null || !heroAi.isAutoAttacking()) {
             return;
         }
@@ -135,7 +136,7 @@ public final class HeroAutoAttackUtils {
         }
 
         if (HeroSkillChaseUtils.canStartSkillNow(effectiveNormalAttackSkill, attacker, target)) {
-            heroAi.enterUseSkill();
+            HeroAiStateUtils.enterUseSkill(heroAi);
             if (GameUnitUtils.isMoving(attacker)) {
                 GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);
             }
@@ -152,11 +153,11 @@ public final class HeroAutoAttackUtils {
             return;
         }
 
-        heroAi.enterPursue(target.getPosX(), target.getPosZ());
+        HeroAiStateUtils.enterPursue(heroAi, target.getPosX(), target.getPosZ());
         if (shouldRefreshPursueMove(attacker, heroAi, target, nowMillis)) {
             GameUnitUtils.getMovementAccess(attacker).moveToPosition(attacker, target.getPosX(), target.getPosZ(),
                 GameUnitUtils.getSpeed(attacker));
-            heroAi.markAutoAttackMoveIssued(target.getPosX(), target.getPosZ(), nowMillis);
+            HeroAiStateUtils.markAutoAttackMoveIssued(heroAi, target.getPosX(), target.getPosZ(), nowMillis);
         }
     }
 
@@ -179,7 +180,7 @@ public final class HeroAutoAttackUtils {
 
     private static GameUnit resolveCurrentTarget(BattleUnitLookup lookup,
         GameUnit attacker,
-        HeroAiController heroAi,
+        HeroAiState heroAi,
         long nowMillis) {
         if (lookup == null || attacker == null || heroAi == null) {
             return null;
@@ -202,13 +203,13 @@ public final class HeroAutoAttackUtils {
         }
 
         if (desiredTargetObjGuid != heroAi.getAutoAttackTargetObjGuid()) {
-            heroAi.retargetAutoAttack(desiredTargetObjGuid, nowMillis);
+            HeroAiStateUtils.retargetAutoAttack(heroAi, desiredTargetObjGuid, nowMillis);
         }
         return target;
     }
 
     private static boolean shouldRefreshPursueMove(GameUnit attacker,
-        HeroAiController heroAi,
+        HeroAiState heroAi,
         GameUnit target,
         long nowMillis) {
         if (attacker == null || heroAi == null || target == null) {
@@ -230,14 +231,14 @@ public final class HeroAutoAttackUtils {
      * @param unit 战斗单位
      * @return 英雄 AI 组件；单位不是英雄时返回 null
      */
-    private static HeroAiController heroAiOf(GameUnit unit) {
+    private static HeroAiState heroAiOf(GameUnit unit) {
         return unit instanceof Hero hero ? hero.getHeroAi() : null;
     }
 
     private static void clearAutoAttack(GameUnit attacker) {
-        HeroAiController heroAi = heroAiOf(attacker);
+        HeroAiState heroAi = heroAiOf(attacker);
         if (heroAi != null) {
-            heroAi.stopAutoAttack();
+            HeroAiStateUtils.stopAutoAttack(heroAi);
         }
         if (attacker != null && GameUnitUtils.isMoving(attacker)) {
             GameUnitUtils.getMovementAccess(attacker).stopMove(attacker, false);

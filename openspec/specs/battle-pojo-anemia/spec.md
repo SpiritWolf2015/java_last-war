@@ -224,5 +224,5 @@ service；字段访问器 SHALL 交由 Lombok 生成；零调用死代码 SHALL 
 
 #### Scenario: 全量门禁随轮次升级
 - **WHEN** 本契约跨轮次收尾
-- **THEN** `check_all.py` SHALL 为 10 步且第 5 步 hotswap 形态门禁 SHALL 为 `--all` 全量硬门禁
+- **THEN** `check_all.py` SHALL 为 11 步且第 5 步 hotswap 形态门禁 SHALL 为 `--all` 全量硬门禁，第 11 步 SHALL 为 layer hygiene 四项判据（J1~J4）的全量硬门禁
 - **AND** 新写代码 SHALL NOT 引入 lambda / 匿名类 / 嵌套类型 / switch 语法

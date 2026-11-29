@@ -72,6 +72,39 @@
 - 与既有 `hasBusinessFeature` 方法体判据互补：前者管「有没有手写方法」，后者管
   「手写方法体里有没有业务逻辑」，SHALL NOT 互相替代。
 
+### 4.1.2 四层架构卫生（J1~J4，长期执行）
+
+三套契约族（`InBattle*` / `Process*` / `TcpSession*`）的实现类 SHALL 同时满足四项卫生判据；
+判据由 `scripts/ci/check_layer_hygiene.py` 全量扫描，接入 `check_all.py` 第 11 步，
+存量由 `layer_hygiene_allowlist.txt` 按「文件 + 判据子集」登记并逐批 STALE 销项。
+
+| 判据 | 规则 | 反面样本 |
+|---|---|---|
+| J1 静态常量位置 | 声明契约的类 SHALL NOT 声明 `static final` 基本类型 / String 常量（Logger、`serialVersionUID`、数组 / 集合 / 泛型容器、类名以 `Consts` / `Constants` / `Config` 结尾者豁免）；常量 SHALL 集中到各游戏逻辑模块的 `XxxConsts` 顶层类 | `Hero`（`InBattlePojo`）里混排 14 个复活 / Fury / 物品常量 |
+| J2 契约声明覆盖 | 类名带 `Controller` / `Service` / `Dao` / `Pojo` / `Facade` / `Registry` / `Manager` / `Repository` 后缀却未声明任何契约 SHALL 报违规（装配类、框架类、`*Utils` 与 `BattleSession` facade 按脚本豁免）；继承基类契约的子类 SHALL 视为已声明且 SHALL NOT 重复声明 | `HeroAiController` 无 `implements`、27 个手写方法，绕过全部 POJO 贫血判据 |
+| J3 类名后缀一致 | `Controller` 后缀须声明 `*Controller` 契约，`Service` / `Dao` 后缀同理；带上述后缀却声明 `*Pojo` 亦报；状态载体 SHALL 用 `State` / `Info` / `Snapshot` 等后缀，SHALL NOT 用 `Controller` | `HeroRobotAiController implements InBattleService`（后缀与层次不符） |
+| J4 transient 有效性 | 未实现 `Serializable` / `Externalizable`（含继承链）的类上 SHALL NOT 出现 `transient` 字段；无 Java 原生序列化路径时该修饰符无效果且误导读者，注释里的「不参与序列化」SHALL NOT 作为保留理由 | `Hero#heroAi`、`GameUnit` 十余字段、`UnitMovementState` 7 字段 |
+
+Why：
+1. 两套既有门禁都按「声明 / 构造点即纳入」——`BattleLayerContractTest.initLayerClasses()` 只纳入
+   已声明契约的类，`check_di_contract_coverage.py` 只按 DI 构造点 + `BUSINESS_SUFFIXES` 后缀纳入
+   （`Controller` 后缀被排除）。4.2 自己承认「覆盖率 SHALL NOT 判定『按职责应声明却未声明』的类」，
+   J2 是补这个已承认缺口的独立判据。
+2. `fourLayerClassesHoldNoCrossBattleState()` 只拦静态**可变**字段，`static final` 常量被 `continue`
+   放行；`pojoClassesHoldNoHandwrittenMethods()` 只查手写方法，常量是字段不违规。
+3. POJO 贫血（4.1.1）管「手写方法」，规范里没有任何条款管常量位置、类名语义与 `transient`，
+   三者都是规范空白而非被漏报的违规。
+
+How to apply：
+- 新增 / 改造四层类：常量放 `XxxConsts`、按职责声明恰好一个契约、类名后缀与层次一致、
+  不写无序列化语义的 `transient`。
+- 存量按批收口：每批独立跑回归、单独本地 commit、同步销项基线，SHALL NOT 为新增违规扩基线。
+- 执行点（五处，全部随仓库分发）：`openspec/config.yaml` 的 context / design / tasks rules、
+  `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度、
+  `.codebuddy/agents/{architecture-reviewer,rule-compliance-reviewer,java-implementer,hotswap-reviewer}.md`
+  检查表、`openspec/architecture-principles.md` A10 检查项、
+  `scripts/ci/check_all.py` 第 11 步（含 `--self-test` 真红与 `LayerHygieneContractTest` 源码锁）。
+
 ### 4.2 进程级与 TCP 会话四层契约（与 4.1 并存）
 
 进程级 DI 处理与每 TCP 连接会话 SHALL 与战斗内同等地按四层架构严格处理，另建两套空标记契约：

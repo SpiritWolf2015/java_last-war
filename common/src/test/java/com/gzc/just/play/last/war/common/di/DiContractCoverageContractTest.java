@@ -31,16 +31,16 @@ class DiContractCoverageContractTest {
 
     private static final String ENTRY = "scripts/ci/check_all.py";
 
-    /** S1：门禁 SHALL 作为静态扫描步接入统一入口，且 10 步编号一致。 */
+    /** S1：门禁 SHALL 作为静态扫描步接入统一入口，且 11 步编号一致。 */
     @Test
     @DisplayName("S1 门禁脚本 SHALL 接入 check_all.py")
     void scenarioS1_gateIsWiredIntoCheckAll() {
         String entry = read(ENTRY);
         assertTrue(entry.contains("check_di_contract_coverage.py"), "gate script must be referenced");
-        assertTrue(entry.contains("[4/10] di-contract coverage"), "gate must be step 4 of 10");
-        assertTrue(entry.contains("[9/10] layer contract gate tests"), "step count must be 10");
-        assertTrue(entry.contains("[10/10] docs information architecture"),
-            "docs gate must be step 10 of 10");
+        assertTrue(entry.contains("[4/11] di-contract coverage"), "gate must be step 4 of 11");
+        assertTrue(entry.contains("[9/11] layer contract gate tests"), "step count must be 11");
+        assertTrue(entry.contains("[10/11] docs information architecture"),
+            "docs gate must be step 10 of 11");
         assertFalse(entry.contains("[9/9]"), "legacy 9-step numbering must be gone");
     }
 

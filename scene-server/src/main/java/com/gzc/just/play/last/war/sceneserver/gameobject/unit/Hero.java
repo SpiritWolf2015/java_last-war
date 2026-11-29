@@ -4,7 +4,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -25,24 +25,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 @EqualsAndHashCode(callSuper = false)
 public class Hero extends GameUnit implements InBattlePojo {
 
-    public static final int BASE_REBORN_TIMES = 3;
-
-    public static final int FIRST_BUY_REBORN_COST = 1;
-
-    public static final int SECOND_BUY_REBORN_COST = 5;
-
-    public static final int THIRD_BUY_REBORN_COST = 9;
-
-    public static final int VIP_FIRST_BUY_REBORN_COST = 3;
-
     /**
-     * 英雄 AI 组件：对齐 C++ {@code CSSAI_Hero}，承载自动普攻与站立普攻运行态。
+     * 英雄 AI 运行态：对齐 C++ {@code CSSAI_Hero}，承载自动普攻与站立普攻状态。
      *
-     * <p>与 {@code AIController} 一致标为 transient：它只服务于战斗内运行态，不参与序列化。
-     * <p>非 final：机器人英雄会在标记为 AI 时升级为 {@code HeroRobotAiController}
+     * <p>随英雄单位生命周期创建与销毁，进程内无 Java 原生序列化路径，SHALL NOT 标 transient
+     * （规则 4.1.2 J4）；状态变更由 {@code HeroAiStateUtils} 承载。
+     * <p>非 final：机器人英雄会在标记为 AI 时升级为 {@code HeroRobotAiState}
      * （对齐 C++ {@code CSSAI_HeroRobot : public CSSAI_Hero}）。
      */
-    private transient HeroAiController heroAi = new HeroAiController(this);
+    private HeroAiState heroAi = new HeroAiState(this);
 
     // 英雄属性
     private long userId;                // 用户ID
@@ -119,14 +110,6 @@ public class Hero extends GameUnit implements InBattlePojo {
 
     // ==================== 机器人 AI 扩展运行时（P1：BuyItem/Absorb/PrepareSkill） ====================
 
-    public static final int FURY_STATE_NULL = 0;
-
-    public static final int FURY_STATE_FULL = 1;
-
-    public static final int FURY_STATE_RUN = 2;
-
-    public static final long FURY_RUN_DURATION_MS = 18_000L;
-
     /**
      * Fury 运行时：
      * - 迁移中间态下，未显式初始化前仍允许沿用 mana 近似值，避免既有最小闭环全部失效；
@@ -149,17 +132,6 @@ public class Hero extends GameUnit implements InBattlePojo {
     private int absorbSkillId1;
 
     private int absorbSkillId2;
-
-    /** 对齐 C++ SGoodsRunTimeData：物品运行态默认空闲。 */
-    public static final int GOODS_STATE_FREE = 0;
-
-    public static final int GOODS_SPECIFICA_FLAG_INVALID_BUT_NOT_DESTORY = -2;
-
-    public static final int GOODS_SPECIFICA_FLAG_INFINITE_USE = -1;
-
-    public static final int GOODS_SPECIFICA_FLAG_NO_SPECIFICAL = 0;
-
-    public static final int GOODS_SPECIFICA_FLAG_PENDING = 1;
 
     /** 对齐 C++ SGoodsRunTimeData：物品槽位（pos->goodsTypeId + skillId + count + specialFlag + 最小展示运行态）。 */
     private final int[] goodsTypeIds = new int[16];
@@ -207,7 +179,7 @@ public class Hero extends GameUnit implements InBattlePojo {
         this.goldSpent = 0;
         this.diamondUsed = 0;
         this.vipLevel = 0;
-        this.heroRebornTimes = BASE_REBORN_TIMES;
+        this.heroRebornTimes = HeroConsts.BASE_REBORN_TIMES;
         this.buyRebornTimes = 1;
 
         this.killStreak = 0;

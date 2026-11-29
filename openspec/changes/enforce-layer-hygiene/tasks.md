@@ -1,0 +1,86 @@
+# Tasks
+
+## 1. 实测与产物（批 1 开工前）
+
+- [x] 1.1 全库实测四层类静态常量范围：66 类 / 194 个，按模块分布落 design D1
+- [x] 1.2 实测 `Hero` 14 常量全部生产 / 测试调用点
+- [x] 1.3 实测 `HeroAiController` / `HeroRobotAiController` 全部调用点与多态升级路径
+- [x] 1.4 实测 `Serializable` 分布与 `transient` 扩散清单
+- [x] 1.5 实测 scene-server 契约声明覆盖：611 顶层类 / 204 声明 / 407 游离 / 62 实质业务类
+- [x] 1.6 定位 CI 漏报根因：`BattleLayerContractTest` 声明即纳入、
+  `check_di_contract_coverage.py` DI 构造点 + 后缀白名单、`fourLayerClassesHoldNoCrossBattleState`
+  只拦静态可变字段
+- [x] 1.7 新建 change 产物 `.openspec.yaml` / proposal / design / spec delta
+
+## 2. 立规范与五处强制执行点
+
+- [x] 2.1 `.codebuddy/rules/BattleSession拆分开发规则.md` 补 4.1.2「四层架构卫生（J1~J4）」
+- [x] 2.2 `openspec/config.yaml` 的 context / design / tasks rules 注入 J1~J4
+- [x] 2.3 `.codebuddy/workflows/change-review.js` 的 architecture-principles 维度注入
+- [x] 2.4 4 个 agent 检查表注入（architecture-reviewer / rule-compliance-reviewer /
+  java-implementer / hotswap-reviewer）
+- [x] 2.5 `openspec/architecture-principles.md` A10 检查项同步
+- [x] 2.6 `openspec/specs/battle-pojo-anemia/spec.md` 的「10 步」口径改为 11 步
+
+## 3. CI 门禁与基线
+
+- [x] 3.1 新建 `scripts/ci/check_layer_hygiene.py`：J1 / J2 / J3 / J4 四项判据、`--all`、
+  `--self-test` 七组十二断言真红、allowlist 子集校验 + STALE 销项
+- [x] 3.2 新建 `scripts/ci/layer_hygiene_allowlist.txt`，登记批 1 之外的全部存量违规
+- [x] 3.3 接入 `scripts/ci/check_all.py` 第 11 步，步骤总数 10 → 11，脚本清单与文件存在性校验同步
+- [x] 3.4 新建 `common/src/test/.../LayerHygieneContractTest.java` 源码语义锁（第 9 步自动纳入）
+- [x] 3.5 门禁自测与全量扫描绿灯（`violations=0 stale=0`）
+
+## 4. 批 1：Hero 试点
+
+- [x] 4.1 新建 `gameobject/unit/HeroConsts.java` 承载 14 个常量，逐字保留值与 C++ 对齐注释
+- [x] 4.2 删除 `Hero` 的 14 个常量字段；生产 + 测试调用点全部改为 `HeroConsts.Xxx`
+- [x] 4.3 删除 `Hero#heroAi` 的 `transient`，订正 `:38-44` 注释
+- [x] 4.4 `HeroAiController` → `HeroAiState implements InBattlePojo`（Lombok 纯状态、零手写方法）
+- [x] 4.5 `HeroRobotAiController` → `HeroRobotAiState`（继承基类契约、Lombok 纯状态、
+  去掉 `implements InBattleService` 与 `AI_TICK_INTERVAL_MS`）
+- [x] 4.6 新建 `HeroAiStateUtils` 承载 15 个状态变更 / 行为树方法与 `AI_TICK_INTERVAL_MS`，
+  方法体语义等价
+- [x] 4.7 全部调用点机械改写：类名 / 返回类型 / `instanceof` / 方法调用 / 测试
+- [x] 4.8 `AIController` 等批 1 之外的存量登记基线，代码不动
+
+## 5. 验证与真红
+
+- [x] 5.1 定向测试：`HeroTest` / `HeroRobotAiControllerTest` / `BattleLayerContractTest` /
+  `LayerHygieneContractTest` / 相关 AI 与 goods 测试
+- [x] 5.2 全量 `mvn clean test`
+- [x] 5.3 `python scripts/ci/check_all.py` 11 步 ALL CHECKS PASSED
+- [x] 5.4 门禁 `--self-test` 七组十二断言真红全绿
+- [x] 5.5 六点真红：逐点破坏 → FAIL → 恢复 → GREEN，最终 `git status` 不变
+- [x] 5.6 `openspec validate --changes --strict` / `validate --specs` / `git diff --check`
+- [x] 5.7 EOL / 编码 / 行尾空白复核（既有 md 改动前后行尾一致）
+
+## 6. 收尾
+
+- [x] 6.1 勾选本文件全部已完成任务
+- [x] 6.2 单独本地 commit（不 push），change 保持 ACTIVE 等批 2+
+- [ ] 6.3 归档动作本身留待全部批次完成、基线清零、同步主 spec 之后执行，本批不勾
+
+## 后续批次（本 change 保持 ACTIVE，逐批独立 commit）
+
+- [ ] 7.1 批 2：按模块收口 J1 剩余 65 类 / 180 常量
+- [ ] 7.2 批 3：J2 / J3 游离 AI / Manager / Controller 类（含 `AIController`）
+- [ ] 7.3 批 4：J4 `GameUnit` / `UnitMovementState` / effect / skill / buff / `BattleSession` transient
+- [ ] 7.4 基线清零 → 脚本改纯全量硬门禁 → 同步主 spec → 归档
+
+## 批 1 验证证据（2026-11-29，JDK 21）
+
+- `python scripts/ci/check_layer_hygiene.py --self-test`：exit 0，`cases=12 failed=0`。
+- `python scripts/ci/check_layer_hygiene.py --root . --all`：exit 0，
+  `scanned=1252 allowlist=86 violations=0 stale=0`。
+- `mvn -q -Dsurefire.failIfNoSpecifiedTests=false -Dtest=*ContractTest test`：exit 0，
+  契约门禁用例全绿（含新增 `LayerHygieneContractTest` 4 例、`BattleLayerContractTest` 全例）。
+- `mvn clean test`：exit 0，8 模块 reactor BUILD SUCCESS（1518 用例口径不变）。
+- `python scripts/ci/check_all.py`：exit 0，11 步 `ALL CHECKS PASSED`；其中第 3 步
+  `violations=0 stale=0`、第 4 步 `points=154 violations=0`、第 5 步 `violations=0`、
+  第 10 步 `violations=0`、第 11 步 `violations=0 stale=0`。
+- 六点真红：P1 J1 / P2 J4 / P3 J2 / P4 J3 / P5 S3 / P6 S1 逐点字节级破坏 → 对应门禁或
+  `LayerHygieneContractTest` FAIL → 字节级恢复 → GREEN；`git status unchanged: True`。
+- `openspec validate --changes --strict`：1 passed / 0 failed。
+- `git diff --check`：通过，工作副本 Java / md 行尾复核（纯 CRLF / 纯 LF 分别保持）。
+- 本地 commit hash：提交后回填。

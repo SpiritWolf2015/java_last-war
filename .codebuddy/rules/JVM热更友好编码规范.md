@@ -141,7 +141,7 @@ SHALL 全部阻断并改为停服更新或拆分发布**：
 - **存量整理（两轮）**：2026-11-21 全量扫描曾实测 1007 条 H1/H2/H3 违规、集中 209 个文件，
   已分多批拆分改写清零（`src/test/java` 保持豁免），`check_all.py` 第 5 步切 `--all` 全量硬门禁。
   2026-11-28 复核实测 H3 判据漏报（全库 38 文件 / 59 switch 报出 0 个），改为禁所有 switch
-  并临时登记基线，本轮分 4 批逐批销项到 0；每批编译 + 10 步门禁验证 + 本地提交。
+  并临时登记基线，本轮分 4 批逐批销项到 0；每批编译 + 11 步门禁验证 + 本地提交。
 
 ## 6. 执行点（四处，全部随仓库分发）
 
@@ -150,7 +150,7 @@ SHALL 全部阻断并改为停服更新或拆分发布**：
 | CI 静态形态门禁 | `scripts/ci/check_hotswap_shape.py`（`check_all.py` 第 5 步） | H1/H2/H3 硬阻断；禁所有 switch、`--all` 全量扫描 + `--self-test` 七类真红 |
 | 临时基线 | `scripts/ci/hotswap_shape_allowlist.txt` | 禁 switch 后临时登记 38 文件，只豁免 H3 + STALE 销项，逐批收缩到 0 |
 | CI 结构 diff 审查 | `scripts/ci/check_hotswap_structural_diff.py`（第 6 步） | 对比 `origin/main` 检出 P1/P5/P6；默认报告，`HOTSWAP_PATCH_MODE=1` 阻断 |
-| CI 总入口 / 工作流 | `scripts/ci/check_all.py`（10 步）、`.github/workflows/ci.yml` | 本地与 GitHub Actions 跑同一套 |
+| CI 总入口 / 工作流 | `scripts/ci/check_all.py`（11 步）、`.github/workflows/ci.yml` | 本地与 GitHub Actions 跑同一套 |
 | subagent 评审 | `.codebuddy/agents/hotswap-reviewer.md`、`.codebuddy/workflows/change-review.js` 的 `hotswap` 维度 | 只读复核：形态 + diff 基线对比 + patch 发布建议 |
 | 实施/合规/架构 agent | `.codebuddy/agents/java-implementer.md`、`rule-compliance-reviewer.md`、`architecture-reviewer.md` | 写代码前与提交前的检查项 |
 | 架构原则与产物注入 | `openspec/architecture-principles.md` A10 + 检查项 17/18、`openspec/config.yaml` 的 context 与 design/tasks rules | propose/apply 生成 design 与 tasks 时自动带入约束 |

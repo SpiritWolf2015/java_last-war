@@ -1,6 +1,5 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -9,10 +8,15 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * 映射自C++ BehaviorTree
  * 提供树形结构的行为控制系统
  *
+ * <p>随游戏单位创建、持有 rootNode / owner / lastTickResult 等运行态，属战斗内运行态组件，
+ * SHALL NOT 声明 {@code InBattleService}：否则 {@code HeroRobotAiState}（{@code InBattlePojo}）
+ * 持有它会被 {@code pojoDoesNotDependOnUpperLayers} 判为 pojo 反向依赖上层。
+ * 运行态组件的契约归属留待批 3 按「游离业务类」统一评估。
+ *
  * @author AI编程助手
  * @version 1.0
  */
-public class BehaviorTree implements InBattleService {
+public class BehaviorTree {
 
     private String treeId;
 

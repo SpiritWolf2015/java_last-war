@@ -9,8 +9,8 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroRobotAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -19,6 +19,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcAiKind;
@@ -225,9 +226,9 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         hero.getGoodsTypeIds()[pos] = 0;
         hero.getGoodsSkillIds()[pos] = 0;
         hero.getGoodsCounts()[pos] = 0;
-        hero.getGoodsSpecialFlags()[pos] = Hero.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
+        hero.getGoodsSpecialFlags()[pos] = HeroConsts.GOODS_SPECIFICA_FLAG_NO_SPECIFICAL;
         hero.getGoodsComposedFlags()[pos] = false;
-        hero.getGoodsStates()[pos] = Hero.GOODS_STATE_FREE;
+        hero.getGoodsStates()[pos] = HeroConsts.GOODS_STATE_FREE;
         hero.getGoodsStateBeginTimeMillis()[pos] = 0L;
     }
 
@@ -250,7 +251,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
 
     @Override
     public void resetGoodsStateAt(GameUnit unit, int pos) {
-        HeroUtils.setGoodsStateAt((Hero) unit, pos, Hero.GOODS_STATE_FREE, 0L);
+        HeroUtils.setGoodsStateAt((Hero) unit, pos, HeroConsts.GOODS_STATE_FREE, 0L);
     }
 
     @Override
@@ -295,7 +296,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
         Hero hero = (Hero) unit;
         hero.setFuryRuntimeInitialized(true);
         hero.setFuryValue(0);
-        HeroUtils.setFuryState(hero, Hero.FURY_STATE_NULL);
+        HeroUtils.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
         hero.setFuryRunStartTimeMillis(0L);
         clearSkillSyncState(unit);
     }
@@ -312,7 +313,7 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
             return false;
         }
         hero.setFuryRuntimeInitialized(true);
-        HeroUtils.setFuryState(hero, Hero.FURY_STATE_RUN);
+        HeroUtils.setFuryState(hero, HeroConsts.FURY_STATE_RUN);
         hero.setFuryValue(0);
         hero.setFuryRunStartTimeMillis(currentTime > 0L ? currentTime : System.currentTimeMillis());
         clearSkillSyncState(unit);
@@ -330,12 +331,12 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
             hero.setFuryRunStartTimeMillis(now);
             return false;
         }
-        if (now - hero.getFuryRunStartTimeMillis() < Hero.FURY_RUN_DURATION_MS) {
+        if (now - hero.getFuryRunStartTimeMillis() < HeroConsts.FURY_RUN_DURATION_MS) {
             return false;
         }
         hero.setFuryRuntimeInitialized(true);
         hero.setFuryValue(0);
-        HeroUtils.setFuryState(hero, Hero.FURY_STATE_NULL);
+        HeroUtils.setFuryState(hero, HeroConsts.FURY_STATE_NULL);
         hero.setFuryRunStartTimeMillis(0L);
         resetSelfSkillCooldowns(unit);
         return true;
@@ -356,18 +357,18 @@ public class BattleUnitBehaviorService implements InBattleService, BattleUnitBeh
     @Override
     public void demoteRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
-        if (hero.getHeroAi() instanceof HeroRobotAiController) {
-            hero.setHeroAi(new HeroAiController(hero));
+        if (hero.getHeroAi() instanceof HeroRobotAiState) {
+            hero.setHeroAi(new HeroAiState(hero));
         }
     }
 
     @Override
-    public HeroRobotAiController ensureRobotAi(GameUnit unit) {
+    public HeroRobotAiState ensureRobotAi(GameUnit unit) {
         Hero hero = (Hero) unit;
-        if (!(hero.getHeroAi() instanceof HeroRobotAiController)) {
-            hero.setHeroAi(new HeroRobotAiController(hero));
+        if (!(hero.getHeroAi() instanceof HeroRobotAiState)) {
+            hero.setHeroAi(new HeroRobotAiState(hero));
         }
-        return (HeroRobotAiController) hero.getHeroAi();
+        return (HeroRobotAiState) hero.getHeroAi();
     }
 
     @Override

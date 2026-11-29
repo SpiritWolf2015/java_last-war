@@ -17,7 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.ai.AttackState;
-import com.gzc.just.play.last.war.sceneserver.ai.HeroAiController;
+import com.gzc.just.play.last.war.sceneserver.ai.HeroAiState;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleCommand;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -103,7 +103,7 @@ class BattleCombatAppServiceTargetingTest {
 
         battleCombatAppService.attack(playerGuid, skillId);
 
-        HeroAiController heroAi = session.getHeroAi(playerGuid);
+        HeroAiState heroAi = session.getHeroAi(playerGuid);
         assertTrue(heroAi.isChasingSkill(), "距离不足时应进入追击施法运行态");
         assertEquals(skillId, heroAi.getChaseSkillId());
         assertEquals(enemyGuid, heroAi.getChaseTargetObjGuid());
@@ -231,7 +231,7 @@ class BattleCombatAppServiceTargetingTest {
 
         battleCombatAppService.attack(playerGuid, 1001);
 
-        HeroAiController autoAi = session.getHeroAi(playerGuid);
+        HeroAiState autoAi = session.getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking(), "普通攻击起手后应建立自动普攻运行态");
         assertEquals(enemyGuid, autoAi.getAutoAttackTargetObjGuid());
         assertEquals(AttackState.PURSUE, autoAi.getAttackState());
@@ -259,7 +259,7 @@ class BattleCombatAppServiceTargetingTest {
 
         battleCombatAppService.lockTarget(playerGuid, enemyTwoGuid);
 
-        HeroAiController autoAi = session.getHeroAi(playerGuid);
+        HeroAiState autoAi = session.getHeroAi(playerGuid);
         assertTrue(autoAi.isAutoAttacking());
         assertEquals(enemyTwoGuid, autoAi.getAutoAttackTargetObjGuid(), "切锁敌后自动普攻运行态应重绑到新目标");
         assertEquals(AttackState.PURSUE, autoAi.getAttackState(), "重绑后应回到追击态重新评估距离");
