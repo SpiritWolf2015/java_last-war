@@ -24,6 +24,7 @@ import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.gateserver.di.DaggerGateRootComponent;
 import com.gzc.just.play.last.war.gateserver.di.GateProcessSingletonSeed;
 import com.gzc.just.play.last.war.gateserver.di.GateRootComponent;
+import com.gzc.just.play.last.war.gateserver.global.GateActorConsts;
 import com.gzc.just.play.last.war.gateserver.global.GateGlobalActorRuntime;
 
 /**
@@ -45,7 +46,7 @@ class GateProcessGraphSmokeTest {
         assertNotNull(component.globalActor());
         assertSame(component.globalActor(), component.globalActor());
         assertSame(connectionManager, component.serverConnectionManager());
-        assertEquals(GateGlobalActorRuntime.TICK_INTERVAL_MILLIS, component.globalActor().getTickIntervalMillis());
+        assertEquals(GateActorConsts.TICK_INTERVAL_MILLIS, component.globalActor().getTickIntervalMillis());
     }
 
     @Test

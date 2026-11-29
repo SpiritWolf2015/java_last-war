@@ -18,6 +18,7 @@ import com.gzc.just.play.last.war.gateserver.connection.GateServerConnector;
 import com.gzc.just.play.last.war.gateserver.di.DaggerGateRootComponent;
 import com.gzc.just.play.last.war.gateserver.di.GateProcessSingletonSeed;
 import com.gzc.just.play.last.war.gateserver.di.GateRootComponent;
+import com.gzc.just.play.last.war.gateserver.global.GateActorConsts;
 import com.gzc.just.play.last.war.gateserver.global.GateGlobalActorRuntime;
 
 /**
@@ -78,7 +79,7 @@ public class GateProcessGraphEntry implements HandlerCollectionContribution, Des
         handlers = component.handlers();
         globalActor.start();
         LOGGER.info("Gate process graph initialized: tickIntervalMillis={}, globalActor={}",
-            GateGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
+            GateActorConsts.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName());
     }
 
     /** 停止全局 actor，由启动壳关闭时显式调用。 */
