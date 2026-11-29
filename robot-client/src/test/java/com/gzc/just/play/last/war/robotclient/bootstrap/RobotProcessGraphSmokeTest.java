@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.robotclient.RobotClientProperties;
 import com.gzc.just.play.last.war.robotclient.di.DaggerRobotRootComponent;
 import com.gzc.just.play.last.war.robotclient.di.RobotProcessSingletonSeed;
 import com.gzc.just.play.last.war.robotclient.di.RobotRootComponent;
+import com.gzc.just.play.last.war.robotclient.global.RobotActorConsts;
 import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
 
 /**
@@ -45,7 +46,7 @@ class RobotProcessGraphSmokeTest {
         assertNotNull(component.globalActor());
         assertSame(component.globalActor(), component.globalActor());
         assertSame(manager, component.robotClientManager());
-        assertEquals(RobotGlobalActorRuntime.TICK_INTERVAL_MILLIS, component.globalActor().getTickIntervalMillis());
+        assertEquals(RobotActorConsts.TICK_INTERVAL_MILLIS, component.globalActor().getTickIntervalMillis());
     }
 
     @Test

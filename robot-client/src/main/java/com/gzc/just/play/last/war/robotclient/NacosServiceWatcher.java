@@ -23,12 +23,6 @@ import com.gzc.just.play.last.war.common.registry.ServiceDiscovery;
 public class NacosServiceWatcher implements ProcessService {
     private static final Logger LOGGER = LoggerFactory.getLogger(NacosServiceWatcher.class);
 
-    public static final String SERVICE_LOGIN = "login-server";
-
-    public static final String SERVICE_GATE = "gate-server";
-
-    public static final String SERVICE_BALANCE = "balance-server";
-
     @Inject
     ServiceDiscovery serviceDiscovery;
 
@@ -59,11 +53,12 @@ public class NacosServiceWatcher implements ProcessService {
         started = true;
 
         try {
-            subscribeAndRefresh(SERVICE_LOGIN);
-            subscribeAndRefresh(SERVICE_GATE);
-            subscribeAndRefresh(SERVICE_BALANCE);
-            LOGGER.info("NacosServiceWatcher started, subscribed to: {}, {}, {}", SERVICE_LOGIN, SERVICE_GATE,
-                SERVICE_BALANCE);
+            subscribeAndRefresh(RobotClientConsts.SERVICE_LOGIN);
+            subscribeAndRefresh(RobotClientConsts.SERVICE_GATE);
+            subscribeAndRefresh(RobotClientConsts.SERVICE_BALANCE);
+            LOGGER.info("NacosServiceWatcher started, subscribed to: {}, {}, {}",
+                RobotClientConsts.SERVICE_LOGIN, RobotClientConsts.SERVICE_GATE,
+                RobotClientConsts.SERVICE_BALANCE);
         } catch (Exception e) {
             started = false;
             throw new IllegalStateException("Failed to start NacosServiceWatcher", e);
@@ -77,9 +72,9 @@ public class NacosServiceWatcher implements ProcessService {
         started = false;
 
         try {
-            unsubscribeQuietly(SERVICE_LOGIN);
-            unsubscribeQuietly(SERVICE_GATE);
-            unsubscribeQuietly(SERVICE_BALANCE);
+            unsubscribeQuietly(RobotClientConsts.SERVICE_LOGIN);
+            unsubscribeQuietly(RobotClientConsts.SERVICE_GATE);
+            unsubscribeQuietly(RobotClientConsts.SERVICE_BALANCE);
         } finally {
             readyInstances.clear();
         }
@@ -128,22 +123,22 @@ public class NacosServiceWatcher implements ProcessService {
     }
 
     public String getLoginServerHost() {
-        ServiceInstance instance = requireFirstReady(SERVICE_LOGIN);
+        ServiceInstance instance = requireFirstReady(RobotClientConsts.SERVICE_LOGIN);
         return instance.getHost();
     }
 
     public int getLoginServerPort() {
-        ServiceInstance instance = requireFirstReady(SERVICE_LOGIN);
+        ServiceInstance instance = requireFirstReady(RobotClientConsts.SERVICE_LOGIN);
         return instance.getPort();
     }
 
     public String getGateServerHost() {
-        ServiceInstance instance = requireFirstReady(SERVICE_GATE);
+        ServiceInstance instance = requireFirstReady(RobotClientConsts.SERVICE_GATE);
         return instance.getHost();
     }
 
     public int getGateServerPort() {
-        ServiceInstance instance = requireFirstReady(SERVICE_GATE);
+        ServiceInstance instance = requireFirstReady(RobotClientConsts.SERVICE_GATE);
         return instance.getPort();
     }
 

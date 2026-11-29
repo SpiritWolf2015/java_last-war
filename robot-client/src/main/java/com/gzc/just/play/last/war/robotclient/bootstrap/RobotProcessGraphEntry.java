@@ -16,6 +16,7 @@ import com.gzc.just.play.last.war.robotclient.config.RobotClientDeserializerConf
 import com.gzc.just.play.last.war.robotclient.di.DaggerRobotRootComponent;
 import com.gzc.just.play.last.war.robotclient.di.RobotProcessSingletonSeed;
 import com.gzc.just.play.last.war.robotclient.di.RobotRootComponent;
+import com.gzc.just.play.last.war.robotclient.global.RobotActorConsts;
 import com.gzc.just.play.last.war.robotclient.global.RobotGlobalActorRuntime;
 
 /**
@@ -80,7 +81,7 @@ public class RobotProcessGraphEntry implements HandlerCollectionContribution, De
         handlers = component.handlers();
         globalActor.start();
         LOGGER.info("Robot process graph initialized: tickIntervalMillis={}, globalActor={}, handlers={}",
-            RobotGlobalActorRuntime.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName(),
+            RobotActorConsts.TICK_INTERVAL_MILLIS, globalActor.getClass().getSimpleName(),
             handlers.size());
     }
 
