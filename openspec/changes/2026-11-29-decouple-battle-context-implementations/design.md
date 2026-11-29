@@ -215,6 +215,45 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
   后续 L0 承载者 SHALL 依赖同一个 `@BattleScope` 容器、上下文与状态容器实例，
   SHALL NOT 自行复制字段、ID 序列或技能态。
 
+## D8 阶段 A 收尾与阶段 B 第一批的依赖结构实证（2026-11-29）
+
+阶段 A 六批完成后，全库实测剩余 9 个窄接口的方法集合与 `BattleSession` 实现体，结论：
+**纯「入图不动方法体」的空间已耗尽**，逐批推进 SHALL 进入阶段 B（搬实现）。用户已在
+本轮确认「转阶段 B」。
+
+| 接口 | 方法数 | `BattleSession` 实现体的实际依赖 |
+|---|---|---|
+| `BattleOutboundGateway` / `BattleNotifyGateway` | 19 / 18 | `SightSystem`、`BattleNotifyService`（L1）；后者还直接返回 service |
+| `BattleMessageGateway` | 2 | `BattleActorRuntime`（未入图，牵连 `BattleTickDispatcher` 与 6 个 tick system）、根对象私有 `processBattleMessage`、`playerMembershipService` |
+| `BattleGuideAccess` | 7 | `hurtRuleService` / `spawnSystem` / `gateHelper`，且 `supportsGuideBattleSpecialization()` 被 `GuideBattleSession` 覆写（阶段 D 继承链） |
+| `BattleEffectChainAccess` | 14 | `PassiveSkillManager` / `SightSystem` / `effectChainFacade` / 三个工厂 |
+| `BattleLifecycleAccess` | 10 | `BattleFinishRulesService` / `spawnSystem` / combat service |
+| `BattleCombatAccess` / `BattleMovementAccess` / `BattleUnitBehaviorAccess` | ~40 / 12 / ~36 | 三个 combat / movement / behavior service |
+| `BattleUnitSpaceLookup` | 12 | `BattleSpaceService`（其构造器又依赖 `BattleUnitSpaceLookup`）、`BattleMapNpcManager`、导航网格、`hurtRuleService` |
+| `BattlePlayerIntentLookup` | 8 | `gateHelper`（`EnqueueWritePredicate(this)` / `EnqueueWriteWithResultFunction(this)` 间接持有根对象）、`HeroAiStateUtils` |
+
+由此得到**阶段 B 的模式调整**（订正 D4 的「照旧验零环」预期，属实证订正而非新增设计）：
+
+- 前六批的 L0 承载者只依赖已在编译期图里的叶子对象，故可由 Dagger `@Provides` 提供，
+  并用「注入 `BattleSession` 反向依赖」做真红。阶段 B 的承载者必须持有 L1 service
+  （由 `BattleAssembler` 手工 new、不在编译期图里），SHALL 仍由 `BattleAssembler` 装配，
+  SHALL NOT 为了「入图」把整条 tick system 链硬塞进 Dagger 图。
+- 每批验证改为三件套：① `mvn -pl scene-server -am clean compile` 成功（编译期图仍为
+  DAG）；② 真红仍针对 `BattleContextModule` 里任一已有 L0 provider 注入 `BattleSession`
+  报 `[Dagger/DependencyCycle]`，证明编译期门禁未失效（如实记录：这不是本批产生的新环）；
+  ③ 行为等价性测试覆盖本批迁出的方法（返回值、异常路径、投递 / 广播时机不变）。
+- `BattleSession` 对应方法改为单行委托（A1），有效行数逐批下降；阶段 E 再核对
+  `java_size_allowlist.txt` 的 `class:` 基线能否 `STALE` 销项。
+
+**阶段 B 第一批定稿：`BattleMessageGateway`**（2 个 `submitMessage` + 私有
+`processBattleMessage`）。理由：方法数最少、无子类覆写、语义内聚（消息入站边界），
+且 `BattleMessageRouter` 已由 `BattleComponent.battleMessageRouter()` 提供。
+承载者 `BattleMessageGatewayImpl` 由 `BattleAssembler` 装配，持有 `BattleActorRuntime` /
+`BattleMessageRouter` / `BattlePlayerMembershipService`（仅诊断日志）/ `battleId`（日志），
+SHALL NOT 反向依赖 `BattleSession`。D3 的「L0 不转发到 L1 service」是终态目标，
+阶段 B 渐进迁移中允许承载者持有 L1 service（运行时循环引用，Java 允许且非创建依赖），
+但 SHALL NOT 把 service 反向注入图内 L0 provider，避免重新引入编译期环。
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

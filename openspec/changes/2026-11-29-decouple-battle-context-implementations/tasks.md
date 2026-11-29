@@ -106,11 +106,12 @@
       加 `BattleSession session` 参数，编译以 `[Dagger/DependencyCycle]
       Found a dependency cycle` 失败（exit=1），恢复后通过。
       定向回归 16 suites / 106 用例全绿（含 4 个机器人技能态测试共 57 用例）。
-- [ ] 2.2 `battle/world/` / `battle/di/`：其余 9 个窄接口（只有 `BattleSession` 实现）的
-      L0 承载者与 30 个 service 逐批入图；依赖运行态 / ID 序列 / 技能态的接口 SHALL
-      依赖同一个 `@BattleScope` `BattleRuntimeState` / `BattleRuntimeContext` /
-      `RobotSkillMemory`，SHALL NOT 自行复制状态；每批独立 commit 并复跑 2.5 的
-      编译与定向回归，SHALL NOT 一次性全量迁移。
+- [x] 2.2 **阶段 A 收尾实证（本轮）**：全库实测剩余 9 个窄接口的方法集合与
+      `BattleSession` 实现体，确认其全部依赖 L1 service、线程门禁模板、根对象私有
+      方法或 guide 继承链，纯「入图不动方法体」的空间已耗尽 → 逐批推进 SHALL 转入
+      阶段 B（搬实现）。逐接口依赖面落 design D8；用户已确认「转阶段 B」。
+      阶段 A 至此收尾：五组窄接口 + 三份共享 L0 底座入图，六批各自独立 commit、
+      各自的 0 环编译与真红、定向回归与全套 12 步门禁均通过。
 - [x] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增
       `scene-server/src/test/.../battle/di/BattleContextGraphAcyclicTest.java`，
       测试方法名带 `directMoveCreatesCycle` 场景引用；断言图可构建、L0 provider 不含
@@ -126,16 +127,35 @@
 - [x] 2.5 验证：前置 JDK21，`mvn -pl scene-server -am clean compile -DskipTests` 成功
       （0 环证据；真红注入前 / 恢复后各一次），定向回归见第 7 章；
       命令 / 退出码 / 用例数 / 被测 commit hash 在归档时补齐。
+- [x] 2.6 **阶段 A 收尾验收（本轮）**：全量 `mvn test`（8 模块 / 用例数见归档记录）
+      + 全套 `python scripts/ci/check_all.py` 12 步 `ALL CHECKS PASSED`
+      + `openspec validate --changes` 通过；确认六批改动整体无回归。
+      **全量测试暴露并修复一处第四批遗漏**：`BattleCombatAppServiceTargetingTest`
+      仍用 `ReflectionTestUtils.setField(session, "currentBattleTimeMillis", ...)`，
+      而第四批已把该字段移到 `BattleRuntimeState` → 反射找不到字段、9 个用例 error。
+      改为经 `getField(session, "runtimeState", BattleRuntimeState.class)` 取共享容器
+      再调容器 public setter，语义与抽取前一致；全库复扫确认无其它遗留反射点。
+      教训：运行态字段抽取 SHALL 全库 grep 反射字段名，SHALL NOT 只 grep 生产调用点；
+      每批定向回归之外，归档前 SHALL 跑全量 `mvn test`（见 7.2）。
 
 ## 3. 阶段 B：按能力域分批搬实现
 
 > 每批只迁 1-2 个窄接口，`BattleSession` 对应方法改为单行委托；禁止一次性全量迁移。
+> 阶段 B 的承载者由 `BattleAssembler` 装配（持有 L1 service，不入 Dagger 图），
+> 验证三件套见 design D8：编译期 0 环 + 真红证明门禁未失效 + 行为等价性测试。
 
-- [ ] 3.1 第 1 批（配置 / 身份 / 单位表类窄接口）：把 `BattleConfigLookup` /
-      `BattleIdentityAccess` / `BattleUnitLookup` / `BattlePlayerLookup` 的实现体迁到 L0，
-      `BattleSession` 只留参数校验 + 线程门禁 + 单行委托（A1）
-- [ ] 3.2 第 2 批（出站 / 通知类）：`BattleOutboundGateway` / `BattleNotifyGateway` /
-      `BattleMessageGateway`，同步复核 `BattleNotifyService` / `SightNotifyService` 的构造依赖
+- [ ] 3.1 **第 1 批（`BattleMessageGateway`，已定稿见 design D8）**：新建
+      `battle/world/BattleMessageGatewayImpl.java`（实现 `BattleMessageGateway` 与
+      `InBattleService`），把 2 个 `submitMessage` 与私有 `processBattleMessage` 的
+      实现体从 `BattleSession` 迁入；承载者由 `BattleAssembler` 装配，持有
+      `BattleActorRuntime` / `BattleMessageRouter` / `BattlePlayerMembershipService`
+      （诊断日志）/ `battleId`（日志），SHALL NOT 反向依赖 `BattleSession`。
+      `BattleSession` 对应方法改为单行委托，删除私有 `processBattleMessage`。
+      验收：编译期 0 环；真红针对已有 L0 provider 证明门禁未失效；
+      新增行为等价性测试覆盖消息投递的同步 / 异步分支与返回值。
+- [ ] 3.2 第 2 批（出站 / 通知类）：`BattleOutboundGateway` / `BattleNotifyGateway`，
+      同步复核 `BattleNotifyService` / `SightNotifyService` 的构造依赖
+      （`BattleMessageGateway` 已上移至 3.1 单独成批）
 - [ ] 3.3 第 3 批（空间 / 效果链 / 生命周期 / 引导 / 机器人技能态 / 战斗 / 移动 / 行为）：
       余下窄接口按 design D1 的能力域顺序分批迁移，每批独立 commit
 - [ ] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增

@@ -23,6 +23,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfoUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.target.DefaultHatePolicy;
@@ -369,7 +370,9 @@ class BattleCombatAppServiceTargetingTest {
     private ImmediateBattleSession prepareSession(long battleId, String battleName, long playerGuid) {
         ImmediateBattleSession session = new ImmediateBattleSession(battleId, battleName);
         session.addPlayer(playerGuid, "P" + playerGuid);
-        ReflectionTestUtils.setField(session, "currentBattleTimeMillis", 1_000L);
+        BattleRuntimeState runtimeState =
+            ReflectionTestUtils.getField(session, "runtimeState", BattleRuntimeState.class);
+        runtimeState.setCurrentBattleTimeMillis(1_000L);
 
         BattleInfo battleInfo = new BattleInfo();
 
