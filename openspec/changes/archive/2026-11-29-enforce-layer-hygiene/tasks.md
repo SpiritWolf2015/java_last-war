@@ -59,14 +59,14 @@
 
 - [x] 6.1 勾选本文件全部已完成任务
 - [x] 6.2 单独本地 commit（不 push），change 保持 ACTIVE 等批 2+
-- [ ] 6.3 归档动作本身留待全部批次完成、基线清零、同步主 spec 之后执行，本批不勾
+- [x] 6.3 归档动作本身留待全部批次完成、基线清零、同步主 spec 之后执行，本批不勾
 
 ## 后续批次（本 change 保持 ACTIVE，逐批独立 commit）
 
 - [x] 7.1 批 2：按模块收口 J1 剩余 66 类 / 202 常量（实测口径，含 12 处折行声明）
 - [x] 7.2 批 3：J2 / J3 游离 AI / Manager / Controller 类（含 `AIController`）
 - [x] 7.3 批 4：J4 `GameUnit` / `UnitMovementState` / effect / skill / buff / `BattleSession` transient
-- [ ] 7.4 基线清零 → 脚本改纯全量硬门禁 → 同步主 spec → 归档
+- [x] 7.4 基线清零 → 脚本改纯全量硬门禁 → 同步主 spec → 归档
 
 ## 批 1 验证证据（2026-11-29，JDK 21）
 
@@ -151,3 +151,26 @@
   FAIL → 恢复 → GREEN，`git status unchanged: True`。
 - `git diff --check`：通过；改动的 Java 保持纯 CRLF，md / 基线文件保持纯 LF。
 - 本地 commit hash：见本批本地提交（`git log`）。
+
+## 批 5 验证证据（2026-11-29，JDK 21）
+
+- `check_layer_hygiene.py` 删除 `load_allowlist` / `evaluate` 基线对比与 STALE 分支，
+  改为纯全量硬门禁：任何 J1~J4 违规直接报 VIOLATION 并以非零码阻断；`--self-test`
+  12 断言改为 `VIOLATION_TRUE_RED` / `NO_VIOLATION_GREEN` / `COMBO_ALL_RULES_BLOCKED`。
+- 删除 `scripts/ci/layer_hygiene_allowlist.txt`（存量清零后机制下线，避免永久后门）；
+  `LayerHygieneContractTest` S1/S2 改写为锁定「无基线文件、无销项分支、违规即阻断」。
+- 同步规则 4.1.2、`openspec/config.yaml`、`.codebuddy/workflows/change-review.js`、
+  `architecture-reviewer` / `rule-compliance-reviewer` 与 delta spec 的基线口径；
+  新建主 spec `openspec/specs/layer-hygiene/spec.md`（4 Requirement / 8 Scenario）。
+- `openspec validate --specs`：140 passed / 0 failed；
+  `openspec validate --changes --strict`：1 passed / 0 failed。
+- `mvn clean test`：exit 0，8 模块 reactor BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：exit 0，11 步 `ALL CHECKS PASSED`；第 11 步
+  `layer-hygiene: mode=all scanned=1300 violations=0`（无 allowlist / stale 口径）。
+- 六点真红：P1 注入 J4 / P2 注入 J1 / P3 破坏纯全量违规判定 / P4 删 J4 判据 /
+  P5 恢复基线文件 / P6 门禁重现 STALE 字样，逐点字节级破坏 → 门禁或
+  `LayerHygieneContractTest` FAIL → 恢复 → GREEN，`git status unchanged: True`。
+- `git diff --check`：通过；改动的 Java 保持纯 CRLF，md / yaml / js / py 保持各自原行尾。
+- 归档：`openspec/changes/enforce-layer-hygiene/` →
+  `openspec/changes/archive/2026-11-29-enforce-layer-hygiene/`；活动列表清空。
+- 本地 commit hash：见本批 2 个本地提交（`git log`）；change 已归档，未 push。

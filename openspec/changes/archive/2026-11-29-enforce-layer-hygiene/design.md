@@ -276,3 +276,34 @@ J4 存量 **10 文件 / 47 个 `transient` 字段**：`GameUnit` 14、`UnitMovem
 删 J1 判据）RED/GREEN 全通过且 `git status` 不变；`git diff --check` 通过。
 本批为 Java 结构与门禁整改，无 C++ 语义变更，不回写服务器知识库。
 批 5 将下线 allowlist 机制、同步主 spec 并归档 change。
+
+## D13 批 5 实施记录（2026-11-29）：基线机制下线与归档
+
+**机制下线**：批 4 把 J4 存量清零后，`layer_hygiene_allowlist.txt` 已无任何登记条目；
+继续保留「基线 + STALE 销项」会让一个空文件成为可被重新填充的永久后门，违背
+规则 4.1.2「条目只减不增、逐批销项到 0」的终局。因此把 `check_layer_hygiene.py`
+改为纯全量硬门禁：`evaluate(violations)` 不再接收 allowlist，任何 J1~J4 违规直接
+报 VIOLATION 并以非零码阻断；`load_allowlist` / `ALLOWLIST_HEADER` / `RULES` 常量删除；
+`--self-test` 的 3 个子集断言改为 `VIOLATION_TRUE_RED` / `NO_VIOLATION_GREEN` /
+`COMBO_ALL_RULES_BLOCKED`（总数仍 12 断言）。`LayerHygieneContractTest` 的 S1/S2 从
+「基线格式与只减不增」改为「无基线文件、无销项分支、违规即阻断」，形成双向语义锁：
+门禁不许恢复基线、测试不许放宽。
+
+**口径同步**：规则 4.1.2 的 How to apply、`openspec/config.yaml` context / design rules、
+`change-review.js` 检查项 19、`architecture-reviewer` / `rule-compliance-reviewer`
+检查表、delta spec 的 Requirement 2/3/4 与「STALE 强制销项」Scenario 全部改为纯全量
+硬门禁口径；`openspec/architecture-principles.md` 检查项 19 与 `battle-pojo-anemia`
+主 spec 的「第 11 步全量硬门禁」原本即无基线字样，无需改动。
+
+**主 spec 与归档**：delta spec 转为主 spec `openspec/specs/layer-hygiene/spec.md`
+（`# ... Specification` / `## Requirements`，4 Requirement / 8 Scenario，首行均含 SHALL）；
+`openspec validate --changes --strict` 通过后，change 目录纯 `mv` 归档到
+`openspec/changes/archive/2026-11-29-enforce-layer-hygiene/`，活动列表清空。
+归档引用按「只增不改留档」不修改历史文字。
+
+验证：`mvn clean test` 8 模块 BUILD SUCCESS；`check_all.py` 11 步 ALL CHECKS PASSED
+（`scanned=1300 violations=0`）；六点真红（注入 J4/J1、破坏违规判定、删 J4 判据、
+恢复基线文件、门禁重现 STALE 字样）RED/GREEN 全通过且 `git status` 不变；
+`openspec validate --specs` 140/0；`git diff --check` 通过。
+本批为 Java 结构 / 门禁 / 文档整改，无 C++ 语义变更，按「移植文档沉淀规则」
+不回写服务器知识库。
