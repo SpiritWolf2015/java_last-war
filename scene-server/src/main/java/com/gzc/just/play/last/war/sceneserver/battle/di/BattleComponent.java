@@ -3,10 +3,12 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.BindsInstance;
 import dagger.Subcomponent;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 
@@ -45,6 +47,12 @@ public interface BattleComponent {
 
     /** 运行态共享容器：根对象与后续 L0 承载者持有同一实例，跨战斗隔离。 */
     BattleRuntimeState runtimeState();
+
+    /** 随机源与战斗内 ID 序列：根对象与 L0 承载者持有同一实例，跨战斗隔离。 */
+    BattleRuntimeContext runtimeContext();
+
+    /** 身份与 ID 窄接口：与 battleSession 共享同一份运行态与 ID 序列。 */
+    BattleIdentityAccess identityAccess();
 
     /** 每场战斗的组件工厂，由进程级根组件提供。 */
     @Subcomponent.Factory

@@ -72,10 +72,29 @@
       Found a dependency cycle` 失败（exit=1），恢复后通过。
       定向回归 8 suites / 31 用例全绿（0 failure / 0 error）。
       至此 `BattleIdentityAccess` 等依赖运行态字段的接口，「先抽共享状态容器」前置条件解除。
-- [ ] 2.2 `battle/world/` / `battle/di/`：其余 11 个窄接口（只有 `BattleSession` 实现）的
-      L0 承载者与 30 个 service 逐批入图；依赖运行态字段的接口 SHALL 依赖同一个
-      `@BattleScope` `BattleRuntimeState`，SHALL NOT 自行复制字段；
-      每批独立 commit 并复跑 2.5 的编译与定向回归，SHALL NOT 一次性全量迁移。
+- [x] 2.1d **第五批：BattleIdentityAccess 与 BattleRuntimeContext 入图**：新建
+      `battle/world/BattleIdentityAccessImpl.java`（实现 `BattleIdentityAccess` 与
+      `InBattleService`），9 个方法委托 `BattleRuntimeState`（4 个）与
+      `BattleRuntimeContext`（5 个）；`BattleRuntimeContext` 由图提供并补
+      `implements InBattleDao`（满足第 4 步 DI 契约覆盖率），`BattleAssembler`
+      不再自行 new。`BattleContextModule` 新增 `provideRuntimeContext(BattleSeed)` /
+      `provideIdentityAccess(BattleRuntimeContext, BattleRuntimeState)`；
+      `BattleComponent` 新增 `runtimeContext()` / `identityAccess()` 出口；
+      `BattleSessionModule.provideBattleSession` 显式接收 `BattleRuntimeContext`
+      并传入 `BattleAssembler`，`forStandalone` 传独立实例。
+      阶段 A 不动 `BattleSession` 的 9 个方法体，根对象与 L0 持有同一份运行态、
+      ID 序列与随机源，SHALL NOT 出现两份状态。
+      新增 `BattleIdentityAccessGraphTest`（4 用例：写入互见、ID 序列共用、
+      跨场隔离、源码锁），`BattleContextGraphAcyclicTest` 扩展两个 provider 断言；
+      `BattleSessions` 新增 `createComponent(...)` 供测试同时取根对象与 L0 出口。
+      0 环编译通过；真红：给 `provideRuntimeContext` 加 `BattleSession session`
+      参数，编译以 `[Dagger/DependencyCycle] Found a dependency cycle` 失败（exit=1），
+      恢复后通过。定向回归 11 suites / 46 用例全绿（0 failure / 0 error）。
+- [ ] 2.2 `battle/world/` / `battle/di/`：其余 10 个窄接口（只有 `BattleSession` 实现）的
+      L0 承载者与 30 个 service 逐批入图；依赖运行态 / ID 序列的接口 SHALL 依赖
+      同一个 `@BattleScope` `BattleRuntimeState` / `BattleRuntimeContext`，
+      SHALL NOT 自行复制字段；每批独立 commit 并复跑 2.5 的编译与定向回归，
+      SHALL NOT 一次性全量迁移。
 - [x] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增
       `scene-server/src/test/.../battle/di/BattleContextGraphAcyclicTest.java`，
       测试方法名带 `directMoveCreatesCycle` 场景引用；断言图可构建、L0 provider 不含

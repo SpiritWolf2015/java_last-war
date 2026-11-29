@@ -4,9 +4,12 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccessImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -32,6 +35,10 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
  * 第三批：{@link BattleConfigLookup} 绑定到新建的 L0 承载者
  * {@link BattleConfigLookupImpl}——10 个方法全是进程级配置只读访问，无战斗运行态。
  * 根对象的 provider 从「10 个具体配置管理器」收敛为依赖这一个窄接口。
+ * 第四批：{@link BattleRuntimeState} 由图提供，承接战斗运行态字段。
+ * 第五批：{@link BattleRuntimeContext} 由图提供（随机源与 ID 序列的 per-battle 底座），
+ * {@link BattleIdentityAccess} 绑定到 {@link BattleIdentityAccessImpl}——9 个方法全部
+ * 委托到 {@link BattleRuntimeState} 与 {@link BattleRuntimeContext} 两份共享叶子对象。
  *
  * <p>真红依据：若任一 provider 的参数里出现 {@code BattleSession} 或任何战斗级 service，
  * 图立即形成「BattleSession → L0/service → BattleSession」，编译期报
@@ -113,5 +120,20 @@ public final class BattleContextModule {
     @BattleScope
     BattleRuntimeState provideRuntimeState() {
         return new BattleRuntimeState();
+    }
+
+    /** 随机源与战斗内 ID 序列由图提供，根对象与 L0 承载者 SHALL 持有同一实例。 */
+    @Provides
+    @BattleScope
+    BattleRuntimeContext provideRuntimeContext(BattleSeed seed) {
+        return new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
+    }
+
+    /** 身份与 ID 窄接口绑定到只依赖两份 L0 叶子对象的承载者。 */
+    @Provides
+    @BattleScope
+    BattleIdentityAccess provideIdentityAccess(BattleRuntimeContext runtimeContext,
+        BattleRuntimeState runtimeState) {
+        return new BattleIdentityAccessImpl(runtimeContext, runtimeState);
     }
 }

@@ -77,8 +77,21 @@ public final class BattleSessions {
     }
 
     private static BattleSession create(long battleId, String battleName, SceneBattleType battleType) {
+        return createComponent(battleId, battleName, battleType).battleSession();
+    }
+
+    /**
+     * 创建独立的战斗组件，供需要同时取根对象与 L0 出口的测试使用。
+     *
+     * @param battleId 战斗 ID
+     * @param battleName 战斗名称
+     * @param battleType 战斗类型
+     * @return 独立的战斗组件
+     */
+    public static BattleComponent createComponent(long battleId, String battleName,
+        SceneBattleType battleType) {
         BattleSeed seed = new BattleSeed(battleId, battleName, BattleSession.DEFAULT_MINI_BATTLE_OBJ_NUM,
             battleType, null, null);
-        return COMPONENT_FACTORY.create(seed).battleSession();
+        return COMPONENT_FACTORY.create(seed);
     }
 }

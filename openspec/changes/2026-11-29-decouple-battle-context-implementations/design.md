@@ -163,12 +163,35 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
   0 环证据：`mvn -pl scene-server -am clean compile -DskipTests` 成功；
   真红证据：给 `provideRuntimeState` 加 `BattleSession session` 参数，编译以
   `[Dagger/DependencyCycle] Found a dependency cycle`（exit=1）失败，恢复后重新编译通过。
-- 剩余批次：其余 11 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
-  仍按阶段 A → B 顺序推进；前四批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
-  `BattleConfigLookup` 三组窄接口与 `BattleRuntimeState` 共享状态底座。
-  `BattleIdentityAccess` 等依赖运行态字段的接口，其「先抽共享状态容器」前置条件
-  已由第四批解除；后续 L0 承载者 SHALL 依赖同一个 `@BattleScope` 容器实例，
-  SHALL NOT 自行复制字段。
+- **第五批（本轮）**：`BattleIdentityAccess`（9 个方法）绑定到新建的 L0 承载者
+  `battle/world/BattleIdentityAccessImpl.java`（实现 `BattleIdentityAccess` 与
+  `InBattleService`）。4 个方法委托第四批的 `BattleRuntimeState`，4 个方法委托
+  `BattleRuntimeContext`（随机源 / objguid / 效果 ID / 随机数），`getBattleId()` 委托
+  `runtimeContext.getBattleId()`（与根对象 `battleId` 同源于 `BattleSeed`，无 setter）。
+  为让这 5 个方法有同一份底座，把 `BattleRuntimeContext` 由图提供：
+  `BattleContextModule.provideRuntimeContext(BattleSeed seed)` 以 `@BattleScope` 创建，
+  并给它补 `implements InBattleDao`（状态仓储层次，作用域 battle）以满足第 4 步
+  DI 契约覆盖率门禁；`BattleSessionModule.provideBattleSession` 显式接收并传入
+  `BattleAssembler`，`BattleAssembler` 不再自行 `new BattleRuntimeContext`，
+  `forStandalone` 传独立实例。`BattleComponent` 增加 `runtimeContext()` /
+  `identityAccess()` 出口。
+  **关键：不出现两份状态**——根对象与 L0 承载者持有同一 `runtimeContext` 与
+  `runtimeState`，ID 序列、随机源与运行态共用。阶段 A 仍不动 `BattleSession`
+  的 9 个方法体，两条实现路径行为逐字等价。
+  等价性证据：新增 `BattleIdentityAccessGraphTest`（4 用例：运行态写入互见、
+  ID 序列共用同一计数器、跨场隔离、源码锁），`BattleContextGraphAcyclicTest`
+  扩展第五批两个 provider 的无反向依赖断言；定向回归 11 suites / 46 用例全绿。
+  0 环证据：`mvn -pl scene-server -am clean compile -DskipTests` 成功；
+  真红证据：给 `provideRuntimeContext` 加 `BattleSession session` 参数，编译以
+  `[Dagger/DependencyCycle] Found a dependency cycle`（exit=1）失败，恢复后重新编译通过。
+  说明：真红针对 `provideRuntimeContext`（`BattleSession` 已显式依赖它）；
+  `provideIdentityAccess` 尚未与根对象形成编译期边，其无反向依赖由两处静态源码锁保证。
+- 剩余批次：其余 10 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
+  仍按阶段 A → B 顺序推进；前五批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
+  `BattleConfigLookup` / `BattleIdentityAccess` 四组窄接口，以及
+  `BattleRuntimeState` / `BattleRuntimeContext` 两份共享 L0 底座。
+  后续 L0 承载者 SHALL 依赖同一个 `@BattleScope` 容器与上下文实例，
+  SHALL NOT 自行复制字段或 ID 序列。
 
 ## Goal / Non-Goal
 

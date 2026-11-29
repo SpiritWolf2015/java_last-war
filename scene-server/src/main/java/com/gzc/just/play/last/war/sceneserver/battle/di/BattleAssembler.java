@@ -131,14 +131,15 @@ public class BattleAssembler {
             new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()));
         return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
-            new BattlePlayerRuntimeService(), new BattleRuntimeState());
+            new BattlePlayerRuntimeService(), new BattleRuntimeState(),
+            new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum()));
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
         BattleConfigLookup configLookup,
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
-        BattleRuntimeState runtimeState) {
+        BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext) {
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
         this.robotAiConfig = configLookup.getRobotAiConfig();
@@ -152,12 +153,12 @@ public class BattleAssembler {
 
         this.playerRuntimeService = playerRuntimeService;
         this.runtimeState = runtimeState;
+        this.runtimeContext = runtimeContext;
         effectFactory = new BattleEffectFactory();
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
         unitFactory = new BattleUnitFactory(session);
         this.unitRegistry = unitRegistry;
-        runtimeContext = new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());
         lifecycleState = new BattleLifecycleState();
         session.attachServices(this);

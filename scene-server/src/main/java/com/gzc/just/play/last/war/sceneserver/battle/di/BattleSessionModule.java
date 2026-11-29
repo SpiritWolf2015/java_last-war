@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.Module;
 import dagger.Provides;
 
+import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.GuideBattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
@@ -21,8 +22,9 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.NavMapManager;
  * {@link BattleSession} 只接收结果，不再自行 new 战斗级对象。
  *
  * <p>阶段 A：10 个进程级配置管理器收敛为 {@link BattleConfigLookup} 一个窄接口；
- * {@link UnitRegistry} / {@link BattlePlayerRuntimeService} / {@link BattleRuntimeState}
- * 由 {@link BattleContextModule} 在编译期图里提供，根对象与 L0 共享同一状态容器。
+ * {@link UnitRegistry} / {@link BattlePlayerRuntimeService} / {@link BattleRuntimeState} /
+ * {@link BattleRuntimeContext} 由 {@link BattleContextModule} 在编译期图里提供，
+ * 根对象与 L0 共享同一状态容器与 ID 序列。
  */
 @Module
 public final class BattleSessionModule {
@@ -35,6 +37,7 @@ public final class BattleSessionModule {
      * @param playerRuntimeService 由图提供的玩家运行态服务
      * @param configLookup 由图提供的 L0 配置查询能力
      * @param runtimeState 由图提供的运行态共享容器
+     * @param runtimeContext 由图提供的随机源与 ID 序列
      * @param navMapManager 导航网格管理器
      * @param functionSwitch 场景功能开关
      * @return 已装配的战斗根对象
@@ -43,8 +46,8 @@ public final class BattleSessionModule {
     @BattleScope
     BattleSession provideBattleSession(BattleSeed seed, UnitRegistry unitRegistry,
         BattlePlayerRuntimeService playerRuntimeService, BattleConfigLookup configLookup,
-        BattleRuntimeState runtimeState, NavMapManager navMapManager,
-        SceneFunctionSwitchManager functionSwitch) {
+        BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
+        NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch) {
         BattleSession session;
         if (seed.getBattleType() == SceneBattleType.GUIDE1) {
             session = new GuideBattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
@@ -52,7 +55,8 @@ public final class BattleSessionModule {
             session = new BattleSession(seed.getBattleId(), seed.getBattleName(), seed.getMiniBattleObjNum());
         }
         BattleAssembler assembler = new BattleAssembler(session, seed, configLookup,
-            navMapManager, functionSwitch, unitRegistry, playerRuntimeService, runtimeState);
+            navMapManager, functionSwitch, unitRegistry, playerRuntimeService, runtimeState,
+            runtimeContext);
         session.attachServices(assembler);
         if (session.supportsGuideBattleSpecialization()) {
             session.enableGuideBattleEventRule();

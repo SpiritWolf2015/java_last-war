@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.manager;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleDao;
+
 /**
  * battle 运行时上下文：统一承接随机源与战斗内 ID 序列。
  *
@@ -15,8 +17,12 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li>效果实例 ID：另一个独立的 battle 内 INT32 计数器（SSBattle.cpp:866-870），
  *       与 objguid 互不相干</li>
  * </ul>
+ *
+ * <p>阶段 A 第五批：本类改由编译期图以 {@code @BattleScope} 提供，声明
+ * {@link InBattleDao} 表达「战斗内状态仓储」层次；根对象与 L0 承载者 SHALL 持有
+ * 同一实例，ID 序列与随机源 SHALL NOT 出现两份。
  */
-public class BattleRuntimeContext {
+public class BattleRuntimeContext implements InBattleDao {
 
     private final long battleId;
 
