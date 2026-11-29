@@ -15,7 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -36,7 +36,7 @@ class HeroTest {
     private GameUnitListener mockListener;
 
     @Mock
-    private AIController mockAIController;
+    private AiBehaviorService mockAiBehaviorService;
 
     @BeforeEach
     void setUp() {
@@ -51,8 +51,8 @@ class HeroTest {
             500                  // maxMana
         );
 
-        // 设置 mock AIController（用于测试 Hero.onHeartBeat() 不调用 AI 逻辑）
-        hero.setAiController(mockAIController);
+        // 设置 mock AiBehaviorService（用于测试 Hero.onHeartBeat() 不调用 AI 逻辑）
+        hero.setAiController(mockAiBehaviorService);
     }
 
     @Test
@@ -426,8 +426,8 @@ class HeroTest {
     }
 
     @Test
-    @DisplayName("测试Hero.onHeartBeat()不调用AIController.heartBeat() - 任务3.3")
-    void testOnHeartBeatDoesNotCallAIControllerHeartBeat() {
+    @DisplayName("测试Hero.onHeartBeat()不调用AiBehaviorService.heartBeat() - 任务3.3")
+    void testOnHeartBeatDoesNotCallAiBehaviorServiceHeartBeat() {
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
 
         long currentTime = System.currentTimeMillis();
@@ -436,13 +436,13 @@ class HeroTest {
         // 调用Hero的onHeartBeat方法（Hero是玩家控制的，不应该调用AI逻辑）
         GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, currentTime, deltaTime);
 
-        // 验证AIController.heartBeat()没有被调用（对齐C++：英雄不需要AI逻辑）
-        verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
+        // 验证AiBehaviorService.heartBeat()没有被调用（对齐C++：英雄不需要AI逻辑）
+        verify(mockAiBehaviorService, never()).heartBeat(anyLong(), anyInt());
     }
 
     @Test
-    @DisplayName("测试Hero.onHeartBeat()在离线时不调用AIController.heartBeat()")
-    void testOnHeartBeatDoesNotCallAIControllerWhenOffline() {
+    @DisplayName("测试Hero.onHeartBeat()在离线时不调用AiBehaviorService.heartBeat()")
+    void testOnHeartBeatDoesNotCallAiBehaviorServiceWhenOffline() {
         GameUnitUtils.getCombatAccess(hero).initialize(hero);
         hero.setOffline(true);
 
@@ -452,7 +452,7 @@ class HeroTest {
         // 调用离线Hero的onHeartBeat方法
         GameUnitUtils.getCombatAccess(hero).onHeartBeat(hero, currentTime, deltaTime);
 
-        // 验证AIController.heartBeat()没有被调用
-        verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
+        // 验证AiBehaviorService.heartBeat()没有被调用
+        verify(mockAiBehaviorService, never()).heartBeat(anyLong(), anyInt());
     }
 }

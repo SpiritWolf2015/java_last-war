@@ -18,7 +18,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 class AIManagerTest {
 
     @Test
-    @DisplayName("AIController：同一 BattleSession 内能发现敌人并发起追击移动")
+    @DisplayName("AiBehaviorService：同一 BattleSession 内能发现敌人并发起追击移动")
     void testAiControllerDetectEnemyAndChase() {
         BattleSession session = BattleSessions.create(1L, "ai-test");
 
@@ -41,7 +41,7 @@ class AIManagerTest {
         cfg.setCanUseSkills(false);
         cfg.setCanPatrol(false);
 
-        AIController controller = new AIController(owner, cfg);
+        AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
         session.registerUnit(owner);

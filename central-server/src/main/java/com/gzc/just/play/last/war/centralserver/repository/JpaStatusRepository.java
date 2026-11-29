@@ -4,8 +4,9 @@ import java.util.Optional;
 
 import com.gzc.just.play.last.war.centralserver.user.model.User;
 import com.gzc.just.play.last.war.centralserver.user.repository.UserRepository;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
-public class JpaStatusRepository implements StatusRepository {
+public class JpaStatusRepository implements StatusRepository, ProcessDao {
 
     private final UserRepository userRepository;
 

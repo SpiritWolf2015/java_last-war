@@ -64,7 +64,7 @@ class BattleWorldLifecycleServiceTest {
     }
 
     @Test
-    @DisplayName("registerUnit 应保留 unit->session 绑定并为 NPC 补齐 AIController")
+    @DisplayName("registerUnit 应保留 unit->session 绑定并为 NPC 补齐 AiBehaviorService")
     void registerUnitShouldPreserveSessionBindingAndNpcAiController() {
         BattleSession session = BattleSessions.create(7901L, "lifecycle-register");
         NPC npc = new NPC(7901001L, 21023, "npc", GameObjectCamp.CAMP_1, 1000, 0, 30, 10, 4, session) {

@@ -107,6 +107,20 @@ def scope_of(rel: str) -> str:
     return "process"
 
 
+def scope_for_constructed_type(root: Path, type_path: Path) -> str:
+    """装配类手写 new 的构造点作用域：契约族优先，包路径兜底。
+
+    战斗内运行时对象由工厂在运行时 new（如 sceneserver/ai/AiBehaviorService），
+    其作用域由声明的 InBattle* / Process* / TcpSession* 契约族确定；包路径判据
+    会把 ai/ 一律判 process，与契约声明冲突。契约族缺失时回落 scope_of。
+    """
+    families = contract_families(type_path)
+    for scope in ("battle", "tcpsession", "process"):
+        if scope in families:
+            return scope
+    return scope_of(to_posix(root, type_path))
+
+
 def is_di_business_type(name: str, path: Path | None) -> bool:
     """手写 new 是否算 DI 构造点：可枚举、可回归的判据（2.1）。"""
     if path is None:
@@ -186,12 +200,16 @@ def collect_points(root: Path) -> dict[str, dict]:
                 add(ctor, "inject@" + rel, scope)
         # 2.1：显式装配类里的手写 new 也是 DI 构造点，按可枚举判据纳入；
         # 作用域由被构造类型的业务包反推（装配类自身多在 bootstrap/，不反映作用域）。
+        # 战斗内运行时对象（如 sceneserver/ai/AiBehaviorService）由工厂在运行时 new，
+        # 其作用域以声明的契约族为权威（规则 4.2 三套契约族作用域互斥）：纯包路径
+        # 判据会把 ai/ 一律判 process，与 InBattle* 声明冲突。契约族缺失才回落到路径。
         if any(marker in name for marker in ASSEMBLY_FILE_MARKERS):
             for match in NEW_EXPR_RE.finditer(code):
                 type_name = match.group(1)
                 type_path = by_type.get(type_name)
                 if is_di_business_type(type_name, type_path):
-                    add(type_name, "new@" + rel, scope_of(to_posix(root, type_path)))
+                    add(type_name, "new@" + rel,
+                        scope_for_constructed_type(root, type_path))
 
     # 补齐每个构造点类型对应的源文件（可能不存在，即外部/生成类）。
     # candidates 保留全部同名源文件，供 classify 做防漏检（短名归并会掩盖同名类）。

@@ -8,6 +8,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
 /**
@@ -25,7 +26,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
  * @version 1.0
  * @since 2025-11-22
  */
-public class StatusEffectManager {
+public class StatusEffectManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StatusEffectManager.class);
 

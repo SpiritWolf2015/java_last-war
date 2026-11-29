@@ -7,10 +7,11 @@ import lombok.Getter;
 import lombok.Setter;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattlePojo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObject;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -114,13 +115,13 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     private GameUnit currentTarget;     // 当前目标
 
     /**
-     * 通用 NPC AI（对齐 C++ `SSAI`/`AIController` 的最小闭环）。
+     * 通用 NPC AI（对齐 C++ `SSAI`/`AiBehaviorAccess` 的最小闭环）。
      * <p>
      * 说明：
      * - 仅当外部显式注入时启用（默认 null）。
      * - 由 {@link #onHeartBeat(long, long)} 在 battle tick 内驱动（对齐 C++ CSSGameUnit::OnHeartBeat()）。
      */
-    private transient AIController aiController;
+    private transient AiBehaviorAccess aiController;
 
     /**
      * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
@@ -274,7 +275,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     // ==================== 技能系统支持方法 ====================
 
     // Buff管理器
-    private com.gzc.just.play.last.war.sceneserver.buff.BuffManager buffManager;
+    private BuffManagerAccess buffManager;
 
     /** 对齐 C++ `IfInvisible()`：除 BuffType.STEALTH 外，允许其它运行时来源统一叠加“不可见”状态。 */
     private int sightInvisibleCounter = 0;

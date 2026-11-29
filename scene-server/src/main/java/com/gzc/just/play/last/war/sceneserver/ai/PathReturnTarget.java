@@ -1,6 +1,6 @@
 package com.gzc.just.play.last.war.sceneserver.ai;
 
-/** PathReturnTarget（自 AIController 拆分出的顶层类型）。 */
+/** PathReturnTarget（自 AiBehaviorService 拆分出的顶层类型）。 */
 public class PathReturnTarget {
     final float x;
 

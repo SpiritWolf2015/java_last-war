@@ -14,8 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 
-@DisplayName("AIController：目标选择/追击边界")
-class AIControllerChaseBoundaryTest {
+@DisplayName("AiBehaviorService：目标选择/追击边界")
+class AiBehaviorServiceChaseBoundaryTest {
 
     @Test
     @DisplayName("canChase=false 时，不应锁定 attackRange 外目标，也不应追击移动")
@@ -39,7 +39,7 @@ class AIControllerChaseBoundaryTest {
         cfg.setAttackRange(5f);
         cfg.setChaseRange(10f);
 
-        AIController ai = new AIController(owner, cfg);
+        AiBehaviorService ai = new AiBehaviorService(owner, cfg);
         owner.setAiController(ai);
 
         session.registerUnit(owner);

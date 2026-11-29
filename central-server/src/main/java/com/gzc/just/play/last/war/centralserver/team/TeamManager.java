@@ -9,13 +9,15 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 队伍管理器 - 管理所有队伍
  *
  * @author AI编程助手
  * @version 1.0
  */
-public class TeamManager {
+public class TeamManager implements ProcessService {
 
     private final Map<Long, Team> teams = new ConcurrentHashMap<>();
 

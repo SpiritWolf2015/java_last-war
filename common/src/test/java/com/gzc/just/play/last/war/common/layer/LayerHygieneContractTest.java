@@ -17,13 +17,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 四层架构卫生的源码语义锁（Scenario S1 / S2 / S3 / S4）。
+ * 四层架构卫生的源码语义锁（Scenario S1~S5）。
  *
  * <p>锁定「J1~J4 四项判据与自测接入」「基线子集格式与只减不增」「Hero 试点落点」
- * 「规则文档与五类强制注入点已同步」。CI 全量扫描由 check_layer_hygiene.py 承担，
- * 本测试只锁源码形态，防止门禁被改空或试点被回退。
+ * 「规则文档与五类强制注入点已同步」「批 3 游离类契约与 pojo 窄接口解耦」。
+ * CI 全量扫描由 check_layer_hygiene.py 承担，本测试只锁源码形态，
+ * 防止门禁被改空或试点被回退。
  */
-@DisplayName("四层架构卫生：判据 / 基线 / Hero 试点 / 注入点（S1/S2/S3/S4）")
+@DisplayName("四层架构卫生：判据 / 基线 / Hero 试点 / 注入点 / 批 3 落点（S1~S5）")
 class LayerHygieneContractTest {
 
     private static final String GATE = "scripts/ci/check_layer_hygiene.py";
@@ -35,6 +36,12 @@ class LayerHygieneContractTest {
 
     private static final String UNIT_PKG =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/";
+
+    private static final String BUFF_PKG =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/";
+
+    private static final String WORLD_PKG =
+        "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/";
 
     private static final Pattern HANDWRITTEN_METHOD = Pattern.compile(
         "(?m)^\\s*public\\s+(?!class\\b)(?!HeroAiState\\b)(?!HeroRobotAiState\\b)"
@@ -173,6 +180,38 @@ class LayerHygieneContractTest {
         String implementer = readRepo(".codebuddy/agents/java-implementer.md");
         assertTrue(implementer.contains("四层架构卫生"),
             "S4 java-implementer 检查表 SHALL 同步");
+    }
+
+    @Test
+    @DisplayName("S5 批 3 游离类 SHALL 按职责补契约、pojo 经窄接口解耦")
+    void s5_batch3ContractsShallBeLanded() throws IOException {
+        Path root = repoRoot();
+
+        String access = readRepo(BUFF_PKG + "BuffManagerAccess.java");
+        assertFalse(access.contains("implements InBattle"),
+            "S5 窄接口 SHALL NOT 声明四层契约");
+        assertTrue(access.contains("boolean addBuff("),
+            "S5 窄接口 SHALL 暴露 BuffManager 能力");
+
+        String buff = readRepo(BUFF_PKG + "BuffManager.java");
+        assertTrue(buff.contains("implements InBattleService, BuffManagerAccess"),
+            "S5 BuffManager SHALL 按职责声明 InBattleService 并实现窄接口");
+        assertFalse(buff.contains("implements InBattleDao"),
+            "S5 BuffManager SHALL NOT 回退到 dao 绕路（真红：改回 dao SHALL FAIL）");
+
+        String unit = readRepo(UNIT_PKG + "GameUnit.java");
+        assertTrue(unit.contains("private BuffManagerAccess buffManager;"),
+            "S5 GameUnit SHALL 经窄接口持有 BuffManager（真红：改回具体类型 SHALL FAIL）");
+
+        String ai = readRepo(AI_PKG + "AiBehaviorService.java");
+        assertTrue(ai.contains("implements InBattleService, AiBehaviorAccess"),
+            "S5 AiBehaviorService SHALL 声明契约并实现窄接口");
+        assertFalse(Files.isRegularFile(root.resolve(AI_PKG + "AIController.java")),
+            "S5 旧 AIController.java SHALL 删除");
+
+        String registry = readRepo(WORLD_PKG + "UnitRegistry.java");
+        assertTrue(registry.contains("implements BattleUnitLookup, InBattleService"),
+            "S5 UnitRegistry SHALL 与三个 Manager 同层（真红：改回 dao SHALL FAIL）");
     }
 
     private static int countOccurrences(String text, String needle) {

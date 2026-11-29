@@ -8,13 +8,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 成就管理器 - 管理所有玩家的成就数据
  *
  * @author AI编程助手
  * @version 1.0
  */
-public class AchievementManager {
+public class AchievementManager implements ProcessService {
 
     private final Map<Integer, AchievementConfig> achievementConfigs = new ConcurrentHashMap<>();
 

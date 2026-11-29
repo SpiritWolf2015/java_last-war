@@ -168,7 +168,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 效果运行时工厂：承接各 effect 与 PassiveSkillInstance 的创建。 */
     private BattleEffectFactory effectFactory;
 
-    /** AI 运行时工厂：承接 AIController 的创建。 */
+    /** AI 运行时工厂：承接 AiBehaviorService 的创建。 */
     private BattleAiFactory aiFactory;
 
     /** 单位运行时工厂：承接 Hero / NPC 的创建，依赖由本场战斗注入。 */

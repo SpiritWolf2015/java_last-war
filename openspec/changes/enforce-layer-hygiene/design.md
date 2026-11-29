@@ -202,3 +202,53 @@ SHALL 在批 3 按「游离业务类」统一评估，本轮不扩基线、不�
 `ALL CHECKS PASSED`；六点真红（J1 拦截 / 新代码拦截 / STALE / 未登记 / 判据真红 /
 子集错配）RED/GREEN 全通过且 `git status` 不变。批 2 按 5 个模块分本地 commit，
 change 保持 ACTIVE 等批 3（J2/J3）与批 4（J4）。
+
+## D11 批 3 实施记录（2026-11-29）：J2/J3 收口与契约归属纠正
+
+实测 J2 游离类 **16 个**：central-server 9（`AchievementManager` /
+`JdbcPlayerAchievementRepository` / `JdbcCharacterRepository` / `CharacterService` /
+`LeaderboardManager` / `AbstractJdbcRepository` / `JpaStatusRepository` / `TeamManager` /
+`JdbcUserRepository`）、common 3（`RedisGateTokenService` / `MessageDeserializerRegistry` /
+`CacheManager`）、scene-server 4（`AIController` / `BuffManager` / `StatusEffectManager` /
+`SkillManager`）。按「按职责补契约 + AIController 改名」推进：13 个类显式声明契约，
+3 个 `Jdbc*Repository` 经 `AbstractJdbcRepository` 基类继承 `ProcessDao`；
+`AIController` 全库改名 `AiBehaviorService`（17 处文本、3 个文件重命名、零残留）并
+同时实现 `InBattleService` 与 `AiBehaviorAccess`。
+
+**契约归属纠正（本批核心决策）**：补契约初期曾把三个每单位 Manager 与 `UnitRegistry`
+降为 `InBattleDao`，以绕开 `GameUnit`（`InBattlePojo`）与 `UnitRegistry`（`InBattleDao`）
+持有 / 返回 service 类型的反向依赖。实测证明这条 dao 绕路不可行：
+`assertNoUpperLayerTypes` 先检查字段、字段违规即抛异常短路，掩盖了
+`BuffManager#findFirstSameEffect(): BuffInstance`、`addBuff(..., Skill)`、
+`SkillManager#getSkill(): Skill`、`StatusEffectManager#applyEffect(StatusEffect)` 等
+方法签名引用 `InBattleService` 类型的事实——修好首个字段后必然连锁爆发。而
+`BuffInstance` / `Skill` / `StatusEffect` / `BattleEffectFactory` 是全库既有的
+`InBattleService` 运行态对象，重分层超出本批范围。因此回归「按职责」判定：三个
+Manager 与 `UnitRegistry` 均为 `InBattleService`（与它们操作的运行态对象同层，
+`Registry` / `Manager` 后缀不在 `SUFFIX_LAYER`，不触发 J3），
+`daoDoesNotDependOnUpperLayers` 不再检查它们的签名。
+
+持有方按 DIP 用窄接口解耦，复用批 1 已建的 `AiBehaviorAccess` 先例：新建同包、
+无契约的 `BuffManagerAccess`，精确暴露 9 个方法签名（`addBuff` 3/5 参、
+`removeBuff` 1/2 参、`heartBeat` / `purify` / `getAllBuffs` / `getTotalBuffCount` /
+`hasBuffType`）；`BuffManager implements InBattleService, BuffManagerAccess`，
+`GameUnit.buffManager` 字段由具体类型改为窄接口（Lombok `@Getter` 自动返回窄接口），
+`GameUnitUtils` 与 `BuffConsistencyTest` 的具体类型局部变量同步。
+`UnitRegistry` 的 `getSkillManager` / `getStatusEffectManager` 返回 service 类型因
+其自身为 service 而合法，`BattleUnitLookup` 接口无需改动。
+
+配套修正：
+- `check_di_contract_coverage.py` 新增 `scope_for_constructed_type()`：装配类手写 `new`
+  的构造点作用域以声明契约族优先、包路径兜底，消除 `sceneserver/ai/` 包被路径判为
+  `process` 与 `InBattleService`（battle 族）的 scope-mismatch；
+  `DiContractCoverageContractTest` S2 补语义锁。
+- 补契约使 J1 开始扫描这些类，暴露 4 个新常量违规，迁出到 `AiBehaviorConsts` /
+  `LeaderboardConsts` / `GateTokenConsts` / `CacheManagerConsts`（共 7 个，LOGGER 豁免）。
+- `LayerHygieneContractTest` 新增 S5 语义锁，锁定契约声明与窄接口解耦落点。
+- 门禁基线 **26 条 → 10 条**：J1 / J2 / J3 全部销项，仅剩 10 条 J4（留批 4）。
+
+架构原则对照：A1（依赖方向由 pojo→窄接口→service 单向收口）、A10（J1~J4 全量硬门禁
+覆盖按职责应声明却未声明的类）、检查项 19（四层架构卫生）均满足；本批为 Java 结构
+与门禁整改，无 C++ 语义变更，按「移植文档沉淀规则」不回写服务器知识库。
+第 6 步 hotswap structural diff 为 report 模式，本批 `implements` / 字段 / 类名变更
+属 P1 / P6 结构变更，按停服更新发布，不走热更 patch。

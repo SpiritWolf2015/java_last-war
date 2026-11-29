@@ -15,7 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.ai.AIConfigUtils;
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
@@ -623,8 +623,8 @@ class GameUnitTest {
     }
 
     @Test
-    @DisplayName("测试AI: AIController 可在范围内自动普攻敌人")
-    void testAIControllerAutoAttackInBattleSession() {
+    @DisplayName("测试AI: AiBehaviorService 可在范围内自动普攻敌人")
+    void testAiBehaviorServiceAutoAttackInBattleSession() {
         BattleSession session = BattleSessions.create(999L, "ai-test");
 
         TestGameUnit ai =
@@ -660,7 +660,7 @@ class GameUnitTest {
         cfg.setCanUseSkills(false);
         cfg.setSkillUseProbability(0);
 
-        AIController controller = new AIController(ai, cfg);
+        AiBehaviorService controller = new AiBehaviorService(ai, cfg);
         ai.setAiController(controller);
 
         SkillManager sm = session.getSkillManager(ai.getObjectId());
@@ -670,7 +670,7 @@ class GameUnitTest {
         int before = target.getCurrentHealth();
 
         long t0 = 1000;
-        // 直接调用 AIController.heartBeat（TestGameUnit 是 HERO 类型，onHeartBeat 不触发 AI 逻辑）
+        // 直接调用 AiBehaviorService.heartBeat（TestGameUnit 是 HERO 类型，onHeartBeat 不触发 AI 逻辑）
         controller.heartBeat(t0, 50);
 
         // AI 普攻现在走技能/效果系统：

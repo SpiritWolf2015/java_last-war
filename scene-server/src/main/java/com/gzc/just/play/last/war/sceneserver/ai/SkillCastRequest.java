@@ -2,7 +2,7 @@ package com.gzc.just.play.last.war.sceneserver.ai;
 
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 
-/** SkillCastRequest（自 AIController 拆分出的顶层类型）。 */
+/** SkillCastRequest（自 AiBehaviorService 拆分出的顶层类型）。 */
 public class SkillCastRequest {
     final GameUnit target;
 

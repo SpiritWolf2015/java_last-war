@@ -474,7 +474,7 @@ public class BattleMapNpcManager implements InBattleService {
             // 5.5 设置敌人仇恨目标
             // 对齐 C++ `pNpc->SetCurEnemyGUID(pcReasonGO->GetObjGUID())`
             // Java 侧通过 `GameUnitUtils.setCurrentEnemyObjGuid(GameUnit)` 实现，该方法在 AI `selectTarget()` 的 WILD 策略中
-            // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AIController.selectWildTarget()）
+            // 使用 `owner.getCurrentEnemyObjGuid()` 读取（参见 AiBehaviorService.selectWildTarget()）
             GameUnitUtils.setCurrentEnemyObjGuid(npc, reasonGo.getObjectId());
 
             // 对齐 C++: 将 reasonGo 所在 group 的所有单位加入野怪的敌人列表
@@ -483,7 +483,7 @@ public class BattleMapNpcManager implements InBattleService {
         } else {
             // 5.6 清除敌人（对齐 C++ 野怪归位 `SetWildNPCGroupCurEnemy(m_pcWildGU, NULL)`）
             // 对齐 C++ 行为：清除当前敌人 → AI 进入巡逻/归位状态
-            // Java 侧通过清空 CurEnemyObjGuid 让 AI 失去目标，配合 AIController 的 WILD 策略自动归位
+            // Java 侧通过清空 CurEnemyObjGuid 让 AI 失去目标，配合 AiBehaviorService 的 WILD 策略自动归位
             GameUnitUtils.setCurrentEnemyObjGuid(npc, 0);
         }
 

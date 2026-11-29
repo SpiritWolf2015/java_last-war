@@ -41,7 +41,7 @@ public class BuffConsistencyTest {
     void replaceId_takesPrecedenceOverSameBuffReplaceTypeReset() {
         // 对齐 C++：RejectId 之后先处理 ReplaceId；若命中 ReplaceId，则旧 buff SetExpired，新 buff 继续创建。
         TestUnit owner = new TestUnit(1, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        BuffManager bm = owner.getBuffManager();
+        BuffManagerAccess bm = owner.getBuffManager();
 
         EffectConfig cfg = baseBuff(80001);
         cfg.setReplaceId(10);
@@ -76,7 +76,7 @@ public class BuffConsistencyTest {
     void sameBuff_replaceTypeReset_refreshesExistingAndDoesNotCreateNew() {
         // 对齐 C++：无 ReplaceId 覆盖时，同 Buff + ReplaceType.Reset => 旧 buff 加层(未满则加) + 刷新时间，新 buff 不创建。
         TestUnit owner = new TestUnit(2, GameObjectType.HERO, GameObjectCamp.CAMP_1);
-        BuffManager bm = owner.getBuffManager();
+        BuffManagerAccess bm = owner.getBuffManager();
 
         EffectConfig cfg = baseBuff(80002);
         cfg.setReplaceId(0);

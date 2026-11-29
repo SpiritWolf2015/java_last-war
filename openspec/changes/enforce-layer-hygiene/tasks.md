@@ -64,7 +64,7 @@
 ## 后续批次（本 change 保持 ACTIVE，逐批独立 commit）
 
 - [x] 7.1 批 2：按模块收口 J1 剩余 66 类 / 202 常量（实测口径，含 12 处折行声明）
-- [ ] 7.2 批 3：J2 / J3 游离 AI / Manager / Controller 类（含 `AIController`）
+- [x] 7.2 批 3：J2 / J3 游离 AI / Manager / Controller 类（含 `AIController`）
 - [ ] 7.3 批 4：J4 `GameUnit` / `UnitMovementState` / effect / skill / buff / `BattleSession` transient
 - [ ] 7.4 基线清零 → 脚本改纯全量硬门禁 → 同步主 spec → 归档
 
@@ -101,3 +101,35 @@
 - `openspec validate --changes --strict`：1 passed / 0 failed。
 - `git diff --check`：通过；改动的 Java / md 行尾按纯 CRLF / 纯 LF 分别保持。
 - 本地 commit hash：见本批 5 个模块提交与 1 个收尾提交（`git log`）。
+
+## 批 3 验证证据（2026-11-29，JDK 21）
+
+- `AIController` → `AiBehaviorService` 全库改名：17 个 Java 文本替换、3 个文件重命名、
+  旧类名零残留；`AIControllerChaseBoundaryTest` / `AIControllerNpcStrategyTest` 同步。
+- J2 实测 16 个游离类：central-server 9 / common 3 / scene-server 4；13 个显式补契约，
+  3 个 `Jdbc*Repository` 经 `AbstractJdbcRepository` 继承 `ProcessDao`。
+- `check_di_contract_coverage.py` 新增 `scope_for_constructed_type()`：装配类手写 `new`
+  构造点作用域以声明契约族优先、包路径兜底；`DiContractCoverageContractTest` S2 补语义锁。
+- 补契约后暴露 4 个 J1：`AiBehaviorConsts` / `LeaderboardConsts` / `GateTokenConsts` /
+  `CacheManagerConsts` 共迁出 7 个常量（LOGGER 保留原类并豁免）。
+- 契约归属纠正：三个 Manager（Buff / Skill / StatusEffect）与 `UnitRegistry` 从临时
+  `InBattleDao` 绕路回归 `InBattleService`——dao 路线会因方法签名引用 `BuffInstance` /
+  `Skill` / `StatusEffect`（均为 `InBattleService`）触发 dao→service 连锁违规，且被
+  `assertNoUpperLayerTypes` 字段检查短路掩盖。按「按职责补契约」与 DIP 新建无契约窄接口
+  `BuffManagerAccess`（9 个方法签名）解耦 `GameUnit`（`InBattlePojo`）字段，
+  `BuffManager implements InBattleService, BuffManagerAccess`。
+- `LayerHygieneContractTest` 新增 S5 语义锁，锁定批 3 契约归属与窄接口解耦落点。
+- 基线 `26 → 10`：J1 / J2 / J3 全部销项，仅剩 10 条 J4（留批 4）。
+- `mvn clean test`：exit 0，8 模块 reactor BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：exit 0，11 步 `ALL CHECKS PASSED`；第 3 步
+  `violations=0 stale=0`、第 4 步 `points=155 compliant=137 exempt=18 violations=0`、
+  第 5 步 `violations=0`、第 11 步 `scanned=1300 allowlist=10 violations=0 stale=0`。
+- 六点真红：P1 J2 契约声明 / P2 pojo 窄接口解耦 / P3 UnitRegistry 层归属 /
+  P4 基线 STALE / P5 DI scope 契约族优先 / P6 J2 判据自测，逐点字节级破坏 →
+  对应门禁或 `BattleLayerContractTest` FAIL → 字节级恢复 → GREEN，
+  `git status unchanged: True`。
+- 第 6 步 hotswap structural diff 为 report 模式，列出的 P1 / P6 变更即本批
+  `implements` / 字段 / 类名改动，按停服更新发布，不走热更 patch。
+- `openspec validate --changes --strict`：1 passed / 0 failed；
+  `openspec validate --specs`：139 passed / 0 failed；`git diff --check`：通过。
+- 本地 commit hash：见本批本地提交（`git log`）；change 保持 ACTIVE，待批 4 / 批 5。

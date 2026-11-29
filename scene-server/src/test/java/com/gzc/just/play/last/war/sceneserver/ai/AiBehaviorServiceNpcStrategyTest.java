@@ -28,8 +28,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NpcUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
 
-@DisplayName("AIController：NPC 分型与巡逻/归位语义")
-class AIControllerNpcStrategyTest {
+@DisplayName("AiBehaviorService：NPC 分型与巡逻/归位语义")
+class AiBehaviorServiceNpcStrategyTest {
 
     private static final class StateAwareNpc extends NPC {
         private boolean casting;
@@ -125,7 +125,7 @@ class AIControllerNpcStrategyTest {
         cfg.setPatrolRadius(0f);
         cfg.setCanUseSkills(false);
 
-        AIController controller = new AIController(soldier, cfg);
+        AiBehaviorService controller = new AiBehaviorService(soldier, cfg);
         soldier.setAiController(controller);
         session.registerUnit(soldier);
 
@@ -160,7 +160,7 @@ class AIControllerNpcStrategyTest {
         cfg.setMoveInterval(0);
         cfg.setCanUseSkills(false);
 
-        AIController controller = new AIController(wild, cfg);
+        AiBehaviorService controller = new AiBehaviorService(wild, cfg);
         wild.setAiController(controller);
 
         session.registerUnit(wild);
@@ -204,7 +204,7 @@ class AIControllerNpcStrategyTest {
         cfg.setMoveInterval(0);
         cfg.setCanUseSkills(false);
 
-        AIController controller = new AIController(wild, cfg);
+        AiBehaviorService controller = new AiBehaviorService(wild, cfg);
         wild.setAiController(controller);
 
         session.registerUnit(wild);
@@ -241,7 +241,7 @@ class AIControllerNpcStrategyTest {
         cfg.setMoveInterval(0);
         cfg.setCanUseSkills(false);
 
-        AIController controller = new AIController(building, cfg);
+        AiBehaviorService controller = new AiBehaviorService(building, cfg);
         building.setAiController(controller);
 
         session.registerUnit(building);
@@ -274,7 +274,7 @@ class AIControllerNpcStrategyTest {
         cfg.setAttackRange(20f);
         cfg.setCanUseSkills(false);
 
-        AIController controller = new AIController(building, cfg);
+        AiBehaviorService controller = new AiBehaviorService(building, cfg);
         building.setAiController(controller);
 
         session.registerUnit(building);
@@ -308,7 +308,7 @@ class AIControllerNpcStrategyTest {
         cfg.setAttackRange(20f);
         cfg.setCanUseSkills(false);
 
-        AIController controller = new AIController(summonedBuilding, cfg);
+        AiBehaviorService controller = new AiBehaviorService(summonedBuilding, cfg);
         summonedBuilding.setAiController(controller);
 
         session.registerUnit(ownerHero);
@@ -339,7 +339,7 @@ class AIControllerNpcStrategyTest {
         cfg.setAttackRange(10f);
         cfg.setThreatDecayRate(0.1f);
 
-        AIController controller = new AIController(owner, cfg);
+        AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
         session.registerUnit(owner);
@@ -381,7 +381,7 @@ class AIControllerNpcStrategyTest {
         cfg.setDetectionRange(30f);
         cfg.setAttackRange(10f);
 
-        AIController controller = new AIController(owner, cfg);
+        AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
         session.registerUnit(owner);
@@ -418,7 +418,7 @@ class AIControllerNpcStrategyTest {
         cfg.setDetectionRange(30f);
         cfg.setAttackRange(10f);
 
-        AIController controller = new AIController(owner, cfg);
+        AiBehaviorService controller = new AiBehaviorService(owner, cfg);
         owner.setAiController(controller);
 
         session.registerUnit(owner);

@@ -2,29 +2,13 @@
 # 每行：相对路径(POSIX)|判据子集(逗号分隔)|理由；首个 # 之后为注释。
 # 子集须与文件实际命中的判据精确一致：少报按 VIOLATION 阻断，多报按 STALE 阻断。
 # 条目只减不增，逐批销项到 0；新写代码即被 --all 全量硬门禁拦住。
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/repository/JdbcPlayerAchievementRepository.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/repository/JdbcCharacterRepository.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/service/CharacterService.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/leaderboard/LeaderboardManager.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/AbstractJdbcRepository.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/JpaStatusRepository.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/team/TeamManager.java|J2|批 3：游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/user/repository/JdbcUserRepository.java|J2|批 3：游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/auth/RedisGateTokenService.java|J2|批 3：游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/serializer/MessageDeserializerRegistry.java|J2|批 3：游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/CacheManager.java|J2|批 3：游离业务类待声明契约
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java|J2|批 3：游离业务类待声明契约
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/UnitMovementState.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffInstance.java|J4|批 4：无效 transient 待删
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java|J2|批 3：游离业务类待声明契约
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/FlyEffect.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LeadingEffect.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LinkEffect.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/RangeEffect.java|J4|批 4：无效 transient 待删
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusEffectManager.java|J2|批 3：游离业务类待声明契约
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java|J4|批 4：无效 transient 待删
 scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillEffect.java|J4|批 4：无效 transient 待删
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillManager.java|J2|批 3：游离业务类待声明契约

@@ -7,13 +7,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.annotation.MessageDeserializer;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 
 /**
  * 消息反序列化器注册表
  * 使用Map而不是switch-case来存储和查找反序列化器
  * 支持注解驱动的自动注册
  */
-public class MessageDeserializerRegistry {
+public class MessageDeserializerRegistry implements ProcessDao {
     private static final Logger LOGGER = LoggerFactory.getLogger(MessageDeserializerRegistry.class);
 
     // 按模块分组的反序列化器映射

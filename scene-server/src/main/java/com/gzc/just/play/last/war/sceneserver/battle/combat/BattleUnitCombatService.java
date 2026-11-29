@@ -4,7 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorAccess;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
@@ -913,14 +913,14 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
                 return;
             }
             heartbeatCommon(unit, currentTime, deltaTime);
-            AIController ai = npc.getAiController();
+            AiBehaviorAccess ai = npc.getAiController();
             if (ai != null) {
                 try {
                     int tickSpan = (deltaTime > Integer.MAX_VALUE) ? Integer.MAX_VALUE
                         : (int) Math.max(0, deltaTime);
                     ai.heartBeat(currentTime, tickSpan);
                 } catch (Exception e) {
-                    LOGGER.debug("NPC AIController heartbeat failed: unit={}", npc.getObjectId(), e);
+                    LOGGER.debug("NPC AiBehaviorService heartbeat failed: unit={}", npc.getObjectId(), e);
                 }
             }
             return;

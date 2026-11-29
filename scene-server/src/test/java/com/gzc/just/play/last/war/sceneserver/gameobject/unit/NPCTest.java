@@ -17,7 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gzc.just.play.last.war.sceneserver.ai.AIController;
+import com.gzc.just.play.last.war.sceneserver.ai.AiBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 
@@ -35,7 +35,7 @@ class NPCTest {
     private TestNPC npc;
 
     @Mock
-    private AIController mockAIController;
+    private AiBehaviorService mockAiBehaviorService;
 
     @BeforeEach
     void setUp() {
@@ -51,8 +51,8 @@ class NPCTest {
             40.0                 // speed
         );
 
-        // 设置 mock AIController
-        npc.setAiController(mockAIController);
+        // 设置 mock AiBehaviorService
+        npc.setAiController(mockAiBehaviorService);
     }
 
     @Test
@@ -131,7 +131,7 @@ class NPCTest {
         GameUnitUtils.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
         // 验证AI处理被调用
-        verify(mockAIController, times(1)).heartBeat(anyLong(), anyInt());
+        verify(mockAiBehaviorService, times(1)).heartBeat(anyLong(), anyInt());
     }
 
     @Test
@@ -240,8 +240,8 @@ class NPCTest {
     }
 
     @Test
-    @DisplayName("测试NPC.onHeartBeat()正确调用AIController.heartBeat() - 任务2.5")
-    void testOnHeartBeatCallsAIControllerHeartBeat() {
+    @DisplayName("测试NPC.onHeartBeat()正确调用AiBehaviorService.heartBeat() - 任务2.5")
+    void testOnHeartBeatCallsAiBehaviorServiceHeartBeat() {
         GameUnitUtils.getCombatAccess(npc).initialize(npc);
 
         long currentTime = System.currentTimeMillis();
@@ -250,13 +250,13 @@ class NPCTest {
         // 调用NPC的onHeartBeat方法
         GameUnitUtils.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
-        // 验证AIController.heartBeat()被调用（对齐C++ CSSNPC::OnHeartBeat()中的m_pAI->HeartBeat()）
-        verify(mockAIController, times(1)).heartBeat(currentTime, (int) Math.max(0, deltaTime));
+        // 验证AiBehaviorService.heartBeat()被调用（对齐C++ CSSNPC::OnHeartBeat()中的m_pAI->HeartBeat()）
+        verify(mockAiBehaviorService, times(1)).heartBeat(currentTime, (int) Math.max(0, deltaTime));
     }
 
     @Test
-    @DisplayName("测试NPC.onHeartBeat()在NPC死亡时不调用AIController.heartBeat()")
-    void testOnHeartBeatDoesNotCallAIControllerWhenDead() {
+    @DisplayName("测试NPC.onHeartBeat()在NPC死亡时不调用AiBehaviorService.heartBeat()")
+    void testOnHeartBeatDoesNotCallAiBehaviorServiceWhenDead() {
         GameUnitUtils.getCombatAccess(npc).initialize(npc);
 
         // 先让NPC死亡
@@ -268,8 +268,8 @@ class NPCTest {
         // 调用死亡NPC的onHeartBeat方法
         GameUnitUtils.getCombatAccess(npc).onHeartBeat(npc, currentTime, deltaTime);
 
-        // 验证AIController.heartBeat()没有被调用（因为NPC已死亡，onHeartBeat直接返回）
-        verify(mockAIController, never()).heartBeat(anyLong(), anyInt());
+        // 验证AiBehaviorService.heartBeat()没有被调用（因为NPC已死亡，onHeartBeat直接返回）
+        verify(mockAiBehaviorService, never()).heartBeat(anyLong(), anyInt());
     }
 
     /**

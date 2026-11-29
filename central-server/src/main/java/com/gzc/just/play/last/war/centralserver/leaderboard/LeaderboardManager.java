@@ -11,13 +11,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
+import com.gzc.just.play.last.war.common.layer.process.ProcessService;
+
 /**
  * 排行榜管理器 - 管理所有排行榜数据
  *
  * @author AI编程助手
  * @version 1.0
  */
-public class LeaderboardManager {
+public class LeaderboardManager implements ProcessService {
 
     private final Map<LeaderboardType, SortedSet<LeaderboardEntry>> leaderboards = new ConcurrentHashMap<>();
 
@@ -28,8 +30,6 @@ public class LeaderboardManager {
     private final List<LeaderboardListener> listeners = new CopyOnWriteArrayList<>();
 
     private long lastUpdateTime = 0;
-
-    private static final long UPDATE_INTERVAL = 60000; // 1分钟更新一次排名
 
     /**
      * 构造函数

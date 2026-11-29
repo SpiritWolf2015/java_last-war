@@ -26,6 +26,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.compat.JdbcTemplate;
 import com.gzc.just.play.last.war.common.compat.RowMapper;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 import com.gzc.just.play.last.war.common.share.data.page.Page;
 import com.gzc.just.play.last.war.common.share.data.page.PageImpl;
 import com.gzc.just.play.last.war.common.share.data.page.Pageable;
@@ -41,7 +42,7 @@ import com.gzc.just.play.last.war.common.share.persistence.CrudRepository;
  * @param <T> 实体类型
  * @param <I> 主键类型
  */
-public abstract class AbstractJdbcRepository<T, I> implements CrudRepository<T, I>, RowMapper<T> {
+public abstract class AbstractJdbcRepository<T, I> implements CrudRepository<T, I>, RowMapper<T>, ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractJdbcRepository.class);
 

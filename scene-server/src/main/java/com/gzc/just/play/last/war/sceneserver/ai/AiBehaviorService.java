@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.combat.HeroAutoAttackUtils;
+import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
@@ -42,17 +43,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillType;
  * @version 1.0.0
  * @since 2025-01-07
  */
-public class AIController {
+public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(AIController.class);
-
-    private static final float MIN_THREAT_EPSILON = 0.01f;
-
-    /**
-     * 对齐 C++ `c_n32PathPointWatchDist = 250`（`SceneServer/SSBattleMgr/stdafx.h:250`）：
-     * 小兵走到距当前路径点 250 以内即认为「已看到该点」，游标推进到下一个路径点。
-     */
-    private static final float SOLDIER_PATH_POINT_WATCH_DIST = 250.0f;
+    private static final Logger LOGGER = LoggerFactory.getLogger(AiBehaviorService.class);
 
     // 基本属性
     private final GameUnit owner;
@@ -96,7 +89,7 @@ public class AIController {
 
     private float combatAnchorX, combatAnchorZ;
 
-    public AIController(GameUnit owner, AIConfigUtils config) {
+    public AiBehaviorService(GameUnit owner, AIConfigUtils config) {
         this.owner = owner;
         this.config = config != null ? config : AIConfigUtils.createDefault();
         this.npcStrategyType = resolveNpcStrategyType(owner);
@@ -244,7 +237,7 @@ public class AIController {
             }
 
             float decayedThreat = currentThreat * config.getThreatDecayRate();
-            if (decayedThreat <= MIN_THREAT_EPSILON) {
+            if (decayedThreat <= AiBehaviorConsts.MIN_THREAT_EPSILON) {
                 iterator.remove();
             } else {
                 entry.setValue(decayedThreat);
@@ -494,7 +487,7 @@ public class AIController {
             // （stdafx.h:250 / SSAI_Soldier.cpp:75）。写死成很小的 2 会让被阻挡/略微偏离的小兵永远推不动游标。
             if (!isNear(GameUnitUtils.getX(owner), GameUnitUtils.getZ(owner),
                 currentPoint.getX(), currentPoint.getZ(),
-                SOLDIER_PATH_POINT_WATCH_DIST)) {
+                AiBehaviorConsts.SOLDIER_PATH_POINT_WATCH_DIST)) {
                 break;
             }
             soldierPathIndex++;

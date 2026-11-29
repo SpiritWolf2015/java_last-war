@@ -8,9 +8,9 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
 /** NpcSkillComparator：NPC 技能候选排序（优先级 / CD / 施法距离 / 技能ID）。 */
 public class NpcSkillComparator implements Comparator<Skill> {
 
-    private final AIController owner;
+    private final AiBehaviorService owner;
 
-    public NpcSkillComparator(AIController owner) {
+    public NpcSkillComparator(AiBehaviorService owner) {
         this.owner = owner;
     }
 

@@ -14,7 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
-import com.gzc.just.play.last.war.sceneserver.buff.BuffManager;
+import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -655,7 +655,7 @@ public final class GameUnitUtils {
 
     /** 读取hasBuffType，按迁出前语义委托 POJO 方法。 */
     public static boolean hasBuffType(GameUnit unit, BuffType buffType) {
-        BuffManager manager = unit.getBuffManager();
+        BuffManagerAccess manager = unit.getBuffManager();
         return manager != null && manager.hasBuffType(buffType);
     }
 

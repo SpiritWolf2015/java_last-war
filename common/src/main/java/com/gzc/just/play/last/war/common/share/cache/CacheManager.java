@@ -11,20 +11,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.common.compat.RedisTemplate;
+import com.gzc.just.play.last.war.common.layer.process.ProcessDao;
 /**
  * 缓存管理器
  * 提供 Redis 缓存操作，支持常用缓存功能
  */
-public class CacheManager {
+public class CacheManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CacheManager.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
 
     private final ObjectMapper objectMapper;
-
-    // 默认过期时间（秒）
-    private static final long DEFAULT_EXPIRE = 3600; // 1 小时
 
     public CacheManager(RedisTemplate<String, Object> redisTemplate, ObjectMapper objectMapper) {
         this.redisTemplate = redisTemplate;
@@ -38,7 +36,7 @@ public class CacheManager {
      * @param value 缓存值
      */
     public void set(String key, Object value) {
-        set(key, value, DEFAULT_EXPIRE);
+        set(key, value, CacheManagerConsts.DEFAULT_EXPIRE);
     }
 
     /**

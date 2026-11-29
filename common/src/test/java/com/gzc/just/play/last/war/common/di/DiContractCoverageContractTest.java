@@ -53,6 +53,10 @@ class DiContractCoverageContractTest {
         assertTrue(gate.contains("STALE"), "allowlist stale detection must exist");
         assertTrue(gate.contains("scope-mismatch"), "scope matching must be checked");
         assertTrue(gate.contains("ASSEMBLY_NAME_MARKERS"), "assembly classes must be exempted");
+        assertTrue(gate.contains("scope_for_constructed_type"),
+            "S2 装配类 new 的构造点 SHALL 以声明的契约族反推作用域（真红：改回纯包路径 SHALL FAIL）");
+        assertTrue(gate.contains("contract_families(type_path)"),
+            "S2 作用域 SHALL 优先取被构造类型的契约族，路径仅作兜底");
         assertTrue(gate.contains("ratchetFrom") || gate.contains("changed_java_files"),
             "incremental changed-file detection must exist");
         String allowlist = read(ALLOWLIST);
