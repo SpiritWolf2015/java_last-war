@@ -125,8 +125,17 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
   `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession → provideUnitRegistry →
   UnitRegistry → provideBattleSession → BattleSession`；恢复参数后重新编译通过。
   这证明「编译期零环验证」在本工程真实有效，且 L0 承载者 SHALL NOT 反向依赖根对象。
-- 剩余批次：其余 12 个窄接口（只有 `BattleSession` 实现）与 30 个 service 的逐批入图，
-  仍按阶段 A → B 顺序推进；本第一批只完成 `BattleUnitLookup` 这一组。
+- **第二批（本轮）**：把 `BattlePlayerRuntimeService`（30 个 service 之一）由图提供，
+  `BattlePlayerLookup` 绑定到 `service.getPlayerRegistry()`，`BattleComponent` 增加
+  `playerLookup()` 出口；`BattleSessionModule.provideBattleSession` 显式接收该 service
+  并传给 `BattleAssembler`，运行时不再自行 new。这样窄接口与 service 都成为编译期图的
+  真实节点，且绑定返回与运行时用的是同一份 `PlayerRegistry`，不产生状态分裂。
+  0 环证据：`mvn -pl scene-server -am clean compile -DskipTests` 成功；
+  真红证据：给 `providePlayerRuntimeService` 加 `BattleSession session` 参数，编译报
+  `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
+  BattlePlayerRuntimeService → BattleSession`（exit=1），恢复后重新编译通过。
+- 剩余批次：其余 12 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
+  仍按阶段 A → B 顺序推进；前两批已完成 `BattleUnitLookup` 与 `BattlePlayerLookup` 两组。
 
 ## Goal / Non-Goal
 

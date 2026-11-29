@@ -123,7 +123,8 @@ public class BattleAssembler {
             new RobotAiConfigManager(), new PassiveSkillConfigManager(), new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
             new GuideBornNpcConfigManager(), new MapBaseConfigManager(), null,
-            SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry);
+            SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
+            new BattlePlayerRuntimeService());
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -133,7 +134,7 @@ public class BattleAssembler {
         AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
         GuideBornNpcConfigManager guideBornNpcConfig,  MapBaseConfigManager mapBaseConfig,
          NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
-        UnitRegistry unitRegistry) {
+        UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService) {
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
         this.robotAiConfig = robotAiConfig;
@@ -145,7 +146,7 @@ public class BattleAssembler {
         this.guideBornNpcConfig = guideBornNpcConfig;
         this.mapBaseConfig = mapBaseConfig;
 
-        playerRuntimeService = new BattlePlayerRuntimeService();
+        this.playerRuntimeService = playerRuntimeService;
         effectFactory = new BattleEffectFactory();
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();

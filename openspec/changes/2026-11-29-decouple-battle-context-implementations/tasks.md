@@ -36,6 +36,15 @@
       （14 个窄接口里仅 2 个有现成权威实现者）；`BattleComponent` 增加该 module 与
       `BattleUnitLookup unitLookup()` 出口；`BattleSessionModule.provideBattleSession` 显式
       接收 `UnitRegistry` 并传给 `BattleAssembler`，运行时不再自行 new。全程未改 `BattleSession` 方法体。
+- [x] 2.1a **第二批入图**：`BattlePlayerRuntimeService`（30 个 service 之一）由图提供；
+      `BattlePlayerLookup` 绑定到 `service.getPlayerRegistry()`（同时保证与运行时同一实例）；
+      `BattleComponent` 增加 `playerLookup()` 出口；`BattleSessionModule.provideBattleSession`
+      显式接收该 service 并传给 `BattleAssembler`。0 环编译通过；真红：给
+      `providePlayerRuntimeService` 加 `BattleSession session` 参数，编译以
+      `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
+      BattlePlayerRuntimeService → BattleSession` 失败（exit=1），恢复后通过。
+      `BattleContextGraphAcyclicTest` 扩展第二批断言（provider 无反向依赖、
+      service 跨场隔离、窄接口绑定与运行时同一 PlayerRegistry）。
 - [ ] 2.2 `battle/world/` / `battle/di/`：其余 12 个窄接口（只有 `BattleSession` 实现）的
       L0 承载者与 30 个 service 逐批入图；每批独立 commit 并复跑 2.5 的编译与定向回归，
       SHALL NOT 一次性全量迁移。

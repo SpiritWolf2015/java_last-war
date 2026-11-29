@@ -3,6 +3,8 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import dagger.Module;
 import dagger.Provides;
 
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
@@ -12,13 +14,15 @@ import com.gzc.just.play.last.war.sceneserver.skill.factory.BattleSkillFactory;
 /**
  * 战斗能力底座（L0）的编译期装配：把无反向依赖的叶子对象与窄接口纳入战斗组件图。
  *
- * <p>阶段 A 第一刀：{@link UnitRegistry} 是 {@link BattleUnitLookup} 的权威实现，
- * 它只依赖进程级配置、本场入参与无状态工厂，SHALL NOT 依赖战斗根对象或任何战斗级
- * service。把这条边放进编译期图后，Dagger 才能检出「实现者 ↔ 根对象」的环。
+ * <p>第一批：{@link UnitRegistry} 是 {@link BattleUnitLookup} 的权威实现，
+ * 只依赖进程级配置、本场入参与无状态工厂，SHALL NOT 依赖战斗根对象或任何战斗级 service。
  *
- * <p>真红依据：若 {@code provideUnitRegistry} 的参数里出现 {@code BattleSession}
- * 或任何以窄接口为构造参数的 service，图立即变成
- * 「BattleSession → UnitRegistry → BattleSession」，编译期报
+ * <p>第二批：{@link BattlePlayerRuntimeService}（30 个战斗级 service 之一）由图提供，
+ * {@link BattlePlayerLookup} 绑定到它持有的 {@code PlayerRegistry}。这样窄接口与 service
+ * 都成为编译期图里的真实节点，且绑定返回的玩家注册表与运行时装配用的是同一实例。
+ *
+ * <p>真红依据：若任一 provider 的参数里出现 {@code BattleSession} 或任何战斗级 service，
+ * 图立即形成「BattleSession → L0/service → BattleSession」，编译期报
  * {@code [Dagger/DependencyCycle]}。
  */
 @Module
@@ -58,5 +62,23 @@ public final class BattleContextModule {
     @BattleScope
     BattleUnitLookup provideUnitLookup(UnitRegistry unitRegistry) {
         return unitRegistry;
+    }
+
+    /**
+     * 玩家运行态服务由图提供，运行时装配不再自行 new 它。
+     *
+     * @return 本场战斗唯一的玩家运行态服务
+     */
+    @Provides
+    @BattleScope
+    BattlePlayerRuntimeService providePlayerRuntimeService() {
+        return new BattlePlayerRuntimeService();
+    }
+
+    /** 把只读玩家查询窄接口绑定到 service 持有的权威实现，保证与运行时同一实例。 */
+    @Provides
+    @BattleScope
+    BattlePlayerLookup providePlayerLookup(BattlePlayerRuntimeService playerRuntimeService) {
+        return playerRuntimeService.getPlayerRegistry();
     }
 }

@@ -24,14 +24,14 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
  * <p>编译期 0 环的直接证据是 {@code mvn -pl scene-server -am clean compile -DskipTests}
  * 成功：Dagger 在注解处理阶段构建整张 BattleComponent 图，任何环都会以
  * {@code [Dagger/DependencyCycle]} 让构建失败。本测试额外提供两道守卫：
- * 运行时断言图能构建且 L0 底座跨场隔离；静态源码锁断言 L0 provider
+ * 运行时断言图能构建且 L0 底座跨场隔离；静态源码锁断言各 L0 provider
  * SHALL NOT 反向依赖战斗根对象或任何战斗级 service。
  *
- * <p>真红验证：把 {@code BattleContextModule.provideUnitRegistry} 的参数加上
+ * <p>真红验证：给任一 {@code BattleContextModule} provider 的参数加上
  * {@code BattleSession}，编译期即报
- * {@code [Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
- * provideUnitRegistry → UnitRegistry → provideBattleSession → BattleSession}；
- * 同时本类的静态源码锁也会 FAIL。恢复参数后编译与测试均恢复绿灯。
+ * {@code [Dagger/DependencyCycle] Found a dependency cycle}；同时本类的静态源码锁
+ * 也会 FAIL。恢复参数后编译与测试均恢复绿灯。第一批（provideUnitRegistry）与第二批
+ * （providePlayerRuntimeService）均已实测。
  */
 @DisplayName("阶段 A：L0 能力底座入图后的编译期零环守卫")
 class BattleContextGraphAcyclicTest {
@@ -39,18 +39,23 @@ class BattleContextGraphAcyclicTest {
     private static final String MODULE_REL =
         "scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/di/BattleContextModule.java";
 
+    private static final String UNIT_PROVIDER = "UnitRegistry provideUnitRegistry(";
+
+    private static final String PLAYER_SERVICE_PROVIDER =
+        "BattlePlayerRuntimeService providePlayerRuntimeService(";
+
+    private static final String PLAYER_LOOKUP_PROVIDER = "BattlePlayerLookup providePlayerLookup(";
+
     @Test
-    @DisplayName("directMoveCreatesCycle：图可构建，且 L0 provider 未反向依赖战斗根对象")
+    @DisplayName("directMoveCreatesCycle：图可构建，且两批 L0 provider 均未反向依赖战斗根对象")
     void directMoveCreatesCycleIsBlockedByDagger() throws IOException {
         BattleSession session = BattleSessions.create(9201L, "Battle-9201");
         assertNotNull(session.getUnitRegistry(), "图构建成功即证明编译期 0 环");
+        assertNotNull(session.getPlayerRuntimeService(), "第二批 service 由图提供");
 
-        String provider = providerSignature(readModule());
-        assertFalse(provider.contains("BattleSession"),
-            "L0 provider SHALL NOT 反向依赖 BattleSession；加回去会让 Dagger 报环（真红已实测）");
-        assertFalse(provider.contains("CombatService") || provider.contains("MovementService")
-            || provider.contains("TickSystem") || provider.contains("AppService"),
-            "L0 provider SHALL NOT 依赖任何以窄接口为构造参数的战斗级 service");
+        String source = readModule();
+        assertNoReverseDependency(providerSignature(source, UNIT_PROVIDER));
+        assertNoReverseDependency(providerSignature(source, PLAYER_SERVICE_PROVIDER));
     }
 
     @Test
@@ -61,23 +66,52 @@ class BattleContextGraphAcyclicTest {
 
         assertSame(first.getUnitRegistry(), first.getUnitRegistry(), "同一组件内 SHALL 复用同一 L0 实例");
         assertTrue(first.getUnitRegistry() != second.getUnitRegistry(), "跨战斗 SHALL NOT 共享 L0 实例");
+        assertSame(first.getPlayerRuntimeService(), first.getPlayerRuntimeService(),
+            "同一组件内 SHALL 复用同一 service 实例");
+        assertTrue(first.getPlayerRuntimeService() != second.getPlayerRuntimeService(),
+            "跨战斗 SHALL NOT 共享 service 实例");
+        assertSame(first.getPlayerRuntimeService().getPlayerRegistry(), first.getPlayerRegistry(),
+            "窄接口绑定与运行时装配 SHALL 指向同一 PlayerRegistry");
     }
 
     @Test
-    @DisplayName("L0 provider 只依赖叶子对象（进程级配置 / 本场入参 / 无状态工厂）")
-    void l0ProviderDependsOnlyOnLeaves() throws IOException {
-        String provider = providerSignature(readModule());
+    @DisplayName("第一批：UnitRegistry provider 只依赖叶子对象")
+    void l0UnitProviderDependsOnlyOnLeaves() throws IOException {
+        String provider = providerSignature(readModule(), UNIT_PROVIDER);
         assertTrue(provider.contains("SkillConfigManager"), "进程级配置应由图注入");
         assertTrue(provider.contains("BattleSeed"), "battleId 应取自本场入参而非战斗根对象");
         assertTrue(provider.contains("BattleSkillFactory"), "技能工厂应为无状态叶子");
     }
 
-    /** 截取 provideUnitRegistry 的签名，用于静态依赖边断言。 */
-    private static String providerSignature(String source) {
-        int start = source.indexOf("UnitRegistry provideUnitRegistry(");
-        assertTrue(start >= 0, "L0 provider 必须存在");
+    @Test
+    @DisplayName("第二批：BattlePlayerLookup 绑定到 service 持有的权威实现且无反向依赖")
+    void playerLookupBindsToServiceOwnedRegistry() throws IOException {
+        String source = readModule();
+        String lookup = providerSignature(source, PLAYER_LOOKUP_PROVIDER);
+        assertTrue(lookup.contains("BattlePlayerRuntimeService"),
+            "窄接口 SHALL 绑定到 service 持有的 PlayerRegistry，避免两份实例");
+        assertNoReverseDependency(lookup);
+
+        String service = providerSignature(source, PLAYER_SERVICE_PROVIDER);
+        assertTrue(service.contains("()"), "service provider SHALL 为无参叶子构造");
+        assertNoReverseDependency(service);
+    }
+
+    /** 断言 provider 签名里没有战斗根对象或战斗级 service 的反向依赖。 */
+    private static void assertNoReverseDependency(String signature) {
+        assertFalse(signature.contains("BattleSession"),
+            "L0 provider SHALL NOT 反向依赖 BattleSession；加回去会让 Dagger 报环（真红已实测）");
+        assertFalse(signature.contains("CombatService") || signature.contains("MovementService")
+            || signature.contains("TickSystem") || signature.contains("AppService"),
+            "L0 provider SHALL NOT 依赖任何以窄接口为构造参数的战斗级 service");
+    }
+
+    /** 截取指定 provider 的签名，用于静态依赖边断言。 */
+    private static String providerSignature(String source, String startMarker) {
+        int start = source.indexOf(startMarker);
+        assertTrue(start >= 0, startMarker + " 必须存在");
         int end = source.indexOf(") {", start);
-        assertTrue(end > start, "L0 provider 签名必须可读");
+        assertTrue(end > start, startMarker + " 签名必须可读");
         return source.substring(start, end + 1);
     }
 

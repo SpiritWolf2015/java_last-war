@@ -5,6 +5,7 @@ import dagger.Subcomponent;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 
 /**
@@ -13,8 +14,8 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
  * <p>战斗根对象是本组件的唯一出口：战斗级 service 与进程级配置由 BattleSessionModule 集中装配，
  * 由编译期校验注入参数；跨战斗 SHALL NOT 共享本组件实例。
  *
- * <p>阶段 A：{@link BattleContextModule} 把 L0 能力底座（UnitRegistry / BattleUnitLookup）
- * 纳入编译期图，使「实现者 ↔ 根对象」的依赖边可被 Dagger 检出环。
+ * <p>阶段 A：{@link BattleContextModule} 把 L0 能力底座与只读窄接口纳入编译期图，
+ * 使「实现者 ↔ 根对象」的依赖边可被 Dagger 检出环。
  */
 @BattleScope
 @Subcomponent(modules = {BattleSessionModule.class, BattleMessageRoutingModule.class,
@@ -31,8 +32,11 @@ public interface BattleComponent {
     /** 本场战斗的消息路由器（@BattleScope，跨战斗不共享）。 */
     BattleMessageRouter battleMessageRouter();
 
-    /** L0 只读单位查询能力：编译期图里的真实窄接口出口，与 battleSession 共享同一 UnitRegistry。 */
+    /** L0 只读单位查询能力：与 battleSession 共享同一 UnitRegistry。 */
     BattleUnitLookup unitLookup();
+
+    /** L0 只读玩家查询能力：与 battleSession 共享同一 PlayerRegistry。 */
+    BattlePlayerLookup playerLookup();
 
     /** 每场战斗的组件工厂，由进程级根组件提供。 */
     @Subcomponent.Factory
