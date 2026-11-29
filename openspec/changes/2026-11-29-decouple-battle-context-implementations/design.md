@@ -254,6 +254,42 @@ SHALL NOT 反向依赖 `BattleSession`。D3 的「L0 不转发到 L1 service」�
 阶段 B 渐进迁移中允许承载者持有 L1 service（运行时循环引用，Java 允许且非创建依赖），
 但 SHALL NOT 把 service 反向注入图内 L0 provider，避免重新引入编译期环。
 
+## D9 阶段 B 第一批实施订正与规模基线销项（2026-11-29）
+
+第一批按 D8 定稿落地，实施中三处实证订正，并记录一个里程碑。
+
+**订正 1 · 3 参入口必须保持自调用。** `BattleSession.submitMessage(3 参)` 原为
+`return submitMessage(..., null)`，测试子类（`RobotSkillSelectionTest` 等）覆写 4 参
+`submitMessage` 录制消息。首版把 3 参也改为委托到 `BattleMessageGatewayImpl`，绕过
+动态分派，定向回归报 11 处「应发送 xxx」失败。恢复自调用后只有 4 参实现体迁出，
+子类覆写语义逐字保留；承载者内部的 3 参重载同样是自调用。
+
+**订正 2 · 承载者层次为 controller。** `BattleMessageRouter implements InBattleController`，
+`BattleLayerContractTest.serviceDoesNotDependOnController` 禁止 `InBattleService`
+实现类持有 controller 类型字段。消息入站本就是 controller 职责（入站消息入口 / 分发 /
+协议适配），故承载者改声明 `InBattleController`；它依赖 `BattlePlayerMembershipService`
+（service）方向正确，与 router 同层依赖不构成反向边。
+
+**订正 3 · 框架 getter 可见性。** `BattleActorRuntime.isInBattleThread()` 原为包级，
+承载者在 `battle.world` 包跨包调用不可见 → 放宽为 `public`（与 `isRunning()` /
+`getMessageQueueSize()` 一致），不改语义。
+
+**兼容桥接。** `BattleMessageConsumer`（在 `BattleSession.startBattle()` 里
+`new BattleMessageConsumer(this)`）调用包级 `processBattleMessage`，故根对象保留该方法
+为单行委托桥接壳（规则第 6 节），SHALL NOT 删除；实现体已全部迁到承载者。
+`setBattleMessageRouter` 转发到承载者，调用方（`BattleSessionRuntimeFactory` 与 3 处
+测试）零改动。
+
+**里程碑：规模基线销项。** 第一批把 `BattleSession` 从 3040 行降到 3007 行，有效行
+**1990**（< 2000），`JavaSizeContractTest.scenarioS3_repositoryPassesTheGate` 以
+`STALE` 强制销项 → 删除 `java_size_allowlist.txt` 的 `class:` 条目（3 条 → 2 条）。
+这提前达成了 tasks 6.2（原计划阶段 E 才做）；6.1「全部实现体迁出后只剩 facade」
+仍未完成，SHALL NOT 因规模达标就宣告阶段 E 完成。
+
+**验证**：0 环编译；真红给已有 `provideRuntimeState` 注入 `BattleSession` 报
+`[Dagger/DependencyCycle]`（exit=1，恢复后 0 环，证明门禁未失效，非本批新环）；
+定向 110 用例、全量 `mvn test` 1627 用例全绿；全套 12 步 `ALL CHECKS PASSED`。
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

@@ -144,15 +144,23 @@
 > 阶段 B 的承载者由 `BattleAssembler` 装配（持有 L1 service，不入 Dagger 图），
 > 验证三件套见 design D8：编译期 0 环 + 真红证明门禁未失效 + 行为等价性测试。
 
-- [ ] 3.1 **第 1 批（`BattleMessageGateway`，已定稿见 design D8）**：新建
+- [x] 3.1 **第 1 批（`BattleMessageGateway`，本轮完成）**：新建
       `battle/world/BattleMessageGatewayImpl.java`（实现 `BattleMessageGateway` 与
-      `InBattleService`），把 2 个 `submitMessage` 与私有 `processBattleMessage` 的
+      `InBattleController`），把 4 参 `submitMessage` 与 `processBattleMessage` 的
       实现体从 `BattleSession` 迁入；承载者由 `BattleAssembler` 装配，持有
-      `BattleActorRuntime` / `BattleMessageRouter` / `BattlePlayerMembershipService`
-      （诊断日志）/ `battleId`（日志），SHALL NOT 反向依赖 `BattleSession`。
-      `BattleSession` 对应方法改为单行委托，删除私有 `processBattleMessage`。
-      验收：编译期 0 环；真红针对已有 L0 provider 证明门禁未失效；
-      新增行为等价性测试覆盖消息投递的同步 / 异步分支与返回值。
+      `BattleActorRuntime` / `BattleMessageRouter`（运行时 setter 注入）/
+      `BattlePlayerMembershipService`（诊断日志）/ `battleId`（日志）。
+      **实证订正 3 处**（落 design D9）：① 3 参 `submitMessage` SHALL 保持自调用
+      `return submitMessage(..., null)`，否则绕过测试子类覆写的动态分派（首版定向
+      回归报 11 处失败）；② `BattleMessageRouter` 是 `InBattleController`，承载者
+      SHALL 声明 `InBattleController` 而非 `InBattleService`；③ `BattleActorRuntime
+      .isInBattleThread()` 放宽为 public 供跨包承载者调用。
+      `BattleSession` 删除 `battleMessageRouter` 字段，4 参入口与路由实现体改为单行
+      委托，`processBattleMessage` 保留为兼容桥接壳（`BattleMessageConsumer` 依赖）。
+      新增 `BattleMessageGatewayParityTest`（6 用例：3/4 参委托、同步路由、异步入队、
+      router 空值丢弃、异常兜底、源码锁）。0 环编译通过；真红给 `provideRuntimeState`
+      注入 `BattleSession` 报 `[Dagger/DependencyCycle]`（证明门禁未失效）；
+      定向 110 用例、全量 1627 用例全绿；`BattleSession` 降到 1990 有效行。
 - [ ] 3.2 第 2 批（出站 / 通知类）：`BattleOutboundGateway` / `BattleNotifyGateway`，
       同步复核 `BattleNotifyService` / `SightNotifyService` 的构造依赖
       （`BattleMessageGateway` 已上移至 3.1 单独成批）
@@ -203,8 +211,12 @@
 - [ ] 6.1 `battle/manager/BattleSession.java`：核对删除全部已迁出的实现体后，只剩线程边界、
       系统装配、phase 编排 facade 与对外 API facade（A1）；
       用 `python scripts/ci/check_java_size.py --all` 复核有效行数
-- [ ] 6.2 `scripts/ci/java_size_allowlist.txt`：若 `BattleSession` 已降到 2000 有效行以内，
-      删除对应 `class:` 条目（由门禁 `STALE` 强制销项），SHALL NOT 通过加新条目放行其它违规
+- [x] 6.2 **提前达成（本轮）**：阶段 B 第一批迁出 33 行实现体后，`BattleSession`
+      实测 1990 有效行（< 2000），`JavaSizeContractTest` 以 `STALE` 强制销项 →
+      已删除 `java_size_allowlist.txt` 的 `class:` 条目，基线从 3 条降到 2 条；
+      `check_java_size.py --all` 复核 `violations=0 stale=0`。
+      SHALL NOT 通过加新条目放行其它违规（剩余 2 条仍是存量方法违规）。
+      注意：6.1「全部实现体迁出后只剩 facade」仍未完成，规模达标不等于阶段 E 完成。
 - [ ] 6.3 复核 17 个窄接口的方法集合逐字未变（调用方零改动承诺，design Non-Goal）
 
 ## 7. 验证与归档

@@ -68,6 +68,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
@@ -208,8 +209,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 战斗内系统：机器人 AI 行为树 tick。 */
     private RobotAiSystem robotAiSystem;
 
-    /** 本场战斗的消息路由器（@BattleScope），由 BattleComponent 在装配期注入。 */
-    private BattleMessageRouter battleMessageRouter;
+    /** 消息入站能力承载者：由装配器注入，根对象只做单行委托。 */
+    private BattleMessageGatewayImpl messageGateway;
 
     /** 由装配期绑定：owner 线程 100ms 心跳节拍的委托。 */
     private LongConsumer heartbeatTickDelegate = new NoopLongConsumer();
@@ -368,6 +369,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.playerRuntimeService = assembler.playerRuntimeService;
         this.runtimeState = assembler.runtimeState;
         this.robotSkillMemory = assembler.robotSkillMemory;
+        this.messageGateway = assembler.messageGateway;
         this.skillConfig = assembler.skillConfig;
         this.unitConfig = assembler.unitConfig;
         this.robotAiConfig = assembler.robotAiConfig;
@@ -678,24 +680,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public boolean submitMessage(long playerId, int messageId, byte[] messageBytes, ChannelHandlerContext ctx) {
-        // 强 A 形态：玩家入场可能通过 command 异步生效（避免外线程直接写 membership service）。
-        // 因此这里不再以 containsPlayer 作为“拒收条件”，仅作为诊断信息。
-        if (!playerMembershipService.containsPlayer(playerId) && LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Player {} not yet in battle {} players membership, but message accepted: {}",
-                playerId, battleId, messageId);
-        }
-
-        if (actorRuntime.isRunning() && actorRuntime.isInBattleThread()) {
-            processBattleMessage(new NetMessage(playerId, messageId, messageBytes, ctx));
-            return true;
-        }
-
-        boolean accepted = actorRuntime.submitMessage(playerId, messageId, messageBytes, ctx);
-        if (accepted && LOGGER.isDebugEnabled()) {
-            LOGGER.debug("Submitted message {} from player {} to battle {} queue size: {}",
-                messageId, playerId, battleId, actorRuntime.getMessageQueueSize());
-        }
-        return accepted;
+        return messageGateway.submitMessage(playerId, messageId, messageBytes, ctx);
     }
 
     /**
@@ -838,27 +823,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         lifecycleCoordinator.resumeBattle();
     }
 
-    /**
-     * 处理单个战斗消息
-     * @param message 消息上下文
-     */
+    /** 兼容历史入口：BattleMessageConsumer 经本方法在 owner 线程内处理消息。 */
     void processBattleMessage(NetMessage message) {
-        long playerId = message.getPlayerId();
-        int messageId = message.getMessageId();
-        byte[] messageBytes = message.getMessageBytes();
-        ChannelHandlerContext ctx = message.getCtx();
-
-        if (battleMessageRouter == null) {
-            LOGGER.error("No battleMessageRouter set, dropping message {} from player {} in battle {}",
-                messageId, playerId, battleId);
-            return;
-        }
-        try {
-            battleMessageRouter.route(playerId, messageId, messageBytes, ctx);
-        } catch (Exception e) {
-            LOGGER.error("Error processing message {} from player {} in battle {}",
-                messageId, playerId, battleId, e);
-        }
+        messageGateway.processBattleMessage(message);
     }
 
     // ==================== AI 机器人（Hero 行为树） ====================
@@ -1283,9 +1250,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         notifyService.notifyCurCp(targetGuid, personCp, teamCp);
     }
 
-    /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配。 */
+    /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配，转发到承载者。 */
     public void setBattleMessageRouter(BattleMessageRouter battleMessageRouter) {
-        this.battleMessageRouter = battleMessageRouter;
+        messageGateway.setBattleMessageRouter(battleMessageRouter);
     }
 
     /** 注入本场心跳阶段推进入口；由 BattleSessionRuntimeFactory 装配。 */

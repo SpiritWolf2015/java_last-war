@@ -97,7 +97,7 @@ public class BattleActorRuntime {
         return context.offerCommand(command);
     }
 
-    boolean isInBattleThread() {
+    public boolean isInBattleThread() {
         return context.isInBattleThread();
     }
 
