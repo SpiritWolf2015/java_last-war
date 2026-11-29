@@ -27,6 +27,10 @@ tools: Read, Grep, Glob, Bash
 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2；本维度不重复报，但发现相关
 结构改动（`implements` / 类名变更）时 SHALL 在 P6 里如实记录。
 
+Java 源文件规模（单类 2000 / 单方法 200 有效行，只剔除注释与空行）由
+`check_all.py` 第 12 步的 `check_java_size.py` 独立强制，细则见
+`.codebuddy/rules/Java源文件规模规范.md`；本维度不重复报。
+
 ## 项目约束（违反即缺陷）
 
 1. **只读**：不改任何文件，不跑 mvn，不 git add / commit / push。

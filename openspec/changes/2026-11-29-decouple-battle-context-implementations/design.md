@@ -1,0 +1,162 @@
+# 设计：先解环再搬实现——战斗上下文窄接口的实现归属
+
+## Context
+
+`BattleSession` 是编译期 Dagger 图里唯一同时实现 14 个能力域窄接口的对象。2026-11-05
+`refactor-battle-object-graph-composition` 把装配职责搬进 `BattleAssembler` /
+`BattleSessionModule`，并实测「现状图 224 个环 100% 经过 `BattleSession`；移除所有指向
+`BattleSession` 的边后 0 个环」。当时 service 已改为依赖**窄接口**而不是具体根类，
+所以图里不再有 `BattleSession` 节点——环被消掉了，但**窄接口的唯一实现仍然是它**：
+Dagger 把 `BattleUnitLookup` / `BattleNotifyGateway` / … 全都绑定到同一个 `BattleSession`
+实例。这正是它如今 326 方法 / 3047 行的结构成因。
+
+因此本 change 不是「把 335 个方法搬走」的文本搬运，而是**改变绑定拓扑**：让每个窄接口
+有独立的实现承载者，同时保证这些承载者不重新把环带回来。
+
+## D1 现状实测（2026-11-29，全库 `src/main/java`）
+
+| 项 | 实测值 | 证据 / 口径 |
+|---|---|---|
+| `BattleSession` | 3047 行 / 2015 有效行 / 69 字段 / 326 方法 | `BattleSession.java:118-122` 的 implements 列表；有效行剔除注释与空行 |
+| 实现的窄接口 | **14 个**，共 119 个方法声明 | `battle/world/*Access|Lookup|Gateway|View` |
+| 未标 `@Override` 的 facade 方法 | 236 个，其中 206 个被其它生产文件调用 | `BattleSession.java` 全量方法签名扫描 |
+| 聚合契约 | `BattleContextView extends` **13 个**窄接口，自身 0 方法 | `battle/world/BattleContextView.java:11-15` |
+| 依赖窄接口的 service 构造器 | **30 个** | `BattleAssembler.java:144-196` 与各 service 构造器签名 |
+| 依赖 `BattleContextView` 的运行时对象 | **7 个**（`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` / `SightContext` / `PassiveSkillInstance` 相关） | 构造器参数类型扫描 |
+| `BattleSession` 具体类型引用 | 102 文件 / 259 处（54 import + 205 真实类型使用） | 去注释 + 词边界，排除 `GuideBattleSession` 等复合类名 |
+| 窄接口引用 | 约 590 处 / 约 200 文件 | 17 个接口（含 3 个聚合继承项）出现次数 |
+| 窄接口实现方法体 | 抽查 45 个 `@Override` **全部为薄转发**（`combatService` / `movementService` …） | `BattleSession.java` `@Override` 方法体抽样 |
+| 存量规模违规 | 1 类（`BattleSession` 2015）+ 2 方法（`createSchema` 236 / `doSightDiff` 220） | `check_java_size.py --all`，已由 `java_size_allowlist.txt` 登记 |
+
+## D2 环的两个来源（精确化上一轮的「14 个实现类互相调用」）
+
+上一轮表述「14 个实现类之间必然互相调用」不够精确。实测后真正的环是两条：
+
+**环 A · 实现 → service → 窄接口 → 实现。**
+`BattleAssembler.java:155-186` 里 `new BattleEffectManager(session)`、
+`new PassiveSkillManager(session, session, session, session)`、
+`new BattleSpawnSystem(session, session, …)` 等 30 个 service 的构造参数都是 `session`
+（按窄接口声明）；而 `BattleSession` 里对应窄接口的方法体又转发到这些 service 或
+`BattleUnitCombatService` / `BattleUnitMovementService`。若把实现直接拆成 14 个类并保留
+「转发到 service」，Dagger 解析 `BattleNotifyGatewayImpl → BattleNotifyService →
+BattlePlayerLookup → BattlePlayerLookupImpl → …` 时必然回到某个已依赖窄接口的 service，
+编译期报 `[Dagger/DependencyCycle]`。
+
+**环 B · 聚合契约与运行时对象。**
+`BattleContextView` 继承 13 个窄接口，是运行时动态对象（`GameUnit.getSession()` 返回类型）
+与 `BattleUnitFactory` 的唯一句柄。若拆开实现，就得有一个对象同时实现 13 个接口；它必然
+依赖 13 个实现者，而 `BattleUnitFactory` / `SightSystem`（构造器含 `BattleContextView`）
+又依赖它 → 工厂与聚合实现者互相等待。这一条与 A 无关，是独立的第二个环源。
+
+**结论**：解环的关键不是减少实现类数量，而是让窄接口的实现者**只依赖不反向依赖它们的
+叶子对象**（状态容器 / 注册表 / 配置管理器 / 出站通道），并把聚合契约从「需要单一实现者」
+改成「按能力分别注入」或「无状态纯委托门面」。
+
+## D3 解环方案：抽一层能力底座（对齐 2026-11-05 D3）
+
+2026-11-05 用 `BattleThreadContext` / `BattleTickDispatcher` / `BattleLifecycleState`
+三个对象消环：让原本互相回调的类都改为依赖这三个**不反向依赖任何 service** 的对象。
+本 change 复用同一手法，分三层：
+
+| 层 | 内容 | 允许依赖 | 禁止依赖 |
+|---|---|---|---|
+| L0 能力底座 | 若干 per-battle 承载对象，按能力域分组实现 14 个窄接口 | 叶子状态：`UnitRegistry` / `PlayerRegistry` / `BattleRuntimeContext` / 各 `*ConfigManager` / `BattleOutbound` / `BattleUnicastOutbound` / `BattleThreadContext` | 任何 `battle/system/*Service`、`*TickSystem`、`*AppService`、工厂、其它能力底座 |
+| L1 service | 现有 30 个 service 与 6 个 tick 系统 | L0 提供的窄接口（经构造器注入）、彼此之间保持现有 DAG | 不得反向被 L0 依赖 |
+| L2 门面 | `BattleSession` / `GuideBattleSession` | L0 窄接口 + 线程门禁 + 装配结果 | 不得承载业务算法 |
+
+L0 的实现方法体 SHALL 直接读 / 写 L0 叶子对象（例如单位查询走 `UnitRegistry`、通知走
+出站通道、配置查询走 `*ConfigManager`），SHALL NOT 转发到 L1 service。这样 L0 → 叶子、
+L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
+
+`BattleContextView` 的处理按 D4 阶段 C 单独推进：优先让 7 个运行时对象改为按实际需要
+声明 1-2 个窄接口（工厂分别注入）；确需一次性取得全部能力的调用方，保留一个**无运行态
+字段、只做单行委托**的聚合门面，且 SHALL NOT 被 L0 实现者反向依赖。
+
+## D4 分阶段（先解环，再搬实现）
+
+- **阶段 A（解环，先做）**：建 L0 承载对象与 Dagger 绑定，验证编译期图为 DAG、0 环。
+  此阶段**不动** `BattleSession` 的任何方法体，窄接口仍可由它实现或双绑定过渡，
+  但 L0 对象必须已存在且无反向依赖。验收：`mvn -pl scene-server -am clean compile` 成功，
+  `BattleDiSmokeTest` 与 `BattleConcurrentLifecycleTest` 通过。
+- **阶段 B（搬实现）**：按能力域分批把窄接口实现从 `BattleSession` 迁到 L0，
+  `BattleSession` 对应方法改为单行委托；每批跑定向回归，禁止一次性全量迁移。
+- **阶段 C（收窄聚合契约）**：7 个运行时对象改为按能力分别注入；聚合契约退化或删除。
+- **阶段 D（继承链）**：`GuideBattleSession` 的 override 与 guide 专属能力随 L0 归属同步
+  处理，`supportsGuideBattleSpecialization()` / `enableGuideBattleEventRule()` 语义不变。
+- **阶段 E（facade 收敛与验收）**：`BattleSession` 只留线程边界、系统装配、phase 编排与
+  对外 API facade；核对有效行数是否降到规模规范阈值以内，更新 `java_size_allowlist.txt`
+  的 `class:` 条目（拆分完成后由 `STALE` 强制销项），跑全套门禁与全量测试。
+
+阶段 A 未完成前 SHALL NOT 开始阶段 B；这是本 change 的硬顺序约束。
+
+## D5 `GuideBattleSession` 与测试入口
+
+`GuideBattleSession extends BattleSession`，`BattleSessionModule.provideBattleSession()`
+按 `SceneBattleType.GUIDE1` 分支创建它并 `attachServices()`。拆分时：
+- 阶段 B 每批迁移都要同时复核子类 override，避免父类方法改委托后子类语义漂移；
+- 测试侧统一入口 `BattleSessions`（2026-11-05 6.1 收口 206 处直接构造）保持不变，
+  新增 / 修改的 L0 对象由 `BattleAssembler` 在 `attachServices()` 之前构造完成；
+- `BattleConcurrentLifecycleTest` 的多场战斗对象图隔离断言 SHALL 扩展覆盖 L0 对象
+  （跨场互不共享、同场复用同一 `@BattleScope` 实例）。
+
+## Goal / Non-Goal
+
+- Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；
+  对外行为、协议、线程模型与 C++ 对齐结论逐字不变。
+- Non-Goal：不改 `GameUnit` / `SightSystem` 等其它大类的体积（由规模规范另批跟踪）；
+  不改窄接口的**方法集合**（保持调用方零改动）；不引入新的运行时动态对象创建入口；
+  不改变 `BattleAssembler` 的构造顺序语义之外的装配契约；不迁移进程级单例的持有方式。
+
+## 落点（按 `.codebuddy/rules/BattleSession拆分开发规则.md` 第 4 节）
+
+| 目标 | 目录 | 依据 |
+|---|---|---|
+| 窄接口的能力底座实现（L0） | `battle/world/` | 属「运行态与数据模型」的对外契约承载，与窄接口同包便于绑定 |
+| 聚合契约 / 窄接口定义 | `battle/world/` | 现有位置，不改包名以免放大调用点 |
+| Dagger 绑定与装配 | `battle/di/`（`BattleSessionModule` / `BattleAssembler` / 新增 `*Module`） | 装配层，不属 model / world / system / service |
+| `BattleSession` 委托壳 | `battle/manager/BattleSession.java` | 线程边界 + facade 白名单 |
+| 语义锁测试 | `scene-server/src/test/.../battle/` | 按模块就近 |
+
+每个新增类 SHALL 单独一个 `.java` 文件、恰好一个顶层类型、按职责声明恰好一个
+`InBattle*` 契约（L0 属 dao / service 层，视职责定），依赖单向 controller → service →
+dao → pojo；SHALL NOT 提供跨战斗全局反查入口。
+
+## Architecture Principles Compliance
+
+按 `openspec/architecture-principles.md` 检查清单 1-20 逐条核对（范围为本 change 的
+结构重构与分阶段任务，不含其它模块）：
+
+| # | 检查项 | 结论 |
+|---|---|---|
+| 1 | SRP | 触及并改善。把 14 个能力域从单一根对象拆到各自承载者，每个类只负责一组能力；`BattleSession` 只剩 facade。 |
+| 2 | OCP | 触及并改善。新增能力只加绑定与承载者，不改装配代码里的分支。 |
+| 3 | LSP | 触及。`GuideBattleSession` 继承链须保持可替换（D5），阶段 B 逐批复核 override。 |
+| 4 | DIP | 触及并改善。service 继续依赖窄接口而非具体实现；L0 实现者由 Dagger 绑定注入，不 new 具体实现。 |
+| 5 | ISP | 触及并改善。运行时对象从聚合契约收窄到 1-2 个窄接口（阶段 C），不再被迫看到 13 个能力域。 |
+| 6 | LoD | 触及并改善。消除 `session.getXxx().getYyy()` 跨层链，L0 直接持有叶子对象。 |
+| 7 | CARP | 涉及。继承链只保留 `GuideBattleSession → BattleSession`，新增能力一律组合，不加深继承层次。 |
+| 8 | A1 战斗根对象只加门禁与单行委托 | 满足且为本 change 目标。迁移后 `BattleSession` 只留参数校验 + 线程门禁 + 单行委托。 |
+| 9 | A2 单例由编译期图持有 / 无 Spring | 满足。L0 对象由 `@BattleScope` 图持有，不引入 `getInstance()` / 容器反查 / Spring 注解。 |
+| 10 | A3 `VirtualExecutors` | 不涉及。不新增异步与线程。 |
+| 11 | A4 Nacos 无本地兜底 | 不涉及。 |
+| 12 | A5 路由唯一归属 | 不涉及。 |
+| 13 | A6 C++ 语义 | 不涉及（纯结构重构），不改变任何 C++ 对齐结论。 |
+| 14 | A7 battle 内 ID | 不涉及。 |
+| 15 | A8 线格式 | 不涉及。 |
+| 16 | A9 外部源码只读 | 满足。不触碰 `cpp_lastwar` / `unity_lastwar`。 |
+| 17 | A10 一文件一主体 / 禁 lambda·匿名类·switch | 满足。新增 L0 类各自独立文件，无嵌套类型 / lambda / 方法引用 / switch。 |
+| 18 | A10 P1/P5/P6 与 patch 发布 | 涉及。拆分会增删类与方法、改 `implements`，属结构变更；SHALL 走停服更新，若本次要 patch 则按 `JVM热更友好编码规范.md` 拆分两次发布或改走停服更新。 |
+| 19 | A10 / 4.1.2 四层卫生 J1~J4 | 满足。L0 类不在契约类里放 static final 常量（放 `XxxConsts`）、类名后缀与契约层次一致、不写无序列化语义的 `transient`；`check_layer_hygiene.py` 第 11 步全量硬门禁不受影响。 |
+| 20 | A10 / 规模规范 | 满足。新增 L0 类各自远小于 2000 有效行、方法远小于 200 有效行；`BattleSession` 拆分后 SHALL 核对是否降到阈值内并销项基线；`check_java_size.py` 第 12 步全量硬门禁不受影响。 |
+
+## 验证策略
+
+- 阶段 A 的「0 环」是编译期证据：`mvn -pl scene-server -am clean compile -DskipTests`
+  成功即证明 Dagger 图无环；失败时 SHALL 以 `[Dagger/DependencyCycle]` 为准回退该批绑定，
+  SHALL NOT 用懒加载 / `Provider<T>` / 容器反查绕过。
+- 每批定向回归（前置 `export JAVA_HOME=/d/soft/green/jdk/konaJdk/21`）：
+  `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattleDiSmokeTest,BattleConcurrentLifecycleTest" test`。
+- 每批 `python scripts/ci/check_all.py`（含第 3 步线程归属、第 5 步热更形态、
+  第 11 步四层卫生、第 12 步规模门禁）。
+- 最终 `mvn test` 全量 + `openspec validate --changes`，证据（命令 / 退出码 / 用例数 /
+  commit hash）逐批记入 tasks.md。

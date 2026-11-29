@@ -52,6 +52,9 @@ tools: Read, Grep, Glob, Bash
 7. 去 Spring Boot 目标态（`禁止手写进程级单例.md` / A2）：新增 / 修改代码是否残留 Spring 容器注解
    （`@Autowired` / `@Bean` / `@Value` / `@Component` / `@PostConstruct` 等）、`SpringApplication.run`
    或 `application*.yml`？配置是否只在构造期从 XML 读取、生命周期走显式 `init()` / `close()`？
+8. `Java源文件规模规范.md`：新增 / 修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200
+   有效行（只剔除注释与空行）？是否把新违规加进 `scripts/ci/java_size_allowlist.txt` 放行
+   （应为否，基线只减不增）？核对 `check_java_size.py`（`check_all.py` 第 12 步）全量硬门禁。
 
 ## 输出格式（字段名一字不改）
 

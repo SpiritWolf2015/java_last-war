@@ -197,6 +197,18 @@ const DIMENSIONS = [
       '每条 finding 必须带真实 文件:行号 证据；src/test 暂豁免第一层，不要报测试里的 Mockito lambda。\n' +
       '四层架构卫生 J1~J4 由 check_all.py 第 11 步的 check_layer_hygiene.py 独立强制，本维度不重复报。',
   },
+  {
+    key: 'java-size',
+    title: 'Java 源文件规模',
+    agentType: 'architecture-reviewer',
+    task: '先全文读 .codebuddy/rules/Java源文件规模规范.md，再核对本批改动的手写业务 Java 文件：\n' +
+      '单个类 SHALL NOT 超过 2000 有效行、单个方法 SHALL NOT 超过 200 有效行；\n' +
+      '有效行只剔除注释与空行（import / package / 字符串 / 文本块都计入）；\n' +
+      '只评 src/main/java，src/test 与 target/generated-sources 生成代码不在范围内；\n' +
+      '可跑 python scripts/ci/check_java_size.py --all 取全量门禁结论交叉验证；\n' +
+      '发现超标 SHALL 报 finding 并在 fix_hint 给出拆分方向，SHALL NOT 建议加进基线放行。\n' +
+      '每条 finding 必须带真实 文件:行号 证据；已核对项写进 checked_and_clean。',
+  },
 ]
 
 phase('Review')

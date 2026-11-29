@@ -39,6 +39,11 @@ skills: scene-server-cpp-java-migration
     `static final` 常量，常量放各模块 `XxxConsts`；带四层后缀的业务类 SHALL 声明恰好一个契约，
     类名后缀与契约层次一致（状态载体用 `State` / `Info` / `Snapshot`，SHALL NOT 叫 `XxxController`）；
     未实现 `Serializable` 的类 SHALL NOT 写 `transient`；POJO 用 Lombok 注解生成访问器，零手写方法。
+13. **Java 源文件规模（规则 `Java源文件规模规范.md`，`check_all.py` 第 12 步）**：新增 / 修改
+    的类 SHALL NOT 超过 2000 有效行、方法 SHALL NOT 超过 200 有效行（只剔除注释与空行）；
+    超标 SHALL 拆分到独立类 / 方法，SHALL NOT 把新违规加进 `java_size_allowlist.txt` 放行。
+    完成后跑 `python scripts/ci/check_java_size.py --all` 确认；只评 `src/main/java`，
+    `src/test` 与生成代码不在范围内。
 
 ## 文件所有权（铁律）
 

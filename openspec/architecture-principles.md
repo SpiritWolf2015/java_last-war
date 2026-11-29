@@ -201,6 +201,11 @@ patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热�
 作为 `check_all.py` 第 11 步全量强制，细则见
 `.codebuddy/rules/BattleSession拆分开发规则.md` 4.1.2。
 
+Java 源文件规模（单个类 SHALL NOT 超过 2000 有效行、单个方法 SHALL NOT 超过 200 有效行，
+有效行只剔除注释与空行）是另一项独立的源码形态约束，SHALL 由
+`scripts/ci/check_java_size.py` 作为 `check_all.py` 第 12 步全量强制，细则见
+`.codebuddy/rules/Java源文件规模规范.md`。
+
 ---
 
 ## 原则应用优先级
@@ -246,6 +251,7 @@ patch 发布前 SHALL 经 diff 审查阻断。细则：`.codebuddy/rules/JVM热�
 | 17 | 新增/修改的 Java 文件是否一文件一主体，未引入嵌套类型、匿名内部类、lambda / 方法引用、`switch` 语法？ | A10 |
 | 18 | 变更是否引入 P1/P5/P6 结构变更（增删方法/字段/接口、枚举值增删、`extends`/`implements` 变更）？本次若走 patch 发布是否已被 diff 审查阻断并改为停服更新？ | A10 |
 | 19 | 四层架构卫生 J1~J4 是否合规：声明契约的类是否仍混排 `static final` 常量（应迁 `XxxConsts`）、带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与契约层次一致、无 `Serializable` 语义是否仍写 `transient`？ | A10 / 4.1.2 |
+| 20 | 新增/修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200 有效行（只剔除注释与空行），且未把新违规加进基线放行？ | A10 / 规模规范 |
 
 ### 三套四层契约
 

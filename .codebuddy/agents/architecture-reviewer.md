@@ -93,6 +93,10 @@ GUID 与线格式、JVM 热更友好结构）。
 19. A10 / 4.1.2：四层架构卫生 J1~J4 是否合规——静态常量是否迁出契约类到 `XxxConsts`、
     带四层后缀的业务类是否声明恰好一个契约、类名后缀是否与层次一致、无序列化语义是否仍用 `transient`？
     核对 `scripts/ci/check_layer_hygiene.py`（`check_all.py` 第 11 步）纯全量硬门禁（无基线文件）。
+20. A10 / 规模规范：新增 / 修改的手写业务 Java 文件是否超出单类 2000 / 单方法 200 有效行
+    （只剔除注释与空行，import / 字符串 / 文本块计入）？核对 `scripts/ci/check_java_size.py`
+    （`check_all.py` 第 12 步）全量硬门禁；超标 SHALL 拆分重构，SHALL NOT 把新违规加进
+    `java_size_allowlist.txt` 放行（基线只减不增）。`src/test` 与生成代码不在范围内。
 
 ## 判定尺度（重要）
 

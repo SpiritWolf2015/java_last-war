@@ -76,6 +76,16 @@ context: |
     Controller). J4: classes not implementing Serializable/Externalizable SHALL NOT use
     transient fields. All existing violations have been retired; the gate is a pure full-scan
     hard gate with no allowlist and no exemption: any J1-J4 violation blocks immediately.
+  - Java source size (rule .codebuddy/rules/Java源文件规模规范.md): a single class SHALL NOT
+    exceed 2000 effective lines and a single method SHALL NOT exceed 200 effective lines.
+    Effective lines exclude comments and blank lines only — imports, package declarations,
+    string/char literals and Java text blocks count. Only hand-written business code under
+    each module's src/main/java is in scope: src/test, target/ build output and
+    generated-sources/ (protobuf/Dagger generated code) are excluded; a business package
+    literally named target (e.g. sceneserver/battle/target) is hand-written code and is NOT
+    excluded. Limits are strict: 2000/200 pass, 2001/201 fail and SHALL be split, never
+    allowlisted. Enforced by scripts/ci/check_java_size.py as step 12 of check_all.py, with
+    java_size_allowlist.txt baseline + STALE eviction and JavaSizeContractTest as source lock.
   - Never git push; local commits only.
 
 # Per-artifact rules (optional)
@@ -136,6 +146,12 @@ rules:
       business-suffixed classes, class-name suffix matching the declared layer, and no transient
       fields without Serializable. Cite .codebuddy/rules/BattleSession拆分开发规则.md section 4.1.2
       and scripts/ci/check_layer_hygiene.py (step 11 of check_all.py).
+    - >-
+      New or edited Java files SHALL stay within the source-size limits: <=2000 effective lines
+      per class and <=200 effective lines per method, where effective lines exclude only comments
+      and blank lines. A violation SHALL be resolved by splitting the class or method, never by
+      adding the file to an allowlist. Cite .codebuddy/rules/Java源文件规模规范.md and
+      scripts/ci/check_java_size.py (step 12 of check_all.py).
   specs:
     - >-
       Specs describe observable behavior (ADDED/MODIFIED/REMOVED requirements), not implementation
@@ -190,3 +206,8 @@ rules:
       --self-test plus the full check_all.py step 3 in verification. A task that resolves a
       cross-thread write by adding a lock or concurrent container instead of a command
       channel is a defect.
+    - >-
+      Every task creating or editing a Java source file MUST state how the file stays within
+      the source-size limits (<=2000 effective lines per class, <=200 per method) and include
+      python scripts/ci/check_java_size.py --all in verification. New violations SHALL NOT be
+      added to java_size_allowlist.txt; that baseline only shrinks via STALE eviction.
