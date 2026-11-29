@@ -63,7 +63,7 @@
 
 ## 后续批次（本 change 保持 ACTIVE，逐批独立 commit）
 
-- [ ] 7.1 批 2：按模块收口 J1 剩余 65 类 / 180 常量
+- [x] 7.1 批 2：按模块收口 J1 剩余 66 类 / 202 常量（实测口径，含 12 处折行声明）
 - [ ] 7.2 批 3：J2 / J3 游离 AI / Manager / Controller 类（含 `AIController`）
 - [ ] 7.3 批 4：J4 `GameUnit` / `UnitMovementState` / effect / skill / buff / `BattleSession` transient
 - [ ] 7.4 基线清零 → 脚本改纯全量硬门禁 → 同步主 spec → 归档
@@ -85,3 +85,19 @@
 - `git diff --check`：通过，工作副本 Java / md 行尾复核（纯 CRLF / 纯 LF 分别保持）。
 - 本地 commit hash：`3a79a60e`（批 1 主提交；本条证据回填为紧随其后的小提交，
   测试树与主提交内容一致）。
+
+## 批 2 验证证据（2026-11-29，JDK 21）
+
+- `python C:/tmp/j1_migrate.py step1`：J1 66 文件 / 202 常量块，解析完整性 `MISSING=0`；
+  同名不同值冲突 2 个包（repository / config）拆组，最终 42 个 `XxxConsts`。
+- `python C:/tmp/j1_migrate.py step2`：生成 42 个 Consts 类、改写 99 个 Java 文件、
+  450 处常量引用；`mvn test-compile` 全 reactor 通过（补 4 处 import、1 处实例变量访问）。
+- `mvn clean test`：exit 0，8 模块 reactor BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：exit 0，11 步 `ALL CHECKS PASSED`；第 11 步
+  `scanned=1294 allowlist=26 violations=0 stale=0`（基线 86 → 26，J1 全部销项）。
+- 六点真红：P1 契约类加回常量 / P2 新代码带常量 / P3 基线 STALE / P4 基线未登记 /
+  P5 删 J1 判据 / P6 基线子集错配，逐点字节级破坏 → 门禁 FAIL → 恢复 → GREEN，
+  `git status unchanged: True`。
+- `openspec validate --changes --strict`：1 passed / 0 failed。
+- `git diff --check`：通过；改动的 Java / md 行尾按纯 CRLF / 纯 LF 分别保持。
+- 本地 commit hash：见本批 5 个模块提交与 1 个收尾提交（`git log`）。

@@ -174,3 +174,31 @@ SHALL 在批 3 按「游离业务类」统一评估，本轮不扩基线、不�
 | 17 | A10 一文件一主体 | 是 | 4 个新文件各一个顶层类型，无 lambda / 匿名类 / 嵌套 / switch；第 5 步 `--all` 全量通过 |
 | 18 | A10 结构变更 | 是 | P1 字段/方法签名变更、P6 `BehaviorTree` 去 `implements`；本次为停服更新而非 patch，`HOTSWAP_PATCH_MODE=1` 会阻断，已在 Impact 声明 |
 | 19 | 四层卫生 J1~J4 | 是 | 本 change 主题：常量归位 / 契约声明 / 命名一致 / transient 删除，均由 `check_all.py` 第 11 步全量强制 |
+
+## D10 批 2 实施记录（2026-11-29）
+
+实测口径订正：J1 命中 **66 类 / 202 个常量字段**（门禁 `parse_field` 逐行判定，含
+12 处折行 SQL 声明与行尾注释声明；早期按行内 `;` 正则统计的 180 漏了折行声明）。
+全库引用点约 596 处，实际机械替换 450 处。
+
+分组：按 `(module, package)` 得 34 组；`centralserver.repository`（`COLUMNS` /
+`INSERT_SQL` 同名不同值）与 `sceneserver.config`（`RESOURCE` 同名不同值）拆为
+主题独立组，最终 **42 个 `XxxConsts`**，同名同值常量在组内去重。全部落在原包，
+调用点无需新增 import（仅 4 个 Consts 因常量值引用 protobuf 枚举 / 其它 Consts
+补了 import）。
+
+迁移形态：常量声明整块（含上方 Javadoc、折行值、行尾注释）原样搬入 Consts，
+可见性统一 `public`；原类删除声明块并把类内无前缀引用改为 `XxxConsts.NAME`，
+跨类 `原类名.NAME` 全库改为 `XxxConsts.NAME`。`UPPER_SNAKE_CASE` 命名保证不与
+局部标识符冲突；`MoveMode.DIR` 等枚举同名词经扫描确认为误报，未改动。
+
+配套修正：
+- 3 处通过实例变量访问已迁出常量的调用点改为 Consts 前缀；
+- `CsFuncSwitchFanoutTest` 源码语义锁同步到 `CsConfigConsts`（六字段断言与常量声明断言）；
+- 28 处加前缀后行宽超 120 的调用点按规则 7 折行；
+- 门禁基线 **86 条 → 26 条**（J1 全部销项，仅剩 J2 16 / J4 10）。
+
+验证：全量 `mvn clean test` 8 模块 BUILD SUCCESS；`check_all.py` 11 步
+`ALL CHECKS PASSED`；六点真红（J1 拦截 / 新代码拦截 / STALE / 未登记 / 判据真红 /
+子集错配）RED/GREEN 全通过且 `git status` 不变。批 2 按 5 个模块分本地 commit，
+change 保持 ACTIVE 等批 3（J2/J3）与批 4（J4）。

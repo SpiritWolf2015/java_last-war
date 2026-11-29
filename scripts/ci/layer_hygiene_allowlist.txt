@@ -2,89 +2,29 @@
 # 每行：相对路径(POSIX)|判据子集(逗号分隔)|理由；首个 # 之后为注释。
 # 子集须与文件实际命中的判据精确一致：少报按 VIOLATION 阻断，多报按 STALE 阻断。
 # 条目只减不增，逐批销项到 0；新写代码即被 --all 全量硬门禁拦住。
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/repository/JdbcPlayerAchievementRepository.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleAchievementFacade.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/battle/BattleSettlementService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/repository/JdbcCharacterRepository.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/service/CharacterService.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/MapLogicCfgManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/cs/CsCfgFanoutService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/cs/CsCfgManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/cs/CsSkillCfgManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/config/cs/CsUserCfgManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/connection/SceneServerRegistry.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/global/CentralGlobalActorRuntime.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/leaderboard/LeaderboardManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/AbstractJdbcRepository.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/GameConfigJdbcRepository.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/JpaStatusRepository.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/NpcConfigJdbcRepository.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/PlayerInventoryJdbcRepository.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/GuideBattleCreationService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/service/MatchmakingService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/team/TeamManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-central-server/src/main/java/com/gzc/just/play/last/war/centralserver/user/repository/JdbcUserRepository.java|J2|批 3：带四层后缀的游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalActorRuntime.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-common/src/main/java/com/gzc/just/play/last/war/common/actor/ProcessGlobalInbox.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-common/src/main/java/com/gzc/just/play/last/war/common/auth/RedisGateTokenService.java|J2|批 3：带四层后缀的游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/config/ServerConfigXml.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-common/src/main/java/com/gzc/just/play/last/war/common/connection/ServerConnectionManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-common/src/main/java/com/gzc/just/play/last/war/common/serializer/MessageDeserializerRegistry.java|J2|批 3：带四层后缀的游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/CacheManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/impl/CaffeineCacheService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-common/src/main/java/com/gzc/just/play/last/war/common/share/cache/impl/RedisCacheService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-common/src/main/java/com/gzc/just/play/last/war/common/share/data/impl/MySQLDataAccessService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-gate-server/src/main/java/com/gzc/just/play/last/war/gateserver/global/GateGlobalActorRuntime.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/NacosServiceWatcher.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-robot-client/src/main/java/com/gzc/just/play/last/war/robotclient/global/RobotGlobalActorRuntime.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java|J2|批 3：带四层后缀的游离业务类待声明契约
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/robot/RobotAiConfigManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainFacade.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/effect/BattleEffectChainService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleEntryAppService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/entry/BattleHeroTypeAssigner.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|J4|批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/UnitMovementState.java|J1,J4|批 2+：静态常量待迁各模块 XxxConsts / 批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleMovementMessageService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattlePathCacheService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/BattleUnitMovementService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/MoveRejectStateSyncService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/move/NavigationService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/service/BattleService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/space/BattleSpaceService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleNotifyService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleSpawnSystem.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitEventBridgeService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/BattleUnitTickSystem.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/GuideBattleEventRule.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/MovementSyncSystem.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/system/SightSystem.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/world/BattleWorldLifecycleService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffInstance.java|J1,J4|批 2+：静态常量待迁各模块 XxxConsts / 批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/HeroBirthConfigManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/MapBaseConfigManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/ShopConfigManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/SsLocalCfgManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/config/UnitConfigManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/connection/SceneCfgSyncService.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/FlyEffect.java|J1,J4|批 2+：静态常量待迁各模块 XxxConsts / 批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LeadingEffect.java|J1,J4|批 2+：静态常量待迁各模块 XxxConsts / 批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LinkEffect.java|J4|批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/RangeEffect.java|J4|批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusEffectManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java|J1,J4|批 2+：静态常量待迁各模块 XxxConsts / 批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/MoveManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/GridNavMap.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/move/astar/MapFileNavMapLoader.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillConfigManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/passive/PassiveSkillManager.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSightMgr.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/object/GameUnitSightAdapter.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/MoveSkillEffect.java|J1|批 2+：静态常量待迁各模块 XxxConsts
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java|J1,J4|批 2+：静态常量待迁各模块 XxxConsts / 批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillEffect.java|J4|批 4：无 Serializable 语义的 transient 待删除
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillManager.java|J2|批 3：带四层后缀的游离业务类待声明契约
-scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/util/BattleMessageParser.java|J1|批 2+：静态常量待迁各模块 XxxConsts
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/AchievementManager.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/achievement/repository/JdbcPlayerAchievementRepository.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/repository/JdbcCharacterRepository.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/character/service/CharacterService.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/leaderboard/LeaderboardManager.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/AbstractJdbcRepository.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/JpaStatusRepository.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/team/TeamManager.java|J2|批 3：游离业务类待声明契约
+central-server/src/main/java/com/gzc/just/play/last/war/centralserver/user/repository/JdbcUserRepository.java|J2|批 3：游离业务类待声明契约
+common/src/main/java/com/gzc/just/play/last/war/common/auth/RedisGateTokenService.java|J2|批 3：游离业务类待声明契约
+common/src/main/java/com/gzc/just/play/last/war/common/serializer/MessageDeserializerRegistry.java|J2|批 3：游离业务类待声明契约
+common/src/main/java/com/gzc/just/play/last/war/common/share/cache/CacheManager.java|J2|批 3：游离业务类待声明契约
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/ai/AIController.java|J2|批 3：游离业务类待声明契约
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/model/UnitMovementState.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffInstance.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/buff/BuffManager.java|J2|批 3：游离业务类待声明契约
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/FlyEffect.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LeadingEffect.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/LinkEffect.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/RangeEffect.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/effect/StatusEffectManager.java|J2|批 3：游离业务类待声明契约
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/gameobject/unit/GameUnit.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/Skill.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillEffect.java|J4|批 4：无效 transient 待删
+scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/skill/SkillManager.java|J2|批 3：游离业务类待声明契约
