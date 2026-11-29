@@ -33,6 +33,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.finish.BattleFinishSink;
 import com.gzc.just.play.last.war.sceneserver.battle.goods.BattleGoodsRuleUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattlePlayer;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleState;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
@@ -132,11 +133,8 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     private final String battleName;
 
-    /** 战斗信息（对齐 C++ CSSBattle 的战斗元数据）。 */
-    private BattleInfo battleInfo;
-
-    /** battle 地图 ID（用于导航网格/机器人路径等按地图配置的逻辑）。 */
-    private Integer mapId;
+    /** 战斗运行态共享容器：由图提供，根对象与 L0 承载者持有同一实例。 */
+    private BattleRuntimeState runtimeState;
 
     /** battle 线程上下文：承接 inbox、owner 线程与运行状态，门禁与 actor 共享。 */
     private BattleThreadContext threadContext;
@@ -339,12 +337,6 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 线程门禁统一模板：收口 shouldEnqueue+submitCommand 的重复样板。 */
     private BattleThreadGateHelper gateHelper;
 
-    /** 战斗创建时间（毫秒），用于超时判定与生命周期统计。 */
-    private final long creationTime = System.currentTimeMillis();
-
-    /** 当前 battle actor tick 的权威时间；供机器人节点在同一 battle 时钟下做节流/时间窗判断。 */
-    private long currentBattleTimeMillis = 0L;
-
     // 战斗最大玩家数
     private final int maxPlayers = 10; // 默认最大玩家数为10
 
@@ -374,6 +366,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 由 BattleComponent 的装配器一次性注入全部战斗级对象与进程级配置。 */
     public void attachServices(BattleAssembler assembler) {
         this.playerRuntimeService = assembler.playerRuntimeService;
+        this.runtimeState = assembler.runtimeState;
         this.skillConfig = assembler.skillConfig;
         this.unitConfig = assembler.unitConfig;
         this.robotAiConfig = assembler.robotAiConfig;
@@ -890,14 +883,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 获取战斗信息（对齐 C++ CSSBattle 的战斗元数据）
      */
     public BattleInfo getBattleInfo() {
-        return battleInfo;
+        return runtimeState.getBattleInfo();
     }
 
     /**
      * 设置战斗信息（由 BattleSessionRuntimeFactory 在创建时调用）
      */
     void setBattleInfo(BattleInfo battleInfo) {
-        this.battleInfo = battleInfo;
+        runtimeState.setBattleInfo(battleInfo);
     }
 
     /**
@@ -928,7 +921,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public Integer getMapId() {
-        return mapId;
+        return runtimeState.getMapId();
     }
 
     public BattleMapNpcManager getMapNpcManager() {
@@ -940,7 +933,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void setMapId(Integer mapId) {
-        this.mapId = mapId;
+        runtimeState.setMapId(mapId);
     }
 
     public GridNavMap getNavMap() {
@@ -1971,20 +1964,19 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public long getCreationTime() {
-
-        return creationTime;
+        return runtimeState.getCreationTime();
     }
 
     public long getCreateTime() {
-        return creationTime;
+        return runtimeState.getCreationTime();
     }
 
     public long getCurrentBattleTimeMillis() {
-        return currentBattleTimeMillis;
+        return runtimeState.getCurrentBattleTimeMillis();
     }
 
     void setCurrentBattleTimeMillis(long currentBattleTimeMillis) {
-        this.currentBattleTimeMillis = Math.max(0L, currentBattleTimeMillis);
+        runtimeState.setCurrentBattleTimeMillis(Math.max(0L, currentBattleTimeMillis));
     }
 
     public void bindPlayerHeroObjGuid(long playerId, long heroObjGuid) {

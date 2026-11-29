@@ -4,6 +4,7 @@ import dagger.BindsInstance;
 import dagger.Subcomponent;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.processor.BattleMessageRouter;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -41,6 +42,9 @@ public interface BattleComponent {
 
     /** L0 只读配置查询能力：只依赖进程级配置，不与战斗根对象形成环。 */
     BattleConfigLookup configLookup();
+
+    /** 运行态共享容器：根对象与后续 L0 承载者持有同一实例，跨战斗隔离。 */
+    BattleRuntimeState runtimeState();
 
     /** 每场战斗的组件工厂，由进程级根组件提供。 */
     @Subcomponent.Factory

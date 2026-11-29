@@ -4,6 +4,7 @@ import dagger.Module;
 import dagger.Provides;
 
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -105,5 +106,12 @@ public final class BattleContextModule {
         return new BattleConfigLookupImpl(unitConfig, skillConfig, robotAiConfig, passiveSkillConfig,
             mapObjConfig, altarBornNpcConfig, commonWildMonsterConfig, guideHurtBuildConfig,
             guideBornNpcConfig, mapBaseConfig);
+    }
+
+    /** 运行态共享容器由图提供，根对象与后续 L0 承载者 SHALL 持有同一实例。 */
+    @Provides
+    @BattleScope
+    BattleRuntimeState provideRuntimeState() {
+        return new BattleRuntimeState();
     }
 }

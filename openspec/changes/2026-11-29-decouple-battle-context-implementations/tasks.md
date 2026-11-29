@@ -55,9 +55,27 @@
       BattleConfigLookup → BattleSession` 失败（exit=1），恢复后通过。
       `BattleContextGraphAcyclicTest` 扩展第三批断言（provider 无反向依赖、
       只依赖进程级配置、根对象经窄接口拿到配置）。
+- [x] 2.1c **第四批：抽取运行态共享容器并验证等价性**：新建
+      `battle/model/BattleRuntimeState.java`（`implements InBattlePojo`、Lombok
+      `@Getter` / `@Setter`、零手写方法），承接 `BattleSession` 的 `battleInfo` / `mapId` /
+      `creationTime` / `currentBattleTimeMillis` 四个运行态字段；
+      `BattleContextModule.provideRuntimeState()` 以 `@BattleScope` 提供，
+      `BattleComponent` 增加 `runtimeState()` 出口，`BattleSessionModule.provideBattleSession`
+      显式接收并传入 `BattleAssembler`（`forStandalone` 传 `new BattleRuntimeState()`，
+      构造器在首次 `attachServices` 前赋值）。`BattleSession` 删除四个字段、改持
+      `runtimeState`，全部 getter/setter 单行委托，`setCurrentBattleTimeMillis` 保留
+      `Math.max(0L, ...)` 归一化、双创建时间 getter 仍返回同一值。
+      新增 `BattleRuntimeStateEquivalenceTest.java`（5 用例：默认值、setter 往返、
+      负数归一化、跨场隔离、源码锁），`BattleContextGraphAcyclicTest` 扩展第四批
+      provider 无反向依赖断言。0 环编译通过；真红：给 `provideRuntimeState` 加
+      `BattleSession session` 参数，编译以 `[Dagger/DependencyCycle]
+      Found a dependency cycle` 失败（exit=1），恢复后通过。
+      定向回归 8 suites / 31 用例全绿（0 failure / 0 error）。
+      至此 `BattleIdentityAccess` 等依赖运行态字段的接口，「先抽共享状态容器」前置条件解除。
 - [ ] 2.2 `battle/world/` / `battle/di/`：其余 11 个窄接口（只有 `BattleSession` 实现）的
-      L0 承载者与 30 个 service 逐批入图；每批独立 commit 并复跑 2.5 的编译与定向回归，
-      SHALL NOT 一次性全量迁移。
+      L0 承载者与 30 个 service 逐批入图；依赖运行态字段的接口 SHALL 依赖同一个
+      `@BattleScope` `BattleRuntimeState`，SHALL NOT 自行复制字段；
+      每批独立 commit 并复跑 2.5 的编译与定向回归，SHALL NOT 一次性全量迁移。
 - [x] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增
       `scene-server/src/test/.../battle/di/BattleContextGraphAcyclicTest.java`，
       测试方法名带 `directMoveCreatesCycle` 场景引用；断言图可构建、L0 provider 不含

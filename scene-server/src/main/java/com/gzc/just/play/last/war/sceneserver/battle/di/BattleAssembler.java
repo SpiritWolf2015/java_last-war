@@ -14,6 +14,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleRuntimeContex
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
@@ -79,6 +80,9 @@ public class BattleAssembler {
     public BattleAiFactory aiFactory;
     public BattleUnitFactory unitFactory;
     public UnitRegistry unitRegistry;
+    /** 运行态共享容器：根对象与 L0 承载者持有同一实例。 */
+    public BattleRuntimeState runtimeState;
+
     public BattleRuntimeContext runtimeContext;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
@@ -127,13 +131,14 @@ public class BattleAssembler {
             new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()));
         return new BattleAssembler(session, seed, standaloneConfig, null,
             SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry,
-            new BattlePlayerRuntimeService());
+            new BattlePlayerRuntimeService(), new BattleRuntimeState());
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
         BattleConfigLookup configLookup,
         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
-        UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService) {
+        UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
+        BattleRuntimeState runtimeState) {
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
         this.robotAiConfig = configLookup.getRobotAiConfig();
@@ -146,6 +151,7 @@ public class BattleAssembler {
         this.mapBaseConfig = configLookup.getMapBaseConfig();
 
         this.playerRuntimeService = playerRuntimeService;
+        this.runtimeState = runtimeState;
         effectFactory = new BattleEffectFactory();
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();

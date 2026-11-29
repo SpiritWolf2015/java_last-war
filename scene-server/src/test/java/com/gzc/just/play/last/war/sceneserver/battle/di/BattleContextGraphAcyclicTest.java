@@ -59,6 +59,7 @@ class BattleContextGraphAcyclicTest {
         assertNoReverseDependency(providerSignature(source, UNIT_PROVIDER));
         assertNoReverseDependency(providerSignature(source, PLAYER_SERVICE_PROVIDER));
         assertNoReverseDependency(providerSignature(source, CONFIG_PROVIDER));
+        assertNoReverseDependency(providerSignature(source, "BattleRuntimeState provideRuntimeState("));
         assertNotNull(session.getSkillConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
         assertNotNull(session.getUnitConfig(), "根对象 SHALL 经 BattleConfigLookup 拿到进程级配置");
     }

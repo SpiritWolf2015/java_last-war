@@ -145,11 +145,30 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
   真红证据：给 `provideConfigLookup` 加 `BattleSession session` 参数，编译报
   `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession →
   BattleConfigLookup → BattleSession`（exit=1），恢复后重新编译通过。
+- **第四批（本轮）**：抽取运行态共享容器 `battle/model/BattleRuntimeState.java`
+  （`implements InBattlePojo`，Lombok `@Getter` / `@Setter`，源码零手写方法），承接
+  `BattleSession` 上的 `battleInfo` / `mapId` / `creationTime` /
+  `currentBattleTimeMillis` 四个运行态字段；由 `BattleContextModule.provideRuntimeState()`
+  以 `@BattleScope` 提供，`BattleComponent` 增加 `runtimeState()` 出口，
+  `BattleSessionModule.provideBattleSession` 显式接收并传入 `BattleAssembler`。
+  根对象与后续 L0 承载者持有同一实例，SHALL NOT 出现两份状态。
+  `BattleSession` 删除四个字段、改持 `runtimeState`，全部 getter/setter 单行委托到容器，
+  且 `setCurrentBattleTimeMillis` 保留 `Math.max(0L, ...)` 归一化语义，
+  双创建时间 getter（`getCreationTime` / `getCreateTime`）仍返回同一值。
+  `BattleAssembler.forStandalone` 传 `new BattleRuntimeState()`，构造器在首次
+  `attachServices` 之前赋值，`BattleSession` 构造器内不提前读运行态。
+  等价性证据：新增 `BattleRuntimeStateEquivalenceTest`（5 用例：初始默认值、setter 往返、
+  负数时钟归一化、跨场隔离、源码锁），定向回归 8 suites / 31 用例全绿；
+  `BattleContextGraphAcyclicTest` 扩展第四批 provider 无反向依赖断言。
+  0 环证据：`mvn -pl scene-server -am clean compile -DskipTests` 成功；
+  真红证据：给 `provideRuntimeState` 加 `BattleSession session` 参数，编译以
+  `[Dagger/DependencyCycle] Found a dependency cycle`（exit=1）失败，恢复后重新编译通过。
 - 剩余批次：其余 11 个窄接口（只有 `BattleSession` 实现）与其余 service 的逐批入图，
-  仍按阶段 A → B 顺序推进；前三批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
-  `BattleConfigLookup` 三组，其中 `BattleIdentityAccess` 等接口依赖 `BattleSession`
-  运行态字段（`battleInfo` / `mapId` / `creationTime` / `currentBattleTimeMillis`），
-  直接建 L0 会状态分裂，SHALL 先抽共享状态容器再入图。
+  仍按阶段 A → B 顺序推进；前四批已完成 `BattleUnitLookup` / `BattlePlayerLookup` /
+  `BattleConfigLookup` 三组窄接口与 `BattleRuntimeState` 共享状态底座。
+  `BattleIdentityAccess` 等依赖运行态字段的接口，其「先抽共享状态容器」前置条件
+  已由第四批解除；后续 L0 承载者 SHALL 依赖同一个 `@BattleScope` 容器实例，
+  SHALL NOT 自行复制字段。
 
 ## Goal / Non-Goal
 
