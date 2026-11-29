@@ -35,13 +35,13 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class FlyEffect extends SkillEffect implements InBattleService {
 
-    private transient BattleIdentityAccess identity;
+    private BattleIdentityAccess identity;
 
-    private transient BattleOutboundGateway outbound;
+    private BattleOutboundGateway outbound;
 
-    private transient BattleUnitLookup unitLookup;
+    private BattleUnitLookup unitLookup;
 
-    private transient BattleNotifyGateway notifyGateway;
+    private BattleNotifyGateway notifyGateway;
 
     private final List<Projectile> projectiles = new ArrayList<>();
 

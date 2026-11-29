@@ -31,7 +31,7 @@ public class UnitMovementState implements InBattlePojo {
     public double moveSpeed;
 
     /** 导航地图（战斗内注入）。 */
-    public transient GridNavMap navMap;
+    public GridNavMap navMap;
 
     /** 最近一次寻路失败时间。 */
     public long lastPathFailStartTimeMillis = 0;
@@ -40,7 +40,7 @@ public class UnitMovementState implements InBattlePojo {
     public long lastRepathAttemptTimeMillis = 0;
 
     /** 当前移动模式。 */
-    public transient MoveMode moveMode = MoveMode.NONE;
+    public MoveMode moveMode = MoveMode.NONE;
 
     /** 是否存在目标点移动意图。 */
     public boolean hasMoveTarget = false;
@@ -52,16 +52,16 @@ public class UnitMovementState implements InBattlePojo {
     public double moveTargetZ;
 
     /** A* 路径点（世界坐标 x/z），寻路失败时回退为直线追目标。 */
-    public transient List<WorldPoint> movePath;
+    public List<WorldPoint> movePath;
 
     /** 当前路径点索引。 */
-    public transient int movePathIndex = 0;
+    public int movePathIndex = 0;
 
     /** FORCE 位移到期时间。 */
     public long forceMoveEndTimeMillis = 0;
 
     /** FORCE 位移方向。 */
-    public transient Vector3 forceMoveDirection = Vector3.ZERO;
+    public Vector3 forceMoveDirection = Vector3.ZERO;
 
     /** FORCE 位移速度。 */
     public double forceMoveSpeed = 0;
@@ -70,7 +70,7 @@ public class UnitMovementState implements InBattlePojo {
     public boolean forceMoveImpact = true;
 
     /** FORCE 位移持有者回调（MoveEffect 结束/打断时清理状态）。 */
-    public transient MoveHolder moveHolder;
+    public MoveHolder moveHolder;
 
     /** FORCE 位移对应的 effectId。 */
     public int forceMoveEffectId = 0;

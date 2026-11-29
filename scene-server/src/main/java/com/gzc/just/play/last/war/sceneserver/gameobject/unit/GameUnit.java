@@ -121,7 +121,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * - 仅当外部显式注入时启用（默认 null）。
      * - 由 {@link #onHeartBeat(long, long)} 在 battle tick 内驱动（对齐 C++ CSSGameUnit::OnHeartBeat()）。
      */
-    private transient AiBehaviorAccess aiController;
+    private AiBehaviorAccess aiController;
 
     /**
      * 对齐 C++ `CurAtkGUID`：当前正在攻击的目标 objGuid。
@@ -140,24 +140,24 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
      * <p>
      * 默认按 NormalHurt；在实际扣血/恢复/技能消耗等入口处会覆盖。
      */
-    private transient GSToGC.HPMPChangeReason lastHpChangeReason =
+    private GSToGC.HPMPChangeReason lastHpChangeReason =
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.NormalHurt;
 
     /** MP 最近一次变化原因（用于广播 reason）。 */
-    private transient GSToGC.HPMPChangeReason lastMpChangeReason =
+    private GSToGC.HPMPChangeReason lastMpChangeReason =
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.HPMPChangeReason.RecoverHurt;
 
     // ==================== 技能态 SyncState（Prepare/Releasing/Using/Lasting） ====================
 
     /** 当前技能态（用于对齐 C++ `SyncState` 的四类技能动作状态消息）。 */
-    private transient com.gzc.just.play.last.war.sceneserver.skill.SkillState skillSyncState =
+    private com.gzc.just.play.last.war.sceneserver.skill.SkillState skillSyncState =
         com.gzc.just.play.last.war.sceneserver.skill.SkillState.FREE;
 
     /** 当前技能态对应 skillId。 */
-    private transient int skillSyncSkillId = 0;
+    private int skillSyncSkillId = 0;
 
     /** 当前技能态对应 targuid（无目标时为 0）。 */
-    private transient long skillSyncTargetGuid = 0;
+    private long skillSyncTargetGuid = 0;
 
     private int totalDamageDealt;       // 总伤害输出
 
@@ -168,7 +168,7 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     private int deathCount;             // 死亡次数
 
     // 监听器
-    private transient List<GameUnitListener> listeners;
+    private List<GameUnitListener> listeners;
 
     // 恢复管理
     private long lastHealthRecoverTime; // 最后恢复生命值的时间
@@ -190,21 +190,21 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     // ==================== 受击记录（机器人 AI：BeHurted 80013） ====================
     // 说明：C++ `CSSHero::GetHurtMeList(windowMs, &map)` 用于 AI 条件判断；Java 侧用一个小 ring buffer 记录最近受击事件。
     // 注意：该记录只用于 AI 条件（不参与战斗数值计算），读写均在 battle owner 线程内完成。
-    private final transient long[] hurtTimesMillis = new long[16];
+    private final long[] hurtTimesMillis = new long[16];
 
-    private final transient int[] hurtAmounts = new int[16];
+    private final int[] hurtAmounts = new int[16];
 
     /** 伤害来源类型：1 任意/未知, 2 兵, 3 英雄, 4 建筑（对齐 RobotAICfg 80013 参数语义） */
-    private final transient int[] hurtSourceTypes = new int[16];
+    private final int[] hurtSourceTypes = new int[16];
 
     /** 伤害来源 objGuid（用于 80020/80021 追溯“最近攻击友军的英雄”）。 */
-    private final transient long[] hurtAttackerObjGuids = new long[16];
+    private final long[] hurtAttackerObjGuids = new long[16];
 
-    private transient int hurtRecordPos = 0;
+    private int hurtRecordPos = 0;
 
-    private transient double healthRecoverAccumulator = 0;
+    private double healthRecoverAccumulator = 0;
 
-    private transient double manaRecoverAccumulator = 0;
+    private double manaRecoverAccumulator = 0;
 
     // 护盾（吸收伤害）：与 BUFF/DEBUFF 不同，护盾需要接入最终扣血链路。
     private int shieldValue = 0;

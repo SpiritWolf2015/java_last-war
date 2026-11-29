@@ -36,20 +36,20 @@ public class RangeEffect extends SkillEffect implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RangeEffect.class);
 
-    private transient BattleNotifyGateway notifyGateway;
+    private BattleNotifyGateway notifyGateway;
 
-    private transient BattleUnitLookup unitLookup;
+    private BattleUnitLookup unitLookup;
 
-    private transient BattleIdentityAccess identity;
+    private BattleIdentityAccess identity;
 
-    private transient BattleEffectChainAccess effectChain;
+    private BattleEffectChainAccess effectChain;
 
     private double centerX;
 
     private double centerZ;
 
     /** 扇形/矩形用的朝向（对齐 C++ m_cDir）。 */
-    private transient Vector3 shapeDir;
+    private Vector3 shapeDir;
 
     private long nextIntervalAt;
 

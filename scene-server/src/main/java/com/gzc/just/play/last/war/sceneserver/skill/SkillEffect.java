@@ -44,14 +44,14 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
      * <p>
      * 用于对齐 C++ 中“技能上下文（普攻/技能）影响被动触发类型”的语义。
      */
-    protected transient Skill sourceSkill;
+    protected Skill sourceSkill;
 
     /**
      * 对齐 C++ m_pcStartSkillGU：上一层传入的“技能开始对象”。
      * <p>
      * 常用于投射物/回旋镖等效果决定起点。
      */
-    protected transient GameUnit startSkillUnit;
+    protected GameUnit startSkillUnit;
 
     /**
      * 对齐 C++ `m_cPos/m_cDir`：本效果实例展开链路时使用的位置/方向快照。
@@ -59,12 +59,12 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
      * 说明：C++ `AddEffectsFromCfg` 会把调用方传入的 pos/dir 固化到每个效果实例上，
      * 即使该效果有 delay（waiting 队列），也应在 Begin 时使用“当时的 pos/dir”，而不是 Begin 时刻的单位当前位置。
      */
-    protected transient Position chainPos;
+    protected Position chainPos;
 
-    protected transient Vector3 chainDir;
+    protected Vector3 chainDir;
 
     /** 显式绑定的 battle session：优先于 `unitId -> session` 静态反查。 */
-    protected transient BattleContextView boundSession;
+    protected BattleContextView boundSession;
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
     protected long uniqueId;

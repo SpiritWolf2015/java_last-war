@@ -24,15 +24,15 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
 
     private long endAtMillis;
 
-    private transient BattleNotifyGateway notifyGateway;
+    private BattleNotifyGateway notifyGateway;
 
-    private transient BattlePlayerLookup playerLookup;
+    private BattlePlayerLookup playerLookup;
 
-    private transient BattlePlayerIntentLookup intent;
+    private BattlePlayerIntentLookup intent;
 
-    private transient BattleOutboundGateway outbound;
+    private BattleOutboundGateway outbound;
 
-    private transient GameUnit leadingTarget;
+    private GameUnit leadingTarget;
 
     private int modelUniqueId;
 

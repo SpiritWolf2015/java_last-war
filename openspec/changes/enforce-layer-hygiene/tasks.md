@@ -65,7 +65,7 @@
 
 - [x] 7.1 批 2：按模块收口 J1 剩余 66 类 / 202 常量（实测口径，含 12 处折行声明）
 - [x] 7.2 批 3：J2 / J3 游离 AI / Manager / Controller 类（含 `AIController`）
-- [ ] 7.3 批 4：J4 `GameUnit` / `UnitMovementState` / effect / skill / buff / `BattleSession` transient
+- [x] 7.3 批 4：J4 `GameUnit` / `UnitMovementState` / effect / skill / buff / `BattleSession` transient
 - [ ] 7.4 基线清零 → 脚本改纯全量硬门禁 → 同步主 spec → 归档
 
 ## 批 1 验证证据（2026-11-29，JDK 21）
@@ -133,3 +133,21 @@
 - `openspec validate --changes --strict`：1 passed / 0 failed；
   `openspec validate --specs`：139 passed / 0 failed；`git diff --check`：通过。
 - 本地 commit hash：见本批本地提交（`git log`）；change 保持 ACTIVE，待批 4 / 批 5。
+
+## 批 4 验证证据（2026-11-29，JDK 21）
+
+- `Serializable` / `Externalizable` 在 scene-server `src/main/java` 零命中（全库实证无
+  Java 原生序列化路径）；J4 实测 10 文件 / 47 个 `transient` 字段，另有 `Hero.java`
+  一行 Javadoc 说明文字（非字段，不计入）。
+- 10 个文件按「只删 `transient` 修饰符、保留其它修饰符 / 注释 / 折行 / CRLF」机械改写，
+  共删 47 处；`layer_hygiene_allowlist.txt` 10 条 J4 全部销项，基线清零为仅注释头；
+  `LayerHygieneContractTest.s2` 去掉 `entries >= 1` 断言以允许基线为 0。
+- `python scripts/ci/check_layer_hygiene.py --root . --all`：
+  `scanned=1300 allowlist=0 violations=0 stale=0`；`--self-test` 12 断言全绿。
+- `mvn clean test`：exit 0，8 模块 reactor BUILD SUCCESS。
+- `python scripts/ci/check_all.py`：exit 0，11 步 `ALL CHECKS PASSED`。
+- 六点真红：P1 / P2 加回 transient / P3 基线 STALE / P4 删 J4 判据 / P5 破坏 S2
+  清零断言 / P6 删 J1 判据，逐点字节级破坏 → 门禁或 `LayerHygieneContractTest`
+  FAIL → 恢复 → GREEN，`git status unchanged: True`。
+- `git diff --check`：通过；改动的 Java 保持纯 CRLF，md / 基线文件保持纯 LF。
+- 本地 commit hash：见本批本地提交（`git log`）。

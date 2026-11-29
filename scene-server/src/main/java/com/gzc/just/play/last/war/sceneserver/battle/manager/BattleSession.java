@@ -334,7 +334,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     private BattleEffectChainFacade effectChainFacade;
 
     /** 兼容：缓存子类是否覆写了 4 参 addEffectsFromCfg。 */
-    private transient Boolean overrideAddEffectsFromCfg4Args;
+    private Boolean overrideAddEffectsFromCfg4Args;
 
     /** 线程门禁统一模板：收口 shouldEnqueue+submitCommand 的重复样板。 */
     private BattleThreadGateHelper gateHelper;

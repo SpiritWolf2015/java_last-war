@@ -252,3 +252,27 @@ Manager 与 `UnitRegistry` 均为 `InBattleService`（与它们操作的运行�
 与门禁整改，无 C++ 语义变更，按「移植文档沉淀规则」不回写服务器知识库。
 第 6 步 hotswap structural diff 为 report 模式，本批 `implements` / 字段 / 类名变更
 属 P1 / P6 结构变更，按停服更新发布，不走热更 patch。
+
+## D12 批 4 实施记录（2026-11-29）：J4 transient 清零
+
+实证：`Serializable` / `Externalizable` 在 scene-server `src/main/java` **零命中**
+（8 模块全库扫描下，含 `transient` 的文件全部落在 scene-server 这 10 个文件），
+J4 存量 **10 文件 / 47 个 `transient` 字段**：`GameUnit` 14、`UnitMovementState` 6、
+`FlyEffect` / `LeadingEffect` / `LinkEffect` / `RangeEffect` 18、`BuffInstance` 2、
+`Skill` 1、`SkillEffect` 5、`BattleSession` 1。另 `Hero.java` 有一行 Javadoc
+「SHALL NOT 标 transient」是批 1 写的正面说明，非字段、非「不参与序列化」保留理由，保留不动。
+
+处理方式：按「只删 `transient` 修饰符」机械改写——保留 `public` / `protected` /
+`private` / `final` 等其它修饰符、字段注释、折行声明与纯 CRLF 行尾；`transient`
+在这些类上无任何 Java 序列化语义，删除不改变运行行为。字段相邻注释中无
+「不参与序列化」类误导文字（仅 `GameUnit` 的「不参与战斗数值计算」，语义无关），无需订正。
+
+基线：10 条 J4 全部销项，`layer_hygiene_allowlist.txt` 清零为仅注释头；
+`LayerHygieneContractTest.s2` 去掉 `entries >= 1` 断言以允许基线为 0
+（`<= 86` 只减不增判据保留）。门禁 `allowlist=0 violations=0 stale=0`。
+
+验证：`mvn clean test` 8 模块 BUILD SUCCESS；`check_all.py` 11 步 ALL CHECKS PASSED；
+六点真红（加回 transient ×2 / 基线 STALE / 删 J4 判据 / 破坏 S2 清零断言 /
+删 J1 判据）RED/GREEN 全通过且 `git status` 不变；`git diff --check` 通过。
+本批为 Java 结构与门禁整改，无 C++ 语义变更，不回写服务器知识库。
+批 5 将下线 allowlist 机制、同步主 spec 并归档 change。

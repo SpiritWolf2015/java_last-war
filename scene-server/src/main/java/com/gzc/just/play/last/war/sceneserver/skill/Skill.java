@@ -83,7 +83,7 @@ public class Skill implements InBattleService {
     private float targetX, targetY, targetZ;
 
     /** 目标解析器：由 SkillManager 注入，用于 AOE/范围技能的单位扫描。 */
-    private transient TargetResolver targetResolver;
+    private TargetResolver targetResolver;
 
     public void setTargetResolver(TargetResolver targetResolver) {
         this.targetResolver = targetResolver;

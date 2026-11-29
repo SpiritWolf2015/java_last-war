@@ -29,13 +29,13 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class LinkEffect extends SkillEffect implements InBattleService {
 
-    private transient BattleNotifyGateway notifyGateway;
+    private BattleNotifyGateway notifyGateway;
 
-    private transient BattleEffectChainAccess effectChain;
+    private BattleEffectChainAccess effectChain;
 
-    private transient GameUnit linkTarget;
+    private GameUnit linkTarget;
 
-    private transient Position beginPos;
+    private Position beginPos;
 
     private LinkState state = LinkState.BEGIN;
 

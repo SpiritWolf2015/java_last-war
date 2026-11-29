@@ -38,10 +38,10 @@ public class BuffInstance implements InBattleService {
     private final GameUnit target;               // 目标
 
     /** 对齐 C++ m_pcStartSkillGU：上一层传入的“技能开始对象”。 */
-    private final transient GameUnit startSkillUnit;
+    private final GameUnit startSkillUnit;
 
     /** 触发该 Buff 的“源技能上下文”（用于被动触发口径对齐）。 */
-    private final transient Skill sourceSkill;
+    private final Skill sourceSkill;
 
     /**
      * 运行时开始时间（battle tick 时间源）。

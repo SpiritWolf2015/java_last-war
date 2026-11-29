@@ -96,8 +96,7 @@ class LayerHygieneContractTest {
         assertEquals(entries.size(), new HashSet<>(entries).size(),
             "S2 基线 SHALL 无重复条目");
         assertTrue(entries.size() <= 86,
-            "S2 基线 SHALL 只减不增（批 1 初始登记 86 条，后续逐批销项）");
-        assertTrue(entries.size() >= 1, "S2 批 1 之后仍有存量待销项");
+            "S2 基线 SHALL 只减不增（批 1 初始登记 86 条，批 4 逐批销项到 0）");
     }
 
     @Test
