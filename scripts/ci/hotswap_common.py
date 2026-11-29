@@ -14,7 +14,10 @@ import re
 import subprocess
 from pathlib import Path
 
-EXCLUDE_DIRS = {"target", "generated-sources", "__pycache__", ".git"}
+EXCLUDE_DIRS = {"generated-sources", "__pycache__", ".git"}
+# target 只在源码树之外按构建产物排除；业务包恰好命名为 target 时不能误排
+# （如 sceneserver/battle/target 仇恨目标选择，是手写业务源码而非 Maven 产物）。
+BUILD_OUTPUT_DIR = "target"
 TEXT_BLOCK = re.compile(r'"""[\s\S]*?"""')
 
 
@@ -27,8 +30,21 @@ def _git(root: Path, args: list[str]) -> tuple[int, str]:
 
 
 def _in_scope(posix: str, include_test: bool) -> bool:
-    """只纳业务源码；默认排除 src/test（测试代码不进线上 JVM，暂豁免）。"""
+    """只纳业务源码；默认排除 src/test（测试代码不进线上 JVM，暂豁免）。
+
+    target 只按「构建产物目录」排除：模块根的 target/ 位于源码树之外，
+    而业务包恰好命名为 target（如 sceneserver/battle/target 仇恨目标选择）
+    位于 src/main/java 之内，SHALL NOT 被当成构建产物误排除。
+    """
     if any(part in EXCLUDE_DIRS for part in posix.split("/")):
+        return False
+    marker = None
+    if "/src/main/java/" in posix:
+        marker = "/src/main/java/"
+    elif "/src/test/java/" in posix:
+        marker = "/src/test/java/"
+    prefix = posix.split(marker, 1)[0] if marker else posix
+    if BUILD_OUTPUT_DIR in prefix.split("/"):
         return False
     if "/src/main/java/" in posix:
         return True
@@ -68,7 +84,17 @@ def all_java_files(root: Path, include_test: bool = False):
     """全量扫描：返回 [(posix, path)]。"""
     result = []
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d not in EXCLUDE_DIRS]
+        rel_dir = Path(dirpath).relative_to(root).as_posix()
+        probe = rel_dir + "/"
+        in_source_tree = ("/src/main/java/" in probe or "/src/test/java/" in probe)
+        kept = []
+        for name_dir in dirnames:
+            if name_dir in EXCLUDE_DIRS:
+                continue
+            if name_dir == BUILD_OUTPUT_DIR and not in_source_tree:
+                continue
+            kept.append(name_dir)
+        dirnames[:] = kept
         for name in filenames:
             if not name.endswith(".java"):
                 continue

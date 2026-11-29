@@ -44,7 +44,7 @@ class ThreadOwnershipContractTest {
     @DisplayName("S3 规则 SHALL 挂四处强制执行点（check_all / config / workflow / agent）")
     void s3_injectionPointsShallExist() throws IOException {
         String checkAll = readRepo("scripts/ci/check_all.py");
-        assertTrue(checkAll.contains("[3/11] thread-ownership no-lock check"),
+        assertTrue(checkAll.contains("[3/12] thread-ownership no-lock check"),
             "S3 check_all 第 3 步 SHALL 存在（真红：删掉 SHALL FAIL）");
         String config = readRepo("openspec/config.yaml");
         assertTrue(config.contains("Thread ownership (change enforce-thread-ownership-no-lock"),

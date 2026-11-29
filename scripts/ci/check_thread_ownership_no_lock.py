@@ -31,7 +31,10 @@ from pathlib import Path
 
 MODULES = ("common", "scene-server", "gate-server", "login-server",
            "central-server", "balance-server", "robot-client", "all-in-one")
-EXCLUDE_DIRS = {"target", "generated-sources", "__pycache__"}
+# os.walk 起点已是 <mod>/src/main/java，其中的 target 是业务包名
+# （如 sceneserver/battle/target 仇恨目标选择），不是模块根 target/ 构建产物，
+# 故不排除；构建产物根本不在遍历范围内。
+EXCLUDE_DIRS = {"generated-sources", "__pycache__"}
 SCOPES = {"battle", "tcpsession", "process"}
 ALLOWLIST_NAME = "thread_ownership_allowlist.txt"
 

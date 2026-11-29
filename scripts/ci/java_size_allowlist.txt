@@ -1,0 +1,7 @@
+# Java 源文件规模存量基线（check_java_size.py）
+# 格式：class:<相对路径> 或 method:<相对路径>:<方法名>
+# 阈值：单类 >2000 有效行、单方法 >200 有效行；有效行 = 剔除注释与空行、含 import。
+# 条目只减不增：对应违规拆分完成或文件删除后，脚本报 STALE 要求销项。
+class:scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/battle/manager/BattleSession.java
+method:central-server/src/main/java/com/gzc/just/play/last/war/centralserver/repository/JdbcStatusRepository.java:createSchema
+method:scene-server/src/main/java/com/gzc/just/play/last/war/sceneserver/sight/cssight/CssSightMgr.java:doSightDiff
