@@ -16,17 +16,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
  */
 public final class GameUnitSightAdapter implements InBattleService, ISSightObject, ISSightLight {
 
-    /**
-     * 对齐 C++ `CSSGameUnit::GetLightDistance()`（`SceneServer/SSBattleMgr/SSGameUnit.h:154`）：
-     * 所有单位（英雄 / 士兵 / 建筑 / 野怪）共用 3000 世界单位，硬编码、无配置来源。
-     *
-     * 注：早期这里是 35 / 200，其中 200 疑似误读了 `SSightTool.h:20` 的 `c_SightCellSize`（已废弃的
-     * 格子化视野，全库无调用点）。map1001 的世界尺寸是 30000 x 20000，200 连一个建筑都罩不住。
-     */
-    private static final double DEFAULT_SIGHT_RANGE = 3000.0;
-
-    private static final double MAX_SIGHT_RANGE = 3000.0;
-
     private final long objGuid;
 
     public GameUnitSightAdapter(long objGuid) {
@@ -153,9 +142,9 @@ public final class GameUnitSightAdapter implements InBattleService, ISSightObjec
         }
         long range = unit.getVisibilityRange();
         if (range <= 0) {
-            return DEFAULT_SIGHT_RANGE;
+            return SightObjectConsts.DEFAULT_SIGHT_RANGE;
         }
-        return Math.min((double) range, MAX_SIGHT_RANGE);   // C++ 恒 3000，配置为空时亦为 3000
+        return Math.min((double) range, SightObjectConsts.MAX_SIGHT_RANGE);   // C++ 恒 3000，配置为空时亦为 3000
     }
 
     @Override

@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightLight;
 import com.gzc.just.play.last.war.sceneserver.sight.api.ISSightObject;
 import com.gzc.just.play.last.war.sceneserver.sight.bridge.CssSightSourceAdapter;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSight;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightConsts;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.EventSink;
 import com.gzc.just.play.last.war.sceneserver.sight.cssight.ObjectSource;
@@ -54,16 +55,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.object.VirtualSightObject;
  * AOI/视野系统：负责可见集合增量 diff，输出 Appear/Disappear 事件，以及按"可见 watcher"定向发送。
  */
 public class SightSystem implements InBattleService {
-
-    private static final long SIGHT_SYNC_INTERVAL_MS = 200;
-
-    /** 对齐 C++：500ms 一次全量更新；非全量 tick 仅更新敏感对象（降低 O(players*units) 的压力）。 */
-    private static final long SIGHT_FULL_UPDATE_INTERVAL_MS = 500;
-
-    /** 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）。 */
-    private static final double DEFAULT_SIGHT_RANGE = 3000.0;
-
-    private static final double MAX_SIGHT_RANGE = 3000.0;
 
     private final BattleOutboundGateway outbound;
 
@@ -615,7 +606,7 @@ public class SightSystem implements InBattleService {
         if (outbound.getBattleUnicastOutboundInternal() == null) {
             return;
         }
-        if (nowMillis - lastSightSyncMillis < SIGHT_SYNC_INTERVAL_MS) {
+        if (nowMillis - lastSightSyncMillis < BattleSystemConsts.SIGHT_SYNC_INTERVAL_MS) {
             return;
         }
         lastSightSyncMillis = nowMillis;
@@ -648,7 +639,8 @@ public class SightSystem implements InBattleService {
 
         // 使用类级 watcherSource/objectSource/legacySink/sourceAdapter 调用 tick
         // 对齐 C++：500ms 全量 diff，其余 tick 仅更新敏感对象。
-        boolean fullUpdate = (nowMillis - lastSightFullUpdateMillis) >= SIGHT_FULL_UPDATE_INTERVAL_MS;
+        boolean fullUpdate = (nowMillis - lastSightFullUpdateMillis)
+            >= BattleSystemConsts.SIGHT_FULL_UPDATE_INTERVAL_MS;
         if (fullUpdate) {
             lastSightFullUpdateMillis = nowMillis;
         }
@@ -1600,14 +1592,14 @@ public class SightSystem implements InBattleService {
 
     double getSightRange(GameUnit observer) {
         if (observer == null) {
-            return DEFAULT_SIGHT_RANGE;
+            return BattleSystemConsts.DEFAULT_SIGHT_RANGE;
         }
         long r = observer.getVisibilityRange();
         if (r <= 0) {
-            return DEFAULT_SIGHT_RANGE;
+            return BattleSystemConsts.DEFAULT_SIGHT_RANGE;
         }
         // 对齐 C++ `GetLightDistance() = 3000`（SSGameUnit.h:154）：不再收敛到 200
-        return Math.min((double) r, MAX_SIGHT_RANGE);
+        return Math.min((double) r, BattleSystemConsts.MAX_SIGHT_RANGE);
     }
 
     /**
@@ -1878,7 +1870,7 @@ public class SightSystem implements InBattleService {
 
             CssSight sight = getSightForWatcher(watcherGuid);
             Set<CssSight> tracked = cssSightMgr.getTrackedSightsForObject(sightObject.getSightGuid());
-            if (tracked != null && tracked.size() >= CssSightMgr.MAX_SIGHTS_PER_OBJECT && !tracked.contains(sight)) {
+            if (tracked != null && tracked.size() >= CssSightConsts.MAX_SIGHTS_PER_OBJECT && !tracked.contains(sight)) {
                 continue;
             }
 

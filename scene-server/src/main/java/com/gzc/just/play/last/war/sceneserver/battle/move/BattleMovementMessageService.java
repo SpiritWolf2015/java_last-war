@@ -18,20 +18,6 @@ import com.gzc.just.play.last.war.sceneserver.battle.service.BattleService;
 @BattleScope
 public class BattleMovementMessageService implements InBattleService {
 
-    /**
-     * 英雄移动速度：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}。
-     * <p>
-     * 单位是“世界单位 / 秒”，与 {@code GameUnit#updateMove} 的
-     * {@code moveDistance = speed * deltaTime / 1000.0} 以及 C++
-     * {@code SSMoveObject::CalculateStepMoveTarget} 的
-     * {@code dir * (GetNowMoveSped()/1000) * timeDiffMs} 完全一致。
-     * 客户端 {@code ConvertPosToVector3} 是 {@code pos / 100}，所以 720 约等于 7.2 m/s。
-     * <p>
-     * 早先写成 6.0（注释“m/s 粗略值”）实际是 6 世界单位/秒 = 0.06 m/s，
-     * 英雄看上去就是“原地旋转不动”。
-     */
-    public static final double DEFAULT_MOVE_SPEED = 720.0;
-
     /** 本场战斗根对象。 */
     private final BattleSession battleSession;
 
@@ -57,9 +43,10 @@ public class BattleMovementMessageService implements InBattleService {
     public MoveDirResult handlePlayerMove(Long userId, Double dirX, Double dirZ) {
         BattleSession session = resolveBattleSession(userId);
         if (session == null || session.getMovementAppService() == null) {
-            return BattleMovementAppUtils.normalizeMoveDir(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+            return BattleMovementAppUtils.normalizeMoveDir(userId, dirX, dirZ, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
-        return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ, DEFAULT_MOVE_SPEED);
+        return session.getMovementAppService().handlePlayerMove(userId, dirX, dirZ,
+            BattleMoveConsts.DEFAULT_MOVE_SPEED);
     }
 
     /** MoveTar：目标点移动。 */
@@ -69,7 +56,7 @@ public class BattleMovementMessageService implements InBattleService {
         }
         BattleSession session = resolveBattleSession(userId);
         if (session != null && session.getMovementAppService() != null) {
-            session.getMovementAppService().moveTo(userId, x, z, DEFAULT_MOVE_SPEED);
+            session.getMovementAppService().moveTo(userId, x, z, BattleMoveConsts.DEFAULT_MOVE_SPEED);
         }
     }
 

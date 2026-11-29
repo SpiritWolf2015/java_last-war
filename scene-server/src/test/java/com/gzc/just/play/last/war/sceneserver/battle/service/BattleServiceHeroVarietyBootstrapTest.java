@@ -29,6 +29,7 @@ import org.mockito.ArgumentCaptor;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.protobuf.ss.sstogs.SSToGS;
+import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleEntryConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.entry.BattleHeroTypeAssigner;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessionManager;
@@ -285,7 +286,7 @@ class BattleServiceHeroVarietyBootstrapTest {
         assertNotNull(appear, "assigner 缺失时 SHALL 仍然下发开局的 GOAppear");
         assertEquals(6, appear.getInfoCount());
         for (GSToGC.GOAppear.AppearInfo info : appear.getInfoList()) {
-            assertEquals(BattleHeroTypeAssigner.DEFAULT_HERO_TYPE_ID, info.getObjTypeId(),
+            assertEquals(BattleEntryConsts.DEFAULT_HERO_TYPE_ID, info.getObjTypeId(),
                 "assigner 未装配时 SHALL 回退地图默认英雄 10001");
         }
     }

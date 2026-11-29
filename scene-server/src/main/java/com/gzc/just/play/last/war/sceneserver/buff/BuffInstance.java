@@ -26,8 +26,6 @@ public class BuffInstance implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BuffInstance.class);
 
-    private static final int EFFECT_CATE_PASSIVE_SKILL = 26;
-
     /**
      * Buff 实例 ID：对应客户端 `GSToGC.BuffEffect.uniqueid`（uint32）。
      */
@@ -306,7 +304,7 @@ public class BuffInstance implements InBattleService {
     }
 
     private boolean tryMountPassiveSkillFromBuff(boolean repeatApply) {
-        if (effectConfig == null || effectConfig.getEffectCateCode() != EFFECT_CATE_PASSIVE_SKILL) {
+        if (effectConfig == null || effectConfig.getEffectCateCode() != BuffConsts.EFFECT_CATE_PASSIVE_SKILL) {
             return false;
         }
         if (repeatApply) {

@@ -29,6 +29,7 @@ import org.mockito.ArgumentCaptor;
 import com.gzc.just.play.last.war.common.compat.ReflectionTestUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
 import com.gzc.just.play.last.war.sceneserver.config.CommonWildMonsterConfigManager;
@@ -508,7 +509,7 @@ class BattleMapNpcManagerTest {
             return null;
         }).when(mockSession).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
 
-        notifyService.broadcastGameTips(BattleNotifyService.TIPS_SUPER_NPC_BORN);
+        notifyService.broadcastGameTips(BattleSystemConsts.TIPS_SUPER_NPC_BORN);
         verify(mockSession)
             .sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
     }
@@ -529,7 +530,7 @@ class BattleMapNpcManagerTest {
             return null;
         }).when(mockSession).sendMsgToAllWatcher(any(com.google.protobuf.Message.class), anyInt());
 
-        notifyService.broadcastGameTips(BattleNotifyService.TIPS_NPC_BORN);
+        notifyService.broadcastGameTips(BattleSystemConsts.TIPS_NPC_BORN);
         verify(mockSession)
             .sendMsgToAllWatcher(any(com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.GameTips.class), anyInt());
     }

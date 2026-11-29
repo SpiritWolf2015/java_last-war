@@ -28,16 +28,10 @@ public class HeroBirthConfigManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(HeroBirthConfigManager.class);
 
-    private static final String RESOURCE = "CSBattleMgr/MapConfig/SS_HeroBirthConfig.xml";
-
-    /** C++ 里地图 id 缺省/兜底都围绕 mapId 1001 展开（SS_HeroBirthConfig.xml 的第一组）。 */
-    private static final int DEFAULT_MAP_ID = 1001;
-
-    private static final int DEFAULT_CAMP = 1;
-
     /** 与 C++ conf 中 mapId=1001 / camp=1 一致的最终兜底（只在资源缺失或解析失败时使用）。 */
     private static final HeroBornPos BUILTIN_FALLBACK =
-        new HeroBornPos(DEFAULT_MAP_ID, DEFAULT_CAMP, new Vector3(7069, 5971, 10018), new Vector3(1, 0, 0));
+        new HeroBornPos(HeroBirthCfgConsts.DEFAULT_MAP_ID, HeroBirthCfgConsts.DEFAULT_CAMP,
+            new Vector3(7069, 5971, 10018), new Vector3(1, 0, 0));
 
     private final Map<Integer, Map<Integer, HeroBornPos>> byMapAndCamp = new LinkedHashMap<>();
 
@@ -58,10 +52,10 @@ public class HeroBirthConfigManager implements ProcessDao {
             return exact;
         }
 
-        Map<Integer, HeroBornPos> defaultMap = byMapAndCamp.get(DEFAULT_MAP_ID);
+        Map<Integer, HeroBornPos> defaultMap = byMapAndCamp.get(HeroBirthCfgConsts.DEFAULT_MAP_ID);
         HeroBornPos fallback = defaultMap != null ? defaultMap.get(camp) : null;
         if (fallback == null && defaultMap != null) {
-            fallback = defaultMap.get(DEFAULT_CAMP);
+            fallback = defaultMap.get(HeroBirthCfgConsts.DEFAULT_CAMP);
         }
         if (fallback == null) {
             fallback = BUILTIN_FALLBACK;
@@ -72,9 +66,10 @@ public class HeroBirthConfigManager implements ProcessDao {
     }
 
     private void load() {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(RESOURCE)) {
+        try (InputStream in = Thread.currentThread().getContextClassLoader()
+            .getResourceAsStream(HeroBirthCfgConsts.RESOURCE)) {
             if (in == null) {
-                LOGGER.warn("[HeroBirthCfg] resource not found: {}", RESOURCE);
+                LOGGER.warn("[HeroBirthCfg] resource not found: {}", HeroBirthCfgConsts.RESOURCE);
                 return;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -101,9 +96,9 @@ public class HeroBirthConfigManager implements ProcessDao {
                 }
                 byCamp.put(camp, new HeroBornPos(mapId, camp, pos, dir));
             }
-            LOGGER.info("[HeroBirthCfg] loaded mapCount={} ({})", byMapAndCamp.size(), RESOURCE);
+            LOGGER.info("[HeroBirthCfg] loaded mapCount={} ({})", byMapAndCamp.size(), HeroBirthCfgConsts.RESOURCE);
         } catch (Exception e) {
-            LOGGER.error("[HeroBirthCfg] failed to load " + RESOURCE, e);
+            LOGGER.error("[HeroBirthCfg] failed to load " + HeroBirthCfgConsts.RESOURCE, e);
         }
     }
 

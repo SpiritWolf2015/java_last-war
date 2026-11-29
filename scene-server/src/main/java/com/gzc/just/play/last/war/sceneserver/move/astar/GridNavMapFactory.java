@@ -15,7 +15,7 @@ public class GridNavMapFactory implements InBattleService {
      * @return 越界仍视为阻挡、但不包含地形阻挡的兜底网格
      */
     public GridNavMap createDefaultBattleMap() {
-        return new GridNavMap(0.0, 0.0, GridNavMap.FALLBACK_CELL_SIZE,
-            GridNavMap.FALLBACK_CELL_NUM_X, GridNavMap.FALLBACK_CELL_NUM_Z, null, null);
+        return new GridNavMap(0.0, 0.0, AStarConsts.FALLBACK_CELL_SIZE,
+            AStarConsts.FALLBACK_CELL_NUM_X, AStarConsts.FALLBACK_CELL_NUM_Z, null, null);
     }
 }

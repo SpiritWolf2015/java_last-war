@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSessions;
+import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
@@ -24,7 +25,7 @@ class NpcBaseBuildingTest {
     @Test
     @DisplayName("child=11（eNPCChild_BUILD_Base）的建筑应为基地")
     void baseChild_shouldBeBaseBuilding() {
-        NPC base = registerNpc(21006, 3, UnitConfigManager.NPC_CATE_CHILD_BASE);
+        NPC base = registerNpc(21006, 3, UnitCfgConsts.NPC_CATE_CHILD_BASE);
         assertTrue(NpcUtils.isBaseBuilding(base));
         assertFalse(NpcUtils.isAltarBuildingForIcon(base));
     }
@@ -32,7 +33,7 @@ class NpcBaseBuildingTest {
     @Test
     @DisplayName("child=10（祭坛）不应判成基地")
     void altarChild_shouldNotBeBaseBuilding() {
-        NPC altar = registerNpc(21008, 3, UnitConfigManager.NPC_CATE_CHILD_ALTAR);
+        NPC altar = registerNpc(21008, 3, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
         assertFalse(NpcUtils.isBaseBuilding(altar));
         assertTrue(NpcUtils.isAltarBuildingForIcon(altar));
     }
@@ -53,7 +54,7 @@ class NpcBaseBuildingTest {
         UnitConfig cfg = new UnitConfig();
         // npcCate=1（C++ eNPCCate_WideAnimal）：即使子类型写成 11 也不是建筑
         cfg.npcCate = 1;
-        cfg.npcCateChild = UnitConfigManager.NPC_CATE_CHILD_BASE;
+        cfg.npcCateChild = UnitCfgConsts.NPC_CATE_CHILD_BASE;
         cfgMgr.registerNpcConfig(20001, cfg);
         session.setUnitConfig(cfgMgr);
 

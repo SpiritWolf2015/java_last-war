@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
@@ -20,6 +21,8 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.ImpactType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveHolder;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.MoveMode;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.UnitConsts;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarConsts;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathFinder;
 import com.gzc.just.play.last.war.sceneserver.move.astar.AStarPathResult;
 import com.gzc.just.play.last.war.sceneserver.move.astar.Cell;
@@ -43,12 +46,6 @@ import com.gzc.just.play.last.war.sceneserver.passive.PassiveSkillTriggerType;
 public class BattleUnitMovementService implements InBattleService, BattleMovementAccess {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitMovementService.class);
-
-    /** Tar 模式遇阻后的重寻路节流（避免同一单位每 tick 都跑 A*）。 */
-    private static final long REPATH_THROTTLE_MS = 200;
-
-    /** 超出该距离的动态单位不计入动态阻挡。 */
-    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
 
     private static final AStarPathFinder A_STAR = new AStarPathFinder();
 
@@ -455,7 +452,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
                     double wdx = wp.x() - unit.getPosX();
                     double wdz = wp.z() - unit.getPosZ();
                     double wd2 = wdx * wdx + wdz * wdz;
-                    if (wd2 <= UnitMovementState.PATH_WAYPOINT_REACH_DIST2) {
+                    if (wd2 <= BattleModelConsts.PATH_WAYPOINT_REACH_DIST2) {
                         state.movePathIndex++;
                         continue;
                     }
@@ -767,7 +764,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         double moverRadius = GameUnitUtils.getCollisionRadius(unit);
         if (moverRadius <= 0) {
-            moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
+            moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
         }
 
         for (GameUnit u : units) {
@@ -792,13 +789,14 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
             double dx = u.getPosX() - worldX;
             double dz = u.getPosZ() - worldZ;
-            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+            if (Math.abs(dx) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE
+                || Math.abs(dz) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE) {
                 continue;
             }
 
             double rr = moverRadius + Math.max(0.0, GameUnitUtils.getCollisionRadius(u));
             if (rr <= 0) {
-                rr = moverRadius + GameUnit.DEFAULT_UNIT_RADIUS;
+                rr = moverRadius + UnitConsts.DEFAULT_UNIT_RADIUS;
             }
             double rr2 = rr * rr;
 
@@ -818,7 +816,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         if (state.navMap == null) {
             return false;
         }
-        if (nowMillis - state.lastRepathAttemptTimeMillis < REPATH_THROTTLE_MS) {
+        if (nowMillis - state.lastRepathAttemptTimeMillis < BattleMoveConsts.REPATH_THROTTLE_MS) {
             return false;
         }
         state.lastRepathAttemptTimeMillis = nowMillis;
@@ -838,7 +836,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             && BattleUnitImpactUtils.getImpactType(unit) != ImpactType.NO_IMPACT) {
             double moverRadius = GameUnitUtils.getCollisionRadius(unit);
             if (moverRadius <= 0) {
-                moverRadius = GameUnit.DEFAULT_UNIT_RADIUS;
+                moverRadius = UnitConsts.DEFAULT_UNIT_RADIUS;
             }
 
             for (GameUnit u : units) {
@@ -858,13 +856,14 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
                 double dx = u.getPosX() - unit.getPosX();
                 double dz = u.getPosZ() - unit.getPosZ();
-                if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+                if (Math.abs(dx) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE
+                    || Math.abs(dz) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE) {
                     continue;
                 }
 
                 double r = moverRadius + Math.max(0.0, GameUnitUtils.getCollisionRadius(u));
                 if (r <= 0) {
-                    r = GameUnit.DEFAULT_UNIT_RADIUS + GameUnit.DEFAULT_UNIT_RADIUS;
+                    r = UnitConsts.DEFAULT_UNIT_RADIUS + UnitConsts.DEFAULT_UNIT_RADIUS;
                 }
                 obstacles.add(new CircleObstacle(u.getPosX(), u.getPosZ(), r));
 
@@ -947,21 +946,21 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private double mapMinX(GameUnit unit) {
         UnitMovementState state = GameUnitUtils.getMovement(unit);
-        return state.navMap != null ? state.navMap.getOriginX() : GridNavMap.FALLBACK_ORIGIN_X;
+        return state.navMap != null ? state.navMap.getOriginX() : AStarConsts.FALLBACK_ORIGIN_X;
     }
 
     private double mapMaxX(GameUnit unit) {
         UnitMovementState state = GameUnitUtils.getMovement(unit);
-        return state.navMap != null ? state.navMap.getMaxWorldX() : GridNavMap.FALLBACK_WORLD_MAX_X;
+        return state.navMap != null ? state.navMap.getMaxWorldX() : AStarConsts.FALLBACK_WORLD_MAX_X;
     }
 
     private double mapMinZ(GameUnit unit) {
         UnitMovementState state = GameUnitUtils.getMovement(unit);
-        return state.navMap != null ? state.navMap.getOriginZ() : GridNavMap.FALLBACK_ORIGIN_Z;
+        return state.navMap != null ? state.navMap.getOriginZ() : AStarConsts.FALLBACK_ORIGIN_Z;
     }
 
     private double mapMaxZ(GameUnit unit) {
         UnitMovementState state = GameUnitUtils.getMovement(unit);
-        return state.navMap != null ? state.navMap.getMaxWorldZ() : GridNavMap.FALLBACK_WORLD_MAX_Z;
+        return state.navMap != null ? state.navMap.getMaxWorldZ() : AStarConsts.FALLBACK_WORLD_MAX_Z;
     }
 }

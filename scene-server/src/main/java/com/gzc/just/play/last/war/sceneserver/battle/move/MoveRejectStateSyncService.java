@@ -22,8 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillStateUtils;
  */
 public class MoveRejectStateSyncService implements InBattleService {
 
-    private static final long MOVE_REJECT_STATE_SYNC_INTERVAL_MS = 100;
-
     private final Map<String, Long> moveRejectStateSyncAt = new HashMap<>();
 
     private final EnhancedBattleSessionManager enhancedBattleSessionManager;
@@ -46,7 +44,7 @@ public class MoveRejectStateSyncService implements InBattleService {
         long now = System.currentTimeMillis();
         String throttleKey = buildMoveRejectStateThrottleKey(playerGuid, unit);
         long last = moveRejectStateSyncAt.getOrDefault(throttleKey, 0L);
-        if (now - last < MOVE_REJECT_STATE_SYNC_INTERVAL_MS) {
+        if (now - last < BattleMoveConsts.MOVE_REJECT_STATE_SYNC_INTERVAL_MS) {
             return;
         }
         moveRejectStateSyncAt.put(throttleKey, now);

@@ -19,8 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 @BattleScope
 public class BattlePathCacheService implements InBattleService {
 
-    private static final int PATH_CACHE_MAX_ENTRIES_PER_MAP = 2048;
-
     /** 按地图网格共享的路径缓存；同一场战斗内 owner 线程独占读写。 */
     private final Map<GridNavMap, LruPathCache> pathCaches = new HashMap<>();
 
@@ -52,7 +50,7 @@ public class BattlePathCacheService implements InBattleService {
         }
         LruPathCache cache = pathCaches.get(navMap);
         if (cache == null) {
-            cache = new LruPathCache(PATH_CACHE_MAX_ENTRIES_PER_MAP);
+            cache = new LruPathCache(BattleMoveConsts.PATH_CACHE_MAX_ENTRIES_PER_MAP);
             pathCaches.put(navMap, cache);
         }
         cache.put(packPathKey(startX, startY, targetX, targetY, ifToTarget), path);

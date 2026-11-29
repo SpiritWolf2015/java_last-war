@@ -35,11 +35,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class FlyEffect extends SkillEffect implements InBattleService {
 
-    /**
-     * 对齐 C++：飞行道具发射后 50ms 内不推进（`OnHeartBeat_CheckSimpleSkillEntityImpact` 的保护）。
-     */
-    private static final long PROJECTILE_WARMUP_MS = 50L;
-
     private transient BattleIdentityAccess identity;
 
     private transient BattleOutboundGateway outbound;
@@ -265,7 +260,7 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             }
 
             // 对齐 C++：发射后 50ms 内不推进。
-            if ((currentTime - p.launchTimeMillis) < PROJECTILE_WARMUP_MS) {
+            if ((currentTime - p.launchTimeMillis) < EffectConsts.PROJECTILE_WARMUP_MS) {
                 continue;
             }
 

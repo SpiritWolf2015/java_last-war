@@ -15,12 +15,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
  */
 public class BattleSpaceService implements InBattleService {
 
-    /** 动态碰撞默认半径（fallback）。 */
-    private static final double DEFAULT_UNIT_RADIUS = GameUnit.DEFAULT_UNIT_RADIUS;
-
-    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
-    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
-
     private final BattleUnitSpaceLookup session;
 
     private final UnitRegistry unitRegistry;
@@ -47,7 +41,8 @@ public class BattleSpaceService implements InBattleService {
             ? BattleUnitImpactUtils.getImpactType(mover) : ImpactType.ALL;
         ImpactGroup moverGroup = mover != null
             ? BattleUnitImpactUtils.getImpactGroupId(mover) : ImpactGroup.ALL;
-        double moverRadius = mover != null ? GameUnitUtils.getCollisionRadius(mover) : DEFAULT_UNIT_RADIUS;
+        double moverRadius = mover != null ? GameUnitUtils.getCollisionRadius(mover)
+            : BattleSpaceConsts.DEFAULT_UNIT_RADIUS;
 
         if (moverImpactType == ImpactType.NO_IMPACT) {
             return false;
@@ -77,7 +72,8 @@ public class BattleSpaceService implements InBattleService {
 
             double dx = u.getPosX() - worldX;
             double dz = u.getPosZ() - worldZ;
-            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+            if (Math.abs(dx) > BattleSpaceConsts.DYNAMIC_BLOCK_NEAR_RANGE
+                || Math.abs(dz) > BattleSpaceConsts.DYNAMIC_BLOCK_NEAR_RANGE) {
                 continue;
             }
 

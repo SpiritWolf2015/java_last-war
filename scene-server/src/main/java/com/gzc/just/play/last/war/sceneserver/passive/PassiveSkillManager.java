@@ -33,9 +33,6 @@ public class PassiveSkillManager implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PassiveSkillManager.class);
 
-    /** 攻击方式无法判定（配置入口或单位配置缺失）时的哨兵值，合法攻击方式为 0/1/2。 */
-    private static final int ATTACK_WAY_UNKNOWN = -1;
-
     private final BattleIdentityAccess identity;
 
     private final BattleConfigLookup configLookup;
@@ -305,20 +302,20 @@ public class PassiveSkillManager implements ProcessService {
     }
 
     /**
-     * 取持有者攻击方式；配置入口或单位配置缺失时返回 {@link #ATTACK_WAY_UNKNOWN}。
+     * 取持有者攻击方式；配置入口或单位配置缺失时返回 {@link #PassiveConsts.ATTACK_WAY_UNKNOWN}。
      * C++ 的 GetAttackWay() 恒有值，这里是 Java 侧特有的兜底，SHALL NOT 新增静态获取入口。
      */
     private int resolveOwnerAttackWay(GameUnit owner) {
         if (configLookup == null) {
-            return ATTACK_WAY_UNKNOWN;
+            return PassiveConsts.ATTACK_WAY_UNKNOWN;
         }
         UnitConfigManager unitConfigManager = configLookup.getUnitConfig();
         if (unitConfigManager == null) {
-            return ATTACK_WAY_UNKNOWN;
+            return PassiveConsts.ATTACK_WAY_UNKNOWN;
         }
         UnitConfig unitConfig = unitConfigManager.getConfig(owner);
         if (unitConfig == null) {
-            return ATTACK_WAY_UNKNOWN;
+            return PassiveConsts.ATTACK_WAY_UNKNOWN;
         }
         return unitConfig.attackWay;
     }
@@ -333,7 +330,7 @@ public class PassiveSkillManager implements ProcessService {
         if (rangeType != near && rangeType != range) {
             return true;
         }
-        if (ownerAttackWay == ATTACK_WAY_UNKNOWN) {
+        if (ownerAttackWay == PassiveConsts.ATTACK_WAY_UNKNOWN) {
             return true;
         }
         return !((ownerAttackWay != near && rangeType == near)

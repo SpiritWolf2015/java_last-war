@@ -45,9 +45,9 @@ class NavMapFallbackCoverageTest {
     void fallbackMapShouldBlockOutsideWorld() {
         GridNavMap map = new GridNavMapFactory().createDefaultBattleMap();
 
-        assertEquals(GridNavMap.FALLBACK_CELL_SIZE, map.getCellSize(), 0.001, "SHALL 对齐 C++ c_n32CellSize=100");
-        assertEquals(GridNavMap.FALLBACK_CELL_NUM_X, map.getWidth(), "SHALL 对齐 1001.map 的 300 格");
-        assertEquals(GridNavMap.FALLBACK_CELL_NUM_Z, map.getHeight(), "SHALL 对齐 1001.map 的 200 格");
+        assertEquals(AStarConsts.FALLBACK_CELL_SIZE, map.getCellSize(), 0.001, "SHALL 对齐 C++ c_n32CellSize=100");
+        assertEquals(AStarConsts.FALLBACK_CELL_NUM_X, map.getWidth(), "SHALL 对齐 1001.map 的 300 格");
+        assertEquals(AStarConsts.FALLBACK_CELL_NUM_Z, map.getHeight(), "SHALL 对齐 1001.map 的 200 格");
 
         assertTrue(map.isStaticBlockedAt(-1, 10018), "x<0 SHALL 越界阻挡");
         assertTrue(map.isStaticBlockedAt(30000, 10018), "x>=30000 SHALL 越界阻挡");
@@ -72,7 +72,7 @@ class NavMapFallbackCoverageTest {
         assertNotNull(map);
         assertEquals(3, map.getWidth());
         assertEquals(2, map.getHeight());
-        assertEquals(MapFileNavMapLoader.DEFAULT_CELL_SIZE, map.getCellSize(), 0.001);
+        assertEquals(AStarConsts.DEFAULT_CELL_SIZE, map.getCellSize(), 0.001);
         assertTrue(map.isStaticBlockedAt(150, 150), "(x=1,z=1) 格子 SHALL 阻挡");
         assertFalse(map.isStaticBlockedAt(50, 50), "(x=0,z=0) 格子 SHALL 可走");
         assertFalse(map.isStaticBlockedAt(250, 50), "(x=2,z=0) 格子 SHALL 可走");

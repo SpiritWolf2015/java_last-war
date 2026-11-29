@@ -1040,7 +1040,7 @@ public class BattleService implements InBattleService {
                 }
                 if (u.getSpeed() == null) {
                     // 对齐 C++ HeroCfg.xml 的 n32BaseMoveSpeed=720（世界单位/秒）
-                    u.setSpeed(DEFAULT_HERO_MOVE_SPEED);
+                    u.setSpeed(BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                 }
 
                 // 绑定玩家对应的英雄 objguid（供后续 move/skill/tick 使用）
@@ -1074,7 +1074,8 @@ public class BattleService implements InBattleService {
                     heroUnit.setPosZ(z);
                     heroUnit.setAttack(u.getAttack() != null ? u.getAttack() : 100);
                     heroUnit.setDefense(u.getDefense() != null ? u.getDefense() : 20);
-                    GameUnitUtils.setSpeed(heroUnit, u.getSpeed() != null ? u.getSpeed() : DEFAULT_HERO_MOVE_SPEED);
+                    GameUnitUtils.setSpeed(heroUnit,
+                        u.getSpeed() != null ? u.getSpeed() : BattleServiceConsts.DEFAULT_HERO_MOVE_SPEED);
                     // 对齐 C++ SSGUParameterMgr.cpp:55：复活时长来自单位战斗属性 n32ReliveSecond，不硬编码。
                     HeroUtils.setReliveTimeMillis(heroUnit, resolveReliveTimeMillis(heroTypeId));
                     GameUnitUtils.setAttackDist(heroUnit, resolveAttackDist(heroTypeId));
@@ -1143,15 +1144,6 @@ public class BattleService implements InBattleService {
         return cfg != null ? cfg.getBaseReliveSecond() : 0L;
     }
 
-    /** 英雄绕泉水点散开的半径，对齐 C++ {@code bornMoveVec * 200}（SSBattle.cpp:358）。 */
-    private static final double HERO_BORN_SCATTER_RADIUS = 200.0;
-
-    /**
-     * 英雄移动速度兜底：对齐 C++ {@code HeroCfg.xml} 的 {@code n32BaseMoveSpeed = 720}（世界单位/秒）。
-     * 与 {@code BattleMovementMessageService.DEFAULT_MOVE_SPEED} 同源。
-     */
-    private static final int DEFAULT_HERO_MOVE_SPEED = 720;
-
     /**
 
     /**
@@ -1208,8 +1200,8 @@ public class BattleService implements InBattleService {
     private int[] calcHeroSpawn(int mapId, int camp, int index) {
         HeroBornPos born = heroBirthConfig.getHeroBornPos(mapId, camp);
         double bornAngle = ((index / 2) % 3) * (Math.PI * 2.0 / 3.0);
-        double x = born.pos().x + Math.cos(bornAngle) * HERO_BORN_SCATTER_RADIUS;
-        double z = born.pos().z + Math.sin(bornAngle) * HERO_BORN_SCATTER_RADIUS;
+        double x = born.pos().x + Math.cos(bornAngle) * BattleServiceConsts.HERO_BORN_SCATTER_RADIUS;
+        double z = born.pos().z + Math.sin(bornAngle) * BattleServiceConsts.HERO_BORN_SCATTER_RADIUS;
         int angle = BattleMathUtils.calcAngleRadTimes10000(born.dir());
         return new int[]{
             (int) Math.round(x),

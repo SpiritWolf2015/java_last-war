@@ -98,17 +98,17 @@ public final class UnitConfig {
      * （`SSGUParameterMgr.cpp:46`），单位实际移动速度取自配置，而不是构造时的硬编码值。
      */
     public int getBaseMoveSpeed() {
-        return fightPropertyAt(UnitConfigManager.FP_INDEX_MOVE_SPEED);
+        return fightPropertyAt(UnitCfgConsts.FP_INDEX_MOVE_SPEED);
     }
 
     /** 对齐 C++ `SFightProperty::n32MaxHP`（`baseFp` 下标 7，`SSGUParameterMgr.cpp:51`）。 */
     public int getBaseMaxHp() {
-        return fightPropertyAt(UnitConfigManager.FP_INDEX_MAX_HP);
+        return fightPropertyAt(UnitCfgConsts.FP_INDEX_MAX_HP);
     }
 
     /** 对齐 C++ `SFightProperty::n32MaxMP`（`baseFp` 下标 8，`SSGUParameterMgr.cpp:52`）。 */
     public int getBaseMaxMp() {
-        return fightPropertyAt(UnitConfigManager.FP_INDEX_MAX_MP);
+        return fightPropertyAt(UnitCfgConsts.FP_INDEX_MAX_MP);
     }
 
     /**
@@ -116,7 +116,7 @@ public final class UnitConfig {
      * 把它写进 eEffectCAte_AttackDist）。普攻与索敌的距离判定以它为准。
      */
     public int getBaseAttackDist() {
-        return fightPropertyAt(UnitConfigManager.FP_INDEX_ATTACK_DIST);
+        return fightPropertyAt(UnitCfgConsts.FP_INDEX_ATTACK_DIST);
     }
 
     /**
@@ -124,7 +124,7 @@ public final class UnitConfig {
      * 把它写进 eEffectCate_ReliveTime）。该值在 C++ 里按毫秒参与比较，见 CSSHero::CheckDeadState。
      */
     public int getBaseReliveSecond() {
-        return fightPropertyAt(UnitConfigManager.FP_INDEX_RELIVE_SECOND);
+        return fightPropertyAt(UnitCfgConsts.FP_INDEX_RELIVE_SECOND);
     }
 
     int fightPropertyAt(int index) {

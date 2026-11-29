@@ -41,8 +41,6 @@ public class MapBaseConfigManager implements InBattleDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapBaseConfigManager.class);
 
-    private static final String RESOURCE = "CSBattleMgr/MapConfig/SS_MapBaseConfig.xml";
-
     /** mapId -> (pathId -> baseId)，按 pathId 升序（对齐 C++ 的 std::map 有序语义）。 */
     private final Map<Integer, TreeMap<Integer, Integer>> baseIdByPathByMap = new ConcurrentHashMap<>();
 
@@ -147,9 +145,10 @@ public class MapBaseConfigManager implements InBattleDao {
     // ------------------------------------------------------------------------
 
     private void loadDefaults() {
-        try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(RESOURCE)) {
+        try (InputStream in = Thread.currentThread().getContextClassLoader()
+            .getResourceAsStream(MapBaseCfgConsts.RESOURCE)) {
             if (in == null) {
-                LOGGER.warn("MapBaseConfig not found on classpath: {}", RESOURCE);
+                LOGGER.warn("MapBaseConfig not found on classpath: {}", MapBaseCfgConsts.RESOURCE);
                 return;
             }
             Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(in);
@@ -195,9 +194,9 @@ public class MapBaseConfigManager implements InBattleDao {
                 byPathSolder.putIfAbsent(pathId, solderCfg);
             }
             LOGGER.info("Loaded MapBaseConfig: {} maps, {} entries, solderWays={} ({})",
-                baseIdByPathByMap.size(), countTotal(), countSolderWays(), RESOURCE);
+                baseIdByPathByMap.size(), countTotal(), countSolderWays(), MapBaseCfgConsts.RESOURCE);
         } catch (Exception e) {
-            LOGGER.warn("Failed to load MapBaseConfig from {}", RESOURCE, e);
+            LOGGER.warn("Failed to load MapBaseConfig from {}", MapBaseCfgConsts.RESOURCE, e);
         }
     }
 

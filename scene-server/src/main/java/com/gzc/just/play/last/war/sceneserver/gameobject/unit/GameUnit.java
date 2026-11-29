@@ -90,12 +90,6 @@ public abstract class GameUnit extends GameObject implements InBattlePojo {
     /** 召唤物到期时间戳（ms；0 表示未设置/不限制）。 */
     private long summonExpireAtMillis = 0;
 
-    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
-    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
-
-    /** 当前 Java 侧尚无单位碰撞半径配置，先用常量近似（与 MoveTar 侧保持一致）。 */
-    public static final double DEFAULT_UNIT_RADIUS = 0.40;
-
     /**
      * 可选覆盖：由 {@link com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager} 等在创建时写入。
      * <p>

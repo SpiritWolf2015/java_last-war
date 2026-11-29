@@ -80,17 +80,17 @@ public final class RobotHeroBehaviorTreeUtils {
      */
     private static int resolveAiTypeFromBattle(BattleIdentityAccess session) {
         if (session == null) {
-            return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
+            return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
 
         BattleInfo battleInfo = session.getBattleInfo();
         if (battleInfo == null) {
-            return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
+            return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
 
         SceneBattleType battleType = battleInfo.getBattleType();
         if (battleType == null) {
-            return RobotAiConfigManager.AI_TYPE_MATCH; // 默认 Match AI
+            return RobotAiConsts.AI_TYPE_MATCH; // 默认 Match AI
         }
 
         return BattleTypeUtils.toRobotAiType(battleType);

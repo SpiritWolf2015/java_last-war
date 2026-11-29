@@ -68,14 +68,14 @@ class RobotConfigDrivenBehaviorTreeTest {
         // 1) 下发一棵最小配置树：Root(Selector)->UseSkill(Sequence: Prepare->NotCD->InDist->UseSkill) + Idle
         //    注意：刻意不包含 StopMove 节点，用于区分是否走硬编码树。
         CSToSS.NotifyRobotAICfgList msg = CSToSS.NotifyRobotAICfgList.newBuilder()
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 0, 1, 1))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 80034, 2, 2))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 4, 80015, 2, 2))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 5, 80018, 2, 2, 2))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 6, 90003, 3, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 2, 0, 1, 1))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 3, 80034, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 4, 80015, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 5, 80018, 2, 2, 2))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 6, 90003, 3, 2, 2))
 
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 7, 90001, 3, 1))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 7, 90001, 3, 1))
             .build();
 
         robotAiCfg.loadRobotAICfgList(msg);
@@ -135,8 +135,8 @@ class RobotConfigDrivenBehaviorTreeTest {
     void configDrivenTreeMoveByPathShouldSendMovePos() throws Exception {
         // 1) 配置树：Root(Selector) -> MoveByPath(mode=1)
         CSToSS.NotifyRobotAICfgList aiCfg = CSToSS.NotifyRobotAICfgList.newBuilder()
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 90005, 3, 1, 1))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 2, 90005, 3, 1, 1))
             .build();
         robotAiCfg.loadRobotAICfgList(aiCfg);
 
@@ -185,9 +185,9 @@ class RobotConfigDrivenBehaviorTreeTest {
         // 配置树：Root(Selector) -> HasTarget(modelId=80025, p0=20 米, p1=2 敌英雄) / Idle
         // 真值来源：C++ conf/CSBattleMgr/RobotAICfg.xml 中 n32FunctionID=80025 的 8 处 n32Value 全为 20,<类型>。
         CSToSS.NotifyRobotAICfgList msg = CSToSS.NotifyRobotAICfgList.newBuilder()
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 1, 0, 0, 0))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 2, 80025, 2, 1, 20, 2))
-            .addCfgBytes(cfgBytes(RobotAiConfigManager.AI_TYPE_MATCH, 3, 90001, 3, 1))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 1, 0, 0, 0))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 2, 80025, 2, 1, 20, 2))
+            .addCfgBytes(cfgBytes(RobotAiConsts.AI_TYPE_MATCH, 3, 90001, 3, 1))
             .build();
         robotAiCfg.loadRobotAICfgList(msg);
 

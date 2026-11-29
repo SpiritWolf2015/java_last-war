@@ -29,8 +29,6 @@ public class BattleMessageParser implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleMessageParser.class);
 
-    private static final int CREATE_BATTLE = CSToSS.MsgId.eMsgToSSFromCS_CreateBattle_VALUE;
-
     /** 战斗内 GC 消息：与 battle 路由表的 22 个 msgId 一一对应。 */
     private static final int[] GC_BATTLE_MSG_IDS = {
         GCToSS.MsgNum.eMsgToGSToSSFromGC_AskEnterBattle_VALUE,
@@ -69,8 +67,8 @@ public class BattleMessageParser implements ProcessService {
     @Inject
     public BattleMessageParser(EnhancedBattleSessionManager enhancedBattleSessionManager) {
         this.enhancedBattleSessionManager = enhancedBattleSessionManager;
-        userIdResolvers.put(CREATE_BATTLE, new CreateBattleUserIdResolver(this));
-        battleIdResolvers.put(CREATE_BATTLE, new CreateBattleBattleIdResolver(this));
+        userIdResolvers.put(BattleMessageParserConsts.CREATE_BATTLE, new CreateBattleUserIdResolver(this));
+        battleIdResolvers.put(BattleMessageParserConsts.CREATE_BATTLE, new CreateBattleBattleIdResolver(this));
         for (int msgId : GC_BATTLE_MSG_IDS) {
             userIdResolvers.put(msgId, NO_PAYLOAD_USER_ID);
             battleIdResolvers.put(msgId, new UserBattleIdResolver(this));
@@ -133,7 +131,7 @@ public class BattleMessageParser implements ProcessService {
                 return msg.getUserinfoList().get(0).getGuid();
             }
         } catch (Exception e) {
-            LOGGER.error("Failed to extract user ID from CREATE_BATTLE message", e);
+            LOGGER.error("Failed to extract user ID from BattleMessageParserConsts.CREATE_BATTLE message", e);
         }
         return null;
     }
@@ -145,7 +143,7 @@ public class BattleMessageParser implements ProcessService {
                 return msg.getBattleid();
             }
         } catch (Exception e) {
-            LOGGER.error("Failed to extract battle ID from CREATE_BATTLE message", e);
+            LOGGER.error("Failed to extract battle ID from BattleMessageParserConsts.CREATE_BATTLE message", e);
         }
         return null;
     }

@@ -35,9 +35,6 @@ public final class RobotAiConfigManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotAiConfigManager.class);
 
-    /** 对齐 C++ `ERobotAIType::eRobotAIType_Match`。 */
-    public static final int AI_TYPE_MATCH = 2;
-
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
 
@@ -207,7 +204,7 @@ public final class RobotAiConfigManager implements InBattleService {
      * 尝试为 Hero 构建配置驱动行为树；若配置不可用/不完整返回 null。
      */
     public BehaviorTree tryBuildBehaviorTreeForHero(GameUnit heroUnit) {
-        return tryBuildBehaviorTreeForHero(heroUnit, AI_TYPE_MATCH);
+        return tryBuildBehaviorTreeForHero(heroUnit, RobotAiConsts.AI_TYPE_MATCH);
     }
 
     /**

@@ -114,9 +114,6 @@ public class BattleSpawnSystem implements InBattleService {
      */
     private final Set<Integer> solderBornFailureLoggedPaths = new HashSet<>();
 
-    /** 出兵失败时的最小重试间隔：配置间隔为 0 时兜底，保证不会每 tick 重试。 */
-    private static final long SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS = 1000L;
-
     public BattleSpawnSystem(BattleIdentityAccess identity, BattleConfigLookup config,
         BattleUnitSpaceLookup space, BattleEffectChainAccess effectChain,
         BattleOutboundGateway outbound, BattleGuideAccess guide,
@@ -480,7 +477,7 @@ public class BattleSpawnSystem implements InBattleService {
      */
     private void skipSolderBorn(long nowMillis, SolderBornCfg cfg,
         int mapId, int pathId, int npcTypeId, String reason) {
-        long intervalMillis = Math.max(SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS,
+        long intervalMillis = Math.max(BattleSystemConsts.SOLDER_BORN_RETRY_MIN_INTERVAL_MILLIS,
             cfg == null ? 0L : cfg.everyTimeSpaceMillis());
         setSolderNextBornCdMillis(nowMillis, intervalMillis);
         if (solderBornFailureLoggedPaths.add(pathId)) {

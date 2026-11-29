@@ -6,9 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
+import com.gzc.just.play.last.war.sceneserver.move.astar.AStarConsts;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMapFactory;
 
@@ -77,7 +78,7 @@ class GameUnitMoveBoundaryTest {
 
         double startX = hero.getPosX();
         GameUnitUtils.getMovementAccess(hero).startMove(hero, new Vector3(1.0f, 0f, 0f),
-            BattleMovementMessageService.DEFAULT_MOVE_SPEED);
+            BattleMoveConsts.DEFAULT_MOVE_SPEED);
         // 20 tick x 50ms = 1 秒
         for (int i = 0; i < 20; i++) {
             invokeUpdateMove(hero, System.currentTimeMillis(), 50);
@@ -98,7 +99,7 @@ class GameUnitMoveBoundaryTest {
         assertEquals(30000.0, map.getMaxWorldX(), 0.001);
         assertEquals(20000.0, map.getMaxWorldZ(), 0.001);
 
-        assertEquals(GridNavMap.FALLBACK_WORLD_MAX_X, map.getMaxWorldX(), 0.001);
-        assertEquals(GridNavMap.FALLBACK_WORLD_MAX_Z, map.getMaxWorldZ(), 0.001);
+        assertEquals(AStarConsts.FALLBACK_WORLD_MAX_X, map.getMaxWorldX(), 0.001);
+        assertEquals(AStarConsts.FALLBACK_WORLD_MAX_Z, map.getMaxWorldZ(), 0.001);
     }
 }

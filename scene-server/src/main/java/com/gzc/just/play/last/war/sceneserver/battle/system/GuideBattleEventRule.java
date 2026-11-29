@@ -7,8 +7,8 @@ import java.util.function.BiPredicate;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
@@ -30,20 +30,6 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
 
     /** 当前处于“无敌”状态的英雄对象（objGuid）。 */
     private final Set<Long> invincibleHeroGuids = new HashSet<>();
-
-    /** 对齐 C++ EGuideHurtObjType。 */
-    private static final int GUIDE_HURT_OBJ_ARROW = 1;
-
-    private static final int GUIDE_HURT_OBJ_ALTAR = 2;
-
-    private static final int GUIDE_HURT_OBJ_BASE = 3;
-
-    /** 对齐 C++ EGuideAtkType。 */
-    private static final int GUIDE_ATK_TYPE_SOLDIER = 1;
-
-    private static final int GUIDE_ATK_TYPE_USER = 2;
-
-    private static final int GUIDE_ATK_TYPE_ALL = 3;
 
     /** 当前允许受击的建筑类型约束（npcTypeId + objType + atkType）。 */
     private final Set<BuildingHurtConstraint> hurtableBuildingConstraints = new HashSet<>();
@@ -83,7 +69,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
 
     /** 阶段事件：允许某个建筑类型受击（兼容旧调用，默认放开全部攻击者）。 */
     public void allowBuildingTypeBeHurt(int npcTypeId) {
-        allowBuildingTypeBeHurt(npcTypeId, 0, GUIDE_ATK_TYPE_ALL);
+        allowBuildingTypeBeHurt(npcTypeId, 0, BattleSystemConsts.GUIDE_ATK_TYPE_ALL);
     }
 
     /** 阶段事件：按配置维度放开建筑受击（npcTypeId + objType + atkType）。 */
@@ -150,11 +136,11 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
 
     private boolean matchesAtkType(GameUnit atkObj, int atkType) {
         var switchKey = atkType;
-        if (switchKey == GUIDE_ATK_TYPE_SOLDIER) {
+        if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_SOLDIER) {
             return atkObj instanceof NPC && !isBuildingLike(atkObj);
-        } else if (switchKey == GUIDE_ATK_TYPE_USER) {
+        } else if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_USER) {
             return atkObj != null && GameUnitUtils.isHero(atkObj);
-        } else if (switchKey == GUIDE_ATK_TYPE_ALL || switchKey == 0) {
+        } else if (switchKey == BattleSystemConsts.GUIDE_ATK_TYPE_ALL || switchKey == 0) {
             return true;
         }
         return false;
@@ -186,13 +172,13 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         }
 
         var switchKey = objType;
-        if (switchKey == GUIDE_HURT_OBJ_ALTAR) {
-            return cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
-        } else if (switchKey == GUIDE_HURT_OBJ_BASE) {
-            return cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
-        } else if (switchKey == GUIDE_HURT_OBJ_ARROW) {
-            return cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_ALTAR
-                && cfg.npcCateChild != UnitConfigManager.NPC_CATE_CHILD_BASE;
+        if (switchKey == BattleSystemConsts.GUIDE_HURT_OBJ_ALTAR) {
+            return cfg.npcCateChild == UnitCfgConsts.NPC_CATE_CHILD_ALTAR;
+        } else if (switchKey == BattleSystemConsts.GUIDE_HURT_OBJ_BASE) {
+            return cfg.npcCateChild == UnitCfgConsts.NPC_CATE_CHILD_BASE;
+        } else if (switchKey == BattleSystemConsts.GUIDE_HURT_OBJ_ARROW) {
+            return cfg.npcCateChild != UnitCfgConsts.NPC_CATE_CHILD_ALTAR
+                && cfg.npcCateChild != UnitCfgConsts.NPC_CATE_CHILD_BASE;
         }
         return true;
     }

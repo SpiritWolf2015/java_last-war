@@ -27,8 +27,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class BattleEffectChainService implements InBattleService {
 
-    private static final int MAX_MASTER_HOPS = 8;
-
     private final BattleConfigLookup configLookup;
 
     private final BattleEffectChainAccess effectChain;
@@ -166,7 +164,7 @@ public class BattleEffectChainService implements InBattleService {
         }
 
         GameUnit current = master;
-        for (int i = 0; i < MAX_MASTER_HOPS; i++) {
+        for (int i = 0; i < BattleEffectConsts.MAX_MASTER_HOPS; i++) {
             long fatherGuid = current.getMasterGuid();
             if (fatherGuid <= 0 || fatherGuid == current.getObjectId()) {
                 break;

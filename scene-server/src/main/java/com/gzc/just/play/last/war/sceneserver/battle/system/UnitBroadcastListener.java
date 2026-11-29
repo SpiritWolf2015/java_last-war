@@ -225,7 +225,8 @@ public class UnitBroadcastListener implements GameUnitListener {
         long killerHeroObjGuid = resolveAssistHeroObjGuid(attacker);
         Set<Long> assistHeroObjGuids = new LinkedHashSet<>();
         for (Long attackerObjGuid : GameUnitUtils.getBehaviorAccess(victim)
-            .getRecentAttackerObjGuidsForAssist(victim, owner.ASSIST_WINDOW_MILLIS, System.currentTimeMillis())) {
+            .getRecentAttackerObjGuidsForAssist(victim, BattleSystemConsts.ASSIST_WINDOW_MILLIS,
+                System.currentTimeMillis())) {
             long assistHeroObjGuid = resolveAssistHeroObjGuid(attackerObjGuid != null ? attackerObjGuid : 0L);
             if (assistHeroObjGuid <= 0L
                 || assistHeroObjGuid == killerHeroObjGuid

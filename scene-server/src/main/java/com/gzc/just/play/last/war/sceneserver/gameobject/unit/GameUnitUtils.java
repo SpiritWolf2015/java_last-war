@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.attribute.AttributeType;
 import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
+import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
@@ -473,7 +474,7 @@ public final class GameUnitUtils {
     /** 读取getCollisionRadius，按迁出前语义委托 POJO 方法。 */
     public static double getCollisionRadius(GameUnit unit) {
         double v = unit.getCollisionRadiusOverride();
-        return Double.isNaN(v) ? GameUnit.DEFAULT_UNIT_RADIUS : v;
+        return Double.isNaN(v) ? UnitConsts.DEFAULT_UNIT_RADIUS : v;
     }
 
     /** 读取getSummonRestLifeTimeMs，按迁出前语义委托 POJO 方法。 */
@@ -661,7 +662,7 @@ public final class GameUnitUtils {
     /** 读取canAttemptPathFind，按迁出前语义委托 POJO 方法。 */
     public static boolean canAttemptPathFind(GameUnit unit, long nowMillis) {
         return (nowMillis - movementOf(unit).lastPathFailStartTimeMillis)
-            >= UnitMovementState.PATHFIND_FAIL_THROTTLE_MS;
+            >= BattleModelConsts.PATHFIND_FAIL_THROTTLE_MS;
     }
 
     /** 读取canRevealInvisibleForSight，按迁出前语义委托 POJO 方法。 */

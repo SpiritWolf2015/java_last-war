@@ -83,28 +83,6 @@ public final class GridNavMap implements InBattleDao {
         }
     }
 
-    /**
-     * 兜底网格的格子边长：对齐 C++ {@code c_n32CellSize = 100}（FBAll_Const.h:92）。
-     */
-    public static final double FALLBACK_CELL_SIZE = 100.0;
-
-    /**
-     * 兜底网格的格数：对齐 C++ {@code CSBattleMgr/Map/1001.map} 的 300 x 200 格，
-     * 即世界范围 {@code [0, 30000) x [0, 20000)}。
-     */
-    public static final int FALLBACK_CELL_NUM_X = 300;
-
-    public static final int FALLBACK_CELL_NUM_Z = 200;
-
-    /** 兜底网格的原点与世界范围（{@code origin + cellNum * cellSize}）。 */
-    public static final double FALLBACK_ORIGIN_X = 0.0;
-
-    public static final double FALLBACK_ORIGIN_Z = 0.0;
-
-    public static final double FALLBACK_WORLD_MAX_X = FALLBACK_ORIGIN_X + FALLBACK_CELL_NUM_X * FALLBACK_CELL_SIZE;
-
-    public static final double FALLBACK_WORLD_MAX_Z = FALLBACK_ORIGIN_Z + FALLBACK_CELL_NUM_Z * FALLBACK_CELL_SIZE;
-
     public double getOriginX() {
         return originX;
     }

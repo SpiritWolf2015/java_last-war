@@ -1079,9 +1079,9 @@ public class BattleNotifyService implements InBattleService {
      *
      * <p>支持的 tipsType（对齐 C++ `ETipsType` 枚举）：
      * <ul>
-     *   <li>{@link #TIPS_SUPER_NPC_BORN} = eTips_SuperNPCBorn = 3（超级兵即将出发）</li>
-     *   <li>{@link #TIPS_NPC_BORN} = eTips_NPCBorn = 2（小兵即将出发）</li>
-     *   <li>{@link #TIPS_OBJ_APPEAR} = eTips_ObjAppear = 1（对象出现）</li>
+     *   <li>{@link #BattleSystemConsts.TIPS_SUPER_NPC_BORN} = eTips_SuperNPCBorn = 3（超级兵即将出发）</li>
+     *   <li>{@link #BattleSystemConsts.TIPS_NPC_BORN} = eTips_NPCBorn = 2（小兵即将出发）</li>
+     *   <li>{@link #BattleSystemConsts.TIPS_OBJ_APPEAR} = eTips_ObjAppear = 1（对象出现）</li>
      * </ul>
      *
      * @param tipsType 提示类型（对齐 C++ `ETipsType` 枚举值）
@@ -1095,15 +1095,6 @@ public class BattleNotifyService implements InBattleService {
             .build();
         outbound.sendMsgToAllWatcher(msg, GSToGC.MsgID.eMsgToGCFromGS_NotifyGuideTips_VALUE);
     }
-
-    /** 对齐 C++ `eTips_SuperNPCBorn` = 3。 */
-    public static final int TIPS_SUPER_NPC_BORN = 3;
-
-    /** 对齐 C++ `eTips_NPCBorn` = 2。 */
-    public static final int TIPS_NPC_BORN = 2;
-
-    /** 对齐 C++ `eTips_ObjAppear` = 1。 */
-    public static final int TIPS_OBJ_APPEAR = 1;
 
     // ------------------------------------------------------------------------
     // 私有辅助方法

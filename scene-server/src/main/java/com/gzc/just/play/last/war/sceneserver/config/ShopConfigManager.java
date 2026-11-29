@@ -26,8 +26,6 @@ public class ShopConfigManager implements ProcessDao {
     /** 配置 payload 编解码器（CS 与 SS 共用，见 ConfigPayloadCodec） */
     ConfigPayloadCodec codec;
 
-    private static final int MAX_GOODS_CHILD_NUM = 512;
-
     private final Map<Integer, ShopCfg> shopMap = new LinkedHashMap<>();
 
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
@@ -76,7 +74,7 @@ public class ShopConfigManager implements ProcessDao {
         if (src.goodCPInfo == null) {
             return cfg;
         }
-        for (int i = 0; i < src.goodCPInfo.length && i < MAX_GOODS_CHILD_NUM; i++) {
+        for (int i = 0; i < src.goodCPInfo.length && i < ShopCfgConsts.MAX_GOODS_CHILD_NUM; i++) {
             GoodCPInfo info = src.goodCPInfo[i];
             if (info == null) {
                 continue;

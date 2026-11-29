@@ -33,18 +33,6 @@ public class BattleHeroTypeAssigner implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleHeroTypeAssigner.class);
 
-    /**
-     * 机器人英雄池不可用时的兜底常量。
-     *
-     * <p>注意：它不是「地图默认英雄」。C++ 的地图默认英雄按 mapId 取自
-     * {@code SS_userHero.xml}（见 {@link UserHeroConfigManager}），且只用于真实玩家未选英雄的场景；
-     * 机器人走 {@code RandomPickHero}，两者不同源。</p>
-     */
-    public static final int DEFAULT_HERO_TYPE_ID = 10001;
-
-    /** seed 非正时回退的稳定种子：保证同一现场仍可复现，而不是退化成不可回放的随机。 */
-    private static final long FALLBACK_SEED = 20240601L;
-
     private final UnitConfigManager unitConfigManager;
 
     private final com.gzc.just.play.last.war.sceneserver.config.UserHeroConfigManager userHeroConfigManager;
@@ -80,7 +68,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
         }
 
         List<Integer> pool = loadPool();
-        Random random = new Random(seed > 0 ? seed : FALLBACK_SEED);
+        Random random = new Random(seed > 0 ? seed : BattleEntryConsts.FALLBACK_SEED);
 
         int[] result = new int[users.size()];
         Set<Integer> used = new HashSet<>();
@@ -89,7 +77,8 @@ public class BattleHeroTypeAssigner implements InBattleService {
         boolean poolEmpty = pool.isEmpty();
         if (poolEmpty) {
             LOGGER.warn("[BATTLE_HERO_ASSIGN] Robot hero pool is empty (NotifyHeroCfgList not received?), "
-                + "fall back to default hero {} for all, seats={}", DEFAULT_HERO_TYPE_ID, users.size());
+                + "fall back to default hero {} for all, seats={}", BattleEntryConsts.DEFAULT_HERO_TYPE_ID,
+                users.size());
         }
 
         // 第一遍：真人自选优先并占坑（占坑必须先完成，否则随机会撞到玩家已选的英雄）
@@ -119,7 +108,7 @@ public class BattleHeroTypeAssigner implements InBattleService {
                 }
             }
             if (poolEmpty) {
-                result[i] = DEFAULT_HERO_TYPE_ID;
+                result[i] = BattleEntryConsts.DEFAULT_HERO_TYPE_ID;
             } else {
                 result[i] = 0; // 待第二遍随机填充
             }

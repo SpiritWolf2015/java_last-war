@@ -38,9 +38,6 @@ public class PassiveSkillConfigManager implements InBattleService {
     /** passiveEffectId -> cfg（由 NotifyPassitiveEffect*CfgList 下发）。 */
     private final Map<Integer, PassiveEffectConfig> passiveEffectConfigs = new ConcurrentHashMap<>();
 
-    // C++ 常量：n_cPassiveSkillTriggerNum（lePassiveSkillTriggerType 的容量）
-    private static final int C_MAX_TRIGGER = 64;
-
     /** 兼容历史测试：单测直接 new 本类后通过反射注入依赖。 */
     public PassiveSkillConfigManager() {
     }
@@ -242,7 +239,7 @@ public class PassiveSkillConfigManager implements InBattleService {
 
         // lePassiveSkillTriggerType[64]
         int[] triggerCodes = src.triggerType != null ? src.triggerType : new int[0];
-        for (int i = 0; i < triggerCodes.length && i < C_MAX_TRIGGER; i++) {
+        for (int i = 0; i < triggerCodes.length && i < PassiveConsts.C_MAX_TRIGGER; i++) {
             PassiveSkillTriggerType t = PassiveSkillTriggerTypeUtils.fromCode(triggerCodes[i]);
             if (t != null && t != PassiveSkillTriggerType.NONE && t != PassiveSkillTriggerType.MAX) {
                 PassiveSkillConfigUtils.addTriggerType(cfg, t);

@@ -41,26 +41,6 @@ public class MoveSkillEffect extends SkillEffect {
         this.currentTime = currentTime;
     }
 
-    private static final int MOVE_TYPE_HOME = 1;
-
-    private static final int MOVE_TYPE_ABSOLUTE = 2;
-
-    private static final int MOVE_TYPE_OPPOSITE = 3;
-
-    private static final int MOVED_TARGET_TARGET = 2;
-
-    private static final int MOVE_TO_HIT_ANGER = 0;
-
-    private static final int MOVE_TO_SELF = 1;
-
-    private static final int MOVE_TO_TARGET = 2;
-
-    private static final int MOVE_TO_TARGET_ANGER = 3;
-
-    private static final int MOVE_TO_MASTER_ANGER = 4;
-
-    private static final int MOVE_TO_SKILL_TARGET = 5;
-
     private GameUnit movedUnit;
 
     /** Absolute：移动到的目标点。 */
@@ -82,7 +62,7 @@ public class MoveSkillEffect extends SkillEffect {
 
             // 选择被移动者：Self / Target
             movedUnit = caster;
-            if (config.getMovedTargetType() == MOVED_TARGET_TARGET) {
+            if (config.getMovedTargetType() == SkillConsts.MOVED_TARGET_TARGET) {
                 GameUnit t = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
                 if (t != null && !t.isDead() && owner.isTargetAllowed(config, caster, t)) {
                     movedUnit = t;
@@ -105,7 +85,7 @@ public class MoveSkillEffect extends SkillEffect {
             int distanceCfg = config.getMoveDistance();
 
             // HOME：回城到出生点
-            if (moveType == MOVE_TYPE_HOME) {
+            if (moveType == SkillConsts.MOVE_TYPE_HOME) {
                 if (space != null) {
                     com.gzc.just.play.last.war.sceneserver.battle.world.HeroRuntime rt =
                         intent.getHeroRuntime(movedUnit.getObjectId());
@@ -140,7 +120,7 @@ public class MoveSkillEffect extends SkillEffect {
             Vector3 dir = null;
             Position targetPos = null;
 
-            if (moveType == MOVE_TYPE_ABSOLUTE) {
+            if (moveType == SkillConsts.MOVE_TYPE_ABSOLUTE) {
                 targetPos = computeAbsoluteTargetPos();
                 if (targetPos == null) {
                     suppressEndNextEffects = true;
@@ -161,7 +141,7 @@ public class MoveSkillEffect extends SkillEffect {
                 dir = computeDirTo(targetPos);
                 absoluteTargetPos = targetPos;
 
-            } else if (moveType == MOVE_TYPE_OPPOSITE) {
+            } else if (moveType == SkillConsts.MOVE_TYPE_OPPOSITE) {
                 dir = computeOppositeDir();
                 if (dir == null) {
                     suppressEndNextEffects = true;
@@ -209,7 +189,7 @@ public class MoveSkillEffect extends SkillEffect {
             forceDir = Vector3Utils.normalized(dir);
 
             long durationMs;
-            if (moveType == MOVE_TYPE_OPPOSITE) {
+            if (moveType == SkillConsts.MOVE_TYPE_OPPOSITE) {
                 // Opposite：按 distance/speed 算持续时间
                 durationMs = (long) Math.max(1, (Math.max(0, distanceCfg) * 1000.0) / forceSpeed);
             } else {
@@ -223,7 +203,7 @@ public class MoveSkillEffect extends SkillEffect {
                 durationMs = (long) Math.max(1, (d * 1000.0) / forceSpeed);
             }
 
-            boolean ifImpact = (moveType == MOVE_TYPE_OPPOSITE);
+            boolean ifImpact = (moveType == SkillConsts.MOVE_TYPE_OPPOSITE);
 
             boolean started =
                 GameUnitUtils.getMovementAccess(movedUnit)
@@ -263,7 +243,7 @@ public class MoveSkillEffect extends SkillEffect {
         }
 
         // Absolute：到达/过冲即结束，并强行对齐到目标点
-        if (config.getMoveType() == MOVE_TYPE_ABSOLUTE && absoluteTargetPos != null) {
+        if (config.getMoveType() == SkillConsts.MOVE_TYPE_ABSOLUTE && absoluteTargetPos != null) {
             if (GameUnitUtils.isMoving(movedUnit)) {
                 double dx = absoluteTargetPos.getX() - movedUnit.getPosX();
                 double dz = absoluteTargetPos.getZ() - movedUnit.getPosZ();
@@ -298,8 +278,8 @@ public class MoveSkillEffect extends SkillEffect {
         // 对齐 C++：若 FORCE 位移已停止（时间到/外部停止），则结束效果。
         if (!GameUnitUtils.isMoving(movedUnit)) {
             // 如果不是我们主动 stop(true) 导致的停止，则视为中断
-            if (config.getMoveType() == MOVE_TYPE_ABSOLUTE
-                || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
+            if (config.getMoveType() == SkillConsts.MOVE_TYPE_ABSOLUTE
+                || config.getMoveType() == SkillConsts.MOVE_TYPE_OPPOSITE) {
                 // MoveHolder 回调会标记 interrupted；这里兜底一次。
                 //（例如某些路径上 stopMove 先清理了 holder，再触发本 effect update）
                 // 不做额外处理。
@@ -339,7 +319,8 @@ public class MoveSkillEffect extends SkillEffect {
         if (currentPos == null) {
             currentPos = new Position(movedUnit.getPosX(), movedUnit.getPosY(), movedUnit.getPosZ());
         }
-        if (config.getMoveType() == MOVE_TYPE_ABSOLUTE || config.getMoveType() == MOVE_TYPE_OPPOSITE) {
+        if (config.getMoveType() == SkillConsts.MOVE_TYPE_ABSOLUTE
+            || config.getMoveType() == SkillConsts.MOVE_TYPE_OPPOSITE) {
             Position byPath = space.getFirstFreePosByPath(targetPos,
                 currentPos,
                 movedUnit.getObjectId(),
@@ -368,14 +349,14 @@ public class MoveSkillEffect extends SkillEffect {
 
     private Position computeAbsoluteTargetPos() {
         int t = config.getMoveToTargetType();
-        if (t == MOVE_TO_SELF) {
+        if (t == SkillConsts.MOVE_TO_SELF) {
             return GameObjectUtils.getPosition(caster);
         }
-        if (t == MOVE_TO_TARGET) {
+        if (t == SkillConsts.MOVE_TO_TARGET) {
             GameUnit tar = (targets != null && !targets.isEmpty()) ? targets.get(0) : null;
             return tar != null ? GameObjectUtils.getPosition(tar) : null;
         }
-        if (t == MOVE_TO_SKILL_TARGET) {
+        if (t == SkillConsts.MOVE_TO_SKILL_TARGET) {
             // Java 当前没有显式的“技能点选坐标”，先用 startSkillUnit/targets 兜底。
             if (startSkillUnit != null) {
                 return GameObjectUtils.getPosition(startSkillUnit);
@@ -392,11 +373,11 @@ public class MoveSkillEffect extends SkillEffect {
         int t = config.getMoveToTargetType();
         Vector3 base;
 
-        if (t == MOVE_TO_TARGET_ANGER) {
+        if (t == SkillConsts.MOVE_TO_TARGET_ANGER) {
             base = GameObjectUtils.getDirection(movedUnit);
-        } else if (t == MOVE_TO_MASTER_ANGER) {
+        } else if (t == SkillConsts.MOVE_TO_MASTER_ANGER) {
             base = GameObjectUtils.getDirection(caster);
-        } else if (t == MOVE_TO_HIT_ANGER) {
+        } else if (t == SkillConsts.MOVE_TO_HIT_ANGER) {
             // 对齐 C++ Hit_Anger：尽量用“施法者->受击者”方向作为击退方向。
             Position cp = GameObjectUtils.getPosition(caster);
             Position mp = GameObjectUtils.getPosition(movedUnit);
@@ -413,7 +394,7 @@ public class MoveSkillEffect extends SkillEffect {
             } else {
                 base = GameObjectUtils.getDirection(movedUnit);
             }
-        } else if (t == MOVE_TO_SELF) {
+        } else if (t == SkillConsts.MOVE_TO_SELF) {
             base = GameObjectUtils.getDirection(movedUnit);
         } else {
             base = GameObjectUtils.getDirection(movedUnit);

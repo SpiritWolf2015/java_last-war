@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -17,19 +18,19 @@ public final class NpcTypeConfigStub {
 
     /** 让 NpcUtils.isAltarBuildingForIcon(npc) 返回 true。 */
     public static void stubAltarBuilding(NPC npc) {
-        stubConfig(npc, UnitConfigManager.NPC_CATE_CHILD_ALTAR);
+        stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_ALTAR);
         when(npc.getObjectType()).thenReturn(GameObjectType.BUILDING);
     }
 
     /** 让 NpcUtils.isBaseBuilding(npc) 返回 true。 */
     public static void stubBaseBuilding(NPC npc) {
-        stubConfig(npc, UnitConfigManager.NPC_CATE_CHILD_BASE);
+        stubConfig(npc, UnitCfgConsts.NPC_CATE_CHILD_BASE);
     }
 
     /** 打桩 battleSession -&gt; UnitConfigManager -&gt; 指定子类型的 UnitConfig。 */
     private static void stubConfig(NPC npc, int npcCateChild) {
         UnitConfig cfg = new UnitConfig();
-        cfg.npcCate = UnitConfigManager.NPC_CATE_BUILDING;
+        cfg.npcCate = UnitCfgConsts.NPC_CATE_BUILDING;
         cfg.npcCateChild = npcCateChild;
         UnitConfigManager mgr = mock(UnitConfigManager.class);
         when(mgr.getNpcConfigByTypeId(anyInt())).thenReturn(cfg);

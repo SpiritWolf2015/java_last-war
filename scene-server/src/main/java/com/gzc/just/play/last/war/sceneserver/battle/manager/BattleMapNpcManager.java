@@ -9,8 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
-import com.gzc.just.play.last.war.sceneserver.battle.system.BattleNotifyService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSystemConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.system.CommonWildMonsterSpawnPoint;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
@@ -402,7 +402,7 @@ public class BattleMapNpcManager implements InBattleService {
 
                 // 4.5 广播 "超级兵即将出发" 提示给所有玩家
                 // 对齐 C++: `this->BroadTipsByType(eTips_SuperNPCBorn)`
-                notifyGateway.getNotifyService().broadcastGameTips(BattleNotifyService.TIPS_SUPER_NPC_BORN);
+                notifyGateway.getNotifyService().broadcastGameTips(BattleSystemConsts.TIPS_SUPER_NPC_BORN);
 
                 // 4.6 设置超级兵出兵标记
                 // 对齐 C++: `m_SolderSev->SetAltarBrokenAboutSuperSolder(pathId, pNPC->GetObjGUID(), tAltarIdx)`

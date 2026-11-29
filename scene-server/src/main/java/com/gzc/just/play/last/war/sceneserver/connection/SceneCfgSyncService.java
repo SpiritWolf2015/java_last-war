@@ -15,7 +15,6 @@ import com.gzc.just.play.last.war.common.connection.ServerConnectionManager;
 import com.gzc.just.play.last.war.common.handler.MessageHandlerManager;
 import com.gzc.just.play.last.war.common.layer.process.ProcessService;
 import com.gzc.just.play.last.war.common.thread.VirtualExecutors;
-import com.gzc.just.play.last.war.protobuf.cs.cstoss.CSToSS;
 import com.gzc.just.play.last.war.protobuf.ss.sstocs.SSToCS;
 import com.gzc.just.play.last.war.sceneserver.SceneNettyServer;
 import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfig;
@@ -33,12 +32,6 @@ import com.gzc.just.play.last.war.sceneserver.config.SceneConnectionManagerConfi
 public class SceneCfgSyncService implements ProcessService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SceneCfgSyncService.class);
-
-    private static final int MSG_ASK_REGISTE = SSToCS.MsgID.eMsgToCSFromSS_AskRegiste_VALUE;
-
-    private static final int MSG_ASK_ALL_CFG_LIST = SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList_VALUE;
-
-    private static final int MSG_ASK_REGISTE_RET = CSToSS.MsgId.eMsgToSSFromCS_AskRegisteRet_VALUE;
 
     private final ServerConnectionManager connectionManager;
 
@@ -105,7 +98,7 @@ public class SceneCfgSyncService implements ProcessService {
                 .setUserpwd(userpwd)
                 .build();
             connectionManager.sendMsg(ConnectionServerType.CENTRAL_SERVER,
-                MSG_ASK_REGISTE, request);
+                SceneCfgSyncConsts.MSG_ASK_REGISTE, request);
             LOGGER.info("[SceneCfgSync] sent AskRegiste to CentralServer, ssid={}", ssid);
         } catch (Exception e) {
             LOGGER.warn("[SceneCfgSync] send AskRegiste failed, retry later", e);
@@ -120,7 +113,7 @@ public class SceneCfgSyncService implements ProcessService {
      */
     boolean owns(ConnectionServerType sourceType, int messageId) {
         if (sourceType == ConnectionServerType.CENTRAL_SERVER
-            && messageId == MSG_ASK_REGISTE_RET) {
+            && messageId == SceneCfgSyncConsts.MSG_ASK_REGISTE_RET) {
             return true;
         }
         MessageHandlerManager handlerManager = sceneNettyServer.getHandlerManager();
@@ -132,7 +125,7 @@ public class SceneCfgSyncService implements ProcessService {
     void onServerMessage(ConnectionServerType sourceType, int messageId,
         byte[] messageData, ChannelHandlerContext ctx) {
         if (sourceType == ConnectionServerType.CENTRAL_SERVER
-            && messageId == MSG_ASK_REGISTE_RET) {
+            && messageId == SceneCfgSyncConsts.MSG_ASK_REGISTE_RET) {
             registered.set(true);
             LOGGER.info("[SceneCfgSync] AskRegisteRet received, scene registered to CentralServer");
             requestAllCfgOnce();
@@ -157,7 +150,7 @@ public class SceneCfgSyncService implements ProcessService {
                 .setMgsid(SSToCS.MsgID.eMsgToCSFromSS_AskAllCfgList)
                 .build();
             connectionManager.sendMsg(ConnectionServerType.CENTRAL_SERVER,
-                MSG_ASK_ALL_CFG_LIST, request);
+                SceneCfgSyncConsts.MSG_ASK_ALL_CFG_LIST, request);
             LOGGER.info("[SceneCfgSync] sent AskAllCfgList to CentralServer");
         } catch (Exception e) {
             LOGGER.error("[SceneCfgSync] send AskAllCfgList failed", e);

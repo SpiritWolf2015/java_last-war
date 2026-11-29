@@ -22,12 +22,6 @@ public class BattleEntryAppService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleEntryAppService.class);
 
-    private static final int ERR_OK = 0;
-
-    private static final int ERR_INVALID_BATTLE = 2;
-
-    private static final int ERR_JOIN_FAILED = 3;
-
     BattleService battleService;
 
     BattlePhaseDurationConfig battlePhaseDurations;
@@ -59,10 +53,10 @@ public class BattleEntryAppService implements InBattleService {
         Long clientTimeMillis) {
         EnterBattleResult result =
             new EnterBattleResult();
-        result.setErrorCode(ERR_OK);
+        result.setErrorCode(BattleEntryConsts.ERR_OK);
 
         if (battleId == null || battleId <= 0) {
-            result.setErrorCode(ERR_INVALID_BATTLE);
+            result.setErrorCode(BattleEntryConsts.ERR_INVALID_BATTLE);
             return result;
         }
 
@@ -71,7 +65,7 @@ public class BattleEntryAppService implements InBattleService {
             battle = battleService.findBattleForEnter(battleId, userId);
         }
         if (battle == null) {
-            result.setErrorCode(ERR_INVALID_BATTLE);
+            result.setErrorCode(BattleEntryConsts.ERR_INVALID_BATTLE);
             return result;
         }
 
@@ -81,14 +75,14 @@ public class BattleEntryAppService implements InBattleService {
         if (userInfo == null) {
             boolean joined = battleService.joinBattle(battleId, userId, nickname, characterId);
             if (!joined) {
-                result.setErrorCode(ERR_JOIN_FAILED);
+                result.setErrorCode(BattleEntryConsts.ERR_JOIN_FAILED);
                 return result;
             }
             userInfo = battleService.getPlayerBattleStats(userId);
         }
 
         if (userInfo == null) {
-            result.setErrorCode(ERR_JOIN_FAILED);
+            result.setErrorCode(BattleEntryConsts.ERR_JOIN_FAILED);
             return result;
         }
 
@@ -118,7 +112,7 @@ public class BattleEntryAppService implements InBattleService {
             }
         }
 
-        result.setErrorCode(ERR_OK);
+        result.setErrorCode(BattleEntryConsts.ERR_OK);
         return result;
     }
 

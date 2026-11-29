@@ -61,7 +61,7 @@ class BattleHeroTypeAssignerMapDefaultTest {
         users.add(real);
 
         int[] result = assigner.assign(20261026L, users, 1000);
-        assertEquals(BattleHeroTypeAssigner.DEFAULT_HERO_TYPE_ID, result[0], "池为空时回退兜底常量");
+        assertEquals(BattleEntryConsts.DEFAULT_HERO_TYPE_ID, result[0], "池为空时回退兜底常量");
     }
 
     @Test
@@ -79,6 +79,6 @@ class BattleHeroTypeAssignerMapDefaultTest {
         users.add(ai);
 
         int[] result = assigner.assign(20261026L, users, 1000);
-        assertEquals(BattleHeroTypeAssigner.DEFAULT_HERO_TYPE_ID, result[0], "机器人不走地图默认英雄分支");
+        assertEquals(BattleEntryConsts.DEFAULT_HERO_TYPE_ID, result[0], "机器人不走地图默认英雄分支");
     }
 }

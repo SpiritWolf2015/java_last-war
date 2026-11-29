@@ -25,6 +25,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.EnhancedBattleSessi
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleUserInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMoveConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementAppUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.move.BattleMovementMessageService;
 import com.gzc.just.play.last.war.sceneserver.battle.move.MoveRejectStateSyncService;
@@ -243,7 +244,7 @@ class MoveGateTest {
 
         verify(movementAccess, never()).stopMove(unit, false);
         verify(navigationService).moveToPosition(battleSession, 1L, unit, 11.0, 21.0,
-                BattleMovementMessageService.DEFAULT_MOVE_SPEED);
+                BattleMoveConsts.DEFAULT_MOVE_SPEED);
     }
 
 }

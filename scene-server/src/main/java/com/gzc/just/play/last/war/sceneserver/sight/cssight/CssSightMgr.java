@@ -31,8 +31,6 @@ import com.gzc.just.play.last.war.sceneserver.sight.registry.SightObjectRegistry
  */
 public final class CssSightMgr implements InBattleService {
 
-    public static final int MAX_SIGHTS_PER_OBJECT = 3;
-
     /** 对齐 C++ m_SightVec：所有 CssSight 实例（对齐 C++ CSSight* 指针） */
     private final List<CssSight> sightList = new ArrayList<>();
 
@@ -52,7 +50,7 @@ public final class CssSightMgr implements InBattleService {
 
     /**
      * 对齐 C++ {@code SSightObjectInfo::sightArray}：
-     * object -> 当前正在追踪该对象的 CssSight 集合（最多 {@link #MAX_SIGHTS_PER_OBJECT} 个）。
+     * object -> 当前正在追踪该对象的 CssSight 集合（最多 {@link #CssSightConsts.MAX_SIGHTS_PER_OBJECT} 个）。
      */
     private final Map<Long, Set<CssSight>> objectToSights = new HashMap<>();
 
@@ -673,7 +671,7 @@ public final class CssSightMgr implements InBattleService {
 
     /**
      * 将 objGuid 加入 watcher 在指定 sight 中的可见集合，并维护 objectToSights 映射。
-     * 强制执行 {@link #MAX_SIGHTS_PER_OBJECT} 限制。
+     * 强制执行 {@link #CssSightConsts.MAX_SIGHTS_PER_OBJECT} 限制。
      *
      * @param sight       当前所在的 CssSight（必须为非 null）
      * @param visible     watcher 的可见集合（即 sight.getWatchers().get(watcherGuid)）
@@ -696,7 +694,7 @@ public final class CssSightMgr implements InBattleService {
             return false;
         }
 
-        // 检查 MAX_SIGHTS_PER_OBJECT 限制
+        // 检查 CssSightConsts.MAX_SIGHTS_PER_OBJECT 限制
         Set<CssSight> sighted = objectToSights.get(objGuid);
         if (sighted == null) {
             sighted = new HashSet<>();
@@ -704,7 +702,7 @@ public final class CssSightMgr implements InBattleService {
         }
         if (!sighted.contains(sight)) {
             // 该对象尚未在这个 sight 中，检查是否达到上限
-            if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
+            if (sighted.size() >= CssSightConsts.MAX_SIGHTS_PER_OBJECT) {
                 visible.remove(objGuid);
                 return false;
             }
@@ -765,7 +763,7 @@ public final class CssSightMgr implements InBattleService {
             return false;
         }
 
-        // 强制执行 MAX_SIGHTS_PER_OBJECT 限制
+        // 强制执行 CssSightConsts.MAX_SIGHTS_PER_OBJECT 限制
         if (sight != null) {
             Set<CssSight> sighted = objectToSights.get(objGuid);
             if (sighted == null) {
@@ -773,11 +771,11 @@ public final class CssSightMgr implements InBattleService {
                 objectToSights.put(objGuid, sighted);
             }
             if (!sighted.contains(sight)) {
-                if (sighted.size() >= MAX_SIGHTS_PER_OBJECT) {
+                if (sighted.size() >= CssSightConsts.MAX_SIGHTS_PER_OBJECT) {
                     // 诊断日志
                     System.err.println("[CssSightMgr] REJECTED: objGuid=" + objGuid +
                         ", sight.hash=" + System.identityHashCode(sight) +
-                        ", sighted.size()=" + sighted.size() + " (max=" + MAX_SIGHTS_PER_OBJECT + ")");
+                        ", sighted.size()=" + sighted.size() + " (max=" + CssSightConsts.MAX_SIGHTS_PER_OBJECT + ")");
                     return false; // 达到上限，拒绝加入
                 }
                 sighted.add(sight);

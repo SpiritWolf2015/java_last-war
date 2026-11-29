@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.config.UnitCfgConsts;
 import com.gzc.just.play.last.war.sceneserver.config.UnitConfig;
-import com.gzc.just.play.last.war.sceneserver.config.UnitConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 
@@ -105,16 +105,16 @@ public final class NpcUtils {
         }
         UnitConfig cfg = getNpcTypeConfig(npc);
         return cfg != null
-            && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
-            && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_ALTAR;
+            && cfg.npcCate == UnitCfgConsts.NPC_CATE_BUILDING
+            && cfg.npcCateChild == UnitCfgConsts.NPC_CATE_CHILD_ALTAR;
     }
 
     /** 本 NPC 是不是基地建筑（推基地结束战斗判定的第一环）。 */
     public static boolean isBaseBuilding(NPC npc) {
         UnitConfig cfg = getNpcTypeConfig(npc);
         return cfg != null
-            && cfg.npcCate == UnitConfigManager.NPC_CATE_BUILDING
-            && cfg.npcCateChild == UnitConfigManager.NPC_CATE_CHILD_BASE;
+            && cfg.npcCate == UnitCfgConsts.NPC_CATE_BUILDING
+            && cfg.npcCateChild == UnitCfgConsts.NPC_CATE_CHILD_BASE;
     }
 
     /** 调试展示串，格式与原 {@code NPC.toString()} 保持一致。 */

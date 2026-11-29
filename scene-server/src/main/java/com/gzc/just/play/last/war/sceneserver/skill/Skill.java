@@ -38,8 +38,6 @@ public class Skill implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Skill.class);
 
-    private static final float RELEASE_RANGE_HEARTBEAT_BUFFER = 1000.0f;
-
     // 核心配置
     private SkillConfig config;         // 技能配置
 
@@ -500,7 +498,7 @@ public class Skill implements InBattleService {
         double dz = cp.getZ() - tp.getZ();
         double dist2 = dx * dx + dz * dz;
 
-        double allowed = Math.max(0.0, castRange + RELEASE_RANGE_HEARTBEAT_BUFFER);
+        double allowed = Math.max(0.0, castRange + SkillConsts.RELEASE_RANGE_HEARTBEAT_BUFFER);
         return dist2 > allowed * allowed;
     }
 

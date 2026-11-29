@@ -27,7 +27,7 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
-import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightMgr;
+import com.gzc.just.play.last.war.sceneserver.sight.cssight.CssSightConsts;
 
 @DisplayName("视野 AOI：Range 作为 SightLight 的生命周期")
 class SightRangeLightLifecycleTest {
@@ -292,7 +292,7 @@ class SightRangeLightLifecycleTest {
 
         session.notifySkillModelRange(hRed, effectId, 778, new Vector3(1, 0, 0), new Position(10, 0, 0));
 
-        assertEquals(CssSightMgr.MAX_SIGHTS_PER_OBJECT, rangeReceivers.size(),
+        assertEquals(CssSightConsts.MAX_SIGHTS_PER_OBJECT, rangeReceivers.size(),
             "普通 Range 的即时 seed 最多只能进入 3 个不同 sight 容器");
     }
 }

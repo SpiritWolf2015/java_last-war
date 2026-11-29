@@ -32,12 +32,6 @@ public class NavigationService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(NavigationService.class);
 
-    /** 当前 Java 侧尚无单位碰撞半径数据，这里先用常量近似。 */
-    private static final double DEFAULT_UNIT_RADIUS = 0.40;
-
-    /** 对齐 C++ FindDynamicBlock 的“远距离不计入动态阻挡”策略。 */
-    private static final double DYNAMIC_BLOCK_NEAR_RANGE = 500.0;
-
     private final Options aStarOptions = createAStarOptions();
 
     private final BattlePathCacheService battlePathCacheService;
@@ -131,7 +125,7 @@ public class NavigationService implements InBattleService {
 
         double moverRadius = GameUnitUtils.getCollisionRadius(unit);
         if (moverRadius <= 0) {
-            moverRadius = DEFAULT_UNIT_RADIUS;
+            moverRadius = BattleMoveConsts.DEFAULT_UNIT_RADIUS;
         }
 
         for (GameUnit obstacle : allUnits) {
@@ -151,13 +145,14 @@ public class NavigationService implements InBattleService {
 
             double dx = obstacle.getPosX() - unit.getPosX();
             double dz = obstacle.getPosZ() - unit.getPosZ();
-            if (Math.abs(dx) > DYNAMIC_BLOCK_NEAR_RANGE || Math.abs(dz) > DYNAMIC_BLOCK_NEAR_RANGE) {
+            if (Math.abs(dx) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE
+                || Math.abs(dz) > BattleMoveConsts.DYNAMIC_BLOCK_NEAR_RANGE) {
                 continue;
             }
 
             double radius = Math.max(0.0, GameUnitUtils.getCollisionRadius(obstacle)) + moverRadius;
             if (radius <= 0) {
-                radius = DEFAULT_UNIT_RADIUS + moverRadius;
+                radius = BattleMoveConsts.DEFAULT_UNIT_RADIUS + moverRadius;
             }
             obstacles.add(new CircleObstacle(obstacle.getPosX(), obstacle.getPosZ(), radius));
         }

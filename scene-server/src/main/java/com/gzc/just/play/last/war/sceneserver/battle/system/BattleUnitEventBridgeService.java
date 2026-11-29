@@ -28,8 +28,6 @@ public class BattleUnitEventBridgeService implements InBattleService {
     private static final LongFunction<BattleUserInfo> EMPTY_PLAYER_BATTLE_STATS_PROVIDER =
         new NullPlayerBattleStatsProvider();
 
-    static final long ASSIST_WINDOW_MILLIS = 10_000L;
-
     final BattleUnitSpaceLookup unitSpace;
 
     final BattleGuideAccess guideAccess;

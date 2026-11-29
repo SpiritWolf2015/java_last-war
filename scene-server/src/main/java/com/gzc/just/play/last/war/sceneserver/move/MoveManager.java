@@ -13,7 +13,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.base.PositionUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3Utils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
-import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 
 /**
  * 移动管理器 - 管理单位的移动
@@ -34,16 +33,6 @@ import com.gzc.just.play.last.war.sceneserver.move.astar.GridNavMap;
 public class MoveManager implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MoveManager.class);
-
-    // 地图边界：与导航地图兜底范围保持一致（C++ 地图是 cell=100、300x200 格）。
-    // 早先写死成 [0,2000] 会把 SS_HeroBirthConfig 的泉水出生点判成界外并 clamp 回边界。
-    private static final float MAP_MIN_X = (float) GridNavMap.FALLBACK_ORIGIN_X;
-
-    private static final float MAP_MAX_X = (float) GridNavMap.FALLBACK_WORLD_MAX_X;
-
-    private static final float MAP_MIN_Z = (float) GridNavMap.FALLBACK_ORIGIN_Z;
-
-    private static final float MAP_MAX_Z = (float) GridNavMap.FALLBACK_WORLD_MAX_Z;
 
     private final GameUnit owner;
 
@@ -231,8 +220,8 @@ public class MoveManager implements InBattleService {
         double newZ = currentPos.getZ() + movement.getZ();
 
         // 边界检查
-        newX = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, newX));
-        newZ = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, newZ));
+        newX = Math.max(MoveConsts.MAP_MIN_X, Math.min(MoveConsts.MAP_MAX_X, newX));
+        newZ = Math.max(MoveConsts.MAP_MIN_Z, Math.min(MoveConsts.MAP_MAX_Z, newZ));
 
         // 更新位置
         Position newPos = new Position((float) newX, currentPos.getY(), (float) newZ);

@@ -17,8 +17,6 @@ import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
  */
 public class MovementSyncSystem implements InBattleService {
 
-    private static final long MOVE_SYNC_INTERVAL_MS = 100;
-
     private final BattleNotifyGateway notifyGateway;
 
     private final BattleUnitSpaceLookup unitSpace;
@@ -76,7 +74,7 @@ public class MovementSyncSystem implements InBattleService {
 
         if (moving) {
             shouldSend = (!st.sentInitialized) || (!st.sentMoving)
-                || (posChanged && (nowMillis - st.lastSentAt) >= MOVE_SYNC_INTERVAL_MS);
+                || (posChanged && (nowMillis - st.lastSentAt) >= BattleSystemConsts.MOVE_SYNC_INTERVAL_MS);
             if (shouldSend) {
                 int moveSpeed = (int) Math.max(0, Math.round(GameUnitUtils.getMoveSpeed(unit)));
                 GSToGC.RunningState msg = GSToGC.RunningState.newBuilder()

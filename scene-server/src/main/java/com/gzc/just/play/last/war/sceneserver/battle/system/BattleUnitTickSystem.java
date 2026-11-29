@@ -45,10 +45,6 @@ public class BattleUnitTickSystem implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleUnitTickSystem.class);
 
-    private static final long WANT_USE_SKILL_MOVE_REFRESH_MS = 500L;
-
-    private static final long STAND_ATTACK_COOLDOWN_TAIL_MS = 100L;
-
     private final BattleIdentityAccess identity;
 
     private final BattleUnitSpaceLookup space;
@@ -217,7 +213,7 @@ public class BattleUnitTickSystem implements InBattleService {
         if (!GameUnitUtils.isMoving(hero)) {
             return true;
         }
-        if (nowMillis - heroAi.getChaseMoveIssueMillis() <= WANT_USE_SKILL_MOVE_REFRESH_MS) {
+        if (nowMillis - heroAi.getChaseMoveIssueMillis() <= BattleSystemConsts.WANT_USE_SKILL_MOVE_REFRESH_MS) {
             return false;
         }
         return Double.compare(target.getPosX(), heroAi.getChaseTargetX()) != 0
@@ -313,7 +309,7 @@ public class BattleUnitTickSystem implements InBattleService {
         if (normalAttackSkill.isRunning()) {
             return;
         }
-        if (normalAttackSkill.getRemainingCooldown(nowMillis) <= STAND_ATTACK_COOLDOWN_TAIL_MS) {
+        if (normalAttackSkill.getRemainingCooldown(nowMillis) <= BattleSystemConsts.STAND_ATTACK_COOLDOWN_TAIL_MS) {
             HeroAiStateUtils.stopStandAttack(heroAi);
         }
     }

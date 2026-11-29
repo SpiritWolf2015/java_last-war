@@ -23,8 +23,6 @@ public class BattleWorldLifecycleService implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BattleWorldLifecycleService.class);
 
-    private static final long SUMMON_DESPAWN_DELAY_MS = 800;
-
     private final BattleConfigLookup configLookup;
 
     private final BattleNotifyGateway notifyGateway;
@@ -200,7 +198,7 @@ public class BattleWorldLifecycleService implements InBattleService {
             if (deathAt <= 0) {
                 return true;
             }
-            return (nowMillis - deathAt) >= SUMMON_DESPAWN_DELAY_MS;
+            return (nowMillis - deathAt) >= BattleWorldConsts.SUMMON_DESPAWN_DELAY_MS;
         }
 
         return unit.isDestroyed() || !unit.isActive();

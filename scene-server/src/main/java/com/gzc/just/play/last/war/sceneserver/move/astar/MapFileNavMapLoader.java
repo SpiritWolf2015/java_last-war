@@ -33,14 +33,6 @@ public final class MapFileNavMapLoader implements InBattleService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MapFileNavMapLoader.class);
 
-    /** 对齐 C++ c_n32CellSize=100。 */
-    public static final double DEFAULT_CELL_SIZE = 100.0;
-
-    /** 对齐 C++：默认地图坐标以 (0,0) 为原点，格子索引按 x/z 正方向增长。 */
-    public static final double DEFAULT_ORIGIN_X = 0.0;
-
-    public static final double DEFAULT_ORIGIN_Z = 0.0;
-
     public GridNavMap tryLoad(int mapId) {
         Path p = resolveMapFile(mapId);
         if (p == null) {
@@ -90,9 +82,9 @@ public final class MapFileNavMapLoader implements InBattleService {
         TriBlockDir[] triDirs = deriveTriBlocks(width, height, staticBlocked);
 
         return new GridNavMap(
-            DEFAULT_ORIGIN_X,
-            DEFAULT_ORIGIN_Z,
-            DEFAULT_CELL_SIZE,
+            AStarConsts.DEFAULT_ORIGIN_X,
+            AStarConsts.DEFAULT_ORIGIN_Z,
+            AStarConsts.DEFAULT_CELL_SIZE,
             width,
             height,
             staticBlocked,

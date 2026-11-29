@@ -22,13 +22,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.SkillEffect;
  */
 public class LeadingEffect extends SkillEffect implements InBattleService {
 
-    // NotifySkillModelLeading.state：0=开始，1=结束，2=失败（对齐客户端注释）
-    private static final int STATE_BEGIN = 0;
-
-    private static final int STATE_END = 1;
-
-    private static final int STATE_FAIL = 2;
-
     private long endAtMillis;
 
     private transient BattleNotifyGateway notifyGateway;
@@ -99,7 +92,8 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         this.modelUniqueId = calcModelUniqueId();
 
         if (notifyGateway != null && casterGuid > 0 && effectId > 0 && modelUniqueId > 0) {
-            notifyGateway.notifySkillModelLeading(casterGuid, effectId, modelUniqueId, leadingTargetGuid, STATE_BEGIN);
+            notifyGateway.notifySkillModelLeading(casterGuid, effectId, modelUniqueId, leadingTargetGuid,
+                EffectConsts.STATE_BEGIN);
             beginNotified = true;
         }
     }
@@ -189,7 +183,7 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         }
 
         // 对齐 C++：构建 NotifySkillModelLeading 协议并调用 SendMsgToAllWatcher
-        int state = success ? STATE_END : STATE_FAIL;
+        int state = success ? EffectConsts.STATE_END : EffectConsts.STATE_FAIL;
         com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.Builder b =
             com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC.NotifySkillModelLeading.newBuilder()
                 .setMsgid(

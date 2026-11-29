@@ -30,22 +30,20 @@ public class SsLocalCfgManager implements ProcessDao {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SsLocalCfgManager.class);
 
-    private static final String DIR = "CSBattleMgr/";
-
     private final Map<String, List<Map<String, String>>> tables = new LinkedHashMap<>();
 
     public void init() {
-        load("MapObjCfg", DIR + "MapObjCfg.xml");
-        load("SS_HeroBirthConfig", DIR + "MapConfig/SS_HeroBirthConfig.xml");
-        load("SS_SoldierWaypoints", DIR + "MapConfig/SS_SoldierWaypoints.xml");
-        load("SS_MapBaseConfig", DIR + "MapConfig/SS_MapBaseConfig.xml");
-        load("SS_AltarConfig", DIR + "MapConfig/SS_AltarConfig.xml");
-        load("SS_DelayConfig", DIR + "MapConfig/SS_DelayConfig.xml");
-        load("SS_CreepsConfig", DIR + "MapConfig/SS_CreepsConfig.xml");
-        load("SS_bornhero", DIR + "SSGuideCfg/SS_bornhero.xml");
-        load("SS_bornnpc", DIR + "SSGuideCfg/SS_bornnpc.xml");
-        load("SS_userHero", DIR + "SSGuideCfg/SS_userHero.xml");
-        load("SS_BuildBeHurt", DIR + "SSGuideCfg/SS_BuildBeHurt.xml");
+        load("MapObjCfg", SsLocalCfgConsts.DIR + "MapObjCfg.xml");
+        load("SS_HeroBirthConfig", SsLocalCfgConsts.DIR + "MapConfig/SS_HeroBirthConfig.xml");
+        load("SS_SoldierWaypoints", SsLocalCfgConsts.DIR + "MapConfig/SS_SoldierWaypoints.xml");
+        load("SS_MapBaseConfig", SsLocalCfgConsts.DIR + "MapConfig/SS_MapBaseConfig.xml");
+        load("SS_AltarConfig", SsLocalCfgConsts.DIR + "MapConfig/SS_AltarConfig.xml");
+        load("SS_DelayConfig", SsLocalCfgConsts.DIR + "MapConfig/SS_DelayConfig.xml");
+        load("SS_CreepsConfig", SsLocalCfgConsts.DIR + "MapConfig/SS_CreepsConfig.xml");
+        load("SS_bornhero", SsLocalCfgConsts.DIR + "SSGuideCfg/SS_bornhero.xml");
+        load("SS_bornnpc", SsLocalCfgConsts.DIR + "SSGuideCfg/SS_bornnpc.xml");
+        load("SS_userHero", SsLocalCfgConsts.DIR + "SSGuideCfg/SS_userHero.xml");
+        load("SS_BuildBeHurt", SsLocalCfgConsts.DIR + "SSGuideCfg/SS_BuildBeHurt.xml");
         LOGGER.info("[SsLocalCfg] loaded tables: {}", tables.size());
     }
 

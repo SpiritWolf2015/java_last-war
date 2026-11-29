@@ -182,7 +182,7 @@ class BattleHeroTypeAssignerTest {
 
             assertEquals(6, result.length);
             for (int heroTypeId : result) {
-                assertEquals(BattleHeroTypeAssigner.DEFAULT_HERO_TYPE_ID, heroTypeId);
+                assertEquals(BattleEntryConsts.DEFAULT_HERO_TYPE_ID, heroTypeId);
             }
             assertTrue(appender.hasWarn(), "池为空时应 warn，便于联调定位 NotifyHeroCfgList 未到达");
         } finally {

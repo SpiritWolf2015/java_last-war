@@ -19,8 +19,6 @@ import com.gzc.just.play.last.war.sceneserver.skill.Skill;
  */
 public class BattleEffectChainFacade implements InBattleService {
 
-    private static final int EFFECT_CHAIN_MAX_DEPTH = 8;
-
     private final BattleThreadContext threadContext;
 
     private final BattleEffectChainService effectChainService;
@@ -40,7 +38,7 @@ public class BattleEffectChainFacade implements InBattleService {
         Position chainPos,
         Vector3 chainDir) {
         addEffectsFromCfgInternal(effectIds, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos,
-            chainDir, EFFECT_CHAIN_MAX_DEPTH);
+            chainDir, BattleEffectConsts.EFFECT_CHAIN_MAX_DEPTH);
     }
 
     public void addEffectsFromNextCfgs(List<NextEffectCfg> nextCfgs,
@@ -52,7 +50,7 @@ public class BattleEffectChainFacade implements InBattleService {
         Position chainPos,
         Vector3 chainDir) {
         addEffectsFromNextCfgsInternal(nextCfgs, caster, targets, nowMillis, startSkillUnit, sourceSkill, chainPos,
-            chainDir, EFFECT_CHAIN_MAX_DEPTH);
+            chainDir, BattleEffectConsts.EFFECT_CHAIN_MAX_DEPTH);
     }
 
     public GameUnit resolveMasterAsHero(GameUnit master) {
