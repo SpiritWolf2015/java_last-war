@@ -116,11 +116,14 @@ public class BattleAssembler {
      * <p>{@code NavMapManager} 未提供时，{@code BattleMapNpcManager.loadMapData()} 回退默认地图。
      */
     public static BattleAssembler forStandalone(BattleSession session, BattleSeed seed) {
-        return new BattleAssembler(session, seed, new SkillConfigManager(), new UnitConfigManager(),
+        SkillConfigManager standaloneSkillConfig = new SkillConfigManager();
+        UnitRegistry standaloneUnitRegistry = new UnitRegistry(standaloneSkillConfig,
+            new BattleIdSupplier(seed), new BattleSkillFactory(new BattleEffectFactory()));
+        return new BattleAssembler(session, seed, standaloneSkillConfig, new UnitConfigManager(),
             new RobotAiConfigManager(), new PassiveSkillConfigManager(), new GuideHurtBuildConfigManager(),
             new MapObjConfigManager(), new AltarBornNpcConfigManager(), new CommonWildMonsterConfigManager(),
             new GuideBornNpcConfigManager(), new MapBaseConfigManager(), null,
-            SceneFunctionSwitchManager.allEnabled());
+            SceneFunctionSwitchManager.allEnabled(), standaloneUnitRegistry);
     }
 
     public BattleAssembler(BattleSession session, BattleSeed seed,
@@ -129,7 +132,8 @@ public class BattleAssembler {
         GuideHurtBuildConfigManager guideHurtBuildConfig, MapObjConfigManager mapObjConfig,
         AltarBornNpcConfigManager altarBornNpcConfig, CommonWildMonsterConfigManager commonWildMonsterConfig,
         GuideBornNpcConfigManager guideBornNpcConfig,  MapBaseConfigManager mapBaseConfig,
-         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch) {
+         NavMapManager navMapManager, SceneFunctionSwitchManager functionSwitch,
+        UnitRegistry unitRegistry) {
         this.skillConfig = skillConfig;
         this.unitConfig = unitConfig;
         this.robotAiConfig = robotAiConfig;
@@ -146,7 +150,7 @@ public class BattleAssembler {
         skillFactory = new BattleSkillFactory(effectFactory);
         aiFactory = new BattleAiFactory();
         unitFactory = new BattleUnitFactory(session);
-        unitRegistry = new UnitRegistry(skillConfig, new BattleIdSupplier(session), skillFactory);
+        this.unitRegistry = unitRegistry;
         runtimeContext = new BattleRuntimeContext(seed.getBattleId(), seed.getMiniBattleObjNum());
         threadContext = new BattleThreadContext(seed.getBattleId(), seed.getBattleName());
         lifecycleState = new BattleLifecycleState();

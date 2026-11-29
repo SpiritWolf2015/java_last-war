@@ -99,6 +99,35 @@ L1 → L0（接口）、L2 → L0（接口）都是单向边，图为 DAG。
 - `BattleConcurrentLifecycleTest` 的多场战斗对象图隔离断言 SHALL 扩展覆盖 L0 对象
   （跨场互不共享、同场复用同一 `@BattleScope` 实例）。
 
+## D7 阶段 A 第一批实证订正：编译期图的真实边界
+
+本轮执行阶段 A 时实测推翻了 D2 的一处前提，记录如下（**订正，不是新增设计**）：
+
+- `BattleComponent` 原本只暴露 `BattleSession` 与 `BattleMessageRouter`；
+  `BattleSessionModule.provideBattleSession()` 内部手工 `new BattleAssembler(...)`，
+  后者手工 `new` 了 36 个 service / system；14 个窄接口在 `battle/di/` 里
+  **零 `@Binds` / `@Provides` 绑定**。
+- 因此 D2 里「Dagger 解析时必然回到依赖窄接口的 service，编译期报
+  `[Dagger/DependencyCycle]`」的前提不成立：**service 与窄接口实现都不在编译期图里**，
+  图里只有 `BattleSession` 一个战斗级节点。原 tasks 2.3 的真红方式会得到假绿。
+- 订正后的阶段 A 第一批先把**环的两端真正放进图**：
+  1. 解开 `BattleIdSupplier → BattleSession`（改为依赖 `BattleSeed`），
+     这是叶子对象对根对象的唯一反向引用；
+  2. 新建 `BattleContextModule`：`@Provides` 提供 `BattleEffectFactory` /
+     `BattleSkillFactory` / `UnitRegistry`，并把 `BattleUnitLookup` 绑定到
+     `UnitRegistry`（L0 权威实现，14 个窄接口里仅 2 个有现成实现者）；
+  3. `BattleComponent` 增加 `BattleContextModule` 与 `BattleUnitLookup unitLookup()` 出口；
+  4. `BattleSessionModule.provideBattleSession` 显式接收 `UnitRegistry` 并传给
+     `BattleAssembler`，运行时装配不再自行 new 它。全程未修改 `BattleSession` 方法体。
+- **0 环证据**：`mvn -pl scene-server -am clean compile -DskipTests` 成功。
+- **真红证据**：临时给 `provideUnitRegistry` 加 `BattleSession session` 参数，
+  编译立即失败并报
+  `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession → provideUnitRegistry →
+  UnitRegistry → provideBattleSession → BattleSession`；恢复参数后重新编译通过。
+  这证明「编译期零环验证」在本工程真实有效，且 L0 承载者 SHALL NOT 反向依赖根对象。
+- 剩余批次：其余 12 个窄接口（只有 `BattleSession` 实现）与 30 个 service 的逐批入图，
+  仍按阶段 A → B 顺序推进；本第一批只完成 `BattleUnitLookup` 这一组。
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

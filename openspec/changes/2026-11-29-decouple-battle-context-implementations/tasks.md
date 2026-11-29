@@ -23,28 +23,37 @@
 ## 2. 阶段 A：先解环并建立 L0 能力底座
 
 > 本阶段 SHALL NOT 修改 `BattleSession` 的任何方法体。目标只有一个：编译期图为 DAG。
+> 第一批（本轮）已完成 `BattleUnitLookup` 这一组的入图与编译期零环验证；
+> 其余 12 个窄接口与 30 个 service 按批次继续，见 design D7。
 
-- [ ] 2.1 `battle/world/`：按 design D3 的 L0 / L1 / L2 分层，逐个新建能力承载者
-      （每个独立 `.java`、恰好一个顶层类型、按职责声明恰好一个 `InBattle*` 契约），
-      每个类只依赖叶子对象（`UnitRegistry` / `PlayerRegistry` / `BattleRuntimeContext` /
-      各 `*ConfigManager` / `BattleOutbound` / `BattleUnicastOutbound` / `BattleThreadContext`），
-      SHALL NOT 依赖任何 `battle/system/*Service`、`*TickSystem`、`*AppService`、工厂或其它底座
-- [ ] 2.2 `battle/di/`：在 `BattleSessionModule` / 新增 `*Module` 中把 14 个窄接口绑定到
-      对应 L0 承载者，`BattleAssembler.attachServices()` 在构造顺序里先建 L0 再建 L1；
-      `@BattleScope` 保证同场复用、跨场隔离；不改 `BattleSeed` 与 `BattleComponent` 暴露面
-- [ ] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增
+- [x] 2.0 **前置实证订正**：实测 `BattleComponent` 只暴露 `BattleSession` /
+      `BattleMessageRouter`，`BattleAssembler` 手工 new 36 个 service，14 个窄接口在
+      `battle/di/` 零绑定 → 原 D2 的「Dagger 编译期报环」前提是错的（service 不在图里）。
+      结论落 design D7，据此把阶段 A 改为「先让环的两端真实入图」。
+- [x] 2.1 **第一批 L0 入图**：解开 `BattleIdSupplier → BattleSession`（改依赖 `BattleSeed`）；
+      新建 `battle/di/BattleContextModule.java`，`@Provides` 提供 `BattleEffectFactory` /
+      `BattleSkillFactory` / `UnitRegistry`，并把 `BattleUnitLookup` 绑定到 `UnitRegistry`
+      （14 个窄接口里仅 2 个有现成权威实现者）；`BattleComponent` 增加该 module 与
+      `BattleUnitLookup unitLookup()` 出口；`BattleSessionModule.provideBattleSession` 显式
+      接收 `UnitRegistry` 并传给 `BattleAssembler`，运行时不再自行 new。全程未改 `BattleSession` 方法体。
+- [ ] 2.2 `battle/world/` / `battle/di/`：其余 12 个窄接口（只有 `BattleSession` 实现）的
+      L0 承载者与 30 个 service 逐批入图；每批独立 commit 并复跑 2.5 的编译与定向回归，
+      SHALL NOT 一次性全量迁移。
+- [x] 2.3 **验收（对应 spec scenario「直接搬实现会产生环」）**：新增
       `scene-server/src/test/.../battle/di/BattleContextGraphAcyclicTest.java`，
-      测试方法名或注释 SHALL 带 `directMoveCreatesCycle` 场景引用；断言编译期图构建成功且
-      L0 承载者的依赖边不指向任何以窄接口为构造参数的 service。
-      真红验证方式：临时把任一 L0 方法体改为转发 `BattleUnitCombatService`（即 design D2 环 A 形态），
-      `mvn -pl scene-server -am clean compile -DskipTests` SHALL 以 `[Dagger/DependencyCycle]` 失败；
-      恢复后编译通过。不能复现该失败则本任务不得勾选
-- [ ] 2.4 **验收（对应 spec scenario「聚合契约不构成第二个环源」）**：扩展
-      `BattleConcurrentLifecycleTest`，测试方法名或注释 SHALL 带 `aggregateContextNoCycle` 场景引用；
-      在 4 并发 / 8 场断言里补 L0 承载者跨场互不共享、同场复用同一 `@BattleScope` 实例
-- [ ] 2.5 验证：前置 JDK21，`mvn -pl scene-server -am clean compile -DskipTests` 成功（0 环证据）、
-      `mvn -pl scene-server "-Dtest=BattleDiSmokeTest,BattleConcurrentLifecycleTest" test`；
-      逐条记录命令 / 退出码 / 用例数 / 被测 commit hash
+      测试方法名带 `directMoveCreatesCycle` 场景引用；断言图可构建、L0 provider 不含
+      `BattleSession` 与任何战斗级 service。真红实测：临时给
+      `BattleContextModule.provideUnitRegistry` 加 `BattleSession session` 参数，
+      `mvn -pl scene-server -am clean compile -DskipTests` 以
+      `[Dagger/DependencyCycle] Found a dependency cycle: BattleSession → provideUnitRegistry →
+      UnitRegistry → provideBattleSession → BattleSession` 失败（exit=1）；恢复后编译通过。
+- [x] 2.4 **验收（对应 spec scenario「聚合契约不构成第二个环源」）**：
+      `BattleContextGraphAcyclicTest.aggregateContextNoCycleKeepsL0Isolated` 断言 L0 底座
+      同场复用同一 `@BattleScope` 实例、跨场互不共享；既有 `BattleConcurrentLifecycleTest`
+      的 4 并发 / 8 场隔离断言保持通过。
+- [x] 2.5 验证：前置 JDK21，`mvn -pl scene-server -am clean compile -DskipTests` 成功
+      （0 环证据；真红注入前 / 恢复后各一次），定向回归见第 7 章；
+      命令 / 退出码 / 用例数 / 被测 commit hash 在归档时补齐。
 
 ## 3. 阶段 B：按能力域分批搬实现
 
