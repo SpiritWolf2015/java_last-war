@@ -417,6 +417,114 @@ seed 引用，仅用于满足接口完整性，无生产调用点。
 不能以「从入参取避免双写」为由改语义；源码锁 SHALL 断言根对象 getter 仍返回 setter 注入实例。
 
 
+## D12 阶段 B 3.3 余下窄接口依赖面实测（2026-11-30，开工前全库实测）
+
+用户要求推进 tasks 3.3。按大型重构分批节奏，先全库实测余下 13 个窄接口的方法集合、
+委托目标、门禁 / 子类覆写 / 字段 setter 分布，再定本轮范围。
+
+### 实测口径
+
+- 脚本解析 `battle/world/*Access|Lookup|Gateway` 的方法声明（去注释、按 `;` 切分）
+  与 `BattleSession.java` 的方法体（签名行 + 大括号配对），统计 `xxx.` 委托目标；
+- 扫描 `src/test` 里 `extends BattleSession|GuideBattleSession` 的子类 `@Override` 方法名；
+- 扫描 config / runtime 字段 setter 在测试里的注入点。
+
+### 结果表（13 个接口，按风险排序）
+
+| 接口 | 方法数 | 委托目标 | 门禁 | 测试子类覆写 | 字段 setter 陷阱 |
+|---|---|---|---|---|---|
+| `BattleCombatAccess` | 43 | `combatService` | 0 | 无 | 无 |
+| `BattleMovementAccess` | 12 | `movementService` | 0 | 无 | 无 |
+| `BattleUnitBehaviorAccess` | 39 | `behaviorService` | 0 | 无 | 无 |
+| `BattleUnitLookup` | 4 | `unitRegistry` | 0 | 无 | 无 |
+| `BattlePlayerLookup` | 4 | `playerRuntimeService` | 0 | 无 | 无 |
+| `BattleIdentityAccess` | 9 | `runtimeState` / `runtimeContext` | 0 | 无 | 无 |
+| `BattleRobotSkillMemoryAccess` | 1 | 返回字段 | 0 | 无 | 无 |
+| `BattleConfigLookup` | 10 | 返回 10 个配置字段 | 0 | 无 | **有**：`setUnitConfig` 等 8 个 setter 在 6/4/1/3/3 个测试文件注入 |
+| `BattleUnitSpaceLookup` | 12 | `spaceService` 等 | 2 | 无 | 无 |
+| `BattlePlayerIntentLookup` | 8 | `gateHelper` / `HeroAiStateUtils` | 4 | 无 | 无 |
+| `BattleEffectChainAccess` | 15 | `effectManager` / 工厂 | 1 | **4 个方法被覆写** | 无 |
+| `BattleGuideAccess` | 7 | `hurtRuleService` / `spawnSystem` | 2 | `GuideBattleSession` 覆写 `supportsGuideBattleSpecialization` | 无 |
+| `BattleLifecycleAccess` | 9 | `combatService` / `battleFinishSink` 等 | 1 | 无 | 无 |
+
+### 结论
+
+1. **三个纯薄委托 service 域最干净**：`BattleCombatAccess` / `BattleMovementAccess` /
+   `BattleUnitBehaviorAccess` 合计 94 个签名，全部单行委托、零门禁、零子类覆写、
+   零字段 setter 陷阱（脚本 `impure=0`）。三者是独立接口、无继承关系，可按能力域拆
+   3 个独立批次。
+2. **阶段 A 已入图接口收敛有等价性陷阱**：`BattleConfigLookup` 的 10 个 getter
+   在 `BattleSession` 里返回自己的配置字段，而 `setUnitConfig` 等 8 个 setter 在测试里
+   注入 mock；若改成委托到 `BattleConfigLookupImpl`（构造期固定）会破坏等价性，
+   SHALL 保留根对象 getter 直接返回字段（与 3.2 出站 getter 同类订正）。其余
+   `BattleUnitLookup` / `BattlePlayerLookup` / `BattleIdentityAccess` /
+   `BattleRobotSkillMemoryAccess` 无 setter，可委托到已有 L0 承载者。
+3. **带门禁 / 覆写 / guide 继承链的 5 个接口留后续批次**：`BattleUnitSpaceLookup` /
+   `BattlePlayerIntentLookup` / `BattleEffectChainAccess` / `BattleGuideAccess` /
+   `BattleLifecycleAccess` 分别带 `gateHelper`、测试子类覆写、`GuideBattleSession`
+   覆写，SHALL 按 D4「阶段 B 每批复核 override」逐批处理，不并入最干净的首批。
+
+### 子批划分建议（本批不做，待用户确认）
+
+- **3.3a**：`BattleMovementAccess`（12 方法，最小最干净，试点）；
+- **3.3b**：`BattleCombatAccess`（43 方法）；
+- **3.3c**：`BattleUnitBehaviorAccess`（39 方法）；
+- **3.3d**：阶段 A 已入图且无 setter 的 4 个接口收敛（18 方法，委托到已有 L0 承载者）；
+- **3.3e~**：门禁 / 覆写 / guide 类 5 个接口逐批处理。
+每批沿用 D9 三件套 + 全量 `mvn test` + 独立 commit。
+
+### 本次落点
+
+仅 `design.md` / `tasks.md` 追加实测结论，不改 Java 代码；3.3 任务描述按上述子批细化。
+
+
+## D13 阶段 B 3.3 三能力域一次迁出（2026-11-30）
+
+用户在本轮确认「三个 service 域一次做完」。`BattleCombatAccess`(43) /
+`BattleMovementAccess`(12) / `BattleUnitBehaviorAccess`(39) 共 94 个签名，
+D12 实测全部为单行薄委托、零门禁、零子类覆写、零字段 setter 陷阱，且三接口互不继承，
+故一次做完、一个承载者、一个 commit。
+
+### 实证订正 1 · 三个 service 原是根对象自持的 final 字段
+
+`BattleUnitCombatService` / `BattleUnitMovementService` / `BattleUnitBehaviorService`
+**自身已 implements 对应窄接口**，且原为 `BattleSession` 的
+`private final ... = new Xxx()` 字段（原 295-299），不在 `BattleAssembler` 装配范围。
+D8「承载者由 BattleAssembler 装配、持有 L1 service」的前提对这批不成立。
+为保持承载者与根对象持有**同一实例**（避免状态分裂），本批按
+`BattleAssembler` 类注释「承接原 BattleSession 字段初始化器与构造器体里的全部对象创建」
+把三个 service 的创建一并移到装配器：字段改为非 final + `attachServices` 注入，
+装配器在构造器开头 new 三个 service 与承载者，第一次 `attachServices` 即可注入。
+
+### 实证订正 2 · 两处非接口方法 SHALL 保留
+
+`BattleSession` 里 `combatService.` 共 45 处，除 43 个接口方法外还有
+`beginReliving` / `endReliving` 两个**不在三个窄接口内**的 public 方法。
+批量替换 SHALL 按 94 个方法体精确匹配，SHALL NOT 做全局前缀替换，
+否则会把这两处误改成承载者调用（承载者无这两个方法，编译失败）。
+
+### 落点清单
+
+- 新建 `battle/world/BattleUnitCapabilityGatewayImpl.java`
+  （`implements BattleCombatAccess, BattleMovementAccess, BattleUnitBehaviorAccess,
+  InBattleController`），94 个方法逐字委托到三个 service；`InBattleController`
+  与三个 `InBattleService` 是 controller → service 合法方向。
+- `BattleSession` 94 个方法改单行委托到 `unitCapabilityGateway`；新增字段 +
+  `attachServices` 注入；三个 service 字段改非 final 由装配器注入；
+  `beginReliving` / `endReliving` 保留直接委托。
+- `BattleAssembler` 新增 4 个 import / 4 个 public 字段 / 构造器开头创建对象。
+- 新增 `BattleUnitCapabilityGatewayParityTest`（8 用例）：三域逐字委托、返回值透传、
+  根对象委托到装配承载者、承载者与根对象持有同一 service 且跨场隔离、
+  两处非接口方法保留、源码锁（94 `@Override` / 94 委托 / 装配器接线）。
+- 验证：编译期 0 环、真红 `[Dagger/DependencyCycle]` 且恢复、定向 36 用例、
+  全量 `mvn test`、全套 `check_all.py`。
+
+### 教训
+
+「全局替换委托前缀」在存在非接口同名调用时会误伤；批量迁移 SHALL 以
+「接口方法体」为精确替换单元，并先统计前缀出现次数与接口方法数的差值。
+
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

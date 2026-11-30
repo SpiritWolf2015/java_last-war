@@ -3,6 +3,7 @@ package com.gzc.just.play.last.war.sceneserver.battle.di;
 import com.gzc.just.play.last.war.sceneserver.ai.factory.BattleAiFactory;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotAiConfigManager;
 import com.gzc.just.play.last.war.sceneserver.ai.robot.RobotSkillMemory;
+import com.gzc.just.play.last.war.sceneserver.battle.combat.BattleUnitCombatService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainFacade;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectChainService;
 import com.gzc.just.play.last.war.sceneserver.battle.effect.BattleEffectManager;
@@ -16,6 +17,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleSession;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleThreadContext;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleTickDispatcher;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleRuntimeState;
+import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleSpaceService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.ActionStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleEffectTickSystem;
@@ -26,6 +28,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.BattlePassiveTickSys
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleRobotAiTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSightTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleSpawnSystem;
+import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitEventBridgeService;
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitTickSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.MovementSyncSystem;
@@ -38,6 +41,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayI
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.UnitRegistry;
 import com.gzc.just.play.last.war.sceneserver.config.AltarBornNpcConfigManager;
@@ -90,6 +94,10 @@ public class BattleAssembler {
     public RobotSkillMemory robotSkillMemory;
     public BattleMessageGatewayImpl messageGateway;
     public BattleNotifyGatewayImpl notifyGateway;
+    public BattleUnitCombatService combatService;
+    public BattleUnitMovementService movementService;
+    public BattleUnitBehaviorService behaviorService;
+    public BattleUnitCapabilityGatewayImpl unitCapabilityGateway;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -148,6 +156,11 @@ public class BattleAssembler {
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory) {
+        combatService = new BattleUnitCombatService();
+        movementService = new BattleUnitMovementService();
+        behaviorService = new BattleUnitBehaviorService();
+        unitCapabilityGateway = new BattleUnitCapabilityGatewayImpl(combatService, movementService,
+            behaviorService);
         this.skillConfig = configLookup.getSkillConfig();
         this.unitConfig = configLookup.getUnitConfig();
         this.robotAiConfig = configLookup.getRobotAiConfig();

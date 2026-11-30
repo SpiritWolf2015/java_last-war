@@ -172,8 +172,17 @@
       2 个 snapshot system / `unitEventBridgeService`），SHALL NOT 入编译期图。
       新增 `BattleNotifyGatewayParityTest`（10 用例含源码锁）；按 D9 三件套验证
       （编译期 0 环 + 真红 `[Dagger/DependencyCycle]` + 行为等价性 + 全量 `mvn test`）。
-- [ ] 3.3 第 3 批（空间 / 效果链 / 生命周期 / 引导 / 机器人技能态 / 战斗 / 移动 / 行为）：
-      余下窄接口按 design D1 的能力域顺序分批迁移，每批独立 commit
+- [ ] 3.3 **余下窄接口（3.3a~3.3c 本轮一次做完，见 design D13；3.3d/3.3e 留后续）**：
+      - [x] 3.3a `BattleMovementAccess`（12 方法，纯委托 `movementService`，最小最干净）；
+      - [x] 3.3b `BattleCombatAccess`（43 方法，纯委托 `combatService`）；
+      - [x] 3.3c `BattleUnitBehaviorAccess`（39 方法，纯委托 `behaviorService`）；
+      - [ ] 3.3d 阶段 A 已入图且无 setter 的 4 个接口收敛（18 方法，委托到已有
+            L0 承载者）；`BattleConfigLookup` 的 10 个 getter SHALL 保留根对象字段
+            （8 个 config setter 在测试里注入，改委托会破坏等价性）；
+      - [ ] 3.3e 带 `gateHelper` / 测试子类覆写 / `GuideBattleSession` 覆写的 5 个接口
+            （space / intent / effectChain / guide / lifecycle）逐批处理。
+      三个纯委托 service 域实测 `impure=0`、零门禁、零覆写；每批沿用 D9 三件套
+      并跑全量 `mvn test`，独立 commit。
 - [ ] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增
       `scene-server/src/test/.../battle/manager/BattleFacadeBehaviorParityTest.java`，
       测试方法名或注释 SHALL 带 `facadeBehaviorParity` 场景引用；逐批断言迁移前后方法签名、
