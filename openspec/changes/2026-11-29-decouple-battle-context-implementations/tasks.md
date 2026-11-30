@@ -161,9 +161,21 @@
       router 空值丢弃、异常兜底、源码锁）。0 环编译通过；真红给 `provideRuntimeState`
       注入 `BattleSession` 报 `[Dagger/DependencyCycle]`（证明门禁未失效）；
       定向 110 用例、全量 1627 用例全绿；`BattleSession` 降到 1990 有效行。
-- [ ] 3.2 第 2 批（出站 / 通知类）：`BattleOutboundGateway` / `BattleNotifyGateway`，
-      同步复核 `BattleNotifyService` / `SightNotifyService` 的构造依赖
-      （`BattleMessageGateway` 已上移至 3.1 单独成批）
+- [ ] 3.2 **出站 / 通知类（本轮已实测，见 design D10，SHALL 拆两个子批）**：
+      - [ ] 3.2a `BattleOutboundGateway` 的 `sightSystem` 组（约 10 个 `sendMsgTo*`
+            方法）+ 2 个出站 getter；承载者从 `BattleSeed` 取出站引用，根对象
+            `battleOutbound` / `battleUnicastOutbound` 字段 SHALL 保留（还有 4 处
+            直接 `sendToUser` / `broadcast` 调用在接口外）。
+      - [ ] 3.2b `BattleNotifyGateway` 新增的 `notifyService` 组（约 18 方法）+
+            `sendStateSnapshotToWatcher`（委托 2 个 system）+
+            `createUnitBroadcastListener`（`unitEventBridgeService`）+
+            2 处自调用重载 SHALL 保持自调用。
+      两接口共约 37 个签名 / 30 个方法名，`BattleSession` 全部有 public 实现、
+      方法体全是薄委托且无 `gateHelper` 门禁；全库测试源码无子类覆写。
+      约 20 个调用方，其中 `SightSystem` / `BattleNotifyService` /
+      `SightNotifyService` / `BattleSpawnSystem` 构造参数含 `BattleOutboundGateway`
+      → 运行时环 A（service 不在编译期图里，编译期不报），承载者 SHALL 由
+      `BattleAssembler` 装配。每批沿用 D9 三件套并跑全量 `mvn test`。
 - [ ] 3.3 第 3 批（空间 / 效果链 / 生命周期 / 引导 / 机器人技能态 / 战斗 / 移动 / 行为）：
       余下窄接口按 design D1 的能力域顺序分批迁移，每批独立 commit
 - [ ] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增

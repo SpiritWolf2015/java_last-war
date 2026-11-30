@@ -290,6 +290,74 @@ SHALL NOT 反向依赖 `BattleSession`。D3 的「L0 不转发到 L1 service」�
 `[Dagger/DependencyCycle]`（exit=1，恢复后 0 环，证明门禁未失效，非本批新环）；
 定向 110 用例、全量 `mvn test` 1627 用例全绿；全套 12 步 `ALL CHECKS PASSED`。
 
+## D10 阶段 B 3.2 依赖面实测（2026-11-29，本轮仅调研、不改代码）
+
+用户要求实测 tasks 3.2 的 `BattleOutboundGateway` / `BattleNotifyGateway` 依赖面，为下一批
+实施定范围。结论如下（全库脚本统计 + 逐方法核对）。
+
+### 方法集合与实现形态
+
+- `BattleOutboundGateway` 19 个方法；`BattleNotifyGateway extends` 它，新增约 18 个
+  （按行末 `;` 精确统计为 16，跨行声明另计）；去重后两接口共 **30 个不同方法名**，
+  含重载约 37 个签名。`BattleSession` 全部有 public 实现（脚本核对 `missing = NONE`）。
+- 实现体**全部是薄委托、无 `gateHelper` 门禁**：门禁落在接口外的
+  `updateAltarHeldNpcIcon`(1206) / `sendReconnectWorldSnapshots`(1329) 等方法。
+- 全库测试源码**无子类覆写**这些网关方法（不同于第一批 `submitMessage` 的陷阱）。
+
+### 委托目标（4 类）
+
+| 目标 | `BattleSession` 内出现次数 | 对应方法 |
+|---|---|---|
+| `sightSystem`（`InBattleService`） | 13 | `sendMsgToAllWatcher` ×4、`sendMsgToWatchers` ×2、`sendMsgToWatchersByType`、`sendMsgToSelfAndOB`、`sendMsgToOB` 等 |
+| `notifyService`（`InBattleService`） | 42 | 全部 `notify*` 系列、3 个 snapshot、`getNotifyService()` |
+| `actionStateSyncSystem` + `skillStateSyncSystem` | 各 1 | `sendStateSnapshotToWatcher`（**委托两个 system，非单行**） |
+| `unitEventBridgeService` | 3 | `createUnitBroadcastListener` |
+| 出站字段 `battleOutbound` / `battleUnicastOutbound` | 2 getter + 4 处直接调用 | 见下 |
+
+- 2 处**自调用重载**：`notifySkillModelRangeEnd(guid, uniqueId)` → 3 参、
+  `notifySkillModelStartLink` 5 参 → 6 参，SHALL 保持自调用（第一批教训）。
+
+### 关键约束 1 · 出站字段不能随接口迁走
+
+`battleOutbound` / `battleUnicastOutbound` 除 2 个 getter 外，还在 `BattleSession` 的
+4 处被直接调用（`sendToUser` ×3：1416 / 1431 / 1772；`broadcast` ×1：1834）与 5 处 null
+判断（1371 / 1399 / 1423 / 1763 / 1780），这些方法**不在窄接口内**。承载者 SHALL 持有
+自己那份出站引用（推荐从 `BattleSeed.getBattleOutbound()` 取，避免与
+`BattleSessionRuntimeFactory:183 / 186` 的 setter 双写），根对象字段 SHALL 保留。
+
+### 关键约束 2 · 运行时环 A（编译期不报）
+
+约 20 个文件依赖这两个窄接口，其中构造参数 / 字段直接含 `BattleOutboundGateway` 的
+L1 service 有：`SightSystem`(59)、`BattleNotifyService`(46)、`SightNotifyService`(42)、
+`BattleSpawnSystem`(119)。若承载者委托到它们，形成
+`Impl → SightSystem / BattleNotifyService → BattleOutboundGateway(Impl)` 的运行时循环引用。
+这些 service 由 `BattleAssembler` 手工 new、不在编译期图里，故编译期不会报环（与 D8 / D9
+一致）；承载者 SHALL 仍由 `BattleAssembler` 装配，SHALL NOT 把 service 反向注入图内
+L0 provider。
+
+### 层次契约
+
+`sightSystem` / `notifyService` / `sightNotifyService` 均为 `InBattleService`，与第一批
+`BattleMessageRouter`（`InBattleController`）不同，故承载者声明 `InBattleService`（同层）
+或 `InBattleController`（controller → service 合法）都不触发
+`BattleLayerContractTest.serviceDoesNotDependOnController`。建议沿用第一批的
+`InBattleController`（出站协议适配）。
+
+### 批次拆分建议（本批不做，待用户确认）
+
+37 个签名 + 4 类委托 + 20 个调用方，比第一批（2 方法）大一个数量级，SHALL 拆两个子批：
+
+- **3.2a**：`BattleOutboundGateway` 的 `sightSystem` 组 + 2 个出站 getter（约 12 方法）；
+- **3.2b**：`BattleNotifyGateway` 新增的 `notifyService` 组 + 2 个 system + listener
+  + 自调用重载（约 18 方法）。
+
+每批沿用 D9 三件套：编译期 0 环 + 真红证明门禁未失效 + 行为等价性测试，并 SHALL 跑
+全量 `mvn test`（D9 教训：全库 grep 反射字段名 + 保留自调用重载）。
+
+### 本次落点
+
+仅 `design.md` / `tasks.md` 追加实测结论，不改任何 Java 代码；3.2 任务描述按上述拆分细化。
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；
