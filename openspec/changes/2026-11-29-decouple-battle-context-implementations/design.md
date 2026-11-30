@@ -761,6 +761,77 @@ getter 读承载者构造时快照，会造成状态分裂。故 `getFinishRules
 3.4 完成；3.5（线程门禁不扩散验收）、阶段 C / D / E 仍在进行，6.1 未完成不得宣告阶段 E 完成。
 
 
+## D18 阶段 B 3.5 线程门禁不扩散验收（2026-11-30）
+
+用户要求补齐 tasks 3.5。对应 spec scenario「线程门禁不扩散」与 `BattleSession拆分开发规则.md`
+第 5 节（禁止新业务类复制线程判定与命令投递样板）。
+
+### 定位：补 CI 门禁未覆盖的文本维度
+
+`scripts/ci/check_thread_ownership_no_lock.py`（`check_all.py` 第 3 步）管并发 API
+（锁 / 原子类 / 并发容器），但**不检查门禁模板文本**。3.5 新建
+`BattleThreadGateNoDuplicationTest`（6 用例，方法名均带 `threadGateNotDuplicated` 场景引用）
+把拆分规则第 5 节落成可执行源码锁，与 CI 脚本互补，不重复。
+
+### 门禁模板的实测形态
+
+- 统一模板 `battle/util/BattleThreadGateHelper.java`：`runVoid` / `runBooleanWithResult` /
+  `guardVoid` / `guardBoolean`，内部只经 `BattleThreadContext.shouldEnqueueToBattleThread()`
+  与函数式 `enqueueWrite` / `enqueueWriteWithResult`。
+- 根对象 `BattleSession.java`（712-747 行）：`submitCommand(BattleCommand)`、
+  `shouldEnqueueToBattleThread()`、`enqueueWriteIfNeeded(...)`、
+  `enqueueWriteIfNeededWithResult(...)`，28 处 `gateHelper.guardVoid(...)` 命令投递。
+- 线程归属唯一来源 `battle/manager/BattleThreadContext.java`。
+
+### 6 用例
+
+1. 11 个 L0 载体（阶段 A 3 个 `*Impl` + 阶段 B 5 个承载者 + 3 个共享容器
+   `BattleRuntimeState` / `BattleRuntimeContext` / `RobotSkillMemory`）与 8 个
+   `battle/world/*Impl.java` 均存在。
+2. 11 个载体全文零命中 13 个门禁模板关键字（`shouldEnqueueToBattleThread`、
+   `submitCommand(`、`enqueueWriteIfNeeded`、`enqueueWriteWithResult`、`guardVoid(`、
+   `guardBoolean(`、`runVoid(`、`runBooleanWithResult(`、`BattleThreadGateHelper`、
+   `BattleThreadContext`、`EnqueueWritePredicate`、`EnqueueWriteWithResultFunction`、
+   `gateHelper.`）。
+3. `battle/world/` 全目录（实测 33 个 `.java`）零命中，目录级扫描自动覆盖新增载体。
+4. 11 个载体不持有线程上下文 / 不构造命令（4 关键字 `BattleCommand` / `Command(` /
+   `threadContext` / `ActorCommandSink`），跨线程写仍经统一 helper。
+5. **对称断言防造假绿**：helper 仍含 `shouldEnqueueToBattleThread()` 与门禁 API；
+   `BattleThreadContext` 仍含 `shouldEnqueueToBattleThread()` / `submitCommand(...)`；
+   `BattleSession` 仍含 4 个门禁入口方法 —— 防止「删空门禁让测试假绿」。
+6. 根对象仍独占 28 处 `guardVoid`、33 处 `gateHelper.` 与门禁命令构造。
+
+### 口径说明
+
+- 扫描**包含注释与 Javadoc**：门禁模板的复制往往先在注释 / 示例里出现，且真红以注释形式
+  注入，故按全文文本判定，SHALL NOT 跳过注释（与 3.4 `statements()` 跳过注释的口径不同）。
+- `BattleMessageGatewayImpl` 的 `actorRuntime.isInBattleThread()` / `submitMessage(...)` 是
+  消息入站实现体的线程分支（迁自根对象），不是 `shouldEnqueueToBattleThread()` /
+  `submitCommand(...)` 门禁模板，实测零命中，SHALL NOT 误判。
+
+### 真红（tasks 明确要求）
+
+`.tmp_red35.py`：临时在 `BattlePartialCapabilityGatewayImpl` 类内插入 2 行含
+`shouldEnqueueToBattleThread()` / `submitCommand(` / `enqueueWriteIfNeeded` /
+`gateHelper.guardVoid(` 的注释，跑 `-Dtest=BattleThreadGateNoDuplicationTest` 定向测试
+SHALL FAIL，`finally` 恢复文件；恢复后正常态定向全绿。因测试是文本级源码锁，注释与代码
+同等命中，足以证明门禁未失效。`.tmp_red35.py` 提交前清理。
+
+### 验证
+
+- 正常态定向回归：10 类 66 用例全绿（含 tasks 3.6 指定的 4 类与 5 个既有 ParityTest）。
+- 真红：注入态 FAIL、恢复态绿。
+- 全量 `mvn test`、全套 `check_all.py`（12 步，含第 3 步 `check_thread_ownership_no_lock.py`
+  零违规、第 5 步 `check_hotswap_shape.py --all`）、`openspec validate --changes` 通过。
+- 本批仅新增 `src/test` 验收测试，未触及生产代码；编译期 0 环与真红沿用 3.3e 基线
+  （`8a04236e`）。本批独立本地 commit，留在本地未推送。
+
+### 阶段 B 状态
+
+3.1~3.5 实质任务全部完成（3.6 为每批验证步骤，随本批一并执行）；阶段 C 聚合契约收窄、
+阶段 D `GuideBattleSession` 继承链、阶段 E facade 收敛仍在进行，6.1 未完成不得宣告阶段 E 完成。
+
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

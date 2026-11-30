@@ -198,11 +198,15 @@
       集合、17 接口 213 方法签名、167 处纯转发委托、门禁与委托互斥、端到端返回值 /
       参数 / 异常路径 / 双 system 广播顺序、5 承载者装配完整性与跨场隔离）；
       仅新增 `src/test` 验收测试，未触及生产代码。
-- [ ] 3.5 **验收（对应 spec scenario「线程门禁不扩散」）**：新增
+- [x] 3.5 **验收（对应 spec scenario「线程门禁不扩散」）**：新增
       `scene-server/src/test/.../battle/util/BattleThreadGateNoDuplicationTest.java`，
       测试方法名或注释 SHALL 带 `threadGateNotDuplicated` 场景引用；断言 L0 承载者不含
       `shouldEnqueueToBattleThread()` / `submitCommand(...)` 样板；
-      真红验证方式：临时在 L0 里复制一段门禁模板，该测试 SHALL FAIL
+      真红验证方式：临时在 L0 里复制一段门禁模板，该测试 SHALL FAIL。
+      **本轮完成，见 design D18**：6 用例覆盖 11 个 L0 载体 + `battle/world/` 全目录零门禁
+      模板（13 关键字）、不持有线程上下文 / 不构造命令、helper 与根对象门禁仍集中
+      （对称断言防假绿）、28 处 `guardVoid` 仍由 facade 独占；真红以类内注释注入门禁模板
+      验证测试 SHALL FAIL，恢复后绿。仅新增 `src/test`，未触及生产代码。
 - [ ] 3.6 每批验证：前置 JDK21，
       `mvn -pl scene-server "-Dtest=BattleActorRuntimeTest,BattleLifecycleCoordinatorTest,BattlePlayerMembershipServiceTest,BattleFacadeBehaviorParityTest" test`，
       `python scripts/ci/check_thread_ownership_no_lock.py`（第 3 步）、
