@@ -525,6 +525,78 @@ D8「承载者由 BattleAssembler 装配、持有 L1 service」的前提对这�
 「接口方法体」为精确替换单元，并先统计前缀出现次数与接口方法数的差值。
 
 
+## D14 阶段 B 3.3d 四接口收敛（2026-11-30）
+
+用户要求推进 tasks 3.3d。开工前全库实测（4 接口 18 方法 + `BattleConfigLookup` 对照），
+结论与订正如下。
+
+### 实证订正 1 · `BattleConfigLookup` 不在本批
+
+D12 已实测：10 个 config getter 在根对象返回自己的字段，而 `setUnitConfig` 等 8 个
+setter 在 6/4/1/3/3 个测试文件注入 mock。若改成委托到 `BattleConfigLookupImpl`
+（构造期固定）会破坏等价性。本批 SHALL 保留 10 个 getter 原样（与 3.2 出站 getter
+同类订正）。因此「4 接口」= `BattleUnitLookup` / `BattlePlayerLookup` /
+`BattleIdentityAccess` / `BattleRobotSkillMemoryAccess`，合计 **18 方法**。
+
+### 实证订正 2 · 阶段 A 的 L0 承载者不能直接复用
+
+阶段 A 六批已把 5 个窄接口入图：`BattleUnitLookup` → `UnitRegistry`、
+`BattlePlayerLookup` → `PlayerRegistry`、`BattleIdentityAccess` → `BattleIdentityAccessImpl`、
+`BattleRobotSkillMemoryAccess` → `BattleRobotSkillMemoryAccessImpl`（均由
+`BattleContextModule` `@Provides` 提供，`BattleComponent` 暴露 4 个出口）。但
+`BattleAssembler` 不在编译期图里，无法直接取用图内实例；改 `BattleSessionModule`
+provider 签名会扩大改动面且 `forStandalone` 需重建图内实例。本批按 3.2/3.3 已验证的
+装配模式，新建 1 个统一承载者 `BattleLookupGatewayImpl`，持有由装配器注入、与根对象
+**同一批**的 L0 叶子对象（`UnitRegistry` / `BattlePlayerRuntimeService` /
+`BattleRuntimeState` / `BattleRuntimeContext` / `RobotSkillMemory` / `battleId`），
+18 个方法体逐字从 `BattleSession` 迁出。承载者由 `BattleAssembler` 装配、不入编译期图，
+零状态分裂。
+
+### 实证订正 3 · 非纯委托方法 SHALL 逐字复制
+
+18 个方法里 `isPlayerObserver` 是
+`playerGuid > 0 && playerRuntimeService.isPlayerObserver(...)`（根对象独有的短路保护；
+`PlayerRegistry` / `BattlePlayerRuntimeService` 均无此保护），`getBattleId` /
+`robotSkillMemoryStore` / `getPlayerToHeroObjGuidMap` 也非简单单行委托。本批 SHALL
+逐字复制方法体（条件随实现体迁到承载者），SHALL NOT 用「按接口签名生成委托调用」
+覆盖，避免丢条件或参数名不一致（`getPlayerHeroObjGuid` 在根对象里参数名是 `playerId`）。
+根对象 18 个方法统一改成单行委托到 `lookupGateway`。
+
+### 实证订正 4 · 阶段 A 的 3 个源码锁测试同步演进
+
+`BattleIdentityAccessGraphTest` / `BattleRobotSkillMemoryAccessGraphTest` /
+`BattleRuntimeStateEquivalenceTest` 里锁定「根对象方法体直接委托 `runtimeState` /
+`runtimeContext` / 返回 `robotSkillMemory`」的断言，在方法体迁出后失效（定向回归
+3 处 FAIL）。本批同步改为断言「根对象委托到 `lookupGateway`」，保留 L0 provider
+无反向依赖、字段由图注入、跨场隔离等仍有效的断言；运行态 setter 相关断言保留在根对象。
+
+### 实证订正 5 · 四层门禁要求 controller 不直接持有状态容器
+
+全量 `mvn test` 暴露 `BattleLayerContractTest.upperLayersDoNotBypassServiceBoundary`：
+`InBattleController` 实现类的字段 SHALL NOT 是 `UnitRegistry.class` 或 `BattleSession.class`
+具体类型。承载者初版直接持有 `UnitRegistry` 字段触发违规。修法按依赖倒置把该字段类型
+改为 `BattleUnitLookup` 窄接口（由 `UnitRegistry` 实现、同一实例），字段名与 18 个方法体
+保持不变 —— controller 依赖能力接口而非具体状态容器，语义更正确且零行为变化。
+
+### 落点清单
+
+- 新建 `battle/world/BattleLookupGatewayImpl.java`（`implements` 四接口 +
+  `InBattleController`），18 方法逐字委托到 6 个 L0 叶子对象。
+- `BattleSession` 新增 `lookupGateway` 字段 + `attachServices` 注入；18 方法改单行委托；
+  10 个 config getter 与 3 个运行态 setter 保留在根对象。
+- `BattleAssembler` 新增 1 个字段并在构造器开头装配承载者（第一次 `attachServices`
+  前即可注入）。
+- 新增 `BattleLookupGatewayParityTest`（8 用例）；同步更新 3 个阶段 A 源码锁测试。
+- 验证：编译期 0 环、真红 `[Dagger/DependencyCycle]` 且恢复、定向 56 用例、
+  全量 `mvn test`、全套 `check_all.py`。
+
+### 教训
+
+批量迁移 SHALL 以「接口方法体逐字复制」为零风险单元，先统计非纯委托方法（条件逻辑、
+返回字段、跨对象链式调用），SHALL NOT 用签名生成委托调用覆盖；迁移后 SHALL 全库
+grep 既有源码锁，逐条判断是演进还是仍有效。
+
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

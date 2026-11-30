@@ -67,6 +67,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAcce
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleGuideAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
@@ -302,6 +303,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 单位战斗 / 移动 / 行为能力承载者：由装配器注入，根对象只做单行委托。 */
     private BattleUnitCapabilityGatewayImpl unitCapabilityGateway;
 
+    /** 只读查询 / 身份 / 技能态能力承载者：由装配器注入，根对象只做单行委托。 */
+    private BattleLookupGatewayImpl lookupGateway;
+
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
     private BattleHurtRuleService hurtRuleService;
 
@@ -383,6 +387,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.movementService = assembler.movementService;
         this.behaviorService = assembler.behaviorService;
         this.unitCapabilityGateway = assembler.unitCapabilityGateway;
+        this.lookupGateway = assembler.lookupGateway;
         this.skillConfig = assembler.skillConfig;
         this.unitConfig = assembler.unitConfig;
         this.robotAiConfig = assembler.robotAiConfig;
@@ -555,7 +560,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     @Override
     public RobotSkillMemory robotSkillMemoryStore() {
-        return robotSkillMemory;
+        return lookupGateway.robotSkillMemoryStore();
     }
 
     public void setRobotAiConfig(RobotAiConfigManager robotAiConfig) {
@@ -857,14 +862,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     // Getter 方法
     public long getBattleId() {
-        return battleId;
+        return lookupGateway.getBattleId();
     }
 
     /**
      * 获取战斗信息（对齐 C++ CSSBattle 的战斗元数据）
      */
     public BattleInfo getBattleInfo() {
-        return runtimeState.getBattleInfo();
+        return lookupGateway.getBattleInfo();
     }
 
     /**
@@ -902,7 +907,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public Integer getMapId() {
-        return runtimeState.getMapId();
+        return lookupGateway.getMapId();
     }
 
     public BattleMapNpcManager getMapNpcManager() {
@@ -1940,7 +1945,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public long getCreationTime() {
-        return runtimeState.getCreationTime();
+        return lookupGateway.getCreationTime();
     }
 
     public long getCreateTime() {
@@ -1948,7 +1953,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public long getCurrentBattleTimeMillis() {
-        return runtimeState.getCurrentBattleTimeMillis();
+        return lookupGateway.getCurrentBattleTimeMillis();
     }
 
     void setCurrentBattleTimeMillis(long currentBattleTimeMillis) {
@@ -1965,7 +1970,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public Long getPlayerHeroObjGuid(long playerId) {
-        return playerRuntimeService.getPlayerHeroObjGuid(playerId);
+        return lookupGateway.getPlayerHeroObjGuid(playerId);
     }
 
     public void initHeroRuntime(long heroObjGuid, int camp, int heroTypeId, int x, int z, int angle) {
@@ -2204,7 +2209,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** battle 内统一随机源（用于概率触发/暴击/闪避等）。 */
     public Random getRandom() {
-        return runtimeContext.getRandom();
+        return lookupGateway.getRandom();
     }
 
     /**
@@ -2213,7 +2218,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 注意：尽量在 battle 线程内调用。
      */
     public int nextRandomInt(int bound) {
-        return runtimeContext.nextRandomInt(bound);
+        return lookupGateway.nextRandomInt(bound);
     }
 
     public long getRandomSeed() {
@@ -2462,7 +2467,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 低 32 位最高位标记为 1，尽量避免与英雄 (idx+1) 的低位冲突。
      */
     public long nextSummonObjGuid() {
-        return runtimeContext.nextSummonObjGuid();
+        return lookupGateway.nextSummonObjGuid();
     }
 
     /**
@@ -2478,7 +2483,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 生成战斗内唯一的效果实例 ID（对齐 C++ GetUniqueEffectID：战斗内 INT32 序号）。
      */
     public int nextUniqueEffectId() {
-        return runtimeContext.nextUniqueEffectId();
+        return lookupGateway.nextUniqueEffectId();
     }
 
     /**
@@ -2529,7 +2534,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @return 玩家到英雄的映射；只读视图
      */
     public Map<Long, Long> getPlayerToHeroObjGuidMap() {
-        return playerRuntimeService.getPlayerRegistry().getPlayerToHeroObjGuidMap();
+        return lookupGateway.getPlayerToHeroObjGuidMap();
     }
 
     /**
@@ -2686,23 +2691,23 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public GameUnit getUnit(long objGuid) {
-        return unitRegistry.getUnit(objGuid);
+        return lookupGateway.getUnit(objGuid);
     }
 
     public java.util.Collection<GameUnit> getAllUnits() {
-        return unitRegistry.getAllUnits();
+        return lookupGateway.getAllUnits();
     }
 
     public SkillManager getSkillManager(long objGuid) {
-        return unitRegistry.getSkillManager(objGuid);
+        return lookupGateway.getSkillManager(objGuid);
     }
 
     public StatusEffectManager getStatusEffectManager(long objGuid) {
-        return unitRegistry.getStatusEffectManager(objGuid);
+        return lookupGateway.getStatusEffectManager(objGuid);
     }
 
     public Long resolvePlayerGuidByHeroObjGuid(long heroObjGuid) {
-        return playerRuntimeService.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
+        return lookupGateway.resolvePlayerGuidByHeroObjGuid(heroObjGuid);
     }
 
     public void setLockedTarget(long playerGuid, long targetObjGuid) {
@@ -2726,7 +2731,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public boolean isPlayerObserver(long playerGuid) {
-        return playerGuid > 0 && playerRuntimeService.isPlayerObserver(playerGuid);
+        return lookupGateway.isPlayerObserver(playerGuid);
     }
 
     public Long getLockedTarget(long playerGuid) {

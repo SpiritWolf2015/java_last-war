@@ -37,6 +37,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SightSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
@@ -98,6 +99,7 @@ public class BattleAssembler {
     public BattleUnitMovementService movementService;
     public BattleUnitBehaviorService behaviorService;
     public BattleUnitCapabilityGatewayImpl unitCapabilityGateway;
+    public BattleLookupGatewayImpl lookupGateway;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -156,6 +158,8 @@ public class BattleAssembler {
         UnitRegistry unitRegistry, BattlePlayerRuntimeService playerRuntimeService,
         BattleRuntimeState runtimeState, BattleRuntimeContext runtimeContext,
         RobotSkillMemory robotSkillMemory) {
+        lookupGateway = new BattleLookupGatewayImpl(unitRegistry, playerRuntimeService, runtimeState,
+            runtimeContext, robotSkillMemory, seed.getBattleId());
         combatService = new BattleUnitCombatService();
         movementService = new BattleUnitMovementService();
         behaviorService = new BattleUnitBehaviorService();

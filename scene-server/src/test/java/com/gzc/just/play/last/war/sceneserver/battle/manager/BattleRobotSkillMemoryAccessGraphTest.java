@@ -80,8 +80,8 @@ class BattleRobotSkillMemoryAccessGraphTest {
             "根对象 SHALL 改持由图注入的容器");
         assertTrue(session.contains("this.robotSkillMemory = assembler.robotSkillMemory;"),
             "attachServices SHALL 接收图提供的同一实例");
-        assertTrue(session.contains("return robotSkillMemory;"),
-            "robotSkillMemoryStore() 方法体 SHALL 保持不变");
+        assertTrue(session.contains("return lookupGateway.robotSkillMemoryStore();"),
+            "3.3d 起 robotSkillMemoryStore() SHALL 委托到查询承载者");
 
         String module = Files.readString(repoRoot().resolve(MODULE_REL), StandardCharsets.UTF_8);
         assertTrue(module.contains("RobotSkillMemory provideRobotSkillMemory()"),

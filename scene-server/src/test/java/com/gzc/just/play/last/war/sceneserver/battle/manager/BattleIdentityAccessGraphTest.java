@@ -90,13 +90,13 @@ class BattleIdentityAccessGraphTest {
     }
 
     @Test
-    @DisplayName("源码锁：阶段 A 不动根对象方法体，L0 provider 不含反向依赖")
+    @DisplayName("源码锁：3.3d 起根对象委托查询承载者，L0 provider 不含反向依赖")
     void sourceLockRootStillDelegates() throws IOException {
         String session = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
-        assertTrue(session.contains("return runtimeState.getBattleInfo();"),
-            "根对象仍 SHALL 薄委托到共享容器");
-        assertTrue(session.contains("return runtimeContext.nextSummonObjGuid();"),
-            "根对象仍 SHALL 薄委托到运行时上下文");
+        assertTrue(session.contains("return lookupGateway.getBattleInfo();"),
+            "3.3d 起根对象 SHALL 委托到查询承载者");
+        assertTrue(session.contains("return lookupGateway.nextSummonObjGuid();"),
+            "3.3d 起根对象 SHALL 委托到查询承载者");
 
         String module = Files.readString(repoRoot().resolve(MODULE_REL), StandardCharsets.UTF_8);
         assertTrue(module.contains("BattleRuntimeContext provideRuntimeContext(BattleSeed seed)"),

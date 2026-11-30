@@ -108,11 +108,16 @@ class BattleRuntimeStateEquivalenceTest {
             "private final long creationTime", "private long currentBattleTimeMillis"}) {
             assertTrue(!source.contains(removed), removed + " SHALL 已从 BattleSession 移除");
         }
-        for (String delegate : new String[] {"runtimeState.getBattleInfo()", "runtimeState.setBattleInfo(",
-            "runtimeState.getMapId()", "runtimeState.setMapId(", "runtimeState.getCreationTime()",
-            "runtimeState.getCurrentBattleTimeMillis()",
+        // 3 个 setter 仍在根对象直接委托到共享容器
+        for (String setter : new String[] {"runtimeState.setBattleInfo(", "runtimeState.setMapId(",
             "runtimeState.setCurrentBattleTimeMillis(Math.max(0L, currentBattleTimeMillis))"}) {
-            assertTrue(source.contains(delegate), delegate + " SHALL 委托到共享容器");
+            assertTrue(source.contains(setter), setter + " SHALL 由根对象委托到共享容器");
+        }
+        // 3.3d：4 个只读 getter 的实现体迁到 BattleLookupGatewayImpl，根对象改单行委托
+        for (String getter : new String[] {"getBattleInfo", "getMapId", "getCreationTime",
+            "getCurrentBattleTimeMillis"}) {
+            assertTrue(source.contains("return lookupGateway." + getter + "();"),
+                getter + " SHALL 委托到查询承载者");
         }
     }
 
