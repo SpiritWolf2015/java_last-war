@@ -301,14 +301,14 @@ class BattleUnitCapabilityGatewayParityTest {
     }
 
     @Test
-    @DisplayName("beginReliving / endReliving 两个非接口方法保留在根对象")
+    @DisplayName("beginReliving / endReliving 3.3e 起委托到部分能力承载者")
     void nonInterfaceCombatMethodsStayInRoot() throws Exception {
         String source = Files.readString(repoRoot().resolve(SESSION_REL), StandardCharsets.UTF_8);
 
-        assertTrue(source.contains("combatService.beginReliving("),
-            "beginReliving 不在三个窄接口内，SHALL 保留根对象直接委托");
-        assertTrue(source.contains("combatService.endReliving("),
-            "endReliving 不在三个窄接口内，SHALL 保留根对象直接委托");
+        assertTrue(source.contains("partialGateway.beginReliving("),
+            "3.3e 起 beginReliving SHALL 委托到部分能力承载者");
+        assertTrue(source.contains("partialGateway.endReliving("),
+            "3.3e 起 endReliving SHALL 委托到部分能力承载者");
         assertFalse(source.contains("unitCapabilityGateway.beginReliving("));
     }
 
@@ -322,8 +322,8 @@ class BattleUnitCapabilityGatewayParityTest {
 
         assertEquals(94, count(session, "unitCapabilityGateway."),
             "94 个接口方法 SHALL 全部改单行委托到承载者");
-        assertEquals(2, count(session, "combatService."),
-            "根对象 SHALL 只保留 2 处非接口方法的直接委托");
+        assertEquals(0, count(session, "combatService."),
+            "3.3e 起根对象 SHALL NOT 再直接委托 combatService");
         assertTrue(session.contains("private BattleUnitCapabilityGatewayImpl unitCapabilityGateway;"));
         assertTrue(session.contains("this.unitCapabilityGateway = assembler.unitCapabilityGateway;"));
         assertTrue(session.contains("this.combatService = assembler.combatService;"));

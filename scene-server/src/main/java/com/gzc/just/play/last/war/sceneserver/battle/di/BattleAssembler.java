@@ -40,6 +40,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImp
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLookupGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitCapabilityGatewayImpl;
@@ -100,6 +101,7 @@ public class BattleAssembler {
     public BattleUnitBehaviorService behaviorService;
     public BattleUnitCapabilityGatewayImpl unitCapabilityGateway;
     public BattleLookupGatewayImpl lookupGateway;
+    public BattlePartialCapabilityGatewayImpl partialGateway;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -235,6 +237,9 @@ public class BattleAssembler {
             unitRegistry, lifecycleState);
         tickDispatcher.bindActorTickDelegate(new ActorTickDelegate(lifecycleCoordinator));
         tickDispatcher.bindHeartbeatDelegate(new SessionHeartbeatDelegate(session));
+        partialGateway = new BattlePartialCapabilityGatewayImpl(spaceService, hurtRuleService,
+            effectChainFacade, runtimeContext, playerRuntimeService, sightSystem, unitFactory,
+            aiFactory, effectFactory, combatService);
         session.attachServices(this);
 
     }

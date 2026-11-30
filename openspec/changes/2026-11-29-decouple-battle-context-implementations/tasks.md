@@ -172,15 +172,22 @@
       2 个 snapshot system / `unitEventBridgeService`），SHALL NOT 入编译期图。
       新增 `BattleNotifyGatewayParityTest`（10 用例含源码锁）；按 D9 三件套验证
       （编译期 0 环 + 真红 `[Dagger/DependencyCycle]` + 行为等价性 + 全量 `mvn test`）。
-- [ ] 3.3 **余下窄接口（3.3a~3.3d 已完成，见 design D13/D14；3.3e 留后续）**：
+- [x] 3.3 **余下窄接口（3.3a~3.3e 已完成，见 design D13/D14/D15/D16）**：
       - [x] 3.3a `BattleMovementAccess`（12 方法，纯委托 `movementService`，最小最干净）；
       - [x] 3.3b `BattleCombatAccess`（43 方法，纯委托 `combatService`）；
       - [x] 3.3c `BattleUnitBehaviorAccess`（39 方法，纯委托 `behaviorService`）；
       - [x] 3.3d 阶段 A 已入图且无 setter 的 4 个接口收敛（本轮完成，见 design D14；18 方法，委托到已有
             L0 承载者）；`BattleConfigLookup` 的 10 个 getter SHALL 保留根对象字段
             （8 个 config setter 在测试里注入，改委托会破坏等价性）；
-      - [ ] 3.3e 带 `gateHelper` / 测试子类覆写 / `GuideBattleSession` 覆写的 5 个接口
-            （space / intent / effectChain / guide / lifecycle）逐批处理。
+      - [x] 3.3e 带 `gateHelper` / 测试子类覆写 / `GuideBattleSession` 覆写的 5 个接口
+            （space / intent / effectChain / guide / lifecycle）：**已完成，见 design D15/D16**。
+            51 个方法里 18 个纯委托可迁方法一次迁出（`getFinishRules()` 因 `setFinishRules`
+            运行时注入陷阱从 19 订正剔除，见 D16），其余 33 个受规则级硬约束 SHALL 保留在根对象
+            （11 个线程门禁按 `BattleSession拆分开发规则.md` 第 5 节由 facade 收口、
+            12 个覆写按 LSP / 阶段 D 继承链保留、9 个传 this / 调根对象私有 / 写字段 /
+            静态常量、1 个 `getFinishRules()`）；5 个接口都含保留方法，故承载者 SHALL NOT
+            整体 implements，只做部分能力委托类（`BattlePartialCapabilityGatewayImpl`）。
+            新增 `BattlePartialCapabilityGatewayParityTest`（8 用例），并演进 3.3 源码锁。
       三个纯委托 service 域实测 `impure=0`、零门禁、零覆写；每批沿用 D9 三件套
       并跑全量 `mvn test`，独立 commit。
 - [ ] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增

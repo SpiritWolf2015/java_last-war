@@ -597,6 +597,119 @@ provider 签名会扩大改动面且 `forStandalone` 需重建图内实例。本
 grep 既有源码锁，逐条判断是演进还是仍有效。
 
 
+## D15 阶段 B 3.3e 五接口依赖面实测与本轮范围（2026-11-30）
+
+用户要求推进 tasks 3.3e。开工前全库实测 5 个接口 **51 个方法**的实现体、门禁、
+覆写与根对象依赖，结论：**不能按 3.2 / 3.3 / 3.3d 的模式整体迁出**。
+
+### 实测：51 个方法按约束分类
+
+| 接口 | 方法数 | 纯委托可迁 | GATE 门禁 | 测试 / Guide 覆写 | 复杂（传 this / 调根对象私有 / 写字段 / 静态常量） |
+|---|---|---|---|---|---|
+| `BattleUnitSpaceLookup` | 12 | 7 | 2 | 0 | 3 |
+| `BattlePlayerIntentLookup` | 8 | 1 | 5 | 0 | 2 |
+| `BattleEffectChainAccess` | 15 | 4 | 0 | 11 | 0 |
+| `BattleGuideAccess` | 7 | 4 | 2 | 1 | 0 |
+| `BattleLifecycleAccess` | 9 | 3 | 2 | 0 | 4 |
+| **合计** | **51** | **19** | **11** | **12** | **9** |
+
+### 硬约束（规则级，非待迁移残留）
+
+1. `gateHelper.guardVoid(...)` / `submitCommand(...)` 线程门禁按
+   `BattleSession拆分开发规则.md` 第 5 节 SHALL 由 `BattleSession` 统一收口，
+   SHALL NOT 下沉到 `battle/world` 承载者（新业务类禁止复制线程判定模板）。
+   11 个 GATE 方法是 facade 的**终态职责**，不是待迁移的实现体。
+2. 测试子类覆写 `addEffect` / `addEffectsFromCfg` / `addEffectsFromNextCfgs` /
+   `getPassiveSkillManager`，`GuideBattleSession` 覆写
+   `supportsGuideBattleSpecialization()`。改成委托会绕过动态分派（第一批
+   `submitMessage` 教训），SHALL 保留在根对象；guide 覆写按 D4 属阶段 D 继承链。
+3. `rebornHero` 传 `this`、`addHeroAssist` 调 `resolvePlayerGuidByHeroObjGuid` /
+   `getUnit` 等根对象方法、`requestBattleFinish` 用根对象字段 + `LOGGER`、
+   `setNavMap` / `setBattleRushDelayMillis` 写根对象字段、`getNavMap` 用
+   `DEFAULT_NAV_MAP` 静态常量（J1 禁 controller 声明常量）—— 这些 SHALL 保留。
+4. 5 个接口都含「必须留根对象」的方法，因此**没有任何一个接口能被承载者整体
+   `implements`**（`implements` 就要实现全部方法，包括门禁）。承载者只能是
+   「部分能力委托类」，与 3.2 / 3.3 / 3.3d 的「implements 完整接口」模式不同。
+5. 连锁：`BattleUnitCapabilityGatewayParityTest.nonInterfaceCombatMethodsStayInRoot`
+   锁定 `combatService.beginReliving` / `endReliving` 在根对象，而这两个方法属于
+   `BattleLifecycleAccess`，若迁移需同步演进该源码锁。
+
+### 本轮范围（待用户确认）
+
+- **选项 A**：一次做完 5 个接口的 19 个纯委托可迁方法，其余 32 个按规则保留并逐条记录；
+- **选项 B**：拆子批，本轮只做 1 个接口（如最干净的 `BattleGuideAccess`），每接口独立 commit；
+- **选项 C**：3.3e 整体推到阶段 D 之后，本轮只落实测文档、不改 Java 代码。
+
+### 本次落点
+
+仅 `design.md` / `tasks.md` 追加实测结论，不改 Java 代码；3.3e 任务描述按上述约束细化。
+
+
+## D16 阶段 B 3.3e 五接口部分能力迁出与等价性验证（2026-11-30）
+
+用户在 D15 三个选项里选择「一次做完可迁方法」（选项 A）。实施时实测对 D15 的
+19 个可迁方法做了一处订正，最终迁移 **18 个**。
+
+### 订正：19 → 18
+
+D15 分类表把 `BattleLifecycleAccess.getFinishRules()` 计为纯委托可迁；全库 grep 发现
+`BattleSession` 与 `BattleSessionRuntimeFactory` 存在 `setFinishRules(...)` 运行时 setter 注入
+（与 config getter / 出站 getter 同类陷阱）。若把 getter 迁到承载者，setter 仍写根对象字段、
+getter 读承载者构造时快照，会造成状态分裂。故 `getFinishRules()` SHALL 保留根对象，
+可迁数由 19 订正为 18；连同 32 个受约束方法，共 33 个方法保留在根对象。
+
+### 实施形态：部分能力委托类
+
+5 个接口都含「必须留根对象」的方法（D15 硬约束 4），因此承载者 SHALL NOT
+`implements` 任何窄接口——否则须实现全部 51 个签名，包括线程门禁。新建
+`battle/world/BattlePartialCapabilityGatewayImpl.java`：
+
+- `implements InBattleController`，**不 implements 任何窄接口**（源码锁断言零 `@Override`）；
+- 18 个方法逐字委托到 10 个委托目标（space / hurtRule / effectChain / runtimeContext /
+  playerRuntime / sight / unitFactory / aiFactory / effectFactory / combatService）；
+- 由 `BattleAssembler` 装配、不入编译期图（与 D8 / D13 一致）；
+- 承载者与根对象持有**同一批**委托目标实例（跨战斗隔离由 `@BattleScope` 保证）。
+
+### 落点清单
+
+- 新建 `battle/world/BattlePartialCapabilityGatewayImpl.java`，18 方法逐字委托。
+- `BattleSession` 新增 `partialGateway` 字段 + `attachServices` 注入；18 方法改单行委托；
+  33 个 `gateHelper.guardVoid(...)` 门禁 / 测试子类与 `GuideBattleSession` 覆写 / 传 `this` /
+  写字段 / 静态常量方法，以及 `getFinishRules()`、10 个 config getter、2 个出站 getter 全部保留。
+- `BattleAssembler` 新增 1 个字段，在第二次 `session.attachServices(this)` 前装配承载者。
+- 新增 `BattlePartialCapabilityGatewayParityTest`（8 用例）；同步演进
+  `BattleUnitCapabilityGatewayParityTest` 的 3.3 源码锁。
+
+### 源码锁演进
+
+`BattleUnitCapabilityGatewayParityTest.nonInterfaceCombatMethodsStayInRoot` 原本锁定
+`combatService.beginReliving` / `endReliving` 留在根对象（D13）；这两方法属
+`BattleLifecycleAccess`，本批随 18 个方法迁出，故源码锁演进为断言
+`partialGateway.beginReliving(` / `partialGateway.endReliving(`，并新增
+`assertEquals(0, count(session, "combatService."))`。
+
+### 陷阱修复
+
+新建测试文件初始为纯 LF（CR=0 / LF=276），触发 Spotless 整文件重排导致
+`mvn clean compile` 失败；按项目既有约定转为 CRLF 后通过，与 D14 教训一致：新写 Java
+文件 SHALL 先按存量行尾落地。
+
+### 验证（D9 三件套 + 门禁）
+
+- 编译期 0 环：`mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS。
+- 真红：临时给 `BattleContextModule.provideRuntimeState()` 注入 `BattleSession`，编译报
+  `[Dagger/DependencyCycle] Found a dependency cycle`，恢复后编译通过 → 门禁未失效。
+- 定向回归：12 个测试类共 104 用例，Failures 0 / Errors 0。
+- 全量 `mvn test`、全套 `check_all.py`（12 步）、`openspec validate --changes` 通过。
+- 本批独立本地 commit，留在本地未推送。
+
+### 阶段 B 状态
+
+3.3e 完成 18 个可迁方法迁出；33 个保留方法不是「待迁移残留」，而是 facade 终态职责
+（门禁 / LSP 覆写 / 根对象私有依赖）与阶段 D 继承链待复核项。阶段 B 剩余 3.4 / 3.5 验收、
+以及阶段 C / D / E 仍在进行，6.1「全部实现体迁出后只剩 facade」未完成，不得宣告阶段 E 完成。
+
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

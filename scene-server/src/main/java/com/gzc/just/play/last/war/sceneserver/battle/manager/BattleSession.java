@@ -73,6 +73,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayI
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePartialCapabilityGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
@@ -306,6 +307,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     /** 只读查询 / 身份 / 技能态能力承载者：由装配器注入，根对象只做单行委托。 */
     private BattleLookupGatewayImpl lookupGateway;
 
+    /** 五接口部分能力委托者：由装配器注入，根对象只做单行委托。 */
+    private BattlePartialCapabilityGatewayImpl partialGateway;
+
     /** battle 受击规则服务：统一承接 `CheckObjCanBeHurt` 与 guide 规则运行态。 */
     private BattleHurtRuleService hurtRuleService;
 
@@ -388,6 +392,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.behaviorService = assembler.behaviorService;
         this.unitCapabilityGateway = assembler.unitCapabilityGateway;
         this.lookupGateway = assembler.lookupGateway;
+        this.partialGateway = assembler.partialGateway;
         this.skillConfig = assembler.skillConfig;
         this.unitConfig = assembler.unitConfig;
         this.robotAiConfig = assembler.robotAiConfig;
@@ -950,11 +955,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         boolean checkStatic,
         boolean checkDynamic,
         int maxRadiusCells) {
-        return spaceService.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
+        return partialGateway.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic, maxRadiusCells);
     }
 
     public Position resetPos(Position desired, long ignoreObjGuid, boolean checkStatic, boolean checkDynamic) {
-        return spaceService.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
+        return partialGateway.resetPos(desired, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     public double[] resetPosByPath(long moverObjGuid,
@@ -964,7 +969,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         double endZ,
         boolean checkStatic,
         boolean checkDynamic) {
-        return spaceService.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
+        return partialGateway.resetPosByPath(moverObjGuid, startX, startZ, endX, endZ, checkStatic, checkDynamic);
     }
 
     public Position getLastFreePosByPath(Position start,
@@ -980,7 +985,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         long ignoreObjGuid,
         boolean checkStatic,
         boolean checkDynamic) {
-        return spaceService.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
+        return partialGateway.getFirstFreePosByPath(start, end, ignoreObjGuid, checkStatic, checkDynamic);
     }
 
     public Position getAroundFreePos(Position desired, long ignoreObjGuid, int maxRadiusCells, boolean checkDynamic) {
@@ -1737,12 +1742,12 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     @Override
     public void beginReliving(GameUnit unit, long reliveEndTimeMillis) {
-        combatService.beginReliving(unit, reliveEndTimeMillis);
+        partialGateway.beginReliving(unit, reliveEndTimeMillis);
     }
 
     @Override
     public void endReliving(GameUnit unit) {
-        combatService.endReliving(unit);
+        partialGateway.endReliving(unit);
     }
 
     /**
@@ -1991,7 +1996,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public HeroRuntime getHeroRuntime(long heroObjGuid) {
-        return playerRuntimeService.getHeroRuntime(heroObjGuid);
+        return partialGateway.getHeroRuntime(heroObjGuid);
     }
 
     public java.util.Collection<HeroRuntime> getAllHeroRuntimes() {
@@ -2240,15 +2245,15 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ `CSSGuideBattle::CheckObjCanBeHurt`：由战场事件动态改变“可受击目标集合”。
      */
     public GuideBattleEventRule enableGuideBattleEventRule() {
-        return hurtRuleService.enableGuideBattleEventRule();
+        return partialGateway.enableGuideBattleEventRule();
     }
 
     public void setGuideHeroInvincible(long heroObjGuid, boolean invincible) {
-        hurtRuleService.setGuideHeroInvincible(heroObjGuid, invincible);
+        partialGateway.setGuideHeroInvincible(heroObjGuid, invincible);
     }
 
     public void onGuideHeroDead(long heroObjGuid) {
-        hurtRuleService.onGuideHeroDead(heroObjGuid);
+        partialGateway.onGuideHeroDead(heroObjGuid);
     }
 
     public void allowGuideBuildingBeHurt(long buildingObjGuid) {
@@ -2256,7 +2261,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void allowGuideBuildingTypeBeHurt(int npcTypeId, int objType, int atkType) {
-        hurtRuleService.allowGuideBuildingTypeBeHurt(npcTypeId, objType, atkType);
+        partialGateway.allowGuideBuildingTypeBeHurt(npcTypeId, objType, atkType);
     }
 
     public void handleGuideStepComp(long playerId, GCToSS.AskSSGuideStepComp msg) {
@@ -2449,7 +2454,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 默认为 true；当存在 checker 时以 checker 为准。
      */
     public boolean checkObjCanBeHurt(GameUnit beHurtObj, GameUnit atkObj) {
-        return hurtRuleService.checkObjCanBeHurt(beHurtObj, atkObj);
+        return partialGateway.checkObjCanBeHurt(beHurtObj, atkObj);
     }
 
     /**
@@ -2476,7 +2481,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @see BattleRuntimeContext#nextStaticNpcObjGuid(int)
      */
     public long nextStaticNpcObjGuid(int objIdx) {
-        return runtimeContext.nextStaticNpcObjGuid(objIdx);
+        return partialGateway.nextStaticNpcObjGuid(objIdx);
     }
 
     /**
@@ -2502,22 +2507,22 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public SightSystem getSightSystem() {
-        return sightSystem;
+        return partialGateway.getSightSystem();
     }
 
     /** 效果运行时工厂（由 BattleContextView 契约暴露）。 */
     public BattleEffectFactory getEffectFactory() {
-        return effectFactory;
+        return partialGateway.getEffectFactory();
     }
 
     /** AI 运行时工厂（由 BattleContextView 契约暴露给运行时对象）。 */
     public BattleAiFactory getAiFactory() {
-        return aiFactory;
+        return partialGateway.getAiFactory();
     }
 
     /** 单位运行时工厂（由 BattleContextView 契约暴露给运行时对象）。 */
     public BattleUnitFactory getUnitFactory() {
-        return unitFactory;
+        return partialGateway.getUnitFactory();
     }
 
     public UnitRegistry getUnitRegistry() {
@@ -2687,7 +2692,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public GameUnit resolveMasterAsHeroForEffects(GameUnit master) {
-        return effectChainFacade.resolveMasterAsHero(master);
+        return partialGateway.resolveMasterAsHeroForEffects(master);
     }
 
     public GameUnit getUnit(long objGuid) {
