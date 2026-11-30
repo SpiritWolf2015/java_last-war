@@ -710,6 +710,57 @@ getter 读承载者构造时快照，会造成状态分裂。故 `getFinishRules
 以及阶段 C / D / E 仍在进行，6.1「全部实现体迁出后只剩 facade」未完成，不得宣告阶段 E 完成。
 
 
+## D17 阶段 B 3.4 facade 行为一致性验收（2026-11-30）
+
+用户要求补齐 tasks 3.4。对应 spec scenario「拆分前后行为等价」与 Requirement
+「BattleSession SHALL 在拆分后保持对外 facade 行为不变」。
+
+### 定位：跨批总体不变量，与单批 ParityTest 互补
+
+前 5 批 ParityTest 逐批验证「承载者 → 委托目标」与「根对象 → 承载者」的委托正确性。
+3.4 新建 `BattleFacadeBehaviorParityTest`（8 用例，方法名均带 `facadeBehaviorParity`
+场景引用），验收跨批次的总体不变量，SHALL NOT 重复逐方法委托验证。
+
+### 四类不变量（8 用例）
+
+1. **契约签名集合逐字保持**（2 用例）：`BattleSession.class.getInterfaces()` 的 14 个
+   直接接口 Set 锁定；`BattleContextView` extends 的 13 个父接口 Set 锁定；BattleSession
+   仍是聚合契约实现者。反射 BFS 遍历 14 + 3 = 17 个接口，逐个锁定 `getDeclaredMethods()`
+   数量（实测 43/10/0/15/7/9/9/2/12/18/20/8/4/1/39/4/12，总 213），每个接口方法断言
+   `BattleSession.class.getMethod(name, paramTypes)` 存在且返回类型一致。
+2. **委托纯度总闸**（2 用例）：源码按语句切分（跳过注释 / 注解、累积折行续行），167 处
+   `\w+Gateway\.` 调用全部匹配纯转发语句 `^(?:return )?\w+Gateway\.\w+\(.*\);$`，且不含
+   `gateHelper.` / `LOGGER.`；5 个承载者委托次数锁定 3/34/94/18/18。线程门禁与委托互斥：
+   含 `guardVoid(` 的行不含委托调用，28 个 guardVoid、33 处 gateHelper 调用、门禁命令构造
+   与 `return finishRules;` 仍在根对象。
+3. **端到端行为等价**（3 用例）：返回值 / 参数逐字透传（跨 lookup / notify /
+   unitCapability 3 个承载者）；异常路径不漂移（`assertThrows` + `assertSame` 证明 facade
+   未新增 try/catch）；广播顺序（`InOrder` 验证 `sendStateSnapshotToWatcher` 双 system 顺序
+   经 facade 不变）。
+4. **装配完整性**（1 用例）：5 个承载者字段非 null、同场同一实例、跨场隔离。
+
+### 实测常数与口径
+
+14 直接接口 / 13 聚合父接口 / 17 接口声明数 / 213 方法 / 167 委托 / 28 guardVoid /
+33 gateHelper 均由全库实测。design D1 的「119 个方法声明」是拆分前含聚合继承的旧口径，
+本批改用反射 `getDeclaredMethods()` 的逐接口口径，避免含糊。5 处委托语句因 120 行宽折行
+（如 `notifySkillModelStartLink`、`takeFinalDamageWithPassive` ×3、`tryStartForceMove`），
+故按「语句」而非「逐行」判定纯转发：跳过注释 / 注解 / 空行，把折行续行累积到分号或
+大括号结尾后整句匹配。
+
+### 验证
+
+- 本批仅新增 `src/test` 验收测试，未触及 `battle/di` 与生产代码；编译期 0 环与真红沿用
+  3.3e 基线（commit `8a04236e`），SHALL NOT 重复注入反向依赖做空验证。
+- 定向回归：6 类 48 用例全绿（新增 8 用例 + 5 个既有 ParityTest）。
+- 全量 `mvn test`、全套 `check_all.py`（12 步）、`openspec validate --changes` 通过。
+- 本批独立本地 commit，留在本地未推送。
+
+### 阶段 B 状态
+
+3.4 完成；3.5（线程门禁不扩散验收）、阶段 C / D / E 仍在进行，6.1 未完成不得宣告阶段 E 完成。
+
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；

@@ -190,10 +190,14 @@
             新增 `BattlePartialCapabilityGatewayParityTest`（8 用例），并演进 3.3 源码锁。
       三个纯委托 service 域实测 `impure=0`、零门禁、零覆写；每批沿用 D9 三件套
       并跑全量 `mvn test`，独立 commit。
-- [ ] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增
+- [x] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增
       `scene-server/src/test/.../battle/manager/BattleFacadeBehaviorParityTest.java`，
       测试方法名或注释 SHALL 带 `facadeBehaviorParity` 场景引用；逐批断言迁移前后方法签名、
-      返回值、异常路径与广播时机不变，且 `BattleSession` 对应方法体只剩委托
+      返回值、异常路径与广播时机不变，且 `BattleSession` 对应方法体只剩委托。
+      **本轮完成，见 design D17**：8 用例覆盖四类不变量（14 直接接口 + 13 聚合父接口
+      集合、17 接口 213 方法签名、167 处纯转发委托、门禁与委托互斥、端到端返回值 /
+      参数 / 异常路径 / 双 system 广播顺序、5 承载者装配完整性与跨场隔离）；
+      仅新增 `src/test` 验收测试，未触及生产代码。
 - [ ] 3.5 **验收（对应 spec scenario「线程门禁不扩散」）**：新增
       `scene-server/src/test/.../battle/util/BattleThreadGateNoDuplicationTest.java`，
       测试方法名或注释 SHALL 带 `threadGateNotDuplicated` 场景引用；断言 L0 承载者不含
