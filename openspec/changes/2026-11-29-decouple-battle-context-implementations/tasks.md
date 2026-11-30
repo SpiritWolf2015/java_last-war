@@ -214,12 +214,32 @@
 
 ## 4. 阶段 C：收窄聚合契约与运行时对象
 
-- [ ] 4.1 `gameobject/unit/`、`gameobject/factory/`、`sight/`：把 7 个运行时动态对象的
-      字段 / 构造参数从 `BattleContextView` 收窄为其实际用到的 1-2 个窄接口，
-      `BattleUnitFactory` 分别注入；不改 `GameUnit.getSession()` 的对外语义
-- [ ] 4.2 `battle/world/BattleContextView.java`：若仍需要一次性取得全部能力的调用方，
-      把聚合契约退化为无运行态字段、只做单行委托的门面，且 L0 实现者 SHALL NOT 反向依赖它；
-      否则删除该聚合契约并清理残留引用
+- [ ] 4.0 **前置结构批次（D19 订正 4，SHALL 先于 4.1；本轮仅登记、未开工）**：确认阶段 C
+      终态为「路径 A 分别注入」或「路径 B 无状态门面」，据此先解决聚合引用单一来源
+      （`BattleUnitFactory` / `SkillEffectFactory` / `SightContext` 注入点，或
+      `BattleContextViewFacade` + 3.4 / 2.x 源码锁演进）。未完成前 4.1a~4.1c 均有硬阻断：
+      C1 被 `SightSystem` 三字段赋值反制，C2 被 `FlyEffect` 子类 4 字段复用 `resolveBattleSession()`
+      反制。本轮用户确认的 C2 已按实证暂停，SHALL NOT 强行扩大范围实施。
+- [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
+      （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
+      - [ ] 4.1a **C2（受 4.0 阻断）**：`SkillEffect.boundSession` / `bindBattleSession` /
+            `resolveBattleSession` 收窄为 `BattleEffectChainAccess` + `BattleConfigLookup`
+            （2 窄接口字段 + `bindBattleSession` 拆 2 参，`FlyEffectTest` 改传 `this, this`）；
+            保持 `null` fallback；不触碰 3.4 / 2.x 源码锁（见 D19 子批候选）
+      - [ ] 4.1b **C1**：`SightSystem` 构造参数（实测赋给 `outbound`/`identity`/`playerView`
+            三字段）+ `SightContext.session` + `sight/object/` 2 处 `getSession()`，
+            按 3-4 个能力域由 `BattleAssembler` 分别注入窄接口；`BattleUnitFactory` 分别注入
+      - [ ] 4.1c **C3（最后做）**：`GameUnit.battleSession` 根字段 + Lombok `getBattleSession()` +
+            `GameUnitUtils.getSession()` 与 3 个 `getXxxAccess` fallback +
+            `Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 构造链 +
+            `BattleUnitCombatService`/`BattleUnitMovementService`/`RobotBtUtil` 消费端；
+            不改 `GameUnitUtils.getSession()` 的对外语义（D4）
+- [ ] 4.2 **C4（4.1a~4.1c 全部完成后单独一批）**：`battle/world/BattleContextView.java`：
+      若仍需要一次性取得全部能力的调用方，把聚合契约退化为无运行态字段、只做单行委托的门面，
+      且 L0 实现者 SHALL NOT 反向依赖它；否则删除该聚合契约并清理残留引用。
+      D19 风险 2：会撞 `BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` 源码锁，
+      实施时 SHALL 同步演进；当前聚合契约已是纯继承组合接口（自身 0 方法 / 零运行态字段），
+      「方法体仅单行委托」只能以 `default` 方法实现
 - [ ] 4.3 **验收（对应 spec scenario「运行时对象按能力收窄」）**：新增
       `scene-server/src/test/.../battle/world/RuntimeObjectContextNarrowingTest.java`，
       测试方法名或注释 SHALL 带 `runtimeObjectNarrowed` 场景引用；断言 7 个运行时对象

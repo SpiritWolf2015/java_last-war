@@ -893,3 +893,143 @@ dao → pojo；SHALL NOT 提供跨战斗全局反查入口。
   第 11 步四层卫生、第 12 步规模门禁）。
 - 最终 `mvn test` 全量 + `openspec validate --changes`，证据（命令 / 退出码 / 用例数 /
   commit hash）逐批记入 tasks.md。
+
+## D19 阶段 C 开工前全库实测（2026-11-30，本轮仅调研、不改代码）
+
+### 订正 1 · D1「7 个运行时对象」清单与实证不符
+
+D1 记 7 个 = `GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` / `SightContext` /
+`PassiveSkillInstance 相关`。全库 `src/main/java` 实测：
+
+- 前 6 个确实持有 `BattleContextView` 静态类型的字段或构造参数；
+- 第 7 个「`PassiveSkillInstance` 相关」零命中：`passive/` 目录只有
+  `PassiveSkillManager.java:341` 的 `BattleIdentityAccess battleSession = identity`（窄接口局部变量，
+  fallback 经 `GameUnitUtils.getSession(owner)`），没有任何 `PassiveSkillInstance` 持有聚合契约；
+- 实际第 7 个是 `skill/SkillEffect.java`（字段 `boundSession` + `bindBattleSession` 参数 +
+  `resolveBattleSession()` 返回 + 4 处局部变量）；
+- 另有 **5 处消费端**静态类型仍是 `BattleContextView`：`GameUnitUtils`（3 局部变量 +
+  `getSession(GameUnit)` 返回）、`BattleUnitCombatService`（4 局部变量）、
+  `BattleUnitMovementService`（8 局部变量 + 3 私有方法参数）、`SightSystem`（构造参数）、
+  `RobotBtUtil`（`sessionOf` 返回）。
+
+⇒ 阶段 C 的「7 个运行时对象」按前 6 + `SkillEffect` 计；5 处消费端需按能力域一并处理，
+否则类型收窄不闭环。tasks 4.3 的「7 个运行时对象」断言按此订正后的清单落地。
+
+### 依赖面表（生产代码，静态类型为 `BattleContextView` 的位置）
+
+| 文件 | 位置 | 实际调用 | 归属窄接口 |
+|---|---|---|---|
+| `GameUnit.java` | 字段 `battleSession` + 构造参数 + Lombok `getBattleSession()` | `getEffectFactory()` | `BattleConfigLookup` |
+| `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` | 构造参数 / 字段，纯透传链 | 无直接调用 | 透传到 `GameUnit` |
+| `GameUnitUtils.java` | 3 局部变量 + `getSession(GameUnit)` 返回 | `getMovementAccess` / `getBehaviorAccess` / `getCombatAccess` 各返回窄接口，fallback `session != null ? session : new XxxService()` | 组合（3 个能力域） |
+| `SkillEffect.java` | `boundSession` + `bindBattleSession` + `resolveBattleSession` + 4 局部变量 | `addEffectsFromCfg` / `addEffectsFromNextCfgs` / `getPassiveSkillManager` | `BattleEffectChainAccess` + `BattleConfigLookup` |
+| `SightContext.java` | 字段 `session` + 2 构造参数 + `getSession()` 返回 | `getPlayerLookup` / `resolvePlayerGuidByHeroObjGuid` / `isPlayerObserver` / `getSightSystem` / 消费方 `getCurrentBattleTimeMillis` | `BattlePlayerLookup` + `BattleConfigLookup` + `BattleIdentityAccess` |
+| `SightSystem.java:181-191` | 构造参数 `BattleContextView session` | 赋给 `outbound` / `identity` / `playerView` 三个字段 + 传给 `SightContext`；无 `session.` 直接调用 | `BattleOutboundGateway`+`BattleNotifyGateway` / `BattleIdentityAccess` / `BattlePlayerLookup`（3 能力域，需分别注入） |
+| `BattleUnitCombatService.java` | 4 局部变量 | `notifyBlastHurt` / `getPassiveSkillManager` / `resetPos` / `beginReliving` / `rebornHero` / `getSkillManager` / `getCurrentBattleTimeMillis` | 多能力域 |
+| `BattleUnitMovementService.java` | 8 局部变量 + 3 私有方法参数 | `resetPos` / `resetPosByPath` / `notifySkillModelStartForceMoveStop` / `getPassiveSkillManager` / `getAllUnits` | `BattleUnitSpaceLookup` + `BattleNotifyGateway` + `BattleConfigLookup` + `BattleUnitLookup` |
+| `RobotBtUtil.java:19` | `sessionOf(GameUnit)` 返回 | 约 60 处消费方 | 见订正 2 |
+
+### 订正 2 · 消费方已按能力域收窄（既成事实）
+
+`RobotBtUtil.sessionOf(unit)` 的约 60 处消费方**全部**把返回值赋给具体窄接口变量
+（`BattleUnitLookup` / `BattleUnitSpaceLookup` / `BattleMessageGateway` /
+`BattlePlayerIntentLookup` / `BattleIdentityAccess` / `BattleConfigLookup` /
+`BattleRobotSkillMemoryAccess`），无一处直接用聚合契约调方法。`sight/object/` 5 个类也大多走
+`ctx.getPlayerLookup()` / `getUnitRegistry()` / `getSightNotifyService()`，只有
+`BuffSightObject.java:116` 与 `RangeSightObject.java:164` 走 `getSession()`（后者已赋给
+`BattleConfigLookup`）。⇒ 阶段 C 的实质是把字段 / 参数 / 返回值的**静态类型**对齐这个既成事实，
+而非改写调用逻辑。
+
+### 风险 1 · `GameUnit.getBattleSession()` 是唯一入口，消费面广
+
+`getSession(` / `getBattleSession()` 在 `scene-server` 约 60 个文件出现（含
+`LeadingEffectTest` 15 / `RangeEffectTest` 22 / `LinkEffectTest` 10 等测试）。
+改 `GameUnit.battleSession` 字段类型会连带 Lombok `getBattleSession()` 与
+`GameUnitUtils.getSession()` 的返回类型；`session != null ? session : new XxxService()` 的
+fallback 语义 SHALL 逐字保持。
+
+### 风险 2 · 3.4 / 2.x 源码锁与 tasks 4.2 冲突
+
+`BattleFacadeBehaviorParityTest` 锁定 `DIRECT_INTERFACES` 含 `BattleContextView`、
+`VIEW_PARENTS` 13 个、`DECLARED_METHOD_COUNTS("BattleContextView", 0)`、
+`BattleContextView.class.isAssignableFrom(BattleSession.class)`；`BattleContextViewContractTest`
+锁定 13 个窄接口覆盖聚合契约全部方法、`BattleSession` 实现全部 13 个。tasks 4.2 若删除聚合契约
+或把它改成带 `default` 委托方法的接口，两处源码锁 SHALL 同步演进。
+补充：`BattleContextView.java` 当前已是「纯继承组合接口、自身 0 方法、零运行态字段」，4.4 要求的
+「零运行态字段」已天然满足；「方法体仅单行委托」只能以 `default` 方法实现，会改变
+`getDeclaredMethods()` 数量，须同步 3.4 源码锁。
+
+### 风险 3 · 测试 mock 面
+
+`mock(BattleContextView.class)` 在 `SkillManagerTest` / `NpcTypeConfigStub` /
+`NavigationServiceTest` / `BattleMovementAppServiceTest` / `MoveGateTest` /
+`BattleUnitEventBridgeServiceTest` 等字段与局部出现；字段 / 返回类型变更需同步。
+
+### 订正 3 · 「C1 最干净」初判被复核推翻
+
+`SightSystem.java:184-191` 把同一个 `session` 引用赋给 `outbound` / `identity` /
+`playerView` 三个字段并传给 `SightContext`，因此「全文零 `session.` 调用」不等于「参数未使用」：
+`SightSystem` 构造参数实际触及 3 个能力域，`SightContext.session` 也触及
+`BattlePlayerLookup` / `BattleConfigLookup` / `BattleIdentityAccess`。两者都不是「1-2 个窄接口」，
+C1 风险被低估，SHALL NOT 作为第一批。阶段 C 的「分别注入」正是指把这一个聚合参数拆成
+多个窄接口构造参数，由 `BattleAssembler` 注入。
+
+### 子批候选（按风险递增，已按上述实证重排）
+
+| 子批 | 范围 | 风险 | 说明 |
+|---|---|---|---|
+| **C2（最干净）** | `SkillEffect.boundSession` | 低 | 恰好 2 个窄接口（`BattleEffectChainAccess` + `BattleConfigLookup`）；实现形态为「2 个窄接口字段 + `bindBattleSession` 拆 2 参」，`FlyEffectTest` 的 `bindBattleSession(this)` 改传 `this, this`（`BattleContextView` IS-A 两者，合法向上转型）；`resolveBattleSession()` 的 `GameUnitUtils.getSession(caster)` 返回聚合契约，同样可向上转型赋给 2 窄接口。**不触碰 3.4 / 2.x 源码锁** |
+| C1 | `SightSystem` 构造参数 + `SightContext.session` + `sight/object/` 2 处 `getSession()` | 中 | 实际 3-4 能力域，需由 `BattleAssembler` 分别注入 3 个窄接口；改动集中 `sight/` 包但构造点较多 |
+| C3 | `GameUnit` 根字段 + `GameUnitUtils` + `Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 构造链 + 3 处消费端 | 高 | 唯一入口与 60+ 消费点，SHALL 最后做 |
+| C4 | 4.2 聚合契约退化 / 删除 + 4.4 验收 | 高 | 跨 3.4 / 2.x 源码锁，SHALL 在 C1~C3 全部完成后单独一批 |
+
+### 订正 4 · C2 同样存在硬阻断，阶段 C 不能按「对象逐个收窄」推进（实施前复核）
+
+按用户确认的「C2 SkillEffect」准备实施时，全库复核 `bindBattleSession` / `boundSession` /
+`resolveBattleSession` 的全部使用点，发现三处与初判冲突：
+
+1. **方法归属订正**：`getPassiveSkillManager()` 不在 `BattleConfigLookup`，而在
+   `BattleEffectChainAccess.java:22`；`BattleConfigLookup.java` 对 `getPassiveSkillManager` /
+   `getEffectFactory` / `getUnitFactory` / `getAiFactory` 全部零命中。⇒ `SkillEffect` **自身**
+   只用到 1 个窄接口 `BattleEffectChainAccess`（`addEffectsFromCfg` / `addEffectsFromNextCfgs` /
+   `getPassiveSkillManager`），比初判的「2 个窄接口」更窄。
+2. **子类 `FlyEffect` 复用同一个聚合引用**：`FlyEffect.java:38-44` 声明 4 个不同能力域的字段
+   `identity`(`BattleIdentityAccess`) / `outbound`(`BattleOutboundGateway`) /
+   `unitLookup`(`BattleUnitLookup`) / `notifyGateway`(`BattleNotifyGateway`)，
+   `:66-69`、`:227-230`、`:714` 全部由 `resolveBattleSession()` 赋值。因此
+   `resolveBattleSession()` 的返回类型必须同时是这 4 个接口的父类型 ⇒ 只能保持
+   `BattleContextView`，SHALL NOT 收窄为 `BattleEffectChainAccess`。
+3. **生产调用点与设计意图**：`BattleSession.java:2559-2562` 注释明确「效果链式展开需经它取
+   全能力视图」并 `effect.bindBattleSession(this)`；`FlyEffectTest.RecordingSession extends
+   BattleSession`，`bindBattleSession(this)` 传的就是完整根对象（生产 1 处 + 测试 2 处）。
+
+⇒ C2 若要做，必须同时改 `FlyEffect` 的 4 个字段来源（由工厂 / `BattleEffectManager` 分别
+注入）+ `SkillEffectFactory` 签名 + `BattleSession` 绑定点 + `FlyEffectTest`，已不是
+「最干净的一块」。**上表 C1 / C2 的「低风险 / 最干净」判断一并作废。**
+
+### 根因 · 聚合引用的单一来源
+
+C1 被 `SightSystem` 三字段赋值拖住、C2 被 `FlyEffect` 子类拖住，两者同因：运行时对象共享
+同一个 `BattleSession` 聚合引用（`GameUnit.getBattleSession()` → `GameUnitUtils.getSession()` /
+`SightContext.getSession()` / `resolveBattleSession()`），任何单点收窄都会被复用该引用的相邻
+对象或子类反制。这正是 D2「环 B」的运行时表现。
+
+⇒ 阶段 C 的硬顺序 SHALL 重排为：**先解决聚合引用的来源（前置结构批次），再逐对象收窄
+静态类型**。两条候选路径：
+
+- **路径 A（分别注入）**：先让 `BattleUnitFactory` / `SkillEffectFactory` / `SightContext`
+  由 `BattleAssembler` 分别注入各自所需的窄接口，运行时对象不再从 `getBattleSession()` 取
+  同一个聚合引用；之后 4.1a~4.1c 才能独立成立。
+- **路径 B（无状态门面）**：先建 `BattleContextViewFacade`（实现 13 窄接口、单行委托到 5 个
+  承载者），让 `GameUnit` 注入门面而非 `BattleSession`，并同步演进 3.4 / 2.x 源码锁；
+  环 B 先解除，再逐对象收窄。
+
+两条路径都涉及跨多文件结构改动，SHALL 由用户确认终态后再开工，SHALL NOT 继续按 D4 原顺序
+直接搬。
+
+### 本轮范围与验证
+
+本轮交付为「全库实测 + D19 订正 + tasks 4.1 拆分 + 4.0 前置结构批次登记」的文档 commit，
+不改 Java 代码（C2 硬阻断已实证）。后续批次沿用 D9 三件套（编译期 0 环 + 真红 + 行为等价）
+并跑全量 `mvn test`、`check_all.py` 12 步、`openspec validate --changes`；4.3 / 4.4 两个验收
+测试在前置结构批次与各收窄子批完成后落地。
