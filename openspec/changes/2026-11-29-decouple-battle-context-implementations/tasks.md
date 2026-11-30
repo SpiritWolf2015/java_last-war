@@ -161,21 +161,17 @@
       router 空值丢弃、异常兜底、源码锁）。0 环编译通过；真红给 `provideRuntimeState`
       注入 `BattleSession` 报 `[Dagger/DependencyCycle]`（证明门禁未失效）；
       定向 110 用例、全量 1627 用例全绿；`BattleSession` 降到 1990 有效行。
-- [ ] 3.2 **出站 / 通知类（本轮已实测，见 design D10，SHALL 拆两个子批）**：
-      - [ ] 3.2a `BattleOutboundGateway` 的 `sightSystem` 组（约 10 个 `sendMsgTo*`
-            方法）+ 2 个出站 getter；承载者从 `BattleSeed` 取出站引用，根对象
-            `battleOutbound` / `battleUnicastOutbound` 字段 SHALL 保留（还有 4 处
-            直接 `sendToUser` / `broadcast` 调用在接口外）。
-      - [ ] 3.2b `BattleNotifyGateway` 新增的 `notifyService` 组（约 18 方法）+
-            `sendStateSnapshotToWatcher`（委托 2 个 system）+
-            `createUnitBroadcastListener`（`unitEventBridgeService`）+
-            2 处自调用重载 SHALL 保持自调用。
-      两接口共约 37 个签名 / 30 个方法名，`BattleSession` 全部有 public 实现、
-      方法体全是薄委托且无 `gateHelper` 门禁；全库测试源码无子类覆写。
-      约 20 个调用方，其中 `SightSystem` / `BattleNotifyService` /
-      `SightNotifyService` / `BattleSpawnSystem` 构造参数含 `BattleOutboundGateway`
-      → 运行时环 A（service 不在编译期图里，编译期不报），承载者 SHALL 由
-      `BattleAssembler` 装配。每批沿用 D9 三件套并跑全量 `mvn test`。
+- [x] 3.2 **出站 / 通知类（本轮一次做完，见 design D11）**：
+      开工前实测复核订正 D10 的 3.2a / 3.2b 拆分（归属漏洞 + 出站引用来源 +
+      继承接口无法按委托目标拆批），用户选择「一次做完整个 3.2」。新建
+      `battle/world/BattleNotifyGatewayImpl.java`（`implements BattleNotifyGateway,
+      InBattleController`），一次实现全部 38 个签名；`BattleSession` 34 个方法
+      改单行委托，2 个出站 getter 保留返回根对象字段（60+ 处测试经 setter 注入），
+      2 处自调用重载保持自调用，出站字段与 setter 一律保留。
+      承载者由 `BattleAssembler` 装配（委托到 `sightSystem` / `notifyService` /
+      2 个 snapshot system / `unitEventBridgeService`），SHALL NOT 入编译期图。
+      新增 `BattleNotifyGatewayParityTest`（10 用例含源码锁）；按 D9 三件套验证
+      （编译期 0 环 + 真红 `[Dagger/DependencyCycle]` + 行为等价性 + 全量 `mvn test`）。
 - [ ] 3.3 第 3 批（空间 / 效果链 / 生命周期 / 引导 / 机器人技能态 / 战斗 / 移动 / 行为）：
       余下窄接口按 design D1 的能力域顺序分批迁移，每批独立 commit
 - [ ] 3.4 **验收（对应 spec scenario「拆分前后行为等价」）**：新增

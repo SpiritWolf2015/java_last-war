@@ -70,6 +70,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -211,6 +212,9 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     /** 消息入站能力承载者：由装配器注入，根对象只做单行委托。 */
     private BattleMessageGatewayImpl messageGateway;
+
+    /** 出站 / 通知能力承载者：由装配器注入，根对象只做单行委托。 */
+    private BattleNotifyGatewayImpl notifyGateway;
 
     /** 由装配期绑定：owner 线程 100ms 心跳节拍的委托。 */
     private LongConsumer heartbeatTickDelegate = new NoopLongConsumer();
@@ -370,6 +374,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         this.runtimeState = assembler.runtimeState;
         this.robotSkillMemory = assembler.robotSkillMemory;
         this.messageGateway = assembler.messageGateway;
+        this.notifyGateway = assembler.notifyGateway;
         this.skillConfig = assembler.skillConfig;
         this.unitConfig = assembler.unitConfig;
         this.robotAiConfig = assembler.robotAiConfig;
@@ -897,7 +902,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public BattleNotifyService getNotifyService() {
-        return notifyService;
+        return notifyGateway.getNotifyService();
     }
 
     public void setMapId(Integer mapId) {
@@ -983,7 +988,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param msgId   消息 ID（protobuf MsgID 的 int 值）
      */
     public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId) {
-        sightSystem.sendMsgToAllWatcher(objGuid, msg, msgId);
+        notifyGateway.sendMsgToAllWatcher(objGuid, msg, msgId);
     }
 
     /**
@@ -997,7 +1002,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param msgId 消息 ID（protobuf MsgID 的 int 值）
      */
     public void sendMsgToAllWatcher(Message msg, int msgId) {
-        sightSystem.sendMsgToAllWatcher(msg, msgId);
+        notifyGateway.sendMsgToAllWatcher(msg, msgId);
     }
 
     /**
@@ -1010,7 +1015,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
      */
     public void sendMsgToAllWatcher(long objGuid, Message msg, int msgId, long delayTimeMs) {
-        sightSystem.sendMsgToAllWatcher(objGuid, msg, msgId, delayTimeMs);
+        notifyGateway.sendMsgToAllWatcher(objGuid, msg, msgId, delayTimeMs);
     }
 
     /**
@@ -1022,7 +1027,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
      */
     public void sendMsgToAllWatcher(Message msg, int msgId, long delayTimeMs) {
-        sightSystem.sendMsgToAllWatcher(msg, msgId, delayTimeMs);
+        notifyGateway.sendMsgToAllWatcher(msg, msgId, delayTimeMs);
     }
 
     /**
@@ -1035,7 +1040,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param watcherGuids 目标 watcher 的 GUID 集合
      */
     public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids) {
-        sightSystem.sendMsgToWatchers(msg, msgId, watcherGuids);
+        notifyGateway.sendMsgToWatchers(msg, msgId, watcherGuids);
     }
 
     /**
@@ -1047,7 +1052,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param delayTimeMs 延迟时间（毫秒），0 或负数表示立即发送
      */
     public void sendMsgToWatchers(Message msg, int msgId, Set<Long> watcherGuids, long delayTimeMs) {
-        sightSystem.sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
+        notifyGateway.sendMsgToWatchers(msg, msgId, watcherGuids, delayTimeMs);
     }
 
     /**
@@ -1061,7 +1066,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      */
     public void sendMsgToWatchersByType(SightMsgType sightType, Message msg, int msgId,
         Set<Long> watcherGuids, long delayTimeMs) {
-        sightSystem.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
+        notifyGateway.sendMsgToWatchersByType(sightType, msg, msgId, watcherGuids, delayTimeMs);
     }
 
     /**
@@ -1072,7 +1077,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param selfUserGuid 自身玩家 GUID
      */
     public void sendMsgToSelfAndOB(Message msg, int msgId, long selfUserGuid) {
-        sightSystem.sendMsgToSelfAndOB(msg, msgId, selfUserGuid);
+        notifyGateway.sendMsgToSelfAndOB(msg, msgId, selfUserGuid);
     }
 
     /**
@@ -1082,17 +1087,17 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * @param msgId 消息 ID（protobuf MsgID 的 int 值）
      */
     public void sendMsgToOB(Message msg, int msgId) {
-        sightSystem.sendMsgToOB(msg, msgId);
+        notifyGateway.sendMsgToOB(msg, msgId);
     }
 
     // ==== ForceMove 下行协议（对齐 C++ MoveEffect -> GSToGC NotifySkillModelStartForceMove 系列） ====
 
     public void notifySkillModelStartForceMove(long guid, int effectId, Position beginPos, Vector3 dir, int speed) {
-        notifyService.notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
+        notifyGateway.notifySkillModelStartForceMove(guid, effectId, beginPos, dir, speed);
     }
 
     public void notifySkillModelStartForceMoveStop(long guid, int effectId, Position pos) {
-        notifyService.notifySkillModelStartForceMoveStop(guid, effectId, pos);
+        notifyGateway.notifySkillModelStartForceMoveStop(guid, effectId, pos);
     }
 
     public void notifySkillModelStartForceMoveTeleport(long guid,
@@ -1100,7 +1105,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         Position beginPos,
         Vector3 beginDir,
         Position tarPos) {
-        notifyService.notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
+        notifyGateway.notifySkillModelStartForceMoveTeleport(guid, effectId, beginPos, beginDir, tarPos);
     }
 
     // ==================== 技能效果模型同步（对齐 GSToGC SkillModel* 协议） ====================
@@ -1129,11 +1134,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void notifySkillModelHitTarget(long casterGuid, int effectId, long targetGuid) {
-        notifyService.notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
+        notifyGateway.notifySkillModelHitTarget(casterGuid, effectId, targetGuid);
     }
 
     public void notifySkillModelRange(long guid, int effectId, int uniqueId, Vector3 dir, Position pos) {
-        notifyService.notifySkillModelRange(guid, effectId, uniqueId, dir, pos);
+        notifyGateway.notifySkillModelRange(guid, effectId, uniqueId, dir, pos);
     }
 
     /**
@@ -1157,11 +1162,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void notifySkillModelRangeEnd(long guid, int uniqueId, Position pos) {
-        notifyService.notifySkillModelRangeEnd(guid, uniqueId, pos);
+        notifyGateway.notifySkillModelRangeEnd(guid, uniqueId, pos);
     }
 
     public void notifySkillModelLeading(long guid, int effectId, int uniqueId, long targetGuid, int state) {
-        notifyService.notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
+        notifyGateway.notifySkillModelLeading(guid, effectId, uniqueId, targetGuid, state);
     }
 
     /**
@@ -1189,14 +1194,14 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         int restTimeMs,
         Position pos,
         Vector3 dir) {
-        notifyService.notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
+        notifyGateway.notifySummonLifeTime(anchorGuid, npcGuid, lifeTimeMs, restTimeMs, pos, dir);
     }
 
     /**
      * 对齐 C++ `SendAltarIco`：把祭坛/建筑当前的“已放兵”图标发给当前可见 watcher。
      */
     public void notifyAltarBSIco(long altarGuid, int objType, int opType) {
-        notifyService.notifyAltarBSIco(altarGuid, objType, opType);
+        notifyGateway.notifyAltarBSIco(altarGuid, objType, opType);
     }
 
     /**
@@ -1217,11 +1222,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
         int effectId,
         int uniqueId,
         boolean useCasterPosAsStartPoint) {
-        return notifyService.notifySkillModelStartLink(guid,
-            beginPos,
-            targetGuid,
-            effectId,
-            uniqueId,
+        return notifyGateway.notifySkillModelStartLink(guid, beginPos, targetGuid, effectId, uniqueId,
             useCasterPosAsStartPoint);
     }
 
@@ -1235,19 +1236,19 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void notifySkillModelStopLink(long anchorGuid, int uniqueId) {
-        notifyService.notifySkillModelStopLink(anchorGuid, uniqueId);
+        notifyGateway.notifySkillModelStopLink(anchorGuid, uniqueId);
     }
 
     public void notifySkillModelPurification(long guid, long targetGuid, int effectId) {
-        notifyService.notifySkillModelPurification(guid, targetGuid, effectId);
+        notifyGateway.notifySkillModelPurification(guid, targetGuid, effectId);
     }
 
     public void notifyPassitiveSkillRelease(long guid, int passiveSkillId, int timeLeftMillis) {
-        notifyService.notifyPassitiveSkillRelease(guid, passiveSkillId, timeLeftMillis);
+        notifyGateway.notifyPassitiveSkillRelease(guid, passiveSkillId, timeLeftMillis);
     }
 
     public void notifyCurCp(long targetGuid, int personCp, int teamCp) {
-        notifyService.notifyCurCp(targetGuid, personCp, teamCp);
+        notifyGateway.notifyCurCp(targetGuid, personCp, teamCp);
     }
 
     /** 注入本场消息路由器；由 BattleSessionRuntimeFactory 从 BattleComponent 装配，转发到承载者。 */
@@ -1292,15 +1293,15 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 给指定 watcher 补发某个英雄的当前 HeroInfo 快照（对齐 C++ `CSSHero::OnAppearInSight`）。
      */
     public void sendHeroInfoSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        notifyService.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
+        notifyGateway.sendHeroInfoSnapshotToWatcher(watcherGuid, unit);
     }
 
     public void notifyHeroInfoChanged(long heroObjGuid) {
-        notifyService.notifyHeroInfoChanged(heroObjGuid);
+        notifyGateway.notifyHeroInfoChanged(heroObjGuid);
     }
 
     public void notifySkillInfoChanged(long heroObjGuid) {
-        notifyService.notifySkillInfoChanged(heroObjGuid);
+        notifyGateway.notifySkillInfoChanged(heroObjGuid);
     }
 
     public void notifyGoodsInfoChanged(long heroObjGuid) {
@@ -1312,7 +1313,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
     }
 
     public void notifyFuryStateChanged(long heroObjGuid) {
-        notifyService.notifyFuryStateChanged(heroObjGuid);
+        notifyGateway.notifyFuryStateChanged(heroObjGuid);
     }
 
     /**
@@ -1913,22 +1914,21 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 给指定 watcher 补发某个召唤物的当前寿命快照（对齐 C++ `SendSummonLifeMsg` 的附加同步语义）。
      */
     public void sendSummonLifeSnapshotToWatcher(long watcherGuid, GameUnit unit, long nowMillis) {
-        notifyService.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
+        notifyGateway.sendSummonLifeSnapshotToWatcher(watcherGuid, unit, nowMillis);
     }
 
     /**
      * 给指定 watcher 补发某个祭坛建筑的当前 icon 快照（对齐 C++ `CheckGUnitNPCICO`）。
      */
     public void sendAltarIconSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        notifyService.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
+        notifyGateway.sendAltarIconSnapshotToWatcher(watcherGuid, unit);
     }
 
     /**
      * 给指定 watcher 补发某个对象的“当前动作状态快照”（对齐 C++ watcher 新进入视野时的补发行为）。
      */
     public void sendStateSnapshotToWatcher(long watcherGuid, GameUnit unit) {
-        actionStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
-        skillStateSyncSystem.sendStateSnapshotToWatcher(watcherGuid, unit);
+        notifyGateway.sendStateSnapshotToWatcher(watcherGuid, unit);
     }
 
     public long getCreationTime() {
@@ -2183,11 +2183,11 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
      * 对齐 C++ `CSSGameUnit::ApplyHurt`：暴击时额外广播 `NotifyBlastHurt`（用于客户端表现）。
      */
     public void notifyBlastHurt(long objGuid, int blastHp) {
-        notifyService.notifyBlastHurt(objGuid, blastHp);
+        notifyGateway.notifyBlastHurt(objGuid, blastHp);
     }
 
     public GameUnitListener createUnitBroadcastListener(long objGuid) {
-        return unitEventBridgeService.createListener(objGuid);
+        return notifyGateway.createUnitBroadcastListener(objGuid);
     }
 
     public GuideBattleEventRule getGuideBattleEventRuleIfPresent() {
@@ -2383,7 +2383,7 @@ public class BattleSession implements BattleUnitLookup, BattlePlayerLookup,
 
     public void notifyBornSoler(long objGuid, int objType, int campId, Position bornPos) {
 
-        notifyService.notifyBornSoler(objGuid, objType, campId, bornPos);
+        notifyGateway.notifyBornSoler(objGuid, objType, campId, bornPos);
     }
 
     /**

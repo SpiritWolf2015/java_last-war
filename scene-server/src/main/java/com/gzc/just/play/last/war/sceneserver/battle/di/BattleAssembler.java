@@ -35,6 +35,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.system.SkillStateSyncSystem
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookupImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGatewayImpl;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGatewayImpl;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerMembershipService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerRuntimeService;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleWorldLifecycleService;
@@ -88,6 +89,7 @@ public class BattleAssembler {
     public BattleRuntimeContext runtimeContext;
     public RobotSkillMemory robotSkillMemory;
     public BattleMessageGatewayImpl messageGateway;
+    public BattleNotifyGatewayImpl notifyGateway;
     public BattleThreadContext threadContext;
     public BattleLifecycleState lifecycleState;
 
@@ -208,6 +210,9 @@ public class BattleAssembler {
         actorRuntime = new BattleActorRuntime(threadContext, tickDispatcher);
         messageGateway = new BattleMessageGatewayImpl(actorRuntime, playerMembershipService,
             seed.getBattleId());
+        notifyGateway = new BattleNotifyGatewayImpl(sightSystem, notifyService, actionStateSyncSystem,
+            skillStateSyncSystem, unitEventBridgeService,
+            seed.getBattleOutbound(), seed.getBattleUnicastOutbound());
         effectChainFacade = new BattleEffectChainFacade(threadContext, effectChainService);
         lifecycleCoordinator = new BattleLifecycleCoordinator(session, actorRuntime, playerMembershipService,
             unitRegistry, lifecycleState);

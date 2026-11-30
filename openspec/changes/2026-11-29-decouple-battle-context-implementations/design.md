@@ -358,6 +358,65 @@ L0 provider。
 
 仅 `design.md` / `tasks.md` 追加实测结论，不改任何 Java 代码；3.2 任务描述按上述拆分细化。
 
+## D11 阶段 B 3.2 实施订正与整体迁移（2026-11-30）
+
+用户在本轮开工前的实测复核中确认「一次做完整个 3.2（推荐）」，据此订正 D10 的批次拆分。
+实测发现 D10 按委托目标拆 3.2a / 3.2b 无法执行，结论如下。
+
+### 订正 1 · D10 拆分归属漏洞
+
+`BattleOutboundGateway` 实际 20 个方法，按委托目标为 `sightSystem` 组 9 + 出站 getter 2
++ notify / snapshot 组 9。D10 把「sightSystem 组 + 2 getter」归 3.2a、
+「`BattleNotifyGateway` 新增」归 3.2b，**遗漏了 `BattleOutboundGateway` 内的 9 个
+notify / snapshot 方法**（`sendHeroInfoSnapshotToWatcher` / `sendSummonLifeSnapshotToWatcher` /
+`sendStateSnapshotToWatcher` / `sendAltarIconSnapshotToWatcher` / `notifyHeroInfoChanged` /
+`notifyCurCp` / `notifyPassitiveSkillRelease` / `notifyAltarBSIco` / `notifyBornSoler`），
+它们没有归属批次。
+
+### 订正 2 · 出站引用 SHALL NOT 从 `BattleSeed` 取
+
+D10「建议承载者从 `BattleSeed.getBattleOutbound()` 取，避免双写」会破坏行为等价性：
+全库约 60 处测试经 `session.setBattleOutbound(...)` / `setBattleUnicastOutbound(...)` 注入
+mock，且 7 个 service（`SightSystem` / `BattleNotifyService` / `SkillStateSyncSystem` /
+`MovementSyncSystem` / `ActionStateSyncSystem` / `SightNotifyService` / `MoveRejectStateSyncService`）
+经 `getBattleOutboundInternal()` / `getBattleUnicastOutboundInternal()` 取用。
+`BattleSeed` 在这些路径多为 null；若承载者构造时固定从 seed 取，getter 将返回 null
+而非注入实例。**落点**：2 个 getter 保留在 `BattleSession` 返回自己的字段，
+`battleOutbound` / `battleUnicastOutbound` 字段与 setter 一律保留（接口外还有 5 处 null
+判断 + 4 处直接 `sendToUser` / `broadcast` 调用）；承载者的 2 个 getter 返回构造时传入的
+seed 引用，仅用于满足接口完整性，无生产调用点。
+
+### 订正 3 · 结构约束与批次形态
+
+`BattleNotifyGateway extends BattleOutboundGateway`：承载者一旦 `implements` 某能力接口
+就必须实现其全部方法（两接口合计 38 个签名），故「按委托目标拆批」与
+「承载者 implements 完整接口」不可兼得。用户选择一次做完整个 3.2：新建
+`battle/world/BattleNotifyGatewayImpl.java`（`implements BattleNotifyGateway, InBattleController`），
+一次实现全部 38 个签名；`BattleSession` 的 34 个方法改单行委托，2 个 getter 与
+2 处自调用重载保持原样。编译期由同一接口约束保证承载者与根对象签名同步。
+
+### 落点清单
+
+- 新建承载者（38 方法，委托到 `sightSystem` 9 / `notifyService` / 2 个 snapshot system /
+  `unitEventBridgeService` / 2 个出站引用）；`sendStateSnapshotToWatcher` 仍委托 2 个 system，
+  `createUnitBroadcastListener` 委托 `unitEventBridgeService.createListener(...)`。
+- 承载者由 `BattleAssembler` 在全部 service 创建后装配（`seed.getBattleOutbound()` /
+  `getBattleUnicastOutbound()` 入参），不在编译期图里，运行时环 A 不被 Dagger 报环（D8 / D10）。
+- `BattleSession` 新增 `notifyGateway` 字段 + `attachServices` 注入；34 个方法单行委托；
+  2 getter / 2 自调用重载 / 出站字段与 setter 保留；Javadoc 逐字保留（描述 C++ 语义仍成立）。
+- 新增 `BattleNotifyGatewayParityTest`（10 用例）：sight 组 9 / notify 组逐字委托、
+  `sendStateSnapshotToWatcher` 双 system、`createUnitBroadcastListener` 桥接、getter 同实例、
+  2 处自调用重载、根对象 getter 仍返回 setter 注入实例、根对象委托到装配承载者、源码锁。
+- 验证（D9 三件套）：`mvn -pl scene-server -am clean compile -DskipTests` 0 环；真红给
+  `provideRuntimeState` 注入 `BattleSession` 报 `[Dagger/DependencyCycle]` 且恢复；
+  行为等价性测试 + 全量 `mvn test`。
+
+### 教训
+
+出站 / 运行态 getter 类「字段读取」入口在迁移前 SHALL 全库 grep 其 setter 与 getter 调用点，
+不能以「从入参取避免双写」为由改语义；源码锁 SHALL 断言根对象 getter 仍返回 setter 注入实例。
+
+
 ## Goal / Non-Goal
 
 - Goal：编译期 DI 图在窄接口实现拆分后保持无环；`BattleSession` 回到 facade 角色；
