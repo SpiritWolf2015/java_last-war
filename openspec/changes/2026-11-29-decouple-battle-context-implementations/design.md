@@ -1109,3 +1109,69 @@ C1 被 `SightSystem` 三字段赋值拖住、C2 被 `FlyEffect` 子类拖住，�
 `SightSystem` 构造参数仍是 `BattleContextView`（下一步可拆成 3 个窄接口参数，由
 `BattleAssembler` 分别注入）；`BattleUnitFactory` / 单位链 / `SkillEffect` 线未动。
 阶段 C 不得宣告完成。
+
+## D21 阶段 C 4.0 第二子批：SightSystem 构造参数拆分（2026-12-01）
+
+### 范围
+
+承 D20 第一子批。用户明确要求「拆分视线系统构造参数」，把 `SightSystem` 构造签名里的
+`BattleContextView session` 换成按能力域声明的窄接口参数。
+
+### 实测：`session` 在 SightSystem 里触及 5 个能力域
+
+`SightSystem.java:181-192` 原构造把同一个 `session` 赋给 3 个字段并 4 次传给 `SightContext`：
+
+| 用途 | 字段 / 调用 | 能力域 |
+|---|---|---|
+| `getBattleUnicastOutboundInternal()` / `getBattleOutboundInternal()` | `outbound`（:59） | `BattleOutboundGateway` |
+| `getCurrentBattleTimeMillis()` / `getBattleId()` | `identity`（:61） | `BattleIdentityAccess` |
+| `isPlayerObserver()` / `resolvePlayerGuidByHeroObjGuid()` | `playerView`（:63） | `BattlePlayerLookup` |
+| `SightContext` 第 2 参 `getSkillConfig()` | `configLookup` | `BattleConfigLookup` |
+| `SightContext` 第 4 参 `getSightSystem()` | `effectChain` | `BattleEffectChainAccess` |
+
+`PlayerRegistry implements BattlePlayerLookup, InBattleDao`（:14），故原第二参数
+`playerLookup` 是独立承载者，与 `playerView`（来自 session）语义不同，SHALL NOT 合并。
+
+### 实施
+
+| 文件 | 改动 |
+|---|---|
+| `battle/system/SightSystem.java` | 删 `import BattleContextView`，新增 `BattleConfigLookup` / `BattleEffectChainAccess`；构造签名拆为 7 参：`BattleOutboundGateway outbound` / `BattleIdentityAccess identity` / `BattlePlayerLookup playerView` / `BattleConfigLookup configLookup` / `BattleEffectChainAccess effectChain` / `BattlePlayerLookup playerLookup` / `UnitRegistry unitRegistry`；字段逐字从对应参数赋值；`new SightContext(playerView, configLookup, identity, effectChain, new NowMillisSupplier(this), unitRegistry)` |
+| `battle/di/BattleAssembler.java:197` | `new SightSystem(session, session, session, configLookup, session, playerRuntimeService.getPlayerRegistry(), unitRegistry)` —— `configLookup` 用独立承载者 `BattleConfigLookupImpl`（与 `session.getSkillConfig()` 返回同一配置实例，行为等价），其余 4 个能力域仍由 `session` 提供（`BattleEffectChainAccess` 无独立承载者） |
+| 10 个测试文件共 21 处 `new SightSystem(...)` | 由 3 参改为 7 参；传 `BattleSession` mock 的多个窄接口视图（mock IS-A 全部 5 个接口，合法向上转型），`playerLookup` / `unitRegistry` 参数不变 |
+
+**行为等价口径**：本批只改构造参数类型与赋值来源，不改任何方法体；`SightContext` 的 4 个窄接口
+仍由同一个 `session` 的不同视图提供（D20 形态），故无协议 / 数值 / 时序变化。
+
+### 验收测试
+
+- 演进 `SightContextNarrowingTest` 第 5 用例：断言 `SightContext` 创建点改为
+  `playerView, configLookup, identity, effectChain,`，并对称断言 `session, session, session, session`
+  已消除。
+- 新增 `SightSystemConstructorNarrowingTest`（4 用例，方法名均带 `runtimeObjectNarrowed`）：
+  ① `SightSystem` 源码零 `BattleContextView`；② 7 个窄接口构造参数齐备；③ 字段逐字来自对应
+  窄接口参数、对称断言 `this.outbound = session;` 已消除；④ `BattleAssembler` 按 7 参注入且
+  `configLookup` 为独立承载者。复用 `repoRoot()` 定位（D20 教训）。
+
+### 真红与验证
+
+- 真红：临时在 `SightSystem` 类体内注入含 `BattleContextView` 的注释，跑
+  `-Dtest=SightSystemConstructorNarrowingTest` → `returncode 1` /
+  `Tests run: 4, Failures: 1, Errors: 0` → `finally` 恢复，`RED:` 残留 0。
+- 编译期 0 环：`mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS。
+- 14 个改动 Java 文件实测纯 CRLF（CR=LF），`mvn spotless:apply` 后 14 files clean。
+- 定向回归 15 类 101 用例全绿（两个 NarrowingTest 5+4、`SightSystemTest` 20、
+  `SightSystemIntegrationTest` 3、`RemoveUserFromSightCallTest` 5 及其余 sight 类）。
+- 全量 `mvn test`、`check_all.py` 12 步、`openspec validate --changes` 结果见本批提交记录。
+- Dagger 真红沿用 3.3e 基线（本批未触达 `battle/di` 的 Dagger 绑定，只改装配器调用点）。
+- 第 6 步 hotswap structural diff `mode=report files=2 compared=2 changes=0`：脚本判据只覆盖
+  P1 增删方法/字段、P5 枚举值、P6 类层次，构造参数类型变化不在其静态判据内（§3.3 保守检测）。
+  但构造签名变更按 `JVM热更友好编码规范.md` 3.2 仍属结构变更，SHALL 走停服更新、
+  patch 发布才阻断，不得把 `changes=0` 当成可 patch 的证据。
+
+### 状态
+
+4.0 前置结构批次仍未整体完成：`BattleAssembler` 的 5 个能力域参数里 4 个仍传 `session`
+（`BattleEffectChainAccess` 无独立承载者，`BattleOutboundGateway` 的承载者 `notifyGateway`
+在装配顺序上晚于 `sightSystem`）；单位链（`GameUnit`）与 `SkillEffect` 线未动。
+阶段 C 不得宣告完成。

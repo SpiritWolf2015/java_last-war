@@ -66,8 +66,8 @@ class SendMsgToAllWatcherCallTest {
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
         // SightSystem 只有一个带 BattleSession 参数的构造函数
-        sightSystem = spy(new SightSystem(mockSession, mockSession.getPlayerRegistry(),
-            mockSession.getUnitRegistry()));
+        sightSystem = spy(new SightSystem(mockSession, mockSession, mockSession, mockSession, mockSession,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
         // 通过反射注入其他 mock 字段（session 已通过构造函数设置）
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }

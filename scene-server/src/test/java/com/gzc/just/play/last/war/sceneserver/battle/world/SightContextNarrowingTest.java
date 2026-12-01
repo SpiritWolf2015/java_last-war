@@ -87,11 +87,13 @@ class SightContextNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：SightSystem 分别注入 4 个能力域视图")
+    @DisplayName("runtimeObjectNarrowed：SightSystem 创建 SightContext 按 4 个窄接口字段传参")
     void runtimeObjectNarrowed_sightSystemInjectsFourCapabilityViews() throws IOException {
         String source = read(MAIN + "battle/system/SightSystem.java");
-        assertTrue(source.contains("session, session, session, session, new NowMillisSupplier(this), unitRegistry"),
-            "SightSystem 创建 SightContext SHALL 按 4 个能力域分别传参");
+        assertTrue(source.contains("playerView, configLookup, identity, effectChain,"),
+            "SightSystem 创建 SightContext SHALL 按 4 个窄接口字段分别传参");
+        assertFalse(source.contains("session, session, session, session"),
+            "聚合契约的 4 次重复传参 SHALL 随构造参数拆分一并消除");
     }
 
     private static String read(String relative) throws IOException {

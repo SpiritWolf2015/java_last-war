@@ -72,8 +72,8 @@ class AddUserToSightImmediateCheckTest {
         lenient().when(heroUnit.getVisibilityRange()).thenReturn(35L);
 
         // 创建 SightSystem
-        sightSystem = new SightSystem(session, session.getPlayerRegistry(),
-            session.getUnitRegistry());
+        sightSystem = new SightSystem(session, session, session, session, session,
+            session.getPlayerRegistry(), session.getUnitRegistry());
 
         // 模拟 session 的行为
         lenient().when(session.getPlayerRegistry()).thenReturn(playerRegistry);

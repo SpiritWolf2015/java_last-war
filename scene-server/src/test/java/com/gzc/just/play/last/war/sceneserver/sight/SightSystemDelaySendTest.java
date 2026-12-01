@@ -60,8 +60,8 @@ class SightSystemDelaySendTest {
         when(mockSession.getBattleUnicastOutboundInternal()).thenReturn(mockUnicastOutbound);
 
         // 使用 spy 允许部分真实行为，同时 mock 内部依赖
-        sightSystem = spy(new SightSystem(mockSession, mockSession.getPlayerRegistry(),
-            mockSession.getUnitRegistry()));
+        sightSystem = spy(new SightSystem(mockSession, mockSession, mockSession, mockSession, mockSession,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry()));
         setField(sightSystem, "cssSightMgr", mockCssSightMgr);
     }
 

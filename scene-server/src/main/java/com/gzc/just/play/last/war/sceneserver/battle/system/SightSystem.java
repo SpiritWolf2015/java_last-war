@@ -18,7 +18,8 @@ import com.google.protobuf.Message;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.manager.BattleOutbound;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerLookup;
@@ -178,17 +179,20 @@ public class SightSystem implements InBattleService {
 
     private CssSightSourceAdapter sourceAdapter;
 
-    public SightSystem(BattleContextView session,
-        BattlePlayerLookup playerLookup, UnitRegistry unitRegistry) {
+    public SightSystem(BattleOutboundGateway outbound, BattleIdentityAccess identity,
+        BattlePlayerLookup playerView, BattleConfigLookup configLookup,
+        BattleEffectChainAccess effectChain, BattlePlayerLookup playerLookup,
+        UnitRegistry unitRegistry) {
 
-        this.outbound = session;
-        this.identity = session;
-        this.playerView = session;
+        this.outbound = outbound;
+        this.identity = identity;
+        this.playerView = playerView;
         this.playerLookup = playerLookup;
         this.unitRegistry = unitRegistry;
         this.sightContext =
             new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(
-                session, session, session, session, new NowMillisSupplier(this), unitRegistry);
+                playerView, configLookup, identity, effectChain,
+                new NowMillisSupplier(this), unitRegistry);
         this.sightNotifyService = new SightNotifyService(outbound, this);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例

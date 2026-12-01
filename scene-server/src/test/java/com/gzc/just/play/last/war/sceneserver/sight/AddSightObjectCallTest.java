@@ -30,8 +30,8 @@ public class AddSightObjectCallTest {
     @BeforeEach
     void setUp() {
         BattleSession mockSession = mock(BattleSession.class);
-        sightSystem = new SightSystem(mockSession, mockSession.getPlayerRegistry(),
-            mockSession.getUnitRegistry());
+        sightSystem = new SightSystem(mockSession, mockSession, mockSession, mockSession, mockSession,
+            mockSession.getPlayerRegistry(), mockSession.getUnitRegistry());
         testSight = new CssSight();
     }
 
