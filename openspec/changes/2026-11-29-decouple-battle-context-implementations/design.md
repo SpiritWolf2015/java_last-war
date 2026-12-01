@@ -1033,3 +1033,79 @@ C1 被 `SightSystem` 三字段赋值拖住、C2 被 `FlyEffect` 子类拖住，�
 不改 Java 代码（C2 硬阻断已实证）。后续批次沿用 D9 三件套（编译期 0 环 + 真红 + 行为等价）
 并跑全量 `mvn test`、`check_all.py` 12 步、`openspec validate --changes`；4.3 / 4.4 两个验收
 测试在前置结构批次与各收窄子批完成后落地。
+
+## D20 阶段 C 4.0 第一子批：SightContext 静态类型收窄（2026-12-01）
+
+### 开工前注入链复核（订正 D19 路径 A 描述）
+
+- `SkillEffectFactory` 是 `BattleEffectFactory` 内部的无参 `new SkillEffectFactory()`，
+  不持有聚合契约、不由 `BattleAssembler` 装配；`SkillEffect.boundSession` 由
+  `BattleSession.addEffect()` 运行时绑定（D19 订正 4）。
+- `SightContext` 由 `SightSystem.java:189-191` 内部 `new`，同样不由 `BattleAssembler` 装配；
+  真正由装配器注入 `session` 的运行时对象只有 `BattleUnitFactory`（:188）与 `SightSystem`（:197）。
+- `BattleAssembler.java:194-225` 的 36 个 service 构造虽都传 `session`，但参数声明已是窄接口
+  （阶段 A 成果），不属于本轮待收窄面。
+- **单位链边界**：`GameUnitUtils.getSession(unit)` 是 60+ 消费点取「全能力集合」的唯一入口，
+  纯分别注入无法让 `GameUnit` 字段脱离聚合契约；单位链要么保留聚合门面（路径 B），要么把
+  60+ 消费点逐个改为按能力注入。本批不触碰单位链。
+
+### 实施形态
+
+选 `SightContext` 作为第一子批：它是 7 个运行时对象之一、消费面最小，且不牵动
+`SightSystem` 的 20+ 处测试构造点。
+
+| 文件 | 改动 |
+|---|---|
+| `sight/api/SightContext.java` | 字段 `BattleContextView session` 拆为 4 个窄接口字段 `playerLookup` / `configLookup` / `identity` / `effectChain`；两个构造器改为按能力域传参；删 `getSession()`，新增 `getConfigLookup()` / `getIdentity()`；`getPlayerLookup()` 返回窄接口字段；`getSightNotifyService()` 改经 `effectChain.getSightSystem()` |
+| `battle/system/SightSystem.java:189-191` | 创建 `SightContext` 时把同一个 `session` 按 4 个能力域视图分别传参（`BattleContextView` IS-A 全部 4 个窄接口，合法向上转型）；**不改 `SightSystem` 构造签名** |
+| `sight/object/BuffSightObject.java:115-116` | `ctx.getSession().getCurrentBattleTimeMillis()` → `ctx.getIdentity().getCurrentBattleTimeMillis()` |
+| `sight/object/RangeSightObject.java:164` | `ctx.getSession()` → `ctx.getConfigLookup()` |
+| 4 个测试文件共 4 处 `new SightContext(...)` | 适配 5 参窄接口构造器（`CssSightMgrExtraLightTest` 2 处、`CssSightMgrDoSightDiffIntegrationTest` 1 处、`CssSightSourceAdapterTest` 1 处） |
+
+方法归属实证：`resolvePlayerGuidByHeroObjGuid` / `isPlayerObserver` ∈ `BattlePlayerLookup`；
+`getCurrentBattleTimeMillis` ∈ `BattleIdentityAccess`；`getSightSystem` ∈ `BattleEffectChainAccess`；
+`getSkillConfig` ∈ `BattleConfigLookup`（`BattleConfigLookup` 只有 10 个配置 getter，
+`getPassiveSkillManager` / `getEffectFactory` / `getUnitFactory` / `getAiFactory` 全零命中）。
+
+### 验收测试
+
+新增 `SightContextNarrowingTest`（5 用例，方法名均带 `runtimeObjectNarrowed`）：① `SightContext`
+源码零 `BattleContextView` / 零 `getSession()`、4 窄接口字段齐备；② 4 个 getter 返回构造时
+注入的同一实例；③ 玩家查询能力仍委托到注入的窄接口（对称断言防假绿）；④ 两个 sight object
+改用窄接口 getter；⑤ `SightSystem` 创建点按 4 个能力域分别传参。tasks 4.3 的完整
+`RuntimeObjectContextNarrowingTest`（断言 7 个运行时对象）SHALL 在 7 个对象全部收窄后
+一次性建立，本批不预先建半吊子验收类。
+
+### 真红与验证
+
+- **与本批相关的真红**：临时在 `SightContext` 类体内注入含 `BattleContextView getSession()`
+  的注释，跑 `-Dtest=SightContextNarrowingTest` → `returncode 1` /
+  `Tests run: 5, Failures: 1, Errors: 0` → `finally` 恢复，`RED:` 残留计数 0。
+  显式区分 `Failures: 1` 与 `Errors: 0`，确认真红来自断言失败而非文件找不到。
+  两处踩坑：① Windows 下 `subprocess` 找不到 `mvn`（`FileNotFoundError [WinError 2]`），
+  按项目既有约定改用 `shutil.which('mvn')` 解析绝对路径；② 首版测试直接用
+  `Files.readString(Path.of("scene-server/src/..."))`，surefire 工作目录是 `scene-server/`
+  模块根，导致 `NoSuchFileException`（首次真红的 3 个 `Errors` 即由此产生，属假红）。
+  按 `BattleThreadGateNoDuplicationTest` / `BattleFacadeBehaviorParityTest` 的既有
+  `repoRoot()`（向上探测 `common/pom.xml` + `scene-server/pom.xml`）改为
+  `repoRoot().resolve(rel)` 后正常态 5/5 全绿、真红为真红。
+  **后续源码锁测试 SHALL 复用 `repoRoot()`，不得直接用模块相对路径。**
+- **编译期 0 环**：`mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS。
+- **Dagger 真红沿用基线**：本批未触达 `battle/di` 与 Dagger 图，按 D17 / D18 先例不做空验证，
+  沿用 3.3e（`8a04236e`）基线。
+- 8 个改动 Java 文件实测均为纯 CRLF（CR=LF），`mvn spotless:apply` 后 Spotless 8 files clean。
+- 正常态定向：`mvn -pl scene-server -am test -Dtest=SightContextNarrowingTest` 5/5 全绿。
+- 全量 `mvn test`：8 模块 BUILD SUCCESS。
+- `check_all.py` 12 步 `ALL CHECKS PASSED`（`java-size: allowlist=2 skipped=2 violations=0 stale=0`、
+  `layer-hygiene: scanned=1313 violations=0`、`encoding: scanned=2996 violations=0`）。
+- `openspec validate --changes`：`1 passed, 0 failed`。
+- 第 6 步 hotswap structural diff 以 report 模式记录 `SightContext` 的 P1 结构变更
+  （+2 方法 / -2 方法 / +4 字段 / -1 字段）；按 `JVM热更友好编码规范.md`，结构变更 SHALL
+  走停服更新，patch 发布才阻断，本批 report 模式不阻断。
+
+### 状态
+
+4.0 前置结构批次**未整体完成**：本批只完成 `SightContext` 的静态类型收窄；
+`SightSystem` 构造参数仍是 `BattleContextView`（下一步可拆成 3 个窄接口参数，由
+`BattleAssembler` 分别注入）；`BattleUnitFactory` / 单位链 / `SkillEffect` 线未动。
+阶段 C 不得宣告完成。

@@ -112,8 +112,8 @@ public final class BuffSightObject implements InBattleService, ISSightObject {
         if (now > 0L) {
             return now;
         }
-        if (ctx != null && ctx.getSession() != null) {
-            long battleNow = ctx.getSession().getCurrentBattleTimeMillis();
+        if (ctx != null && ctx.getIdentity() != null) {
+            long battleNow = ctx.getIdentity().getCurrentBattleTimeMillis();
             if (battleNow > 0L) {
                 return battleNow;
             }

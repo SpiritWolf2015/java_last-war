@@ -30,7 +30,7 @@ class CssSightSourceAdapterTest {
     @DisplayName("应优先走已注册的接口对象，并把未迁移对象回落到 legacy source/sink")
     void shouldPreferRegisteredSightContractsAndFallbackToLegacyDelegates() {
         BattleSession session = BattleSessions.create(1L, "sight-adapter-test");
-        SightContext ctx = new SightContext(session, () -> 1234L);
+        SightContext ctx = new SightContext(session, session, session, session, () -> 1234L);
         DefaultSightRegistryCenter registryCenter = new DefaultSightRegistryCenter();
 
         RecordingSightObject registeredObject = new RecordingSightObject(1001L, 12.5, 34.5);

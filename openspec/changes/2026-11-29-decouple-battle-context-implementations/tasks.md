@@ -220,6 +220,11 @@
       `BattleContextViewFacade` + 3.4 / 2.x 源码锁演进）。未完成前 4.1a~4.1c 均有硬阻断：
       C1 被 `SightSystem` 三字段赋值反制，C2 被 `FlyEffect` 子类 4 字段复用 `resolveBattleSession()`
       反制。本轮用户确认的 C2 已按实证暂停，SHALL NOT 强行扩大范围实施。
+      - [x] 4.0a **第一子批（本轮完成，见 design D20）**：`SightContext` 按能力域收窄为
+            4 个窄接口字段、删 `getSession()`、2 个 sight object 改用窄接口 getter、
+            4 处测试构造点适配；新增 `SightContextNarrowingTest`（5 用例）与源码锁真红；
+            编译期 0 环 / 定向回归 / 全量 `mvn test` / `check_all.py` / openspec validate 通过。
+            注意：`SightSystem` 构造参数仍为 `BattleContextView`，4.0 未整体完成。
 - [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
       （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
       - [ ] 4.1a **C2（受 4.0 阻断）**：`SkillEffect.boundSession` / `bindBattleSession` /

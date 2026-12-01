@@ -188,7 +188,7 @@ public class SightSystem implements InBattleService {
         this.unitRegistry = unitRegistry;
         this.sightContext =
             new com.gzc.just.play.last.war.sceneserver.sight.api.SightContext(
-                session, new NowMillisSupplier(this), unitRegistry);
+                session, session, session, session, new NowMillisSupplier(this), unitRegistry);
         this.sightNotifyService = new SightNotifyService(outbound, this);
         this.cssSightMgr.setSightObjectRegistry(sightRegistryCenter);
         // 初始化 OB 共享 sight 实例

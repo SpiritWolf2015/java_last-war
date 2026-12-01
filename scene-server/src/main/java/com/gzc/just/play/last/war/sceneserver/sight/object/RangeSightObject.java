@@ -161,7 +161,7 @@ public final class RangeSightObject implements InBattleService, ISSightObject, I
 
     @Override
     public double getLightDistance(SightContext ctx) {
-        BattleConfigLookup session = ctx.getSession();
+        BattleConfigLookup session = ctx.getConfigLookup();
         if (session == null) {
             return 0.0;
         }

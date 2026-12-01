@@ -432,6 +432,6 @@ class CssSightMgrDoSightDiffIntegrationTest {
     }
 
     private SightContext createTestContext() {
-        return new SightContext(null, () -> 1000L);
+        return new SightContext(null, null, null, null, () -> 1000L);
     }
 }
