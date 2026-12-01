@@ -1175,3 +1175,75 @@ C1 被 `SightSystem` 三字段赋值拖住、C2 被 `FlyEffect` 子类拖住，�
 （`BattleEffectChainAccess` 无独立承载者，`BattleOutboundGateway` 的承载者 `notifyGateway`
 在装配顺序上晚于 `sightSystem`）；单位链（`GameUnit`）与 `SkillEffect` 线未动。
 阶段 C 不得宣告完成。
+
+## D22 阶段 C 4.0 第三子批：装配器 SightSystem 剩余会话参数拆分（2026-12-01）
+
+### 范围（用户确认）
+
+用户明确「拆分装配器剩余会话参数」指上一批 `new SightSystem(...)` 里剩下的 4 个 `session`
+实参（四个候选项中选 A）。开工前实测把范围歧义摆清楚：
+
+- `BattleAssembler.java` 里 `session` 共 **67 处**、**25 行**构造调用；
+- 6 个接口（`BattleOutboundGateway` / `BattleEffectChainAccess` / `BattleUnitSpaceLookup` /
+  `BattlePlayerIntentLookup` / `BattleGuideAccess` / `BattleLifecycleAccess`）全库无独立实现类
+  （`grep implements ...` 零命中，只有 `BattleContextView extends` 它们）；
+- `BattleNotifyGateway` 有 `notifyGateway`，但 `BattleNotifyGatewayImpl` 依赖 `sightSystem`，
+  在装配顺序上晚于 `sightSystem`（:232 vs :197），存在环，SHALL NOT 提前；
+- 能安全换成独立承载者的只有 `BattleConfigLookup`→`configLookup`、
+  `BattleUnitLookup` / `BattlePlayerLookup` / `BattleIdentityAccess` /
+  `BattleRobotSkillMemoryAccess`→`lookupGateway`。
+
+各 service 构造器的窄接口参数类型已全量解析（61 个 `new Xxx` 类），证实绝大多数构造参数
+落在上述 6 个「无承载者」接口与 `BattleNotifyGateway` 上，故「装配器全部 60+ 实参」选项
+在当前结构下无法一次性拆分。
+
+### 实施
+
+`BattleAssembler.java:197`：
+
+```java
+// 前
+new SightSystem(session, session, session, configLookup, session, ...);
+// 后
+new SightSystem(session, lookupGateway, lookupGateway, configLookup, session, ...);
+```
+
+把第 2 参 `BattleIdentityAccess identity` 与第 3 参 `BattlePlayerLookup playerView`
+从 `session` 换成 `lookupGateway`；第 1 参 `BattleOutboundGateway outbound`（`notifyGateway`
+有环）与第 5 参 `BattleEffectChainAccess effectChain`（无承载者）保留 `session`。
+
+### 行为等价实证
+
+`BattleSession.java` 里这 4 个能力方法均单行委托到 `lookupGateway`：
+
+| 方法 | 委托点 |
+|---|---|
+| `getBattleId()` | `return lookupGateway.getBattleId();`（:870） |
+| `getCurrentBattleTimeMillis()` | `return lookupGateway.getCurrentBattleTimeMillis();`（:1961） |
+| `resolvePlayerGuidByHeroObjGuid(...)` | `return lookupGateway.resolvePlayerGuidByHeroObjGuid(...);`（:2715） |
+| `isPlayerObserver(...)` | `return lookupGateway.isPlayerObserver(...);`（:2739） |
+
+`BattleLookupGatewayImpl.isPlayerObserver` 保留 `playerGuid > 0` 短路（:96-97），与根对象
+委托路径逐字一致。⇒ 传 `lookupGateway` 只是跳过一层 facade 单行委托，行为严格等价。
+
+### 验收测试演进
+
+`SightSystemConstructorNarrowingTest` 第 4 用例改为断言新注入形态 + 对称断言旧形态消除 +
+`playerLookup` / `unitRegistry` 参数不变；新增第 5 用例断言 `BattleSession` 的 4 个能力方法
+均委托到 `lookupGateway`（行为等价性源码锁）。定向回归纳入 `BattleLookupGatewayParityTest`。
+
+### 真红与验证
+
+- 真红：临时把 `BattleAssembler` 的 `new SightSystem(...)` 恢复为 4 个 `session` 的旧形态，
+  跑 `-Dtest=SightSystemConstructorNarrowingTest` → 第 4 用例 FAIL（`Failures: 1 / Errors: 0`）
+  → `finally` 恢复。
+- 编译期 0 环 / 定向回归 / 全量 `mvn test` / `check_all.py` 12 步 / openspec validate 结果
+  见本批提交记录。
+- Dagger 真红沿用 3.3e 基线（本批只改装配器调用点实参，不改图绑定）。
+
+### 状态
+
+4.0 前置结构批次仍未整体完成：`BattleAssembler` 里 `session` 仍有 **65 处**（25 行构造调用
+中除本行外的 24 行 + `attachServices` 2 处 + `BattleUnitFactory` 等）；其中 6 个无承载者接口
+与 `notifyGateway` 的顺序环需路径 B / 4.1c 才能彻底消除。单位链与 `SkillEffect` 线未动。
+阶段 C 不得宣告完成。

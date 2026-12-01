@@ -232,6 +232,13 @@
             （4 用例）与源码锁真红；编译期 0 环 / 定向 15 类 101 用例 /
             全量 `mvn test` / `check_all.py` / openspec validate 通过。
             注意：`BattleAssembler` 仍有 4 个能力域参数传 `session`，4.0 未整体完成。
+      - [x] 4.0c **第三子批（本轮完成，见 design D22）**：`BattleAssembler` 对
+            `SightSystem` 的 `BattleIdentityAccess` / `BattlePlayerLookup` 两参从 `session`
+            换成独立承载者 `lookupGateway`（行为等价经 `BattleSession` 单行委托实证）；
+            演进 `SightSystemConstructorNarrowingTest` 第 4 用例并新增第 5 用例；
+            源码锁真红、编译期 0 环 / 定向 / 全量 / `check_all.py` / openspec validate 通过。
+            注意：`outbound`（`notifyGateway` 有环）与 `effectChain`（无承载者）仍传
+            `session`，4.0 未整体完成。
 - [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
       （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
       - [ ] 4.1a **C2（受 4.0 阻断）**：`SkillEffect.boundSession` / `bindBattleSession` /

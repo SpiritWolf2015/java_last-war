@@ -194,7 +194,7 @@ public class BattleAssembler {
         effectManager = new BattleEffectManager(session);
         passiveSkillManager = new PassiveSkillManager(session, session, session, session);
         robotAiSystem = new RobotAiSystem(playerRuntimeService.getPlayerRegistry(), unitRegistry);
-        sightSystem = new SightSystem(session, session, session, configLookup, session,
+        sightSystem = new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,
             playerRuntimeService.getPlayerRegistry(), unitRegistry);
         playerMembershipService = new BattlePlayerMembershipService(playerRuntimeService, sightSystem, robotAiSystem);
         actionStateSyncSystem = new ActionStateSyncSystem(session, sightSystem);

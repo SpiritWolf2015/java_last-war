@@ -58,11 +58,25 @@ class SightSystemConstructorNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleAssembler 分别注入 7 个参数")
+    @DisplayName("runtimeObjectNarrowed：BattleAssembler 用独立承载者注入可替换的能力域")
     void runtimeObjectNarrowed_assemblerInjectsSevenParameters() throws IOException {
         String source = read(ASSEMBLER);
-        assertTrue(source.contains("new SightSystem(session, session, session, configLookup, session,"),
-            "装配器 SHALL 按 7 参传参，其中 configLookup 为独立承载者");
+        assertTrue(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
+            "identity / playerView SHALL 由 lookupGateway 注入，configLookup 由独立承载者注入");
+        assertFalse(source.contains("new SightSystem(session, session, session, configLookup, session,"),
+            "对称断言：4 个 session 的旧形态 SHALL 消除");
+        assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
+            "playerLookup / unitRegistry 参数 SHALL 保持不变");
+    }
+
+    @Test
+    @DisplayName("runtimeObjectNarrowed：BattleSession 的这两个能力域已委托到 lookupGateway")
+    void runtimeObjectNarrowed_rootFacadeDelegatesToLookupGateway() throws IOException {
+        String source = read(MAIN + "battle/manager/BattleSession.java");
+        assertTrue(source.contains("return lookupGateway.getBattleId();"));
+        assertTrue(source.contains("return lookupGateway.getCurrentBattleTimeMillis();"));
+        assertTrue(source.contains("return lookupGateway.resolvePlayerGuidByHeroObjGuid(heroObjGuid);"));
+        assertTrue(source.contains("return lookupGateway.isPlayerObserver(playerGuid);"));
     }
 
     private static String read(String relative) throws IOException {
