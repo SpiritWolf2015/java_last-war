@@ -308,6 +308,29 @@
             父接口。⇒ D19 / D27 的「按对象逐个收窄」在 `getSession()` 单点返回上不成立，
             产出 A 真分别注入 / B 小聚合替代 / C 仅收窄消费端 / D 门面补全 四方案对比，
             终态待用户确认后开工。本轮仅文档、不改 Java 代码。
+      - [x] 4.1c.1 **方案 A 分批计划 + A-1 第一子批（本轮完成，见 design D30）**：用户经
+            AskUserQuestion 确认「A 完整方案（拆多批）」。D30 把方案 A 拆为 A-0 规划 /
+            A-1 消费端单能力域收窄 / A-2 `GameUnitUtils` typed getter 层与跨能力域拆分 /
+            A-3 60+ 消费点改名与拆 `RobotBtUtil.sessionOf` / A-4 `GameUnit` 字段拆分与
+            构造链 / A-5 源码锁演进与 4.3 完整验收。**A-1 已实施**：3 消费端 12 处单能力域
+            声明收窄（`BattleNotifyGateway` / `BattleEffectChainAccess` /
+            `BattleUnitSpaceLookup` / `BattleUnitLookup`），保留 4 处跨能力域声明与
+            `RobotBtUtil.sessionOf` 入口到 A-2 / A-3；`GameUnit` / `GameUnitUtils` /
+            `BattleAssembler` / 工厂链零改动。新增 `ConsumerSiteNarrowingTest`（6 用例
+            源码锁 + 真红）。编译期 0 环、定向 13 类 93 用例、全量 `mvn test`、
+            `check_all.py` 12 步、openspec validate 均通过。
+      - [ ] 4.1c.2 **A-2**：`GameUnitUtils` 新增 N 个 typed getter（内部仍从
+            `getBattleSession()` 取、保持 D4 语义），把 4 处跨能力域声明拆成多个窄接口变量；
+            3 个 `getXxxAccess` fallback 按能力域拆成独立判空与兜底。
+      - [ ] 4.1c.3 **A-3**：60+ 消费点从 `GameUnitUtils.getSession(unit)` 改为对应 typed
+            getter；拆 `RobotBtUtil.sessionOf` 单一入口为各能力域直取。
+      - [ ] 4.1c.4 **A-4**：`GameUnit` 字段拆为 N 个窄接口（由 `BattleAssembler:191`
+            分别注入）、`Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 双构造器链、约 180
+            处测试构造点适配、删 `getBattleSession()`、保持 `createHero`/`createNpc`
+            注入非对称。
+      - [ ] 4.1c.5 **A-5**：六处源码锁按终态演进，新建
+            `RuntimeObjectContextNarrowingTest`（4.3 完整 6 对象断言），按 D27 订正 8
+            重定 4.2 / 4.4 口径。
 - [ ] 4.2 **C4（4.1a~4.1c 全部完成后单独一批）**：`battle/world/BattleContextView.java`：
       若仍需要一次性取得全部能力的调用方，把聚合契约退化为无运行态字段、只做单行委托的门面，
       且 L0 实现者 SHALL NOT 反向依赖它；否则删除该聚合契约并清理残留引用。

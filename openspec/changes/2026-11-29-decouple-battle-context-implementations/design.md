@@ -2011,3 +2011,106 @@ SHALL 由用户确认后再开工。
 验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
 后续按用户确认的方案分批实施，沿用 D9 三件套（编译期 0 环 + 真红 + 行为等价）
 并跑全量 `mvn test`；4.3 完整验收在 4.1c' 完成后落地。
+
+## D30 阶段 C 4.1c' 方案 A 完整分批计划与 A-1 实施（2026-12-02）
+
+### Context 与目标
+
+D29 实测后用户经 AskUserQuestion 确认「A 完整方案（拆多批）」：以 spec Requirement 3
+完全达标为目标，不采用 B/C/D 折中。本轮定稿完整分批计划并开第一子批 A-1。
+
+### 方案 A 分批（A-0 ~ A-5）
+
+| 子批 | 范围 | 风险 | 状态 |
+|---|---|---|---|
+| A-0 | 分批计划 + 消费端细粒度实测（本 design） | 无 | 本轮 |
+| A-1 | 3 消费端 12 处单能力域声明按能力域收窄 | 低 | 本轮 |
+| A-2 | `GameUnitUtils` typed getter 层 + 4 处跨能力域声明拆分 + 3 个 `getXxxAccess` fallback 按能力域拆 | 中 | 待办 |
+| A-3 | 60+ 消费点从 `getSession(unit)` 改为对应 typed getter；拆 `RobotBtUtil.sessionOf` 单一入口 | 高 | 待办 |
+| A-4 | `GameUnit` 字段拆为 N 个窄接口（`BattleAssembler:191` 分别注入）、双构造器链、约 180 处测试构造点、删 `getBattleSession()`、保持 `createHero`/`createNpc` 非对称 | 极高 | 待办 |
+| A-5 | 六处源码锁演进、`RuntimeObjectContextNarrowingTest`（4.3）完整验收、按 D27 订正 8 重定 4.2 / 4.4 口径 | 中 | 待办 |
+
+每批独立跑 D9 三件套 + 全量 `mvn test` + `check_all.py` 12 步 + openspec validate +
+本地 commit（不 push）。**A-2~A-5 未完成前 SHALL NOT 宣告阶段 C 完成。**
+
+### A-1 细粒度实测：16 处声明的能力域归属
+
+在 `battle/world/` 窄接口中定位消费端调用方法的声明：
+
+| 方法 | 归属接口 |
+|---|---|
+| `notifyBlastHurt` / `notifySkillModelStartForceMoveStop` | `BattleNotifyGateway` |
+| `getPassiveSkillManager` | `BattleEffectChainAccess` |
+| `resetPos` / `resetPosByPath` | `BattleUnitSpaceLookup` |
+| `getAllUnits` / `getSkillManager` | `BattleUnitLookup` |
+| `getCurrentBattleTimeMillis` | `BattleIdentityAccess` |
+| `beginReliving` / `rebornHero` | `BattleLifecycleAccess` |
+
+`BattleUnitSpaceLookup extends BattleUnitLookup`（`BattleUnitSpaceLookup.java:11`）⇒ 一个
+`BattleUnitSpaceLookup` 变量即可同时覆盖 `resetPosByPath` 与 `getAllUnits`。
+D29 订正 1 的 16 接口继承链同样保证 `GameUnitUtils.getSession()` 返回 `BattleContextView`
+可向上转型赋给全部 5 个窄接口 ⇒ A-1 收窄零语义变化。
+
+16 处声明分类：
+
+- **单能力域可收窄 12 处**：COMBAT `:260` / `:278` / `:436`（3）；MOVE `:91` / `:112` /
+  `:143` / `:398` / `:512` + 4 个私有方法参数 `:642` / `:663` / `:752` / `:811`（9）。
+- **跨能力域保留 4 处**：COMBAT `:773`（`getSkillManager` + `getCurrentBattleTimeMillis`）；
+  MOVE `:193` / `:248` / `:311`（`getPassiveSkillManager` + 透传给 `BattleUnitLookup`
+  私有方法）。为收窄而拆成两个变量会引入重复 `getSession` 调用，留 A-2 typed getter 层处理。
+- **入口保留 1 处**：`RobotBtUtil.sessionOf`（~60 处机器人节点），留 A-3。
+
+### A-1 实施形态（3 文件）
+
+| 文件 | 改动 |
+|---|---|
+| `battle/combat/BattleUnitCombatService.java` | 新增 3 个窄接口 import；`:263` `s` → `BattleNotifyGateway`、`:281` `session` → `BattleEffectChainAccess`、`:439` `session` → `BattleUnitSpaceLookup`；保留 `:776` 跨能力域声明与 `BattleContextView` import（余 2 处命中） |
+| `battle/move/BattleUnitMovementService.java` | 新增 4 个窄接口 import；9 处声明收窄（3×`BattleUnitSpaceLookup`、1×`BattleNotifyGateway`、5×`BattleUnitLookup`）；保留 3 处跨能力域声明与 import（余 4 处命中） |
+| `battle/world/ConsumerSiteNarrowingTest.java`（新增测试） | 6 用例源码锁，方法名带 `runtimeObjectNarrowed` |
+
+### 行为等价实证
+
+- `GameUnitUtils.getSession(unit)` 返回类型未变（仍 `BattleContextView`），所有窄接口赋值
+  都是向上转型，运行时对象仍是同一个 `BattleSession`。
+- 4 个私有方法参数从 `BattleContextView` 收窄为 `BattleUnitLookup` 后：`:94` / `:146` /
+  `:515` 传 `BattleUnitSpaceLookup`（IS-A `BattleUnitLookup`）、`:401` 传 `BattleUnitLookup`、
+  `:196` / `:251` / `:314` 传 `BattleContextView`（经继承链 IS-A），全部编译通过。
+- 3 处跨能力域声明与 `RobotBtUtil.sessionOf` 保持原样，避免为收窄引入重复调用。
+- `BattleAssembler` / `GameUnit` / `GameUnitUtils` / 工厂链 / `getBattleSession()` 零改动，
+  由源码锁第 5 用例对称锁定，防止把「部分收窄」误记为「全部收窄」。
+
+### 硬约束复核（D29 硬约束表）
+
+| # | 结果 |
+|---|---|
+| 1 17 接口 / 213 方法、`BattleSession implements` 集合 | ✅ 未动 |
+| 2 门面字段静态类型 | ✅ 未动 |
+| 3 `getSession()` 对外语义与 3 处 null fallback | ✅ 未动 |
+| 4 `FlyEffect` 分别声明窄接口、无第二聚合实现者 | ✅ 未动 |
+| 5 `BattleAssembler:191` 唯一聚合注入入口 | ✅ 未动 |
+| 6 工厂 `createHero` / `createNpc` 非对称 | ✅ 未动 |
+| 7 一文件一主体 / 无 lambda·switch / CRLF + spotless | ✅ 3 文件全部纯 CRLF |
+| 8 六处源码锁与 mock 2 文件 | ✅ 未动，定向回归全绿 |
+
+### 真红与验证
+
+- `mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS（编译期 0 环；本批
+  未改任何 Dagger provider 绑定，沿用阶段 A / 4.0 基线）。
+- 定向回归 13 类 93 用例：`Tests run: 93, Failures: 0, Errors: 0`（含
+  `BattleCombatAppServiceTargetingTest` / `BattleMovementAppServiceTest` /
+  `GameUnitMovementStabilityTest` / `MoveGateTest` 等 movement / combat 相关用例）。
+- 真红：临时把 MOVE 首处 `BattleUnitSpaceLookup session = ...` 回退为
+  `BattleContextView session = ...`，`-Dtest=ConsumerSiteNarrowingTest` 报
+  `Tests run: 6, Failures: 2` / `BUILD FAILURE`，`RED OK`；`finally` 恢复，
+  `RESTORED=True` 且恢复后 `GOOD count=3` / `BAD count=3`。
+- 全量 `mvn test` 8 模块、`python scripts/ci/check_all.py` 12 步、
+  `openspec validate --changes` 均通过（见提交记录）。
+- 第 6 步 hotswap structural diff 本批只改局部变量 / 参数类型，属方法体变更，
+  不影响停服更新判定。
+
+### 状态
+
+tasks 新增 4.1c.1~4.1c.5，A-1（4.1c.1）勾选；A-2 ~ A-5 待办。
+`BattleUnitCombatService` / `BattleUnitMovementService` 单能力域声明已按能力域收窄，
+跨能力域 4 处与 `RobotBtUtil.sessionOf` 入口按计划保留。
+**阶段 C SHALL NOT 宣告完成。**

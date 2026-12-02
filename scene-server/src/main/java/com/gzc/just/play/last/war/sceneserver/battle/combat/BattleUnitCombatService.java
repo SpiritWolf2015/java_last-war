@@ -11,7 +11,10 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
@@ -257,7 +260,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++：暴击时额外广播 NotifyBlastHurt（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleContextView s = GameUnitUtils.getSession(unit);
+            BattleNotifyGateway s = GameUnitUtils.getSession(unit);
             if (s == null && attacker != null) {
                 s = GameUnitUtils.getSession(attacker);
             }
@@ -275,7 +278,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         }
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
-        BattleContextView session = attacker != null
+        BattleEffectChainAccess session = attacker != null
             ? GameUnitUtils.getSession(attacker) : GameUnitUtils.getSession(unit);
         if (session == null) {
             session = GameUnitUtils.getSession(unit);
@@ -433,7 +436,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
     private void resetPositionAfterRevive(GameUnit unit) {
-        BattleContextView session = GameUnitUtils.getSession(unit);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);
         if (session == null) {
             return;
         }

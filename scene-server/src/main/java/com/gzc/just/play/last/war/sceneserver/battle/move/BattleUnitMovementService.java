@@ -12,6 +12,9 @@ import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Vector3;
@@ -88,7 +91,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++：FORCE 位移结束（包含遇阻/被打断）时，最终落点需要做 ResetPos。
         if (prevMode == MoveMode.FORCE) {
-            BattleContextView session = GameUnitUtils.getSession(unit);
+            BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);
             if (session != null) {
                 Position desired = new Position(unit.getPosX(), unit.getPosY(), unit.getPosZ());
                 boolean checkDynamic = prevForceImpact;
@@ -109,7 +112,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++ NotifyStopMoveToGC：StopForceMove 只在“正常结束”时下发。
         if (wasMoving && prevMode == MoveMode.FORCE && effectId > 0 && finished) {
-            BattleContextView session = GameUnitUtils.getSession(unit);
+            BattleNotifyGateway session = GameUnitUtils.getSession(unit);
             if (session != null) {
                 session.notifySkillModelStartForceMoveStop(unit.getObjectId(), effectId,
                     new Position(unit.getPosX(), unit.getPosY(), unit.getPosZ()));
@@ -140,7 +143,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
         // 对齐 C++：Teleport/安放落点统一走 ResetPos，避免落在阻挡格/与站立单位重叠导致穿模。
         Position finalPos = dst;
-        BattleContextView session = GameUnitUtils.getSession(unit);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);
         if (session != null) {
             finalPos = session.resetPos(dst, unit.getObjectId(), true, true, 8);
         }
@@ -395,7 +398,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 立即做一次 100ms 预测预检（对齐 C++ AskStartMoveForced 前的可移动性判定）。
         if (ifImpact && state.navMap != null) {
-            BattleContextView session = GameUnitUtils.getSession(unit);
+            BattleUnitLookup session = GameUnitUtils.getSession(unit);
             if (predictStepBlocked(unit, dir, state.forceMoveSpeed, session, true, true)) {
 
                 // 起步即遇阻：视为未启动成功（不发送 Start，也不发送 Stop）。
@@ -509,7 +512,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 100ms 预测步进预检：避免网络抖动/大步长导致穿墙/穿模（对齐 C++ SSMoveMgr 的 TestNextStepMove 思路）。
-        BattleContextView session = GameUnitUtils.getSession(unit);
+        BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);
         boolean allowImpact = (state.moveMode != MoveMode.FORCE) || state.forceMoveImpact;
 
         boolean checkStatic = allowImpact && state.navMap != null;
@@ -639,7 +642,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     private boolean predictStepBlocked(GameUnit unit, Vector3 dir,
         double speed,
-        BattleContextView session,
+        BattleUnitLookup session,
         boolean checkStatic,
         boolean checkDynamic) {
         UnitMovementState state = GameUnitUtils.getMovement(unit);
@@ -660,7 +663,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         return false;
     }
 
-    private boolean tryTurnDirForBlocked(GameUnit unit, double speed, BattleContextView session, boolean checkStatic,
+    private boolean tryTurnDirForBlocked(GameUnit unit, double speed, BattleUnitLookup session, boolean checkStatic,
         boolean checkDynamic) {
         Vector3 cur = GameObjectUtils.getDirection(unit);
         if (cur == null) {
@@ -749,7 +752,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         return new double[]{endX, endZ};
     }
 
-    private boolean isDynamicBlockedAt(GameUnit unit, double worldX, double worldZ, BattleContextView session) {
+    private boolean isDynamicBlockedAt(GameUnit unit, double worldX, double worldZ, BattleUnitLookup session) {
         if (session == null) {
             return false;
         }
@@ -808,7 +811,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
     }
 
-    private boolean repathToMoveTarget(GameUnit unit, BattleContextView session, long nowMillis) {
+    private boolean repathToMoveTarget(GameUnit unit, BattleUnitLookup session, long nowMillis) {
         UnitMovementState state = GameUnitUtils.getMovement(unit);
         if (session == null || !state.hasMoveTarget) {
             return false;
