@@ -2203,3 +2203,92 @@ tasks `4.1c.2` 勾选；A-3 ~ A-5 待办。
 `BattleUnitCombatService` / `BattleUnitMovementService` 已彻底不依赖聚合契约，
 `GameUnitUtils` 建立 typed getter 层。`RobotBtUtil.sessionOf` 与 `GameUnit` 根字段
 仍按 D30 留 A-3 / A-4。**阶段 C SHALL NOT 宣告完成。**
+
+## D32 阶段 C 4.1c' A-3 开工前全库实测（2026-12-02，本轮仅调研、不改代码）
+
+### Context 与目标
+
+A-2 完成后用户选择「A-3 完整」（把消费点改为 typed getter、拆
+`RobotBtUtil.sessionOf`）。开工前全库实测调用面，核对 D29 / D30 的「60+ 消费点」
+估计是否成立，并识别判空与链式调用等风险。**本轮不改 Java 代码。**
+
+### 订正 1 · 调用点 147 处 / 65 文件，不是「60+」
+
+全库扫描 `GameUnitUtils.getSession(` / `RobotBtUtil.sessionOf(` / 同类内 `sessionOf(`：
+
+- **147 处调用、65 个生产文件**，包分布：`ai/robot` 40、`skill` 9、`effect` 6、
+  `battle/system` 2、`buff` 2、`ai` 1、`battle/combat` 1、`battle/move` 1、
+  `damage` 1、`passive` 1、`passive/effect` 1。
+- 形态分类：赋值型（本行有类型）104、字段/变量重新赋值 20、`nowMillis` 参数 8、
+  判空 5、链式方法调用 4、其它参数传递 3、`return` 2、`sessionOf` 定义 1。
+- 95 处显式声明的能力域（与 D31 的 11 个 typed getter 一一对应）：
+  `BattleUnitSpaceLookup` 22 / `BattleUnitLookup` 19 / `BattleMessageGateway` 11 /
+  `BattleEffectChainAccess` 9 / `BattleNotifyGateway` 9 / `BattleIdentityAccess` 8 /
+  `BattlePlayerIntentLookup` 7 / `BattleConfigLookup` 5 / `BattleLifecycleAccess` 2 /
+  `BattleOutboundGateway` 2 / `BattleRobotSkillMemoryAccess` 1。
+
+### 订正 2 · 新增 3 个此前未纳入范围的消费面
+
+D29 / D30 只点名 `ai/robot` 约 60 处 + `AiBehaviorService` / `BattleUnitCombatService` /
+`BattleUnitMovementService` / `BuffInstance` / `BuffManager` / `GuideBattleEventRule`。
+本轮补全发现 20 个文件此前未纳入：
+
+- `effect/` 5 个 `SkillEffect` 子类（`LeadingEffect` / `LinkEffect` / `RangeEffect` /
+  `DamageEffect` / `HealEffect`）直接把 `getSession(caster)` 赋给 4~7 个窄接口字段
+  （`notifyGateway` / `playerLookup` / `intent` / `outbound` / `unitLookup` / `identity` /
+  `effectChain`）。它们与 `FlyEffect` 同属运行时动态对象，**4.1a' 只覆盖了基类与
+  FlyEffect，未覆盖这 5 个子类**。
+- `passive/`：`PassiveSkillManager:343`；`passive/effect/PassiveEffectRelive:58,92`
+  链式调 `beginReliving` / `endReliving`。
+- `skill/`：`Skill:821-827,914-915`、`SkillManager:355,358,484`、
+  `PurifySkillEffect:40`；另有 `damage/` 1 处。
+
+⇒ A-3 的「消费点改名」SHALL 覆盖这 3 个包，否则 A-4 删除 `getSession()` 时会留下
+编译失败。spec Requirement 3 的「运行时动态对象」范围也随本订正扩大。
+
+### 订正 3 · `RobotBtUtil.sessionOf` 的 `unit == null` 判空语义
+
+`sessionOf`（:19-24）对 `unit == null` 返回 `null`，而 `GameUnitUtils` 的 11 个 typed
+getter（A-2）是纯 `return unit.getBattleSession();`，传 null 会 NPE。测试里零
+`sessionOf(null)` 调用，但生产 robot 节点的 `unit` 参数未经全局保证非 null ⇒ 直接把
+`sessionOf(unit)` 换成 `getXxx(unit)` 存在潜在 NPE 回归。
+
+两条处理路径：
+
+- **(a)（推荐）** 给 11 个 typed getter 补
+  `unit == null ? null : unit.getBattleSession()` 判空，同批演进
+  `ConsumerSiteNarrowingTest` 的 `return unit.getBattleSession();` 计数断言；
+  `getSession` 保持原样（D4）。单一入口、不重复 helper。
+- (b) 在 `RobotBtUtil` 保留一组带判空的窄接口 helper（11 个），robot 节点调
+  `RobotBtUtil.xxxOf(unit)`，其它消费点调 `GameUnitUtils.getXxx(unit)`。
+
+### 订正 4 · 43 处非赋值型不是「纯改名」
+
+| 形态 | 处数 | 判定依据 |
+|---|---|---|
+| 字段/变量重新赋值 | 20 | 查同文件字段或方法内变量声明的静态类型 |
+| `nowMillis` 参数 | 8 | 固定 `BattleIdentityAccess` → `getIdentity` |
+| 判空 | 5 | 任意 getter 均可（只用 `== null`） |
+| 链式方法调用 | 4 | `getUnit` → `getUnitLookup`；`getBattleId` → `getIdentity`；`beginReliving` / `endReliving` → `getLifecycle`（归属已实测） |
+| 其它参数传递 | 3 | 查被调方法签名（`AiBehaviorService:978` / `RobotAcquireTargetAction:61` / `RobotHeroBehaviorTreeUtils:39` 的 `var`） |
+| `return` | 2 | 按所在方法返回类型（`SkillEffect:171` → `getEffectChain`；`RobotBtUtil:23` 随 `sessionOf` 删除） |
+
+⇒ 需要逐处判定，SHALL NOT 用整库 sed 机械替换（见 `Java注释与日志语言规则.md`
+第 5 节的批量替换审阅要求）。
+
+### 分批建议（本批不做，待用户确认）
+
+| 子批 | 范围 | 文件数 | 风险 |
+|---|---|---|---|
+| **A-3a（推荐先做）** | 104 处赋值型 + 20 处字段/变量重新赋值（按声明类型机械映射）+ 8 处 `nowMillis` 参数 + 删 `sessionOf` | ~50 | 中 |
+| **A-3b** | 5 处判空 + 4 处链式 + 3 处参数传递 + 2 处 `return` + `effect` / `passive` / `skill` 子类字段逐个判定 | ~15 | 中高 |
+| **A-3c** | 判空语义订正（11 getter 补判空）+ 源码锁演进 + 验收 | 2 | 低 |
+
+或按包分批：A-3a `ai/robot` 40 文件、A-3b 其余 25 文件。
+
+### 本轮范围与验证
+
+本轮交付为「全库实测 + D32 订正 + 分批建议」的文档 commit，不改 Java 代码。
+验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
+后续按用户确认的范围分批实施，沿用 D9 三件套并跑全量 `mvn test`。
+**阶段 C SHALL NOT 宣告完成。**

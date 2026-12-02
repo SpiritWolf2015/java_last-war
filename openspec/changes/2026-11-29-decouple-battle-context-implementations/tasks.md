@@ -330,8 +330,17 @@
             演进 `ConsumerSiteNarrowingTest`（8 用例，源码锁与改参同批）+ 真红。
             编译期 0 环、定向 13 类 95 用例、全量 `mvn test`、`check_all.py`
             12 步、openspec validate 均通过。11 个 getter 已就位，A-3 不再需要新建。
-      - [ ] 4.1c.3 **A-3**：60+ 消费点从 `GameUnitUtils.getSession(unit)` 改为对应 typed
+      - [ ] 4.1c.3 **A-3**：消费点从 `GameUnitUtils.getSession(unit)` 改为对应 typed
             getter；拆 `RobotBtUtil.sessionOf` 单一入口为各能力域直取。
+      - [x] 4.1c.3.0 **开工前全库实测（本轮完成，见 design D32）**：实测调用面为
+            **147 处 / 65 文件**（D29/D30 的「60+」估计偏低），`ai/robot` 40 /
+            `skill` 9 / `effect` 6 / 其余 10；形态为赋值型 104、字段/变量重新赋值 20、
+            `nowMillis` 参数 8、判空 5、链式 4、参数传递 3、`return` 2、定义 1。
+            **新增消费面**：`effect/` 5 个 `SkillEffect` 子类、`passive/`、`skill/`
+            （共 20 文件）此前未纳入范围，4.1a' 未覆盖；**判空订正**：
+            `sessionOf` 对 `unit == null` 返回 null，typed getter 会 NPE，
+            推荐给 11 个 getter 补判空；43 处非赋值型需逐处判定，SHALL NOT 整库 sed。
+            产出 A-3a / A-3b / A-3c 分批建议，范围待用户确认。本轮仅文档、不改 Java。
       - [ ] 4.1c.4 **A-4**：`GameUnit` 字段拆为 N 个窄接口（由 `BattleAssembler:191`
             分别注入）、`Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 双构造器链、约 180
             处测试构造点适配、删 `getBattleSession()`、保持 `createHero`/`createNpc`
