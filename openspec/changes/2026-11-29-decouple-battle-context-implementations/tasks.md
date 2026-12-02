@@ -357,6 +357,15 @@
             分别注入）、`Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 双构造器链、约 180
             处测试构造点适配、删 `getBattleSession()`、保持 `createHero`/`createNpc`
             注入非对称。
+      - [x] 4.1c.4.0 **开工前全库实测（本轮完成，见 design D34）**：实测
+            `getBattleSession()` 是 Lombok 生成，删除会牵动生产 16 处 +
+            测试 18 个文件（多为 `when(unit.getBattleSession()).thenReturn(...)`）；
+            构造链 5 个文件全声明 `BattleContextView`；改 `BattleContextView`
+            父接口集合会撞 `BattleFacadeBehaviorParityTest.VIEW_PARENTS` 与
+            `BattleContextViewContractTest` 两处源码锁。产出 Y 彻底拆 14 字段
+            （~200 处测试改动）/ Z 按能力域收窄类型（新建 `BattleUnitContext`、
+            测试零改动、父接口 13→2 但 213 方法不变）/ W 混合 三方案对比，
+            终态待用户确认。本轮仅文档、不改 Java 代码。
       - [ ] 4.1c.5 **A-5**：六处源码锁按终态演进，新建
             `RuntimeObjectContextNarrowingTest`（4.3 完整 6 对象断言），按 D27 订正 8
             重定 4.2 / 4.4 口径。

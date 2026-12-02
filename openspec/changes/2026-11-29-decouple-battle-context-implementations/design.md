@@ -2411,3 +2411,86 @@ tasks `4.1c.3` 勾选；A-4 / A-5 待办。
 `GameUnitUtils.getSession()` 已零调用点但按 D4 保留到 A-4；
 `RobotBtUtil.sessionOf` 已删除；全库消费点只依赖 11 个 typed getter。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D34 阶段 C 4.1c' A-4 开工前全库实测（2026-12-02，本轮仅调研、不改代码）
+
+### Context 与目标
+
+A-3 完成后用户选择「A-4 完整」（描述含「`GameUnit` 拆为 N 个窄接口字段、
+约 180 处测试构造点适配、删 `getBattleSession()`/`getSession()`」）。开工前实测
+单位链与测试面，发现两处与预估不符的结构约束，需确认终态方案后再实施。
+**本轮不改 Java 代码。**
+
+### 实测 1 · `getBattleSession()` 是 Lombok 生成，删除会牵动 18 个测试文件
+
+`GameUnit` 是 `InBattlePojo`（`@Getter`/`@Setter`），
+`private final BattleContextView battleSession;` 由 Lombok 生成
+`getBattleSession()`。全库生产 19 处命中里 16 处属 `GameUnitUtils`
+（3 个 `getXxxAccess` fallback + `getSession` + 11 个 typed getter）、
+1 处 `NpcUtils`，另 3 处是 `BattleRuntime.getBattleSession()`（返回
+`BattleSession`，与本字段无关）。测试侧 **18 个文件**大多是
+`lenient().when(unit.getBattleSession()).thenReturn(...)` 的 Mockito 注入，
+`BattleLayerContractTest:1257` 还有 `verify(unit).getBattleSession();`。
+⇒ 一旦删除该 getter，这些注入点全部编译失败；「180 处测试构造点」之外还有
+这批 mock 适配。
+
+### 实测 2 · 构造链 5 个文件全部声明 `BattleContextView`
+
+| 文件 | 声明 |
+|---|---|
+| `GameUnit.java` | `:35` 字段、`:227` 9 参构造参数、`:13` import、`:86` Javadoc |
+| `Hero.java` | `:163` 9 参构造参数 |
+| `NPC.java` | `:75` 10 参构造参数 |
+| `BattleNpc.java` | `:12` 10 参构造参数 |
+| `BattleUnitFactory.java` | `:22` 字段、`:24` 构造参数、`:15` Javadoc |
+
+测试：157 处 9 参 `new Hero(...)`、20 处 10 参 `new NPC(...)`、3 处
+`new BattleUnitFactory(...)`；第 9/10 参统一是 `session`
+（`BattleSession` 实例或 `mock(BattleContextView.class)`）。
+`BattleAssembler:191 new BattleUnitFactory(session)` 是唯一注入入口。
+
+### 实测 3 · 改 `BattleContextView` 父接口集合会撞 2 处源码锁
+
+`BattleFacadeBehaviorParityTest.VIEW_PARENTS`（13 个，:72）与
+`BattleContextViewContractTest`（「13 个窄接口 + 3 个父契约」，:38/:42/:51/:90）
+都锁定 `BattleContextView.class.getInterfaces()` 的直接父接口集合。
+若把 13 个父接口重组为 1 个新聚合 + `BattleGuideAccess`，两处源码锁
+SHALL 同批演进；`BattleSession` 直接 implements 集合与 213 方法签名
+则保持不变。
+
+### 方案对比
+
+| 方案 | 做法 | 测试改动 | 4.3 达标 | 风险 |
+|---|---|---|---|---|
+| **Y 彻底拆字段**（用户上一轮看到的描述） | `GameUnit` 14 个窄接口字段（Lombok 14 getter）+ 构造链 14 参 + 180 处测试构造点适配 + 18 文件 mock 从 `getBattleSession()` 改 `getXxx()` + 删 `getBattleSession()`/`getSession()` | **极大**（~200 处） | ✅ 完全 | 高：POJO 14 字段可读性差，构造链 22 参 |
+| **Z 按能力域收窄类型（推荐）** | 新建 `BattleUnitContext`（extends 14 个窄接口、0 方法）；`BattleContextView extends BattleUnitContext, BattleGuideAccess`（父接口 13→2，方法集合不变）；5 个运行时对象的字段/参数类型 `BattleContextView` → `BattleUnitContext`；删 `getSession()`；2 处源码锁同批演进；新增 4.3 验收 | **零**（`BattleSession` 与 `mock(BattleContextView.class)` 均 IS-A `BattleUnitContext`） | ✅ 零 `BattleContextView` 声明 | 中：改聚合契约父接口集合 |
+| W 混合 | `GameUnit` 拆 14 字段但保留单构造参数，手写 `getBattleSession()` 桥接 | 中 | ⚠️ 撞 `InBattlePojo` 4.1.1 禁手写方法 | 中 |
+
+**方案 Z 的依据**：`BattleContextView.java:6-7` 类注释原文「要收窄的是类型——
+从具体战斗根类收成单位实际需要的那组能力」。`BattleUnitContext` 正是这组
+能力（14 个窄接口，比 `BattleContextView` 的 16 接口更窄），契合设计意图；
+`BattleContextView` 的方法集合（213 方法）与 `BattleSession` 的直接
+implements 集合逐字不变，只是父接口重组，故 facade 行为与 3.4 的
+`DIRECT_INTERFACES` / `DECLARED_METHOD_COUNTS` 不受影响。
+
+**方案 Z 与用户看到的「拆为 N 个窄接口字段」不同**（`GameUnit` 仍 1 个字段，
+但静态类型不再是聚合契约），且测试零改动；SHALL 由用户确认后再开工。
+
+### 硬约束（A-4 任一方案必须满足）
+
+| # | 约束 |
+|---|---|
+| 1 | 17 接口 / 213 方法签名不变；`BattleSession` 直接接口集合含 `BattleContextView` |
+| 2 | `BattleResidualCapabilityFacade` 字段静态类型必须是 `BattleContextView` |
+| 3 | `GameUnit` 是 `InBattlePojo`，SHALL NOT 手写方法（4.1.1） |
+| 4 | 3 个 `getXxxAccess` fallback 的 `session != null ? session : new XxxService()` 逐字保持（D4） |
+| 5 | `createHero` / `createNpc` 注入非对称行为不变（D27 订正 7） |
+| 6 | `BattleAssembler:191` 仍是唯一注入入口 |
+| 7 | 六处源码锁 + 新增 `RuntimeObjectContextNarrowingTest`（4.3） |
+
+### 本轮范围与验证
+
+本轮交付为「全库实测 + D34 方案对比」的文档 commit，不改 Java 代码。
+验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
+后续按用户确认的方案实施 A-4，沿用 D9 三件套并跑全量 `mvn test`。
+**阶段 C SHALL NOT 宣告完成。**
