@@ -10,10 +10,11 @@ import com.gzc.just.play.last.war.sceneserver.attribute.AttributeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
@@ -773,16 +774,17 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
         if (oldAttackSpeed == newAttackSpeed) {
             return;
         }
-        BattleContextView session = GameUnitUtils.getSession(unit);
-        if (session == null) {
+        BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);
+        BattleIdentityAccess identity = GameUnitUtils.getIdentity(unit);
+        if (lookup == null || identity == null) {
             return;
         }
         com.gzc.just.play.last.war.sceneserver.skill.SkillManager skillManager =
-            session.getSkillManager(unit.getObjectId());
+            lookup.getSkillManager(unit.getObjectId());
         if (skillManager == null) {
             return;
         }
-        long currentTime = session.getCurrentBattleTimeMillis();
+        long currentTime = identity.getCurrentBattleTimeMillis();
         if (currentTime <= 0L) {
             currentTime = System.currentTimeMillis();
         }

@@ -319,9 +319,17 @@
             `BattleAssembler` / 工厂链零改动。新增 `ConsumerSiteNarrowingTest`（6 用例
             源码锁 + 真红）。编译期 0 环、定向 13 类 93 用例、全量 `mvn test`、
             `check_all.py` 12 步、openspec validate 均通过。
-      - [ ] 4.1c.2 **A-2**：`GameUnitUtils` 新增 N 个 typed getter（内部仍从
-            `getBattleSession()` 取、保持 D4 语义），把 4 处跨能力域声明拆成多个窄接口变量；
-            3 个 `getXxxAccess` fallback 按能力域拆成独立判空与兜底。
+      - [x] 4.1c.2 **A-2 已完成（见 design D31）**：全库实测
+            `getSession(unit)` / `sessionOf(unit)` 赋值目标 95 处、去重 11 个窄接口；
+            `GameUnitUtils` 新增 11 个具名 typed getter（纯
+            `return unit.getBattleSession();` 向上转型），3 个 `getXxxAccess`
+            fallback 局部变量类型收窄为各自返回窄接口、`session != null ? session :
+            new XxxService()` 逐字保持（D4）；COMBAT 1 处 + MOVE 3 处跨能力域声明
+            拆成 `BattleUnitLookup` + `BattleIdentityAccess` / `BattleEffectChainAccess`
+            两个窄接口变量；改完 COMBAT / MOVE 两文件零 `BattleContextView`。
+            演进 `ConsumerSiteNarrowingTest`（8 用例，源码锁与改参同批）+ 真红。
+            编译期 0 环、定向 13 类 95 用例、全量 `mvn test`、`check_all.py`
+            12 步、openspec validate 均通过。11 个 getter 已就位，A-3 不再需要新建。
       - [ ] 4.1c.3 **A-3**：60+ 消费点从 `GameUnitUtils.getSession(unit)` 改为对应 typed
             getter；拆 `RobotBtUtil.sessionOf` 单一入口为各能力域直取。
       - [ ] 4.1c.4 **A-4**：`GameUnit` 字段拆为 N 个窄接口（由 `BattleAssembler:191`

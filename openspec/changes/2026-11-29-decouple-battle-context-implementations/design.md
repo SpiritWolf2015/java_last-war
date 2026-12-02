@@ -2114,3 +2114,92 @@ tasks 新增 4.1c.1~4.1c.5，A-1（4.1c.1）勾选；A-2 ~ A-5 待办。
 `BattleUnitCombatService` / `BattleUnitMovementService` 单能力域声明已按能力域收窄，
 跨能力域 4 处与 `RobotBtUtil.sessionOf` 入口按计划保留。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D31 阶段 C 4.1c' 方案 A 第二子批 A-2 实施（2026-12-02）
+
+### Context 与目标
+
+A-1 完成后用户选择「A-2 完整」：按 D30 一次做完 typed getter 层、4 处跨能力域
+声明拆分与 3 个 `getXxxAccess` fallback 收窄。
+
+### 开工前实测：消费方能力域集合
+
+全库 `= GameUnitUtils.getSession(` / `= RobotBtUtil.sessionOf(` 赋值目标共 **95 处**，
+去重后 11 个窄接口：
+
+| 窄接口 | 处数 |
+|---|---|
+| `BattleUnitSpaceLookup` | 22 |
+| `BattleUnitLookup` | 19 |
+| `BattleMessageGateway` | 11 |
+| `BattleEffectChainAccess` | 9 |
+| `BattleNotifyGateway` | 9 |
+| `BattleIdentityAccess` | 8 |
+| `BattlePlayerIntentLookup` | 6 |
+| `BattleConfigLookup` | 3 |
+| `BattleLifecycleAccess` | 2 |
+| `BattleOutboundGateway` | 2 |
+| `BattleRobotSkillMemoryAccess` | `RobotBtUtil` 内部同类调用 |
+
+`GameUnitUtils` 原有 3 个带 fallback 的 typed getter（`getMovementAccess` /
+`getBehaviorAccess` / `getCombatAccess`）+ `getSession`；725 行，新增 11 个 getter 后
+793 行，远低于 2000 有效行门禁。
+
+### 实施形态（4 文件）
+
+| 文件 | 改动 |
+|---|---|
+| `gameobject/unit/GameUnitUtils.java` | 新增 11 个具名 typed getter（`getUnitLookup` / `getUnitSpace` / `getMessageGateway` / `getPlayerIntent` / `getIdentity` / `getConfigLookup` / `getRobotSkillMemory` / `getEffectChain` / `getLifecycle` / `getNotifyGateway` / `getOutbound`），每个纯 `return unit.getBattleSession();` 向上转型；3 个 `getXxxAccess` 局部变量类型从 `BattleContextView` 收窄为各自返回窄接口，`session != null ? session : new XxxService()` 逐字保持；`getSession` 返回类型与 `BattleContextView` import 保留（A-4 才收敛） |
+| `battle/combat/BattleUnitCombatService.java` | `:777` 跨能力域声明拆为 `BattleUnitLookup lookup = getUnitLookup(unit)` + `BattleIdentityAccess identity = getIdentity(unit)`，分别判空；`getSkillManager` / `getCurrentBattleTimeMillis` 各调对应窄接口；删 `BattleContextView` import |
+| `battle/move/BattleUnitMovementService.java` | `:196` / `:251` / `:314` 三处各拆为 `BattleUnitLookup lookup` + `BattleEffectChainAccess effectChain`；`checkDynamic` 由 `lookup` 判空、被动触发由 `effectChain` 判空、透传给 4 个私有方法用 `lookup`；删 `BattleContextView` import、补回 `BattleEffectChainAccess` import |
+| `battle/world/ConsumerSiteNarrowingTest.java`（演进） | 6 → 8 用例：A-1 的「跨能力域保留」对称断言改为「已拆分」；新增 typed getter 层 11 签名与 3 个 fallback 收窄断言；`RobotBtUtil.sessionOf` 与上游单位链的对称断言保留 |
+
+### 行为等价实证
+
+- 11 个 typed getter 全部返回 `unit.getBattleSession()`（与 `getSession` 同一字段），
+  运行时对象仍是同一个 `BattleSession`；getter 只是静态类型向上转型，零语义变化。
+- 4 处拆分后两个变量 runtime 是同一对象：`lookup == null || identity == null`、
+  `checkDynamic = lookup != null`、`pm = effectChain != null ? ...` 与原单次
+  `session != null` 完全等价；多调一次无副作用的 getter 不改变行为。
+- 3 个 fallback 只改局部变量静态类型，null 兜底与 `new XxxService()` 实例来源逐字保持（D4）。
+- `GameUnit` / `BattleAssembler` / 工厂链 / `RobotBtUtil.sessionOf` 零改动，由源码锁
+  第 3、7 用例对称锁定，防止把「A-3 未完成」误记为完成。
+- 改完后 `BattleUnitCombatService` / `BattleUnitMovementService` **零 `BattleContextView`**
+  （含 import）；`GameUnitUtils` 只剩 `getSession` 返回类型与对应 import 2 处。
+
+### 硬约束复核（D29 硬约束表）
+
+| # | 结果 |
+|---|---|
+| 1 17 接口 / 213 方法、`BattleSession implements` 集合 | ✅ 未动 |
+| 2 门面字段静态类型 | ✅ 未动 |
+| 3 `getSession()` 对外语义与 3 处 null fallback | ✅ 返回类型与兜底逐字保持 |
+| 4 无第二聚合实现者 | ✅ 未动 |
+| 5 `BattleAssembler:191` 唯一聚合注入入口 | ✅ 未动 |
+| 6 工厂 `createHero` / `createNpc` 非对称 | ✅ 未动 |
+| 7 一文件一主体 / 无 lambda·switch / CRLF + spotless | ✅ 4 文件全部纯 CRLF |
+| 8 六处源码锁与 mock 2 文件 | ✅ 源码锁同批演进，定向回归全绿 |
+
+### A-3 预告
+
+A-3 把 60+ 消费点从 `getSession(unit)` 改为对应 typed getter，并拆
+`RobotBtUtil.sessionOf` 单一入口。11 个 getter 已就位，A-3 不再需要新建 getter
+（除非发现新的能力域）；`GameUnitUtils.getSession()` 在 A-4 之前仍保留。
+
+### 真红与验证
+
+- `mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS（编译期 0 环）。
+- 定向回归 13 类 95 用例：`Tests run: 95, Failures: 0, Errors: 0`。
+- 真红：临时把 MOVE 一处 `BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);`
+  改回 `= GameUnitUtils.getSession(unit);`（编译仍通过、静态类型仍合法），
+  `-Dtest=ConsumerSiteNarrowingTest` 报 `Tests run: 8, Failures: 1` / `BUILD FAILURE`，
+  `RED OK`；`finally` 恢复，`RESTORED=True` 且 `GOOD count=3`。
+- 全量 `mvn test` 8 模块、`python scripts/ci/check_all.py` 12 步、
+  `openspec validate --changes` 均通过（见提交记录）。
+
+### 状态
+
+tasks `4.1c.2` 勾选；A-3 ~ A-5 待办。
+`BattleUnitCombatService` / `BattleUnitMovementService` 已彻底不依赖聚合契约，
+`GameUnitUtils` 建立 typed getter 层。`RobotBtUtil.sessionOf` 与 `GameUnit` 根字段
+仍按 D30 留 A-3 / A-4。**阶段 C SHALL NOT 宣告完成。**

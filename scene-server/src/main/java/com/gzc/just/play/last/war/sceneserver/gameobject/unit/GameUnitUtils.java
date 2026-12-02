@@ -11,9 +11,20 @@ import com.gzc.just.play.last.war.sceneserver.battle.move.BattleUnitMovementServ
 import com.gzc.just.play.last.war.sceneserver.battle.system.BattleUnitBehaviorService;
 import com.gzc.just.play.last.war.sceneserver.battle.util.BattleMathUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleCombatAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleLifecycleAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleRobotSkillMemoryAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitBehaviorAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.buff.BuffManagerAccess;
 import com.gzc.just.play.last.war.sceneserver.config.BuffType;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectType;
@@ -593,24 +604,81 @@ public final class GameUnitUtils {
 
     /** 读取getMovementAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleMovementAccess getMovementAccess(GameUnit unit) {
-        BattleContextView session = unit.getBattleSession();
+        BattleMovementAccess session = unit.getBattleSession();
         return session != null ? session : new BattleUnitMovementService();
     }
 
     /** 读取getBehaviorAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleUnitBehaviorAccess getBehaviorAccess(GameUnit unit) {
-        BattleContextView session = unit.getBattleSession();
+        BattleUnitBehaviorAccess session = unit.getBattleSession();
         return session != null ? session : new BattleUnitBehaviorService();
     }
 
     /** 读取getCombatAccess，按迁出前语义委托 POJO 方法。 */
     public static BattleCombatAccess getCombatAccess(GameUnit unit) {
-        BattleContextView session = unit.getBattleSession();
+        BattleCombatAccess session = unit.getBattleSession();
         return session != null ? session : new BattleUnitCombatService();
     }
 
     /** 读取getSession，按迁出前语义委托 POJO 方法。 */
     public static BattleContextView getSession(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    // ====== 按能力域取用战斗上下文（阶段 C 4.1c' A-2 typed getter 层） ======
+
+    /** 单位只读查询能力：按 objguid 取单位与单位组件。 */
+    public static BattleUnitLookup getUnitLookup(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 单位与空间落点能力：ResetPos、导航与单位注册。 */
+    public static BattleUnitSpaceLookup getUnitSpace(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 战斗消息入站能力。 */
+    public static BattleMessageGateway getMessageGateway(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 玩家意图查询能力。 */
+    public static BattlePlayerIntentLookup getPlayerIntent(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 战斗运行态与随机源能力。 */
+    public static BattleIdentityAccess getIdentity(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 进程级配置查询能力。 */
+    public static BattleConfigLookup getConfigLookup(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 机器人技能态容器能力。 */
+    public static BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 效果链与被动管理能力。 */
+    public static BattleEffectChainAccess getEffectChain(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 单位生命周期能力：复活与重生。 */
+    public static BattleLifecycleAccess getLifecycle(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 战斗通知能力。 */
+    public static BattleNotifyGateway getNotifyGateway(GameUnit unit) {
+        return unit.getBattleSession();
+    }
+
+    /** 出站广播能力。 */
+    public static BattleOutboundGateway getOutbound(GameUnit unit) {
         return unit.getBattleSession();
     }
 

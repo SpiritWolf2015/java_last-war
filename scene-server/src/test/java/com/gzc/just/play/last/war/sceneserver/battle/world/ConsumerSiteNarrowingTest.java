@@ -15,13 +15,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * 阶段 C 4.1c' 方案 A 第一子批源码锁：3 消费端单能力域声明按能力域收窄。
+ * 阶段 C 4.1c' 方案 A 源码锁：3 消费端声明按能力域收窄与 typed getter 层。
  *
- * <p>对应 spec scenario「运行时对象按能力收窄」。本批只收窄调用集合落在单个窄接口
- * （含其继承链）的 12 处声明；跨能力域的 4 处与 `RobotBtUtil.sessionOf` 入口
- * 留待 A-2 / A-3 子批，由对称断言锁定，防止把「部分收窄」误记为「全部收窄」。
+ * <p>对应 spec scenario「运行时对象按能力收窄」。A-1 收窄 12 处单能力域声明；
+ * A-2 把 4 处跨能力域声明拆成两个窄接口变量、在 {@code GameUnitUtils} 建 11 个
+ * typed getter、并把 3 个 {@code getXxxAccess} fallback 的局部变量类型收窄。
+ * {@code RobotBtUtil.sessionOf} 单一入口按 D30 留 A-3，由对称断言锁定。
  */
-@DisplayName("4.1c' A-1 消费端按能力域收窄")
+@DisplayName("4.1c' A-1/A-2 消费端按能力域收窄")
 class ConsumerSiteNarrowingTest {
 
     private static final String MAIN =
@@ -40,25 +41,29 @@ class ConsumerSiteNarrowingTest {
     private static final String ROBOT_BT_UTIL = MAIN + "ai/robot/RobotBtUtil.java";
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleUnitCombatService 3 处单能力域声明已收窄")
-    void runtimeObjectNarrowed_combatSingleCapabilitySitesUseNarrowInterfaces() throws IOException {
+    @DisplayName("runtimeObjectNarrowed：BattleUnitCombatService 全部声明按能力域收窄，零聚合契约")
+    void runtimeObjectNarrowed_combatSitesUseNarrowInterfaces() throws IOException {
         String source = read(COMBAT);
+        assertFalse(source.contains("BattleContextView"), "COMBAT SHALL 零聚合契约残留");
         assertEquals(1, count(source, "BattleNotifyGateway s = GameUnitUtils.getSession(unit);"),
             "notifyBlastHurt 归属 BattleNotifyGateway");
         assertEquals(1, count(source, "BattleEffectChainAccess session = attacker != null"),
             "getPassiveSkillManager 归属 BattleEffectChainAccess");
         assertEquals(1, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);"),
             "resetPos 归属 BattleUnitSpaceLookup");
-        assertFalse(source.contains("BattleContextView s ="),
-            "对称断言：聚合契约局部变量 SHALL 消除");
-        assertEquals(2, count(source, "BattleContextView"),
-            "仅余 1 处 import + 1 处跨能力域声明（getSkillManager + getCurrentBattleTimeMillis）");
+        assertEquals(1, count(source, "BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);"),
+            "getSkillManager 归属 BattleUnitLookup");
+        assertEquals(1, count(source, "BattleIdentityAccess identity = GameUnitUtils.getIdentity(unit);"),
+            "getCurrentBattleTimeMillis 归属 BattleIdentityAccess");
+        assertTrue(source.contains("if (lookup == null || identity == null)"),
+            "两个能力域 SHALL 分别判空，语义与原单次 session 判空等价");
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：BattleUnitMovementService 9 处单能力域声明已收窄")
-    void runtimeObjectNarrowed_movementSingleCapabilitySitesUseNarrowInterfaces() throws IOException {
+    @DisplayName("runtimeObjectNarrowed：BattleUnitMovementService 全部声明按能力域收窄，零聚合契约")
+    void runtimeObjectNarrowed_movementSitesUseNarrowInterfaces() throws IOException {
         String source = read(MOVEMENT);
+        assertFalse(source.contains("BattleContextView"), "MOVE SHALL 零聚合契约残留");
         assertEquals(3, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
         assertEquals(1, count(source, "BattleNotifyGateway session = GameUnitUtils.getSession(unit);"),
@@ -67,22 +72,67 @@ class ConsumerSiteNarrowingTest {
             "仅透传给私有方法的局部变量 SHALL 收窄为 BattleUnitLookup");
         assertEquals(5, count(source, "BattleUnitLookup session"),
             "1 处局部变量 + 4 处私有方法参数 SHALL 全部声明为 BattleUnitLookup");
+        assertEquals(3, count(source, "BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);"),
+            "3 处跨能力域声明 SHALL 拆出 BattleUnitLookup 变量");
+        assertEquals(3, count(source, "BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(unit);"),
+            "3 处跨能力域声明 SHALL 拆出 BattleEffectChainAccess 变量");
+        assertEquals(3, count(source, "boolean checkDynamic = lookup != null;"),
+            "预检开关 SHALL 由 lookup 判空，语义与原 session 判空等价");
+        assertEquals(3, count(source, "effectChain != null ? effectChain.getPassiveSkillManager() : null"),
+            "被动触发 SHALL 由 effectChain 判空");
         assertTrue(source.contains("BattleUnitLookup session, boolean checkStatic,"));
         assertTrue(source.contains("BattleUnitLookup session) {"));
         assertTrue(source.contains("BattleUnitLookup session, long nowMillis)"));
-        assertEquals(4, count(source, "BattleContextView"),
-            "仅余 1 处 import + 3 处跨能力域声明");
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：跨能力域声明与 getSession 入口保留到后续子批")
-    void runtimeObjectNarrowed_crossCapabilitySitesRemainForLaterBatches() throws IOException {
-        assertEquals(3, count(read(MOVEMENT), "BattleContextView session = GameUnitUtils.getSession(unit);"),
-            "起步 / 移动时 getPassiveSkillManager + 透传 BattleUnitLookup，跨 2 能力域，留 A-2");
-        assertTrue(read(COMBAT).contains("BattleContextView session = GameUnitUtils.getSession(unit);"),
-            "getSkillManager + getCurrentBattleTimeMillis 跨 2 能力域，留 A-2");
+    @DisplayName("runtimeObjectNarrowed：RobotBtUtil.sessionOf 单一入口按计划留 A-3")
+    void runtimeObjectNarrowed_robotEntryRemainsForA3() throws IOException {
         assertTrue(read(ROBOT_BT_UTIL).contains("static BattleContextView sessionOf(GameUnit unit)"),
-            "~60 处机器人节点的单一入口 SHALL 在 A-3 拆除，本批不动");
+            "~60 处机器人节点的单一入口 SHALL 在 A-3 拆除，A-2 不动");
+        assertTrue(read(ROBOT_BT_UTIL).contains("return GameUnitUtils.getSession(unit);"),
+            "对称断言：入口仍经 getSession 取聚合契约，验证 A-3 尚未完成");
+    }
+
+    @Test
+    @DisplayName("runtimeObjectNarrowed：GameUnitUtils 建立 11 个 typed getter")
+    void runtimeObjectNarrowed_typedGetterLayerCoversElevenCapabilities() throws IOException {
+        String source = read(GAME_UNIT_UTILS);
+        String[] signatures = new String[] {
+            "public static BattleUnitLookup getUnitLookup(GameUnit unit)",
+            "public static BattleUnitSpaceLookup getUnitSpace(GameUnit unit)",
+            "public static BattleMessageGateway getMessageGateway(GameUnit unit)",
+            "public static BattlePlayerIntentLookup getPlayerIntent(GameUnit unit)",
+            "public static BattleIdentityAccess getIdentity(GameUnit unit)",
+            "public static BattleConfigLookup getConfigLookup(GameUnit unit)",
+            "public static BattleRobotSkillMemoryAccess getRobotSkillMemory(GameUnit unit)",
+            "public static BattleEffectChainAccess getEffectChain(GameUnit unit)",
+            "public static BattleLifecycleAccess getLifecycle(GameUnit unit)",
+            "public static BattleNotifyGateway getNotifyGateway(GameUnit unit)",
+            "public static BattleOutboundGateway getOutbound(GameUnit unit)",
+        };
+        for (String signature : signatures) {
+            assertTrue(source.contains(signature), "typed getter SHALL 存在：" + signature);
+        }
+        assertEquals(12, count(source, "return unit.getBattleSession();"),
+            "11 个 typed getter + getSession SHALL 全部经同一字段向上转型，零 fallback");
+        assertTrue(source.contains("public static BattleContextView getSession(GameUnit unit)"),
+            "getSession 对外返回类型 SHALL 由 A-4 收敛，A-2 保持（D4）");
+    }
+
+    @Test
+    @DisplayName("runtimeObjectNarrowed：3 个 getXxxAccess fallback 局部变量按能力域收窄")
+    void runtimeObjectNarrowed_threeFallbacksUseNarrowLocalVariables() throws IOException {
+        String source = read(GAME_UNIT_UTILS);
+        assertEquals(1, count(source, "BattleMovementAccess session = unit.getBattleSession();"));
+        assertEquals(1, count(source, "BattleUnitBehaviorAccess session = unit.getBattleSession();"));
+        assertEquals(1, count(source, "BattleCombatAccess session = unit.getBattleSession();"));
+        assertFalse(source.contains("BattleContextView session = unit.getBattleSession();"),
+            "3 个 fallback SHALL NOT 再声明聚合契约局部变量");
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitMovementService();"));
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitBehaviorService();"));
+        assertEquals(1, count(source, "return session != null ? session : new BattleUnitCombatService();"),
+            "D4：null 兜底与实例来源 SHALL 逐字保持");
     }
 
     @Test
@@ -98,12 +148,10 @@ class ConsumerSiteNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：本批只动消费端，上游单位链与装配入口未改")
+    @DisplayName("runtimeObjectNarrowed：本批只动消费端与 getter 层，上游单位链与装配入口未改")
     void runtimeObjectNarrowed_upstreamChainRemainsUnchanged() throws IOException {
         assertTrue(read(GAME_UNIT).contains("private final BattleContextView battleSession;"),
             "GameUnit 根字段 SHALL 由 A-4 拆分，本批不动");
-        assertTrue(read(GAME_UNIT_UTILS).contains("public static BattleContextView getSession(GameUnit unit)"),
-            "getSession 对外返回类型 SHALL 由 A-4 收敛，本批不动（D4 语义保持）");
         assertTrue(read(ASSEMBLER).contains("unitFactory = new BattleUnitFactory(session);"),
             "BattleAssembler:191 唯一聚合注入入口 SHALL 由 A-4 处理，本批不动");
     }

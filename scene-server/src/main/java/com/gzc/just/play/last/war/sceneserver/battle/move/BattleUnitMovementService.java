@@ -10,7 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleModelConsts;
 import com.gzc.just.play.last.war.sceneserver.battle.model.UnitMovementState;
 import com.gzc.just.play.last.war.sceneserver.battle.space.BattleUnitImpactUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMovementAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
@@ -193,14 +193,15 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveDir：起步时立刻做一次 now+100ms 预检（避免刚起步就卡住）。
-        BattleContextView session = GameUnitUtils.getSession(unit);
+        BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);
+        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(unit);
         boolean checkStatic = state.navMap != null;
-        boolean checkDynamic = session != null;
+        boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(unit, GameObjectUtils.getDirection(unit), state.moveSpeed,
-                session, checkStatic, checkDynamic)) {
-                if (!tryTurnDirForBlocked(unit, state.moveSpeed, session, checkStatic, checkDynamic)) {
+                lookup, checkStatic, checkDynamic)) {
+                if (!tryTurnDirForBlocked(unit, state.moveSpeed, lookup, checkStatic, checkDynamic)) {
                     stopMove(unit);
                 }
             }
@@ -210,7 +211,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
-            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
             if (pm != null) {
                 pm.trigger(unit, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
             }
@@ -248,15 +249,16 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
             state.moveSpeed);
 
         // 对齐 C++ AskStartMoveToTar：起步时立刻做一次 now+100ms 预检。
-        BattleContextView session = GameUnitUtils.getSession(unit);
+        BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);
+        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(unit);
         boolean checkStatic = state.navMap != null;
-        boolean checkDynamic = session != null;
+        boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(unit, GameObjectUtils.getDirection(unit), state.moveSpeed,
-                session, checkStatic, checkDynamic)) {
+                lookup, checkStatic, checkDynamic)) {
                 // Tar：优先重寻路（防止直线追目标一开步就撞单位/墙）。
-                boolean repathOk = repathToMoveTarget(unit, session, System.currentTimeMillis());
+                boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
                 if (!repathOk) {
                     stopMove(unit);
                 }
@@ -267,7 +269,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
-            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
             if (pm != null) {
                 pm.trigger(unit, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
             }
@@ -311,14 +313,15 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
         }
 
         // 起步时做一次 now+100ms 预检：若路径第一段就会撞到墙/单位，则尝试重寻路。
-        BattleContextView session = GameUnitUtils.getSession(unit);
+        BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);
+        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(unit);
         boolean checkStatic = state.navMap != null;
-        boolean checkDynamic = session != null;
+        boolean checkDynamic = lookup != null;
 
         if (checkStatic || checkDynamic) {
             if (predictStepBlocked(unit, GameObjectUtils.getDirection(unit), state.moveSpeed,
-                session, checkStatic, checkDynamic)) {
-                boolean repathOk = repathToMoveTarget(unit, session, System.currentTimeMillis());
+                lookup, checkStatic, checkDynamic)) {
+                boolean repathOk = repathToMoveTarget(unit, lookup, System.currentTimeMillis());
                 if (!repathOk) {
                     stopMove(unit);
                 }
@@ -329,7 +332,7 @@ public class BattleUnitMovementService implements InBattleService, BattleMovemen
 
         // 对齐 C++：OnStartMove -> 触发 Move 类被动
         if (state.moving) {
-            PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
+            PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
             if (pm != null) {
                 pm.trigger(unit, PassiveSkillTriggerType.MOVE, null, 0, 0, 0, System.currentTimeMillis());
             }
