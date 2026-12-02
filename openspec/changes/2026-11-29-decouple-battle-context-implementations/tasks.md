@@ -265,20 +265,35 @@
             未完成、本批不做，tasks 4.3 / 4.4 保持未勾选；`SightSystemConstructorNarrowingTest`
             已在批 2 同步演进（源码锁 MUST 与改参同批）。
             单位链（4.1c / 路径 B）与 4.2 聚合契约退化另开批次。
-- [ ] 4.1 按 D19 子批收窄 7 个运行时对象 + 5 处消费端的 `BattleContextView` 静态类型
-      （D1 清单订正：第 7 个是 `SkillEffect` 而非 `PassiveSkillInstance`；4.3 断言按订正后清单）：
-      - [ ] 4.1a **C2（受 4.0 阻断）**：`SkillEffect.boundSession` / `bindBattleSession` /
-            `resolveBattleSession` 收窄为 `BattleEffectChainAccess` + `BattleConfigLookup`
-            （2 窄接口字段 + `bindBattleSession` 拆 2 参，`FlyEffectTest` 改传 `this, this`）；
-            保持 `null` fallback；不触碰 3.4 / 2.x 源码锁（见 D19 子批候选）
-      - [ ] 4.1b **C1**：`SightSystem` 构造参数（实测赋给 `outbound`/`identity`/`playerView`
-            三字段）+ `SightContext.session` + `sight/object/` 2 处 `getSession()`，
-            按 3-4 个能力域由 `BattleAssembler` 分别注入窄接口；`BattleUnitFactory` 分别注入
-      - [ ] 4.1c **C3（最后做）**：`GameUnit.battleSession` 根字段 + Lombok `getBattleSession()` +
-            `GameUnitUtils.getSession()` 与 3 个 `getXxxAccess` fallback +
-            `Hero`/`NPC`/`BattleNpc`/`BattleUnitFactory` 构造链 +
-            `BattleUnitCombatService`/`BattleUnitMovementService`/`RobotBtUtil` 消费端；
-            不改 `GameUnitUtils.getSession()` 的对外语义（D4）
+- [ ] 4.1 按 D19 / D27 子批收窄运行时对象与消费端的 `BattleContextView` 静态类型
+      （D27 订正：4.0 后由 7 对象 + 5 消费端收敛为 **6 对象 + 4 消费端**；
+      `SightContext` / `SightSystem` 已由 4.0 收窄；4.3 断言按订正后清单）：
+      - [x] 4.1.0 **开工前全库实测（本轮完成，见 design D27）**：重扫 17 个生产文件的
+            `BattleContextView` 静态类型残留，按 6 组归类；订正 C2 硬阻断仍成立且
+            `BattleResidualCapabilityFacade` 不能替代；定位装配器 `:191` 为唯一聚合注入入口；
+            实证 `GameUnitUtils` 3 处 fallback 与 `BattleUnitFactory` 注入非对称；登记
+            spec 4.2 / 4.4 口径冲突。本轮仅文档、不改 Java 代码。
+      - [ ] 4.1a **C2（受硬阻断，见 D19 订正 4 / D27 订正 4）**：`SkillEffect.boundSession` /
+            `bindBattleSession` / `resolveBattleSession` 的收窄 SHALL NOT 只改字段类型——
+            `FlyEffect.java:38-44` 的 4 个字段（`BattleIdentityAccess` / `BattleOutboundGateway` /
+            `BattleUnitLookup` / `BattleNotifyGateway`）在 9 处由 `resolveBattleSession()` 赋值，
+            `BattleSession:2562` 与 `FlyEffectTest:70,80` 传完整根对象；且
+            `BattleResidualCapabilityFacade` 不覆盖所需能力、不是 `BattleContextView` 实现者。
+            唯一合规路径是给 `FlyEffect` 4 字段分别注入（`SkillEffectFactory` /
+            `BattleEffectFactory` / `BattleEffectManager` / `BattleSession.addEffect` /
+            `FlyEffectTest` 联动）；终态路径待用户确认，本轮不勾。
+      - [x] 4.1b **C1 已由 4.0 完成（见 D20/D21/D22/D25）**：`SightSystem` 构造参数拆为
+            7 窄接口、`SightContext` 改 4 窄接口字段并删 `getSession()`、`sight/object/` 全目录
+            `getSession()` 生产零残留、`BattleAssembler` 按能力域注入；本轮实证复核通过。
+            尾项「`BattleUnitFactory` 分别注入」实属单位链，归并到 4.1c。
+      - [ ] 4.1c **C3（最后做）**：`BattleAssembler:191 new BattleUnitFactory(session)` 是
+            聚合引用进入运行时对象图的唯一入口；收窄 `BattleUnitFactory` →
+            `BattleNpc`/`NPC`/`Hero`/`GameUnit` 双构造器链 → `GameUnitUtils.getSession()` 与
+            3 个 `getXxxAccess` fallback → `BattleUnitCombatService` / `BattleUnitMovementService` /
+            `RobotBtUtil` 消费端。SHALL 保持 `session != null ? session : new XxxService()` 的
+            null 兜底（依赖 `BattleContextView extends` 3 个 access 父接口）、`createHero` 走 null
+            变体而 `createNpc` 注入的非对称行为（D27 订正 6/7）；不改 `GameUnitUtils.getSession()`
+            的对外语义（D4）；同步 `mock(BattleContextView.class)` 2 个测试文件。
 - [ ] 4.2 **C4（4.1a~4.1c 全部完成后单独一批）**：`battle/world/BattleContextView.java`：
       若仍需要一次性取得全部能力的调用方，把聚合契约退化为无运行态字段、只做单行委托的门面，
       且 L0 实现者 SHALL NOT 反向依赖它；否则删除该聚合契约并清理残留引用。
@@ -287,8 +302,10 @@
       「方法体仅单行委托」只能以 `default` 方法实现
 - [ ] 4.3 **验收（对应 spec scenario「运行时对象按能力收窄」）**：新增
       `scene-server/src/test/.../battle/world/RuntimeObjectContextNarrowingTest.java`，
-      测试方法名或注释 SHALL 带 `runtimeObjectNarrowed` 场景引用；断言 7 个运行时对象
-      SHALL NOT 声明 `BattleContextView` 类型字段 / 参数
+      测试方法名或注释 SHALL 带 `runtimeObjectNarrowed` 场景引用；按 D27 订正后的
+      **6 个运行时对象**（`GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` /
+      `SkillEffect`）断言 SHALL NOT 声明 `BattleContextView` 类型字段 / 参数；
+      `SightContextNarrowingTest` 已部分交付该场景，本测试补齐其余对象
 - [ ] 4.4 **验收（对应 spec scenario「聚合契约退化为纯委托门面」）**：新增
       `scene-server/src/test/.../battle/world/ContextViewDelegationOnlyTest.java`，
       测试方法名或注释 SHALL 带 `contextViewDelegationOnly` 场景引用；断言聚合门面零运行态字段、

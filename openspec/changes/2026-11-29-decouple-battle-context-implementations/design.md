@@ -1597,3 +1597,174 @@ spec scenario「聚合契约退化为纯委托门面」的 4.4 完整验收（�
 `session` 仍有 17 处（8 处 `BattleConfigLookup` 硬保留 + 4 处具体类型 + 5 处装配期），
 单位链（4.1c / 路径 B）、4.2 聚合契约退化、4.3 / 4.4 完整验收、阶段 D / E 均待办。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D27 阶段 C 4.1 开工前全库实测（2026-12-02，本轮仅调研、不改代码）
+
+### Context 与目标
+
+4.0 前置结构批次（D20~D26）已全部落盘：方案 A 的 `BattleResidualCapabilityFacade` 建好并接线，
+`BattleAssembler` 的 `session` 从 65 处降到 17 处。本轮在 4.1 动手前重扫全库
+`src/main/java` 的 `BattleContextView` 静态类型残留，订正 D19 在 4.0 之前给出的清单与
+tasks 4.1a~4.1c，并给出 4.1 的可执行子批划分。**本轮不改 Java 代码。**
+
+### 订正 1 · 4.0 后 `BattleContextView` 静态类型全景（17 生产文件，按性质分 6 组）
+
+全库 `grep -rln BattleContextView --include=*.java */src/main/java` 命中 17 文件。逐行剔除
+import / Javadoc 后，真实类型位置分 6 组：
+
+| 组 | 文件 | 位置 | 是否待收窄 |
+|---|---|---|---|
+| A 契约定义与根对象实现 | `BattleContextView.java:11` / `BattleSession.java:125` | 接口声明 / `implements` 列表 | 否（3.4 / 2.x 源码锁锁定 14 直接接口、13 父接口、213 方法） |
+| B 门面委托目标 | `BattleResidualCapabilityFacade.java:49` | `private final BattleContextView session;` | 否（D24 层次契约要求 controller 不持具体 `BattleSession`，这是刻意收窄） |
+| C Javadoc 文字 | `BattleCombatAccess.java:14` / `BattleMovementAccess.java:15` / `UnitRegistry.java:26` / `BattleSession.java:2513,2518,2523` | 注释 | 否，但 4.2 清理残留引用时 SHALL 同步 |
+| D 单位链（6 文件） | `GameUnit.java:35,227` / `Hero.java:163` / `NPC.java:75` / `BattleNpc.java:12` / `BattleUnitFactory.java:22,24` / `GameUnitUtils.java:596,602,608,613` | 字段 + 构造参数 + 3 局部变量 + `getSession()` 返回 | **是，4.1c 主战场** |
+| E 效果链（1 文件） | `SkillEffect.java:67,145,149,210,263,291,312` | `boundSession` 字段 / `bindBattleSession` / `resolveBattleSession()` / 4 局部变量 | **是，4.1a，硬阻断见订正 4** |
+| F 消费端（3 文件） | `RobotBtUtil.java:19` / `BattleUnitCombatService.java:260,278,436,773` / `BattleUnitMovementService.java:91,112,143,193,248,311,398,512,642,663,752,811` | 方法返回 / 局部变量 / 私有方法参数 | **是，随 4.1c 一并** |
+
+`SightContext.java` / `SightSystem.java` 已从命中集合消失；`sight/object/` 全目录
+`getSession()` 生产零命中。
+
+### 订正 2 · D19 清单与 tasks 4.1 的偏差（4.0 已替 4.1b 完成主体）
+
+- D19「7 个运行时对象」= 前 6 + `SkillEffect`；`SightContext` 已由 4.0a 改为 4 窄接口字段
+  （`SightContext.java:23-32`），不再是聚合契约 ⇒ **订正为 6 个**：`GameUnit` / `Hero` /
+  `NPC` / `BattleNpc` / `BattleUnitFactory` / `SkillEffect`。
+- D19「5 处消费端」中 `SightSystem` 已由 4.0b/4.0c 拆为 7 窄接口构造参数
+  （`BattleAssembler.java:200`）⇒ **订正为 4 处**：`GameUnitUtils` /
+  `BattleUnitCombatService` / `BattleUnitMovementService` / `RobotBtUtil`
+  （`GameUnitUtils` 同时是单位链入口，见订正 6）。
+- tasks 4.1b（C1）的三项实体——`SightSystem` 构造参数、`SightContext.session`、
+  `sight/object/` 2 处 `getSession()`——**已由 4.0a/4.0b/4.0c 全部落地**，本轮实证零残留
+  ⇒ 4.1b SHALL 勾选为「已由 4.0 完成」，其尾项「`BattleUnitFactory` 分别注入」实属单位链，
+  归并到 4.1c，不再单开工。
+- spec Requirement 3 点名的 6 个运行时对象中 `SightContext` 已合规；
+  `SightContextNarrowingTest`（5 用例，`runtimeObjectNarrowed`）已部分交付 4.3。
+
+### 订正 3 · 消费端「既成事实」被再次扩大
+
+D19 订正 2 只点名 `RobotBtUtil` 约 60 处与 `sight/object/`。本轮补到 3 个新增证据：
+
+- `SkillEffectFactory.java:50`：`BattleIdentityAccess identity = GameUnitUtils.getSession(caster);`；
+- `NpcUtils.java:94`：`BattleConfigLookup session = npc.getBattleSession();`；
+- `BattleUnitMovementService.java:642,663,752,811` 4 个私有方法参数虽声明
+  `BattleContextView`，但方法体内只调用窄接口能力（见 D19 依赖面表）。
+
+⇒ 4.1 的实质仍是**把字段 / 参数 / 返回值的静态类型对齐既成事实**，不是改写调用逻辑；
+与 D19 订正 2 结论一致，且更强。生产 `getBattleSession()` 仅 8 处，其中 4 处属
+`BattleRuntime` 同名方法（返回 `BattleSession`，与单位链无关），真正读单位字段的只有
+`GameUnitUtils` 4 处 + `NpcUtils` 1 处。
+
+### 订正 4 · C2 硬阻断仍成立，且 4.0 门面不能替代
+
+D19 订正 4 的三条证据全部复现：
+
+1. `FlyEffect.java:38-44` 4 字段静态类型分别是 `BattleIdentityAccess` /
+   `BattleOutboundGateway` / `BattleUnitLookup` / `BattleNotifyGateway`；`:66-69` /
+   `:227-230` / `:714` 共 9 处由 `resolveBattleSession()` 赋值 ⇒ 返回值必须同时是
+   4 者的共同父类型；
+2. `BattleSession.java:2562` 生产唯一绑定点仍是 `effect.bindBattleSession(this)`；
+3. `FlyEffectTest.java:70,80` 两处 `effect.bindBattleSession(this)`，
+   `RecordingSession extends BattleSession` 传完整根对象。
+
+**新增第 4 条**：4.0 建成的 `BattleResidualCapabilityFacade` implements 7 接口 +
+`InBattleController`，经 `BattleNotifyGateway` 间接覆盖 `BattleOutboundGateway`，但**不**
+`implements` `BattleIdentityAccess` / `BattleUnitLookup` / `BattlePlayerLookup`，也不是
+`BattleContextView` 的实现者（D26 源码锁
+`assertFalse(BattleContextView.class.isAssignableFrom(facade))`）⇒ 它不能作为 `FlyEffect`
+4 字段的共同注入源，`resolveBattleSession()` 仍只能返回 `BattleContextView` 或一个等价的
+4 能力聚合。C2 若要做，唯一符合 spec scenario「分别声明为对应窄接口」的路径是给
+`FlyEffect` 4 字段分别注入（改 `SkillEffectFactory` / `BattleEffectFactory` /
+`BattleEffectManager` / `BattleSession.addEffect` / `FlyEffectTest`），SHALL NOT 只把
+`boundSession` 字段类型改窄。
+
+### 订正 5 · 装配器 17 处 `session` 的归类：唯一聚合注入入口
+
+`BattleAssembler.java` 现有 17 处 `session` 单词，逐行归类：
+
+| 类别 | 处数 | 行 | 静态类型 |
+|---|---|---|---|
+| 构造 / 静态工厂参数声明与透传 | 3 | `:144` `:152` `:159` | `BattleSession`（装配器自身签名） |
+| 门面创建 | 1 | `:165` | `BattleResidualCapabilityFacade(BattleSession)`，D24 刻意 |
+| **注入运行时对象图** | **1** | **`:191 new BattleUnitFactory(session)`** | **`BattleContextView`** |
+| 生命周期回调 | 2 | `:195` `:247` | `session.attachServices(this)` |
+| service 构造实参 | 10 | `:198` `:208` `:211` `:212` `:215` `:226` `:227` `:228` `:240` `:243` | 全非 `BattleContextView`（D25 的 8 处 `BattleConfigLookup` + 2 处具体类型），仅变量名叫 `session` |
+
+⇒ 4.0 已从装配器侧切断聚合引用的**绝大多数**出口；`:191` 是 `BattleContextView`
+进入单位链 / 效果链的唯一源头，4.1c SHALL 优先处理该行，而不是再改其余 16 处。
+逐文件复核确认这 10 处 service 构造参数的静态类型全非 `BattleContextView`（本轮以
+脚本扫全库 `BattleContextView` 参数/字段声明行验证，装配器 service 调用行零命中）。
+
+### 订正 6 · `GameUnitUtils` fallback 与 D4 语义是 4.1c 的规则级硬约束
+
+`GameUnitUtils.java:596/602/608` 三个 `getXxxAccess` 的 fallback 是
+`BattleContextView session = unit.getBattleSession(); return session != null ? session : new XxxService();`，
+返回类型分别为 `BattleMovementAccess` / `BattleUnitBehaviorAccess` / `BattleCombatAccess`。
+该写法能编译，依赖 `BattleContextView extends` 这 3 个父接口
+（`BattleContextView.java:14`）。若把 `GameUnit.battleSession` 收窄成不含这 3 者的聚合或
+单个窄接口，3 处 fallback 立即无法编译 ⇒ SHALL 同时改 fallback 语义，或让新注入源仍覆盖
+这 3 个能力域。D4 明确「不改 `GameUnitUtils.getSession()` 的对外语义」，实施时 SHALL
+逐字保持 `session != null ? session : new XxxService()` 的 null 兜底与实例来源。
+
+### 订正 7 · `BattleUnitFactory` 的注入非对称性（新增实测）
+
+`BattleUnitFactory.java` 的 `battleContext` 字段/参数只有 1 处使用：
+`:63 new BattleNpc(..., battleContext)`；`:43 createHero(...)` 走 `Hero` 的 8 参 null 变体，
+**不传** `battleContext`。`GameUnit` / `Hero` / `NPC` 各有「带 / 不带 `BattleContextView`」
+双构造器（`GameUnit.java:220,225`、`Hero.java:157,162`、`NPC.java:68,73`），`BattleNpc`
+只有带参构造器。⇒ 工厂创建的 NPC 才被注入聚合引用，Hero 的 `battleSession` 为 null、
+靠 `GameUnitUtils` 的 fallback 兜底；收窄时 SHALL 保持这一非对称行为，SHALL NOT 顺手给
+`createHero` 补注入（属改行为，越出阶段 C 范围）。
+
+### 订正 8 · spec Scenario「聚合契约退化为纯委托门面」与 tasks 4.2 / 4.4 的口径冲突
+
+spec delta「聚合契约退化为纯委托门面」要求「聚合契约的**实现者** SHALL 无运行态字段、
+只做单行委托」。实证：
+
+- `BattleContextView` 唯一实现者是 `BattleSession`（`BattleContextView.java:15` 自身
+  0 方法 / 0 字段，3.4 与 `BattleContextViewContractTest` 源码锁锁定它 implements），
+  而 `BattleSession` 是战斗根对象，带线程门禁、生命周期与 69 字段，**不可能**变成
+  「零运行态字段、只做单行委托」；
+- 真正满足「零运行态字段 + 99 单行委托 + 不被反向依赖」的是
+  `BattleResidualCapabilityFacade`，但它**刻意不 implements** `BattleContextView`
+  （D26 源码锁锁定），否则会成为第二个聚合实现者、与 D2 环 B 冲突；
+- D26 的 `BattleResidualFacadeDelegationOnlyTest`（6 用例，方法名
+  `contextViewDelegationOnly`）已在实质上交付 tasks 4.4 要求的
+  `ContextViewDelegationOnlyTest` 断言。
+
+⇒ tasks 4.2「删除聚合契约」不可行（会撞 3.4 / 2.x 源码锁与门面字段类型）；4.2 / 4.4
+SHALL 重定为「保留 `BattleContextView` 作为根对象对外 API 视图，确认无运行时对象再依赖它，
+并把 4.4 验收归并到 D26 已有测试（或改名对齐）」。本轮只登记，不改 tasks 4.2 / 4.4 的
+勾选状态，待用户确认终态口径后再改。
+
+### 硬约束表（4.1 方案必须同时满足）
+
+| # | 约束 | 来源 |
+|---|---|---|
+| 1 | 17 接口 / 213 方法签名逐字不变，`BattleSession` 直接接口集合含 `BattleContextView` | 3.4 `BattleFacadeBehaviorParityTest`、`BattleContextViewContractTest` |
+| 2 | `BattleResidualCapabilityFacade` 字段静态类型必须是 `BattleContextView`（controller 不持具体根类 / 状态容器） | `BattleLayerContractTest.upperLayersDoNotBypassServiceBoundary`、D24、D26 |
+| 3 | `GameUnitUtils.getSession()` 对外语义与 3 处 `null` fallback 不变 | D4、tasks 4.1c |
+| 4 | `FlyEffect` 4 字段分别注入，SHALL NOT 引入第二个聚合实现者 | spec Requirement 3 scenario、D19 订正 4 |
+| 5 | 装配器 `:191` 是唯一聚合注入入口，其余 16 处 SHALL NOT 顺手改 | D25、订正 5 |
+| 6 | `createHero` / `createNpc` 注入非对称行为不变 | 订正 7 |
+| 7 | 新写 / 新改代码即合规：一文件一主体、无 lambda / switch、四层契约、2000/200 有效行 | `check_all.py` 12 步 |
+| 8 | `mock(BattleContextView.class)` 2 文件、`FlyEffectTest` 2 处、测试 `getBattleSession()` 16 文件 | 订正 1 / 4，改动返回类型时同步 |
+
+### 4.1 子批划分建议（本批不做，待用户确认）
+
+| 子批 | 范围 | 风险 | 说明 |
+|---|---|---|---|
+| **4.1b'** | 归并确认 | 无 | 4.1b 三项实体已由 4.0 完成，勾选并把 `BattleUnitFactory` 尾项移到 4.1c；不改代码 |
+| **4.1a'（C2）** | `SkillEffect` / `FlyEffect` / `SkillEffectFactory` / `BattleEffectFactory` / `BattleEffectManager` / `BattleSession.addEffect` / `FlyEffectTest` | 中高 | 4 窄接口分别注入，`resolveBattleSession()` 降级；改动面跨 skill / effect / battle 三个包 |
+| **4.1c'（C3）** | `BattleAssembler:191` → `BattleUnitFactory` → `BattleNpc` / `NPC` / `Hero` / `GameUnit` → `GameUnitUtils` → 3 消费端 + `RobotBtUtil` | 高 | 唯一大块，撞 fallback 语义、双构造器链、16 个测试文件；SHALL 最后做 |
+| **4.2'/4.4'** | 聚合契约口径与验收归并 | 中 | 按订正 8 重定，不改 17 接口 / 213 方法 |
+
+终态仍需用户确认：路径 A（分别注入，spec 原意）或路径 B 补全（建全 13 接口的
+`BattleContextViewFacade` 注入 `GameUnit`，`BattleSession` 退为仅实现者）。路径 B 会撞
+约束 1 / 2，成本更高。
+
+### 本轮范围与验证
+
+本轮交付为「全库实测 + D27 订正 + tasks 4.1 重排」的文档 commit，不改 Java 代码。
+验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
+后续批次沿用 D9 三件套（编译期 0 环 + 真红 + 行为等价）并跑全量 `mvn test`；
+4.3 完整验收在 4.1a' / 4.1c' 完成后落地。
