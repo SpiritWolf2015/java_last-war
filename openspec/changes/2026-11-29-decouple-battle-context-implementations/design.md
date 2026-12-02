@@ -1887,3 +1887,127 @@ tasks 4.1a 勾选；`SkillEffect.java` / `FlyEffect.java` 全库零 `BattleConte
 零 `boundSession` / `bindBattleSession` / `resolveBattleSession`（SkillEffect 版）。
 4.1c 单位链、4.2 / 4.4 口径重定、4.3 完整验收、阶段 D / E 仍待办。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D29 阶段 C 4.1c' 开工前全库实测（2026-12-02，本轮仅调研、不改代码）
+
+### Context 与目标
+
+4.1a' 完成后用户选择「4.1c' C3 单位链」。本轮全库实测单位链、`GameUnitUtils.getSession()`
+消费面、构造链与源码锁的真实规模，核对 D19 / D27 的「按对象逐个收窄」是否可直接落地，
+并给出终态方案对比。**本轮不改 Java 代码。**
+
+### 订正 1 · `BattleContextView` 实际覆盖 16 个接口，不是 13 个
+
+`BattleContextView.java:11-15` 声明 13 个直接父接口，但其中 3 个自带父契约：
+
+- `BattleNotifyGateway extends BattleOutboundGateway`（:11）
+- `BattleUnitSpaceLookup extends BattleUnitLookup`（:11）
+- `BattlePlayerIntentLookup extends BattlePlayerLookup`（:6）
+
+⇒ 3 个间接父契约 `BattleUnitLookup` / `BattlePlayerLookup` / `BattleOutboundGateway`，
+合计 16 接口 / 213 方法。`BattleContextViewContractTest.PARENT_CONTRACTS`（:38-39）明确
+列出这 3 个，`BattleFacadeBehaviorParityTest.DECLARED_METHOD_COUNTS` 也按 13+3 计。
+这解释了 `BattleUnitLookup session = RobotBtUtil.sessionOf(unit);`
+（`RobotAbsorbingCondition.java:26`）为何能编译：返回值经 `BattleUnitSpaceLookup` 间接
+IS-A `BattleUnitLookup`。
+
+### 订正 2 · `GameUnit` 自身只需 1 个能力，`getBattleSession()` 却是 60+ 消费方的反查入口
+
+`GameUnit` 是 `InBattlePojo`（`@Getter` / `@Setter`，:30-32），
+`private final BattleContextView battleSession`（:35）。全库 `GameUnit.java` 中对该字段的
+唯一直接调用是 :261 `battleSession.getEffectFactory()` —— 该方法在
+`BattleEffectChainAccess.java:57`，**不在 `BattleConfigLookup`**（D19 依赖面表把它归到
+`BattleConfigLookup` 是错的；D19 订正 4 已指出 `BattleConfigLookup` 对 `getEffectFactory`
+零命中）。⇒ `GameUnit` 真正需要的只是 `BattleEffectChainAccess`，其余 15 个能力域全是
+消费方经 `getBattleSession()` / `GameUnitUtils.getSession()` 反查。
+
+### 订正 3 · `getSession()` 消费面远超 D19 估计，且已按能力域收窄（既成事实）
+
+D19 只点名 `RobotBtUtil` 约 60 处。本轮全库实测生产侧 `GameUnitUtils.getSession(` 分布：
+
+| 消费方 | 处数 | 赋值目标 |
+|---|---|---|
+| `ai/robot/` 约 40 个节点（经 `RobotBtUtil.sessionOf`） | ~60 | `BattleUnitLookup` / `BattleUnitSpaceLookup` / `BattleMessageGateway` / `BattlePlayerIntentLookup` / `BattleIdentityAccess` / `BattleConfigLookup` / `BattleRobotSkillMemoryAccess` |
+| `AiBehaviorService` | 6 | `BattleUnitSpaceLookup` |
+| `BattleUnitCombatService` | 8 | 4 处仍 `BattleContextView`、2 处 `BattleLifecycleAccess`、其余窄接口 |
+| `BattleUnitMovementService` | 8 | 全部仍 `BattleContextView` |
+| `BattleUnitBehaviorService` | 1 | `BattleUnitSpaceLookup` |
+| `GuideBattleEventRule` | 1 | `BattleConfigLookup` |
+| `BuffInstance` | 6 | `BattleEffectChainAccess` |
+| `BuffManager` | 3 | `BattleEffectChainAccess` / `BattleIdentityAccess` |
+| `SkillEffect` / `SkillEffectFactory` / `NpcUtils` | 3 | `BattleEffectChainAccess` / `BattleIdentityAccess` / `BattleConfigLookup` |
+
+⇒ 除 3 个消费端共 13 处仍声明 `BattleContextView` 外，**其余全部已赋给窄接口变量**。
+要消除 `GameUnit.battleSession` 的聚合类型，`getSession()` 的单一返回类型必须同时覆盖
+这 11+ 个能力域 ⇒ 这正是 `BattleContextView`（16 接口）存在的理由，也是 D2「环 B」的
+运行时表现。**D19 / D27 的「按对象逐个收窄」在 `getSession()` 单点返回上不成立。**
+
+### 订正 4 · `GameUnitUtils` 3 处 fallback 是规则级硬约束
+
+`getMovementAccess` / `getBehaviorAccess` / `getCombatAccess`（:595/601/607）都是
+`BattleContextView session = unit.getBattleSession(); return session != null ? session : new XxxService();`，
+返回 `BattleMovementAccess` / `BattleUnitBehaviorAccess` / `BattleCombatAccess`。编译依赖
+`BattleContextView extends` 这 3 个父接口。若 `GameUnit` 改成分别持有窄接口字段，3 处
+fallback 必须按能力域拆成独立判空 + 独立兜底；D4「不改变对外语义」要求逐字保持
+「有 session 用 session、无 session `new XxxService()`」。
+
+### 订正 5 · 构造链测试面约 180 处带 session
+
+按括号匹配实测实参个数（生产 / 测试）：
+
+| 构造 | 分布 |
+|---|---|
+| `new Hero(` | 8 参：生产 1 + 测试 70；**9 参（带 battleSession）：测试 157** |
+| `new NPC(` | 测试 10 参 20、9 参 3、5 参 1 |
+| `new BattleNpc(` | 生产 10 参 1 |
+| `new BattleUnitFactory(` | 生产 1 参 1、测试 1 参 3 |
+
+⇒ 改 `GameUnit` / `Hero` / `NPC` 构造签名会牵动约 180 处测试构造点。
+`createHero`（`BattleUnitFactory.java:43`）走 8 参 null 变体、`createNpc`（:62）经
+`BattleNpc` 10 参注入的非对称行为（D27 订正 7）SHALL 保持。
+
+### 订正 6 · 3 消费端仍需收窄的位置不是「1-2 个窄接口」
+
+- `BattleUnitCombatService`：:260 `s`、:278/:281 `session`、:436 `session`、:773 `session`
+  共 4 处 `BattleContextView` 局部变量；调用 `notifyBlastHurt` / `getPassiveSkillManager` /
+  `resetPos` / `beginReliving` / `rebornHero` / `getSkillManager` / `getCurrentBattleTimeMillis`，
+  跨多个能力域。
+- `BattleUnitMovementService`：8 处局部变量 + 4 处私有方法参数（:642/663/752/811），
+  调用 `resetPos` / `resetPosByPath` / `notifySkillModelStartForceMoveStop` /
+  `getPassiveSkillManager` / `getAllUnits`，跨 4 能力域。
+- `RobotBtUtil.sessionOf`（:19）返回 `BattleContextView`，是 ~60 处机器人节点的唯一入口。
+
+⇒ 单点收窄需要把每个局部变量拆成多个窄接口变量，或保留一个覆盖这些能力的聚合。
+
+### 硬约束（4.1c' 方案必须同时满足）
+
+| # | 约束 | 来源 |
+|---|---|---|
+| 1 | 17 接口 / 213 方法签名不变；`BattleSession` 直接接口集合含 `BattleContextView` | 3.4 `BattleFacadeBehaviorParityTest`、`BattleContextViewContractTest` |
+| 2 | `BattleResidualCapabilityFacade` 字段静态类型必须是 `BattleContextView` | D24 / D26、`BattleLayerContractTest` |
+| 3 | `GameUnitUtils.getSession()` 对外语义与 3 处 null fallback 不变 | D4、tasks 4.1c |
+| 4 | `createHero` / `createNpc` 注入非对称行为不变 | D27 订正 7 |
+| 5 | `BattleAssembler:191` 是唯一聚合注入入口 | D27 订正 5 |
+| 6 | 新写 / 新改代码即合规（一文件一主体、无 lambda·switch、2000·200 有效行） | `check_all.py` 12 步 |
+| 7 | 六处源码锁：`SightContextNarrowingTest` / `SkillEffectChainNarrowingTest` / `SightSystemConstructorNarrowingTest` / `BattleResidualFacadeDelegationOnlyTest` / `BattleFacadeBehaviorParityTest` / `BattleContextViewContractTest` | 4.0 / 4.1a' 产物 |
+
+### 终态方案对比（本批不做，待用户确认）
+
+| 方案 | 做法 | spec 达标 | 改动面 | 撞源码锁 |
+|---|---|---|---|---|
+| **A 真分别注入（多批）** | `GameUnit` 只持 `BattleEffectChainAccess`；`GameUnitUtils.getSession()` 拆成 N 个 typed getter；60+ 消费点改名；3 fallback 按能力域拆；构造链加窄接口参数 | ✅ 完全达标 | 极大：60+ 消费点 + ~180 测试构造 + 双构造器链 + 17 文件 `getBattleSession()` | 删 `getBattleSession()` 撞 17 测试文件；需演进 3.4 |
+| **B 小聚合替代（单批）** | 新建 `BattleUnitContext`（只覆盖实际用到的 ~11 能力域），`GameUnit.battleSession` 与 `getSession()` 返回它；`BattleSession` 新增 implements | ⚠️ 消除 `BattleContextView` 字面引用，但仍持一个聚合 | 中：1 新接口 + 类型替换 + 3 消费端收窄 | 3.4 `DIRECT_INTERFACES` 14→15；`BattleContextViewContractTest` 不动 |
+| **C 仅收窄消费端（单批）** | `GameUnit.battleSession` 保持，只把 3 消费端 13 处 + `RobotBtUtil` 的局部变量 / 参数收窄 | ❌ `GameUnit` / `Hero` / `NPC` / `BattleNpc` / `BattleUnitFactory` 仍持聚合 | 小：3-4 文件 | 无 |
+| **D 门面补全（路径 B）** | 新建 `BattleUnitContextFacade` 实现 16 接口 / 213 方法、单行委托到各承载者；`GameUnit` 注入门面 | ⚠️ 运行时对象不再持根对象，但仍持聚合 | 大：新门面 + 装配 + 源码锁演进 | 3.4 / D26 / `BattleContextViewContractTest` |
+
+推荐判断：若以 spec Requirement 3 完全达标为目标 → 方案 A，但 SHALL 拆多批
+（本轮只做其中一块）；若以本批可见收敛且风险可控为目标 → 方案 B 或 C。
+两条路径都涉及「是否允许 `BattleSession` 直接接口集合变化」这一 3.4 源码锁口径，
+SHALL 由用户确认后再开工。
+
+### 本轮范围与验证
+
+本轮交付为「全库实测 + D29 订正 + 终态方案对比」的文档 commit，不改 Java 代码。
+验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
+后续按用户确认的方案分批实施，沿用 D9 三件套（编译期 0 环 + 真红 + 行为等价）
+并跑全量 `mvn test`；4.3 完整验收在 4.1c' 完成后落地。

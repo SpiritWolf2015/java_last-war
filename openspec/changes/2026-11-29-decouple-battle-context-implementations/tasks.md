@@ -299,6 +299,15 @@
             null 兜底（依赖 `BattleContextView extends` 3 个 access 父接口）、`createHero` 走 null
             变体而 `createNpc` 注入的非对称行为（D27 订正 6/7）；不改 `GameUnitUtils.getSession()`
             的对外语义（D4）；同步 `mock(BattleContextView.class)` 2 个测试文件。
+      - [x] 4.1c.0 **开工前全库实测（本轮完成，见 design D29）**：实测 `BattleContextView`
+            实为 13 直接父接口 + 3 间接父契约 = 16 接口 / 213 方法；`GameUnit` 自身只调
+            `BattleEffectChainAccess.getEffectFactory()`（D19 表格误归 `BattleConfigLookup`），
+            但 `GameUnitUtils.getSession()` 是 60+ 消费方的单一反查入口且绝大多数已赋给窄
+            接口变量；构造链约 180 处测试构造点带 session（157 处 9 参 `new Hero(` + 20 处
+            10 参 `new NPC(`）；3 处 `getXxxAccess` fallback 依赖聚合契约的 3 个 access
+            父接口。⇒ D19 / D27 的「按对象逐个收窄」在 `getSession()` 单点返回上不成立，
+            产出 A 真分别注入 / B 小聚合替代 / C 仅收窄消费端 / D 门面补全 四方案对比，
+            终态待用户确认后开工。本轮仅文档、不改 Java 代码。
 - [ ] 4.2 **C4（4.1a~4.1c 全部完成后单独一批）**：`battle/world/BattleContextView.java`：
       若仍需要一次性取得全部能力的调用方，把聚合契约退化为无运行态字段、只做单行委托的门面，
       且 L0 实现者 SHALL NOT 反向依赖它；否则删除该聚合契约并清理残留引用。
