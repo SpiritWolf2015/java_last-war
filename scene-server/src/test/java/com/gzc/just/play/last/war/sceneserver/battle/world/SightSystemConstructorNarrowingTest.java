@@ -61,10 +61,16 @@ class SightSystemConstructorNarrowingTest {
     @DisplayName("runtimeObjectNarrowed：BattleAssembler 用独立承载者注入可替换的能力域")
     void runtimeObjectNarrowed_assemblerInjectsSevenParameters() throws IOException {
         String source = read(ASSEMBLER);
-        assertTrue(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
-            "identity / playerView SHALL 由 lookupGateway 注入，configLookup 由独立承载者注入");
+        assertTrue(source.contains(
+            "new SightSystem(residualFacade, lookupGateway, lookupGateway, configLookup, residualFacade,"),
+            "outbound / effectChain SHALL 由门面注入，identity / playerView 由 lookupGateway 注入，"
+                + "configLookup 由独立承载者注入");
+        assertFalse(source.contains("new SightSystem(session, lookupGateway, lookupGateway, configLookup, session,"),
+            "对称断言：4.0c 的 session 形态 SHALL 消除");
         assertFalse(source.contains("new SightSystem(session, session, session, configLookup, session,"),
-            "对称断言：4 个 session 的旧形态 SHALL 消除");
+            "对称断言：4.0b 的 4 个 session 旧形态 SHALL 消除");
+        assertTrue(source.contains("residualFacade = new BattleResidualCapabilityFacade(session);"),
+            "门面 SHALL 由装配器在 service 创建前构造");
         assertTrue(source.contains("playerRuntimeService.getPlayerRegistry(), unitRegistry);"),
             "playerLookup / unitRegistry 参数 SHALL 保持不变");
     }

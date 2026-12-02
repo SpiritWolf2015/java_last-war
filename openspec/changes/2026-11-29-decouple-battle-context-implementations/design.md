@@ -1438,3 +1438,88 @@ BattlePlayerLookup` / `BattleNotifyGateway extends BattleOutboundGateway` 间接
 4.0 前置结构批次仍未整体完成：`BattleAssembler` 里 `session` 仍有 **65 处**，批 2（4.0f）
 才把 25 行构造调用中对应参数改传门面；单位链（4.1c / 路径 B）、4.2 聚合契约退化、
 4.3 / 4.4 验收均未做。**阶段 C SHALL NOT 宣告完成。**
+
+## D25 阶段 C 4.0 方案 A 批 2：装配器 25 行构造调用按能力域改参（2026-12-02）
+
+### 范围
+
+承 D24：批 1 已建 `BattleResidualCapabilityFacade`（99 个单行委托方法，尚无调用点）。
+本批把它接入 `BattleAssembler`，把构造调用中传 `session` 的实参按参数静态类型分别改传
+门面 / 已有承载者，其余按硬约束保留。不改 service 签名、不改图绑定。
+
+### 全库实测（D23 规划与实证的三处偏差）
+
+脚本按「`new Xxx(` 括号匹配 + 顶层逗号切分实参 + 各 service 构造器参数类型」逐处核对：
+装配器共 247 行、`session` 65 处；其中 **25 行构造调用、61 个 `session` 实参**，
+参数静态类型分布：
+
+| 参数类型 | 处数 | 本批动作 |
+|---|---|---|
+| 门面 implements 的 7 接口 + `BattleOutboundGateway`（间接） | 35 | 改传 `residualFacade` |
+| `BattleIdentityAccess` | 14 | 改传 `lookupGateway` |
+| `BattleConfigLookup` | 8 | **保留 `session`**（硬约束 1） |
+| `BattleContextView` / `BattleSession`（具体类型） | 4 | 保留 `session` |
+| `attachServices(this)` ×2 + 参数声明 ×2 + 门面创建 1 处 | 5 | 保留 / 新增 |
+
+**订正 1 · D23 的「已有承载者 5 类参数继续用 configLookup / lookupGateway」与实证不符**：
+这 22 处（`BattleConfigLookup` 8 + `BattleIdentityAccess` 14）在 4.0 之前**全部仍传 `session`**
+（4.0a~4.0c 只改了 `SightSystem` 一行的 7 参），并非「已经在用承载者」。本批才按类型分流改参。
+
+**订正 2 · `BattleConfigLookup` 参数 SHALL 保留 `session`**：
+`BattleSession.java:445-629` 的 10 个 config getter 直接返回根对象自身字段
+（`return unitConfig;` 等），由 `attachServices` 从 `configLookup` 赋值；全库 **55 处**
+`setXxxConfig(...)` 调用（10 个测试类，如 `RobotBuyItemAbsorbPrepareSkillTest` /
+`AltarBornSoldierSpawnTest` / `StaticBuildingSpawnTest`）在装配后覆盖这些字段。
+若把这 8 处参数改传 `BattleConfigLookupImpl`，service 将拿到构造期固定的默认配置，
+测试 setter 注入不再生效 ⇒ 行为回归。这是 3.3d 已登记的「8 个 config setter 陷阱」，
+与 3.3e 的 33 个保留方法同属规则级硬约束，SHALL NOT 在本批绕过；留待 4.1c / 路径 B
+单独决策。
+
+**订正 3 · `session` 目标数从「约 5 处」订正为 17 处**：
+D23 批 2 预估改参后降到约 5 处。实测因上述 8 处硬保留，改后 `session` 共 **17 处**
+（65 → 17，减少 48 处）：8 处 `BattleConfigLookup` + 4 处具体类型 +
+`attachServices` ×2 + 参数声明 ×2 + 门面创建 1 处。4.0 未整体完成，SHALL NOT 宣告收窄完成。
+
+### 行为等价实证
+
+- `residualFacade`（35 处）：门面字段静态类型 `BattleContextView`、构造器接收 `BattleSession`，
+  运行时即同一个根对象；99 个方法全部单行委托回根对象（D24），动态分派 / 线程门禁 /
+  子类覆写 / 自调用重载语义不变（D23 关键风险 1）。SHALL NOT 宣称运行时环已消除。
+- `lookupGateway`（14 处）：3.3d 已把 `BattleIdentityAccess` 等 18 个方法收敛到
+  `BattleLookupGatewayImpl` 且 `BattleSession` 全部单行委托；4.0c 已有把 `SightSystem` 的
+  `BattleIdentityAccess` / `BattlePlayerLookup` 两参从 `session` 换成 `lookupGateway` 并通过
+  全量测试的先例。全库测试 `BattleIdentityAccess` 方法覆写实测 0 处。
+- `BattleConfigLookup` 8 处与具体类型 4 处保留：语义逐字不变。
+
+### 实施形态
+
+- `BattleAssembler` 新增 `import BattleResidualCapabilityFacade`、字段
+  `public BattleResidualCapabilityFacade residualFacade;`；在构造器 :163 前
+  `residualFacade = new BattleResidualCapabilityFacade(session);`（门面只存引用、不调方法，
+  早于全部 service 创建，不改变装配顺序环）。
+- 25 行构造调用按上表分流改参（49 处替换）；4 行因 `residualFacade` 变长超过 120 字符，
+  按「逗号后断行 + 续行 12 空格」折行（规范规则 7）。纯 CRLF、无行尾空白、无 >120 行。
+- **同步演进 `SightSystemConstructorNarrowingTest` 第 4 用例**：该源码锁断言
+  `BattleAssembler` 里 `new SightSystem(...)` 的实参形态（D22 真红即基于此），批 2 改参后
+  必须从 `session` 形态改锁 `residualFacade` 形态，并加两条对称断言防回退、一条门面创建断言
+  防假绿。D23 原把该演进放批 3，实证 MUST 与改参同批，否则批 2 验证即红 —— 订正分批归属。
+- 不改 `BattleContextView` 父接口集合、不改 `BattleSession` implements 列表、不改图绑定
+  （3.4 / 2.x 源码锁全部不变）。
+
+### 验证（D9 三件套 + 门禁）
+
+- 编译期 0 环：`mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS，
+  同时证明 49 处替换的类型可解析（`BattleLookupGatewayImpl` 是 `BattleIdentityAccess`、
+  门面是 7 接口 + 3 父契约的子类型）。
+- Dagger 真红沿用 3.3e 基线（本批只改装配器调用点实参，不改图绑定，D9 / 4.0b 先例）。
+- 全量 `mvn test` 8 模块 BUILD SUCCESS；`check_all.py` 12 步 `ALL CHECKS PASSED`
+  （第 9 步层次契约门禁、第 12 步 `allowlist=2 violations=0` 全绿）；
+  `openspec validate --changes` 1 passed 0 failed。
+- 第 6 步 hotswap structural diff（report）记录 `STRUCT P1 +field residualFacade`：新增字段属
+  结构变更，日常停服更新允许，`HOTSWAP_PATCH_MODE=1` 才阻断（D21 同类订正）。
+
+### 状态
+
+4.0 前置结构批次仍未整体完成：`session` 仍有 17 处，批 3（4.0g）才补验收测试；
+单位链（4.1c / 路径 B）、4.2 聚合契约退化、4.3 / 4.4 验收均未做。
+**阶段 C SHALL NOT 宣告完成。**

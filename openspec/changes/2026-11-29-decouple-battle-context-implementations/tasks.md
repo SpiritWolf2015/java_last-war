@@ -249,11 +249,13 @@
             字段静态类型按 `BattleLayerContractTest` 判据收窄为 `BattleContextView`（构造器仍接收
             `BattleSession`，运行时同一根对象）；编译期 0 环 / 全量 `mvn test` /
             `check_all.py` 12 步 / openspec validate 通过。本批门面尚无调用点，属批 2 接线前中间态。
-      - [ ] 4.0f **批 2（待办）**：`BattleAssembler` 25 行构造调用中，声明为上述 7 个接口
-            （含 `BattleOutboundGateway` 间接）的 `session` 实参改传 `residualFacade`；已有承载者的
-            5 类参数继续用 `configLookup` / `lookupGateway`。**保留** `session` 的约 5 处：
-            `attachServices(this)` ×2、`BattleUnitFactory(session)`、
-            `BattleLifecycleCoordinator(session, ...)`、`SessionHeartbeatDelegate(session)`。
+      - [x] 4.0f **批 2（本轮完成，见 design D25）**：`BattleAssembler` 25 行构造调用 /
+            61 个 `session` 实参按参数静态类型分流：35 处改传 `residualFacade`、
+            14 处改传 `lookupGateway`、12 处保留（8 处 `BattleConfigLookup` 因全库 55 处 config
+            setter 注入陷阱硬保留、4 处具体类型）；新增门面字段与 :163 前创建，4 行超长按
+            逗号后断行折行。同步演进 `SightSystemConstructorNarrowingTest` 第 4 用例（源码锁 MUST
+            与改参同批，否则验证即红）。`session` 65 → 17 处，D23「约 5 处」目标按实证订正。
+            编译期 0 环 / 全量 `mvn test` / `check_all.py` 12 步 / openspec validate 通过。
       - [ ] 4.0g **批 3（验收，待办）**：演进 `SightSystemConstructorNarrowingTest`、新建
             `RuntimeObjectContextNarrowingTest`（4.3 的 7 对象断言）与
             `BattleResidualFacadeDelegationOnlyTest`（零额外运行态字段、方法体仅单行委托、
