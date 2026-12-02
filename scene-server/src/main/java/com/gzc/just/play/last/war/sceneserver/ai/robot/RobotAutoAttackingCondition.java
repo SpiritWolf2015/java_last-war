@@ -22,8 +22,8 @@ public class RobotAutoAttackingCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intentSession = RobotBtUtil.sessionOf(unit);
-        BattleUnitSpaceLookup spaceSession = RobotBtUtil.sessionOf(unit);
+        BattlePlayerIntentLookup intentSession = GameUnitUtils.getPlayerIntent(unit);
+        BattleUnitSpaceLookup spaceSession = GameUnitUtils.getUnitSpace(unit);
         if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

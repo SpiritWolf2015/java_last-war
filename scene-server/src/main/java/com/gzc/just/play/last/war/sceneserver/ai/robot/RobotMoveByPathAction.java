@@ -9,6 +9,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.Position;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `CSSBTreeAct_MoveByPath(90005)`：只负责选起始路点并进入持续路径推进态。
@@ -24,10 +25,10 @@ public class RobotMoveByPathAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intent = RobotBtUtil.sessionOf(unit);
-        BattleIdentityAccess identity = RobotBtUtil.sessionOf(unit);
-        BattleMessageGateway gateway = RobotBtUtil.sessionOf(unit);
-        BattleConfigLookup config = RobotBtUtil.sessionOf(unit);
+        BattlePlayerIntentLookup intent = GameUnitUtils.getPlayerIntent(unit);
+        BattleIdentityAccess identity = GameUnitUtils.getIdentity(unit);
+        BattleMessageGateway gateway = GameUnitUtils.getMessageGateway(unit);
+        BattleConfigLookup config = GameUnitUtils.getConfigLookup(unit);
         if (intent == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

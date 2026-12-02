@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,11 +48,11 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_combatSitesUseNarrowInterfaces() throws IOException {
         String source = read(COMBAT);
         assertFalse(source.contains("BattleContextView"), "COMBAT SHALL 零聚合契约残留");
-        assertEquals(1, count(source, "BattleNotifyGateway s = GameUnitUtils.getSession(unit);"),
+        assertEquals(1, count(source, "BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(unit);"),
             "notifyBlastHurt 归属 BattleNotifyGateway");
         assertEquals(1, count(source, "BattleEffectChainAccess session = attacker != null"),
             "getPassiveSkillManager 归属 BattleEffectChainAccess");
-        assertEquals(1, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);"),
+        assertEquals(1, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);"),
             "resetPos 归属 BattleUnitSpaceLookup");
         assertEquals(1, count(source, "BattleUnitLookup lookup = GameUnitUtils.getUnitLookup(unit);"),
             "getSkillManager 归属 BattleUnitLookup");
@@ -64,11 +67,11 @@ class ConsumerSiteNarrowingTest {
     void runtimeObjectNarrowed_movementSitesUseNarrowInterfaces() throws IOException {
         String source = read(MOVEMENT);
         assertFalse(source.contains("BattleContextView"), "MOVE SHALL 零聚合契约残留");
-        assertEquals(3, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);"),
+        assertEquals(3, count(source, "BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);"),
             "resetPos / resetPosByPath / 透传给 BattleUnitLookup 私有方法共 3 处");
-        assertEquals(1, count(source, "BattleNotifyGateway session = GameUnitUtils.getSession(unit);"),
+        assertEquals(1, count(source, "BattleNotifyGateway session = GameUnitUtils.getNotifyGateway(unit);"),
             "notifySkillModelStartForceMoveStop 归属 BattleNotifyGateway");
-        assertEquals(1, count(source, "BattleUnitLookup session = GameUnitUtils.getSession(unit);"),
+        assertEquals(1, count(source, "BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);"),
             "仅透传给私有方法的局部变量 SHALL 收窄为 BattleUnitLookup");
         assertEquals(5, count(source, "BattleUnitLookup session"),
             "1 处局部变量 + 4 处私有方法参数 SHALL 全部声明为 BattleUnitLookup");
@@ -86,12 +89,23 @@ class ConsumerSiteNarrowingTest {
     }
 
     @Test
-    @DisplayName("runtimeObjectNarrowed：RobotBtUtil.sessionOf 单一入口按计划留 A-3")
-    void runtimeObjectNarrowed_robotEntryRemainsForA3() throws IOException {
-        assertTrue(read(ROBOT_BT_UTIL).contains("static BattleContextView sessionOf(GameUnit unit)"),
-            "~60 处机器人节点的单一入口 SHALL 在 A-3 拆除，A-2 不动");
-        assertTrue(read(ROBOT_BT_UTIL).contains("return GameUnitUtils.getSession(unit);"),
-            "对称断言：入口仍经 getSession 取聚合契约，验证 A-3 尚未完成");
+    @DisplayName("runtimeObjectNarrowed：A-3 拆除 sessionOf 单一入口，全库零 getSession 调用")
+    void runtimeObjectNarrowed_robotEntryRemovedAndNoGetSessionCalls() throws IOException {
+        String util = read(ROBOT_BT_UTIL);
+        assertFalse(util.contains("sessionOf("), "RobotBtUtil.sessionOf SHALL 删除");
+        assertFalse(util.contains("BattleContextView"), "RobotBtUtil SHALL 零聚合契约残留");
+
+        List<File> javaFiles = new ArrayList<>();
+        collectJava(repoRoot().resolve(MAIN).toFile(), javaFiles);
+        List<String> offenders = new ArrayList<>();
+        for (File file : javaFiles) {
+            String source = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            if (source.contains("GameUnitUtils.getSession(") || source.contains("sessionOf(")) {
+                offenders.add(file.getName());
+            }
+        }
+        assertTrue(offenders.isEmpty(),
+            "A-3 SHALL 消除全部 147 处 getSession / sessionOf 调用：" + offenders);
     }
 
     @Test
@@ -114,10 +128,12 @@ class ConsumerSiteNarrowingTest {
         for (String signature : signatures) {
             assertTrue(source.contains(signature), "typed getter SHALL 存在：" + signature);
         }
-        assertEquals(12, count(source, "return unit.getBattleSession();"),
-            "11 个 typed getter + getSession SHALL 全部经同一字段向上转型，零 fallback");
+        assertEquals(11, count(source, "return unit == null ? null : unit.getBattleSession();"),
+            "A-3 判空订正：11 个 typed getter SHALL 保留 sessionOf 的 unit == null 语义");
+        assertEquals(1, count(source, "return unit.getBattleSession();"),
+            "getSession SHALL 保持原样（D4），不随 typed getter 补判空");
         assertTrue(source.contains("public static BattleContextView getSession(GameUnit unit)"),
-            "getSession 对外返回类型 SHALL 由 A-4 收敛，A-2 保持（D4）");
+            "getSession 对外返回类型 SHALL 由 A-4 收敛，A-3 保持（D4）");
     }
 
     @Test
@@ -166,6 +182,20 @@ class ConsumerSiteNarrowingTest {
         assertTrue(hasMethod(BattleUnitSpaceLookup.class, "resetPosByPath"));
         assertTrue(hasMethod(BattleUnitLookup.class, "getAllUnits"));
         assertTrue(hasMethod(BattleIdentityAccess.class, "getCurrentBattleTimeMillis"));
+    }
+
+    private static void collectJava(File dir, List<File> out) {
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            if (file.isDirectory()) {
+                collectJava(file, out);
+            } else if (file.getName().endsWith(".java")) {
+                out.add(file);
+            }
+        }
     }
 
     private static boolean hasMethod(Class<?> type, String name) {

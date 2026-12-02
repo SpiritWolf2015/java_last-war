@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_EnemyTargetHpLowerThanHit(80036)`：
@@ -18,7 +19,7 @@ public class RobotEnemyTargetHpLowerThanHitCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

@@ -108,8 +108,8 @@ public class BuffManager implements InBattleService, BuffManagerAccess {
         if (!canAddBuff(effectConfig)) {
             return false;
         }
-        BattleEffectChainAccess effectChain = GameUnitUtils.getSession(owner);
-        BattleIdentityAccess identity = GameUnitUtils.getSession(owner);
+        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(owner);
+        BattleIdentityAccess identity = GameUnitUtils.getIdentity(owner);
         int modelId = effectConfig.getEffectId();
 
         // ==================== 对齐 C++ Buff 三种关系：互斥/覆盖/堆叠 ====================
@@ -322,7 +322,7 @@ public class BuffManager implements InBattleService, BuffManagerAccess {
         }
 
         // 第五阶段 child 对象化：先让 `BuffSightObject` 对当前 watcher Disappear，再做属性恢复。
-        BattleEffectChainAccess effectChain = owner != null ? GameUnitUtils.getSession(owner) : null;
+        BattleEffectChainAccess effectChain = owner != null ? GameUnitUtils.getEffectChain(owner) : null;
         int modelId = (config != null) ? config.getEffectId() : 0;
         if (effectChain != null && modelId > 0) {
             effectChain.getSightSystem().unregisterBuffSightObject(buff);

@@ -95,7 +95,7 @@ public class HealEffect extends SkillEffect implements InBattleService {
             return;
         }
         BattleUnitSpaceLookup session =
-            caster != null ? GameUnitUtils.getSession(caster) : null;
+            caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
         for (GameUnit target : targets) {
             if (target == null || target.isDead()) {
                 continue;

@@ -343,7 +343,7 @@ public class Skill implements InBattleService {
     }
 
     private boolean isHeroGasSkill(Hero hero, int skillId) {
-        BattleConfigLookup config = GameUnitUtils.getSession(hero);
+        BattleConfigLookup config = GameUnitUtils.getConfigLookup(hero);
         if (config == null) {
             return false;
         }
@@ -818,13 +818,13 @@ public class Skill implements InBattleService {
             targets != null ? targets.size() : -1,
             config != null && config.getEffects() != null ? config.getEffects().size() : -1,
             config != null && config.getEffects() != null ? joinEffectIds() : "null",
-            caster != null && GameUnitUtils.getSession(caster) != null
-                ? GameUnitUtils.getSession(caster).getBattleId() : -1L,
+            caster != null && GameUnitUtils.getUnitLookup(caster) != null
+                ? GameUnitUtils.getIdentity(caster).getBattleId() : -1L,
             getSkillType() == SkillType.NORMAL_ATTACK,
             targets != null && !targets.isEmpty() ? targets.get(0).getObjectId() : 0L,
             describeEffectTypes());
-        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getSession(caster) : null;
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getSession(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getEffectChain(caster) : null;
         // 对齐 C++：召唤物/士兵释放技能时，效果归属与被动触发应重映射到父英雄。
 
         GameUnit masterForEffects = caster;
@@ -911,8 +911,8 @@ public class Skill implements InBattleService {
      * 触发间隔效果
      */
     private void triggerIntervalEffects(long currentTime) {
-        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getSession(caster) : null;
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getSession(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getEffectChain(caster) : null;
         GameUnit masterForEffects = caster;
         if (space != null && caster != null) {
             GameUnit remap = space.resolveMasterAsHeroForEffects(caster);
@@ -1163,7 +1163,7 @@ public class Skill implements InBattleService {
         }
 
         if (caster instanceof Hero hero) {
-            BattleNotifyGateway notify = GameUnitUtils.getSession(hero);
+            BattleNotifyGateway notify = GameUnitUtils.getNotifyGateway(hero);
             if (notify != null) {
                 notify.notifySkillInfoChanged(hero.getObjectId());
             }
@@ -1255,7 +1255,7 @@ public class Skill implements InBattleService {
         if (!(caster instanceof Hero hero)) {
             return;
         }
-        BattleNotifyGateway notify = GameUnitUtils.getSession(hero);
+        BattleNotifyGateway notify = GameUnitUtils.getNotifyGateway(hero);
         if (notify != null) {
             notify.notifySkillInfoChanged(hero.getObjectId());
         }
@@ -1301,7 +1301,7 @@ public class Skill implements InBattleService {
             if (!GameUnitUtils.getCombatAccess(caster).changePersonalCp(caster, -consumeCp)) {
                 return false;
             }
-            BattleOutboundGateway outbound = GameUnitUtils.getSession(caster);
+            BattleOutboundGateway outbound = GameUnitUtils.getOutbound(caster);
             if (outbound != null) {
                 outbound.notifyCurCp(caster.getObjectId(), caster.getPersonalCp(), caster.getTeamCp());
             }

@@ -46,7 +46,7 @@ public class SwitchEffect extends SkillEffect implements InBattleService {
         if (passiveIds == null || passiveIds.isEmpty()) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
         if (session == null) {
             return;
         }

@@ -168,7 +168,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         if (caster == null) {
             return null;
         }
-        return GameUnitUtils.getSession(caster);
+        return GameUnitUtils.getEffectChain(caster);
     }
 
     /**
@@ -303,7 +303,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         if (caster == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
         if (session == null) {
             return;
         }

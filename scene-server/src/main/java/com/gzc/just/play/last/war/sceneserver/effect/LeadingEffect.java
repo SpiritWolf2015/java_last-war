@@ -81,10 +81,10 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         this.endAtMillis = startTime + durationMs;
 
         if (caster != null) {
-            this.notifyGateway = GameUnitUtils.getSession(caster);
-            this.playerLookup = GameUnitUtils.getSession(caster);
-            this.intent = GameUnitUtils.getSession(caster);
-            this.outbound = GameUnitUtils.getSession(caster);
+            this.notifyGateway = GameUnitUtils.getNotifyGateway(caster);
+            this.playerLookup = GameUnitUtils.getPlayerIntent(caster);
+            this.intent = GameUnitUtils.getPlayerIntent(caster);
+            this.outbound = GameUnitUtils.getOutbound(caster);
         }
         this.leadingTarget = selectTarget();
         this.leadingTargetGuid = leadingTarget != null ? leadingTarget.getObjectId() : 0L;
@@ -105,10 +105,10 @@ public class LeadingEffect extends SkillEffect implements InBattleService {
         }
 
         if (notifyGateway == null) {
-            notifyGateway = GameUnitUtils.getSession(caster);
-            playerLookup = GameUnitUtils.getSession(caster);
-            intent = GameUnitUtils.getSession(caster);
-            outbound = GameUnitUtils.getSession(caster);
+            notifyGateway = GameUnitUtils.getNotifyGateway(caster);
+            playerLookup = GameUnitUtils.getPlayerIntent(caster);
+            intent = GameUnitUtils.getPlayerIntent(caster);
+            outbound = GameUnitUtils.getOutbound(caster);
         }
 
         // ── 对齐 C++ Leading::Update 中断门 ──

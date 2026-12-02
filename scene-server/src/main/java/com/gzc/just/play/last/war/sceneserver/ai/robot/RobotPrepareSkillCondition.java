@@ -10,6 +10,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfig;
 import com.gzc.just.play.last.war.sceneserver.config.SkillConfigManager;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.skill.Skill;
@@ -31,12 +32,12 @@ public class RobotPrepareSkillCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup session = RobotBtUtil.sessionOf(unit);
+        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
+        long now = RobotBtUtil.nowMillis(GameUnitUtils.getIdentity(unit), unit);
 
         Memory mem = RobotBtUtil.memoryOf(unit);
         if (mem == null) {

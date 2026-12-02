@@ -11,6 +11,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.target.TargetSelectionServi
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 选择/维持锁定目标：优先复用已锁目标，否则按共享 TargetSelectionService 选敌并发送 LockTar。
@@ -39,8 +40,8 @@ public class RobotAcquireTargetAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup spaceSession = RobotBtUtil.sessionOf(unit);
-        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        BattleUnitSpaceLookup spaceSession = GameUnitUtils.getUnitSpace(unit);
+        BattleMessageGateway messageSession = GameUnitUtils.getMessageGateway(unit);
         if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }
@@ -58,7 +59,7 @@ public class RobotAcquireTargetAction extends ActionNode {
         }
 
         long bestTargetObjGuid = targetSelectionService.findNearestEnemyByHate(
-            RobotBtUtil.sessionOf(unit), unit, ACQUIRE_SCAN_RANGE);
+            GameUnitUtils.getUnitSpace(unit), unit, ACQUIRE_SCAN_RANGE);
         GameUnit best = bestTargetObjGuid > 0 ? spaceSession.getUnit(bestTargetObjGuid) : null;
         if (best == null) {
             if (locked > 0) {

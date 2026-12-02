@@ -340,7 +340,7 @@ public class PassiveSkillManager implements ProcessService {
     private long resolveBattleTime(GameUnit owner, long fallbackMillis) {
         BattleIdentityAccess battleSession = identity;
         if (battleSession == null && owner != null) {
-            battleSession = GameUnitUtils.getSession(owner);
+            battleSession = GameUnitUtils.getIdentity(owner);
         }
         long battleNow = battleSession != null ? battleSession.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : fallbackMillis;

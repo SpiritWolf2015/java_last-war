@@ -2292,3 +2292,122 @@ getter（A-2）是纯 `return unit.getBattleSession();`，传 null 会 NPE。测
 验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
 后续按用户确认的范围分批实施，沿用 D9 三件套并跑全量 `mvn test`。
 **阶段 C SHALL NOT 宣告完成。**
+
+## D33 阶段 C 4.1c' 方案 A 第三子批 A-3 实施（2026-12-02）
+
+### Context 与目标
+
+D32 实测（147 处 / 65 文件）后用户选择「A-3 一次做完」：全量改名 +
+判空订正 + 源码锁同批演进，不拆子批。
+
+### 实施形态
+
+**1. 映射表生成**：脚本按「赋值目标类型 / 字段声明 / 链式方法 / 被调方法签名 /
+返回类型」逐处推断，得到 144 处自动替换 + 3 处 special + **0 unresolved**。
+
+| 判定依据 | 目标 getter |
+|---|---|
+| 11 个窄接口声明 | `getUnitLookup` / `getUnitSpace` / `getMessageGateway` / `getPlayerIntent` / `getIdentity` / `getConfigLookup` / `getRobotSkillMemory` / `getEffectChain` / `getLifecycle` / `getNotifyGateway` / `getOutbound` |
+| `BattlePlayerLookup`（2 处） | `getPlayerIntent`（`BattlePlayerIntentLookup extends BattlePlayerLookup`，向上转型） |
+| `beginReliving` / `endReliving` | `getLifecycle` |
+| `getBattleId` / `nowMillis(...)` | `getIdentity` |
+| `getUnit` / `getPassiveSkillManager` | `getUnitLookup` / `getEffectChain` |
+| `resolveNormalAttackSkillId(...)` | `getConfigLookup` |
+| `findNearestEnemyByHate(...)` | `getUnitSpace` |
+| 纯判空 `== null` | 任意 getter（用 `getUnitLookup`） |
+| 跨行声明（向上 2 行） | 按声明类型 |
+
+**2. 65 文件批量替换**：144 处调用改为 `GameUnitUtils.getXxx(...)`；24 个 `ai/robot`
+文件补 `GameUnitUtils` import（原本只调 `RobotBtUtil.sessionOf`），由 spotless 排序。
+按 `Java注释与日志语言规则.md` 第 5 节要求，`git diff` 逐文件抽查关键文件
+（COMBAT 三元 / `RobotBtUtil` / `RobotHeroBehaviorTreeUtils`）后再跑全量回归。
+
+**3. 3 处 special**：
+
+- 删 `RobotBtUtil.sessionOf` 方法（:19-24）与 `BattleContextView` import；内部 4 处
+  改 `getRobotSkillMemory` / `getConfigLookup` ×2 / `getPlayerIntent`。
+- `RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit)` 8 处改
+  `nowMillis(GameUnitUtils.getIdentity(unit), unit)`。
+- `RobotHeroBehaviorTreeUtils` 的 `var session = sessionOf(heroUnit)` 拆为
+  `BattleIdentityAccess identity = getIdentity(heroUnit)` +
+  `BattleConfigLookup config = getConfigLookup(heroUnit)`：原 `session` 同时供
+  `resolveAiTypeFromBattle(BattleIdentityAccess)` 与 `getRobotAiConfig()` 使用，
+  跨 2 能力域，两个变量 runtime 同一对象，`identity != null && config != null`
+  与原 `session != null` 等价。
+
+**4. 判空订正（D32 订正 3 路径 a）**：11 个 typed getter 补
+`return unit == null ? null : unit.getBattleSession();`，`getSession` 保持
+`return unit.getBattleSession();`（D4）。`sessionOf` 原有的 `unit == null` 语义
+由 getter 层统一承接。
+
+**5. 源码锁同批演进**：`ConsumerSiteNarrowingTest` 8 用例中用例 3 改为
+「删 `sessionOf` + 全库扫描零 `getSession` / `sessionOf` 调用」，用例 4 的
+return 计数改为 11 判空 + 1 原样；`SkillEffectChainNarrowingTest` 4 处
+`getSession(caster)` 断言改 `getEffectChain(caster)`。
+
+### 实证订正：脚本推断偏差由编译捕获
+
+脚本按「全文件同名变量」推断时，COMBAT `:285` 的
+`session = GameUnitUtils.getSession(unit);`（`session` 声明为
+`BattleEffectChainAccess`）被误判为 `getLifecycle`（同文件后有
+`BattleLifecycleAccess session`）。编译报
+`BattleLifecycleAccess 无法转换为 BattleEffectChainAccess`，修为 `getEffectChain`
+后 0 环通过。
+
+**安全性质**：11 个 typed getter 全部返回同一个 `unit.getBattleSession()`，
+推断偏差只会导致「静态类型不兼容 → 编译失败」，**不会静默改变运行时行为**。
+这是 A-3 能对 65 文件做批量替换的前提。
+
+改完后全库生产代码 `GameUnitUtils.getSession(` / `sessionOf(` 调用**零残留**；
+`BattleContextView` 生产残留 14 → 13 个文件（`RobotBtUtil` 的 import 被 spotless
+清理），剩余均为 A-4 单位链与 A-5 契约/门面/Javadoc。
+
+### 行为等价实证
+
+- 所有 typed getter 返回同一字段、同一运行时对象，改名零语义变化。
+- 判空订正保留 `sessionOf` 的 `unit == null` 语义；`getSession` 保持原样，
+  3 个 `getXxxAccess` fallback 仍逐字为 `session != null ? session : new XxxService()`。
+- `RobotHeroBehaviorTreeUtils` 拆分后两变量 runtime 同一对象，判空等价。
+- `GameUnit` / `BattleAssembler:191` / 工厂链 / `getBattleSession()` 零改动，
+  由源码锁对称锁定。
+- 定向回归覆盖 `LeadingEffectTest` / `LinkEffectTest` / `RangeEffectTest` /
+  `RobotConfigDrivenBehaviorTreeTest` / `RobotHighFreqNodesSemanticTest` /
+  `SkillManagerTest` 等 A-3 新纳入消费面的测试，208 用例全绿。
+
+### 硬约束复核（D29 硬约束表）
+
+| # | 结果 |
+|---|---|
+| 1 17 接口 / 213 方法、`BattleSession implements` 集合 | ✅ 未动 |
+| 2 门面字段静态类型 | ✅ 未动 |
+| 3 `getSession()` 对外语义与 3 处 null fallback | ✅ 保持原样 |
+| 4 无第二聚合实现者 | ✅ 未动 |
+| 5 `BattleAssembler:191` 唯一聚合注入入口 | ✅ 未动 |
+| 6 工厂 `createHero` / `createNpc` 非对称 | ✅ 未动 |
+| 7 一文件一主体 / 无 lambda·switch / CRLF + spotless | ✅ 65 文件全部纯 CRLF |
+| 8 六处源码锁与 mock 2 文件 | ✅ 3 处旧断言同批演进，定向全绿 |
+
+### A-4 预告
+
+A-4 删 `GameUnitUtils.getSession()` 与 `GameUnit.battleSession` 聚合字段，改为
+N 个窄接口字段（由 `BattleAssembler:191` 分别注入）；此时 `getSession` 已零调用点，
+typed getter 层成为唯一入口，A-4 只需把 11 个 getter 的实现从
+`unit.getBattleSession()` 改为 `unit.getXxx()`，并处理约 180 处测试构造点。
+
+### 真红与验证
+
+- `mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS（编译期 0 环）。
+- 定向回归 22 类 **208 用例**：`Tests run: 208, Failures: 0, Errors: 0`。
+- 真红：临时把 `RobotAbsorbAction` 一处 `GameUnitUtils.getUnitSpace(unit)` 改回
+  `GameUnitUtils.getSession(unit)`（编译仍通过），`-Dtest=ConsumerSiteNarrowingTest`
+  报 `Tests run: 8, Failures: 1` / `BUILD FAILURE`，`RED OK`；`finally` 恢复，
+  `RESTORED=True` 且 `GOOD count=1`。
+- 全量 `mvn test` 8 模块、`python scripts/ci/check_all.py` 12 步、
+  `openspec validate --changes` 均通过（见提交记录）。
+
+### 状态
+
+tasks `4.1c.3` 勾选；A-4 / A-5 待办。
+`GameUnitUtils.getSession()` 已零调用点但按 D4 保留到 A-4；
+`RobotBtUtil.sessionOf` 已删除；全库消费点只依赖 11 个 typed getter。
+**阶段 C SHALL NOT 宣告完成。**

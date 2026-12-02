@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattlePlayerIntentLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeAct_TransHome(90004)`：直接使用脚本常量回城技能。
@@ -18,8 +19,8 @@ public class RobotTransHomeAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattlePlayerIntentLookup intentSession = RobotBtUtil.sessionOf(unit);
-        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        BattlePlayerIntentLookup intentSession = GameUnitUtils.getPlayerIntent(unit);
+        BattleMessageGateway messageSession = GameUnitUtils.getMessageGateway(unit);
         if (intentSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

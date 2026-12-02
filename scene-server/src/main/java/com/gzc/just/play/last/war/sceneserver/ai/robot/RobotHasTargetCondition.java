@@ -34,7 +34,7 @@ public class RobotHasTargetCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

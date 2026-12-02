@@ -318,7 +318,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillId <= 0 || target == null) {
             return true;
         }
-        BattleEffectChainAccess battleSession = GameUnitUtils.getSession(target);
+        BattleEffectChainAccess battleSession = GameUnitUtils.getEffectChain(target);
         if (battleSession == null) {
             return true;
         }
@@ -335,7 +335,7 @@ public class BuffInstance implements InBattleService {
         if (passiveSkillUniqueId <= 0 || target == null) {
             return;
         }
-        BattleEffectChainAccess battleSession = GameUnitUtils.getSession(target);
+        BattleEffectChainAccess battleSession = GameUnitUtils.getEffectChain(target);
         if (battleSession == null) {
             return;
         }
@@ -393,9 +393,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
         if (session == null) {
-            session = GameUnitUtils.getSession(target);
+            session = GameUnitUtils.getEffectChain(target);
         }
         if (session == null) {
             return;
@@ -420,9 +420,9 @@ public class BuffInstance implements InBattleService {
         if (effectConfig == null || caster == null || target == null) {
             return;
         }
-        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getEffectChain(caster);
         if (session == null) {
-            session = GameUnitUtils.getSession(target);
+            session = GameUnitUtils.getEffectChain(target);
         }
         if (session == null) {
             return;

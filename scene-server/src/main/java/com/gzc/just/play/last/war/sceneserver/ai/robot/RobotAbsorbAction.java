@@ -8,6 +8,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitSpaceLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
@@ -28,8 +29,8 @@ public class RobotAbsorbAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitSpaceLookup spaceSession = RobotBtUtil.sessionOf(unit);
-        BattleMessageGateway messageSession = RobotBtUtil.sessionOf(unit);
+        BattleUnitSpaceLookup spaceSession = GameUnitUtils.getUnitSpace(unit);
+        BattleMessageGateway messageSession = GameUnitUtils.getMessageGateway(unit);
         if (spaceSession == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

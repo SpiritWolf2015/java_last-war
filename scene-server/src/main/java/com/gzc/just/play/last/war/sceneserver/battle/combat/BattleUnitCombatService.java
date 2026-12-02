@@ -261,9 +261,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++：暴击时额外广播 NotifyBlastHurt（用于客户端表现）。
         if (critical && actualDamage > 0) {
-            BattleNotifyGateway s = GameUnitUtils.getSession(unit);
+            BattleNotifyGateway s = GameUnitUtils.getNotifyGateway(unit);
             if (s == null && attacker != null) {
-                s = GameUnitUtils.getSession(attacker);
+                s = GameUnitUtils.getNotifyGateway(attacker);
             }
             if (s != null) {
                 s.notifyBlastHurt(unit.getObjectId(), actualDamage);
@@ -280,9 +280,9 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
         // 对齐 C++ 被动触发链（ApplyHurt 的末尾触发）。
         BattleEffectChainAccess session = attacker != null
-            ? GameUnitUtils.getSession(attacker) : GameUnitUtils.getSession(unit);
+            ? GameUnitUtils.getEffectChain(attacker) : GameUnitUtils.getEffectChain(unit);
         if (session == null) {
-            session = GameUnitUtils.getSession(unit);
+            session = GameUnitUtils.getEffectChain(unit);
         }
         PassiveSkillManager pm = session != null ? session.getPassiveSkillManager() : null;
 
@@ -437,7 +437,7 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
 
     /** 复活后修正落点，对齐 C++ ResetPos（session 为空的 standalone 单位跳过）。 */
     private void resetPositionAfterRevive(GameUnit unit) {
-        BattleUnitSpaceLookup session = GameUnitUtils.getSession(unit);
+        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(unit);
         if (session == null) {
             return;
         }
@@ -470,14 +470,14 @@ public class BattleUnitCombatService implements InBattleService, BattleCombatAcc
             return;
         }
         if (!hero.isReliving()) {
-            BattleLifecycleAccess session = GameUnitUtils.getSession(hero);
+            BattleLifecycleAccess session = GameUnitUtils.getLifecycle(hero);
             if (session != null) {
                 session.beginReliving(hero, hero.getDeathTime() + hero.getReliveTimeMillis());
             }
             return;
         }
         if (System.currentTimeMillis() >= hero.getReliveEndTimeMillis()) {
-            BattleLifecycleAccess session = GameUnitUtils.getSession(hero);
+            BattleLifecycleAccess session = GameUnitUtils.getLifecycle(hero);
             if (session != null) {
                 session.rebornHero(hero.getObjectId());
             }

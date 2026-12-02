@@ -55,7 +55,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
         // 只有 NPC 才进入回生动作（TryCastToNPC 非空）。对英雄进入回生态会抢走
         // CSSHero::CheckDeadState 的死亡计时，导致英雄原地低血复活而不是泉水满血复活。
         if (o instanceof com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC) {
-            GameUnitUtils.getSession(o).beginReliving(o, reliveAtMillis);
+            GameUnitUtils.getLifecycle(o).beginReliving(o, reliveAtMillis);
         }
     }
 
@@ -89,7 +89,7 @@ public class PassiveEffectRelive implements InBattleService, PassiveEffect {
             GameUnitUtils.getCombatAccess(o).reviveTo(o, targetHp, targetMp);
         }
 
-        GameUnitUtils.getSession(o).endReliving(o);
+        GameUnitUtils.getLifecycle(o).endReliving(o);
         finished = true;
     }
 

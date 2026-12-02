@@ -76,10 +76,10 @@ public class RangeEffect extends SkillEffect implements InBattleService {
         if (caster == null) {
             return;
         }
-        this.notifyGateway = GameUnitUtils.getSession(caster);
-        this.unitLookup = GameUnitUtils.getSession(caster);
-        this.identity = GameUnitUtils.getSession(caster);
-        this.effectChain = GameUnitUtils.getSession(caster);
+        this.notifyGateway = GameUnitUtils.getNotifyGateway(caster);
+        this.unitLookup = GameUnitUtils.getUnitLookup(caster);
+        this.identity = GameUnitUtils.getIdentity(caster);
+        this.effectChain = GameUnitUtils.getEffectChain(caster);
         this.triggeredTimes = 0;
 
         // 对齐 C++ AddEffectsFromCfg：RangeEffect 的起点/方向应使用链路层传入的快照（delay 也不漂移）。

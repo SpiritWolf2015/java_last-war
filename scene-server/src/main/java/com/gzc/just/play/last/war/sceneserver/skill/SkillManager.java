@@ -352,10 +352,10 @@ public class SkillManager implements InBattleService {
     }
 
     private GameUnit resolveQueuedTarget() {
-        if (nextTargetObjGuid <= 0 || owner == null || GameUnitUtils.getSession(owner) == null) {
+        if (nextTargetObjGuid <= 0 || owner == null || GameUnitUtils.getUnitLookup(owner) == null) {
             return null;
         }
-        return GameUnitUtils.getSession(owner).getUnit(nextTargetObjGuid);
+        return GameUnitUtils.getUnitLookup(owner).getUnit(nextTargetObjGuid);
     }
 
     private double getOwnerPosX() {
@@ -481,7 +481,7 @@ public class SkillManager implements InBattleService {
     }
 
     private long resolveNowMillis() {
-        BattleIdentityAccess identity = owner != null ? GameUnitUtils.getSession(owner) : null;
+        BattleIdentityAccess identity = owner != null ? GameUnitUtils.getIdentity(owner) : null;
         long battleNow = identity != null ? identity.getCurrentBattleTimeMillis() : 0L;
         return battleNow > 0L ? battleNow : System.currentTimeMillis();
     }

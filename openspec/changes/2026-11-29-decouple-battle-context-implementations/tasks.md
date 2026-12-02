@@ -330,8 +330,20 @@
             演进 `ConsumerSiteNarrowingTest`（8 用例，源码锁与改参同批）+ 真红。
             编译期 0 环、定向 13 类 95 用例、全量 `mvn test`、`check_all.py`
             12 步、openspec validate 均通过。11 个 getter 已就位，A-3 不再需要新建。
-      - [ ] 4.1c.3 **A-3**：消费点从 `GameUnitUtils.getSession(unit)` 改为对应 typed
-            getter；拆 `RobotBtUtil.sessionOf` 单一入口为各能力域直取。
+      - [x] 4.1c.3 **A-3 已完成（见 design D33）**：按 D32 订正后的完整范围一次做完。
+            脚本按赋值目标类型 / 字段声明 / 链式方法 / 被调方法签名 / 返回类型逐处
+            推断，144 处自动替换 + 3 处 special + 0 unresolved；**65 文件**的
+            147 处 `getSession` / `sessionOf` 调用全部改为 `GameUnitUtils.getXxx(...)`，
+            全库生产代码零残留；删 `RobotBtUtil.sessionOf` 定义与 `BattleContextView`
+            import，24 个 robot 文件补 `GameUnitUtils` import；
+            `RobotHeroBehaviorTreeUtils` 的 `var session` 拆为 `BattleIdentityAccess`
+            + `BattleConfigLookup` 两个窄接口变量。
+            **判空订正**：11 个 typed getter 补 `unit == null ? null : ...`，
+            `getSession` 保持原样（D4）。            同批演进 `ConsumerSiteNarrowingTest`
+            （8 用例，用例 3 改为全库零调用扫描 + 判空计数）与
+            `SkillEffectChainNarrowingTest`（4 处 `getSession` 断言改 `getEffectChain`）。
+            编译期 0 环、定向 22 类 208 用例、全量 `mvn test`、`check_all.py`
+            12 步、openspec validate 均通过。A-4 时 `getSession` 已零调用点。
       - [x] 4.1c.3.0 **开工前全库实测（本轮完成，见 design D32）**：实测调用面为
             **147 处 / 65 文件**（D29/D30 的「60+」估计偏低），`ai/robot` 40 /
             `skill` 9 / `effect` 6 / 其余 10；形态为赋值型 104、字段/变量重新赋值 20、

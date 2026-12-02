@@ -96,8 +96,8 @@ public class DamageEffect extends SkillEffect implements InBattleService {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getSession(caster) : null;
-        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getSession(caster) : null;
+        BattleEffectChainAccess effectChain = caster != null ? GameUnitUtils.getEffectChain(caster) : null;
+        BattleUnitSpaceLookup space = caster != null ? GameUnitUtils.getUnitSpace(caster) : null;
         PassiveSkillManager pm = effectChain != null ? effectChain.getPassiveSkillManager() : null;
         boolean normalAttack = sourceSkill != null && sourceSkill.getSkillType() == SkillType.NORMAL_ATTACK;
 

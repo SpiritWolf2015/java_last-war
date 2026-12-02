@@ -47,11 +47,11 @@ public class SummonSkillEffect extends SkillEffect {
 
     @Override
     protected void onBegin() {
-        BattleIdentityAccess identity = GameUnitUtils.getSession(caster);
-        BattleEffectChainAccess effectChain = GameUnitUtils.getSession(caster);
-        BattleUnitSpaceLookup space = GameUnitUtils.getSession(caster);
-        BattleOutboundGateway outbound = GameUnitUtils.getSession(caster);
-        BattleNotifyGateway notifyGateway = GameUnitUtils.getSession(caster);
+        BattleIdentityAccess identity = GameUnitUtils.getIdentity(caster);
+        BattleEffectChainAccess effectChain = GameUnitUtils.getEffectChain(caster);
+        BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(caster);
+        BattleOutboundGateway outbound = GameUnitUtils.getOutbound(caster);
+        BattleNotifyGateway notifyGateway = GameUnitUtils.getNotifyGateway(caster);
         if (identity == null) {
             LOGGER.warn("SUMMON skipped (no session): caster={} effectId={} name={}",
                 caster.getObjectId(), config.getEffectId(), config.getEffectName());

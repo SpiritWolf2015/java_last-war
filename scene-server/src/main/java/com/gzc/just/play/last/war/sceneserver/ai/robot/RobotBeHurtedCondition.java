@@ -34,7 +34,7 @@ public class RobotBeHurtedCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        long now = RobotBtUtil.nowMillis(RobotBtUtil.sessionOf(unit), unit);
+        long now = RobotBtUtil.nowMillis(GameUnitUtils.getIdentity(unit), unit);
         long windowMs = Math.max(0L, (long) windowSeconds * 1000L);
 
         int sum = GameUnitUtils.getBehaviorAccess(unit)

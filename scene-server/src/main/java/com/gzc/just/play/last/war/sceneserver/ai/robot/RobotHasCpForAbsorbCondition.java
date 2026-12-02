@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectCamp;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.NPC;
 
@@ -26,7 +27,7 @@ public class RobotHasCpForAbsorbCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
         if (session == null || !(unit instanceof Hero hero) || hero.isDead()) {
             return Result.FAILURE;
         }

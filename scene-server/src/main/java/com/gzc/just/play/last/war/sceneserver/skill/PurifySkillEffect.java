@@ -37,7 +37,7 @@ public class PurifySkillEffect extends SkillEffect {
 
     @Override
     protected void onBegin() {
-        BattleNotifyGateway notifyGateway = caster != null ? GameUnitUtils.getSession(caster) : null;
+        BattleNotifyGateway notifyGateway = caster != null ? GameUnitUtils.getNotifyGateway(caster) : null;
         for (GameUnit t : targets) {
             if (t == null || t.isDead()) {
                 continue;

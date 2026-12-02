@@ -47,7 +47,7 @@ public class SkillEffectFactory implements InBattleService {
             if (chance <= 0f) {
                 return null;
             }
-            BattleIdentityAccess identity = GameUnitUtils.getSession(caster);
+            BattleIdentityAccess identity = GameUnitUtils.getIdentity(caster);
             java.util.Random rng =
                 (identity != null) ? identity.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
             if (chance < 1.0f && rng.nextFloat() > chance) {

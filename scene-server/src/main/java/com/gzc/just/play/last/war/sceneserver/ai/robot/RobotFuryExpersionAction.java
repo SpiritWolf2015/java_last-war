@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeAct_FuryExpersion(90007)`：请求爆气。
@@ -21,7 +22,7 @@ public class RobotFuryExpersionAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleMessageGateway session = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway session = GameUnitUtils.getMessageGateway(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

@@ -154,7 +154,7 @@ public class GuideBattleEventRule implements InBattleService, BiPredicate<GameUn
         if (npc == null) {
             return null;
         }
-        BattleConfigLookup session = GameUnitUtils.getSession(npc);
+        BattleConfigLookup session = GameUnitUtils.getConfigLookup(npc);
         if (session == null || session.getUnitConfig() == null) {
             return null;
         }

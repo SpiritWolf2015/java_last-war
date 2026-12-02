@@ -5,6 +5,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ActionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleMessageGateway;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
@@ -25,7 +26,7 @@ public class RobotPutAltarMonsterAction extends ActionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleMessageGateway session = RobotBtUtil.sessionOf(unit);
+        BattleMessageGateway session = GameUnitUtils.getMessageGateway(unit);
         if (session == null || !(unit instanceof Hero hero) || hero.isDead()) {
             return Result.FAILURE;
         }

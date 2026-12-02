@@ -6,8 +6,10 @@ import com.gzc.just.play.last.war.sceneserver.ai.SequenceNode;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleInfo;
 import com.gzc.just.play.last.war.sceneserver.battle.model.BattleTypeUtils;
 import com.gzc.just.play.last.war.sceneserver.battle.model.SceneBattleType;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleConfigLookup;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.Hero;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.HeroUtils;
 
@@ -36,12 +38,13 @@ public final class RobotHeroBehaviorTreeUtils {
         }
 
         // 配置驱动仅对 AI 玩家生效，避免单测或普通玩家被外部 RobotAICfg 污染。
-        var session = RobotBtUtil.sessionOf(heroUnit);
-        if (session != null) {
+        BattleIdentityAccess identity = GameUnitUtils.getIdentity(heroUnit);
+        BattleConfigLookup config = GameUnitUtils.getConfigLookup(heroUnit);
+        if (identity != null && config != null) {
             if (heroUnit instanceof Hero hero && HeroUtils.isAiControlled(hero)) {
                 // 对齐 C++ SSHero::ResetAI()：根据战斗类型选择 AI 类型
-                int aiType = resolveAiTypeFromBattle(session);
-                BehaviorTree cfgTree = session.getRobotAiConfig().tryBuildBehaviorTreeForHero(heroUnit, aiType);
+                int aiType = resolveAiTypeFromBattle(identity);
+                BehaviorTree cfgTree = config.getRobotAiConfig().tryBuildBehaviorTreeForHero(heroUnit, aiType);
                 if (cfgTree != null) {
                     return cfgTree;
                 }

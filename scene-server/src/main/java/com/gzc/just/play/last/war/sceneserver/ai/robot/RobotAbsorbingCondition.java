@@ -23,7 +23,7 @@ public class RobotAbsorbingCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleUnitLookup session = RobotBtUtil.sessionOf(unit);
+        BattleUnitLookup session = GameUnitUtils.getUnitLookup(unit);
         if (session == null || !(unit instanceof Hero hero) || hero.isDead()) {
             return Result.FAILURE;
         }

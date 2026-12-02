@@ -73,9 +73,9 @@ public class MoveSkillEffect extends SkillEffect {
                 suppressEndNextEffects = true;
                 return;
             }
-            BattlePlayerIntentLookup intent = GameUnitUtils.getSession(movedUnit);
-            BattleUnitSpaceLookup space = GameUnitUtils.getSession(movedUnit);
-            BattleNotifyGateway notifyGateway = GameUnitUtils.getSession(movedUnit);
+            BattlePlayerIntentLookup intent = GameUnitUtils.getPlayerIntent(movedUnit);
+            BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(movedUnit);
+            BattleNotifyGateway notifyGateway = GameUnitUtils.getNotifyGateway(movedUnit);
             Position begin = GameObjectUtils.getPosition(movedUnit);
             Position beginCopy =
                 begin != null ? new Position(begin.getX(), begin.getY(), begin.getZ()) : null;
@@ -258,7 +258,7 @@ public class MoveSkillEffect extends SkillEffect {
 
                 // 对齐 C++：dist <= canMoveDist/2 或发生过冲（dot<=0）则认为到达
                 if ((canMoveDist > 0 && dist <= canMoveDist * 0.5) || dot <= 0.0) {
-                    BattleUnitSpaceLookup space = GameUnitUtils.getSession(movedUnit);
+                    BattleUnitSpaceLookup space = GameUnitUtils.getUnitSpace(movedUnit);
                     Position finalPos = absoluteTargetPos;
                     if (space != null) {
                         finalPos =

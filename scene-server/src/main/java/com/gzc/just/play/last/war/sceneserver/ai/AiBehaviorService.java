@@ -164,7 +164,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         }
 
         // 对齐 C++：AI 的“敌人列表”来自同一战斗容器内的单位集合（而不是全局单例）。
-        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(owner);
         if (session == null) {
             return;
         }
@@ -317,7 +317,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
             clearCombatIntent(true);
             return;
         }
-        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(owner);
         long enemyGuid = owner.getCurrentEnemyObjGuid();
         if (session == null || enemyGuid <= 0) {
             currentTarget = null;
@@ -584,7 +584,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
 
     private java.util.Random getBattleRandom() {
         BattleIdentityAccess session =
-            owner != null ? GameUnitUtils.getSession(owner) : null;
+            owner != null ? GameUnitUtils.getIdentity(owner) : null;
         return (session != null) ? session.getRandom() : java.util.concurrent.ThreadLocalRandom.current();
     }
 
@@ -818,7 +818,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         if (getBattleRandom().nextDouble() >= config.getSkillUseProbability()) {
             return false;
         }
-        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(owner);
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return false;
@@ -965,7 +965,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         if (!CampRelationUtils.isEnemy(owner.getCamp(), target.getCamp())) {
             return;
         }
-        BattleUnitSpaceLookup session = GameUnitUtils.getSession(owner);
+        BattleUnitSpaceLookup session = GameUnitUtils.getUnitSpace(owner);
         SkillManager sm = (session != null) ? session.getSkillManager(owner.getObjectId()) : null;
         if (sm == null) {
             return;
@@ -975,7 +975,7 @@ public class AiBehaviorService implements InBattleService, AiBehaviorAccess {
         // 普攻技能 ID 按单位配置表解析（C++ LoadNPCCfg 取 aun32SkillList 里 bIfNomalAttack 的那条），
         // 不是全局常量 1001。
         int normalAttackSkillId = HeroAutoAttackUtils.resolveNormalAttackSkillId(
-            GameUnitUtils.getSession(owner), owner);
+            GameUnitUtils.getConfigLookup(owner), owner);
         if (normalAttackSkillId <= 0) {
             return;
         }

@@ -4,6 +4,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_GameInStartTime(80001)`：
@@ -21,7 +22,7 @@ public class RobotGameInStartTimeCondition extends ConditionNode {
 
     @Override
     public Result tick(GameUnit unit, long deltaTime) {
-        BattleIdentityAccess session = RobotBtUtil.sessionOf(unit);
+        BattleIdentityAccess session = GameUnitUtils.getIdentity(unit);
         if (session == null || unit == null || unit.isDead()) {
             return Result.FAILURE;
         }

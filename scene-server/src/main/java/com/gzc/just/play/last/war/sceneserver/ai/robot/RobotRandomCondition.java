@@ -6,6 +6,7 @@ import com.gzc.just.play.last.war.sceneserver.ai.ConditionNode;
 import com.gzc.just.play.last.war.sceneserver.ai.Result;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnit;
+import com.gzc.just.play.last.war.sceneserver.gameobject.unit.GameUnitUtils;
 
 /**
  * 对齐 C++ `SSBTreeCon_Random(80029)`：
@@ -26,7 +27,7 @@ public class RobotRandomCondition extends ConditionNode {
             return Result.FAILURE;
         }
 
-        BattleIdentityAccess session = RobotBtUtil.sessionOf(unit);
+        BattleIdentityAccess session = GameUnitUtils.getIdentity(unit);
         int roll = session != null ? session.nextRandomInt(101) : ThreadLocalRandom.current().nextInt(101);
         return threshold <= roll ? Result.SUCCESS : Result.FAILURE;
     }
