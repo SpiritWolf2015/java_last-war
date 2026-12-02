@@ -5,7 +5,11 @@ import java.util.List;
 
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
 import com.gzc.just.play.last.war.sceneserver.battle.space.CampRelationUtils;
-import com.gzc.just.play.last.war.sceneserver.battle.world.BattleContextView;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleUnitLookup;
 import com.gzc.just.play.last.war.sceneserver.config.EffectConfig;
 import com.gzc.just.play.last.war.sceneserver.config.NextEffectCfg;
 import com.gzc.just.play.last.war.sceneserver.gameobject.base.GameObjectUtils;
@@ -63,8 +67,8 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
 
     protected Vector3 chainDir;
 
-    /** 显式绑定的 battle session：优先于 `unitId -> session` 静态反查。 */
-    protected BattleContextView boundSession;
+    /** 显式绑定的效果链能力：优先于 `caster.getSession()` 回退，只提供链式展开所需能力。 */
+    protected BattleEffectChainAccess effectChain;
 
     /** 对齐 C++ m_un32UniqueID：效果实例唯一 ID（同 battle 内递增即可）。 */
     protected long uniqueId;
@@ -142,13 +146,24 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         return onUpdate(currentTime, tickSpan);
     }
 
-    public void bindBattleSession(BattleContextView battleSession) {
-        this.boundSession = battleSession;
+    /**
+     * 绑定本场战斗的能力视图：基类只保留效果链能力，飞行效果子类覆写并保存另外 4 项。
+     *
+     * @param effectChain 效果链与被动管理能力
+     * @param identity 战斗运行态与随机源能力
+     * @param outbound 出站广播能力
+     * @param unitLookup 单位查询能力
+     * @param notifyGateway 通知能力
+     */
+    public void bindBattleContext(BattleEffectChainAccess effectChain, BattleIdentityAccess identity,
+        BattleOutboundGateway outbound, BattleUnitLookup unitLookup, BattleNotifyGateway notifyGateway) {
+        this.effectChain = effectChain;
     }
 
-    protected BattleContextView resolveBattleSession() {
-        if (boundSession != null) {
-            return boundSession;
+    /** 取效果链能力：优先显式绑定，回退到施法者所属战斗的聚合契约（向上转型）。 */
+    protected BattleEffectChainAccess resolveEffectChain() {
+        if (effectChain != null) {
+            return effectChain;
         }
         if (caster == null) {
             return null;
@@ -207,7 +222,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
             return;
         }
 
-        BattleContextView session = resolveBattleSession();
+        BattleEffectChainAccess session = resolveEffectChain();
         if (session == null) {
             return;
         }
@@ -260,7 +275,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
             return;
         }
 
-        BattleContextView session = resolveBattleSession();
+        BattleEffectChainAccess session = resolveEffectChain();
         if (session == null) {
             return;
         }
@@ -288,8 +303,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
         if (caster == null) {
             return;
         }
-        BattleContextView session =
-            GameUnitUtils.getSession(caster);
+        BattleEffectChainAccess session = GameUnitUtils.getSession(caster);
         if (session == null) {
             return;
         }
@@ -309,7 +323,7 @@ public abstract class SkillEffect implements InBattleService, MoveHolder {
             return;
         }
 
-        BattleContextView session = resolveBattleSession();
+        BattleEffectChainAccess session = resolveEffectChain();
         if (session == null) {
             return;
         }

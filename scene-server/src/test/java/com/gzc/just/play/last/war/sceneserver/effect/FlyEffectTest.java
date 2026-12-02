@@ -67,7 +67,7 @@ class FlyEffectTest {
         public void addEffect(com.gzc.just.play.last.war.sceneserver.skill.SkillEffect effect, long nowMillis) {
 
             if (effect != null) {
-                effect.bindBattleSession(this);
+                effect.bindBattleContext(this, this, this, this, this);
             }
             super.addEffect(effect, nowMillis);
         }
@@ -77,7 +77,7 @@ class FlyEffectTest {
             long nowMillis,
             int triggerDelayOverrideMs) {
             if (effect != null) {
-                effect.bindBattleSession(this);
+                effect.bindBattleContext(this, this, this, this, this);
             }
             super.addEffect(effect, nowMillis, triggerDelayOverrideMs);
         }

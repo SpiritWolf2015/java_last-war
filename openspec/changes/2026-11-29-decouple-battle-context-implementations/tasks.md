@@ -273,15 +273,20 @@
             `BattleResidualCapabilityFacade` 不能替代；定位装配器 `:191` 为唯一聚合注入入口；
             实证 `GameUnitUtils` 3 处 fallback 与 `BattleUnitFactory` 注入非对称；登记
             spec 4.2 / 4.4 口径冲突。本轮仅文档、不改 Java 代码。
-      - [ ] 4.1a **C2（受硬阻断，见 D19 订正 4 / D27 订正 4）**：`SkillEffect.boundSession` /
-            `bindBattleSession` / `resolveBattleSession` 的收窄 SHALL NOT 只改字段类型——
-            `FlyEffect.java:38-44` 的 4 个字段（`BattleIdentityAccess` / `BattleOutboundGateway` /
-            `BattleUnitLookup` / `BattleNotifyGateway`）在 9 处由 `resolveBattleSession()` 赋值，
-            `BattleSession:2562` 与 `FlyEffectTest:70,80` 传完整根对象；且
-            `BattleResidualCapabilityFacade` 不覆盖所需能力、不是 `BattleContextView` 实现者。
-            唯一合规路径是给 `FlyEffect` 4 字段分别注入（`SkillEffectFactory` /
-            `BattleEffectFactory` / `BattleEffectManager` / `BattleSession.addEffect` /
-            `FlyEffectTest` 联动）；终态路径待用户确认，本轮不勾。
+      - [x] 4.1a **C2 分别注入已完成（见 design D28）**：`SkillEffect.boundSession` →
+            `effectChain`（`BattleEffectChainAccess`）、`bindBattleSession` →
+            `bindBattleContext`（5 个窄接口参数）、`resolveBattleSession` →
+            `resolveEffectChain`（回退 `GameUnitUtils.getSession(caster)` 逐字保留），
+            4 处局部变量类型收窄；`FlyEffect` 覆写绑定方法一次接收 4 个窄接口字段，
+            删 `onBegin` / `onUpdate` / `triggerHit` 的 9 处 `resolveBattleSession()` 赋值与兜底；
+            `BattleSession:2562` 与 `FlyEffectTest.RecordingSession` 2 处改 5 参绑定。
+            **实证订正**：`BattleEffectFactory` 有 13 处无参创建点（含
+            `BattleContextModule:59` 的 Dagger `@Provides @BattleScope`、`forStandalone`），
+            改工厂构造签名会撞编译期图 ⇒ 该路径作废，工厂链 / `BattleAssembler` /
+            `BattleEffectManager` / 13 处 `new FlyEffect(...)` 测试构造点全部零改动。
+            新增 `SkillEffectChainNarrowingTest`（7 用例源码锁 + 注释注入真红
+            `Failures: 1` / 恢复无残留）。编译期 0 环、定向 8 类 55 用例、全量 `mvn test`、
+            `check_all.py` 12 步、openspec validate 均通过。
       - [x] 4.1b **C1 已由 4.0 完成（见 D20/D21/D22/D25）**：`SightSystem` 构造参数拆为
             7 窄接口、`SightContext` 改 4 窄接口字段并删 `getSession()`、`sight/object/` 全目录
             `getSession()` 生产零残留、`BattleAssembler` 按能力域注入；本轮实证复核通过。

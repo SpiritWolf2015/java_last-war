@@ -8,6 +8,7 @@ import java.util.Set;
 
 import com.gzc.just.play.last.war.protobuf.gs.gstogc.GSToGC;
 import com.gzc.just.play.last.war.sceneserver.battle.layer.InBattleService;
+import com.gzc.just.play.last.war.sceneserver.battle.world.BattleEffectChainAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleIdentityAccess;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleNotifyGateway;
 import com.gzc.just.play.last.war.sceneserver.battle.world.BattleOutboundGateway;
@@ -51,6 +52,17 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         super(config, caster, targets, startTime);
     }
 
+    /** 按能力域分别接收本场战斗的 4 项下行 / 查询能力，替代从聚合契约逐一取值。 */
+    @Override
+    public void bindBattleContext(BattleEffectChainAccess effectChain, BattleIdentityAccess identity,
+        BattleOutboundGateway outbound, BattleUnitLookup unitLookup, BattleNotifyGateway notifyGateway) {
+        super.bindBattleContext(effectChain, identity, outbound, unitLookup, notifyGateway);
+        this.identity = identity;
+        this.outbound = outbound;
+        this.unitLookup = unitLookup;
+        this.notifyGateway = notifyGateway;
+    }
+
     @Override
     protected void onStartTimeChanged(long newStartTime) {
         // 延迟触发：若还未 begin，则只更新 startTime 基准。
@@ -62,11 +74,6 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         if (caster == null || config == null || caster.isDestroyed()) {
             return;
         }
-
-        this.identity = resolveBattleSession();
-        this.outbound = resolveBattleSession();
-        this.unitLookup = resolveBattleSession();
-        this.notifyGateway = resolveBattleSession();
 
         this.projectiles.clear();
         this.pendingHits.clear();
@@ -223,13 +230,6 @@ public class FlyEffect extends SkillEffect implements InBattleService {
         if (caster == null || config == null || caster.isDestroyed()) {
             return true;
         }
-        if (identity == null) {
-            identity = resolveBattleSession();
-            outbound = resolveBattleSession();
-            unitLookup = resolveBattleSession();
-            notifyGateway = resolveBattleSession();
-        }
-
         if (identity == null) {
             return true;
         }
@@ -711,10 +711,8 @@ public class FlyEffect extends SkillEffect implements InBattleService {
             return;
         }
 
-        BattleNotifyGateway notifier = notifyGateway != null ? notifyGateway : resolveBattleSession();
-
-        if (notifier != null) {
-            notifier.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(),
+        if (notifyGateway != null) {
+            notifyGateway.notifySkillModelHitTarget(caster.getObjectId(), config.getEffectId(),
                 hitTarget.getObjectId());
         }
 

@@ -1768,3 +1768,122 @@ SHALL 重定为「保留 `BattleContextView` 作为根对象对外 API 视图，
 验证：`openspec validate --changes`、`python scripts/ci/check_all.py` 全套 12 步。
 后续批次沿用 D9 三件套（编译期 0 环 + 真红 + 行为等价）并跑全量 `mvn test`；
 4.3 完整验收在 4.1a' / 4.1c' 完成后落地。
+
+## D28 阶段 C 4.1a' C2 分别注入实施（2026-12-02）
+
+### Context 与目标
+
+D27 实测后用户选择「4.1a' C2 分别注入」：消除 `SkillEffect` / `FlyEffect` 的
+`BattleContextView` 静态类型，对齐 spec Requirement 3「运行时动态对象 SHALL NOT 依赖聚合
+战斗上下文契约」。
+
+### 订正 1 · D27 4.1a' 的「改工厂构造签名」路径是硬阻断
+
+D27 把 `SkillEffectFactory` / `BattleEffectFactory` 列入联动范围。开工前全库实测
+`new BattleEffectFactory` 共 **13 处无参创建点**：
+
+| 类别 | 位置 |
+|---|---|
+| 生产 7 | `BattleAssembler.java:151`（`forStandalone`）、`:188`；`BattleContextModule.java:59`（`@Provides @BattleScope`）；`BuffManager.java:56`；`Skill.java:108`；`SkillManager.java:74,79` |
+| 测试 6 | `RemoveUserFromSightCallTest.java:42,73`；`SummonEffectNotifyTest.java:80`；`BattleRandomInjectionTest.java:41`；`MoveEffectInstantPathLandingTest.java:64`；`BattleEffectFactory.java:28` 内部 `new SkillEffectFactory()` |
+
+其中 `BattleContextModule.provideEffectFactory()` 是 Dagger 编译期图的 L0 provider，在
+`BattleAssembler` 构建**之前**执行、拿不到 `residualFacade` / `lookupGateway`；
+`forStandalone` 同样早于承载者创建。改构造签名会直接撞阶段 A 建立的 0 环图（D2 / D7），
+且需改 13 处调用点。⇒ 该路径作废，本批**不改任何工厂构造签名**。
+
+### 订正 2 · 绑定面比 D19 / D27 估计更窄
+
+全库 `boundSession` / `bindBattleSession` / `resolveBattleSession`（`SkillEffect` 版）只命中
+4 个文件：`SkillEffect.java` / `FlyEffect.java` / `BattleSession.java:2562` /
+`FlyEffectTest.java:70,80`。14 个其它 `SkillEffect` 子类零使用。
+`BattleMovementMessageService.resolveBattleSession(Long)` 与
+`BattleCommandExecutor.resolveBattleSession(long)` 是不同类、返回 `BattleSession` 的同名方法，
+SHALL NOT 误改（本批零触碰）。
+
+### 订正 3 · `SkillEffect` 的第 5 处局部变量来源
+
+D19 依赖面表记 `SkillEffect` 4 处局部变量全走 `resolveBattleSession()`。实测
+`triggerNextEffects`（原 `SkillEffect.java:291`）**直接** `GameUnitUtils.getSession(caster)`，
+不经 `boundSession`。本批只收窄其静态类型，SHALL 逐字保持该回退来源（D4）：若改成
+`resolveEffectChain()`，会引入「优先显式绑定」这一新语义。连同 `resolveEffectChain()`
+自身的 `return GameUnitUtils.getSession(caster);`，`SkillEffect` 内
+`GameUnitUtils.getSession(caster)` 共 2 处，由源码锁计数锁定。
+
+### 订正 4 · 方案改为「绑定方法注入」
+
+`SkillEffect` 新增 5 窄接口绑定方法：
+
+```java
+public void bindBattleContext(BattleEffectChainAccess effectChain, BattleIdentityAccess identity,
+    BattleOutboundGateway outbound, BattleUnitLookup unitLookup, BattleNotifyGateway notifyGateway) {
+    this.effectChain = effectChain;
+}
+```
+
+`FlyEffect` 覆写并保存另外 4 项；`BattleSession.addEffect` 一行
+`effect.bindBattleContext(this, this, this, this, this)`。`BattleSession` IS-A 全部 5 项：
+直接 `implements` `BattleUnitLookup` / `BattleOutboundGateway`，经 `BattleContextView` 继承
+`BattleEffectChainAccess` / `BattleIdentityAccess` / `BattleNotifyGateway`（`BattleNotifyGateway`
+继承 `BattleOutboundGateway`）。`FlyEffectTest.RecordingSession extends BattleSession` 同理，
+2 处绑定改 5 参即可。
+
+⇒ `BattleEffectFactory` / `SkillEffectFactory` / `BattleEffectManager` / `BattleAssembler` /
+`BattleContextModule` / 13 处 `new FlyEffect(...)` 测试构造点**全部零改动**；
+聚合引用仍来自同一个根对象，但静态类型从 13 能力聚合收窄为 5 个窄接口。
+
+### 实施形态（5 文件）
+
+| 文件 | 改动 |
+|---|---|
+| `skill/SkillEffect.java` | 删 `import BattleContextView`，加 5 窄接口 import；`boundSession` → `effectChain`（`BattleEffectChainAccess`）；`bindBattleSession` → `bindBattleContext`（5 窄接口参数 + Javadoc）；`resolveBattleSession` → `resolveEffectChain`（返回窄接口，回退保留）；4 处局部变量类型收窄；`triggerNextEffects` 的跨行声明合并为单行 |
+| `effect/FlyEffect.java` | 新增 `BattleEffectChainAccess` import；新增 `@Override bindBattleContext` 存 4 字段并 `super`；删 `onBegin` 4 行与 `onUpdate` 4 行 `resolveBattleSession()` 赋值（保留 `identity == null → return true` 早退）；`triggerHit` 去掉 `notifyGateway != null ? ... : resolveBattleSession()` 兜底，改为直接用字段 |
+| `battle/manager/BattleSession.java` | `:2562` 改 `bindBattleContext(this, this, this, this, this)`，注释按规则 29 同步为「按 5 项能力视图绑定」 |
+| `effect/FlyEffectTest.java`（测试） | `RecordingSession` 两个 `addEffect` 覆写的绑定改 5 参 |
+| `battle/world/SkillEffectChainNarrowingTest.java`（新增测试） | 7 用例源码锁，方法名带 `runtimeObjectNarrowed` |
+
+### 行为等价实证
+
+- 运行时对象仍是同一个 `BattleSession`（绑定传 `this`）；`addEffectsFromCfg` /
+  `addEffectsFromNextCfgs` / `getPassiveSkillManager` 三个被调能力全部在
+  `BattleEffectChainAccess.java:30,41,22` 内，收窄后零语义变化。
+- `FlyEffect` 4 字段原在 `onBegin` / `onUpdate` 从 `resolveBattleSession()` 取（即
+  `boundSession` = 根对象），现由绑定一次注入（同一根对象）；绑定发生在 `addEffect`
+  （`begin` 之前），取值相同。
+- `onUpdate` 的 `identity == null → return true` 早退保留；`triggerHit` 的
+  `notifier != null` 兜底改为 `notifyGateway != null`，绑定后等价。
+- `FlyEffectTest` 13 用例零行为改动，与 7 个相关源码锁合计 8 类 55 用例定向回归全绿。
+
+### 硬约束复核（D27 硬约束表）
+
+| # | 结果 |
+|---|---|
+| 1 17 接口 / 213 方法、`BattleSession implements` 集合 | ✅ 未动 |
+| 2 门面字段静态类型 | ✅ 未动 |
+| 3 `GameUnitUtils.getSession()` 对外语义与回退 | ✅ 2 处逐字保持 |
+| 4 `FlyEffect` 分别声明窄接口、无第二聚合实现者 | ✅ 4 字段 + 5 参绑定 |
+| 5 装配器 `:191` 唯一聚合注入入口 | ✅ 未动 |
+| 6 工厂 `createHero` / `createNpc` 非对称 | ✅ 工厂链零改动 |
+| 7 一文件一主体 / 无 lambda·switch / 2000·200 有效行 | ✅ 新测试转 CRLF + spotless |
+| 8 `mock(BattleContextView.class)` 2 文件 / `FlyEffectTest` 2 处 | ✅ mock 未动，2 处绑定同步 |
+
+### 验证
+
+- `mvn -pl scene-server -am clean compile -DskipTests` BUILD SUCCESS（编译期 0 环；本批
+  未改任何 Dagger provider 绑定，沿用阶段 A / 4.0 基线，不做空的真红注入）。
+- 定向回归 8 类 55 用例：`Tests run: 55, Failures: 0, Errors: 0`。
+- 真红：临时在 `SkillEffect.java` 注入
+  `// RED PROBE: BattleContextView boundSession; bindBattleSession(this)` 注释，
+  `-Dtest=SkillEffectChainNarrowingTest` 报 `Tests run: 7, Failures: 1` / `BUILD FAILURE`，
+  `RED OK`；`finally` 恢复，`RESTORED=True` 且恢复后 `BattleContextView` 零命中。
+- 全量 `mvn test` 8 模块、`python scripts/ci/check_all.py` 12 步、
+  `openspec validate --changes` 均通过（见提交记录）。
+- 第 6 步 hotswap structural diff 会报告 `SkillEffect` / `FlyEffect` 的方法与字段结构变更，
+  属停服更新允许范围，本批不宣称可 patch。
+
+### 状态
+
+tasks 4.1a 勾选；`SkillEffect.java` / `FlyEffect.java` 全库零 `BattleContextView`、
+零 `boundSession` / `bindBattleSession` / `resolveBattleSession`（SkillEffect 版）。
+4.1c 单位链、4.2 / 4.4 口径重定、4.3 完整验收、阶段 D / E 仍待办。
+**阶段 C SHALL NOT 宣告完成。**
